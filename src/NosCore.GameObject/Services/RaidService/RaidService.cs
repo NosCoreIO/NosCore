@@ -423,7 +423,7 @@ namespace NosCore.GameObject.Services.RaidService
                 .Select(hits => winners.FirstOrDefault(s => s.Character.CharacterId == hits.CharacterId) is { } session
                     ? new HcscoreSubPacket
                     {
-                        Morph = Morph(session.Character) ?? -1,
+                        Morph = Morph(session.Character),
                         Class = session.Character.Class,
                         Name = session.Character.Name,
                         Gender = session.Character.Gender,

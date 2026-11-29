@@ -675,7 +675,6 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 Ranking = ranking.Select(s => (HcscoreSubPacket?)new HcscoreSubPacket
                 {
-                    Morph = -1,
                     Class = _players[s.Player].Character.Class,
                     Name = _players[s.Player].Character.Name,
                     Gender = _players[s.Player].Character.Gender,
