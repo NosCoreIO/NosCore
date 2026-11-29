@@ -113,6 +113,11 @@ several times.
       them and no dialog opens; a later talk with the rest completes the quest
 - [ ] On quest 1615 (Rival) each Mandra flower picked up says "<item> collected: n/3", and the third
       completes the quest and hands out quest 1616 without a talk
+- [ ] On quest 1736 (chapter 11) the quest window counts the Holy Branch as 0/1; picking it up says
+      "<item> collected: 1/1", completes the quest, keeps the branch in the bag and hands out the
+      next story quest
+- [ ] On quest 3078 (The Death of the Kenkos, chapter 15) kill a Sniffer (869) and pick up its drop
+      (1180): the objective goes from 0/1 to 1/1 and the quest completes
 - [ ] Claim quest 1600 or 1601 from the quest window: the reward window shows the experience, job
       experience and level icons without numbers; a gold reward still shows its amount
 
