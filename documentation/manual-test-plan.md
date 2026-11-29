@@ -524,6 +524,9 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
       defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
       Blessing (1006, 1008) do the same for melee and ranged attacks only
 
+- [ ] Hit an Eggy (383, "the damage causes HP to decrease by 25%") with any attack: each hit
+      takes a quarter of its HP bar and the fourth one kills it, however strong the attacker is
+
 ### Refused casts
 
 A refused cast is cancelled with its cast id. A skill on cooldown, a dead target, a stunned

@@ -251,6 +251,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task EveryHitOnAMonsterThatLosesAFixedShareTakesThatShareOfItsMaximumHp()
+        {
+            var target = new FakeBattleEntity { Hp = 400, MaxHp = 400 };
+            var attacker = new FakeBattleEntity();
+            var calc = new Mock<IDamageCalculator>();
+            calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
+                .Returns(new DamageResult(9999, SuPacketHitMode.CriticalAttack));
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { MaxHpPercentPerHit = 25 });
+            var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object,
+                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object,
+                ManaShieldMock.Shieldless(), new Mock<IAggroService>().Object, new RandomProvider(), new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+
+            var outcome = await queue.EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual(100, outcome.Damage);
+            Assert.AreEqual(300, target.Hp);
+        }
+
+        [TestMethod]
         public async Task ADebuffOnlySkillLandsItsCardsWithoutDamage()
         {
             var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };

@@ -350,6 +350,7 @@ public sealed class BattleStatsProvider(
             AmbushDamage = stats.AmbushDamage + totals.Ambush,
             FinalCriticalDamagePercent = stats.FinalCriticalDamagePercent + totals.FinalCrit,
             FinalCriticalDamageTakenPercent = stats.FinalCriticalDamageTakenPercent + totals.FinalCritTaken,
+            MaxHpPercentPerHit = stats.MaxHpPercentPerHit + totals.MaxHpPercentPerHit,
             CannotDodge = stats.CannotDodge || totals.CannotDodge,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,
             CriticalReceivedChanceOverride = totals.CritReceivedOverride ?? stats.CriticalReceivedChanceOverride,
@@ -399,7 +400,7 @@ public sealed class BattleStatsProvider(
         public int GuaranteedHit, GuaranteedDodge;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
         public int FinalCrit, FinalCritTaken;
-        public int DefencePercent;
+        public int DefencePercent, MaxHpPercentPerHit;
         public List<ChanceDamage>? ChanceDamage;
         public List<ChanceDamageTaken>? ChanceDamageTaken;
         public List<RaceAttack>? RaceAttack;
@@ -542,6 +543,8 @@ public sealed class BattleStatsProvider(
             [BCardEffect.DefenceDefenceLevelIncreased] = (t, v) => t.DefenceLevel += v,
             [BCardEffect.DefenceDefenceLevelDecreased] = (t, v) => t.DefenceLevel -= v,
             [BCardEffect.ItemDefenceIncreased] = (t, v) => t.DefencePercent += v,
+
+            [BCardEffect.RecoveryAndDamagePercentDecreaseSelfHp] = (t, v) => t.MaxHpPercentPerHit += v,
 
             [BCardEffect.MoraleMoraleIncreased] = (t, v) => t.Morale += v,
             [BCardEffect.MoraleMoraleDecreased] = (t, v) => t.Morale -= v,

@@ -110,6 +110,9 @@ public readonly record struct CombatStats(
     int FinalCriticalDamagePercent = 0,
     // Type 38 subtype 4: percent added to the final damage of critical hits this entity takes.
     int FinalCriticalDamageTakenPercent = 0,
+    // Type 37 subtype 32: every hit that lands takes this percentage of the entity's maximum HP,
+    // whatever its damage.
+    int MaxHpPercentPerHit = 0,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.
     bool CannotDodge = false,
     // Type 6: the critical chance of this entity's hits, and of hits it takes, replaced outright;
