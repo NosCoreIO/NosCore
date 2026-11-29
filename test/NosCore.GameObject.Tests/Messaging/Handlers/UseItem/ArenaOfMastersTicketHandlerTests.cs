@@ -6,10 +6,12 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
+using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -41,6 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task UsingATicketAddsAnEntryAndUsesItUp()
         {
             PlaceTicket(ItemEffectType.ArenaOfMastersTicket, amount: 2);
+            _session.Character.CharacterDto.MasterArenaResetAt = World.Clock.GetCurrentInstant();
             _session.Character.CharacterDto.MasterTicket = 3;
 
             await UseAsync();
@@ -52,6 +55,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Type = MessageType.Default,
                 Message = Game18NConstString.ArenaMastersEntriesIncreased,
             }, _session.LastPackets.OfType<MsgiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ATicketUsedBeforeTheMonthlyClearKeepsOnlyItsOwnEntry()
+        {
+            PlaceTicket(ItemEffectType.ArenaOfMastersTicket, amount: 1);
+            _session.Character.CharacterDto.MasterArenaResetAt =
+                World.Clock.GetCurrentInstant() - Duration.FromDays(40);
+            _session.Character.CharacterDto.MasterTicket = 3;
+
+            await UseAsync();
+            await World.Create<ResetMasterArenaHandler>().Handle(new ResetMasterArenaMessage());
+
+            Assert.AreEqual(1, _session.Character.CharacterDto.MasterTicket);
         }
 
         [TestMethod]

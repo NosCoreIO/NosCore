@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Core.Dao;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -44,7 +45,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         [
             nameof(CharacterDto.Act4Dead), nameof(CharacterDto.Act4Kill), nameof(CharacterDto.Act4Points),
             nameof(CharacterDto.ArenaWinner), nameof(CharacterDto.Elo), nameof(CharacterDto.MasterPoints),
-            nameof(CharacterDto.MasterTicket), nameof(CharacterDto.MaxMateCount), nameof(CharacterDto.RagePoint),
+            nameof(CharacterDto.MasterTicket), nameof(CharacterDto.MasterArenaResetAt), nameof(CharacterDto.MaxMateCount), nameof(CharacterDto.RagePoint),
             nameof(CharacterDto.ShouldRename), nameof(CharacterDto.State), nameof(CharacterDto.TalentLose),
             nameof(CharacterDto.TalentSurrender), nameof(CharacterDto.TalentWin)
         ];
@@ -174,6 +175,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 _ when type == typeof(long) => (long)next++,
                 _ when type == typeof(string) => column.Name,
                 _ when type == typeof(Guid) => Guid.NewGuid(),
+                _ when type == typeof(Instant) => Instant.FromUnixTimeSeconds(next++),
                 _ => throw new NotSupportedException($"Give {column.Name} ({type.Name}) a value here.")
             };
         }

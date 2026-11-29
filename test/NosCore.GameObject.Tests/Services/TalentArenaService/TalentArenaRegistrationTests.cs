@@ -56,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 session.Character.MapInstance = _arena;
                 session.Character.MapInstanceId = _arena.MapInstanceId;
                 session.Character.Level = 50;
+                session.Character.CharacterDto.MasterArenaResetAt = World.Clock.GetCurrentInstant();
             }
         }
 
