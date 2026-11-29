@@ -474,6 +474,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-33")]
         [DataRow("timespace-36")]
         [DataRow("timespace-46")]
+        [DataRow("timespace-404")]
         [DataRow("timespace-628")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {

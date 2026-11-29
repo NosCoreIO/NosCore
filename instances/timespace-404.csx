@@ -5,6 +5,7 @@ public class TimeSpace404 : TimeSpaceScript
         Levels(65, 99);
         Start(8, 11);
         Lives(3);
+        ProtectNpc();
         Clock(TimeSpan.FromSeconds(1260));
         GoldPerKill(208);
         Reputation(1950);
