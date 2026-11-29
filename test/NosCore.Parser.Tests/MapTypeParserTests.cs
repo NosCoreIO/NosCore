@@ -61,6 +61,26 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void EveryRespawnTypeHasAStoredRow()
+        {
+            var stored = _savedRespawns.Select(r => r.RespawnMapTypeId).ToHashSet();
+            foreach (var type in System.Enum.GetValues<RespawnType>())
+            {
+                Assert.IsTrue(stored.Contains(type), type.ToString());
+            }
+        }
+
+        [TestMethod]
+        public void Act1To3MapsShareOnePlaceOfRevival()
+        {
+            foreach (var act in _saved.Where(m => m.MapTypeId is MapTypeType.Act1 or MapTypeType.Act2 or MapTypeType.Act3))
+            {
+                Assert.AreEqual(RespawnType.DefaultAct1, act.RespawnMapTypeId, act.MapTypeName);
+                Assert.AreEqual(RespawnType.ReturnAct1, act.ReturnMapTypeId, act.MapTypeName);
+            }
+        }
+
+        [TestMethod]
         public void Act4MapsHaveALongPotionDelayAndNoRespawn()
         {
             foreach (var act4 in _saved.Where(m => m.MapTypeId is MapTypeType.Act4 or MapTypeType.Act42))
