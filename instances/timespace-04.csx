@@ -39,7 +39,7 @@ public class TimeSpace4 : InstanceScript
         r.SpawnPortal(_room1, new(28, 15), _room2, new(1, 14), locked: false);
         r.SpawnPortal(_room2, new(28, 15), _room3, new(1, 15), locked: false);
         r.SpawnPortal(_room2, new(1, 14), _room1, new(28, 15), locked: false);
-        r.SummonNpcs(_room2, new NpcSpawn(320, new(22, 15)));
+        r.SummonNpcs(_room2, new NpcSpawn(320, new(22, 15), IsEscort: true));
         r.SpawnPortal(_room3, new(28, 15), _room4, new(1, 15));
         r.SpawnPortal(_room3, new(1, 15), _room2, new(28, 15));
         r.SpawnPortal(_room4, new(28, 14), _room5, new(1, 15));

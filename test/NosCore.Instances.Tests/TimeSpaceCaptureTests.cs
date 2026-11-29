@@ -531,6 +531,18 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheDefenceOfNosVillesGuardFollowsThePlayer()
+        {
+            await LoadAsync("timespace-04");
+            var meadow = Room(4101, 1, 11);
+
+            var guard = _run.SummonedNpcs.Single(n => n.VNum == 320);
+            Assert.IsTrue(guard.IsEscort);
+            Assert.AreEqual(new Spot(22, 15), guard.At);
+            Assert.IsTrue(_run.Calls.Contains($"npcs({meadow},320)"));
+        }
+
+        [TestMethod]
         public async Task GuardsInDangerCountsItsFourSeals()
         {
             await LoadAsync("timespace-20");
