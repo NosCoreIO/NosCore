@@ -345,6 +345,55 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
         }
 
+        private MonsterComponentBundle MonsterOfType(MonsterType type)
+        {
+            _map.LoadMonsters(
+                new List<MapMonsterDto> { new() { MapMonsterId = 201, MapId = 0, MapX = 6, MapY = 4, VNum = 3 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                {
+                    new() { NpcMonsterVNum = 3, Level = 10, MaxHp = 100, MaxMp = 50, MonsterType = type },
+                }));
+            _catalog.Setup(c => c.GetDrops(3)).Returns(new List<DropDto>
+            {
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 3 },
+            });
+            return _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == 3);
+        }
+
+        [TestMethod]
+        public async Task AKillLeavesAtMostFourItems()
+        {
+            _catalog.Setup(c => c.GetDrops(1)).Returns(Enumerable.Range(0, 6)
+                .Select(_ => new DropDto { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 1 })
+                .ToList());
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(4, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        public async Task ASpecialMonsterLeavesNothing()
+        {
+            var special = MonsterOfType(MonsterType.Special);
+
+            await _service.DistributeAsync(special, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(0, _map.GetMapItemBundles().Count());
+        }
+
+        [TestMethod]
+        public async Task AnEliteMonsterGivesItsDropToEveryAttackersBag()
+        {
+            var elite = MonsterOfType(MonsterType.Elite);
+
+            await _service.DistributeAsync(elite, _first.Character, Damage(1, 99));
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
+            Assert.AreEqual(1, _first.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+            Assert.AreEqual(1, _second.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+        }
+
         [TestMethod]
         public async Task InGlacernonEveryAttackerGetsTheDropInTheirBag()
         {

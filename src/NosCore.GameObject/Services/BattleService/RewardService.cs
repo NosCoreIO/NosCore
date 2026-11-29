@@ -111,8 +111,9 @@ public sealed class RewardService(
             await mapInstance.Executor.RunAsync(() => AwardExperienceAsync(victim, mob, totalDamage, hitSnapshot));
             var topDamageDealer = FindTopDamageDealer(victim, hitSnapshot);
             var (doubleChance, noDropChance) = topDamageDealer is { } hunter ? DropChances(hunter) : (0, 0);
-            var dropsLoot = hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !Rolls(noDropChance);
-            if (dropsLoot && mapInstance.IsAct4)
+            var dropsLoot = mob.MonsterType != MonsterType.Special
+                && hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !Rolls(noDropChance);
+            if (dropsLoot && SharesLoot(mob, mapInstance))
             {
                 await GiveDropsToAttackersAsync(victim, mob, mapInstance, hitSnapshot);
             }
@@ -222,8 +223,19 @@ public sealed class RewardService(
     private bool DropRolls(DropDto drop, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
         random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate;
 
-    private IEnumerable<DropDto> KillDrops(NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
-        catalog.GetDrops(mob.NpcMonsterVNum).Concat(catalog.GetMapDrops(mapInstance.Map.MapId));
+    private const int MaxItemDropsPerKill = 4;
+
+    private List<DropDto> RolledDrops(NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
+        catalog.GetDrops(mob.NpcMonsterVNum)
+            .Concat(catalog.GetMapDrops(mapInstance.Map.MapId))
+            .OrderBy(_ => random.Next(0, int.MaxValue))
+            .Where(drop => DropRolls(drop, mapInstance))
+            .Take(MaxItemDropsPerKill)
+            .ToList();
+
+    // In Glacernon and on elite monsters nothing falls to the ground: loot goes into every attacker's bag.
+    private static bool SharesLoot(NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
+        mapInstance.IsAct4 || mob.MonsterType == MonsterType.Elite;
 
     private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
 
@@ -318,9 +330,8 @@ public sealed class RewardService(
 
     private async Task SpawnDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? topDamageDealer, int doubleChance)
     {
-        foreach (var drop in KillDrops(mob, mapInstance))
+        foreach (var drop in RolledDrops(mob, mapInstance))
         {
-            if (!DropRolls(drop, mapInstance)) continue;
 
             try
             {
@@ -391,17 +402,11 @@ public sealed class RewardService(
         return attackers;
     }
 
-    // In Glacernon nothing falls to the ground: each drop goes into the bag of everyone who hit the monster.
     private async Task GiveDropsToAttackersAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, IReadOnlyDictionary<Entity, int> hitSnapshot)
     {
         var attackers = Attackers(victim, hitSnapshot);
-        foreach (var drop in KillDrops(mob, mapInstance))
+        foreach (var drop in RolledDrops(mob, mapInstance))
         {
-            if (!DropRolls(drop, mapInstance))
-            {
-                continue;
-            }
-
             foreach (var attacker in attackers)
             {
                 try
@@ -452,7 +457,7 @@ public sealed class RewardService(
 
         if (goldAmount <= 0 || itemCatalog.GetItemWithEffect(ItemEffectType.Gold) is not { } gold) return;
 
-        if (mapInstance.IsAct4)
+        if (SharesLoot(mob, mapInstance))
         {
             foreach (var attacker in Attackers(victim, hitSnapshot))
             {
