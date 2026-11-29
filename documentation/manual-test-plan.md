@@ -1346,6 +1346,8 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
 - [ ] Read a Vitality Guide (2721): the maximum HP and MP each rise by 3000
 - [ ] With Aurelius Roshu's Primordial History (1) known, a kill gives 5% more experience than
       the same kill without it
+- [ ] Run the parser again, then send a Golden Gloopy Cake (709) out without touching the database:
+      the owner gets card 840 and its icon shows in the buff bar
 
 ### Mini pets
 
