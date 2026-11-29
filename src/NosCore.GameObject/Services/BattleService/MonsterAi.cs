@@ -99,6 +99,9 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
     private static readonly Duration UnreachableRetry = Duration.FromSeconds(2);
 
+    // The exclamation mark the noticed player sees over the monster's head.
+    private const int NoticedEffect = 5000;
+
     // A fighting entity shouts on its own roll each tick, about once every 20 seconds.
     private const int ChatterOdds = 50;
 
@@ -116,6 +119,10 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             {
                 aggroService.AddThreat(entity, noticed, 1);
                 target = CurrentTarget(entity);
+                if (noticed is PlayerComponentBundle player && !entity.NpcMonster.NoAggresiveIcon)
+                {
+                    await player.SendPacketAsync(entity.GenerateEff(NoticedEffect));
+                }
             }
         }
 

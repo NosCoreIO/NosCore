@@ -28,6 +28,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PathfindingService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -179,6 +180,42 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _ai.TickAsync(monster);
 
             _chatter.Verify(c => c.ShoutAsync(It.IsAny<INonPlayableEntity>()), Times.Never());
+        }
+
+        [TestMethod]
+        public async Task AHostileMonsterShowsThePlayerItNoticesAnExclamationMark()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 5);
+
+            await _ai.TickAsync(monster);
+
+            PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Monster, VisualEntityId = monster.VisualId, Id = 5000 },
+                _session.LastPackets.OfType<EffectPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AMonsterFlaggedWithoutAnAggressiveIconNoticesThePlayerSilently()
+        {
+            var monster = SpawnMonster(4, 1, m => m.NoAggresiveIcon = true);
+            PlacePlayer(4, 5);
+
+            await _ai.TickAsync(monster);
+
+            Assert.IsTrue(_aggro.Current(monster).HasTarget);
+            Assert.IsFalse(_session.LastPackets.OfType<EffectPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AMonsterAlreadyFightingThePlayerDoesNotShowTheMarkAgain()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 5);
+
+            await _ai.TickAsync(monster);
+            await _ai.TickAsync(monster);
+
+            Assert.AreEqual(1, _session.LastPackets.OfType<EffectPacket>().Count());
         }
 
         [TestMethod]
