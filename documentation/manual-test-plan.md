@@ -2865,6 +2865,11 @@ IconVNum = slot puts an inventory slot on it.
       and gone from the inventory, or still in the inventory and not listed, never both
 - [ ] Two characters on different channels buy from the same listing while the seller collects it:
       the seller is paid once for every item a buyer received, and the rest comes back
+- [ ] Let a listing expire unsold: "My listings" shows it as expired with the time left before it is
+      deleted (7 days, 30 with a medal); it can still be collected until then, and is gone from the
+      list and the database a minute after that time passes
+- [ ] Buy a listing from a window opened before it expired: the buyer sees "The offer has been
+      updated" and nothing is charged
 
 ### Production
 
