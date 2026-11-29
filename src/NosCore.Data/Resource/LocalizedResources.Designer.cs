@@ -1098,15 +1098,6 @@ namespace NosCore.Data.Resource {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Your gold has been updated successfully!.
-        /// </summary>
-        public static string UPDATE_GOLD {
-            get {
-                return ResourceManager.GetString("UPDATE_GOLD", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Invalid SP card detected!.
         /// </summary>
         public static string USE_SP_WITHOUT_SP_ERROR {

@@ -518,9 +518,6 @@
     <value>Неизвестный Reciever type</value>
     <comment>insert missing type data</comment>
   </data>
-  <data name="UPDATE_GOLD" xml:space="preserve">
-    <value>Золото было обновлено!</value>
-  </data>
   <data name="USER_IS_NOT_A_FRIEND" xml:space="preserve">
     <value>Игрок не является твоим другом!</value>
   </data>

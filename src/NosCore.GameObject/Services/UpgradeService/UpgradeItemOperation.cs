@@ -8,16 +8,15 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
 using JetBrains.Annotations;
 using NosCore.Algorithm.EquipmentUpgradeService;
-using NosCore.Core.I18N;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
-public sealed class UpgradeItemOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class UpgradeItemOperation(IRandomProvider random,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : EquipmentUpgradeOperationBase(random, localizer, equipmentUpgradeService, itemCatalog)
+    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItem;
 
@@ -25,9 +24,9 @@ public sealed class UpgradeItemOperation(IRandomProvider random, IGameLanguageLo
 }
 
 [UsedImplicitly]
-public sealed class UpgradeItemProtectedOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class UpgradeItemProtectedOperation(IRandomProvider random,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : EquipmentUpgradeOperationBase(random, localizer, equipmentUpgradeService, itemCatalog)
+    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemProtected;
 
@@ -35,9 +34,9 @@ public sealed class UpgradeItemProtectedOperation(IRandomProvider random, IGameL
 }
 
 [UsedImplicitly]
-public sealed class UpgradeItemGoldScrollOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class UpgradeItemGoldScrollOperation(IRandomProvider random,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : EquipmentUpgradeOperationBase(random, localizer, equipmentUpgradeService, itemCatalog)
+    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemGoldScroll;
 

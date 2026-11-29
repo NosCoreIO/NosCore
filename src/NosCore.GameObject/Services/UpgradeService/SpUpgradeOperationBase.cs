@@ -8,7 +8,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.Algorithm.SpUpgradeService;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -32,10 +31,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // spent on every attempt and turns a destroyed soul into a plain failure.
 public abstract class SpUpgradeOperationBase(
     IRandomProvider random,
-    IGameLanguageLocalizer localizer,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog)
-    : SpecialistCardOperation(random, localizer)
+    : SpecialistCardOperation(random)
 {
     // Cards with a higher morph are upgraded with the dragon materials instead of souls.
     private const short LastSoulMorph = 16;

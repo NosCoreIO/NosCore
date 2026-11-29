@@ -15,13 +15,12 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
-using NosCore.Core.I18N;
 
 namespace NosCore.GameObject.Services.QuestService.Handlers;
 
 // FirstData: the NPC to pay, SecondData: the amount in units of 10 000 gold.
 [UsedImplicitly]
-public sealed class TransmitGoldQuestHandler(IGameLanguageLocalizer gameLanguageLocalizer) : IQuestTypeHandler
+public sealed class TransmitGoldQuestHandler : IQuestTypeHandler
 {
     public const long GoldUnit = 10_000;
 
@@ -49,7 +48,7 @@ public sealed class TransmitGoldQuestHandler(IGameLanguageLocalizer gameLanguage
                 continue;
             }
 
-            await character.RemoveGoldAsync(gold, gameLanguageLocalizer);
+            await character.RemoveGoldAsync(gold);
         }
 
         return quest.AreObjectivesComplete();

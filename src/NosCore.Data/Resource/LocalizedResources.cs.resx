@@ -419,9 +419,6 @@
   <data name="UNKWNOWN_RECEIVERTYPE" xml:space="preserve">
     <value>Neznámý ReceiverType</value>
   </data>
-  <data name="UPDATE_GOLD" xml:space="preserve">
-    <value>Tvé zlato bylo změněno!</value>
-  </data>
   <data name="USER_IS_NOT_A_FRIEND" xml:space="preserve">
     <value>Uživatel není Kamarád</value>
   </data>

@@ -543,9 +543,6 @@
     <value>Tipo di destinatario sconosciuto</value>
     <comment>insert missing type data</comment>
   </data>
-  <data name="UPDATE_GOLD" xml:space="preserve">
-    <value>Il tuo oro è stato aggiornato con successo!</value>
-  </data>
   <data name="USER_IS_NOT_A_FRIEND" xml:space="preserve">
     <value>L'utente non è un amico!</value>
   </data>

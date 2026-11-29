@@ -9,7 +9,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.SpPerfectionService;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -35,10 +34,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 [UsedImplicitly]
 public sealed class SpPerfectionOperation(
     IRandomProvider random,
-    IGameLanguageLocalizer localizer,
     ISpPerfectionService spPerfectionService,
     IItemCatalog itemCatalog)
-    : SpecialistCardOperation(random, localizer)
+    : SpecialistCardOperation(random)
 {
     private const int StatFaces = 16;
 

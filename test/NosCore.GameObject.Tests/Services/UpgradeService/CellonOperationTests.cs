@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                     return Task.FromResult(dto);
                 });
 
-            _operation = new CellonOperation(_random.Object, World.GameLanguageLocalizer,
+            _operation = new CellonOperation(_random.Object,
                 _optionDao.Object, new CellonService());
         }
 

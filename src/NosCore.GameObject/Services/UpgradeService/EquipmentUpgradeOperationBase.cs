@@ -11,7 +11,6 @@ using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.Algorithm.EquipmentUpgradeService;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -35,9 +34,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 //
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
 // attempt; a success releases the fixed level. It does not protect against destruction.
-public abstract class EquipmentUpgradeOperationBase(IRandomProvider random, IGameLanguageLocalizer localizer,
+public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : UpgradeOperation(random, localizer)
+    : UpgradeOperation(random)
 {
     public override NpcService? Service => NpcService.EquipmentUpgrade;
 

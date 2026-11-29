@@ -516,9 +516,6 @@
     <value>Unbekannter Empfänger typ: {0}</value>
     <comment>insert missing type data</comment>
   </data>
-  <data name="UPDATE_GOLD" xml:space="preserve">
-    <value>Dein Gold wurde erfolgreich geändert!</value>
-  </data>
   <data name="USER_IS_NOT_A_FRIEND" xml:space="preserve">
     <value>Benutzer ist kein Freund!</value>
   </data>

@@ -7,7 +7,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using JetBrains.Annotations;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -27,8 +26,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 // The first costume keeps its effects and takes on the look of the second, which is destroyed.
 [UsedImplicitly]
-public sealed class CostumeFusionOperation(IRandomProvider random, IGameLanguageLocalizer localizer)
-    : UpgradeOperation(random, localizer), IItemOpenedUpgradeOperation
+public sealed class CostumeFusionOperation(IRandomProvider random)
+    : UpgradeOperation(random), IItemOpenedUpgradeOperation
 {
     public const long GoldCost = 1_000_000;
 

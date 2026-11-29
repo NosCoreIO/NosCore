@@ -11,7 +11,6 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using JetBrains.Annotations;
 using NosCore.Algorithm.SpUpgradeService;
-using NosCore.Core.I18N;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
@@ -24,10 +23,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // the attempt costs. The odds are the ones of a plain card upgrade.
 public abstract class EventSpUpgradeOperationBase(
     IRandomProvider random,
-    IGameLanguageLocalizer localizer,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog), IItemOpenedUpgradeOperation
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog), IItemOpenedUpgradeOperation
 {
     private short ScrollVNum => ItemCatalog.GetItemsWithEffect(ItemEffectType.EventSpUpgradeScroll)
         .FirstOrDefault(i => i.EffectValue == (int)Kind)?.VNum ?? 0;
@@ -54,25 +52,25 @@ public abstract class EventSpUpgradeOperationBase(
 }
 
 [UsedImplicitly]
-public sealed class ChickenSpUpgradeOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class ChickenSpUpgradeOperation(IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : EventSpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog)
+    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpChiken;
 }
 
 [UsedImplicitly]
-public sealed class PyjamaSpUpgradeOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class PyjamaSpUpgradeOperation(IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : EventSpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog)
+    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPyjama;
 }
 
 [UsedImplicitly]
-public sealed class PirateSpUpgradeOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class PirateSpUpgradeOperation(IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : EventSpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog)
+    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPirate;
 }

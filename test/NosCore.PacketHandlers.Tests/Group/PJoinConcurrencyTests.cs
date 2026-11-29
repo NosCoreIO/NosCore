@@ -48,8 +48,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             groups.Setup(g => g.Create()).Returns(() => new Mock<ISessionGroup>().Object);
             _groups = groups.Object;
             _handler = new PjoinPacketHandler(NullLogger<PjoinPacketHandler>.Instance, new Mock<IBlacklistHub>().Object,
-                World.Clock, new IdService<GroupOfPlayers>(1), World.LogLanguageLocalizer,
-                World.GameLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()));
+                World.Clock, new IdService<GroupOfPlayers>(1), World.LogLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()));
         }
 
         private void EveryoneAlone()

@@ -5,7 +5,6 @@
 //
 
 using System.Collections.Generic;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -21,8 +20,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 // An operation on the specialist card in the slot the packet names: refused with a message
 // while the card cannot take it, and refreshing only that card afterwards.
-public abstract class SpecialistCardOperation(IRandomProvider random, IGameLanguageLocalizer localizer)
-    : UpgradeOperation(random, localizer)
+public abstract class SpecialistCardOperation(IRandomProvider random)
+    : UpgradeOperation(random)
 {
     public const sbyte DestroyedSoulRare = -2;
 

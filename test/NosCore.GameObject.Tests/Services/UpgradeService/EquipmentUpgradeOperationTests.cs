@@ -55,9 +55,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _unprotected = new UpgradeItemOperation(_random.Object, World.GameLanguageLocalizer,
+            _unprotected = new UpgradeItemOperation(_random.Object,
                 new EquipmentUpgradeService(), UpgradeMaterials.Catalog());
-            _protected = new UpgradeItemProtectedOperation(_random.Object, World.GameLanguageLocalizer,
+            _protected = new UpgradeItemProtectedOperation(_random.Object,
                 new EquipmentUpgradeService(), UpgradeMaterials.Catalog());
         }
 
@@ -75,6 +75,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(CellonRemainingShouldBe_, (short)980)
                 .And(SmallGemRemainingShouldBe_, (short)9)
                 .And(GoldShouldBe_, 99_500L)
+                .And(PaymentSendsNoChatLine)
                 .ExecuteAsync();
         }
 
@@ -554,6 +555,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual(4, _session.Character.InventoryService.CountItem(ScrollVNum));
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
+
+        private void PaymentSendsNoChatLine() => Assert.IsFalse(_session.LastPackets.OfType<SayPacket>().Any());
 
         private void NoPacketsShouldHaveBeenReturned() => Assert.AreEqual(0, _result?.Count ?? 0);
 
