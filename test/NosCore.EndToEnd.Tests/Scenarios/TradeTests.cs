@@ -107,7 +107,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await alice.NoneSinceAsync<ServerExcListPacket>(asked, null, TimeSpan.FromSeconds(1)), "no trade window opens");
             Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(asked, null, TimeSpan.Zero), "no gold moves");
         }
-    
+
         [TestMethod]
         public async Task ItemsOfferedInATradeChangeHands()
         {
@@ -168,5 +168,5 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
             await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
         }
-}
+    }
 }
