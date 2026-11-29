@@ -5713,6 +5713,10 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       family member arrives in the same run, a member of another family in a run of their own
 - [ ] Half an hour after Mukraju died, a portal to the boss room opens on the first map; from
       then on "The enemies are getting reinforcements!" comes with six more guards every 90 s
+- [ ] A portal stands on the raid's start cell from the moment the family enters; stepping on it
+      and pressing up sends the player back to map 134
+- [ ] In Calvina and Berios, the boss room portal lands the player on a different cell from one
+      raid to the next, and each wave of guards appears on cells scattered over the room
 - [ ] A player who falls in the raid stands up again where they fell 20 seconds later
 - [ ] Killing the boss: "Congratulations! You defeated the boss!", gold, chicken, cellon and
       potions are thrown around the boss, and everyone inside gets 10000 reputation and the
