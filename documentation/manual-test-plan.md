@@ -3998,7 +3998,7 @@ x to the east and y positive going south.
 - [ ] Once the start is confirmed and the second room entered, the clock shows ten minutes
 - [ ] (2,-1) and (5,-1) say "Le portail s'ouvrira une fois que tu auras éliminé tous les
       monstres." and open every door when cleared, with "La sortie est ouverte."
-- [ ] (4,0) XX two-minute clock; clearing it within the two minutes opens its north and
+- [ ] (4,0) shows a red two-minute clock; clearing it within the two minutes opens its north and
       south doors only and adds three minutes with "Tu as gagné 3 minutes de temps bonus."
 - [ ] (5,2) says "Élimine tous les ennemis !"; clearing it opens only its north door, adds two
       minutes and shows the Quick Mission line. Its west door never opens
@@ -4224,13 +4224,13 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
 - [ ] In `timespace-08`, killing a room's Small Imp opens its door at once and the other monsters
       leave, even when the guard soldier lands the kill; in the two rooms with two Imps (the second
       one appears when the first falls in the last room) only the last Imp does it
-- [ ] In `timespace-11`, the third room XX five-minute clock and brings a wave of
+- [ ] In `timespace-11`, the third room shows a red five-minute clock and brings a wave of
       monsters every 30 seconds; when the clock runs out the monsters leave and both portals open
 - [ ] In `timespace-09` and `timespace-13`, killing the last room's monsters ends the run with
       Mission Clear without an exit portal
 - [ ] In `timespace-16`, using the seal in the last room starts a red one-minute clock with waves of
       monsters; when it runs out the monsters leave and the exit opens
-- [ ] In `timespace-14`, the mine room XX ten-minute clock and "The enemies are getting
+- [ ] In `timespace-14`, the mine room shows a red ten-minute clock and "The enemies are getting
       reinforcements!" every 30 seconds, with bigger waves from the third one; the lever opens the
       east portal without stopping them, and no more come once nobody is left in the mine
 - [ ] In `timespace-14`, the lever of the room east of the 4105 crossroads (map 4107) stands at
@@ -4240,7 +4240,7 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       death fails the run
 - [ ] In `timespace-21`, walking onto the exit before beating Tom shows "You still have an incomplete
       mission."; after beating him the same exit gives Mission Clear
-- [ ] In `timespace-18`, the room with the locked exit XX one-minute clock and "The enemies are
+- [ ] In `timespace-18`, the room with the locked exit shows a red one-minute clock and "The enemies are
       getting reinforcements!" with a wave of knights once its talk is closed and again 30 seconds later; when the
       minute ends the west door and the south door of the room before it open
 - [ ] Walking onto a locked portal in a time-space shows "The gate is locked!" over the character and
@@ -4252,7 +4252,7 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       goes blank once the room is cleared, and walking back into a room that still has monsters shows its
       line again. In French it reads "Attention, des ennemis !"
 - [ ] Each of `timespace-14` to `timespace-32` can be finished with Mission Clear
-- [ ] In `timespace-26`, the last room XX three-minute clock with a wave every 30 seconds,
+- [ ] In `timespace-26`, the last room shows a red three-minute clock with a wave every 30 seconds,
       and "Reinforcements have arrived!" from the fifth wave on. Killing a wave leaves the objective up.
       When the clock ends the monsters vanish and the exit opens; killing them all before then does not
       open it
@@ -4377,7 +4377,7 @@ and "Le cœur de Fernon" (44, level 54). Point a test stone at each and use a ch
       ténèbres ! Tu es piégé pendant 1 minute." and a red one-minute clock; killing the Dark Gargs
       opens nothing, and when the clock ends its three doors open with "Le portail s'est ouvert."
       The Artifact (1059) lies on its floor: picking it up wins at once with Mission Clear
-- [ ] In `timespace-34`, the Large Mimic room east of the centre XX two-minute clock;
+- [ ] In `timespace-34`, the Large Mimic room east of the centre shows a red two-minute clock;
       clearing it within the two minutes opens its north and south doors only and adds three minutes
       with "Tu as gagné 3 minutes de temps bonus."; clearing it after the clock has run out opens the
       same doors and adds nothing
@@ -5492,7 +5492,7 @@ Recorded so nobody spends time hunting for them:
   one of the cards that take or give a share of HP on a timer (427, 431, 455, 1437), so the
   section above needs a database row that makes a skill inflict one (a skill BCard of type 25,
   subtype 11, 100 % chance, the card as second value). With card 455 on the adventurer's basic
-  attack, a Big Wild Pii Pod (level 32, 1 210 HP, 382 MP) XX 96 over its head 4, 8 and
+  attack, a Big Wild Pii Pod (level 32, 1 210 HP, 382 MP) shows a red 96 over its head 4, 8 and
   12 seconds after one hit, and its bars lose 96 HP and 22 MP each time.
 - **Resurrection Side Effects by playing** — nothing gives a character card 44 yet, so the
   check under "Debuffs that grow with the level" needs a `StaticBuff` row for the character

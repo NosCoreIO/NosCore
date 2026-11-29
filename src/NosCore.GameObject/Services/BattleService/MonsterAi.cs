@@ -497,7 +497,10 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
         var accepted = await battleService.Hit(entity, target, Arguments(skill));
 
-        if (!accepted) return;
+        if (!accepted)
+        {
+            return;
+        }
 
         entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
         if (cooldowns != null)
