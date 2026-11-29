@@ -368,6 +368,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short EventAmulet = 4006;
         public const int EventAmuletUses = 3;
 
+        // Upgrades weapons and armour, and does nothing else.
+        private const short BlacksmithVNum = 18;
+        public const short BlacksmithX = 98;
+        public const short BlacksmithY = 104;
+        public static readonly int Blacksmith = CellId(Town, BlacksmithX, BlacksmithY);
+        private const short BlacksmithDialog = 5;
+        private const byte BlacksmithShop = 1;
+        public const short SoulGem = 1015;
+
         // Hands out the second of two story chapters from level 19, once the first is played to its
         // end. The first is offered too, so a character with no story is not started on it. Story
         // chapter ids are bytes.
@@ -767,6 +776,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedFamilyManagerAsync(context);
             await SeedArchaeologistAsync(context);
             await SeedGamblerAsync(context);
+            await SeedBlacksmithAsync(context);
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
             await SeedSampleTimeSpaceAsync(context);
@@ -1029,6 +1039,27 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new UpgradeCostMaterial
             {
                 UpgradeCostMaterialId = (short)(material + 2), UpgradeCostId = protectedGamble, ItemVNum = EquipmentProtectionScroll, Amount = 1
+            });
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedBlacksmithAsync(NosCoreContext context)
+        {
+            context.Add(new Item
+            {
+                VNum = SoulGem, Name = "soulgem", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Material = MaterialType.SoulGem
+            });
+            context.Add(new NpcTalk { DialogId = BlacksmithDialog, Name = "blacksmith" });
+            context.Add(new NpcMonster { NpcMonsterVNum = BlacksmithVNum, Name = "blacksmith", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapNpc
+            {
+                MapNpcId = Blacksmith, MapId = Town, MapX = BlacksmithX, MapY = BlacksmithY, VNum = BlacksmithVNum, Dialog = BlacksmithDialog
+            });
+            context.Add(new Shop { MapNpcId = Blacksmith, MenuType = 0, ShopType = BlacksmithShop });
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = BlacksmithShop, Service = NpcService.EquipmentUpgrade
             });
             await context.SaveChangesAsync();
         }

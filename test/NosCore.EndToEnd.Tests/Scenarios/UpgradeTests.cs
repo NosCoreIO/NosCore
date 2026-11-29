@@ -1,0 +1,201 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.EquipmentUpgradeService;
+using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.ClientPackets.Player;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class UpgradeTests
+    {
+        private const long Gold = 100_000;
+
+        private static readonly EquipmentUpgradeService Costs = new();
+
+        private static readonly RequestNpcPacket TalkToTheBlacksmith = new() { Type = VisualType.Npc, TargetId = WorldData.Blacksmith };
+
+        private static readonly NrunPacket OpenTheUpgradeWindow = new()
+        {
+            Runner = NrunRunnerType.UpgradeItem, Type = 0, VisualType = VisualType.Npc, VisualId = WorldData.Blacksmith
+        };
+
+        private static readonly UpgradePacket UpgradeTheBlade = new()
+        {
+            UpgradeType = UpgradePacketType.UpgradeItem, InventoryType = PocketType.Equipment, Slot = 0
+        };
+
+        // A character by the blacksmith with a blade and, unless told otherwise, what a first upgrade costs.
+        private static async Task<Player> SmithingAsync(Action<WearableInstance>? blade = null, long gold = Gold,
+            bool withMaterials = true)
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Town, WorldData.BlacksmithX, WorldData.BlacksmithY + 1,
+                c => c.Gold = gold);
+            var instance = new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1 };
+            blade?.Invoke(instance);
+            await Harness.GiveAsync(player, instance, NoscorePocketType.Equipment);
+            if (withMaterials)
+            {
+                await Harness.GiveAsync(player, WorldData.CellaPowder, 100, pocket: NoscorePocketType.Etc);
+                await Harness.GiveAsync(player, WorldData.SoulGem, 10, slot: 1, pocket: NoscorePocketType.Etc);
+            }
+
+            return player;
+        }
+
+        private static async Task<TestClient> EnterAsync(Player player)
+        {
+            var client = Harness.Client(player);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+
+            return client;
+        }
+
+        private static async Task OpenTheUpgradeWindowAsync(TestClient client)
+        {
+            await client.SendAsync(TalkToTheBlacksmith);
+            await client.ExpectAsync<NpcReqPacket>(p => p.Type == VisualType.Npc && p.TargetId == WorldData.Blacksmith,
+                "the blacksmith's dialog");
+            await client.SendAsync(OpenTheUpgradeWindow);
+            await client.ExpectAsync<WopenPacket>(p => p.Type == WindowType.UpgradeItem, "the upgrade window");
+        }
+
+        [TestMethod]
+        public async Task AFullGaugeMakesTheNextUpgradeSucceedAndChargesItsPrice()
+        {
+            var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.UpgradeSuccessful },
+                await alice.ExpectSinceAsync<MsgiPacket>(upgraded, null, "the upgrade's outcome"));
+            await alice.ExpectSinceAsync<GoldPacket>(upgraded, p => p.Gold == Gold - Costs.GetGoldCost(0), "the upgrade's price");
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Equipment
+                && p.IvnSubPackets?.Single() is { Slot: 0, UpgradeDesign: 1 } item && item.VNum == WorldData.Blade, "the blade one level up");
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Single() is { Slot: 0 } item && item.VNum == WorldData.CellaPowder
+                && item.RareAmount == 100 - Costs.GetCellaCost(0), "the Cella Powder spent");
+        }
+
+        [TestMethod]
+        public async Task AFixedItemIsNotUpgradedAndTheSmithSaysSo()
+        {
+            var player = await SmithingAsync(b => b.IsFixed = true);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            await alice.ExpectSinceAsync<SayiPacket>(upgraded, p => p.VisualId == alice.CharacterId
+                && p.Message == Game18NConstString.ItemFixedLevel, "the fixed item");
+            PacketAssert.AreEqual(new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
+                await alice.ExpectSinceAsync<ShopEndPacket>(upgraded, null, "the upgrade window closing"));
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "gold was taken");
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeWithoutTheGoldIsRefused()
+        {
+            var player = await SmithingAsync(gold: 0);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotEnoughGold },
+                await alice.ExpectSinceAsync<InfoiPacket>(upgraded, null, "the refusal"));
+            Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "nothing in the bag changed");
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeWithoutTheMaterialsIsRefusedAndCostsNothing()
+        {
+            var player = await SmithingAsync(withMaterials: false);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients },
+                await alice.ExpectSinceAsync<InfoiPacket>(upgraded, null, "the refusal"));
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "gold was taken");
+        }
+
+        [TestMethod]
+        public async Task AnItemAtTheHighestLevelIsNotUpgraded()
+        {
+            var player = await SmithingAsync(b => b.Upgrade = Costs.MaxUpgrade);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "an upgrade was rolled");
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.Zero), "gold was taken");
+        }
+
+        [TestMethod]
+        public async Task NothingIsUpgradedWithoutTheUpgradeWindowOpen()
+        {
+            var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
+            await using var alice = await EnterAsync(player);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "an upgrade was rolled");
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.Zero), "gold was taken");
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeIsStoredAtOnce()
+        {
+            var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
+            await using (var alice = await EnterAsync(player))
+            {
+                await OpenTheUpgradeWindowAsync(alice);
+                await alice.SendAsync(UpgradeTheBlade);
+                await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.UpgradeSuccessful, "the upgrade's outcome");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            Assert.IsTrue(back.Received.OfType<InvPacket>().Where(p => p.Type == PocketType.Equipment).SelectMany(p => p.IvnSubPackets ?? [])
+                    .Any(item => item is { Slot: 0, UpgradeDesign: 1 } && item.VNum == WorldData.Blade),
+                "the blade is one level up after coming back");
+        }
+    }
+}
