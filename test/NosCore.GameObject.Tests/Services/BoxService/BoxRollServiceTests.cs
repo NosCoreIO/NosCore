@@ -9,10 +9,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.RarityPointService;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -175,9 +173,7 @@ namespace NosCore.GameObject.Tests.Services.BoxService
 
         private void TheBoxIs_(short vnum)
         {
-            var provider = new ItemGenerationService(new ItemCatalog(_items), NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new RandomProvider());
-            _box = provider.Create(vnum, 1);
+            _box = World.Create<ItemGenerationService>().Create(vnum, 1);
         }
 
         private void TheBoxHasRare_(sbyte rare) => _box.Rare = rare;
