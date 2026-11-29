@@ -70,8 +70,7 @@ namespace NosCore.Instances.Abstractions
 
         public long Gold { get; init; }
 
-        // Gold on top of Gold for each monster the run killed. It may carry a fraction (official chests pay
-        // 3.4 gold per kill for each level of the time-space), and the total is rounded down.
+        // Gold on top of Gold for each monster the run killed; it may carry a fraction, and the total is rounded down.
         public decimal GoldPerKill { get; init; }
 
         public long GoldFor(int monstersKilled) => Gold + (long)Math.Floor(GoldPerKill * monstersKilled);

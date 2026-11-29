@@ -1,6 +1,4 @@
-// Built from two official tries. The first went through all 20 rooms and failed as its 1500 s clock ran
-// out in the last room; the second skipped rooms (1, 8), (1, 9), (2, 8) and (2, 9) and cleared the last
-// room, which is where its ending comes from. Unknowns:
+// Unknowns:
 // - The Enkidus (483) sent to rooms (4, 8), (1, 10) and (4, 10) landed on other cells in each try, so
 //   they come Anywhere; those of rooms (3, 8) and (1, 9) are kept on the cells seen.
 // - The maple devils (191) call five strong mosquitoes (427) by their own skill; the script does not.

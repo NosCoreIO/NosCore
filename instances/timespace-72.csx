@@ -1,5 +1,4 @@
-// Built from one official run that did not see the whole time-space (rooms explored 15 of 19).
-// Unknowns:
+// Four of the 19 rooms are unknown, and so is part of room (5, 5):
 // - Rooms (3, 3), (5, 3), (6, 3) and (7, 3) were never entered: their maps, monsters and events are
 //   not known, so they and the locked doors leading to them, from (3, 4) at (22, 4), (5, 4) at (21, 4),
 //   (6, 4) at (20, 4) and (7, 4) at (22, 4), are left out.

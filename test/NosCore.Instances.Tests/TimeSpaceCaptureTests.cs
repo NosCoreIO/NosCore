@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Instances.Abstractions;
 using NosCore.Instances.Scripting;
+using NosCore.Tests.Shared;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -720,7 +721,7 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.KillMonster, 482, 1));
 
             _script.OnRoomEntered(_run, lair);
-            _run.Summoned.Single(m => m.VNum == 482).OnDeath!.Invoke(_run);
+            _run.Summoned.Single(m => m.VNum == 482).OnDeath.NotNull().Invoke(_run);
 
             Assert.AreEqual("succeed", _run.Calls[^1]);
         }

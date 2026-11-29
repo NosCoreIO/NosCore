@@ -4442,7 +4442,7 @@ and "Le cœur de Fernon" (44, level 54). Point a test stone at each and use a ch
 
 ### Time-spaces 69 to 73
 
-From an official trace: "Le combat contre Treekun" (69), "Un ver bizarre" (70), "Le chien noir" (71),
+Time-spaces "Le combat contre Treekun" (69), "Un ver bizarre" (70), "Le chien noir" (71),
 "Troupe d'Érikiel" (72) and "Recturus Poudrozieux" (73), numbered 71 to 75 in game and of level
 71 to 75. Point a test stone at each and use a character of its level.
 
@@ -4467,7 +4467,7 @@ From an official trace: "Le combat contre Treekun" (69), "Un ver bizarre" (70), 
 - [ ] In `timespace-73`, Recturus (NPC 464) follows the party, and the exit lets the party out only
       once ten Enkidus (483) have fallen
 - [ ] The mission window shows an NPC to protect in 72 and 73 and none in 69 to 71
-- [ ] Not verifiable yet: the rooms of 72 the trace never entered
+- [ ] Not verifiable yet: the four unknown rooms of 72
 
 ### Time-space reward chest
 
