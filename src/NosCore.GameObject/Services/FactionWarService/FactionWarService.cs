@@ -15,6 +15,8 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
+using NosCore.GameObject.Services.MapSpotService;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Families;
@@ -35,13 +37,10 @@ namespace NosCore.GameObject.Services.FactionWarService;
 // within five minutes opens one of the four Glacernon raids to that side for an hour.
 public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegistry,
     IMapInstanceAccessorService mapInstanceAccessorService, INpcMonsterCatalog npcMonsters,
-    IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService)
+    IAggroService aggroService, IRandomProvider random, IFamilyContributionService familyContributionService, IMapSpotCatalog mapSpots)
     : IFactionWarService, ISingletonService
 {
     public const int FullProgress = 10000;
-    public const short RaidGateMapId = 134;
-    public const short RaidGateX = 139;
-    public const short RaidGateY = 99;
     public static readonly Duration GuardianTime = Duration.FromMinutes(5);
     public static readonly Duration RaidTime = Duration.FromHours(1);
 
@@ -55,8 +54,9 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
     private static readonly Act4RaidType[] Raids = Enum.GetValues<Act4RaidType>();
 
     private readonly Lock _lock = new();
-    private readonly Side _angel = new(FactionType.Angel, 132, 114, 92, Game18NConstString.LordMukrajuHasAppearedInThe, PortalType.BlueRaid);
-    private readonly Side _demon = new(FactionType.Demon, 133, 20, 95, Game18NConstString.LordMukrajuHasAppearedInThe2, PortalType.DarkRaid);
+    private readonly MapSpotDto? _gate = mapSpots.Find(MapSpotType.Act4RaidGate);
+    private readonly Side _angel = new(FactionType.Angel, mapSpots.Find(MapSpotType.Act4GuardianAngel), Game18NConstString.LordMukrajuHasAppearedInThe, PortalType.BlueRaid);
+    private readonly Side _demon = new(FactionType.Demon, mapSpots.Find(MapSpotType.Act4GuardianDemon), Game18NConstString.LordMukrajuHasAppearedInThe2, PortalType.DarkRaid);
 
     public int Progress(FactionType faction)
     {
@@ -109,8 +109,9 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
     {
         lock (_lock)
         {
-            return player.MapInstance?.Map.MapId == RaidGateMapId && SideOf(player.Faction) is { Mode: Act4WarMode.RaidOpen } side
-                ? side.GenerateGate(isDisabled: false)
+            return _gate is { } gate && player.MapInstance?.Map.MapId == gate.MapId
+                && SideOf(player.Faction) is { Mode: Act4WarMode.RaidOpen } side
+                ? side.GenerateGate(gate, isDisabled: false)
                 : null;
         }
     }
@@ -268,13 +269,14 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
     private async Task SummonGuardianAsync(Side side)
     {
-        if (mapInstanceAccessorService.GetBaseMapById(side.CampMapId) is not { } camp
+        if (side.Camp is not { } spot
+            || mapInstanceAccessorService.GetBaseMapById(spot.MapId) is not { } camp
             || npcMonsters.GetNpcMonster(MonsterRole.FactionGuardian) is not { } mukraju)
         {
             return;
         }
 
-        var guardian = camp.SpawnMonster(mukraju, side.CampX, side.CampY, true);
+        var guardian = camp.SpawnMonster(mukraju, spot.MapX, spot.MapY, true);
         lock (_lock)
         {
             side.Guardian = (camp.MapInstanceId, guardian.VisualId);
@@ -303,15 +305,20 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
     private Task SendGateAsync(Side side, bool isDisabled)
     {
+        if (_gate is not { } spot)
+        {
+            return Task.CompletedTask;
+        }
+
         GpPacket gate;
         lock (_lock)
         {
-            gate = side.GenerateGate(isDisabled);
+            gate = side.GenerateGate(spot, isDisabled);
         }
 
         return Task.WhenAll(sessionRegistry
             .GetCharacters(p => p.Faction == side.Faction && p.MapInstance is { MapInstanceType: Data.Enumerations.Map.MapInstanceType.BaseMapInstance } map
-                && map.Map.MapId == RaidGateMapId)
+                && map.Map.MapId == spot.MapId)
             .Select(p => p.SendPacketAsync(gate)));
     }
 
@@ -333,13 +340,11 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         return (int)(reset - now).TotalMinutes;
     }
 
-    private sealed class Side(FactionType faction, short campMapId, short campX, short campY,
+    private sealed class Side(FactionType faction, MapSpotDto? camp,
         Game18NConstString guardianMessage, PortalType gateType)
     {
         public FactionType Faction { get; } = faction;
-        public short CampMapId { get; } = campMapId;
-        public short CampX { get; } = campX;
-        public short CampY { get; } = campY;
+        public MapSpotDto? Camp { get; } = camp;
         public Game18NConstString GuardianMessage { get; } = guardianMessage;
 
         public int Progress { get; set; }
@@ -366,10 +371,10 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         };
 
         // Both sides' gates stand on the same spot; each player is only shown their own side's.
-        public GpPacket GenerateGate(bool isDisabled) => new()
+        public GpPacket GenerateGate(MapSpotDto gate, bool isDisabled) => new()
         {
-            SourceX = RaidGateX,
-            SourceY = RaidGateY,
+            SourceX = gate.MapX,
+            SourceY = gate.MapY,
             PortalType = gateType,
             PortalId = (int)(Raid ?? 0),
             IsDisabled = isDisabled,

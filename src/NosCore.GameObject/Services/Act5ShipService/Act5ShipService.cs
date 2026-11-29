@@ -12,6 +12,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
@@ -32,6 +33,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
         IMapChangeService mapChangeService,
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
+        IMapSpotCatalog mapSpots,
         IClock clock) : IAct5ShipService, ISingletonService
     {
         public const string Script = "act5-ship";
@@ -39,8 +41,6 @@ namespace NosCore.GameObject.Services.Act5ShipService
         public static readonly Duration SailsEvery = Duration.FromMinutes(2);
 
         private static readonly (short X, short Y, short Width, short Height) DeckArea = (30, 22, 6, 10);
-
-        private static readonly (short MapId, short X, short Y) Landing = (170, 127, 47);
 
         private const short LandingSize = 3;
 
@@ -88,16 +88,16 @@ namespace NosCore.GameObject.Services.Act5ShipService
         private async Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
-            if (end != EndStateType.Success)
+            if (end != EndStateType.Success || mapSpots.Find(MapSpotType.Act5ShipLanding) is not { } landing)
             {
                 await mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
                 return;
             }
 
-            var (x, y) = mapInstanceAccessorService.GetBaseMapById(Landing.MapId) is { } harbour
-                ? FreeSpot(harbour, (Landing.X, Landing.Y, LandingSize, LandingSize))
-                : (Landing.X, Landing.Y);
-            await mapChangeService.ChangeMapAsync(session, Landing.MapId, x, y);
+            var (x, y) = mapInstanceAccessorService.GetBaseMapById(landing.MapId) is { } harbour
+                ? FreeSpot(harbour, (landing.MapX, landing.MapY, LandingSize, LandingSize))
+                : (landing.MapX, landing.MapY);
+            await mapChangeService.ChangeMapAsync(session, landing.MapId, x, y);
         }
 
         private (short X, short Y) FreeSpot(MapInstance map, (short X, short Y, short Width, short Height) area)
