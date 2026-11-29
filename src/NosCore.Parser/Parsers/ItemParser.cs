@@ -144,7 +144,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.ItemValidTime, chunk => ImportItemValidTime(chunk),
                     source: "DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet)", description: "Expiration duration in seconds; DATA[13] is the usage time in hours")
                 .Field(x => x.Element, chunk => ImportElement(chunk),
-                    source: "DATA[varies]", description: "Primary elemental alignment")
+                    source: "DATA[2] (fairy) or DATA[3] (partner specialist card); other cards take their strongest resistance", description: "Primary elemental alignment")
                 .Field(x => x.MaxCellonLvl, chunk => ImportMaxCellonLvl(chunk),
                     source: "DATA[varies]", description: "Max cellon level")
                 .Field(x => x.MaxCellon, chunk => ImportMaxCellon(chunk),
@@ -185,7 +185,7 @@ namespace NosCore.Parser.Parsers
             var items = (await parser.GetDtosAsync()).GroupBy(p => p.VNum).Select(g => g.First()).ToList();
             foreach (var item in items)
             {
-                if (item.ItemType != ItemType.Specialist)
+                if (item.ItemType != ItemType.Specialist || item.Element != ElementType.Neutral)
                 {
                     HardcodeItem(item);
                     continue;
@@ -476,6 +476,7 @@ namespace NosCore.Parser.Parsers
             return (ElementType)Enum.Parse(typeof(ElementType), ImportItemType(chunk) switch
             {
                 ItemType.Jewelery when ImportEquipmentType(chunk) == EquipmentType.Fairy => chunk["DATA"][0][2],
+                ItemType.Specialist => chunk["DATA"][0][3],
                 _ => "0"
             });
         }

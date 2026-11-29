@@ -346,6 +346,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_APartnerSpecialistTakesTheElementItsRowNames()
+        {
+            CreateTestFile(CreateItemData(vnum: 4815, indexType: 8, indexSubType: 4, equipmentSlot: 12,
+                data: "1\t1\t10\t2\t0\t0\t0\t0\t0\t0\t0\t0\t12\t10\t5\t3\t15\t0\t30\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var card = _savedItems.Single();
+            Assert.AreEqual(ElementType.Fire, card.Element);
+            Assert.AreEqual(ElementType.Neutral, card.SecondaryElement);
+        }
+
+        [TestMethod]
         [DataRow(2, MaterialType.SmallRubyOfCompletion)]
         [DataRow(14, MaterialType.SmallSapphireOfCompletion)]
         [DataRow(25, MaterialType.ObsidianOfCompletion)]
