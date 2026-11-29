@@ -21,9 +21,6 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
 
-//TODO stop using obsolete
-#pragma warning disable 618
-
 namespace NosCore.PacketHandlers.Command
 {
     public class ShoutPacketHandler(ISerializer packetSerializer, IPubSubHub packetHttpClient,
@@ -45,11 +42,13 @@ namespace NosCore.PacketHandlers.Command
                 Game18NArguments = { shoutPacket.Message ?? string.Empty }
             };
 
+#pragma warning disable CS0618
             var msgiPacket = new MsgPacket
             {
                 Type = MessageType.Shout,
                 Message = notice
             };
+#pragma warning restore CS0618
 
             var sayPostedPacket = new PostedPacket
             {

@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-#pragma warning disable 618
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -134,8 +133,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
 
         private void TheMessageIs_(string message) => _miniland.MinilandMessage = message;
 
+#pragma warning disable CS0618
         private void TheWelcomeMessageShouldRead_(string message) =>
             Assert.AreEqual(message, _session.LastPackets.OfType<MsgPacket>().Single().Message);
+#pragma warning restore CS0618
 
         private void MinilandIsRegisteredWithOwner_(bool ownedByThisCharacter)
         {
@@ -177,8 +178,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
         private void MlobjlstPacketShouldHaveBeenSent() =>
             Assert.IsTrue(_session.LastPackets.OfType<MlobjlstPacket>().Any());
 
+#pragma warning disable CS0618
         private void WelcomeMessagePacketShouldHaveBeenSent() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgPacket>().Any());
+#pragma warning restore CS0618
 
         private void DailyVisitCountShouldStillBe_(int expected) =>
             Assert.AreEqual(expected, _miniland.DailyVisitCount);

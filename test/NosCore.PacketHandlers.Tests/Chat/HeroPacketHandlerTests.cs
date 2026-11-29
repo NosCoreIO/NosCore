@@ -24,8 +24,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-#pragma warning disable CS0618
-
 namespace NosCore.PacketHandlers.Tests.Chat
 {
     [TestClass]
@@ -137,7 +135,9 @@ namespace NosCore.PacketHandlers.Tests.Chat
             Assert.AreEqual(1, Posted.Count);
             Assert.AreEqual(ReceiverType.AllNoHeroBlocked, Posted[0].ReceiverType);
             Assert.AreEqual(Session.Character.CharacterId, Posted[0].SenderCharacter.NotNull().Id);
+#pragma warning disable CS0618
             var msg = Serialized.OfType<MsgPacket>().Single();
+#pragma warning restore CS0618
             Assert.AreEqual(MessageType.Hero, msg.Type);
             Assert.AreEqual($"[{Session.Character.Name}]:Hello heroes", msg.Message);
         }

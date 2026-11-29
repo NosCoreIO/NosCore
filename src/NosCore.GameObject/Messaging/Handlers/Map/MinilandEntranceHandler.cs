@@ -14,8 +14,6 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
-#pragma warning disable 618 //TODO drop obsolete usage
-
 namespace NosCore.GameObject.Messaging.Handlers.Map
 {
     [UsedImplicitly]
@@ -38,10 +36,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
                 // A miniland nobody wrote a message for holds the client's own Welcome line by its id, which
                 // mlinfobr carries; the visitor's msg is then left empty instead of
                 // showing the id as text.
+#pragma warning disable CS0618
                 await session.SendPacketAsync(new MsgPacket
                 {
                     Message = miniland.MinilandMessage == WelcomeId ? string.Empty : miniland.MinilandMessage
                 });
+#pragma warning restore CS0618
 
                 miniland.DailyVisitCount++;
                 miniland.VisitCount++;

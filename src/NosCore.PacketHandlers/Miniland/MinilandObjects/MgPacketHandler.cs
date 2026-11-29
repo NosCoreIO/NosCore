@@ -30,10 +30,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Packets.ServerPackets.Entities;
 
-
-//TODO stop using obsolete
-#pragma warning disable 618
-
 namespace NosCore.PacketHandlers.Miniland.MinilandObjects
 {
     public class MgPacketHandler(IMinilandService minilandProvider, IItemGenerationService itemProvider,

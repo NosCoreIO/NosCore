@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-#pragma warning disable CS0618
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -35,9 +34,11 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session = await World.CreateSessionAsync();
         }
 
+#pragma warning disable CS0618
         private InvPacket Pocket(PocketType type) =>
             _session.Character.GenerateInv(NullLogger.Instance, World.LogLanguageLocalizer)
                 .OfType<InvPacket>().Single(p => p.Type == type);
+#pragma warning restore CS0618
 
         [TestMethod]
         public void ASpecialistCardInTheBagIsListedInTheEquipmentPocket()
@@ -264,8 +265,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             Hold(Wearable(new Item { VNum = 2, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, EquipmentSlot = EquipmentType.MainWeapon }, w => { w.Amount = 1; }),
                 NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.MainWeapon);
 
+#pragma warning disable CS0618
             Assert.IsFalse(_session.Character.GenerateInv(NullLogger.Instance, World.LogLanguageLocalizer)
                 .OfType<InvPacket>().Any(p => p.IvnSubPackets.NotNull().Count > 0));
+#pragma warning restore CS0618
         }
     }
 }
