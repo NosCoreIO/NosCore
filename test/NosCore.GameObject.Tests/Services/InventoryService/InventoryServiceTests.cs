@@ -144,6 +144,19 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public void HeldStacksTakeTheirShareOfATradeBeforeFreeSlotsAreCounted()
+        {
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1013, 499), 0), NoscorePocketType.Main, 0);
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1013, 500), 0), NoscorePocketType.Main, 1);
+            OneFreeMainSlotLeft();
+            var limited = ItemProvider.Create(1013, 1);
+            limited.IsLimited = true;
+
+            Assert.IsTrue(Inventory.EnoughPlace([ItemProvider.Create(1013, 999), limited], NoscorePocketType.Main));
+            Assert.IsFalse(Inventory.EnoughPlace([ItemProvider.Create(1013, 999), ItemProvider.Create(1013, 1), limited], NoscorePocketType.Main));
+        }
+
+        [TestMethod]
         public void ALimitedAndAnOrdinaryWeaponNeedOneSlotEachInATrade()
         {
             var maxSlots = ((GameObject.Services.InventoryService.InventoryService)Inventory).GetMaxSlots(NoscorePocketType.Equipment);
