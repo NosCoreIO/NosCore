@@ -333,7 +333,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        private static string DisplayName(this Mate mate, RegionType language)
+        public static string DisplayName(this Mate mate, RegionType language)
         {
             if (!string.IsNullOrEmpty(mate.Name))
             {
