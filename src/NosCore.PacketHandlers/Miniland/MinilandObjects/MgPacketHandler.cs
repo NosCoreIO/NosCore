@@ -321,27 +321,30 @@ namespace NosCore.PacketHandlers.Miniland.MinilandObjects
                 switch (tier)
                 {
                     case 0:
-                        mg.Object.Level1BoxAmount++;
+                        mg.Object.Level1BoxAmount = AddBox(mg.Object.Level1BoxAmount);
                         break;
 
                     case 1:
-                        mg.Object.Level2BoxAmount++;
+                        mg.Object.Level2BoxAmount = AddBox(mg.Object.Level2BoxAmount);
                         break;
 
                     case 2:
-                        mg.Object.Level3BoxAmount++;
+                        mg.Object.Level3BoxAmount = AddBox(mg.Object.Level3BoxAmount);
                         break;
 
                     case 3:
-                        mg.Object.Level4BoxAmount++;
+                        mg.Object.Level4BoxAmount = AddBox(mg.Object.Level4BoxAmount);
                         break;
 
                     case 4:
-                        mg.Object.Level5BoxAmount++;
+                        mg.Object.Level5BoxAmount = AddBox(mg.Object.Level5BoxAmount);
                         break;
                 }
             }
         }
+
+        // The count is stored in a byte: a full stack keeps its boxes instead of wrapping to none.
+        private static byte AddBox(byte amount) => amount == byte.MaxValue ? amount : (byte)(amount + 1);
 
         private async Task ShowBoxLevelsAsync(Minigame mg, MinigameType game)
         {
