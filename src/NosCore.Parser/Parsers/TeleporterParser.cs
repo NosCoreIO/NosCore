@@ -39,6 +39,8 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.ReturnFromMortazDesert,
             NrunRunnerType.ReturnFromGlacernon,
             NrunRunnerType.GoToGrenigasTemple,
+            NrunRunnerType.GoToTartHapendam,
+            NrunRunnerType.ReturnFromTartHapendam,
             NrunRunnerType.TravelToMap,
             NrunRunnerType.MoveToMap,
             NrunRunnerType.GoToNextDimension,
