@@ -203,8 +203,7 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         var added = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(created, character.VisualId));
         if (added == null || added.Count == 0)
         {
-            // A full bag sends the prize to the parcel box (official EU trace, 2026-11-29: "parcel 1 1 …" and
-            // "a new parcel has arrived" right after the qr window), and the window still shows it.
+            // A full bag sends the prize to the parcel box; the quest window still lists it.
             await itemDeliveryService.DeliverAsync(character, created);
             return (reward.RewardType, vnum, amount);
         }

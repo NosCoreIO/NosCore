@@ -201,7 +201,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task AnItemThatDoesNotFitInTheBagIsSentAsAParcel()
         {
-            // Official EU trace, 2026-11-29 (quest 3249): a full bag still pays the item, as a parcel.
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
             for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
             {

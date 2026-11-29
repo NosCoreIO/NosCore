@@ -637,8 +637,6 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .ExecuteAsync();
         }
 
-        // Official EU trace, 2026-11-29 (quests 3238 and 3248): "qt 1 {quest}" on reaching the place is answered
-        // with "quest complete", the target cleared and the quest window, then the step after its q_complete.
         [TestMethod]
         public async Task ReachingAGoToQuestsPlaceCompletesItAndMovesTheStoryOn()
         {
@@ -647,7 +645,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .And(CharacterIsAtTargetLocation)
                 .WhenAsync(TheClientAchievesQuest_, (short)1)
                 .Then(Quest_ShouldBeDone_, (short)1, true)
-                .And(TheCompletionShouldBeSentInTheTracesOrder)
+                .And(TheCompletionShouldBeSentInOrder)
                 .And(CharacterShouldBeOnStep_OfScript_, (short)900, (byte)17)
                 .ExecuteAsync();
         }
@@ -726,7 +724,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private Task TheClientAchievesQuest_(short questId) => Service.AchieveQuestAsync(Session.Character, questId);
 
-        private void TheCompletionShouldBeSentInTheTracesOrder()
+        private void TheCompletionShouldBeSentInOrder()
         {
             var sent = Session.LastPackets.Where(p => p is MsgiPacket or TargetOffPacket or QstiPacket or ScriptPacket).ToList();
             Assert.AreEqual(4, sent.Count);

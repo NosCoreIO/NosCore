@@ -4917,8 +4917,7 @@ next to them.
 
 ### Main story chapters 17 and 18 (quests 3229–3252)
 
-A level 70+ character on chapter 17 of the main story (`script 17`), compared with the official EU
-trace of 2026-11-29.
+A level 70+ character on chapter 17 of the main story (`script 17`).
 
 - [ ] Quest 3238 (go to map 46, 172,60): walking onto the spot shows "Quest complete", clears the
       map marker and empties the quest slot, then the next talk (step 900) opens; the client's

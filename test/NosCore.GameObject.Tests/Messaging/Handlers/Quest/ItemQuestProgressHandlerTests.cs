@@ -384,8 +384,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 .ExecuteAsync();
         }
 
-        // Official EU trace, 2026-11-29 (quest 3250): the hand-in is called out as "talked to {npc}"; without the
-        // item the NPC says the delivery is short and its own dialog follows.
         [TestMethod]
         public async Task HandingInARequiredItemSaysTheNpcWasTalkedTo()
         {

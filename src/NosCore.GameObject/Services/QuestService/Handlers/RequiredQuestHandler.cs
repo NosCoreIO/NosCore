@@ -21,8 +21,6 @@ public sealed class RequiredQuestHandler : HandInQuestHandlerBase
 
     public override QuestType QuestType => QuestType.Required;
 
-    // Official EU trace, 2026-11-29 (quest 3250): talking without the item answers "sayi … 11 982" before the
-    // NPC's dialog; with it, "sayi2 … 11 983 6 {npcVNum}" follows the item leaving the bag.
     protected override Task OnItemsMissingAsync(PlayerComponentBundle character) =>
         character.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.InsufficientItemsToDelivery));
 

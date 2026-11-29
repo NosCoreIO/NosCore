@@ -516,7 +516,7 @@ namespace NosCore.GameObject.Services.QuestService
                 quest.CompletedOn ??= clock.GetCurrentInstant();
             }
 
-            // The trace's order: "quest complete", the target marker cleared, the quest window, then the next story step.
+            // The target marker and the quest window are updated before the next story step is sent.
             await character.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
