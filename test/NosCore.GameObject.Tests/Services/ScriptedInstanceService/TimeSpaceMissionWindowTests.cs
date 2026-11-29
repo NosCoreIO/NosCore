@@ -10,6 +10,8 @@ using Moq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -17,8 +19,10 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.TimeSpaces;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -34,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private const short Boss = 109;
         private const short Seal = 1048;
         private const short Artifact = 1059;
+        private const short Bob = 317;
 
         private TestWorld World;
         private ClientSession _session;
@@ -53,6 +58,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public bool WonByPickUp { get; init; }
 
+            public bool SummonsBob { get; init; }
+
+            public bool KillsAllInTheFirstRoom { get; init; }
+
+            public override void OnRoomCleared(IInstanceRun run, int room)
+            {
+                if (KillsAllInTheFirstRoom && room == 1)
+                {
+                    run.CompleteKillAll();
+                }
+            }
+
+            public override void OnExitReached(IInstanceRun run, int room) => run.Succeed();
+
             public override void OnItemCollected(IInstanceRun run, int room, short vNum)
             {
                 if (WonByPickUp)
@@ -66,7 +85,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 run.StartClock(TimeSpan.FromSeconds(60));
                 if (_withExit)
                 {
-                    run.SpawnExit(1, new Spot(2, 2));
+                    run.SpawnExit(1, new Spot(2, 2), locked: false);
+                }
+
+                if (SummonsBob)
+                {
+                    run.SummonNpcs(1, new NpcSpawn(Bob, new Spot(3, 3), IsProtected: true));
+                }
+
+                if (KillsAllInTheFirstRoom)
+                {
+                    run.Summon(1, new MonsterSpawn(Boss, new Spot(1, 1)));
                 }
             }
         }
@@ -171,6 +200,109 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task EnteringATimeSpaceToClearShowsTheKillOfEverythingStillToDo()
+        {
+            await new Spec("Entering a time-space whose goal is killing every monster shows that goal pending")
+                .Given(ATimeSpaceWith_LivesWhereEveryMonsterMustDie, (byte)2)
+                .WhenAsync(ThePlayerEnters)
+                .Then(ThePlayerShouldBeShown_, new MinfoPacket
+                {
+                    KillAllMonsters = MinfoObjectiveState.Pending, GoToExit = true, MaxLives = 2
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastFightClearedShowsTheKillOfEverythingDone()
+        {
+            await new Spec("Clearing the fight the script calls the last one shows the kill of everything done")
+                .Given(ATimeSpaceWith_LivesWhereEveryMonsterMustDie, (byte)2)
+                .AndAsync(ThePlayerEnters)
+                .WhenAsync(TheBossIsKilled)
+                .Then(TheRunShouldBeShown_, new MinfoPacket
+                {
+                    KillAllMonsters = MinfoObjectiveState.Completed, GoToExit = true, MaxLives = 2
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheExitWaitsForTheKillOfEverything()
+        {
+            await new Spec("Reaching the exit before every monster is dead leaves the run going")
+                .Given(ATimeSpaceWith_LivesWhereEveryMonsterMustDie, (byte)2)
+                .AndAsync(ThePlayerEnters)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheRunShouldStillBeGoing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheExitLetsThePartyOutOnceEverythingIsKilled()
+        {
+            await new Spec("Reaching the exit once every monster is dead ends the run")
+                .Given(ATimeSpaceWith_LivesWhereEveryMonsterMustDie, (byte)2)
+                .AndAsync(ThePlayerEnters)
+                .AndAsync(TheBossIsKilled)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheRunShouldHaveEnded_, EndStateType.Success)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EnteringATimeSpaceWithAnNpcToProtectSaysSo()
+        {
+            await new Spec("Entering a time-space with an NPC to protect shows it in the mission window")
+                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2)
+                .WhenAsync(ThePlayerEnters)
+                .Then(ThePlayerShouldBeShown_, new MinfoPacket { ProtectNpc = true, MaxLives = 2 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheProtectedNpcFallingFailsTheRun()
+        {
+            await new Spec("The protected NPC falling fails the run with the failed-mission line before the failed score")
+                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2)
+                .AndAsync(ThePlayerEnters)
+                .WhenAsync(BobFalls)
+                .Then(TheRunShouldHaveEnded_, EndStateType.Fail)
+                .And(TheRunShouldBeToldTheMissionFailedBeforeItsScore)
+                .ExecuteAsync();
+        }
+
+        private void ATimeSpaceWith_LivesWhereEveryMonsterMustDie(byte lives) =>
+            ATimeSpace(InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(lives)
+                .WithKillAllMonsters()
+                .Build(), true, killsAllInTheFirstRoom: true);
+
+        private void ATimeSpaceWith_LivesAndBobToProtect(byte lives) =>
+            ATimeSpace(InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(lives)
+                .WithNpcToProtect()
+                .Build(), false, summonsBob: true);
+
+        private Task TheExitIsReached() => _run.ExitReachedAsync(_room.MapInstanceId);
+
+        private Task BobFalls()
+        {
+            World.Freeze<Mock<IScriptedInstanceService>>().Setup(s => s.GetRun(_room.MapInstanceId)).Returns(_run);
+            var bob = _room.EnumerateNpcs().Single(n => n.VNum == Bob);
+            return World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(bob, null));
+        }
+
+        private void TheRunShouldStillBeGoing() => Assert.IsNull(_run.EndState);
+
+        private void TheRunShouldHaveEnded_(EndStateType state) => Assert.AreEqual(state, _run.EndState);
+
+        private void TheRunShouldBeToldTheMissionFailedBeforeItsScore()
+        {
+            var shown = PacketsShownToTheRun().ToList();
+            var failed = shown.FindIndex(p => p is MsgiPacket { Type: MessageType.Notification, Message: Game18NConstString.QuickMissionFailed });
+            var score = shown.FindIndex(p => p is ScoreFailedPacket { EndState: EndStateType.Fail });
+            Assert.IsTrue(failed >= 0 && failed < score);
+        }
+
         private void ATimeSpaceWith_LivesAndAnExit(byte lives) =>
             ATimeSpace(InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(lives).Build(), true);
 
@@ -192,7 +324,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task TheArtifactIsPickedUp() => _run.ItemCollectedAsync(_room.MapInstanceId, Artifact, 1);
 
-        private void ATimeSpace(ScriptedInstanceDefinition definition, bool withExit, bool wonByPickUp = false)
+        private void ATimeSpace(ScriptedInstanceDefinition definition, bool withExit, bool wonByPickUp = false,
+            bool summonsBob = false, bool killsAllInTheFirstRoom = false)
         {
             _room = World.MapInstanceGeneratorService.CreateMapInstance(
                 new GameObject.Map.Map
@@ -202,12 +335,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
             _room.Sessions = _roomSessions.Object;
-            var script = new Script(definition, withExit) { WonByPickUp = wonByPickUp };
+            var script = new Script(definition, withExit)
+            {
+                WonByPickUp = wonByPickUp, SummonsBob = summonsBob, KillsAllInTheFirstRoom = killsAllInTheFirstRoom
+            };
             _run = new ScriptedInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),
                 script,
                 new Dictionary<int, MapInstance> { [1] = _room },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([
+                    new NpcMonsterDto { NpcMonsterVNum = Bob, MaxHp = 10 },
+                    new NpcMonsterDto { NpcMonsterVNum = Boss, MaxHp = 10, IsHostile = true }]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
                 World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
@@ -232,8 +370,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             return _run.PlayerDownAsync(_session.Character);
         }
 
-        private IEnumerable<MinfoPacket> WindowsShownToTheRun() =>
-            _roomSessions.Invocations.SelectMany(call => call.Arguments.OfType<IPacket[]>()).SelectMany(packets => packets).OfType<MinfoPacket>();
+        private IEnumerable<IPacket> PacketsShownToTheRun() =>
+            _roomSessions.Invocations.SelectMany(call => call.Arguments.OfType<IPacket[]>()).SelectMany(packets => packets);
+
+        private IEnumerable<MinfoPacket> WindowsShownToTheRun() => PacketsShownToTheRun().OfType<MinfoPacket>();
 
         private void ThePlayerShouldBeShown_(MinfoPacket expected) =>
             PacketAssert.AreEqual(expected, _session.LastPackets.OfType<MinfoPacket>().Single());

@@ -12,6 +12,7 @@ public class TimeSpace12 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 2)
             .WithLives(2)
+            .WithNpcToProtect()
             .WithDraw(2034, 2)
             .WithDraw(2042, 2)
             .WithDraw(2046, 2)

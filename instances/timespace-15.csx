@@ -6,6 +6,7 @@ public class TimeSpace15 : TimeSpaceScript
         Start(8, 8);
         Requires(1012, 2);
         Lives(3);
+        ProtectNpc();
         Clock(TimeSpan.FromSeconds(1300));
         Draw(20, 1);
         Draw(34, 1);

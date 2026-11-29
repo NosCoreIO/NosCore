@@ -13,6 +13,7 @@ public class TimeSpace29 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 3)
             .WithLives(3)
+            .WithKillAllMonsters()
             .WithDraw(2047, 5)
             .WithDraw(2039, 5)
             .WithSpecialReward(2127, 20)
@@ -228,6 +229,7 @@ public class TimeSpace29 : InstanceScript
         else if (room == _room5)
         {
             r.Message(_room5, Game18NConstString.QuickMissionComplete);
+            r.CompleteKillAll();
             r.Message(_room5, Game18NConstString.NewGoal);
             r.Dialog(_room5, 6136);
             r.Succeed();

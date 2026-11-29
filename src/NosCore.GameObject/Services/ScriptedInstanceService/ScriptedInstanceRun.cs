@@ -101,6 +101,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private bool _startConfirmed;
         private long? _opener;
         private bool _hasExit;
+        private bool _killedAll;
         private Instant? _clockEndsAt;
         private Instant? _clockPausedAt;
 
@@ -402,7 +403,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     return;
                 }
 
-                if (_script.Definition.Objectives.Any(o => _objectiveProgress.GetValueOrDefault((o.Kind, o.VNum)) < o.Count))
+                if (_script.Definition.Objectives.Any(o => _objectiveProgress.GetValueOrDefault((o.Kind, o.VNum)) < o.Count)
+                    || (_script.Definition.KillsAllMonsters && !_killedAll))
                 {
                     var exitRoom = _rooms[room];
                     _pending.Add(() => OnRoom(exitRoom, () => exitRoom.SendPacketAsync(new MsgiPacket
@@ -762,6 +764,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     var npc = mapInstance.SummonNpc(npcMonster, spawn.At.X, spawn.At.Y);
                     npc.IsHostile |= spawn.IsAlly;
                     npc.DeathStep = spawn.OnDeath;
+                    npc.IsProtected = spawn.IsProtected;
                     if (spawn.IsEscort)
                     {
                         npc.IsEscort = true;
@@ -843,12 +846,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        public Task EscortFellAsync(Guid mapInstanceId)
+        // An escort or a protected NPC has fallen. A packet trace of time-space 13 shows the failure line before
+        // the failed score.
+        public Task ProtectedNpcFellAsync(Guid mapInstanceId)
         {
             return RunAsync(() =>
             {
                 if (RoomOf(mapInstanceId) != null && EndState == null && !_abandoned)
                 {
+                    _pending.Add(() => BroadcastAsync(new MsgiPacket
+                    {
+                        Type = MessageType.Notification,
+                        Message = Game18NConstString.QuickMissionFailed
+                    }));
                     End(EndStateType.Fail);
                 }
 
@@ -1606,6 +1616,20 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
+        public void CompleteKillAll()
+        {
+            if (!_script.Definition.KillsAllMonsters || _killedAll || EndState != null)
+            {
+                return;
+            }
+
+            _killedAll = true;
+            if (GenerateMissionInfo() is { } missionInfo)
+            {
+                _pending.Add(() => BroadcastAsync(missionInfo));
+            }
+        }
+
         public void Succeed() => End(EndStateType.Success);
 
         // Each player opens the reward chest of a successful run once.
@@ -1675,8 +1699,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             Status = _visited.Contains(room.Key) ? 0 : 1
         };
 
-        // The window with the run's lives and objective counters. Kills of everything, talks and NPCs to
-        // protect are not objectives a script can set yet, so they stay empty.
+        // The window with the run's lives and objective counters. Talks are not objectives a script can set yet,
+        // so they stay empty. Packet traces show the kill-everything goal pending from the start and done once met.
         private MinfoPacket? GenerateMissionInfo()
         {
             if (_host.LivesLeft is not { } lives)
@@ -1685,12 +1709,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             var objectives = _script.Definition.Objectives;
+            var definition = _script.Definition;
             return new MinfoPacket
             {
+                KillAllMonsters = !definition.KillsAllMonsters ? MinfoObjectiveState.None
+                    : _killedAll ? MinfoObjectiveState.Completed : MinfoObjectiveState.Pending,
                 GoToExit = _hasExit,
                 KillMonster = Counter(objectives.FirstOrDefault(o => o.Kind == ObjectiveKind.KillMonster)),
                 CollectItem = Counter(objectives.FirstOrDefault(o => o.Kind == ObjectiveKind.CollectItem)),
                 InteractObjects = Counter(objectives.FirstOrDefault(o => o.Kind == ObjectiveKind.UseObject)),
+                ProtectNpc = definition.ProtectsNpc,
                 MaxLives = lives
             };
 
@@ -2018,6 +2046,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             public void Message(int room, LanguageKey message, params object[] arguments) => Do(() => run.Message(room, message, arguments));
 
             public void Objective(int room, LanguageKey objective) => Do(() => run.Objective(room, objective));
+
+            public void CompleteKillAll() => Do(run.CompleteKillAll);
 
             public void Succeed() => Do(run.Succeed);
 

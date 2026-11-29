@@ -36,6 +36,8 @@ namespace NosCore.Instances.Abstractions
         private int _reputation;
         private int _familyExperience;
         private byte _lives;
+        private bool _killsAllMonsters;
+        private bool _protectsNpc;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -168,6 +170,18 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public InstanceDefinitionBuilder WithKillAllMonsters()
+        {
+            _killsAllMonsters = true;
+            return this;
+        }
+
+        public InstanceDefinitionBuilder WithNpcToProtect()
+        {
+            _protectsNpc = true;
+            return this;
+        }
+
         // Bases are taken in order: the first is the red team's, the second the blue team's.
         public InstanceDefinitionBuilder WithBase(Spot from, Spot to)
         {
@@ -203,7 +217,9 @@ namespace NosCore.Instances.Abstractions
                 Sides = [.. _sides],
                 Bases = [.. _bases],
                 Rooms = [.. _rooms],
-                Objectives = [.. _objectives]
+                Objectives = [.. _objectives],
+                KillsAllMonsters = _killsAllMonsters,
+                ProtectsNpc = _protectsNpc
             };
         }
     }

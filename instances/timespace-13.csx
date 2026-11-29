@@ -18,6 +18,8 @@ public class TimeSpace13 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 2)
             .WithLives(2)
+            .WithNpcToProtect()
+            .WithKillAllMonsters()
             .WithDraw(223, 1)
             .WithDraw(230, 1)
             .WithDraw(231, 1)
@@ -74,7 +76,7 @@ public class TimeSpace13 : InstanceScript
         r.SpawnPortal(_room9, new(14, 28), _room8, new(14, 1), locked: false);
         r.PlaceButton(_room9, 1, new(14, 15), 1000, 1045);
         r.SpawnPortal(_room10, new(14, 28), _room9, new(14, 5), locked: false);
-        r.SummonNpcs(_room10, new NpcSpawn(317, new(14, 14)));
+        r.SummonNpcs(_room10, new NpcSpawn(317, new(14, 14), IsProtected: true));
     }
 
     public override void OnRoomEntered(IInstanceRun r, int room)
@@ -167,6 +169,7 @@ public class TimeSpace13 : InstanceScript
         else if (room == _room10)
         {
             r.Message(Game18NConstString.QuickMissionComplete);
+            r.CompleteKillAll();
             r.Message(Game18NConstString.NewGoal);
             r.Dialog(_room10, 6074);
             r.Succeed();

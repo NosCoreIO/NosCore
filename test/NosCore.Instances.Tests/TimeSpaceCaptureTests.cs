@@ -455,5 +455,87 @@ namespace NosCore.Instances.Tests
                 || w.Contains(",109", StringComparison.Ordinal)));
             Assert.AreEqual(7, CallsSince(before).Count(c => c == $"message({battlefield},EnemiesReinforcements)"));
         }
+
+        // Official EU traces, 2026-11-15 to 2026-11-29: the mission window's protect-an-NPC flag is 1 on these
+        // time-spaces and 0 on every other one traced.
+        [TestMethod]
+        [DataRow("timespace-00")]
+        [DataRow("timespace-04")]
+        [DataRow("timespace-08")]
+        [DataRow("timespace-10")]
+        [DataRow("timespace-12")]
+        [DataRow("timespace-13")]
+        [DataRow("timespace-14")]
+        [DataRow("timespace-15")]
+        [DataRow("timespace-22")]
+        [DataRow("timespace-23")]
+        [DataRow("timespace-30")]
+        [DataRow("timespace-31")]
+        [DataRow("timespace-33")]
+        [DataRow("timespace-36")]
+        [DataRow("timespace-46")]
+        [DataRow("timespace-628")]
+        public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
+        {
+            await LoadAsync(name);
+
+            Assert.IsTrue(_script.Definition.ProtectsNpc);
+        }
+
+        [TestMethod]
+        [DataRow("timespace-01")]
+        [DataRow("timespace-09")]
+        [DataRow("timespace-20")]
+        [DataRow("timespace-29")]
+        [DataRow("timespace-624")]
+        public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
+        {
+            await LoadAsync(name);
+
+            Assert.IsFalse(_script.Definition.ProtectsNpc);
+        }
+
+        [TestMethod]
+        [DataRow("timespace-13", (short)4110, (byte)2, (byte)6)]
+        [DataRow("timespace-29", (short)2100, (byte)4, (byte)7)]
+        [DataRow("timespace-624", (short)4206, (byte)4, (byte)8)]
+        public async Task TheLastFightClearedMeetsTheKillOfEverythingBetweenTheTwoGoalLines(string name, short vNum, byte x, byte y)
+        {
+            await LoadAsync(name);
+            var last = Room(vNum, x, y);
+            Assert.IsTrue(_script.Definition.KillsAllMonsters);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, last);
+
+            var goalLines = CallsSince(before).Select(Goal).Where(c => c != null).ToList();
+            CollectionAssert.AreEqual(new[] { "QuickMissionComplete", "killedAll", "NewGoal" }, goalLines);
+
+            static string? Goal(string call) => call == "killedAll" ? call
+                : call.Contains("QuickMissionComplete", StringComparison.Ordinal) ? "QuickMissionComplete"
+                : call.Contains("NewGoal", StringComparison.Ordinal) ? "NewGoal"
+                : null;
+        }
+
+        [TestMethod]
+        public async Task TheBoldWarriorsGuardBobIsTheNpcToProtect()
+        {
+            await LoadAsync("timespace-13");
+            var hideout = Room(4110, 2, 6);
+
+            var bob = _run.SummonedNpcs.Single(n => n.VNum == 317);
+            Assert.IsTrue(bob.IsProtected);
+            Assert.AreEqual(new Spot(14, 14), bob.At);
+            Assert.IsTrue(_run.Calls.Contains($"npcs({hideout},317)"));
+        }
+
+        [TestMethod]
+        public async Task GuardsInDangerCountsItsFourSeals()
+        {
+            await LoadAsync("timespace-20");
+
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.UseObject, 1048, 4));
+            Assert.AreEqual(4, _run.Calls.Count(c => c.StartsWith("button(", StringComparison.Ordinal) && c.EndsWith(",1048,1049,False)", StringComparison.Ordinal)));
+        }
     }
 }

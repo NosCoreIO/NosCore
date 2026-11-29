@@ -30,9 +30,10 @@ namespace NosCore.Instances.Abstractions
 
     // An escort joins the first player who comes near it, walks where that player's client sends it and goes
     // with them from room to room. The run fails if it falls, and that failure takes the place of its OnDeath.
+    // A protected NPC stays where it is put, but its fall fails the run just as an escort's does.
     // An ally fights the monsters around it.
     public readonly record struct NpcSpawn(short VNum, Spot At, bool IsEscort = false, bool IsAlly = false,
-        Action<IInstanceRun>? OnDeath = null);
+        Action<IInstanceRun>? OnDeath = null, bool IsProtected = false);
 
     // A lever says it has been pulled, a sculpture is moved without a word, and a key is taken
     // off the map by whoever uses it.
@@ -192,6 +193,10 @@ namespace NosCore.Instances.Abstractions
 
         // The room's line in the mission panel, shown to whoever is in it until the room is cleared.
         void Objective(int room, LanguageKey objective);
+
+        // Marks the run's kill-everything objective met, so the mission window shows it done and the exit
+        // no longer waits on it. Official runs do so as the last fight's room clears.
+        void CompleteKillAll();
 
         void Succeed();
 

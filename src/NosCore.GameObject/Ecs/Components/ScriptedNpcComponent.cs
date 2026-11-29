@@ -9,4 +9,5 @@ using System;
 
 namespace NosCore.GameObject.Ecs.Components;
 
-public record struct ScriptedNpcComponent(Action<IInstanceRun>? DeathStep);
+// A protected NPC's fall fails its run.
+public record struct ScriptedNpcComponent(Action<IInstanceRun>? DeathStep, bool IsProtected);
