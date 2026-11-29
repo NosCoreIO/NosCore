@@ -13,26 +13,10 @@ using System.Threading.Tasks;
 namespace NosCore.Core.Tests
 {
     [TestClass]
-    [DoNotParallelize]
     public class ProcessBoundaryTests
     {
         private readonly StringWriter _stderr = new();
-        private TextWriter _previousError = Console.Error;
-
-        [TestInitialize]
-        public void Setup()
-        {
-            _previousError = Console.Error;
-            Console.SetError(_stderr);
-            Environment.ExitCode = 0;
-        }
-
-        [TestCleanup]
-        public void Cleanup()
-        {
-            Console.SetError(_previousError);
-            Environment.ExitCode = 0;
-        }
+        private int _exitCode;
 
         [TestMethod]
         public async Task AProcessThatFailsExitsWithAFailureCodeAndTheFullException()
@@ -63,18 +47,18 @@ namespace NosCore.Core.Tests
                 .ExecuteAsync();
         }
 
-        private Task TheProcessFails() =>
-            ProcessBoundary.RunAsync(() => throw new InvalidOperationException("the database is not reachable"), false);
+        private async Task TheProcessFails() =>
+            _exitCode = await ProcessBoundary.RunAsync(() => throw new InvalidOperationException("the database is not reachable"), _stderr);
 
-        private Task TheProcessFailsWithAnExplainedFailure() =>
-            ProcessBoundary.RunAsync<TimeoutException>(() => throw new TimeoutException("Start the database, then the server."), false);
+        private async Task TheProcessFailsWithAnExplainedFailure() =>
+            _exitCode = await ProcessBoundary.RunAsync<TimeoutException>(() => throw new TimeoutException("Start the database, then the server."), _stderr);
 
         private void StderrShouldBeOnlyTheMessage() =>
             Assert.AreEqual("Start the database, then the server.", _stderr.ToString().Trim());
 
-        private Task TheProcessEndsNormally() => ProcessBoundary.RunAsync(() => Task.CompletedTask, false);
+        private async Task TheProcessEndsNormally() => _exitCode = await ProcessBoundary.RunAsync(() => Task.CompletedTask, _stderr);
 
-        private void TheExitCodeShouldBe_(int code) => Assert.AreEqual(code, Environment.ExitCode);
+        private void TheExitCodeShouldBe_(int code) => Assert.AreEqual(code, _exitCode);
 
         private void StderrShouldNameTheException()
         {
