@@ -89,6 +89,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly IMateRevivalService? _mateRevivalService;
         private readonly IMateLoyaltyService? _mateLoyaltyService;
         private readonly ISummonService? _summonService;
+        private readonly IMonsterModeService? _monsterModeService;
         private readonly RespawnSystem _respawnSystem = new();
         private readonly List<Entity> _dueRespawns = new();
         private readonly BuffSystem _buffSystem = new();
@@ -126,7 +127,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             IMateRevivalService? mateRevivalService = null,
             TimeProvider? time = null,
             IMateLoyaltyService? mateLoyaltyService = null,
-            ISummonService? summonService = null)
+            ISummonService? summonService = null,
+            IMonsterModeService? monsterModeService = null)
         {
             LastPackets = new ConcurrentQueue<IPacket>();
             XpRate = 1;
@@ -161,6 +163,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _mateRevivalService = mateRevivalService;
             _mateLoyaltyService = mateLoyaltyService;
             _summonService = summonService;
+            _monsterModeService = monsterModeService;
             EcsWorld = new MapWorld(clock, Executor);
             Time = time ?? TimeProvider.System;
         }
@@ -641,6 +644,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             // Before the monsters act, so a summon whose time is up does not strike once more.
             await GuardAsync(_summonService == null ? null : () => _summonService.TickAsync(this), "summons");
+            await GuardAsync(_monsterModeService == null ? null : () => _monsterModeService.TickAsync(this), "monster modes");
             foreach (var (_, monster) in _monsters)
             {
                 try
