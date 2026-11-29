@@ -325,7 +325,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             await new Spec("The countdown says 'The Rainbow Battle is starting' in 5 minutes, as a notification and in chat, on world maps only")
                 .Given(TheRedPlayerIsOnAWorldMapAndTheBlueOneInATimeSpace)
                 .WhenAsync(TheCountdownStarts)
-                .Then(TheRedPlayerShouldSee_, "1 2391 10 361 5 | 0 2391 10 361 5")
+                .Then(TheRedPlayerShouldSee_Then_, TheBattleIsStartingInFiveMinutes(MessageType.Notification), TheBattleIsStartingInFiveMinutes(MessageType.Default))
                 .And(TheBluePlayerShouldSeeNoMessage)
                 .ExecuteAsync();
         }
@@ -336,7 +336,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             await new Spec("The sign-up opens with a notification and asks players even inside a time-space, then closes 29 s later with esf 0")
                 .Given(TheRedPlayerIsOnAWorldMapAndTheBlueOneInATimeSpace)
                 .WhenAsync(TheSignUpOpens)
-                .Then(TheRedPlayerShouldSee_, "1 2389 0")
+                .Then(TheRedPlayerShouldSee_, new MsgiPacket { Type = MessageType.Notification, Message = Game18NConstString.CanSignUpForTheRainbowBattleNow })
                 .And(BothShouldBeAskedToTakePart)
                 .AndAsync(After29SecondsBothShouldSeeTheSignUpClose)
                 .ExecuteAsync();
@@ -354,12 +354,27 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             await UntilAsync(() => _blue.LastPackets.OfType<QnamliPacket>().Any());
         }
 
-        private static string Line(MsgiPacket message) => string.Join(" ",
-            new[] { $"{(byte)message.Type}", $"{(int)message.Message}", $"{message.ArgumentType}" }
-                .Concat(message.Game18NArguments.Take(message.ArgumentType == 10 ? 2 : 0).Select(a => $"{a}")));
+        private static MsgiPacket TheBattleIsStartingInFiveMinutes(MessageType type) => new()
+        {
+            Type = type,
+            Message = Game18NConstString.TheRainbowBattleIsStarting,
+            ArgumentType = 10,
+            Game18NArguments = { (int)Game18NConstString.InMinutes, 5 },
+        };
 
-        private void TheRedPlayerShouldSee_(string expected) =>
-            Assert.AreEqual(expected, string.Join(" | ", _red.LastPackets.OfType<MsgiPacket>().Select(Line)));
+        private void TheRedPlayerShouldSee_(MsgiPacket expected) => TheRedPlayerShouldSeeAll(expected);
+
+        private void TheRedPlayerShouldSee_Then_(MsgiPacket first, MsgiPacket second) => TheRedPlayerShouldSeeAll(first, second);
+
+        private void TheRedPlayerShouldSeeAll(params MsgiPacket[] expected)
+        {
+            var seen = _red.LastPackets.OfType<MsgiPacket>().ToList();
+            Assert.AreEqual(expected.Length, seen.Count);
+            for (var i = 0; i < expected.Length; i++)
+            {
+                PacketAssert.AreEqual(expected[i], seen[i]);
+            }
+        }
 
         private void TheBluePlayerShouldSeeNoMessage() => Assert.IsFalse(_blue.LastPackets.OfType<MsgiPacket>().Any());
 

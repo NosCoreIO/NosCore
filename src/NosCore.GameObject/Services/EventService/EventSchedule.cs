@@ -48,7 +48,14 @@ namespace NosCore.GameObject.Services.EventService
                     .ToList();
                 if (due.Count == 0)
                 {
-                    return;
+                    // An event that follows its previous run has no slot while that run is under way.
+                    if (events.All(e => e.Gap == null))
+                    {
+                        return;
+                    }
+
+                    await Task.Delay(LookAgainAfter, time, stoppingToken);
+                    continue;
                 }
 
                 var first = due.Min(e => e.Countdown);

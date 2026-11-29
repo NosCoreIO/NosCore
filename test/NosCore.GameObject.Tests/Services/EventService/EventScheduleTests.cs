@@ -6,6 +6,11 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Moq;
+using NosCore.Tests.Shared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Core.Configuration;
@@ -89,6 +94,54 @@ namespace NosCore.GameObject.Tests.Services.EventService
                 .When(LookingForTheCountdownAfterARunThatEndedAt_, Instant.FromUtc(2026, 11, 29, 16, 18, 56))
                 .Then(TheGapCountdownShouldStartAt_, Instant.FromUtc(2026, 11, 29, 16, 54, 11))
                 .Execute();
+        }
+
+        [TestMethod]
+        public async Task AnEventAfterAGapStartsAgainOnceTheRunUnderWayHasEnded()
+        {
+            await new Spec("A schedule holding only the Icebreaker keeps waiting while one is under way, and starts the next once it has ended")
+                .GivenAsync(OnlyTheIcebreakerIsScheduledWhileOneIsUnderWay)
+                .WhenAsync(TheRunUnderWayEndsAGapAgo)
+                .ThenAsync(TheNextIcebreakerShouldStart)
+                .ExecuteAsync();
+        }
+
+        private TestWorld _world;
+        private Mock<IEventService> _events;
+        private Instant? _freeSince;
+
+        private async Task OnlyTheIcebreakerIsScheduledWhileOneIsUnderWay()
+        {
+            _world = await TestWorld.CreateAsync();
+            _world.WorldConfiguration.Value.Act4Channel = false;
+            _world.WorldConfiguration.Value.Events = new List<ScheduledEventConfiguration>
+            {
+                new() { Type = EventType.IceBreaker, Gap = new TimeSpan(0, 40, 15) },
+            };
+            _events = _world.Freeze<Mock<IEventService>>();
+            _events.Setup(s => s.CountdownLength(EventType.IceBreaker)).Returns(Duration.FromTimeSpan(FiveMinutes));
+            _events.Setup(s => s.FreeSince(EventType.IceBreaker)).Returns(() => _freeSince);
+            var schedule = _world.Create<EventSchedule>();
+            await schedule.StartAsync(CancellationToken.None);
+            await Task.Delay(50);
+            Assert.IsFalse(schedule.ExecuteTask.NotNull().IsCompleted);
+        }
+
+        private async Task TheRunUnderWayEndsAGapAgo()
+        {
+            _freeSince = _world.Clock.GetCurrentInstant().Minus(Duration.FromTimeSpan(new TimeSpan(0, 40, 15)));
+            _world.Clock.AdvanceSeconds(60);
+            await Task.Delay(50);
+        }
+
+        private async Task TheNextIcebreakerShouldStart()
+        {
+            for (var i = 0; i < 300 && _events.Invocations.All(c => c.Method.Name != nameof(IEventService.TryStart)); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            _events.Verify(s => s.TryStart(EventType.IceBreaker, true), Times.Once);
         }
 
         private Instant _gapCountdown;

@@ -232,7 +232,13 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             await new Spec("The first Icebreaker counts down 'in 5 minutes' for levels 1 to 25, as a notification with no chat copy")
                 .Given(TheIcebreakerScriptIsLoaded)
                 .WhenAsync(TheCountdownStarts)
-                .Then(TheDefenderShouldSeeOnly_, "1 363 9 361 5 1 25")
+                .Then(TheDefenderShouldSeeOnly_, new MsgiPacket
+                {
+                    Type = MessageType.Notification,
+                    Message = Game18NConstString.IceBreakerWillStartForLevels,
+                    ArgumentType = 9,
+                    Game18NArguments = { (int)Game18NConstString.InMinutes, 5, 1, 25 },
+                })
                 .ExecuteAsync();
         }
 
@@ -242,9 +248,9 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             await new Spec("An Icebreaker nobody joins ends 9 s after its start with 'time has elapsed', and the next one counts from then")
                 .Given(TheIcebreakerScriptIsLoaded)
                 .WhenAsync(TheSignUpOpens)
-                .Then(TheDefenderShouldSeeOnly_, "1 364 0")
+                .Then(TheDefenderShouldSeeOnly_, Notification(Game18NConstString.IcebreakerStarted))
                 .And(TheIcebreakerShouldBeUnderWay)
-                .AndAsync(NineSecondsLaterTheDefenderShouldSee_, "1 368 0")
+                .AndAsync(NineSecondsLaterTheDefenderShouldSee_, Notification(Game18NConstString.IcebreakerTimeElapsed))
                 .AndAsync(TheIcebreakerShouldBeFreeSinceNow)
                 .ExecuteAsync();
         }
@@ -271,16 +277,15 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
             await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
         }
 
-        private static string Line(MsgiPacket message) => string.Join(" ",
-            new[] { $"{(byte)message.Type}", $"{(int)message.Message}", $"{message.ArgumentType}" }
-                .Concat(message.Game18NArguments.Take(message.ArgumentType == 9 ? 4 : 0).Select(a => $"{a}")));
+        private static MsgiPacket Notification(Game18NConstString message) =>
+            new() { Type = MessageType.Notification, Message = message };
 
-        private void TheDefenderShouldSeeOnly_(string expected) =>
-            Assert.AreEqual(expected, string.Join(" | ", _defender.LastPackets.OfType<MsgiPacket>().Select(Line)));
+        private void TheDefenderShouldSeeOnly_(MsgiPacket expected) =>
+            PacketAssert.AreEqual(expected, _defender.LastPackets.OfType<MsgiPacket>().Single());
 
         private void TheIcebreakerShouldBeUnderWay() => Assert.IsNull(_scheduled.FreeSince);
 
-        private async Task NineSecondsLaterTheDefenderShouldSee_(string expected)
+        private async Task NineSecondsLaterTheDefenderShouldSee_(MsgiPacket expected)
         {
             await Task.Delay(50);
             _defender.LastPackets.Clear();
