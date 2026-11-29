@@ -39,7 +39,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
     public class EntryPointPacketHandlerTests
     {
         private TestWorld World;
-        private readonly Mock<ILogger<EntryPointPacketHandler>> Logger = new();
+        private Mock<ILogger<EntryPointPacketHandler>> Logger;
         private EntryPointPacketHandler EntryPointPacketHandler;
         private ClientSession Session;
         private Mock<IAuthHub> AuthHttpClient;
@@ -57,24 +57,13 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await World.CharacterDao.TryInsertOrUpdateAsync(Session.Character.CharacterDto).OrThrowAsync();
             Session.ClearPlayerEntity();
             Session.Account = null;
-            AuthHttpClient = new Mock<IAuthHub>();
+            Logger = World.Freeze<Mock<ILogger<EntryPointPacketHandler>>>();
+            AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
             PubSubHub = World.PubSubHub;
             PubSubHub.Setup(o => o.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             PubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
-            EntryPointPacketHandler = new EntryPointPacketHandler(
-                World.CharacterDao,
-                World.AccountDao,
-                World.MateDao,
-                World.InventoryItemInstanceDao,
-                World.ItemInstanceDao,
-                World.GenerateItemProvider(),
-                Logger.Object,
-                AuthHttpClient.Object,
-                World.ChannelHub.Object,
-                World.Create<IPenaltyService>(),
-                World.WorldConfiguration,
-                new SessionRefHolder(),
-                World.LogLanguageLocalizer);
+            World.Inject<ISessionRefHolder>(new SessionRefHolder());
+            EntryPointPacketHandler = World.Create<EntryPointPacketHandler>();
         }
 
         [TestMethod]

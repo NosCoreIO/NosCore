@@ -7,7 +7,6 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication;
@@ -48,13 +47,11 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             var pubSubHub = World.PubSubHub;
             pubSubHub.Setup(o => o.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             pubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
+            World.Inject(AuthHub);
+            World.Inject<ISessionRefHolder>(sessionRefHolder);
             Session = await World.CreateSessionAsync(new List<IPacketHandler>
             {
-                new EntryPointPacketHandler(World.CharacterDao, World.AccountDao,
-                    World.MateDao, World.InventoryItemInstanceDao, World.ItemInstanceDao, World.GenerateItemProvider(),
-                    NullLogger<EntryPointPacketHandler>.Instance, AuthHub,
-                    World.ChannelHub.Object, World.Create<IPenaltyService>(), World.WorldConfiguration, sessionRefHolder,
-                    World.LogLanguageLocalizer)
+                World.Create<EntryPointPacketHandler>()
             });
             AccountName = Session.Account.Name;
             Session.ClearPlayerEntity();
