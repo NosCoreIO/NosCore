@@ -21,6 +21,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
     [UsedImplicitly]
     public sealed class MinilandEntranceHandler(IMinilandService minilandProvider)
     {
+        private static readonly string WelcomeId = ((short)Game18NConstString.Welcome).ToString();
+
         [UsedImplicitly]
         public async Task Handle(MapInstanceEnteredEvent evt)
         {
@@ -33,9 +35,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
             var session = evt.ClientSession;
             if (miniland.OwnerId != session.Character.CharacterId)
             {
+                // A miniland nobody wrote a message for holds the client's own Welcome line by its id, which
+                // mlinfobr carries; the official server then leaves the visitor's msg empty instead of
+                // showing the id as text.
                 await session.SendPacketAsync(new MsgPacket
                 {
-                    Message = miniland.MinilandMessage
+                    Message = miniland.MinilandMessage == WelcomeId ? string.Empty : miniland.MinilandMessage
                 });
 
                 miniland.DailyVisitCount++;
