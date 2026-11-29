@@ -70,12 +70,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             packet.VisualType == VisualType.Monster && packet.VisualId == WorldData.SturdyMonster && packet.Buff is { } buff && buff.BuffId == card;
 
         private static Func<InPacket, bool> Shows(int monster) => packet =>
-            packet.VisualType == VisualType.Monster && packet.VisualId == monster && packet.VNum == (monster switch
-            {
-                WorldData.SlowMonster => "4",
-                WorldData.SturdyMonster => "3",
-                _ => "2"
-            });
+            packet.VisualType == VisualType.Monster && packet.VisualId == monster && packet.VNum == (monster == WorldData.SlowMonster ? "4" : monster == WorldData.SturdyMonster ? "3" : "2");
 
         [TestMethod]
         public async Task ALearnedUpgradeAddsItsCardToTheSkillItUpgrades()
