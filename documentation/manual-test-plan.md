@@ -1342,6 +1342,9 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
       unchanged afterwards
 - [ ] With a fairy worn, put on an armour: the fairy stays drawn beside the character
 - [ ] Put on a fairy: it appears beside the character, and a second client on the map sees it
+- [ ] Damaged, put on a ring with no HP or MP: the HP and MP bars keep their current values
+      and maxima, with no flicker; then put on a +HP hat: the HP maximum grows at once and the
+      current HP stays where it was
 
 ### Specialist transformation
 

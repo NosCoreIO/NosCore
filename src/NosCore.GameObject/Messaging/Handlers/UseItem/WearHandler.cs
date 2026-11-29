@@ -168,7 +168,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await session.SendPacketAsync(session.Character.GeneratePairy(fairy));
             }
 
-            await vitalityService.RefreshAndNotifyAsync(session.Character);
+            vitalityService.Refresh(session.Character);
+            await session.SendPacketAsync(session.Character.GenerateStat());
             await session.SendPacketAsync(session.Character.GenerateSc(battleStatsProvider));
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(session.Character));
             await session.SendPacketAsync(session.Character.GenerateEquipment());
