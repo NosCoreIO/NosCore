@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task SuccessfulEquipSendsTheGameSequenceWithoutAnEffect()
         {
-            await new Spec("A piece of gear put on is answered with pairy, sc, equip and ivn, in that order, and no effect")
+            await new Spec("A piece of gear put on is answered with pairy, stat, sc, equip and ivn, in that order, and no effect, even when its maxima do not change")
                 .Given(ItemInInventoryOfType_, ItemType.Armor)
                 .And(CharacterIsLevel_, (byte)50)
                 .WhenAsync(UsingTheItemWithMode_, (byte)1)
@@ -231,12 +231,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var order = new[]
             {
                 sent.FindIndex(p => p is PairyPacket),
+                sent.FindIndex(p => p is StatPacket),
                 sent.FindIndex(p => p is ScPacket),
                 sent.FindIndex(p => p is EquipPacket),
                 sent.FindIndex(p => p is IvnPacket),
             };
-            Assert.IsTrue(order.All(i => i >= 0), "pairy, sc, equip and ivn are all sent");
-            CollectionAssert.AreEqual(order.OrderBy(i => i).ToList(), order.ToList(), "pairy, sc, equip, ivn");
+            Assert.IsTrue(order.All(i => i >= 0), "pairy, stat, sc, equip and ivn are all sent");
+            CollectionAssert.AreEqual(order.OrderBy(i => i).ToList(), order.ToList(), "pairy, stat, sc, equip, ivn");
         }
 
         private void NoEffectShouldHaveBeenSent() =>

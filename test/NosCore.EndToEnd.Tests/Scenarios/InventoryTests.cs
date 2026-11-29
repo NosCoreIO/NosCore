@@ -488,12 +488,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync<EqPacket>(worn, p => p.VisualId == alice.CharacterId, "Alice's look");
             var answer = alice.Since(worn)
-                .Where(p => p is CondPacket or PairyPacket or ScPacket or EquipPacket or IvnPacket or EqPacket)
+                .Where(p => p is CondPacket or PairyPacket or StatPacket or ScPacket or EquipPacket or IvnPacket or EqPacket)
                 .Select(p => p.GetType())
                 .ToList();
             CollectionAssert.AreEqual(new[]
             {
-                typeof(CondPacket), typeof(PairyPacket), typeof(ScPacket), typeof(CondPacket),
+                typeof(CondPacket), typeof(PairyPacket), typeof(StatPacket), typeof(ScPacket), typeof(CondPacket),
                 typeof(EquipPacket), typeof(IvnPacket), typeof(EqPacket),
             }, answer);
             PacketAssert.AreEqual(new PairyPacket { VisualType = VisualType.Player, VisualId = alice.CharacterId },
