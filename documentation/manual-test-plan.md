@@ -3450,7 +3450,7 @@ Give a character `$CreateItem 1013 20`, `$CreateItem 1036 5`, `$CreateItem 1037 
 
 ## Arena
 
-### Individual Arena and Arena of Glory
+### Individual Arena and Family Arena
 
 Two characters with at least 1 000 gold each, in different groups, next to the arena NPC
 (Titus Trip, NosVille). Keep one of them low on HP so the fall comes quickly.
@@ -3458,7 +3458,7 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 - [ ] Talk to the NPC: the menu offers the arenas
 - [ ] Individual Arena: 500 gold leaves the gold counter and the player lands on the arena
       floor, never on the central platform where the arena merchants stand
-- [ ] Arena of Glory: 1 000 gold and the player lands in that arena
+- [ ] Family Arena: 1 000 gold and the player lands in that arena
 - [ ] With less than the fee: the client's not-enough-gold message in yellow, the gold stays and
       nobody moves
 - [ ] Asking twice within four seconds: the second request is refused

@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task AnArenaThatIsNotLoadedIsIgnored()
         {
-            await new Spec("The Arena of Glory is not loaded in this world, so nothing is charged")
+            await new Spec("The Family Arena is not loaded in this world, so nothing is charged")
                 .Given(CharacterGoldIs_, 10_000L)
                 .WhenAsync(TheNpcIsAskedForArenaType_, (short)1)
                 .Then(CharacterGoldShouldBe_, 10_000L)

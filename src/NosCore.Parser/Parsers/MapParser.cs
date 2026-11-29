@@ -73,7 +73,7 @@ namespace NosCore.Parser.Parsers
                 Arena = short.Parse(file.Name) switch
                 {
                     2006 => ArenaType.Individual,
-                    2106 => ArenaType.Glory,
+                    2106 => ArenaType.Family,
                     _ => ArenaType.None
                 }
             }).ToList();
