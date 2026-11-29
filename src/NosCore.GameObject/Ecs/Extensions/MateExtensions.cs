@@ -67,9 +67,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 WaterResistance = mate.NpcMonster.WaterResistance,
                 LightResistance = mate.NpcMonster.LightResistance,
                 DarkResistance = mate.NpcMonster.DarkResistance,
-                Hp = mate.CurrentHp(),
+                Hp = mate.CurrentHp,
                 MaxHp = mate.MaxHp,
-                Mp = mate.CurrentMp(),
+                Mp = mate.CurrentMp,
                 MaxMp = mate.MaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 XpLoad = mate.XpLoad,
@@ -82,21 +82,14 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static NoscorePocketType? EquipmentPocket(this Mate mate) =>
-            mate.MateType == MateType.Partner && mate.PetSlot < 3
-                ? (NoscorePocketType)((byte)NoscorePocketType.FirstPartnerInventory + mate.PetSlot)
-                : null;
-
         /// <summary>The partner specialist card the partner wears, whether or not it is transformed.</summary>
         public static SpecialistInstance? Specialist(this Mate mate, IInventoryService inventory)
         {
-            var pocket = mate.EquipmentPocket();
+            var pocket = mate.EquipmentPocket;
             return pocket == null
                 ? null
                 : inventory.LoadBySlotAndType(EquipmentType.Sp, pocket.Value)?.ItemInstance as SpecialistInstance;
         }
-
-        public static short Morph(this Mate mate) => mate.SpecialistMorph ?? (mate.Skin != 0 ? mate.Skin : (short)-1);
 
         public static PSkiPacket GeneratePski(this IReadOnlyList<SkillDto> skills) => new()
         {
@@ -155,14 +148,14 @@ namespace NosCore.GameObject.Ecs.Extensions
                 WaterResistance = mate.NpcMonster.WaterResistance,
                 LightResistance = mate.NpcMonster.LightResistance,
                 DarkResistance = mate.NpcMonster.DarkResistance,
-                Hp = mate.CurrentHp(),
+                Hp = mate.CurrentHp,
                 HpMax = mate.MaxHp,
-                Mp = mate.CurrentMp(),
+                Mp = mate.CurrentMp,
                 MpMax = mate.MaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 LevelXp = (int)mate.XpLoad,
                 Name = mate.DisplayName(language),
-                MorphId = mate.Morph(),
+                MorphId = mate.Morph,
                 IsSummonable = mate.IsSummonable,
                 SpDetails = specialist is null
                     ? null
@@ -190,8 +183,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 {
                     InAliveSubPacket = new InAliveSubPacket
                     {
-                        Hp = Percent(mate.CurrentHp(), mate.MaxHp, 100),
-                        Mp = Percent(mate.CurrentMp(), mate.MaxMp, 100)
+                        Hp = Percent(mate.CurrentHp, mate.MaxHp, 100),
+                        Mp = Percent(mate.CurrentMp, mate.MaxMp, 100)
                     },
                     Dialog = 0,
                     Faction = 0,
@@ -199,7 +192,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                     Owner = mate.CharacterId,
                     SpawnEffect = SpawnEffectType.NoEffect,
                     IsSitting = false,
-                    Morph = mate.Morph(),
+                    Morph = mate.Morph,
                     Name = mate.DisplayName(language),
                     Title = mate.SpecialistName,
                     // The client fires a pet's skill bar only when it is marked.
@@ -229,9 +222,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         }
 
         // While the mate is out its entity holds the live health; the mate keeps it while it is not.
-        public static int CurrentHp(this Mate mate) => mate.Entity?.Hp ?? mate.Hp;
 
-        public static int CurrentMp(this Mate mate) => mate.Entity?.Mp ?? mate.Mp;
 
         public static void StoreHealth(this Mate mate)
         {
@@ -295,7 +286,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             short x, short y)
         {
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
-            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph(), Faction = owner.Faction };
+            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
 
             // A hidden owner's pet would put the owner back on screen.
             var spawn = mate.GenerateIn(owner.AccountLanguage, x, y);
@@ -322,10 +313,10 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Type = VisualType.Npc,
                 VisualId = mate.MateTransportId,
                 GroupOrder = (int)mate.MateType,
-                HpLeft = Percent(mate.CurrentHp(), mate.MaxHp, 0),
-                MpLeft = Percent(mate.CurrentMp(), mate.MaxMp, 0),
-                HpLoad = mate.CurrentHp(),
-                MpLoad = mate.CurrentMp(),
+                HpLeft = Percent(mate.CurrentHp, mate.MaxHp, 0),
+                MpLeft = Percent(mate.CurrentMp, mate.MaxMp, 0),
+                HpLoad = mate.CurrentHp,
+                MpLoad = mate.CurrentMp,
                 Race = 0,
                 Gender = GenderType.Male,
                 Morph = 0,
@@ -362,7 +353,7 @@ namespace NosCore.GameObject.Ecs.Extensions
 
         private static ScnPacket.ScEquipmentDetails? Gear(this Mate mate, IInventoryService inventory, EquipmentType slot)
         {
-            var pocket = mate.EquipmentPocket();
+            var pocket = mate.EquipmentPocket;
             var worn = pocket == null ? null : inventory.LoadBySlotAndType(slot, pocket.Value)?.ItemInstance;
             return worn is WearableInstance wearable
                 ? new ScnPacket.ScEquipmentDetails

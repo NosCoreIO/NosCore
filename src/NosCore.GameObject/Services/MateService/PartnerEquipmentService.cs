@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Services.MateService
         public async Task WearAsync(PlayerComponentBundle character, short equipmentSlot, byte partnerSlot)
         {
             var mate = FindPartner(character, partnerSlot);
-            var pocket = mate?.EquipmentPocket();
+            var pocket = mate?.EquipmentPocket;
             var inventoryItem = character.InventoryService.LoadBySlotAndType(equipmentSlot, NoscorePocketType.Equipment);
             if (character.InExchangeOrShop || mate == null || pocket == null || inventoryItem?.ItemInstance?.Item == null)
             {
@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Services.MateService
         public async Task RemoveAsync(PlayerComponentBundle character, EquipmentType slot, byte partnerSlot)
         {
             var mate = FindPartner(character, partnerSlot);
-            var pocket = mate?.EquipmentPocket();
+            var pocket = mate?.EquipmentPocket;
             if (character.InExchangeOrShop || mate == null || pocket == null
                 || character.InventoryService.LoadBySlotAndType(slot, pocket.Value) == null)
             {

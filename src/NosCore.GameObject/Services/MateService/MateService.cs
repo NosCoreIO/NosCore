@@ -103,9 +103,9 @@ namespace NosCore.GameObject.Services.MateService
                          .Where(s => s.MateType == mate.MateType && s.PetSlot > mate.PetSlot)
                          .OrderBy(s => s.PetSlot))
             {
-                var from = next.EquipmentPocket();
+                var from = next.EquipmentPocket;
                 next.PetSlot--;
-                var to = next.EquipmentPocket();
+                var to = next.EquipmentPocket;
                 if (from is not { } source || to is not { } target)
                 {
                     continue;

@@ -51,7 +51,7 @@ namespace NosCore.PacketHandlers.Inventory
                 // The slot is the partner's position counted from 1, the second field its equipment slot.
                 EquipmentInfoType.PartnerEquipment => character.Mates.Values
                         .FirstOrDefault(m => m.MateType == MateType.Partner && m.PetSlot == packet.Slot - 1)?
-                        .EquipmentPocket() is { } pocket
+                        .EquipmentPocket is { } pocket
                     ? InPocket(pocket, packet.MateSlot)
                     : null,
                 // An NPC shop sends the item's VNum as the slot.

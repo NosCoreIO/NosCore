@@ -7,6 +7,8 @@
 using System.Collections.Concurrent;
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 
@@ -32,6 +34,13 @@ namespace NosCore.GameObject.Services.MateService
         /// <summary>The worn card's name, shown above the partner while it is transformed.</summary>
         public Game18NConstString SpecialistName { get; set; }
 
+        public short Morph => SpecialistMorph ?? (Skin != 0 ? Skin : (short)-1);
+
+        public NoscorePocketType? EquipmentPocket =>
+            MateType == MateType.Partner && PetSlot < 3
+                ? (NoscorePocketType)((byte)NoscorePocketType.FirstPartnerInventory + PetSlot)
+                : null;
+
         public Instant SpecialistCooldownEndsAt { get; set; }
 
         /// <summary>When each of the mate's skills can be used again. Held here so a map change does not end a cooldown.</summary>
@@ -46,6 +55,10 @@ namespace NosCore.GameObject.Services.MateService
         public int MaxHp { get; set; }
 
         public int MaxMp { get; set; }
+
+        public int CurrentHp => Entity?.Hp ?? Hp;
+
+        public int CurrentMp => Entity?.Mp ?? Mp;
 
         public long XpLoad { get; set; }
 

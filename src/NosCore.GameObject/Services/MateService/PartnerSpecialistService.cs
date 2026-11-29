@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.MateService
 
             partner.SpecialistMorph = specialist.Item.Morph;
             partner.SpecialistName = specialist.Item.PartnerSpecialistName;
-            entity.Morph = partner.Morph();
+            entity.Morph = partner.Morph;
             await RefreshAsync(owner, partner, entity);
             await owner.SendPacketAsync(owner.GeneratePinit());
             await SendAsync(owner, entity.GenerateEff(TransformEffect));
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(new DpskiPacket());
             if (partner.Entity is { } entity)
             {
-                entity.Morph = partner.Morph();
+                entity.Morph = partner.Morph;
                 await RefreshAsync(owner, partner, entity);
             }
 

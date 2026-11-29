@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 Agility = agility
             };
             _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(card, _session.Character.CharacterId),
-                partner.EquipmentPocket(), (short)EquipmentType.Sp);
+                partner.EquipmentPocket, (short)EquipmentType.Sp);
             return card;
         }
 

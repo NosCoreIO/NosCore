@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return false;
             }
 
-            if (mate.EquipmentPocket() is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
+            if (mate.EquipmentPocket is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
             {
                 await owner.SendPacketAsync(Message(Game18NConstString.ReleasePartnerWithoutEquipmentOnly));
                 return false;
@@ -227,7 +227,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             mate.Skin = skin;
             if (mate.Entity is { } entity)
             {
-                entity.Morph = mate.Morph();
+                entity.Morph = mate.Morph;
                 await owner.MapInstance.SendPacketAsync(entity.GenerateCMode());
             }
 
