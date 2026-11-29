@@ -203,6 +203,51 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheTownTeleporterChargesAThousandGoldPerOption()
+        {
+            await _parser.InsertTeleportersAsync([
+                Captured.Talk(NrunRunnerType.Teleport, 2, 1899),
+                Captured.Arrival(20, 8, 87),
+            ]);
+
+            var teleporter = _saved.Single(s => s.MapNpcId == 1899);
+            Assert.AreEqual(2_000L, teleporter.Fare);
+            Assert.IsNull(teleporter.FareItemVNum);
+            Assert.AreEqual((byte)0, teleporter.MinimumHeroLevel);
+        }
+
+        [TestMethod]
+        public async Task AStoredTeleporterWithoutItsFareTakesItInPlace()
+        {
+            _existing.Add(new TeleporterDto { TeleporterId = 7, MapNpcId = 1899, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 8, MapY = 87 });
+
+            await _parser.InsertTeleportersAsync([Captured.Npc(330, 1899, 10, 10), Captured.Talk(NrunRunnerType.Teleport, 1, 1899), Captured.Arrival(20, 8, 87)]);
+
+            var teleporter = _saved.Single(s => s.MapNpcId == 1899);
+            Assert.AreEqual((short)7, teleporter.TeleporterId);
+            Assert.AreEqual(1_000L, teleporter.Fare);
+        }
+
+        [TestMethod]
+        public void EachMenuChargesWhatItsButtonsName()
+        {
+            Assert.AreEqual((5_000L, (short?)null), TeleporterFares.Of(NrunRunnerType.TeleportActV, 1, null));
+            Assert.AreEqual((500L, (short?)null), TeleporterFares.Of(NrunRunnerType.GoToWeddingGazebo, 0, null));
+            Assert.AreEqual((0L, (short?)null), TeleporterFares.Of(NrunRunnerType.GoToGlacerusCave, 2, null));
+            Assert.AreEqual((25_000L, (short?)null), TeleporterFares.Of(NrunRunnerType.MoveToMap, 2700, TeleporterFares.CelestialLairJourneyDialog));
+            Assert.AreEqual((0L, (short?)null), TeleporterFares.Of(NrunRunnerType.MoveToMap, 2700, 439));
+            Assert.AreEqual((0L, (short?)TeleporterFares.RunePieceVNum), TeleporterFares.Of(NrunRunnerType.GoToGrenigasTemple, 0, null));
+        }
+
+        [TestMethod]
+        public void ChampionMenusAskForAChampionLevel()
+        {
+            Assert.AreEqual((byte)1, TeleporterFares.MinimumHeroLevel(NrunRunnerType.MoveToMap, 439));
+            Assert.AreEqual((byte)60, TeleporterFares.MinimumHeroLevel(NrunRunnerType.MoveToMap, TeleporterFares.VolunteerDialog));
+            Assert.AreEqual((byte)0, TeleporterFares.MinimumHeroLevel(NrunRunnerType.TravelToMap, null));
+        }
+
+        [TestMethod]
         public async Task AStoredDestinationTheCaptureDoesNotShowForItsNpcIsRemoved()
         {
             _existing.Add(new TeleporterDto { TeleporterId = 7, MapNpcId = 1899, Runner = NrunRunnerType.Teleport, Index = 3, MapId = 20, MapX = 1, MapY = 1 });

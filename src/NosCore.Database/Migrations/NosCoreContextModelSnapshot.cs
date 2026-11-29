@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129091909_AddNpcExchangeDialogGoldAndBuff";
+    public override string LastMigrationId => "20261129121213_AddTeleporterFares";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3710,6 +3710,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(teleporterId);
 
+                b.Property<long>("Fare")
+                    .HasColumnType("bigint");
+
+                b.Property<short?>("FareItemVNum")
+                    .HasColumnType("smallint");
+
                 b.Property<short>("Index")
                     .HasColumnType("smallint");
 
@@ -3723,6 +3729,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<short>("MapY")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("MinimumHeroLevel")
                     .HasColumnType("smallint");
 
                 b.Property<short?>("Runner")

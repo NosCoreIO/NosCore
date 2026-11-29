@@ -16,23 +16,20 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // An NPC's teleport menu: the option index picks one of the destinations recorded for that NPC
-    // under this menu's runner, which also sets the fare.
+    // under this menu's runner, and that destination carries its fare.
     public abstract class NpcTeleportHandler(IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
         : INrunEventHandler
     {
         public abstract NrunRunnerType Runner { get; }
 
         public bool RequiresNpc => true;
-
-        protected abstract long Cost(NpcComponentBundle npc, short index);
-
-        // Checks the menu makes before the fare; false leaves the player where they are.
-        protected virtual Task<bool> MayTravelAsync(ClientSession session, NpcComponentBundle npc) => Task.FromResult(true);
 
         protected virtual Task TravelAsync(ClientSession session, TeleporterDto destination) =>
             mapChangeService.ChangeMapAsync(session, destination.MapId, destination.MapX, destination.MapY);
@@ -52,23 +49,42 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (!await MayTravelAsync(session, npc))
+            var character = session.Character;
+            if (character.HeroLevel < destination.MinimumHeroLevel)
+            {
+                // Without any champion level the menu does not answer at all.
+                if (character.HeroLevel > 0)
+                {
+                    await session.SendPacketAsync(new MsgiPacket
+                    {
+                        Type = MessageType.Default,
+                        Message = Game18NConstString.ChampionLevelRequirement,
+                    });
+                }
+
+                return;
+            }
+
+            if (destination.FareItemVNum is { } fareItem && character.InventoryService.CountItem(fareItem) == 0)
             {
                 return;
             }
 
-            var character = session.Character;
-            var cost = Cost(npc, index);
-            if (character.Gold < cost)
+            if (character.Gold < destination.Fare)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
             }
 
-            if (cost > 0)
+            if (destination.Fare > 0)
             {
-                character.RemoveGold(cost);
+                character.RemoveGold(destination.Fare);
                 await session.SendPacketAsync(character.GenerateGold());
+            }
+
+            if (destination.FareItemVNum is { } usedItem)
+            {
+                await session.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(usedItem, 1));
             }
 
             await TravelAsync(session, destination);
