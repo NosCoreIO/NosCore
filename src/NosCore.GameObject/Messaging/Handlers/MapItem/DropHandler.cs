@@ -15,6 +15,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -24,7 +25,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
-    public sealed class DropHandler(IGameEventDispatcher gameEvents)
+    public sealed class DropHandler(IGameEventDispatcher gameEvents, IQuestService questService)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -39,6 +40,19 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             var visualId = evt.VisualId;
             var amount = evt.Amount;
             var mapInstance = session.Character.MapInstance;
+            if (item.Item.ItemType is ItemType.Quest1 or ItemType.Quest2
+                && questService.TakesQuestItem(session.Character, evt.VNum, QuestItemSource.Pickup))
+            {
+                // A collect quest's drop never reaches the bag.
+                if (mapInstance.TryRemoveMapItem(visualId))
+                {
+                    await questService.CountQuestItemAsync(session.Character, evt.VNum, amount, QuestItemSource.Pickup);
+                    await mapInstance.SendPacketAsync(evt.GenerateGet());
+                }
+
+                return;
+            }
+
             if (!session.Character.InventoryService.HasRoomFor(item))
             {
                 await RefuseAsync(evt);

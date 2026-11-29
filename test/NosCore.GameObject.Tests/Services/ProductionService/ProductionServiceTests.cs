@@ -15,6 +15,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private GameObject.Services.ProductionService.ProductionService _service;
         private InventoryItemInstance _materialStack;
         private Mock<IGameEventDispatcher> _gameEvents;
+        private Mock<IQuestService> _quests;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -61,7 +63,8 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                     new() { RecipeId = 1, ItemVNum = Material, Amount = 3 },
                     new() { RecipeId = 3, ItemVNum = Material, Amount = 5 }
                 },
-                (_gameEvents = new Mock<IGameEventDispatcher>()).Object);
+                (_gameEvents = new Mock<IGameEventDispatcher>()).Object,
+                (_quests = new Mock<IQuestService>()).Object);
         }
 
         [TestMethod]
@@ -128,6 +131,34 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 .Then(NoProductionShouldBeRaised)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnItemAProductionQuestAsksForGoesToTheQuest()
+        {
+            await new Spec("An item a production quest asks for (quest 3317) is counted for the quest, "
+                    + "the materials leave the bag after it, and neither the item nor pdti reaches the player")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_Materials, (short)7)
+                .And(AProductionQuestAsksForTheItem)
+                .WhenAsync(TheItemIsProduced)
+                .Then(TheQuestShouldCount_Items, (short)2)
+                .And(TheCharacterShouldHave_Materials, 2)
+                .And(TheCharacterShouldHave_Products, 0)
+                .And(NoProductionShouldBeConfirmed)
+                .And(NoProductionShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        private void AProductionQuestAsksForTheItem() =>
+            _quests.Setup(q => q.TakesQuestItem(It.IsAny<GameObject.Ecs.PlayerComponentBundle>(), Product, QuestItemSource.Production, null))
+                .Returns(true);
+
+        private void TheQuestShouldCount_Items(short amount) =>
+            _quests.Verify(q => q.CountQuestItemAsync(It.IsAny<GameObject.Ecs.PlayerComponentBundle>(), Product, amount,
+                QuestItemSource.Production, null), Times.Once);
+
+        private void NoProductionShouldBeConfirmed() =>
+            Assert.IsFalse(_session.LastPackets.OfType<PdtiPacket>().Any());
 
         private void TheProductionShouldBeRaisedWith_Items(short amount) =>
             _gameEvents.Verify(b => b.RaiseAsync(

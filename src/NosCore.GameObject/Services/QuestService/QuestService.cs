@@ -208,6 +208,47 @@ namespace NosCore.GameObject.Services.QuestService
             }
         }
 
+        public bool TakesQuestItem(PlayerComponentBundle character, short vNum, QuestItemSource source, short? fromVNum = null) =>
+            QuestItemObjectives(character, vNum, source, fromVNum).Any();
+
+        public async Task<bool> CountQuestItemAsync(PlayerComponentBundle character, short vNum, short amount, QuestItemSource source,
+            short? fromVNum = null)
+        {
+            if (QuestItemObjectives(character, vNum, source, fromVNum).FirstOrDefault() is not ({ } quest, { } objective))
+            {
+                return false;
+            }
+
+            var type = quest.Quest.QuestType;
+            var required = objective.RequiredAmount(type);
+            var count = Math.Min(required, quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId) + Math.Max((short)1, amount));
+            quest.ObjectiveProgress[objective.QuestObjectiveId] = count;
+            await character.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, QuestItemSources.ProgressMessage(type), QuestItemArgument,
+                vNum, $"{count}/{required}"));
+            if (quest.AreObjectivesComplete())
+            {
+                await CompleteQuestAsync(character, quest);
+            }
+            else
+            {
+                await character.SendPacketAsync(quest.GenerateQstiPacket(false));
+            }
+
+            return true;
+        }
+
+        private const byte QuestItemArgument = 7;
+
+        private static IEnumerable<(CharacterQuest Quest, QuestObjectiveDto Objective)> QuestItemObjectives(PlayerComponentBundle character,
+            short vNum, QuestItemSource source, short? fromVNum) =>
+            character.Quests.Values
+                .Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null && source.Feeds(q.Quest.QuestType))
+                .SelectMany(q => q.Quest.QuestObjectives
+                    .Where(o => o.ItemVNum(q.Quest.QuestType) == vNum
+                        && (fromVNum is null || o.FirstData == fromVNum)
+                        && q.ObjectiveProgress.GetValueOrDefault(o.QuestObjectiveId) < o.RequiredAmount(q.Quest.QuestType))
+                    .Select(o => (q, o)));
+
         public async Task GiveUpQuestAsync(PlayerComponentBundle character, int questId)
         {
             var entry = character.Quests.FirstOrDefault(q => q.Value.QuestId == questId && q.Value.CompletedOn == null);
@@ -322,6 +363,9 @@ namespace NosCore.GameObject.Services.QuestService
             return true;
         }
 
+        private bool IsStoryQuest(short questId) => scripts.Any(s =>
+            string.Equals(s.StepType, "quest", System.StringComparison.OrdinalIgnoreCase) && s.Argument1 == questId);
+
         private bool HasQPayStep(short questId) => scripts.Any(s =>
             string.Equals(s.StepType, "q_pay", System.StringComparison.OrdinalIgnoreCase) && s.Argument1 == questId);
 
@@ -384,7 +428,8 @@ namespace NosCore.GameObject.Services.QuestService
             var quest = questDto.Adapt<Quest>();
             quest.QuestObjectives = questCatalog.GetObjectives(questId).ToList();
 
-            if (quest.QuestType != QuestType.WinRaid && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary))
+            if (quest.QuestType != QuestType.WinRaid && !IsStoryQuest(questId)
+                && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary))
             {
                 return false;
             }
@@ -425,9 +470,11 @@ namespace NosCore.GameObject.Services.QuestService
                 Id = Guid.NewGuid(),
                 Quest = quest,
                 QuestId = quest.QuestId,
-                Slot = CharacterQuest.FreeSlot(character.Quests.Values, quest.IsSecondary,
-                    character.Quests.Values.Where(q => q.CompletedOn != null && q.Quest.NextQuestId == quest.QuestId)
-                        .OrderByDescending(q => q.CompletedOn).FirstOrDefault()?.Slot)
+                Slot = IsStoryQuest(quest.QuestId)
+                    ? CharacterQuest.StorySlot
+                    : CharacterQuest.FreeSlot(character.Quests.Values, quest.IsSecondary,
+                        character.Quests.Values.Where(q => q.CompletedOn != null && q.Quest.NextQuestId == quest.QuestId)
+                            .OrderByDescending(q => q.CompletedOn).FirstOrDefault()?.Slot)
             };
             character.Quests.TryAdd(added.Id, added);
             if (questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.QuestType)?.CompletesWhenTaken(quest) == true)

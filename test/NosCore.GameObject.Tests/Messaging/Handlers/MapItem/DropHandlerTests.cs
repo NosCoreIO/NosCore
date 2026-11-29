@@ -16,6 +16,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.QuestService;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -32,6 +34,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
     {
         private TestWorld World;
         private const short PickedItem = 1012;
+        private const short CollectQuestItem = 1258;
 
         private ClientSession _session;
         private Mock<IGameEventDispatcher> _gameEvents;
@@ -47,6 +50,81 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(0);
             _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
+            _quests = World.Freeze<Mock<IQuestService>>();
+        }
+
+        private Mock<IQuestService> _quests;
+
+        [TestMethod]
+        public async Task ACollectQuestsDropGoesToTheQuest()
+        {
+            await new Spec("A collect quest's drop (1258, quest 3271) is counted for the quest, never "
+                    + "reaches the bag, and the get closes the pick-up after the quest's lines")
+                .Given(ADropOf_Of_, 1, CollectQuestItem)
+                .And(AnOpenQuestCollects_, CollectQuestItem)
+                .WhenAsync(PickingItUp)
+                .Then(TheQuestShouldCount_, CollectQuestItem)
+                .And(TheCharacterShouldCarry_Of_, 0, CollectQuestItem)
+                .And(TheDropShouldBeGone)
+                .And(NoReceivedItemsShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AQuestItemNoQuestWantsGoesToTheBag()
+        {
+            await new Spec("A quest item no open quest collects is picked up into the bag")
+                .Given(ADropOf_Of_, 1, CollectQuestItem)
+                .WhenAsync(PickingItUp)
+                .Then(TheCharacterShouldCarry_Of_, 1, CollectQuestItem)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public void AQuestItemShowsTheQuestFlagOnTheGround()
+        {
+            new Spec("The drop of a quest item (1258) carries the quest flag and an ordinary drop (1097) does not")
+                .Given(ADropOf_Of_, 1, CollectQuestItem)
+                .Then(TheDropShouldBeFlaggedAsQuestItem_, true)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void AnOrdinaryItemShowsNoQuestFlag()
+        {
+            new Spec("An ordinary drop carries no quest flag")
+                .Given(ADropOf_Of_, 1, PickedItem)
+                .Then(TheDropShouldBeFlaggedAsQuestItem_, false)
+                .Execute();
+        }
+
+        private void AnOpenQuestCollects_(short vNum)
+        {
+            _quests.Setup(q => q.TakesQuestItem(It.IsAny<PlayerComponentBundle>(), vNum, QuestItemSource.Pickup, null)).Returns(true);
+            _quests.Setup(q => q.CountQuestItemAsync(It.IsAny<PlayerComponentBundle>(), vNum, It.IsAny<short>(), QuestItemSource.Pickup, null))
+                .Callback(() => _countedBeforeTheGet = !_session.Character.MapInstance.LastPackets.OfType<ServerGetPacket>().Any())
+                .ReturnsAsync(true);
+        }
+
+        private bool _countedBeforeTheGet;
+        private long _dropId;
+
+        private void TheQuestShouldCount_(short vNum)
+        {
+            _quests.Verify(q => q.CountQuestItemAsync(It.IsAny<PlayerComponentBundle>(), vNum, 1, QuestItemSource.Pickup, null), Times.Once);
+            Assert.IsTrue(_countedBeforeTheGet);
+            Assert.AreEqual(1, _session.Character.MapInstance.LastPackets.OfType<ServerGetPacket>().Count());
+        }
+
+        private void TheDropShouldBeGone() =>
+            Assert.IsNull(_session.Character.MapInstance.TryGetMapItem(_dropId));
+
+        private void NoReceivedItemsShouldBeRaised() =>
+            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<ItemsReceivedEvent>()), Times.Never);
+
+        private void TheDropShouldBeFlaggedAsQuestItem_(bool flagged)
+        {
+            Assert.AreEqual(flagged, _drop.GenerateDrop().IsQuest);
         }
 
         [TestMethod]
@@ -139,6 +217,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             _drop = _session.Character.MapInstance.PutItem((short)amount, item, _session).NotNull();
             _droppedVNum = vNum;
             _droppedAmount = (short)amount;
+            _dropId = _drop.VisualId;
         }
 
         private Task PickingItUp() =>

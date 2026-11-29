@@ -26,13 +26,16 @@ namespace NosCore.GameObject.Services.QuestService
 
         public byte Slot { get; set; }
 
-        // Main quests take the first five quest window slots and secondary quests the last five. A secondary quest that
-        // follows another through its link keeps that quest's slot; a main one takes the first free slot.
+        // Only the story quests handed out by tutorial.dat's "quest" steps sit in this slot.
+        public const byte StorySlot = 5;
+
+        // Main quests take the first five quest window slots and secondary quests the four after the story slot.
+        // A secondary quest that follows another through its link keeps that quest's slot; a main one takes the first free slot.
         public static byte FreeSlot(IEnumerable<CharacterQuest> quests, bool secondary, byte? previous = null)
         {
             var taken = TakenSlots(quests);
             var candidates = previous is { } slot && secondary ? new[] { (int)slot }.Concat(SlotRange(secondary)) : SlotRange(secondary);
-            return (byte)candidates.Concat(Enumerable.Range(0, 10)).FirstOrDefault(s => !taken.Contains((byte)s));
+            return (byte)candidates.Concat(Enumerable.Range(0, 10)).FirstOrDefault(s => s != StorySlot && !taken.Contains((byte)s));
         }
 
         public static bool HasFreeSlot(IEnumerable<CharacterQuest> quests, bool secondary)
@@ -44,7 +47,7 @@ namespace NosCore.GameObject.Services.QuestService
         private static HashSet<byte> TakenSlots(IEnumerable<CharacterQuest> quests) =>
             quests.Where(q => q.CompletedOn == null).Select(q => q.Slot).ToHashSet();
 
-        private static IEnumerable<int> SlotRange(bool secondary) => Enumerable.Range(secondary ? 5 : 0, 5);
+        private static IEnumerable<int> SlotRange(bool secondary) => secondary ? Enumerable.Range(StorySlot + 1, 4) : Enumerable.Range(0, 5);
 
         // A daily quest can be taken again once a day has passed, so it only counts as done until then.
         public bool IsDoneAt(NodaTime.Instant now) =>
@@ -72,7 +75,7 @@ namespace NosCore.GameObject.Services.QuestService
         public QuestSubPacket GenerateQuestSubPacket(bool showDialog)
         {
             var pairs = new (short Cur, short Req)[5];
-            var countable = IsCountableObjective(Quest.QuestType);
+            var countable = IsCountableObjective(Quest.QuestType) && ShowsObjectiveCounts(Quest.QuestType);
             for (var i = 0; i < Quest.QuestObjectives.Count && i < 5; i++)
             {
                 var objective = Quest.QuestObjectives[i];
@@ -120,10 +123,15 @@ namespace NosCore.GameObject.Services.QuestService
             Packets.Enumerations.QuestType.Collect => true,
             Packets.Enumerations.QuestType.SpecialCollect => true,
             Packets.Enumerations.QuestType.CollectInRaid => true,
-            // A gold payment shows no amount, unlike the time-spaces to clear.
+            Packets.Enumerations.QuestType.TransmitGold => true,
             Packets.Enumerations.QuestType.TimesSpace => true,
+            Packets.Enumerations.QuestType.CollectMapEntity => true,
             _ => false
         };
+
+        // A gold hand-in shows 0/0 in the quest window, before and after.
+        private static bool ShowsObjectiveCounts(Packets.Enumerations.QuestType type) =>
+            type != Packets.Enumerations.QuestType.TransmitGold;
 
     }
 

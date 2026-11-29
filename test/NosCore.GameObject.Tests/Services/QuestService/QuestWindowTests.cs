@@ -35,25 +35,25 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             var another = QuestOf(5050, line: 5050, secondary: true);
             another.Slot = CharacterQuest.FreeSlot([main, secondary], secondary: true);
 
-            CollectionAssert.AreEqual(new byte[] { 0, 5, 6 }, new[] { main.Slot, secondary.Slot, another.Slot });
-            Assert.AreEqual((byte)5, secondary.GenerateQuestSubPacket(false).QuestSlot);
+            CollectionAssert.AreEqual(new byte[] { 0, 6, 7 }, new[] { main.Slot, secondary.Slot, another.Slot });
+            Assert.AreEqual((byte)6, secondary.GenerateQuestSubPacket(false).QuestSlot);
         }
 
         [TestMethod]
         public void ADoneQuestFreesItsSlot()
         {
             var done = QuestOf(5006, line: 5006, secondary: true);
-            done.Slot = 5;
+            done.Slot = 6;
             done.CompletedOn = NodaTime.Instant.FromUnixTimeSeconds(0);
 
-            Assert.AreEqual((byte)5, CharacterQuest.FreeSlot([done], secondary: true));
+            Assert.AreEqual((byte)6, CharacterQuest.FreeSlot([done], secondary: true));
         }
 
         [TestMethod]
         public void ASecondaryQuestTakesAMainSlotWhenTheSecondaryOnesAreFull()
         {
             var full = new List<CharacterQuest>();
-            for (byte slot = 5; slot < 10; slot++)
+            for (byte slot = 6; slot < 10; slot++)
             {
                 var quest = QuestOf((short)(5000 + slot), line: 5000, secondary: true);
                 quest.Slot = slot;
@@ -78,7 +78,22 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             var open = QuestOf(6136, line: 6136, secondary: true);
             open.Slot = 7;
 
-            Assert.AreEqual((byte)5, CharacterQuest.FreeSlot([open], secondary: true, previous: 7));
+            Assert.AreEqual((byte)6, CharacterQuest.FreeSlot([open], secondary: true, previous: 7));
+        }
+
+        [TestMethod]
+        public void NoOtherQuestTakesTheStorySlot()
+        {
+            var full = new List<CharacterQuest>();
+            foreach (var slot in new byte[] { 0, 1, 2, 3, 4, 6, 7, 8, 9 })
+            {
+                var quest = QuestOf((short)(5000 + slot), line: 5000, secondary: slot > 5);
+                quest.Slot = slot;
+                full.Add(quest);
+            }
+
+            Assert.AreNotEqual(CharacterQuest.StorySlot, CharacterQuest.FreeSlot(full, secondary: true));
+            Assert.AreNotEqual(CharacterQuest.StorySlot, CharacterQuest.FreeSlot([], secondary: false, previous: CharacterQuest.StorySlot));
         }
 
         [TestMethod]

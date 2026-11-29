@@ -12,6 +12,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -28,7 +29,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ProductionService
 {
     public class ProductionService(IItemGenerationService itemProvider, IHeuristic distanceCalculator,
-            List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents)
+            List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
@@ -85,6 +86,15 @@ namespace NosCore.GameObject.Services.ProductionService
             var recipe = FindRecipe(session, itemVNum);
             if (recipe == null || !await HasMaterialsAsync(session, recipe))
             {
+                return;
+            }
+
+            if (questService.TakesQuestItem(character, recipe.ItemVNum, QuestItemSource.Production))
+            {
+                // The produced item goes to the quest instead of the bag, so no pdti follows.
+                await questService.CountQuestItemAsync(character, recipe.ItemVNum, recipe.Amount, QuestItemSource.Production);
+                await session.SendPacketsAsync(recipe.Items.SelectMany(material =>
+                    character.InventoryService.RemoveItemAmountByVNum(material.ItemVNum, material.Amount)).Cast<IPacket>().ToList());
                 return;
             }
 

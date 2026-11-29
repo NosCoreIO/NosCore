@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -26,7 +27,7 @@ using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 namespace NosCore.GameObject.Services.CollectService;
 
 public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
-    IGameEventDispatcher gameEvents) : ICollectService
+    IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random) : ICollectService
 {
     public const int CollectDelay = 5000;
 
@@ -61,7 +62,14 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         }
 
         var drop = catalog.GetDrops(mapObject.NpcMonsterVNum).FirstOrDefault();
-        if (drop != null)
+        if (drop is { DropChance: > 0 } && random.Next(0, RewardService.DropChanceScale) >= drop.DropChance)
+        {
+            await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.AttemptFailed });
+            return false;
+        }
+
+        var forQuest = drop != null && questService.TakesQuestItem(character, drop.VNum, QuestItemSource.Harvest, mapObject.NpcMonsterVNum);
+        if (drop != null && !forQuest)
         {
             var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
             var item = itemProvider.Create(drop.VNum, amount);

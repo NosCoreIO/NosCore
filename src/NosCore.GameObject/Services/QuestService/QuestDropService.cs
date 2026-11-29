@@ -58,10 +58,12 @@ public sealed class QuestDropService(INpcCombatCatalog catalog, IRandomProvider 
             ? timeSpaceId is { } id && objective.FirstData == id
             : objective.FirstData == mob.NpcMonsterVNum;
 
+    // A picked-up quest drop goes to the quest's count rather than the bag, so the count is what is held so far.
     private static int Held(PlayerComponentBundle character, CharacterQuest quest, QuestObjectiveDto objective, int vNum) =>
         quest.Quest.QuestType == QuestType.CollectInRaid
             ? quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)
-            : character.InventoryService.CountItem(vNum);
+            : System.Math.Max(quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId),
+                character.InventoryService.CountItem(vNum));
 
     // A raid collect quest's fourth column repeats the amount rather than giving a chance, so every kill drops one.
     private bool Rolls(QuestType type, QuestObjectiveDto objective, int dropRate) =>
