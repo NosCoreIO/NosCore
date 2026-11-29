@@ -140,6 +140,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
             World.Inject(new Lazy<IMapChangeService>(World.MapChangeService));
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
+            World.Inject(new Lazy<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.IScriptedInstanceService>));
             _raids = World.Create<ServiceUnderTest>();
         }
 
@@ -1046,9 +1047,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Leader.Character.MapInstance.EnumerateMonsters().Single(s => s.VNum == vNum);
 
         private void Lands(IAliveEntity origin, IAliveEntity target, int damage) =>
-            new ScriptedInstances.RaidDamageService(
-                    new Lazy<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.IScriptedInstanceService>))
-                .Landed(origin, target, damage);
+            World.Create<ScriptedInstances.RaidDamageService>().Landed(origin, target, damage);
 
         private Task Player_HitsTheBossFor_Async(int player, int damage)
         {
