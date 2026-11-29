@@ -3174,6 +3174,9 @@ Two characters, A and B, on the same map, both with exchange allowed in the opti
 - [ ] A requests, B waits more than 30 seconds before accepting: no window opens
 - [ ] B puts A on the blacklist; A requests a trade: A sees "B is blocking trades." and B gets
       no dialog. Remove A from the blacklist and the request goes through
+- [ ] B puts A on the blacklist, a third client C watches on the same map. A speaks in map chat,
+      keeps a speech bubble up and sends an emoticon: C sees all three, B sees none of them.
+      Remove A from the blacklist and B sees the next message, bubble and emoticon
 - [ ] A monster hits A; A requests a trade: A sees "Cannot trade during combat." and B gets no
       dialog. Twenty seconds after A's last hit or attack the request goes through
 - [ ] A monster hits B; A requests a trade: A sees "Cannot trade with someone in combat."
