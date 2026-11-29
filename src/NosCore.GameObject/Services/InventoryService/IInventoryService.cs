@@ -6,15 +6,21 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ItemStorage;
 using System;
 using System.Collections.Generic;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public interface IInventoryService : IDictionary<Guid, InventoryItemInstance>,
-        IMutableSlotBasedStorage<InventoryItemInstance, NoscorePocketType>
+    public interface IInventoryService : IDictionary<Guid, InventoryItemInstance>
     {
+        int GetMaxSlots(NoscorePocketType pocket);
+        IEnumerable<InventoryItemInstance> GetAll();
+        int CountItem(int itemVNum);
+        bool EnoughPlace(List<IItemInstance> itemInstances, NoscorePocketType type);
+
+        bool TryMoveItem(NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
+            out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket);
+
         Dictionary<NoscorePocketType, byte> Expensions { get; set; }
 
         List<InventoryItemInstance>? AddItemToPocket(InventoryItemInstance newItem);

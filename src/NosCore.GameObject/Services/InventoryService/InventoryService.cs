@@ -11,7 +11,6 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.ItemStorage;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -789,40 +788,7 @@ namespace NosCore.GameObject.Services.InventoryService
             }
         }
 
-        public bool HasFreeSlot(NoscorePocketType slotType) => GetFreeSlot(slotType).HasValue;
-
-        public IEnumerable<InventoryItemInstance> GetAllBySlotType(NoscorePocketType slotType) =>
-            this.Select(s => s.Value).Where(i => i.Type == slotType);
-
         public IEnumerable<InventoryItemInstance> GetAll() => this.Select(s => s.Value);
-
-        InventoryItemInstance? ISlotBasedStorage<InventoryItemInstance, NoscorePocketType>.GetBySlot(short slot, NoscorePocketType slotType) =>
-            LoadBySlotAndType(slot, slotType);
-
-        InventoryItemInstance? ISlotBasedStorage<InventoryItemInstance, NoscorePocketType>.GetById(Guid id) =>
-            LoadByItemInstanceId(id);
-
-        int ISlotBasedStorage<InventoryItemInstance, NoscorePocketType>.CountBySlotType(NoscorePocketType slotType) =>
-            CountItemInAnPocket(slotType);
-
-        List<InventoryItemInstance>? IMutableSlotBasedStorage<InventoryItemInstance, NoscorePocketType>.AddItem(
-            InventoryItemInstance item, NoscorePocketType? slotType, short? slot) =>
-            AddItemToPocket(item, slotType, slot);
-
-        InventoryItemInstance? IMutableSlotBasedStorage<InventoryItemInstance, NoscorePocketType>.RemoveBySlot(
-            short slot, NoscorePocketType slotType) =>
-            DeleteFromTypeAndSlot(slotType, slot);
-
-        InventoryItemInstance? IMutableSlotBasedStorage<InventoryItemInstance, NoscorePocketType>.RemoveById(Guid id) =>
-            DeleteById(id);
-
-        InventoryItemInstance? IMutableSlotBasedStorage<InventoryItemInstance, NoscorePocketType>.RemoveItemAmount(
-            short amount, Guid id) =>
-            RemoveItemAmountFromInventory(amount, id);
-
-        InventoryItemInstance? IMutableSlotBasedStorage<InventoryItemInstance, NoscorePocketType>.MoveItem(
-            short sourceSlot, NoscorePocketType sourceType, NoscorePocketType targetType, short? targetSlot, bool swap) =>
-            MoveInPocket(sourceSlot, sourceType, targetType, targetSlot, swap);
 
         InventoryItemInstance IDictionary<Guid, InventoryItemInstance>.this[Guid key]
         {
