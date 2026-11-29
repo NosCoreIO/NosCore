@@ -38,6 +38,18 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.GoToForgottenArchipelago,
             NrunRunnerType.ReturnFromMortazDesert,
             NrunRunnerType.ReturnFromGlacernon,
+            NrunRunnerType.GoToGrenigasTemple,
+            NrunRunnerType.TravelToMap,
+            NrunRunnerType.MoveToMap,
+            NrunRunnerType.GoToNextDimension,
+        };
+
+        // Menus whose option is the destination map id: a landing elsewhere answered another request.
+        public static readonly IReadOnlySet<NrunRunnerType> MapIdRunners = new HashSet<NrunRunnerType>
+        {
+            NrunRunnerType.TravelToMap,
+            NrunRunnerType.MoveToMap,
+            NrunRunnerType.GoToNextDimension,
         };
 
         public async Task InsertTeleportersAsync(IReadOnlyList<IPacket> packets)
@@ -77,7 +89,7 @@ namespace NosCore.Parser.Parsers
 
                 var key = pending.Value;
                 pending = null;
-                if (captured.ContainsKey(key))
+                if (captured.ContainsKey(key) || (key.Runner is { } runner && MapIdRunners.Contains(runner) && at.MapId != key.Index))
                 {
                     continue;
                 }

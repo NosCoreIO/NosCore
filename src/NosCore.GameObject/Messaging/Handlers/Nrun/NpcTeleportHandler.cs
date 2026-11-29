@@ -29,7 +29,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool RequiresNpc => true;
 
-        protected abstract long Cost(short index);
+        protected abstract long Cost(NpcComponentBundle npc, short index);
+
+        // Checks the menu makes before the fare; false leaves the player where they are.
+        protected virtual Task<bool> MayTravelAsync(ClientSession session, NpcComponentBundle npc) => Task.FromResult(true);
+
+        protected virtual Task TravelAsync(ClientSession session, TeleporterDto destination) =>
+            mapChangeService.ChangeMapAsync(session, destination.MapId, destination.MapX, destination.MapY);
 
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
@@ -46,8 +52,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
+            if (!await MayTravelAsync(session, npc))
+            {
+                return;
+            }
+
             var character = session.Character;
-            var cost = Cost(index);
+            var cost = Cost(npc, index);
             if (character.Gold < cost)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
@@ -60,7 +71,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 await session.SendPacketAsync(character.GenerateGold());
             }
 
-            await mapChangeService.ChangeMapAsync(session, destination.MapId, destination.MapX, destination.MapY);
+            await TravelAsync(session, destination);
         }
     }
 }

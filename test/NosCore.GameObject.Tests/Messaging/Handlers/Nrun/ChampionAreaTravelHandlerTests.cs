@@ -1,0 +1,269 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Messaging.Handlers.Nrun;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
+{
+    [TestClass]
+    public class ChampionAreaTravelHandlerTests
+    {
+        private const int TowerNpcId = 100;
+        private const int CelestialLairNpcId = 101;
+        private const int GuardNpcId = 102;
+        private const int SerizadNpcId = 103;
+        private const short TowerDialog = 439;
+        private const short SerizadDialog = 502;
+        private const short Dragonveil = 2700;
+        private const short InvadedWesternMinePlains = 265;
+        private const short GrenigasTemple = 2539;
+
+        private TestWorld World;
+        private ClientSession _session;
+        private Mock<IMapChangeService> _mapChangeService;
+        private List<TeleporterDto> _teleporters;
+        private IItemGenerationService _itemProvider;
+        private INrunEventHandler _handler;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _session = await World.CreateSessionAsync();
+            World.Inject(new List<ItemDto> { new Item { VNum = GrenigasTempleTeleporterHandler.RunePieceVNum, Type = NoscorePocketType.Main } });
+            World.Inject<IItemCatalog>(World.Create<ItemCatalog>());
+            _itemProvider = World.GenerateItemProvider();
+            _mapChangeService = new Mock<IMapChangeService>();
+            _teleporters = new List<TeleporterDto>
+            {
+                new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.MoveToMap, Index = Dragonveil, MapId = Dragonveil, MapX = 80, MapY = 60 },
+                new() { MapNpcId = CelestialLairNpcId, Runner = NrunRunnerType.MoveToMap, Index = Dragonveil, MapId = Dragonveil, MapX = 80, MapY = 60 },
+                new() { MapNpcId = GuardNpcId, Runner = NrunRunnerType.MoveToMap, Index = InvadedWesternMinePlains, MapId = InvadedWesternMinePlains, MapX = 30, MapY = 40 },
+                new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.TravelToMap, Index = 279, MapId = 279, MapX = 10, MapY = 20 },
+                new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.GoToNextDimension, Index = 296, MapId = 296, MapX = 15, MapY = 25 },
+                new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70 },
+            };
+            _session.Character.MapInstance.LoadNpcs(
+                new List<MapNpcDto>
+                {
+                    Npc(TowerNpcId, TowerDialog),
+                    Npc(CelestialLairNpcId, MoveToMapHandler.CelestialLairJourneyDialog),
+                    Npc(GuardNpcId, MoveToMapHandler.VolunteerDialog),
+                    Npc(SerizadNpcId, SerizadDialog),
+                },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
+            _handler = new MoveToMapHandler(_mapChangeService.Object, _teleporters);
+        }
+
+        [TestMethod]
+        public async Task RunnersMatchTheirMenus()
+        {
+            await new Spec("Each travel menu answers its own n_run")
+                .Then(HandlerOf_ShouldAnswer_, typeof(MoveToMapHandler), NrunRunnerType.MoveToMap)
+                .And(HandlerOf_ShouldAnswer_, typeof(TravelToMapHandler), NrunRunnerType.TravelToMap)
+                .And(HandlerOf_ShouldAnswer_, typeof(NextDimensionHandler), NrunRunnerType.GoToNextDimension)
+                .And(HandlerOf_ShouldAnswer_, typeof(GrenigasTempleTeleporterHandler), NrunRunnerType.GoToGrenigasTemple)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheTowerTakesAChampionToDragonveilForFree()
+        {
+            await new Spec("The teleportation tower's Dragonveil option is free and lands where it was recorded")
+                .Given(ChampionLevelIs_, (byte)1)
+                .And(CharacterGoldIs_, 0L)
+                .WhenAsync(Option_IsPickedAtNpc_, Dragonveil, TowerNpcId)
+                .Then(PlayerShouldBeSentTo_At_, Dragonveil, (short)80, (short)60)
+                .And(CharacterGoldShouldBe_, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutAChampionLevelTheTowerDoesNotAnswer()
+        {
+            await new Spec("A player without champion level gets no answer, as in the official trace")
+                .Given(ChampionLevelIs_, (byte)0)
+                .And(CharacterGoldIs_, 50_000L)
+                .WhenAsync(Option_IsPickedAtNpc_, Dragonveil, TowerNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .And(CharacterGoldShouldBe_, 50_000L)
+                .And(NothingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheCelestialLairJourneyCostsTwentyFiveThousand()
+        {
+            await new Spec("Journey to Celestial Lair takes the 25 000 gold its button names")
+                .Given(ChampionLevelIs_, (byte)1)
+                .And(CharacterGoldIs_, 30_000L)
+                .WhenAsync(Option_IsPickedAtNpc_, Dragonveil, CelestialLairNpcId)
+                .Then(CharacterGoldShouldBe_, 5_000L)
+                .And(PlayerShouldBeSentTo_At_, Dragonveil, (short)80, (short)60)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFareIsNeeded()
+        {
+            await new Spec("Without the 25 000 gold the player is told so and stays")
+                .Given(ChampionLevelIs_, (byte)1)
+                .And(CharacterGoldIs_, 24_999L)
+                .WhenAsync(Option_IsPickedAtNpc_, Dragonveil, CelestialLairNpcId)
+                .Then(CharacterGoldShouldBe_, 24_999L)
+                .And(NoMapChangeShouldHaveBeenInvoked)
+                .And(PlayerShouldBeToldNotEnoughGold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task VolunteersNeedChampionLevelSixty()
+        {
+            await new Spec("The guard refuses a volunteer below champion level 60 with the client's own line")
+                .Given(ChampionLevelIs_, (byte)59)
+                .And(CharacterGoldIs_, 30_000L)
+                .WhenAsync(Option_IsPickedAtNpc_, InvadedWesternMinePlains, GuardNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .And(CharacterGoldShouldBe_, 30_000L)
+                .And(PlayerShouldBeTold_, Game18NConstString.ChampionLevelRequirement)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AVolunteerOfChampionLevelSixtyPaysAndGoes()
+        {
+            await new Spec("At champion level 60 the volunteer pays 25 000 gold and is sent to the invaded mine plains")
+                .Given(ChampionLevelIs_, (byte)60)
+                .And(CharacterGoldIs_, 25_000L)
+                .WhenAsync(Option_IsPickedAtNpc_, InvadedWesternMinePlains, GuardNpcId)
+                .Then(CharacterGoldShouldBe_, 0L)
+                .And(PlayerShouldBeSentTo_At_, InvadedWesternMinePlains, (short)30, (short)40)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMapTheMenuDoesNotOfferIsNotReached()
+        {
+            await new Spec("A map id with no destination recorded for this NPC takes nobody anywhere")
+                .Given(ChampionLevelIs_, (byte)80)
+                .And(CharacterGoldIs_, 50_000L)
+                .WhenAsync(Option_IsPickedAtNpc_, InvadedWesternMinePlains, TowerNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .And(CharacterGoldShouldBe_, 50_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TravelToMapIsFree()
+        {
+            await new Spec("The railway trip to the Undercity under Biaron's rule is free")
+                .Given(CharacterGoldIs_, 0L)
+                .And(TheMenuIs_, typeof(TravelToMapHandler))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)279, TowerNpcId)
+                .Then(PlayerShouldBeSentTo_At_, (short)279, (short)10, (short)20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheNextDimensionIsFree()
+        {
+            await new Spec("Doctor Dimensio sends the player on to the next dimension for free")
+                .Given(CharacterGoldIs_, 0L)
+                .And(TheMenuIs_, typeof(NextDimensionHandler))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)296, TowerNpcId)
+                .Then(PlayerShouldBeSentTo_At_, (short)296, (short)15, (short)25)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARunePieceTakesThePlayerToGrenigasTemple()
+        {
+            await new Spec("Serizad uses one Rune Piece and the client says the player arrived at the temple entrance")
+                .Given(TheCharacterHas_RunePieces, (short)2)
+                .And(TheMenuIs_, typeof(GrenigasTempleTeleporterHandler))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, SerizadNpcId)
+                .Then(TheCharacterShouldHave_RunePieces, 1)
+                .And(PlayerShouldBeSentTo_At_, GrenigasTemple, (short)50, (short)70)
+                .And(PlayerShouldBeTold_, Game18NConstString.UsedRunePieceToArriveAtTempleEntrance)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutARunePieceSerizadSendsNobody()
+        {
+            await new Spec("Without a Rune Piece the player stays")
+                .Given(TheMenuIs_, typeof(GrenigasTempleTeleporterHandler))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, SerizadNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .ExecuteAsync();
+        }
+
+        private MapNpcDto Npc(int id, short dialog) =>
+            new() { MapNpcId = id, MapId = _session.Character.MapInstance.Map.MapId, VNum = 1, Dialog = dialog };
+
+        private INrunEventHandler Create(System.Type type) =>
+            ((INrunEventHandler)System.Activator.CreateInstance(type, _mapChangeService.Object, _teleporters).NotNull()).NotNull();
+
+        private void HandlerOf_ShouldAnswer_(System.Type type, NrunRunnerType runner) => Assert.AreEqual(runner, Create(type).Runner);
+
+        private void TheMenuIs_(System.Type type) => _handler = Create(type);
+
+        private void ChampionLevelIs_(byte level) => _session.Character.HeroLevel = level;
+
+        private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;
+
+        private void TheCharacterHas_RunePieces(short amount) =>
+            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                _itemProvider.Create(GrenigasTempleTeleporterHandler.RunePieceVNum, amount), _session.Character.CharacterId));
+
+        private Task Option_IsPickedAtNpc_(short type, int npcId)
+        {
+            _session.LastPackets.Clear();
+            return _handler.HandleAsync(_session, _session.Character.MapInstance.EnumerateNpcs().First(s => s.VisualId == npcId),
+                new NrunPacket { Runner = _handler.Runner, Type = type, VisualType = VisualType.Npc, VisualId = npcId });
+        }
+
+        private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
+
+        private void TheCharacterShouldHave_RunePieces(int amount) =>
+            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(GrenigasTempleTeleporterHandler.RunePieceVNum));
+
+        private void PlayerShouldBeSentTo_At_(short mapId, short x, short y) =>
+            _mapChangeService.Verify(s => s.ChangeMapAsync(_session, mapId, x, y), Times.Once);
+
+        private void NoMapChangeShouldHaveBeenInvoked() =>
+            _mapChangeService.Verify(s => s.ChangeMapAsync(
+                It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
+
+        private void NothingShouldBeSent() => Assert.AreEqual(0, _session.LastPackets.Count);
+
+        private void PlayerShouldBeToldNotEnoughGold() =>
+            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughGold));
+
+        private void PlayerShouldBeTold_(Game18NConstString message) =>
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+    }
+}
