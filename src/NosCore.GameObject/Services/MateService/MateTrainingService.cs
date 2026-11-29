@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -30,6 +31,8 @@ namespace NosCore.GameObject.Services.MateService
         // The item descriptions only promise "a certain chance"; this is a guess until the game is measured.
         public const int TrainingChance = 10;
 
+        private const short TrainerDistance = 2;
+
         public Task<bool> SummonTrainerAsync(PlayerComponentBundle owner, NpcMonsterDto trainer)
         {
             if (minilandRegistry.GetByMapInstanceId(owner.MapInstanceId) is not { } miniland || miniland.OwnerId != owner.CharacterId)
@@ -40,11 +43,33 @@ namespace NosCore.GameObject.Services.MateService
             return owner.OnMapAsync(async () =>
             {
                 var map = owner.MapInstance;
-                var monster = map.SpawnMonster(trainer, owner.PositionX, owner.PositionY, false);
+                var (x, y) = BesideOwner(map, owner);
+                var monster = map.SpawnMonster(trainer, x, y, false);
                 monster.World.AddComponent(monster.Entity, new TrainingDummyComponent());
                 await map.SendPacketAsync(monster.GenerateIn());
                 return true;
             });
+        }
+
+        // Off the owner's own cell, where the owner's sprite would hide it.
+        private static (short X, short Y) BesideOwner(MapInstance map, PlayerComponentBundle owner)
+        {
+            (short X, short Y)[] cells =
+            [
+                ((short)(owner.PositionX + TrainerDistance), owner.PositionY),
+                ((short)(owner.PositionX - TrainerDistance), owner.PositionY),
+                (owner.PositionX, (short)(owner.PositionY + TrainerDistance)),
+                (owner.PositionX, (short)(owner.PositionY - TrainerDistance)),
+            ];
+            foreach (var cell in cells)
+            {
+                if (map.Map.IsWalkable(cell.X, cell.Y))
+                {
+                    return cell;
+                }
+            }
+
+            return (owner.PositionX, owner.PositionY);
         }
 
         public Task TrainAsync(IAliveEntity attacker, IAliveEntity target) => (attacker, target) switch

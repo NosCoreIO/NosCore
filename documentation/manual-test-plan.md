@@ -2631,7 +2631,7 @@ Bushi Scarecrow (2478) work the same way.
 - [ ] Use a trainer outside your Miniland: "Training is only possible in the Miniland." shows and the
       item stays
 - [ ] Use it in your own Miniland with a pet in the team: the item is used up and the trainer stands
-      on your cell
+      two cells beside you
 - [ ] Order the pet onto the trainer: now and then "<pet> ...'s attack level increased:" shows and the
       attack level on the pet's page rises by one, up to +10
 - [ ] Let the trainer hit the pet: now and then "<pet> ...'s defence level increased:" shows and the
