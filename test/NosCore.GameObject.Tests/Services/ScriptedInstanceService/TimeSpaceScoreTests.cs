@@ -64,6 +64,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private ClientSession _session;
         private EndingWatcher _watcher;
         private MapInstance _room;
+        private MapInstance _outside;
         private ScriptedInstanceRun _run;
         private readonly Mock<IGameEventDispatcher> _gameEvents = new();
         private Mock<IExperienceProgressionService> _progression;
@@ -361,6 +362,20 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task APlayerWhoChangesMapWhileTheClearIsRewardedGetsTheWholeReward()
+        {
+            await new Spec("A player who leaves the room while their clear's experience waits on it still gains it, gives up the stone and has the clear recorded")
+                .Given(TheClearIsRecordedWhenItSucceeds)
+                .AndAsync(ATimeSpaceOpenedWithAStoneThatSucceeds)
+                .AndAsync(_MonstersAreKilled, 2)
+                .WhenAsync(TheExitIsReachedWhileThePlayerChangesMap)
+                .Then(TheCharacterShouldGain_Experience_AndJobExperienceAfterTheScore, 120L, 30L)
+                .And(TheStoneShouldBeTaken)
+                .And(TheClearShouldBeRecorded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFailedRunAwardsNoExperience()
         {
             await new Spec("A failed run awards no experience")
@@ -580,7 +595,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
                 World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
-            GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, _room, null, null);
+            _outside = _session.Character.MapInstance;
+            GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _outside, _room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, _room.MapInstanceId);
             await _run.EnteredAsync(_session, _room.MapInstanceId);
         }
@@ -601,6 +617,31 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private Task TheExitIsReached() => _run.ExitReachedAsync(_room.MapInstanceId);
+
+        // The room's executor is held until the score has gone out, so the experience is still waiting on the
+        // room when the player is moved out of it.
+        private async Task TheExitIsReachedWhileThePlayerChangesMap()
+        {
+            var exit = Task.CompletedTask;
+            await _room.Executor.RunAsync(async () =>
+            {
+                using (System.Threading.ExecutionContext.SuppressFlow())
+                {
+                    exit = Task.Run(TheExitIsReached);
+                }
+
+                for (var i = 0; i < 100 && !_session.LastPackets.OfType<ScorePacket>().Any(); i++)
+                {
+                    await Task.Delay(50);
+                }
+
+                await Task.Delay(300);
+                GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _room, _outside, null, null);
+                World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId,
+                    _outside.MapInstanceId);
+            });
+            await exit.WaitAsync(TimeSpan.FromSeconds(5));
+        }
 
         private void TheScoreShouldBe(ScorePacket expected) =>
             PacketAssert.AreEqual(expected, _session.LastPackets.OfType<ScorePacket>().Single());

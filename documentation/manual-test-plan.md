@@ -4441,6 +4441,12 @@ thrown away. A level-up or a capped job level leaves `lev` short of the gain and
       and the run is marked as a Loser Mode clear
 - [ ] In a party where only one member has cleared it before, each member's window reflects their
       own clear and their own level penalty
+- [ ] In a party of two, have the member leave the time-space (the instance exit or a return
+      scroll) as the leader walks onto the last exit, so the member changes map while Mission Clear
+      is handed out. If the member sees the window, their `lev` still grows by the window's
+      experience and job experience, their stone is gone and the stone shows as done on the map.
+      The timing is hard to hit by hand; note when the member left before the window opened, since
+      the check then proves nothing
 - [ ] Let the clock run out: the failure window opens ("Failed because time ran out.") and the
       server sent `score 1`. Lose the last life instead: the failure window opens for that end too,
       from `score 3`
