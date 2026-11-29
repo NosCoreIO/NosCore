@@ -7,6 +7,7 @@
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using FamilyAuthorityType = NosCore.Packets.Enumerations.FamilyAuthorityType;
+using FactionType = NosCore.Packets.Enumerations.FactionType;
 using GenderType = NosCore.Packets.Enumerations.GenderType;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -18,6 +19,8 @@ namespace NosCore.GameObject.Services.FamilyService
         public string? FamilyMessage { get; init; }
 
         public GenderType? FamilyHeadGender { get; init; }
+
+        public FactionType? FamilyFaction { get; init; }
 
         public bool? ManagerCanInvite { get; init; }
 
@@ -37,6 +40,7 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             family.FamilyMessage = FamilyMessage ?? family.FamilyMessage;
             family.FamilyHeadGender = FamilyHeadGender ?? family.FamilyHeadGender;
+            family.FamilyFaction = FamilyFaction ?? family.FamilyFaction;
             family.ManagerCanInvite = ManagerCanInvite ?? family.ManagerCanInvite;
             family.ManagerCanNotice = ManagerCanNotice ?? family.ManagerCanNotice;
             family.ManagerCanShout = ManagerCanShout ?? family.ManagerCanShout;

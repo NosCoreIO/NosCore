@@ -1,6 +1,7 @@
 using NosCore.Core.Dao;
 using NosCore.GameObject.Services.ExchangeService;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -15,7 +16,11 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Data.Dto;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.FamilyService;
+using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -33,7 +38,9 @@ public class FactionEggHandlerTests
     private TestWorld World;
     private ClientSession _session;
     private InventoryItemInstance _item;
-    private readonly FactionEggHandler _handler = new();
+    private FactionEggHandler _handler;
+    private Mock<IFamilyService> _familyService;
+    private Mock<IPubSubHub> _pubSubHub;
 
     [TestInitialize]
     public async Task SetupAsync()
@@ -49,6 +56,11 @@ public class FactionEggHandlerTests
         _item.Type = NoscorePocketType.Main;
         _item.Slot = 0;
         _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+        _familyService = World.Freeze<Mock<IFamilyService>>();
+        _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
+            It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);
+        _pubSubHub = World.Freeze<Mock<IPubSubHub>>();
+        _handler = World.Create<FactionEggHandler>();
     }
 
     /// <summary>
@@ -116,8 +128,6 @@ public class FactionEggHandlerTests
 
     [TestMethod]
     [DataRow(0)]
-    [DataRow(3)]
-    [DataRow(4)]
     [DataRow(5)]
     [DataRow(-1)]
     [DataRow(257)]
@@ -224,6 +234,108 @@ public class FactionEggHandlerTests
         Assert.IsNotNull(saved);
         Assert.AreEqual(0, saved.Act4Points);
     }
+
+    [TestMethod]
+    [DataRow(FactionType.Angel)]
+    [DataRow(FactionType.Demon)]
+    public async Task FamilyEggNeedsAFamily(FactionType faction)
+    {
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(faction);
+        await UseAsync(1);
+        AssertUnchanged();
+        Assert.AreEqual(faction == FactionType.Angel
+                ? Game18NConstString.PlayerNotPartOfFamilyCanOnlyUseIndividualAngelEgg
+                : Game18NConstString.PlayerNotPartOfFamilyCanOnlyUseIndividualDemonEgg,
+            _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+    }
+
+    [TestMethod]
+    [DataRow(FamilyAuthority.Assistant)]
+    [DataRow(FamilyAuthority.Manager)]
+    [DataRow(FamilyAuthority.Member)]
+    public async Task OnlyTheHeadChangesTheFamilyFaction(FamilyAuthority authority)
+    {
+        JoinFamily(authority, FactionType.Neutral);
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(FactionType.Angel);
+        await UseAsync(1);
+        AssertUnchanged();
+        Assert.AreEqual(Game18NConstString.OnlyFamilyHeadAllowedToChangeFactions,
+            _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        AssertFamilyUntouched();
+    }
+
+    [TestMethod]
+    [DataRow(FactionType.Angel)]
+    [DataRow(FactionType.Demon)]
+    public async Task FamilyEggOfTheFamilysFactionIsRefused(FactionType faction)
+    {
+        JoinFamily(FamilyAuthority.Head, faction);
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(faction);
+        await UseAsync(1);
+        AssertUnchanged();
+        Assert.AreEqual(faction == FactionType.Angel ? Game18NConstString.AlreadyAngelFaction : Game18NConstString.AlreadyDemonFaction,
+            _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        AssertFamilyUntouched();
+    }
+
+    [TestMethod]
+    [DataRow(FactionType.Angel)]
+    [DataRow(FactionType.Demon)]
+    public async Task HeadIsAskedBeforeTheFamilyChanges(FactionType faction)
+    {
+        JoinFamily(FamilyAuthority.Head, FactionType.Neutral);
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(faction);
+        await UseAsync(0);
+        AssertUnchanged();
+        Assert.AreEqual(faction == FactionType.Angel ? Game18NConstString.MessageToChangeFactionToAngelWithPointsReset
+            : Game18NConstString.MessageToChangeFactionToDemonWithPointsReset, _session.LastPackets.OfType<QnaiPacket>().Single().Question);
+        AssertFamilyUntouched();
+    }
+
+    [TestMethod]
+    [DataRow(FactionType.Angel)]
+    [DataRow(FactionType.Demon)]
+    public async Task ConfirmedFamilyEggChangesTheFamilyAndTellsEveryChannel(FactionType faction)
+    {
+        var family = JoinFamily(FamilyAuthority.Head, FactionType.Neutral);
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(faction);
+        await UseAsync(1);
+        Assert.AreEqual((short)1, _item.ItemInstance.Amount);
+        var headId = _session.Character.CharacterId;
+        _familyService.Verify(s => s.UpdateAsync(family.FamilyId, headId,
+            It.Is<FamilyChange?>(c => c != null && c.FamilyFaction == faction), It.IsAny<IReadOnlyList<FamilyMemberChange>>()), Times.Once);
+        _pubSubHub.Verify(s => s.SendMessageAsync(It.Is<FamilyChangedData>(d => d.FamilyId == family.FamilyId)), Times.Once);
+    }
+
+    [TestMethod]
+    public async Task RefusedFamilyChangeIsNotAnnounced()
+    {
+        JoinFamily(FamilyAuthority.Head, FactionType.Neutral);
+        _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
+            It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(false);
+        _item.ItemInstance.Item.EffectValue = FamilyEgg(FactionType.Angel);
+        await UseAsync(1);
+        _pubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<FamilyChangedData>()), Times.Never);
+    }
+
+    private static int FamilyEgg(FactionType faction) => (int)faction + 2;
+
+    private Family JoinFamily(FamilyAuthority authority, FactionType faction)
+    {
+        var family = new Family
+        {
+            FamilyId = 7,
+            Name = "Eggs",
+            FamilyFaction = faction,
+            Members = [new FamilyCharacterDto { FamilyId = 7, CharacterId = _session.Character.CharacterId, Authority = authority }]
+        };
+        _session.Character.Family = family;
+        return family;
+    }
+
+    private void AssertFamilyUntouched() =>
+        _familyService.Verify(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
+            It.IsAny<IReadOnlyList<FamilyMemberChange>>()), Times.Never);
 
     private Task UseAsync(byte mode) => _handler.Handle(new ItemUsedEvent(_session, _item,
         new UseItemPacket { Type = PocketType.Main, Slot = 0, Mode = mode }));
