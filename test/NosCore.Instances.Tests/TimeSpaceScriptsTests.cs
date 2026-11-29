@@ -42,6 +42,17 @@ namespace NosCore.Instances.Tests
             Assert.IsTrue(script.Definition.Lives > 0);
         }
 
+        // Kills of a kept map's own monsters count, but the Perfect stamp's total holds only the monsters a
+        // script places, so such a room would let a run be stamped Perfect with a monster still alive.
+        [TestMethod]
+        [DynamicData(nameof(TimeSpaces))]
+        public async Task NoTimeSpaceRoomKeepsItsMapsMonsters(string name)
+        {
+            var script = await LoadAsync(name);
+
+            Assert.IsFalse(script.Definition.Rooms.Any(room => room.KeepsMapMonsters));
+        }
+
         [TestMethod]
         [DataRow((short)519)]
         [DataRow((short)520)]

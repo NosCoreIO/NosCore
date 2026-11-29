@@ -83,20 +83,21 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
                 var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
-                await RewardStepAsync(character, () => SendScoreAsync(run, character, experience, jobExperience));
-                await RewardStepAsync(character, () => AwardExperienceAsync(character, experience, jobExperience, rate));
-                await RewardStepAsync(character, () => TakeStoneAsync(character));
-                await RewardStepAsync(character, () => RecordClearAsync(character));
+                await RewardStepAsync(character, c => SendScoreAsync(run, c, experience, jobExperience));
+                await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
+                await RewardStepAsync(character, TakeStoneAsync);
+                await RewardStepAsync(character, RecordClearAsync);
             }
         }
 
         // Each step of a participant's reward stands on its own, so one that fails costs neither the
-        // participant's other steps nor the other participants anything.
-        private async Task RewardStepAsync(PlayerComponentBundle character, Func<Task> step)
+        // participant's other steps nor the other participants anything. A map change replaces the
+        // player's entity, so each step is given the one the player has now.
+        private async Task RewardStepAsync(PlayerComponentBundle character, Func<PlayerComponentBundle, Task> step)
         {
             try
             {
-                await step();
+                await step(character.Live());
             }
             catch (Exception exception)
             {
@@ -169,16 +170,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // A player who moved while waiting for a map is followed to the next one.
         private async Task AwardExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)
         {
-            while (character.MapInstance is { } map)
+            while (character.Live().MapInstance is { } map)
             {
                 var awarded = await map.Executor.RunAsync(async () =>
                 {
-                    if (character.MapInstance != map)
+                    var live = character.Live();
+                    if (live.MapInstance != map)
                     {
                         return false;
                     }
 
-                    await AddExperienceAsync(character, experience, jobExperience, rate);
+                    await AddExperienceAsync(live, experience, jobExperience, rate);
                     return true;
                 });
                 if (awarded)
@@ -187,7 +189,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
             }
 
-            await AddExperienceAsync(character, experience, jobExperience, rate);
+            await AddExperienceAsync(character.Live(), experience, jobExperience, rate);
         }
 
         private Task AddExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)
