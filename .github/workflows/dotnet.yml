@@ -8,84 +8,29 @@ on:
 
 permissions:
   contents: read
+  pull-requests: read
 
 concurrency:
   group: ${{ github.event_name == 'pull_request' && format('{0}-{1}', github.workflow, github.ref) || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
+env:
+  # Unit test projects and the shard that runs each, balanced against the end-to-end scenarios.
+  UNIT_TESTS: |
+    0 NosCore.GameObject.Tests
+    0 NosCore.Instances.Tests
+    1 NosCore.Database.Tests
+    1 NosCore.Parser.Tests
+    2 NosCore.Core.Tests
+    2 NosCore.WebApi.Tests
+    3 NosCore.PacketHandlers.Tests
+    3 NosCore.Persistence.Tests
+
 jobs:
-  # Each lane builds only what its tests need, so the slow end-to-end run starts with the others
-  # instead of after them.
+  # Runners are the bottleneck, so each shard builds the solution once and runs both its share of
+  # the end-to-end scenarios and its unit test projects.
   tests:
-    name: tests (${{ matrix.project }})
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        project:
-          - NosCore.Core.Tests
-          - NosCore.Database.Tests
-          - NosCore.GameObject.Tests
-          - NosCore.Instances.Tests
-          - NosCore.PacketHandlers.Tests
-          - NosCore.Parser.Tests
-          - NosCore.Persistence.Tests
-          - NosCore.WebApi.Tests
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_PASSWORD: password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    steps:
-    - uses: actions/checkout@v7
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 11.0.x
-
-    - name: Cache NuGet packages
-      uses: actions/cache@v6
-      with:
-        path: ~/.nuget/packages
-        key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
-        restore-keys: |
-          nuget-${{ runner.os }}-
-
-    - name: Build
-      run: dotnet build test/${{ matrix.project }}/${{ matrix.project }}.csproj
-
-    - name: Test
-      env:
-        NOSCORE_E2E_REQUIRED: true
-      # The order is shuffled on every run. To replay a failing order, pass the seed printed here:
-      # dotnet test <project> -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=<seed>
-      run: |
-        seed=$(shuf -i 1-2147483647 -n 1)
-        echo "Test order seed: $seed"
-        dotnet test test/${{ matrix.project }}/${{ matrix.project }}.csproj --no-build \
-          --filter TestCategory!=OPTIONAL-TEST --logger GitHubActions \
-          /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:ExcludeByAttribute='GeneratedCodeAttribute' /p:ExcludeByAttribute='Obsolete' /p:ExcludeByAttribute='CompilerGeneratedAttribute' /p:CoverletOutput="${{ github.workspace }}/coverage/${{ matrix.project }}.opencover.xml" \
-          -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=$seed
-
-    - name: Upload coverage to Codecov
-      if: always()
-      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
-      with:
-        token: ${{ secrets.CODECOV_TOKEN }}
-        directory: coverage
-        flags: ${{ matrix.project }}
-
-  # The scenarios are split by class into shards, each running its own server stack.
-  end-to-end:
-    name: end-to-end (${{ matrix.shard }}/${{ strategy.job-total }})
+    name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -104,14 +49,44 @@ jobs:
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
+    env:
+      NOSCORE_E2E_REQUIRED: true
+      SHARD: ${{ matrix.shard }}
+      SHARDS: ${{ strategy.job-total }}
     steps:
     - uses: actions/checkout@v7
+
+    - name: Every unit test project has a shard
+      run: |
+        missing=$(ls -d test/*/ | xargs -n1 basename | grep -vxe NosCore.EndToEnd.Tests -e NosCore.Tests.Shared | grep -vxFf <(awk '{ print $2 }' <<< "$UNIT_TESTS") || true)
+        if [ -n "$missing" ]; then echo "::error::Add to UNIT_TESTS: $missing"; exit 1; fi
+
+    # A pull request that only touches documentation or other test projects cannot change what a
+    # lane checks, so that lane is skipped.
+    - name: Choose lanes
+      id: lanes
+      env:
+        GH_TOKEN: ${{ github.token }}
+        PR: ${{ github.event.pull_request.number }}
+      run: |
+        e2e=true; unit=true
+        if [ -n "$PR" ] && files=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[].filename') && [ -n "$files" ]; then
+          docs='^(documentation/|.*\.md$)'
+          grep -Evq "$docs|^test/" <<< "$files" || grep -q '^test/NosCore\.EndToEnd\.Tests/' <<< "$files" || e2e=false
+          grep -Evq "$docs|^test/NosCore\.EndToEnd\.Tests/" <<< "$files" || unit=false
+        fi
+        echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
+        echo "unit=$unit" >> "$GITHUB_OUTPUT"
+        echo "End-to-end: $e2e, unit tests: $unit"
+
     - name: Setup .NET
+      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
       uses: actions/setup-dotnet@v6
       with:
         dotnet-version: 11.0.x
 
     - name: Cache NuGet packages
+      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
       uses: actions/cache@v6
       with:
         path: ~/.nuget/packages
@@ -120,13 +95,39 @@ jobs:
           nuget-${{ runner.os }}-
 
     - name: Build
-      run: dotnet build
+      id: build
+      if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
+      run: dotnet build NosCore.sln
 
-    - name: Run end-to-end scenarios
-      env:
-        NOSCORE_E2E_REQUIRED: true
-        SHARD: ${{ matrix.shard }}
-        SHARDS: ${{ strategy.job-total }}
+    - name: Unit tests
+      id: unit
+      if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.unit == 'true' }}
+      # The order is shuffled on every run. To replay a failing order, pass the seed printed here:
+      # dotnet test <project> -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=<seed>
+      run: |
+        seed=$(shuf -i 1-2147483647 -n 1)
+        echo "Test order seed: $seed"
+        status=0
+        for project in $(awk -v s="$SHARD" '$1 == s { print $2 }' <<< "$UNIT_TESTS"); do
+          dotnet test "test/$project/$project.csproj" --no-build \
+            --filter TestCategory!=OPTIONAL-TEST --logger GitHubActions \
+            /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:ExcludeByAttribute='GeneratedCodeAttribute' /p:ExcludeByAttribute='Obsolete' /p:ExcludeByAttribute='CompilerGeneratedAttribute' /p:CoverletOutput="$GITHUB_WORKSPACE/coverage/$project.opencover.xml" \
+            -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=$seed \
+            || status=1
+        done
+        echo "flags=$(awk -v s="$SHARD" '$1 == s { print $2 }' <<< "$UNIT_TESTS" | paste -sd,)" >> "$GITHUB_OUTPUT"
+        exit $status
+
+    - name: Upload coverage to Codecov
+      if: ${{ !cancelled() && steps.unit.outcome != 'skipped' }}
+      uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7
+      with:
+        token: ${{ secrets.CODECOV_TOKEN }}
+        directory: coverage
+        flags: ${{ steps.unit.outputs.flags }}
+
+    - name: End-to-end scenarios
+      if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
       run: |
         filter=$(grep -rl --include='*.cs' --exclude-dir=obj --exclude-dir=bin '\[TestMethod\]' test/NosCore.EndToEnd.Tests | sort \
           | awk -v s="$SHARD" -v n="$SHARDS" '(NR - 1) % n == s { sub(".*/", ""); sub("\\.cs$", ""); printf "%sFullyQualifiedName~.%s.", (c++ ? "|" : ""), $0 }')
@@ -135,11 +136,11 @@ jobs:
   # The branch protection requires a check named build; it passes only when every lane did.
   build:
     if: always()
-    needs: [tests, end-to-end]
+    needs: [tests]
     runs-on: ubuntu-latest
     steps:
     - name: Every lane passed
-      run: test "${{ needs.tests.result }}" = success && test "${{ needs.end-to-end.result }}" = success
+      run: test "${{ needs.tests.result }}" = success
 
   docker:
     if: github.ref == 'refs/heads/master'
