@@ -17,13 +17,11 @@ namespace NosCore.GameObject.Services.QuestService.Handlers;
 [UsedImplicitly]
 public sealed class RequiredQuestHandler : HandInQuestHandlerBase
 {
-    private const byte NpcArgument = 6;
-
     public override QuestType QuestType => QuestType.Required;
 
     protected override Task OnItemsMissingAsync(PlayerComponentBundle character) =>
         character.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.InsufficientItemsToDelivery));
 
     protected override Task OnHandedInAsync(PlayerComponentBundle character, short npcVNum) =>
-        character.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, Game18NConstString.TalkedTo, NpcArgument, npcVNum));
+        character.SendPacketAsync(character.TalkedToLine(npcVNum));
 }

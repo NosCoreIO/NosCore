@@ -25,9 +25,11 @@ public static class QuestObjectiveLayout
         _ => null
     };
 
-    public static int RequiredAmount(this QuestObjectiveDto objective, QuestType type) => (type switch
+    public static int RequiredAmount(this QuestObjectiveDto objective, QuestType type) => type switch
     {
-        QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.Brings or QuestType.Required => objective.ThirdData,
-        _ => objective.SecondData
-    }) ?? 0;
+        QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.Brings or QuestType.Required => objective.ThirdData ?? 0,
+        // A time-space without a count is cleared once.
+        QuestType.TimesSpace => objective.SecondData ?? 1,
+        _ => objective.SecondData ?? 0
+    };
 }

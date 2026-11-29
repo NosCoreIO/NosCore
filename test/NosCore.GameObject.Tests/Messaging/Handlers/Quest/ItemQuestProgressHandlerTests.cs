@@ -312,6 +312,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         [TestMethod]
+        public async Task TalkingWithoutTheRequiredItemSaysNothingAboutTheNpc()
+        {
+            await new Spec("Talking to the NPC without the required item does not say it was talked to")
+                .Given(TheCharacterHasA_QuestToBring_Of_To_, QuestType.Required, 1, QuestItem, Npc)
+                .WhenAsync(TheCharacterTalksTo_, Npc)
+                .Then(NothingShouldBeSaidAboutTheNpc)
+                .And(TheQuestShouldNotBeCompleted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task CarryingTheItemsWithoutTalkingToTheNpcDoesNotCount()
         {
             await new Spec("Picking up a brings quest's items does not complete it before the hand-in")
@@ -621,6 +632,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             Assert.AreEqual(vNum.ToString(), said.Game18NArguments[0]?.ToString());
             Assert.AreEqual(count, said.Game18NArguments[1]?.ToString());
         }
+
+        private void NothingShouldBeSaidAboutTheNpc() =>
+            Assert.IsFalse(_session.LastPackets.OfType<Sayi2Packet>().Any(p => p.Message == Game18NConstString.TalkedTo));
 
         private Task TheCharacterProduces_Of_(int amount, short vNum) =>
             _handler.Handle(new ItemProducedEvent(_session.Character, vNum, (short)amount));
