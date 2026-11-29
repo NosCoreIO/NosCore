@@ -4937,6 +4937,8 @@ Run `$Event TalentArena` as a GM, or wait for 18:00; it stays open four hours. S
 characters (levels within five of each other) stand in the Individual Arena (map 2006, marked as an
 arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to hit anybody.
 
+- [ ] Opening it shows "The Arena of Talents is opening now on channel 1." to every player on the
+      channel, wherever they stand
 - [ ] Tei Ken offers "Register for Arena of Talents"; before the event it refuses, outside the arena
       it says to register at the arena, and a character in a group is refused
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
@@ -4990,6 +4992,8 @@ hours. Six level-80 characters of the four classes stand in the Individual Arena
 Victoria, the right NPC on the steps, in two parties of three. Learned skills are needed to hit
 anybody.
 
+- [ ] Opening it shows "The Arena of Masters is opening now on channel 1." to every player on the
+      channel; a second `$Event MasterArena` while it is open shows nothing
 - [ ] Using an Arena of Masters Ticket (made by Steve Stuff from a Gold Medal, or `$CreateItem
       5934`) takes it from the inventory and says "The number of entries for the Arena of Masters
       has been increased by 1."
