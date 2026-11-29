@@ -30,6 +30,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -140,6 +141,21 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
                 .Then(ThePartnerShouldLookLike_, SpecialistMorph)
                 .And(TheTransformationEffectAndAnimationShouldPlay)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOwnerGetsThePartnersLinesInTheGamesOrder()
+        {
+            await new Spec("psl 1 sends the owner cond, sc_n, pski, then a pinit drawing the partner with its card's look")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .And(_MillisecondsPass, 5000)
+                .And(TheOwnersEarlierPacketsAreSetAside)
+                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
+                .Then(TheOwnerShouldGetCondScnPskiPinitInOrder)
+                .And(ThePartyPanelShouldDrawThePartnerAs_, SpecialistMorph)
                 .ExecuteAsync();
         }
 
@@ -357,6 +373,23 @@ namespace NosCore.PacketHandlers.Tests.Mates
             Assert.IsNull(cMode.MorphSkin);
             Assert.AreEqual(morph, Broadcast().OfType<InPacket>().Last().InNonPlayerSubPacket.NotNull().Morph);
             Assert.AreEqual(morph, _session.LastPackets.OfType<ScnPacket>().Last().MorphId);
+        }
+
+        private void TheOwnersEarlierPacketsAreSetAside() => _session.LastPackets.Clear();
+
+        private void TheOwnerShouldGetCondScnPskiPinitInOrder()
+        {
+            var expected = new[] { typeof(CondPacket), typeof(ScnPacket), typeof(PSkiPacket), typeof(PinitPacket) };
+            CollectionAssert.AreEqual(expected,
+                _session.LastPackets.Select(p => p.NotNull().GetType()).Where(expected.Contains).ToArray());
+        }
+
+        private void ThePartyPanelShouldDrawThePartnerAs_(short morph)
+        {
+            var entry = _session.LastPackets.OfType<PinitPacket>().Single().PinitSubPackets.NotNull()
+                .Single(s => s.NotNull().VisualId == _partner.MateTransportId).NotNull();
+            Assert.AreEqual(VisualType.Npc, entry.VisualType);
+            Assert.AreEqual(morph, entry.VNum);
         }
 
         private void ThePartnerShouldBeNamed_(Game18NConstString name)
