@@ -396,5 +396,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(monster.IsAlive);
             Assert.AreEqual(Game18NConstString.CaptureTooMuchLife, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
+
+        [TestMethod]
+        public async Task AMonsterRecordedJustUnderHalfHealthIsCaught()
+        {
+            _monster.NpcMonster.MaxHp = 765;
+            _monster.Hp = 373;
+
+            await Catching();
+
+            Assert.IsNotNull(Caught);
+            Assert.AreEqual(Game18NConstString.CaptureSuccessful, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AMonsterRecordedAboveHalfHealthIsRefused()
+        {
+            _monster.NpcMonster.MaxHp = 513;
+            _monster.Hp = 294;
+
+            await Catching();
+
+            Assert.IsNull(Caught);
+            Assert.AreEqual(Game18NConstString.CaptureTooMuchLife, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
     }
 }
