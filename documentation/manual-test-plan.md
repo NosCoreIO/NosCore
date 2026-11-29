@@ -2787,7 +2787,7 @@ Blessing of Water (card 1004, for the character) asks for 176, 581, 1446 and 261
 - [ ] Own the four Water NosMates and enter a Spire floor: Blessing of Water shows in your buff bar
 - [ ] Release one of the four and enter a floor again: no blessing appears
 - [ ] Leave the Spire for any other map while Blessing of Water still runs: its icon goes away
-- [ ] Not verifiable yet: whether the official server renews a blessing while you stay on a floor.
+- [ ] Not verifiable yet: whether a blessing is renewed while you stay on a floor.
       The cards run 20 to 60 seconds and NosCore grants them each time a floor is entered
 
 ### Specialist Partner Card Holder
