@@ -11,7 +11,7 @@ using NosCore.Packets.ClientPackets;
 
 namespace NosCore.PacketHandlers.Game
 {
-    // The official server leaves the pet window's refresh request unanswered.
+    // The pet window's refresh request is left unanswered.
     public sealed class ScpCtsPacketHandler
         : PacketHandler<ScpCtsPacket>, IWorldPacketHandler
     {
