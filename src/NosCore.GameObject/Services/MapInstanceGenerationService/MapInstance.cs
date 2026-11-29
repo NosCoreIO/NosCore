@@ -637,6 +637,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         private async Task TickAwakeAsync()
         {
+            // Before the monsters act, so a summon whose time is up does not strike once more.
+            await GuardAsync(_summonService == null ? null : () => _summonService.TickAsync(this), "summons");
             foreach (var (_, monster) in _monsters)
             {
                 try
@@ -666,7 +668,6 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             await GuardAsync(_digestionService == null ? null : () => _digestionService.TickAsync(this), "digestion");
             await GuardAsync(_mateRevivalService == null ? null : () => _mateRevivalService.TickAsync(this), "mate revival");
             await GuardAsync(_mateLoyaltyService == null ? null : () => _mateLoyaltyService.TickAsync(this), "mate loyalty");
-            await GuardAsync(_summonService == null ? null : () => _summonService.TickAsync(this), "summons");
             await GuardAsync(SendSkillResetsAsync, "cooldown resets");
             await GuardAsync(SendAmbientEffectsAsync, "ambient effects");
             await GuardAsync(SweepPendingRespawnsAsync, "respawns");

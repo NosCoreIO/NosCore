@@ -146,8 +146,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
 
         private SummonOnDeathHandler Handler() => new(_catalog.Object, Summons());
 
-        private SummonService Summons() => new(new NpcMonsterCatalog(_npcMonsters), _random.Object, _catalog.Object,
-            World.Clock, new Mock<IBuffService>().Object, new Mock<IGameEventDispatcher>().Object, World.SessionRegistry);
+        private SummonService Summons()
+        {
+            World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(_npcMonsters));
+            World.Inject<INpcCombatCatalog>(_catalog.Object);
+            World.Inject<IRandomProvider>(_random.Object);
+            return World.Create<SummonService>();
+        }
 
         private MonsterComponentBundle Pod() => _map.EnumerateMonsters().Single(m => m.NpcMonster?.NpcMonsterVNum == PodVnum);
 

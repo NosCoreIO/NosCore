@@ -305,6 +305,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (aroundCaster)
             {
                 await RevealAsync(origin);
+                await summonService.SummonAlliesAsync(origin);
                 skill = await SpendChargeAsync(origin, skill);
                 var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
                 for (var i = 0; i < targets.Count; i++)

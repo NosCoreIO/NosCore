@@ -41,8 +41,13 @@ public static class MonsterBundleExtensions
             return;
         }
 
-        await monster.OnMapAsync(async () =>
+        var died = await monster.OnMapAsync(async () =>
         {
+            if (!monster.IsAlive)
+            {
+                return false;
+            }
+
             monster.Hp = 0;
             monster.IsAlive = false;
             await buffService.ClearAsync(monster);
@@ -53,7 +58,11 @@ public static class MonsterBundleExtensions
                 TargetVisualType = monster.VisualType,
                 TargetId = monster.VisualId,
             });
+            return true;
         });
-        await gameEvents.RaiseAsync(new EntityDiedEvent(monster, monster, new Dictionary<Arch.Core.Entity, int>()));
+        if (died)
+        {
+            await gameEvents.RaiseAsync(new EntityDiedEvent(monster, monster, new Dictionary<Arch.Core.Entity, int>()));
+        }
     }
 }
