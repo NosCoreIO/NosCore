@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.Linq;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Algorithm.SpecialistPointService;
@@ -353,7 +352,7 @@ public sealed class ItemInfoService(
         var listed = cardSkills.Skip(1)
             .Where(s => s.SkillVNum <= cardSkills[0].SkillVNum + ListedSpecialistSkills)
             .Take(ListedSpecialistSkills)
-            .Select(s => s.SkillVNum.ToString(CultureInfo.InvariantCulture))
+            .Select(s => s.SkillVNum)
             .ToList();
 
         return new SlInfoPacket
@@ -372,7 +371,7 @@ public sealed class ItemInfoService(
             DarkResistance = item.DarkResistance,
             Xp = specialist.Xp ?? 0,
             SpXpData = spExperienceService.GetSpExperience(specialist.SpLevel, isSecondarySp: false),
-            Skill = cardSkills.Count == 0 ? "-1" : string.Join('.', listed),
+            Skills = listed,
             TransportId = specialist.TransportId,
             FreeSpPoints = specialistCardService.GetFreePoints(specialist),
             SlHit = specialistPointService.GetAttackLevel(specialist.SlDamage),
