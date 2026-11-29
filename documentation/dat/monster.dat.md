@@ -12,7 +12,7 @@
 	HP/MP	{monsterMaxHpBonus}	{monsterMaxMpBonus}
 	ITEM	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}
 	LEVEL	{monsterLevel}
-	MODE	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
+	MODE	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	0	0	0	0	0	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
 	NAME	{NameI18NKey}
 	PARTNER	{partnerUnused}
 	PETINFO	{petInfoVal1}	{petInfoVal2}	{PetInfoVal3}	{PetInfoVal4}	{BaseStarRating}
@@ -67,81 +67,81 @@
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 3 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 4 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 5 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 6 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 7 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 8 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 9 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 10 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 11 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 12 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 13 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 14 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 15 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 16 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 17 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 18 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 19 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 20 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 21 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 22 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 23 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 24 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 25 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 26 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 27 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 28 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 29 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 30 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 31 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 32 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 33 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 34 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 35 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 36 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 37 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 38 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 39 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 40 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 41 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 42 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 43 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 44 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 45 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 46 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 47 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 48 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 49 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 50 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 51 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
+| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 3 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 4 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 5 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 6 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 7 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 8 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 9 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 10 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 11 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 12 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 13 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 14 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 15 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 16 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 17 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 18 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 19 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 20 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 21 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 22 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 23 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 24 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 25 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 26 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 27 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 28 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 29 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 30 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 31 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 32 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 33 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 34 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 35 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 36 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 37 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 38 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 39 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 40 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 41 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 42 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 43 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 44 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 45 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 46 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 47 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 48 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 49 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 50 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 51 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
 
 ## CARD
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 3 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 4 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 5 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 6 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 7 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 8 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 9 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 10 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 11 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 12 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 13 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 14 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 15 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 16 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 17 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 18 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 19 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 20 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
-| 21 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
+| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 3 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 4 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 5 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 6 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 7 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 8 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 9 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 10 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 11 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 12 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 13 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 14 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 15 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 16 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 17 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 18 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 19 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 20 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 21 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
 
 ## EFF
 
@@ -290,26 +290,26 @@
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Unknown |  |  |  |
-| 3 | Unknown |  |  |  |
-| 4 | Unknown |  |  |  |
-| 5 | Unknown |  |  |  |
-| 6 | Unknown |  |  |  |
-| 7 | Unknown |  |  |  |
-| 8 | Unknown |  |  |  |
-| 9 | Unknown |  |  |  |
-| 10 | Unknown |  |  |  |
-| 11 | Unknown |  |  |  |
-| 12 | Unknown |  |  |  |
-| 13 | Unknown |  |  |  |
-| 14 | Unknown |  |  |  |
-| 15 | Unknown |  |  |  |
-| 16 | Unknown |  |  |  |
-| 17 | Unknown |  |  |  |
-| 18 | Unknown |  |  |  |
-| 19 | Unknown |  |  |  |
-| 20 | Unknown |  |  |  |
-| 21 | Unknown |  |  |  |
+| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 3 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 4 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 5 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 6 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 7 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 8 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 9 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 10 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 11 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 12 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 13 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 14 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 15 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 16 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 17 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 18 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 19 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 20 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
+| 21 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
 | 22 | Unknown |  |  |  |
 | 23 | Unknown |  |  |  |
 | 24 | Unknown |  |  |  |
@@ -417,7 +417,7 @@
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5) and CARD (4 groups of 5) |
+| 2 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
 | 2 | Parsed | Drop | ICollection`1 | 20 group drops, vnum/chance/amount triples, merged with the per-monster drop DAO |
 | 2 | Parsed | MonsterType | MonsterType | Categorisation (Boss when ETC bit 30 is set, Elite, Special or Unknown) |
 | 2 | Parsed | NpcMonsterSkill | ICollection`1 | Up to 5 NpcMonsterSkill entries (vnum/chance/force triples) |

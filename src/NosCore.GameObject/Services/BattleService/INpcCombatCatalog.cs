@@ -23,5 +23,8 @@ public interface INpcCombatCatalog
 
     IReadOnlyList<BCardDto> GetDeathBCards(short npcMonsterVnum);
 
+    // The cards a monster takes when its HP falls below its mode threshold; never part of GetNpcBCards.
+    IReadOnlyList<BCardDto> GetModeBCards(short npcMonsterVnum);
+
     IReadOnlyList<BCardDto> GetSkillBCards(short skillVnum);
 }

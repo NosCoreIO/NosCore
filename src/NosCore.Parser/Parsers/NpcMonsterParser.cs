@@ -217,8 +217,9 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.BCards, chunk => ImportBCards(chunk),
                     reads: Enumerable.Range(2, 50).Select(c => ("BASIC", 0, c))
                         .Concat(Enumerable.Range(2, 20).Select(c => ("CARD", 0, c)))
+                        .Concat(Enumerable.Range(2, 20).Select(c => ("MODE", 0, c)))
                         .Append(("VNUM", 0, 2)).ToArray(),
-                    source: "VNUM[2] + BASIC[2..51] + CARD[2..21]", description: "BCards from BASIC (10 groups of 5) and CARD (4 groups of 5)")
+                    source: "VNUM[2] + BASIC[2..51] + CARD[2..21] + MODE[2..21]", description: "BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages)")
                 .Field(x => x.Drop, chunk => ImportDrops(chunk),
                     reads: Enumerable.Range(2, 60).Select(c => ("ITEM", 0, c)).Append(("VNUM", 0, 2)).ToArray(),
                     source: "VNUM[2] + ITEM[2..61] + merged DropDao catalog", description: "20 group drops, vnum/chance/amount triples, merged with the per-monster drop DAO")
@@ -364,17 +365,19 @@ namespace NosCore.Parser.Parsers
         }
 
 
-        // BASIC holds up to 10 passive BCards and CARD up to 4 triggered ones, kept apart by Slot.
+        // BASIC holds up to 10 passive BCards, CARD up to 4 triggered ones and MODE up to 4 taken when
+        // the monster's mode engages, kept apart by Slot.
         // Each is a group of five: type, first value, second value, subtype index, third value.
         private static List<BCardDto> ImportBCards(Dictionary<string, string[][]> chunk)
         {
             var monstervnum = Convert.ToInt16(chunk["VNUM"][0][2]);
-            return ReadBCardGroups(monstervnum, chunk["BASIC"][0], 10, slotted: false)
-                .Concat(ReadBCardGroups(monstervnum, chunk["CARD"][0], 4, slotted: true))
+            return ReadBCardGroups(monstervnum, chunk["BASIC"][0], 10, _ => 0)
+                .Concat(ReadBCardGroups(monstervnum, chunk["CARD"][0], 4, group => (byte)(group + 1)))
+                .Concat(ReadBCardGroups(monstervnum, chunk["MODE"][0], 4, _ => BCardSlots.Mode))
                 .ToList();
         }
 
-        private static IEnumerable<BCardDto> ReadBCardGroups(short monstervnum, string[] row, int groups, bool slotted)
+        private static IEnumerable<BCardDto> ReadBCardGroups(short monstervnum, string[] row, int groups, Func<int, byte> slotOf)
         {
             for (var i = 0; i < groups; i++)
             {
@@ -397,7 +400,7 @@ namespace NosCore.Parser.Parsers
                     FirstData = (short)value.Value,
                     SecondData = (short)(int.Parse(row[column + 2]) / 4),
                     Recipient = (BCardRecipient)byte.Parse(row[column + 4]),
-                    Slot = slotted ? (byte)(i + 1) : (byte)0,
+                    Slot = slotOf(i),
                 };
             }
         }
