@@ -4,27 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Core.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Core.Services.IdService;
-using NosCore.Data.Enumerations.Map;
-using NosCore.GameObject.Map;
-using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.MapChangeService;
-using NosCore.GameObject.Services.MapInstanceGenerationService;
-using NosCore.GameObject.Services.MapItemGenerationService;
-using NosCore.Networking.SessionGroup;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
-using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging;
 using SpecLight;
-using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.CharacterScreen
@@ -33,125 +20,31 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
     public class CharRenPacketHandlerTests
     {
         private TestWorld World;
-        private static readonly ILogger<CharRenPacketHandlerTests> Logger = new Mock<ILogger<CharRenPacketHandlerTests>>().Object;
-        private CharRenPacketHandler CharRenPacketHandler;
         private ClientSession Session;
-        private Data.Dto.CharacterDto ExistingCharacter;
-        private Mock<IMapChangeService> MapChangeService;
-        private const string NewCharacterName = "TestCharacter2";
+        private Mock<ICharacterRenameService> CharacterRenameService;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            MapChangeService = new Mock<IMapChangeService>();
-            CharRenPacketHandler =
-                World.Create<CharRenPacketHandler>();
-            Session = await World.CreateSessionAsync(new List<IPacketHandler>
-            {
-                CharRenPacketHandler
-            });
-            ExistingCharacter = Session.Character.CharacterDto;
-            ExistingCharacter.ShouldRename = true;
-            await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
-            Session.ClearPlayerEntity();
+            Session = await World.CreateSessionAsync();
+            CharacterRenameService = World.Freeze<Mock<ICharacterRenameService>>();
         }
 
         [TestMethod]
-        public async Task RenamingCharacterWhenInGameShouldFail()
+        public async Task CharRenIsHandedToTheCharacterRenameService()
         {
-            await new Spec("Renaming character when in game should fail")
-                .GivenAsync(CharacterIsInGame)
-                .WhenAsync(RenamingCharacterViaPacket)
-                .ThenAsync(CharacterShouldNotBeRenamed)
+            await new Spec("A rename packet hands its slot and name to the character rename service")
+                .WhenAsync(RenamingTheSecondSlot)
+                .Then(TheCharacterRenameServiceShouldRenameIt)
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task RenamingCharacterShouldSucceed()
-        {
-            await new Spec("Renaming character should succeed")
-                .WhenAsync(RenamingCharacter)
-                .ThenAsync(CharacterShouldBeRenamed)
-                .AndAsync(ShouldRenameFlagShouldBeCleared)
-                .ExecuteAsync();
-        }
+        private Task RenamingTheSecondSlot() =>
+            World.Create<CharRenPacketHandler>().ExecuteAsync(
+                new CharRenamePacket { Slot = 2, Name = "NewName" }, Session);
 
-        [TestMethod]
-        public async Task RenamingUnflaggedCharacterShouldFail()
-        {
-            await new Spec("Renaming unflagged character should fail")
-                .GivenAsync(CharacterIsNotFlaggedForRename)
-                .WhenAsync(RenamingCharacter)
-                .ThenAsync(CharacterShouldNotBeRenamed)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task RenamingNonExistentCharacterShouldFail()
-        {
-            await new Spec("Renaming non existent character should fail")
-                .WhenAsync(RenamingCharacterInWrongSlot)
-                .ThenAsync(CharacterShouldNotBeRenamed)
-                .ExecuteAsync();
-        }
-
-        private async Task CharacterIsInGame()
-        {
-            Session = await World.CreateSessionAsync(new List<IPacketHandler> { CharRenPacketHandler });
-        }
-
-        private async Task CharacterIsNotFlaggedForRename()
-        {
-            ExistingCharacter.ShouldRename = false;
-            await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
-        }
-
-        private async Task RenamingCharacterViaPacket()
-        {
-            await Session.HandlePacketsAsync(new[]
-            {
-                new CharRenamePacket
-                {
-                    Name = NewCharacterName,
-                    Slot = 1
-                }
-            });
-        }
-
-        private async Task RenamingCharacter()
-        {
-            await CharRenPacketHandler.ExecuteAsync(new CharRenamePacket
-            {
-                Name = NewCharacterName,
-                Slot = 1
-            }, Session);
-        }
-
-        private async Task RenamingCharacterInWrongSlot()
-        {
-            await CharRenPacketHandler.ExecuteAsync(new CharRenamePacket
-            {
-                Name = NewCharacterName,
-                Slot = 2
-            }, Session);
-        }
-
-        private async Task CharacterShouldNotBeRenamed()
-        {
-            Assert.IsNull(await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == NewCharacterName));
-        }
-
-        private async Task CharacterShouldBeRenamed()
-        {
-            var character = await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == NewCharacterName);
-            Assert.IsNotNull(character);
-        }
-
-        private async Task ShouldRenameFlagShouldBeCleared()
-        {
-            var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == NewCharacterName)).NotNull();
-            Assert.IsFalse(character.ShouldRename);
-        }
+        private void TheCharacterRenameServiceShouldRenameIt() =>
+            CharacterRenameService.Verify(s => s.RenameAsync(Session, 2, "NewName"), Times.Once);
     }
 }
