@@ -34,6 +34,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.IceBreakerService
 {
@@ -45,7 +46,8 @@ namespace NosCore.GameObject.Services.IceBreakerService
         IRandomProvider random,
         IIceBreakerRewardService rewardService,
         IOptions<WorldConfiguration> worldConfiguration,
-        ILogger<IceBreakerService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : IIceBreakerService, ISingletonService
+        ILogger<IceBreakerService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        IPenaltyService penaltyService) : IIceBreakerService, ISingletonService
     {
         public const string Script = "ice-breaker";
         public const int MaxPlayers = 50;
@@ -318,7 +320,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 character.Dignity = 100;
             }
 
-            await character.SetReputationAsync(character.Reputation + rewardService.GetReputation(character.Level));
+            await character.GainReputationAsync(penaltyService, rewardService.GetReputation(character.Level));
             await character.SendPacketAsync(new MsgiPacket
             {
                 Message = Game18NConstString.EarnedReputationAndReward,

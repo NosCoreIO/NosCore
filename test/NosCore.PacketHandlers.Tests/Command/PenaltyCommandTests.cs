@@ -114,6 +114,29 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
+        public async Task BlockingReputationLastsTheGivenMinutes()
+        {
+            await World.Create<BlockRepPacketHandler>().ExecuteAsync(
+                new BlockRepPacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
+
+            Assert.IsTrue(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockRep));
+            Assert.IsFalse(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockExp));
+            Assert.AreEqual(Game18NConstString.HasBeenPunished, _moderator.LastPackets.OfType<Msgi2Packet>().Single().Message);
+            World.Clock.Advance(Duration.FromMinutes(30));
+            Assert.IsFalse(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockRep));
+        }
+
+        [TestMethod]
+        public async Task AModeratorCannotBlockTheirOwnReputation()
+        {
+            await World.Create<BlockRepPacketHandler>().ExecuteAsync(
+                new BlockRepPacket { Name = _moderator.Character.Name, Minutes = 30 }, _moderator);
+
+            Assert.IsFalse(await _penalties.IsRunningAsync(_moderator.Account.AccountId, PenaltyType.BlockRep));
+            Assert.IsFalse(_moderator.LastPackets.OfType<Msgi2Packet>().Any());
+        }
+
+        [TestMethod]
         public async Task UnmutingLetsTheAccountSpeakAgain()
         {
             await World.Create<MutePacketHandler>().ExecuteAsync(

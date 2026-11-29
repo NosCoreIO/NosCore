@@ -97,6 +97,41 @@ namespace NosCore.GameObject.Tests.Services.PenaltyService
             Assert.IsFalse(await _service.IsBannedAsync(AccountId));
         }
 
+        [TestMethod]
+        public async Task APenaltyWrittenElsewhereIsSeenOnceTheSnapshotExpires()
+        {
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+            await GiveAsync(PenaltyType.BlockRep, Duration.FromHours(1));
+
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+            World.Clock.Advance(PenaltyServiceImpl.SnapshotLifetime);
+            Assert.IsTrue(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+        }
+
+        [TestMethod]
+        public async Task APenaltyGivenOrLiftedHereIsSeenAtOnce()
+        {
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+
+            await _service.GiveAsync(AccountId, PenaltyType.BlockRep, World.Clock.GetCurrentInstant().Plus(Duration.FromHours(1)),
+                "test", "admin");
+            Assert.IsTrue(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockExp));
+
+            Assert.IsTrue(await _service.LiftAsync(AccountId, PenaltyType.BlockRep));
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+        }
+
+        [TestMethod]
+        public async Task ASnapshotStillEndsAPenaltyOnItsDate()
+        {
+            await GiveAsync(PenaltyType.BlockRep, Duration.FromSeconds(5));
+            Assert.IsTrue(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+
+            World.Clock.Advance(Duration.FromSeconds(5));
+            Assert.IsFalse(await _service.IsRunningAsync(AccountId, PenaltyType.BlockRep));
+        }
+
         private Task GiveAsync(PenaltyType penalty, Duration length, long accountId = AccountId)
         {
             var now = World.Clock.GetCurrentInstant();

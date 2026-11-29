@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MinilandService;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
@@ -17,7 +18,8 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
     public sealed class RefreshMinilandPointsHandler(
         IClock clock,
         ISessionRegistry sessionRegistry,
-        IMinilandRegistry minilandRegistry)
+        IMinilandRegistry minilandRegistry,
+        IPenaltyService penaltyService)
     {
         [UsedImplicitly]
         public async Task Handle(RefreshMinilandPointsMessage _)
@@ -34,7 +36,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
 
                     if (minilandRegistry.GetByCharacterId(session.Character.CharacterId)?.RefreshDailyPoints(now) is > 0 and var earned)
                     {
-                        await session.Character.SetReputationAsync(session.Character.Reputation + earned);
+                        await session.Character.GainReputationAsync(penaltyService, earned);
                     }
                 }
             }

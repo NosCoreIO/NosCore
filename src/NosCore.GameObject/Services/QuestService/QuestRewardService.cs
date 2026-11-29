@@ -32,6 +32,7 @@ using NosCore.Packets.ServerPackets.Quest;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.QuestService;
 
@@ -41,7 +42,8 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService,
         ISkillPointService skillPointService, IMonsterGoldService monsterGoldService, INpcMonsterCatalog npcMonsters,
         ISessionRegistry sessionRegistry, IGameLanguageLocalizer localizer, IItemDeliveryService itemDeliveryService,
-        IOptions<WorldConfiguration> worldConfiguration, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random)
+        IOptions<WorldConfiguration> worldConfiguration, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random,
+        IPenaltyService penaltyService)
     : IQuestRewardService
 {
     private const int WindowSlots = 4;
@@ -126,8 +128,9 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
                 return await GiveGoldAsync(character, reward.RewardType, reward.Amount);
 
             case QuestRewardType.Reputation:
-                await character.SetReputationAsync(character.Reputation + reward.Amount);
-                return (reward.RewardType, 0, reward.Amount);
+                return await character.GainReputationAsync(penaltyService, reward.Amount)
+                    ? (reward.RewardType, 0, reward.Amount)
+                    : (reward.RewardType, 0, 0);
 
             case QuestRewardType.Experience:
                 var level = reward.Data < 0 ? character.Level : reward.Data;

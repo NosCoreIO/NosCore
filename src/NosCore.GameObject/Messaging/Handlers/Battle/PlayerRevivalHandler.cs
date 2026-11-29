@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Event;
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         IMapChangeService mapChangeService, IScriptedInstanceService scriptedInstanceService,
         ILandOfDeathService landOfDeathService, IFactionWarService factionWarService, IQuestService questService,
         IRainbowBattleService rainbowBattleService, IDignityService dignityService,
-        IPlayerRevivalService playerRevivalService)
+        IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService)
     {
         private const int DeathEffect = 4269;
 
@@ -127,7 +128,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 var transfer = player.Reputation >= 50000 ? player.Level * 50L : 0;
                 player.Reputation -= transfer;
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
-                if (transfer > 0)
+                if (transfer > 0 && await killer.MayGainReputationAsync(penaltyService))
                 {
                     await killer.SetReputationAsync(killer.Reputation + transfer);
                 }

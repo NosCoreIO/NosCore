@@ -36,6 +36,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.Act4RaidService
 {
@@ -50,7 +51,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
         Wolverine.IMessageBus messageBus,
-        ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IAct4RaidService, ISingletonService
+        ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+        IPenaltyService penaltyService) : IAct4RaidService, ISingletonService
     {
         public const int Reputation = 10000;
         private const int GateReach = 2;
@@ -182,7 +184,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
             foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
             {
                 var character = session.Character;
-                await character.SetReputationAsync(character.Reputation + Reputation);
+                await character.GainReputationAsync(penaltyService, Reputation);
                 foreach (var gift in definition.GiftItems)
                 {
                     var rare = gift.RandomRare ? (sbyte)random.Next(LowestRare, HighestRare + 1) : (sbyte)0;

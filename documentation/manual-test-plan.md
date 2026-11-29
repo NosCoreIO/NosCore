@@ -5964,8 +5964,11 @@ and lifts it with `$Unban <character>`.
 
 `$BlockExp <character> <minutes> [reason]` stops the account's characters earning experience from
 kills, and `$BlockFExp <character> <minutes> [reason]` stops them earning experience for their
-family. Each is a `PenaltyLog` row (`Penalty` 2 and 3) that ends on its own; reputation from kills
-is still given.
+family, and `$BlockRep <character> <minutes> [reason]` stops them earning reputation. Each is a
+`PenaltyLog` row (`Penalty` 2, 3 and 4) that ends on its own; a block stops only what it names, so
+reputation from kills is still given under `$BlockExp`. A channel reads an account's penalties at
+most every ten seconds, so a row written by hand or by another channel takes up to that long to
+count.
 
 - [ ] With the GM, `$BlockExp <second character> 5`: the GM sees "<name> has been punished for 5
       minutes."
@@ -5976,6 +5979,17 @@ is still given.
       kill monsters until it reaches level 30: the family's bar does not move and its history gets
       the level-up line but no experience line
 - [ ] `$BlockExp Nobody 5`: the client's "unknown character" window, and nothing is written
+- [ ] With the GM, `$BlockRep <second character> 5`. With the second character, kill a monster of
+      level 3 or above on a normal map: the experience bars move but the reputation in the
+      character window does not
+- [ ] Under the same block, finish a quest that rewards reputation, open a time-space chest, win an
+      Instant Combat or Ice Breaker round, and let the miniland's daily points come in: none of them
+      raises the reputation
+- [ ] Under the same block, kill a player with 50 000 reputation or more in PvP: that player still
+      loses reputation, the second character gains none
+- [ ] Wait the five minutes and kill another monster: the reputation rises again
+- [ ] With a moderator account, `$BlockRep` the GM or the moderator's own character: a red line says
+      it cannot punish that account, and nothing is written
 
 ### One session per account
 

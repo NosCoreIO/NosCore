@@ -37,6 +37,10 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
+using NodaTime;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Services.PenaltyService;
+using SpecLight;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -120,6 +124,79 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
             _experience.Verify(e => e.AddExperienceAsync(
                 It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 1400, 210, 0, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ABlockRepPenaltyKeepsTheKillsReputationFromItsAccountOnly()
+        {
+            await new Spec("A BlockRep penalty keeps the kill's reputation from its account only")
+                .Given(BothPlayersStartWith_Reputation, 1000L)
+                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockRep)
+                .WhenAsync(BothPlayersKillTheMonster)
+                .Then(TheFirstPlayerShouldHave_Reputation, 1000L)
+                .And(TheSecondPlayerShouldHaveMoreThan_Reputation, 1000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABlockExpPenaltyKeepsTheKillsExperienceFromItsAccountOnly()
+        {
+            await new Spec("A BlockExp penalty keeps the kill's experience from its account only")
+                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockExp)
+                .WhenAsync(BothPlayersKillTheMonster)
+                .Then(TheFirstPlayerShouldEarnNoExperience)
+                .And(TheSecondPlayerShouldEarnExperience)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALiftedBlockRepPenaltyGivesTheKillsReputationAgain()
+        {
+            await new Spec("A lifted BlockRep penalty gives the kill's reputation again")
+                .Given(BothPlayersStartWith_Reputation, 1000L)
+                .GivenAsync(TheFirstPlayersAccountHasA_Penalty, PenaltyType.BlockRep)
+                .AndAsync(TheFirstPlayers_PenaltyIsLifted, PenaltyType.BlockRep)
+                .WhenAsync(BothPlayersKillTheMonster)
+                .Then(TheFirstPlayerShouldHaveMoreThan_Reputation, 1000L)
+                .ExecuteAsync();
+        }
+
+        private void BothPlayersStartWith_Reputation(long reputation)
+        {
+            _first.Character.Reputation = reputation;
+            _second.Character.Reputation = reputation;
+        }
+
+        private Task TheFirstPlayersAccountHasA_Penalty(PenaltyType penalty) =>
+            World.Create<IPenaltyService>().GiveAsync(_first.Account.AccountId, penalty,
+                World.Clock.GetCurrentInstant().Plus(Duration.FromHours(1)), "test", "moderator");
+
+        private Task TheFirstPlayers_PenaltyIsLifted(PenaltyType penalty) =>
+            World.Create<IPenaltyService>().LiftAsync(_first.Account.AccountId, penalty);
+
+        private Task BothPlayersKillTheMonster() => _service.DistributeAsync(_monster, _first.Character, Damage(50, 50));
+
+        private void TheFirstPlayerShouldHave_Reputation(long reputation) =>
+            Assert.AreEqual(reputation, _first.Character.Reputation);
+
+        private void TheFirstPlayerShouldHaveMoreThan_Reputation(long reputation) =>
+            Assert.IsTrue(_first.Character.Reputation > reputation);
+
+        private void TheSecondPlayerShouldHaveMoreThan_Reputation(long reputation) =>
+            Assert.IsTrue(_second.Character.Reputation > reputation);
+
+        private void TheFirstPlayerShouldEarnNoExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
+        }
+
+        private void TheSecondPlayerShouldEarnExperience()
+        {
+            var secondId = _second.Character.VisualId;
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == secondId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Once);
         }
 
         [TestMethod]
