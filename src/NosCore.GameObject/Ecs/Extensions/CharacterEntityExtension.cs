@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         public static async Task SetJobLevelAsync(this PlayerComponentBundle characterEntity, byte jobLevel,
             IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService)
         {
-            characterEntity.JobLevel = (byte)((characterEntity.Class == CharacterClassType.Adventurer) && (jobLevel > 20) ? 20 : jobLevel);
+            characterEntity.JobLevel = (byte)((characterEntity.Class == CharacterClassType.Adventurer) && (jobLevel > ClassChangeExtensions.AdventurerMaxJobLevel) ? ClassChangeExtensions.AdventurerMaxJobLevel : jobLevel);
             characterEntity.JobLevelXp = 0;
             await characterEntity.SendPacketAsync(characterEntity.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
             await characterEntity.SendPacketAsync(new MsgiPacket
