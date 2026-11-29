@@ -125,6 +125,19 @@ namespace NosCore.PacketHandlers.Tests.Family
         }
 
         [TestMethod]
+        public async Task NobodyIsInvitedFromGlacernon()
+        {
+            _head.Character.MapInstance = World.GetBaseMap(1);
+            _head.Character.MapInstance.IsAct4 = true;
+
+            await InviteAsync(_head, _other.Character.Name);
+
+            Assert.AreEqual(Game18NConstString.CannotInviteInFamilyInGlacernon, LastInfo(_head));
+            Assert.AreEqual(0, _other.LastPackets.OfType<Dlgi2Packet>().Count());
+            Assert.IsEmpty(_head.Character.FamilyRequestCharacterIds);
+        }
+
+        [TestMethod]
         public async Task APlainMemberCannotInvite()
         {
             _other.Character.Family = Family((_head.Character.CharacterId, FamilyAuthority.Head), (_other.Character.CharacterId, FamilyAuthority.Member));

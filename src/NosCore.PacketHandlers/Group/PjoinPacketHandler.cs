@@ -85,6 +85,15 @@ namespace NosCore.PacketHandlers.Group
                         return;
                     }
 
+                    if (AreEnemies(clientSession.Character, targetSession))
+                    {
+                        await clientSession.SendPacketAsync(new InfoiPacket
+                        {
+                            Message = Game18NConstString.NoPartyWithOtherFaction
+                        });
+                        return;
+                    }
+
                     if (targetSession.GroupRequestBlocked)
                     {
                         await clientSession.SendPacketAsync(new MsgiPacket
@@ -209,7 +218,8 @@ namespace NosCore.PacketHandlers.Group
 
                         targetSession.GroupRequestCharacterIds.TryRemove(clientSession.Character.CharacterId, out _);
 
-                        if ((clientSession.Character.Group.Count > 1) && (targetSession.Group.Count > 1))
+                        if ((clientSession.Character.Group.Count > 1) && (targetSession.Group.Count > 1)
+                            || AreEnemies(clientSession.Character, targetSession))
                         {
                             return;
                         }
@@ -354,5 +364,11 @@ namespace NosCore.PacketHandlers.Group
                     break;
             }
         }
+
+        // In Glacernon an angel and a demon fight each other, so neither can bring the other into a party.
+        private static bool AreEnemies(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
+            (inviter.MapInstance is { IsAct4: true } || invited.MapInstance is { IsAct4: true })
+            && inviter.Faction != FactionType.Neutral && invited.Faction != FactionType.Neutral
+            && inviter.Faction != invited.Faction;
     }
 }
