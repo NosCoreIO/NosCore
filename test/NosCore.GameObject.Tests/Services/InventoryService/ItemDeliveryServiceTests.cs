@@ -159,6 +159,64 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task AParcelThatCannotBeStoredIsHeldForARetryWithItsMail()
+        {
+            var items = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
+            items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>())).ReturnsAsync((IItemInstanceDto?)null);
+            var held = Held();
+            var delivery = World.Create<ItemDeliveryService>();
+            var source = ConsumedFromAFullBag(1012, 1);
+
+            await delivery.ReturnConsumedAsync(_session.Character, source, 1);
+
+            var parcel = held.Single();
+            Assert.AreEqual((short)1012, parcel.Parcel.ItemVNum);
+            Assert.AreEqual((short)1, parcel.Parcel.Amount);
+            Assert.AreEqual(_session.Character.CharacterId, parcel.CharacterId);
+            Assert.AreEqual(parcel.Parcel.Id, parcel.Mail?.Mail.ItemInstanceId);
+        }
+
+        [TestMethod]
+        public async Task AParcelWhoseMailMayHaveGoneOutIsHeldWithoutItsMail()
+        {
+            var items = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
+            var writes = 0;
+            items.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
+                .Returns((IItemInstanceDto? i) => Task.FromResult(++writes == 1 ? i : null));
+            _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>())).ThrowsAsync(new TimeoutException());
+            var held = Held();
+            var delivery = World.Create<ItemDeliveryService>();
+            var source = ConsumedFromAFullBag(1012, 1);
+
+            await delivery.ReturnConsumedAsync(_session.Character, source, 1);
+
+            Assert.IsNull(held.Single().Mail);
+        }
+
+        [TestMethod]
+        public async Task AWeaponWhoseOptionsCannotBeReadIsHeldForARetry()
+        {
+            var options = World.Freeze<Mock<IDao<EquipmentOptionDto, Guid>>>();
+            options.Setup(d => d.Where(It.IsAny<System.Linq.Expressions.Expression<Func<EquipmentOptionDto, bool>>>()))
+                .Throws(new TimeoutException());
+            var held = Held();
+            var delivery = World.Create<ItemDeliveryService>();
+            var inventory = _session.Character.InventoryService;
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < inventory.GetMaxSlots(NoscorePocketType.Equipment))
+            {
+                Holds(1, 1);
+            }
+
+            await delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1, 1));
+
+            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+            var parcel = held.Single();
+            Assert.AreEqual((short)1, parcel.Parcel.ItemVNum);
+            Assert.IsNull(parcel.Options);
+            Assert.IsNotNull(parcel.Mail);
+        }
+
+        [TestMethod]
         public async Task ARewardThatDoesNotFitReachesTheParcelBoxAsTheItemGenerated()
         {
             var inventory = _session.Character.InventoryService;
@@ -184,6 +242,13 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             Assert.AreEqual(1, Kept(1012));
             ErrorWasLogged();
+        }
+
+        private List<HeldParcel> Held()
+        {
+            var held = new List<HeldParcel>();
+            World.Freeze<Mock<IParcelRecoveryService>>().Setup(r => r.Hold(It.IsAny<HeldParcel>())).Callback<HeldParcel>(held.Add);
+            return held;
         }
 
         private InventoryItemInstance ConsumedFromAFullBag(short vnum, short amount)

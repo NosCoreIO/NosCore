@@ -5323,6 +5323,12 @@ Recorded so nobody spends time hunting for them:
 - **Sending rules while a private shop is open** — no code sets the shop flag yet, so the
   refusals that apply in a shop never fire; a character with an open private shop is treated
   like any other until it is wired.
+- **A parcel that could not be stored** — the client cannot make the database refuse a write, so a
+  reward or a returned item that would go to a full bag's parcel box while the database is down
+  only shows in the unit tests and the world server log (`ParcelRecoveryServiceTests`). When it
+  happens, the log shows `PARCEL_NOT_STORED` with the item and its options, then, within a minute
+  of the database answering again, `PARCEL_RECOVERED`, and the parcel box holds the item. A world
+  server stopped in between loses the held parcel; the `PARCEL_NOT_STORED` line still names it.
 - **Bank gold in a trade** — the trade window's bank field accepts no input, so the client never
   offers bank gold and the bank-cap check of a trade ("You cannot deposit any more.") cannot be
   reached. Once the field opens, offer bank gold that would push the other player's custody past

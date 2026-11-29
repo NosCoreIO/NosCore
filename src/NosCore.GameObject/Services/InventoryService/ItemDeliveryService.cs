@@ -27,8 +27,8 @@ using NosCore.Shared.I18N;
 namespace NosCore.GameObject.Services.InventoryService
 {
     public class ItemDeliveryService(IMailHub mailHub, IClock clock, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
-        IDao<EquipmentOptionDto, Guid> equipmentOptionDao, ILogger<ItemDeliveryService> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IItemDeliveryService
+        IDao<EquipmentOptionDto, Guid> equipmentOptionDao, IParcelRecoveryService parcelRecovery,
+        ILogger<ItemDeliveryService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IItemDeliveryService
     {
         public async Task<bool> DeliverAsync(PlayerComponentBundle player, IItemInstance item)
         {
@@ -67,47 +67,68 @@ namespace NosCore.GameObject.Services.InventoryService
             var parcel = (IItemInstance)item.Clone();
             parcel.Id = Guid.NewGuid();
             parcel.Amount = amount;
-            List<EquipmentOptionDto> options = [];
+            Exception? failure = null;
+            List<EquipmentOptionDto>? options = [];
             if (parcel is WearableInstance wearable)
             {
-                options = ((item as WearableInstance)?.EquipmentOptions
-                        ?? equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id)?.ToList() ?? [])
-                    .Select(o => o.CopyFor(parcel.Id)).ToList();
-                wearable.EquipmentOptions = options;
+                try
+                {
+                    options = ((item as WearableInstance)?.EquipmentOptions
+                            ?? equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id)?.ToList() ?? [])
+                        .Select(o => o.CopyFor(parcel.Id)).ToList();
+                    wearable.EquipmentOptions = options;
+                }
+                catch (Exception e)
+                {
+                    failure = e;
+                    options = null;
+                }
             }
 
-            Exception? failure = null;
-            try
+            var mail = GiftHelper.GenerateMailRequest(clock, player, player.CharacterId, parcel, null, null, null, null, false,
+                null, null);
+            // Once a mail was attempted without a refusal, it may have gone out, so a retry must not send another.
+            var mailMayBeSent = false;
+            if (options != null)
             {
-                if (await StoreAsync(parcel, options) && await mailHub.SendMailAsync(GiftHelper.GenerateMailRequest(clock, player,
-                        player.CharacterId, parcel, null, null, null, null, false, null, null)))
+                try
                 {
+                    if (await StoreAsync(parcel, options))
+                    {
+                        mailMayBeSent = true;
+                        if (await mailHub.SendMailAsync(mail))
+                        {
+                            return;
+                        }
+
+                        mailMayBeSent = false;
+                    }
+                }
+                catch (Exception e)
+                {
+                    failure = e;
+                }
+
+                // A refused mail removes its attachment, so the copy is written again for whoever recovers it.
+                var kept = false;
+                try
+                {
+                    kept = await StoreAsync(parcel, options);
+                }
+                catch (Exception e)
+                {
+                    failure ??= e;
+                }
+
+                if (kept)
+                {
+                    logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_RETURN_FAILED], parcel.ItemVNum, amount,
+                        parcel.Rare, parcel.Upgrade, player.CharacterId, parcel.Id);
                     return;
                 }
             }
-            catch (Exception e)
-            {
-                failure = e;
-            }
 
-            // A refused mail removes its attachment, so the copy is written again for whoever recovers it.
-            var kept = false;
-            try
-            {
-                kept = await StoreAsync(parcel, options);
-            }
-            catch (Exception e)
-            {
-                failure ??= e;
-            }
-
-            if (kept)
-            {
-                logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_RETURN_FAILED], parcel.ItemVNum, amount, parcel.Rare,
-                    parcel.Upgrade, player.CharacterId, parcel.Id);
-                return;
-            }
-
+            parcelRecovery.Hold(new HeldParcel(player.CharacterId, parcel, item.Id, options, mailMayBeSent ? null : mail));
             logger.LogError(failure, logLanguage[LogLanguageKey.PARCEL_NOT_STORED], parcel.ItemVNum, amount,
                 player.CharacterId, JsonSerializer.Serialize(parcel, parcel.GetType().BaseType ?? typeof(object), DetailJson),
                 JsonSerializer.Serialize(options, DetailJson));
