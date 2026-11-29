@@ -91,5 +91,11 @@ namespace NosCore.Instances.Abstractions
 
         // The exit only lets the party out once every objective is met.
         public IReadOnlyList<InstanceObjective> Objectives { get; init; } = [];
+
+        // Killing every monster is a goal of the run, met when the script says so.
+        public bool KillsAllMonsters { get; init; }
+
+        // An NPC must be kept alive: its fall fails the run, and the mission window says so from the start.
+        public bool ProtectsNpc { get; init; }
     }
 }

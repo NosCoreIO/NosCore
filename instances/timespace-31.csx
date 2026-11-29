@@ -15,6 +15,7 @@ public class TimeSpace31 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 4)
             .WithLives(2)
+            .WithNpcToProtect()
             .WithDraw(712, 1)
             .WithDraw(1028, 2)
             .WithSpecialReward(802, 1)

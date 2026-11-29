@@ -5,6 +5,7 @@ public class TimeSpace0 : TimeSpaceScript
         Levels(1, 99);
         Start(11, 11);
         Lives(2);
+        ProtectNpc();
         Clock(TimeSpan.FromSeconds(300));
         Draw(2023, 1);
         Draw(2024, 1);

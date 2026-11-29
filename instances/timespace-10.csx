@@ -6,6 +6,7 @@ public class TimeSpace10 : TimeSpaceScript
         Start(11, 11);
         Requires(1012, 2);
         Lives(3);
+        ProtectNpc();
         Clock(TimeSpan.FromSeconds(240));
         Objective(ObjectiveKind.UseObject, 1055, 5);
         Draw(135, 1);

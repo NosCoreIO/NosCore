@@ -22,6 +22,7 @@ public class TimeSpace20 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 3)
             .WithLives(3)
+            .WithObjective(ObjectiveKind.UseObject, 1048, 4)
             .WithDraw(2047, 3)
             .WithDraw(2039, 3)
             .WithDraw(235, 1)

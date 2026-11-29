@@ -11,6 +11,7 @@ public class TimeSpace624 : InstanceScript
             .ForLevels(30, 99)
             .StartingAt(11, 11)
             .WithLives(2)
+            .WithKillAllMonsters()
             .WithRoom(4201, out _room1, 4, 11)
             .WithRoom(4206, out _room2, 4, 10)
             .WithRoom(4206, out _room3, 4, 9)
@@ -102,6 +103,7 @@ public class TimeSpace624 : InstanceScript
             r.UnlockExit(_room4);
             r.Message(Game18NConstString.ADoorHasOpened);
             r.Message(Game18NConstString.QuickMissionComplete);
+            r.CompleteKillAll();
             r.Message(Game18NConstString.NewGoal);
         }
     }

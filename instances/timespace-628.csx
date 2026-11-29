@@ -6,6 +6,7 @@ public class TimeSpace628 : TimeSpaceScript
         Start(9, 11);
         Requires(1012, 1);
         Lives(3);
+        ProtectNpc();
         Clock(TimeSpan.FromSeconds(500));
 
         var entrance = Room(4414, 0, 8);

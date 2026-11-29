@@ -2461,7 +2461,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script());
             await run.StartAsync();
 
-            await run.EscortFellAsync(_first.MapInstanceId);
+            await run.ProtectedNpcFellAsync(_first.MapInstanceId);
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
         }
@@ -2488,7 +2488,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 }
 
                 await scriptRunning.Task;
-                await run.EscortFellAsync(_first.MapInstanceId).WaitAsync(TimeSpan.FromSeconds(5));
+                await run.ProtectedNpcFellAsync(_first.MapInstanceId).WaitAsync(TimeSpan.FromSeconds(5));
             });
             await start;
 
@@ -2555,7 +2555,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
                 await scriptRunning.Task;
                 await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
-                await run.EscortFellAsync(_first.MapInstanceId);
+                await run.ProtectedNpcFellAsync(_first.MapInstanceId);
                 using (ExecutionContext.SuppressFlow())
                 {
                     exit = Task.Run(() => run.ExitReachedAsync(_first.MapInstanceId));
