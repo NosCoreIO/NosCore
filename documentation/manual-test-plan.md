@@ -2511,6 +2511,9 @@ under half health first.
       before the next hit even if the order is spammed
 - [ ] Order the pet to attack a monster far from where the pet stands: nothing happens
 - [ ] Open the pet window: the list stays, it does not empty
+- [ ] Log out with a pet and a partner in the team and log back in: both appear beside the
+      character and follow it, and the packet log shows a
+      `ctl 2 <mate> 3 0` for each just before its `in 2`; a map change afterwards sends no `ctl`
 - [ ] Change map: the pet comes along and stays in the party panel
 - [ ] Log out and back in: every pet, its level and loyalty are still there
 - [ ] Sit down with a pet or partner out: it sits beside you; sit again to stand up and it stands too
