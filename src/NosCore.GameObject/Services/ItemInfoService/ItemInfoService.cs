@@ -66,6 +66,7 @@ public sealed class ItemInfoService(
                 EquipmentType.Amulet => new EInfoAmuletPacket
                 {
                     ItemVNum = wearable.ItemVNum,
+                    IsLimited = wearable.IsLimited,
                     LevelMinimum = wearable.Item.LevelMinimum,
                     RemainingTime = RemainingSeconds(wearable) * 10,
                     Price = wearable.Item.Price,
@@ -74,6 +75,7 @@ public sealed class ItemInfoService(
                 EquipmentType.Fairy => new EInfoFairyPacket
                 {
                     ItemVNum = wearable.ItemVNum,
+                    IsLimited = wearable.IsLimited,
                     Element = wearable.Item.Element,
                     ElementRate = (short)(wearable.Item.ElementRate + (wearable.ElementRate ?? 0)),
                 },
@@ -97,6 +99,7 @@ public sealed class ItemInfoService(
                 _ => EInfoPacketType.WeaponDefault
             },
             ItemVNum = weapon.ItemVNum,
+            IsLimited = weapon.IsLimited,
             Rare = weapon.Rare,
             Upgrade = weapon.Upgrade,
             IsFixed = weapon.IsFixed ?? false,
@@ -124,6 +127,7 @@ public sealed class ItemInfoService(
         return new EInfoArmorPacket
         {
             ItemVNum = armor.ItemVNum,
+            IsLimited = armor.IsLimited,
             Rare = armor.Rare,
             Upgrade = armor.Upgrade,
             IsFixed = armor.IsFixed ?? false,
@@ -147,6 +151,7 @@ public sealed class ItemInfoService(
         return new EInfoAccessoryPacket
         {
             ItemVNum = accessory.ItemVNum,
+            IsLimited = accessory.IsLimited,
             LevelMinimum = item.LevelMinimum,
             CloseDefence = (short)(item.CloseDefence + (accessory.CloseDefence ?? 0)),
             DistanceDefence = (short)(item.DistanceDefence + (accessory.DistanceDefence ?? 0)),
@@ -167,6 +172,7 @@ public sealed class ItemInfoService(
         return new EInfoCostumePacket
         {
             ItemVNum = costume.ItemVNum,
+            IsLimited = costume.IsLimited,
             Rare = costume.Rare,
             Upgrade = costume.Upgrade,
             IsFixed = costume.IsFixed ?? false,
@@ -187,6 +193,7 @@ public sealed class ItemInfoService(
         return new EInfoCostumeHatPacket
         {
             ItemVNum = costume.ItemVNum,
+            IsLimited = costume.IsLimited,
             LevelMinimum = item.LevelMinimum,
             CloseDefence = (short)(item.CloseDefence + (costume.CloseDefence ?? 0)),
             DistanceDefence = (short)(item.DistanceDefence + (costume.DistanceDefence ?? 0)),
@@ -219,13 +226,14 @@ public sealed class ItemInfoService(
     {
         if ((holder.HoldingVNum ?? 0) == 0)
         {
-            return new EInfoSpecialistHolderPacket { ItemVNum = holder.ItemVNum };
+            return new EInfoSpecialistHolderPacket { ItemVNum = holder.ItemVNum, IsLimited = holder.IsLimited };
         }
 
         var card = GenerateSpecialistInfo(specialistHolderService.TakeOut(holder));
         return new EInfoSpecialistHolderPacket
         {
             ItemVNum = holder.ItemVNum,
+            IsLimited = holder.IsLimited,
             IsFull = true,
             HoldingVNum = card.ItemVnum,
             SpLevel = card.SpLevel,
@@ -257,13 +265,14 @@ public sealed class ItemInfoService(
     {
         if ((bead.HoldingVNum ?? 0) == 0)
         {
-            return new EInfoFairyBeadPacket { ItemVNum = bead.ItemVNum };
+            return new EInfoFairyBeadPacket { ItemVNum = bead.ItemVNum, IsLimited = bead.IsLimited };
         }
 
         var fairy = fairyBeadService.TakeOut(bead);
         return new EInfoFairyBeadPacket
         {
             ItemVNum = bead.ItemVNum,
+            IsLimited = bead.IsLimited,
             IsFull = true,
             HoldingVNum = fairy.ItemVNum,
             ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
@@ -306,6 +315,7 @@ public sealed class ItemInfoService(
         return new EInfoShellPacket
         {
             ItemVNum = shell.ItemVNum,
+            IsLimited = shell.IsLimited,
             Level = shell.Upgrade,
             Rare = shell.Rare,
             Price = shell.Item.Price,
@@ -332,6 +342,7 @@ public sealed class ItemInfoService(
         return new EInfoJewelryPacket
         {
             ItemVNum = jewel.ItemVNum,
+            IsLimited = jewel.IsLimited,
             LevelMinimum = jewel.Item.LevelMinimum,
             MaxCellonLevel = jewel.Item.MaxCellonLvl,
             MaxCellon = jewel.Item.MaxCellon,

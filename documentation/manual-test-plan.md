@@ -2410,6 +2410,23 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       browser client the second window did not open although its slinfo arrived. Check
       whether the game client does the same
 
+### Limited items
+
+Nothing in the game hands out a limited item yet, so mark one in the database while logged out:
+`$CreateItem 4115`, `$CreateItem 1012 5` and a weapon, log out, then
+`UPDATE "ItemInstance" SET "IsLimited" = true WHERE "ItemVNum" IN (4115, 1012);`.
+
+- [ ] Log back in: in the costume and main inventories the hat and the stack show " (Limited)" after
+      their names, and the weapon does not
+- [ ] With a packet logger, the `inv` lines carry those two vnums negative (`-4115`) and the weapon's
+      positive
+- [ ] Right-click the hat: its info window shows " (Limited)" and the `e_info` line carries `-4115`
+- [ ] Wear the hat: the `equip` line carries it negative, and the `eq` broadcast seen by a second
+      client carries it positive
+- [ ] Move the stack to another slot and split it: both stacks are still limited
+- [ ] Put the hat in the miniland warehouse: the `stash` line carries it negative, and taking it
+      back out keeps it limited
+
 ### Potions
 
 - [ ] Take some damage, then use a Small Health Potion (`$CreateItem 1002`): the HP bar

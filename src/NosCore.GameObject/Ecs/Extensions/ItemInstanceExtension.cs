@@ -32,6 +32,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 Slot = slot,
                 VNum = itemInstance.ItemVNum,
+                IsLimited = itemInstance.IsLimited,
                 RareAmount = type is PocketType.Equipment or PocketType.Specialist or PocketType.Costume
                     ? itemInstance.Rare
                     : itemInstance.Amount,
@@ -77,17 +78,17 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 PocketType.Equipment => new WarehouseSubPacket
                 {
-                    Slot = slot, VNum = itemInstance.ItemVNum, Type = type, Amount = itemInstance.Amount,
+                    Slot = slot, VNum = itemInstance.ItemVNum, IsLimited = itemInstance.IsLimited, Type = type, Amount = itemInstance.Amount,
                     Rare = itemInstance.Rare, Upgrade = itemInstance.Upgrade
                 },
                 PocketType.Specialist => new WarehouseSubPacket
                 {
-                    Slot = slot, VNum = itemInstance.ItemVNum, Type = type, Amount = itemInstance.Upgrade,
+                    Slot = slot, VNum = itemInstance.ItemVNum, IsLimited = itemInstance.IsLimited, Type = type, Amount = itemInstance.Upgrade,
                     Rare = itemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (short)0
                 },
                 _ => new WarehouseSubPacket
                 {
-                    Slot = slot, VNum = itemInstance.ItemVNum, Type = type, Amount = itemInstance.Amount
+                    Slot = slot, VNum = itemInstance.ItemVNum, IsLimited = itemInstance.IsLimited, Type = type, Amount = itemInstance.Amount
                 }
             };
         }

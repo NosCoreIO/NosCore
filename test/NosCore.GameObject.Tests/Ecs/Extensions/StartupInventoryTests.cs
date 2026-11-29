@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -180,6 +181,78 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             {
                 Slot = 0, VNum = 904, RareAmount = 0, UpgradeDesign = 0, SecondUpgrade = 2, Unknown5 = null, Unknown6 = null,
             }, card.GenerateIvnSubPacket(PocketType.Specialist, 0));
+        }
+
+        [TestMethod]
+        public void ALimitedCostumeIsListedAsLimited()
+        {
+            var costume = new WearableInstance(new Item
+            {
+                VNum = 4115, Type = NoscorePocketType.Costume, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeHat
+            }, NullLogger<WearableInstance>.Instance, TestLocalizers.Log)
+            {
+                Amount = 1,
+                IsLimited = true,
+            };
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(costume, _session.Character.CharacterId), NoscorePocketType.Costume, 0);
+
+            var listed = Pocket(PocketType.Costume).IvnSubPackets.NotNull().Single();
+
+            Assert.AreEqual((short)4115, listed.VNum);
+            Assert.IsTrue(listed.IsLimited);
+        }
+
+        [TestMethod]
+        public void ALimitedMainItemIsListedAsLimitedAndAnOrdinaryOneIsNot()
+        {
+            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                new ItemInstance(new Item { VNum = 1012, Type = NoscorePocketType.Main }) { Amount = 3, IsLimited = true },
+                _session.Character.CharacterId), NoscorePocketType.Main, 0);
+            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                new ItemInstance(new Item { VNum = 1013, Type = NoscorePocketType.Main }) { Amount = 2 },
+                _session.Character.CharacterId), NoscorePocketType.Main, 1);
+
+            var listed = Pocket(PocketType.Main).IvnSubPackets.NotNull().ToDictionary(p => p.Slot);
+
+            Assert.IsTrue(listed[0].IsLimited);
+            Assert.IsFalse(listed[1].IsLimited);
+        }
+
+        [TestMethod]
+        public void ALimitedItemsPocketChangeKeepsItsLimitedMark()
+        {
+            var item = new ItemInstance(new Item { VNum = 1012, Type = NoscorePocketType.Main }) { Amount = 3, IsLimited = true };
+
+            Assert.IsTrue(item.GenerateIvnSubPacket(PocketType.Main, 4).IsLimited);
+        }
+
+        [TestMethod]
+        public void ALimitedItemInAWarehouseIsListedAsLimited()
+        {
+            var item = new ItemInstance(new Item { VNum = 1012, Type = NoscorePocketType.Main }) { Amount = 3, IsLimited = true };
+
+            Assert.IsTrue(item.GenerateWarehouseSubPacket(2).IsLimited);
+        }
+
+        [TestMethod]
+        public void AWornLimitedCostumeHatIsSentAsLimitedInTheEquipmentList()
+        {
+            var hat = new WearableInstance(new Item
+            {
+                VNum = 4115, Type = NoscorePocketType.Costume, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeHat
+            }, NullLogger<WearableInstance>.Instance, TestLocalizers.Log)
+            {
+                Amount = 1,
+                IsLimited = true,
+            };
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(hat, _session.Character.CharacterId), NoscorePocketType.Wear, (short)EquipmentType.CostumeHat);
+
+            var worn = _session.Character.GenerateEquipment().CostumeHat;
+
+            Assert.AreEqual((short)4115, worn?.VNum);
+            Assert.AreEqual(true, worn?.IsLimited);
         }
     }
 }
