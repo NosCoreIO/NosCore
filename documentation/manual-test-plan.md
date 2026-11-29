@@ -177,6 +177,9 @@ same damage means only one of the two is being read.
       robe. A "melee attacks increased" buff does not change a mage's magic hits
 - [ ] Upgrade the weapon from +0 to +5: the damage goes up by a share of the weapon's own attack,
       not of the whole attack
+- [ ] Hit a defenceless monster with the same weapon at +10, then at +11, +12 and +13
+      (`$CreateItem <vnum> 1 <upgrade>`): each step past +10 hits harder than the one before,
+      instead of the damage stopping at the +10 value
 - [ ] A critical hit adds its bonus on top of a normal hit; the level gap is not multiplied
 - [ ] A level 30 swordsman with a +0 Crossbow (68) fires Crossbow Shot at a level 30 Baby Dander
       from range: every non-critical hit is between 132 and 137
