@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static BCardDto[] SnarlBCards() =>
         [
             new() { CardId = 322, Type = BCardEffect.SpecialAttackNoAttack.Type(), SubType = BCardEffect.SpecialAttackNoAttack.SubType(), Chance = 50 },
-            new() { CardId = 322, Type = BCardEffect.MoveMovementImpossible.Type(), SubType = BCardEffect.MoveMovementImpossible.SubType(), Chance = 50 },
+            new() { CardId = 322, Type = BCardEffect.ElementResistanceLightDecreased.Type(), SubType = BCardEffect.ElementResistanceLightDecreased.SubType(), FirstData = 30, Chance = 50 },
         ];
 
         private BCardDto[] ActiveBCards() =>
