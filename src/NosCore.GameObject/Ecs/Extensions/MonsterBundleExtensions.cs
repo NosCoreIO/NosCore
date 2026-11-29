@@ -10,11 +10,9 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
-using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
-using NosCore.Packets.ServerPackets.Visibility;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -30,9 +28,6 @@ public static class MonsterBundleExtensions
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         monster.IsAlive = true;
     }
-
-    public static InPacket GenerateIn(this MonsterComponentBundle monster) =>
-        monster.GenerateIn(SpawnEffectType.Summon, monster.Dialog ?? 0);
 
     // Shown dying by its own hand. Nobody killed it, so nobody is rewarded for it.
     public static async Task DieByOwnHandAsync(this MonsterComponentBundle monster, IBuffService buffService,
