@@ -98,6 +98,7 @@ namespace NosCore.Parser.Tests
             byte targetRange = 0,
             short upgradeSkill = 0,
             short upgradeType = 0,
+            short dataThird = 0,
             short castTime = 0,
             short cooldown = 0,
             short mpCost = 0,
@@ -115,7 +116,7 @@ namespace NosCore.Parser.Tests
                    $"\tLEVEL\t{levelMinimum}\t-1\t-1\t-1\t-1\r\n" +
                    $"\tEFFECT\t0\t{castEffect}\t{castAnimation}\t{effect}\t{attackAnimation}\t0\t0\t0\t0\r\n" +
                    $"\tTARGET\t{targetType}\t{hitType}\t{range}\t{targetRange}\t0\r\n" +
-                   $"\tDATA\t{upgradeSkill}\t{upgradeType}\t0\t0\t{castTime}\t{cooldown}\t0\t0\t{mpCost}\t0\t{itemVNum}\t0\t0\t0\t0\r\n" +
+                   $"\tDATA\t{upgradeSkill}\t{upgradeType}\t{dataThird}\t0\t{castTime}\t{cooldown}\t0\t0\t{mpCost}\t0\t{itemVNum}\t0\t0\t0\t0\r\n" +
                    $"\tBASIC\t{firstBasic}\r\n" +
                    "\tBASIC\t1\t0\t0\t0\t0\t0\r\n" +
                    "\tBASIC\t2\t0\t0\t0\t0\t0\r\n" +
@@ -386,6 +387,48 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual((short)36, card.SkillVNum);
             Assert.AreEqual(effect, card.Effect());
             Assert.AreEqual(50, card.FirstData);
+        }
+
+        // From kind 19 on, DATA c1 is the tome's tier and the amount sits in c2.
+        [TestMethod]
+        [DataRow((short)19, BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp)]
+        [DataRow((short)24, BCardEffect.MaxHpmpMaximumHpIncreased)]
+        [DataRow((short)28, BCardEffect.ElementResistanceAllIncreased)]
+        [DataRow((short)29, BCardEffect.ItemExpIncreased)]
+        [DataRow((short)30, BCardEffect.ItemIncreaseEarnedGold)]
+        [DataRow((short)44, BCardEffect.IncreaseFairyElement)]
+        [DataRow((short)46, BCardEffect.DropX2Chance)]
+        public async Task ATomeRaisesItsStatByItsSecondDataField(short kind, BCardEffect effect)
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 99, skillType: 0, castId: kind, upgradeSkill: 2, upgradeType: 4000));
+
+            var card = _savedBCards.Single();
+            Assert.AreEqual(effect, card.Effect());
+            Assert.AreEqual(4000, card.FirstData);
+        }
+
+        [TestMethod]
+        public async Task ATwoAmountTomeRaisesAttackByTheFirstAndDefenceByTheSecond()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 121, skillType: 0, castId: 37, upgradeSkill: 3, upgradeType: 100, dataThird: 75));
+
+            var cards = _savedBCards.ToDictionary(c => c.Effect(), c => c.FirstData);
+            Assert.AreEqual(2, cards.Count);
+            Assert.AreEqual(100, cards[BCardEffect.AttackPowerAllAttacksIncreased]);
+            Assert.AreEqual(75, cards[BCardEffect.DefenceAllIncreased]);
+        }
+
+        // An Eagle Loa Tome of 120 lists ranged attack 120, ranged defence 60, hit rate 240 and dodge 120.
+        [TestMethod]
+        public async Task ARangedTomeDerivesItsDefenceHitRateAndDodgeFromItsAmount()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 114, skillType: 0, castId: 32, upgradeSkill: 1, upgradeType: 120));
+
+            var cards = _savedBCards.ToDictionary(c => c.Effect(), c => c.FirstData);
+            Assert.AreEqual(120, cards[BCardEffect.AttackPowerRangedAttacksIncreased]);
+            Assert.AreEqual(60, cards[BCardEffect.DefenceRangedIncreased]);
+            Assert.AreEqual(240, cards[BCardEffect.TargetAllHitRateIncreased]);
+            Assert.AreEqual(120, cards[BCardEffect.DodgeAndDefencePercentDodgeIncreased]);
         }
 
         [TestMethod]

@@ -1351,6 +1351,14 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
 - [ ] At champion level 10, double-click it: "You've learned a new skill", the book is used up,
       no gold is taken and the boost appears under Skill Info > Training
 - [ ] Double-click a second copy: "You've already learned" and the book stays
+- [ ] At the tome's champion level, read a Bear Loa Tome (2468) with Character Info (`p`) open: the
+      maximum HP rises by 7000. An Eagle Loa Tome (2469) raises ranged attack by 120, ranged
+      defence by 60, hit rate by 240 and dodge by 120
+- [ ] Read a Vitality Guide (2721): the maximum HP and MP each rise by 3000
+- [ ] With Aurelius Roshu's Primordial History (1) known, a kill gives 5% more experience than
+      the same kill without it
+- [ ] Run the parser again, then send a Golden Gloopy Cake (709) out without touching the database:
+      the owner gets card 840 and its icon shows in the buff bar
 
 ### Mini pets
 
