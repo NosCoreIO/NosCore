@@ -397,6 +397,17 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task CollectorsGuideCarriesItsExtraRaidBoxChance()
+        {
+            await ParseOneAsync(CreateSkillData(skillVNum: 136, skillType: 0, castId: 39, upgradeSkill: 1, upgradeType: 5));
+
+            var card = _savedBCards.Single();
+            Assert.AreEqual((short)136, card.SkillVNum);
+            Assert.AreEqual(BCardEffect.ExtraRaidBoxChance, card.Effect());
+            Assert.AreEqual(5, card.FirstData);
+        }
+
+        [TestMethod]
         public async Task AnActiveSkillWithTheSameCastIdGetsNothing()
         {
             await ParseOneAsync(CreateSkillData(skillVNum: 224, skillType: 1, castId: 4, upgradeSkill: 50));

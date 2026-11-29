@@ -4548,6 +4548,9 @@ confirms "Do you want to create the raid map?".
       about ten seconds later everyone is back on the map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
+- [ ] After a parser rerun, B learns Collector's Guide (skill 136) and the team wins Mother Cuby
+      about twenty times: B now and then gets two Raid Boxes of Mother Cuby (about one win in
+      twenty) and the "received" line says 2; members without the guide always get one
 - [ ] A member holding 998 of a reward that comes two at a time: the reward tops that stack up to
       999 and the rest appears in a new slot, both at once and without a relog. The same holds for
       an Arena of Talents medal and a Glacernon raid reward

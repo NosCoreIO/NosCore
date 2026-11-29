@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Interaction;
@@ -16,6 +17,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -23,6 +25,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ClientPackets.Event;
@@ -43,7 +46,7 @@ namespace NosCore.GameObject.Services.RaidService
     public class RaidService(IScriptedInstanceService scriptedInstanceService, IMapChangeService mapChangeService,
             ISessionRegistry sessionRegistry, ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService,
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IRandomProvider random)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -458,9 +461,16 @@ namespace NosCore.GameObject.Services.RaidService
         private async Task RewardAsync(ClientSession member, ScriptedInstance raid)
         {
             var character = member.Character;
+            var extraBoxChance = passiveSkillService.GetBCards(character)
+                .Where(c => c.Effect() == BCardEffect.ExtraRaidBoxChance)
+                .Sum(c => c.FirstData);
             foreach (var gift in raid.Definition?.GiftItems ?? [])
             {
-                var item = itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design);
+                // A raid's rewards are its boxes.
+                var amount = extraBoxChance > 0 && random.Next(0, 100) < extraBoxChance
+                    ? (short)(gift.Amount + 1)
+                    : gift.Amount;
+                var item = itemProvider.Create(gift.VNum, amount, 0, 0, gift.Design);
                 var added = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, character.CharacterId));
                 if (added is not { Count: > 0 })
                 {
@@ -476,7 +486,7 @@ namespace NosCore.GameObject.Services.RaidService
                 }
 
                 await member.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                    2, gift.VNum.ToString(), gift.Amount));
+                    2, gift.VNum.ToString(), amount));
             }
         }
 

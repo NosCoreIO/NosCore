@@ -44,6 +44,10 @@ namespace NosCore.Parser.Parsers
             [8] = BCardEffect.RecoveryHpRecoveryIncreased,
             [9] = BCardEffect.RecoveryMpRecoveryIncreased,
         };
+
+        // Collector's Guide: its tooltip reads DATA c2 as the chance, in percent, of an additional raid box.
+        private const short CollectorsGuideKind = 39;
+
         //  VNUM    {VNum}
         //	NAME    {Name}
 
@@ -133,6 +137,20 @@ namespace NosCore.Parser.Parsers
                         }
                     };
                 }
+            }
+
+            foreach (var guide in skills.Where(s => s.SkillType == 0 && s.CastId == CollectorsGuideKind && (s.BCards == null || s.BCards.Count == 0)))
+            {
+                guide.BCards = new List<BCardDto>
+                {
+                    new()
+                    {
+                        SkillVNum = guide.SkillVNum,
+                        Type = BCardEffect.ExtraRaidBoxChance.Type(),
+                        SubType = BCardEffect.ExtraRaidBoxChance.SubType(),
+                        FirstData = guide.UpgradeType
+                    }
+                };
             }
 
             await skillDao.TryInsertOrUpdateAsync(skills).OrThrowAsync();

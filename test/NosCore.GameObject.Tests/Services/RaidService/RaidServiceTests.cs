@@ -7,8 +7,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BroadcastService;
@@ -16,6 +18,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
@@ -69,6 +72,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private TestWorld World;
         private readonly List<ClientSession> _players = [];
         private ServiceUnderTest _raids;
+        private Mock<IPassiveSkillService> _passives;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -104,6 +108,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
             World.Inject(new Lazy<IMapChangeService>(World.MapChangeService));
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
+            _passives = World.Freeze<Mock<IPassiveSkillService>>();
             _raids = World.Create<ServiceUnderTest>();
         }
 
@@ -345,6 +350,31 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .Then(TheRaidEnded_, EndStateType.Success)
                 .And(EveryMemberHasTheBox)
                 .And(TheTeamIsDissolved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CollectorsGuideCanGiveAnAdditionalBox()
+        {
+            await new Spec("A member who knows Collector's Guide gets one more box when its chance lands")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_KnowsCollectorsGuide, 1)
+                .And(TheChanceRollsA_, 4)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Has_Boxes, 1, BoxesWon + 1)
+                .And(Player_Has_Boxes, 0, (int)BoxesWon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CollectorsGuideGivesNothingWhenItsChanceMisses()
+        {
+            await new Spec("A member who knows Collector's Guide gets the usual boxes when its chance misses")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_KnowsCollectorsGuide, 1)
+                .And(TheChanceRollsA_, 5)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Has_Boxes, 1, (int)BoxesWon)
                 .ExecuteAsync();
         }
 
@@ -643,6 +673,27 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 Assert.AreEqual(BoxesWon, player.Character.InventoryService.CountItem(Box));
             }
         }
+
+        private void Player_KnowsCollectorsGuide(int player)
+        {
+            var character = _players[player].Character;
+            _passives.Setup(s => s.GetBCards(It.Is<PlayerComponentBundle>(p => p.CharacterId == character.CharacterId)))
+                .Returns(new List<BCardDto>
+                {
+                    new()
+                    {
+                        SkillVNum = 136,
+                        Type = BCardEffect.ExtraRaidBoxChance.Type(),
+                        SubType = BCardEffect.ExtraRaidBoxChance.SubType(),
+                        FirstData = 5
+                    }
+                });
+        }
+
+        private void TheChanceRollsA_(int roll) => World.Random.Setup(s => s.Next(0, 100)).Returns(roll);
+
+        private void Player_Has_Boxes(int player, int amount) =>
+            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));
 
         private void Player_Holds_Boxes(int player, int amount)
         {
