@@ -3005,6 +3005,11 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       file does not hold, so the import drops that requirement.
 - [ ] At level 55+, Soraya Style's "Remove Princess Sakura's Seal!": "Use Princess Sakura's Seal!" is
       handed out. At level 45+, the Jajamaru miner's "Accept Jajamaru Quest" hands out the Jajamaru Quest.
+- [ ] Run the parser again first. At level 75+, Great Magician Kan's "Level 75 - Heroes of Fire" hands out
+      the first Heroes of Fire quest; at level 80+, Felix Frost's "Level 80 - Glacerus the Ice Cold" hands
+      out the first Glacerus quest. Sarakael's "Bewitched Soldiers" page, "I will try.", hands out
+      Bewitched Soldier (1), and Mr Park's Second Son's "Someone Who Knows the Truth" page, "Okay, I'll go
+      and meet him.", hands out the quest of that name.
 - [ ] Raphael's "Ginseng Digger" (level 20+), Crusader Graham's "Sure, I'll help." in NosVille
       (level 85+), Amora's "I'm on it. I'll be back soon." (level 70+), Santa Claus's "Okay, I'll
       destroy those fiends." and Eva Energy's "Just a moment..." each put their one quest in the quest

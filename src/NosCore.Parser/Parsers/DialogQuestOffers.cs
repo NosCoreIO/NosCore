@@ -57,6 +57,11 @@ namespace NosCore.Parser.Parsers
             [NrunRunnerType.GetQuestJeniffer] = [6242],
             // Slugg asks for a slice of Easter cake for the story; the quest's closing talk is that story (466).
             [NrunRunnerType.TriggerDialogHistoryMarchHare] = [6331],
+            // The first quest of each of these lines, the only one no other quest leads to.
+            [NrunRunnerType.GetQuestHeroesOfFire] = [5954],
+            [NrunRunnerType.GetQuestGlacerusTheIceCold] = [5982],
+            [NrunRunnerType.GetQuestSomeoneWhoKnowsTheTruth] = [6005],
+            [NrunRunnerType.GetQuestBewitchedSoldiers] = [6021],
             // Santa Claus's monster hunts, one per level range; each leads to the report quest 2226.
             [NrunRunnerType.OldGetQuestChristmasEliminateMonsters] =
                 [2210, 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219, 2220, 2221, 2222, 2223, 2224, 2225,

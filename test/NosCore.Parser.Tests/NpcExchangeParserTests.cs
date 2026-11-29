@@ -9,14 +9,17 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao.Interfaces;
+using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser.Tests
@@ -172,6 +175,18 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(NpcExchanges.All.Count, _exchanges.Count);
             Assert.AreEqual(NpcExchanges.All.Sum(s => s.Materials.Length), _materials.Count);
+        }
+
+        [TestMethod]
+        public void EveryExchangeHasADialogHandler()
+        {
+            var handled = typeof(NpcExchangeHandler).Assembly.GetTypes()
+                .Where(t => t.IsSubclassOf(typeof(NpcExchangeHandler)) && !t.IsAbstract)
+                .Select(t => ((NpcExchangeHandler)RuntimeHelpers.GetUninitializedObject(t)).Runner)
+                .ToHashSet();
+
+            CollectionAssert.AreEqual(Array.Empty<NrunRunnerType>(),
+                NpcExchanges.All.Select(s => s.Runner).Where(r => !handled.Contains(r)).Distinct().ToArray());
         }
 
         [TestMethod]
