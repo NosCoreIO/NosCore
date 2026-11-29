@@ -107,6 +107,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheDragonHitsTheTargetFor_(int damage)
         {
+            World.Clock.AdvanceSeconds(1);
             Assert.IsTrue(SpinWait.SpinUntil(() => _map.LastPackets.OfType<OutPacket>().Any(), TimeSpan.FromSeconds(5)));
             var su = _map.LastPackets.OfType<SuPacket>().Single();
             Assert.AreEqual(VisualType.Monster, su.VisualType);
