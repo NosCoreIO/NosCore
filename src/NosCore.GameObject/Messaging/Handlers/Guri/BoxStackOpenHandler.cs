@@ -17,7 +17,8 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // Opening a stack of raid boxes asks how many to open, then sends the box's effect, slot, vnum
-    // and that count; each one opens as if it had been used on its own.
+    // and that count; each one opens as if it had been used on its own. The window sends guri 300 or
+    // guri 301 depending on where it was opened from.
     [UsedImplicitly]
     public sealed class BoxStackOpenHandler(IGameEventDispatcher gameEvents)
     {
@@ -25,7 +26,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.UseBoxItem || packet.VisualId is not (>= 0 and <= short.MaxValue) || packet.Data is not { } vnum
+            if (packet.Type is not (GuriPacketType.UseBoxItem or GuriPacketType.UseBoxItemStack)
+                || packet.VisualId is not (>= 0 and <= short.MaxValue) || packet.Data is not { } vnum
                 || !int.TryParse(packet.Value, out var count) || count <= 0)
             {
                 return;
