@@ -15,5 +15,9 @@ namespace NosCore.GameObject.Services.EventService
 
         // False when that event is already running on this channel.
         bool TryStart(EventType type, bool withCountdown);
+
+        // When the event's last run ended (the server start before its first), or null while one
+        // is under way. Null for an event that does not report its end.
+        Instant? FreeSince(EventType type);
     }
 }

@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using Moq;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.Instances.Abstractions;
 using System;
@@ -279,6 +280,55 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             PacketAssert.AreEqual(new EsfPacket { Value = 4 }, _absent.LastPackets.OfType<EsfPacket>().Single());
             Assert.IsFalse(_joiner.LastPackets.OfType<EsfPacket>().Any());
         }
+
+        [TestMethod]
+        public async Task ThePlayerInsideATimeSpaceSeesTheStartButIsNotAsked()
+        {
+            await new Spec("A player inside a time-space is shown the start once, and neither asked nor reminded")
+                .GivenAsync(TwoPlayersInTheRoom)
+                .And(TheEventHasAScriptAndABracket)
+                .And(TheAbsentPlayerIsInATimeSpace)
+                .WhenAsync(TheSignUpRunsUntilItCloses)
+                .Then(TheAbsentPlayerShouldHaveSeenTheStart_Times, 1)
+                .And(TheAbsentPlayerShouldNotHaveBeenAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheStartIsShownAgainAtSevenFourteenAndTwentyOneSeconds()
+        {
+            await new Spec("Whoever has not signed up sees the start four times before the sign-up closes 29 s in")
+                .GivenAsync(TwoPlayersInTheRoom)
+                .And(TheEventHasAScriptAndABracket)
+                .WhenAsync(TheSignUpRunsUntilItCloses)
+                .Then(TheAbsentPlayerShouldHaveSeenTheStart_Times, 4)
+                .ExecuteAsync();
+        }
+
+        private void TheAbsentPlayerIsInATimeSpace()
+        {
+            var timeSpace = World.GetBaseMap(TestWorld.ShopMapId);
+            timeSpace.MapInstanceType = MapInstanceType.TimeSpaceInstance;
+            _absent.Character.MapInstance = timeSpace;
+        }
+
+        private async Task TheSignUpRunsUntilItCloses()
+        {
+            _service = World.Create<InstantCombat>();
+            Assert.IsTrue(_service.TryStart(false));
+            await UntilAsync(() => Starts(_absent) == 1);
+            for (var second = 1; second <= 29; second++)
+            {
+                World.Clock.AdvanceSeconds(1);
+                await Task.Delay(15);
+            }
+
+            await UntilAsync(() => _absent.LastPackets.OfType<EsfPacket>().Any());
+        }
+
+        private void TheAbsentPlayerShouldHaveSeenTheStart_Times(int times) => Assert.AreEqual(times, Starts(_absent));
+
+        private void TheAbsentPlayerShouldNotHaveBeenAsked() => Assert.IsFalse(_absent.LastPackets.OfType<QnamliPacket>().Any());
 
         private ClientSession _winner;
         private long _goldBefore;

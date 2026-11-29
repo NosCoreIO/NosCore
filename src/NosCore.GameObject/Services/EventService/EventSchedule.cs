@@ -24,6 +24,9 @@ namespace NosCore.GameObject.Services.EventService
     public sealed class EventSchedule(IEventService eventService, IClock clock,
         IOptions<WorldConfiguration> worldConfiguration, ILogger<EventSchedule> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : BackgroundService
     {
+        // The longest the schedule sleeps before looking again, so a run that ends meanwhile is seen.
+        private static readonly TimeSpan LookAgainAfter = TimeSpan.FromMinutes(1);
+
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
         {
             // The Act 4 channel only hosts Glacernon.
@@ -36,32 +39,62 @@ namespace NosCore.GameObject.Services.EventService
             var zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
             while (!stoppingToken.IsCancellationRequested)
             {
-                var now = clock.GetCurrentInstant().InZone(zone).LocalDateTime;
-                var next = events
-                    .Select(e => (Event: e, Countdown: Start(e, now, eventService.CountdownLength(e.Type).ToTimeSpan())))
+                var now = clock.GetCurrentInstant();
+                var local = now.InZone(zone).LocalDateTime;
+                var due = events
+                    .Select(e => (Event: e, Countdown: Countdown(e, local, zone)))
                     .Where(e => e.Countdown != null)
-                    .OrderBy(e => e.Countdown)
-                    .FirstOrDefault();
-                if (next.Countdown is not { } countdown)
+                    .Select(e => (e.Event, Countdown: e.Countdown.GetValueOrDefault()))
+                    .ToList();
+                if (due.Count == 0)
                 {
                     return;
                 }
 
-                var wait = countdown.InZoneLeniently(zone).ToInstant() - clock.GetCurrentInstant();
+                var first = due.Min(e => e.Countdown);
+                var wait = first - now;
                 if (wait > Duration.Zero)
                 {
-                    await Task.Delay(wait.ToTimeSpan(), time, stoppingToken);
+                    await Task.Delay(Min(wait.ToTimeSpan(), LookAgainAfter), time, stoppingToken);
+                    if (wait.ToTimeSpan() > LookAgainAfter)
+                    {
+                        continue;
+                    }
                 }
 
-                if (!eventService.TryStart(next.Event.Type, true))
+                // Events sharing a slot count down together, as the Instant Combat and the Rainbow Battle do.
+                foreach (var (scheduled, _) in due.Where(e => e.Countdown == first))
                 {
-                    logger.LogWarning(logLanguage[LogLanguageKey.EVENT_STILL_RUNNING], next.Event.Type);
+                    if (!eventService.TryStart(scheduled.Type, true))
+                    {
+                        logger.LogWarning(logLanguage[LogLanguageKey.EVENT_STILL_RUNNING], scheduled.Type);
+                    }
                 }
 
                 // Never fire the same slot twice.
                 await Task.Delay(TimeSpan.FromSeconds(1), time, stoppingToken);
             }
         }
+
+        private static TimeSpan Min(TimeSpan a, TimeSpan b) => a < b ? a : b;
+
+        private Instant? Countdown(ScheduledEventConfiguration configuration, LocalDateTime now, DateTimeZone zone)
+        {
+            var countdown = eventService.CountdownLength(configuration.Type).ToTimeSpan();
+            if (configuration.Gap is { } gap)
+            {
+                return eventService.FreeSince(configuration.Type) is { } ended
+                    ? AfterGap(ended, gap, countdown)
+                    : null;
+            }
+
+            return Start(configuration, now, countdown)?.InZoneLeniently(zone).ToInstant();
+        }
+
+        // An event that follows its previous run: the countdown starts so the run begins Gap after
+        // that one ended.
+        public static Instant AfterGap(Instant ended, TimeSpan gap, TimeSpan countdown) =>
+            ended.Plus(Duration.FromTimeSpan(gap - countdown));
 
         // The first countdown start strictly after now.
         public static LocalDateTime? Start(ScheduledEventConfiguration configuration, LocalDateTime now, TimeSpan countdown)

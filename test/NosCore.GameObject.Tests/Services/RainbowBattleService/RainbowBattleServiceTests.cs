@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Tests.Shared;
@@ -291,6 +292,109 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         {
             Assert.IsTrue(_failing.TryStart(true));
             await TheRunEndsAsync();
+        }
+
+        // A player who stays out.
+        private sealed class EmptyBattle : InstanceScript
+        {
+            public EmptyBattle() => Definition = InstanceDefinitionBuilder.Named(0, "rainbow-battle", "rainbow-battle")
+                .ForLevels(70, 99)
+                .ForTeams(10, 30)
+                .WithRoom(TestWorld.TestMapId, out _)
+                .Build();
+        }
+
+        private RainbowBattle _scheduled;
+
+        private void TheRedPlayerIsOnAWorldMapAndTheBlueOneInATimeSpace()
+        {
+            var timeSpace = World.GetBaseMap(TestWorld.ShopMapId);
+            timeSpace.MapInstanceType = MapInstanceType.TimeSpaceInstance;
+            _blue.Character.MapInstance = timeSpace;
+            _red.Character.Level = 90;
+            _blue.Character.Level = 90;
+            World.Freeze<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.LoadScriptAsync(RainbowBattle.Script))
+                .ReturnsAsync(new EmptyBattle());
+            _scheduled = World.Create<RainbowBattle>();
+        }
+
+        [TestMethod]
+        public async Task TheCountdownSaysTheBattleIsStartingOnWorldMapsOnly()
+        {
+            await new Spec("The countdown says 'The Rainbow Battle is starting' in 5 minutes, as a notification and in chat, on world maps only")
+                .Given(TheRedPlayerIsOnAWorldMapAndTheBlueOneInATimeSpace)
+                .WhenAsync(TheCountdownStarts)
+                .Then(TheRedPlayerShouldSee_, "1 2391 10 361 5 | 0 2391 10 361 5")
+                .And(TheBluePlayerShouldSeeNoMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSignUpAsksEveryoneAndClosesAfter29Seconds()
+        {
+            await new Spec("The sign-up opens with a notification and asks players even inside a time-space, then closes 29 s later with esf 0")
+                .Given(TheRedPlayerIsOnAWorldMapAndTheBlueOneInATimeSpace)
+                .WhenAsync(TheSignUpOpens)
+                .Then(TheRedPlayerShouldSee_, "1 2389 0")
+                .And(BothShouldBeAskedToTakePart)
+                .AndAsync(After29SecondsBothShouldSeeTheSignUpClose)
+                .ExecuteAsync();
+        }
+
+        private async Task TheCountdownStarts()
+        {
+            Assert.IsTrue(_scheduled.TryStart(true));
+            await UntilAsync(() => _red.LastPackets.OfType<MsgiPacket>().Count() >= 2);
+        }
+
+        private async Task TheSignUpOpens()
+        {
+            Assert.IsTrue(_scheduled.TryStart(false));
+            await UntilAsync(() => _blue.LastPackets.OfType<QnamliPacket>().Any());
+        }
+
+        private static string Line(MsgiPacket message) => string.Join(" ",
+            new[] { $"{(byte)message.Type}", $"{(int)message.Message}", $"{message.ArgumentType}" }
+                .Concat(message.Game18NArguments.Take(message.ArgumentType == 10 ? 2 : 0).Select(a => $"{a}")));
+
+        private void TheRedPlayerShouldSee_(string expected) =>
+            Assert.AreEqual(expected, string.Join(" | ", _red.LastPackets.OfType<MsgiPacket>().Select(Line)));
+
+        private void TheBluePlayerShouldSeeNoMessage() => Assert.IsFalse(_blue.LastPackets.OfType<MsgiPacket>().Any());
+
+        private void BothShouldBeAskedToTakePart()
+        {
+            foreach (var session in new[] { _red, _blue })
+            {
+                var asked = session.LastPackets.OfType<QnamliPacket>().Single();
+                Assert.AreEqual(QnamlType.RainbowBattle, asked.Type);
+                Assert.AreEqual(Game18NConstString.WantToTakePartInTheRainbowBattle, asked.Question);
+            }
+        }
+
+        private async Task After29SecondsBothShouldSeeTheSignUpClose()
+        {
+            await Task.Delay(50);
+            World.Clock.AdvanceSeconds(28);
+            await Task.Delay(50);
+            Assert.IsFalse(_red.LastPackets.OfType<EsfPacket>().Any());
+            World.Clock.AdvanceSeconds(1);
+            foreach (var session in new[] { _red, _blue })
+            {
+                await UntilAsync(() => session.LastPackets.OfType<EsfPacket>().Any());
+                PacketAssert.AreEqual(new EsfPacket { Value = 0 }, session.LastPackets.OfType<EsfPacket>().Single());
+            }
+        }
+
+        private static async Task UntilAsync(Func<bool> condition)
+        {
+            for (var i = 0; i < 300 && !condition(); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.IsTrue(condition());
         }
     }
 }

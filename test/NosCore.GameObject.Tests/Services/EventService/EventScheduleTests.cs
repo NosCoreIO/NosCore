@@ -82,6 +82,22 @@ namespace NosCore.GameObject.Tests.Services.EventService
                 .Execute();
         }
 
+        [TestMethod]
+        public void AnEventAfterAGapCountsFromThePreviousEnd()
+        {
+            new Spec("An Icebreaker 40 min 15 s after one that ended at 16:18:56 counts down from 16:54:11")
+                .When(LookingForTheCountdownAfterARunThatEndedAt_, Instant.FromUtc(2026, 11, 29, 16, 18, 56))
+                .Then(TheGapCountdownShouldStartAt_, Instant.FromUtc(2026, 11, 29, 16, 54, 11))
+                .Execute();
+        }
+
+        private Instant _gapCountdown;
+
+        private void LookingForTheCountdownAfterARunThatEndedAt_(Instant ended) =>
+            _gapCountdown = EventSchedule.AfterGap(ended, new TimeSpan(0, 40, 15), FiveMinutes);
+
+        private void TheGapCountdownShouldStartAt_(Instant expected) => Assert.AreEqual(expected, _gapCountdown);
+
         private void AWeekendEventAt_(TimeSpan at) =>
             _event = new ScheduledEventConfiguration
             {

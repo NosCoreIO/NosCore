@@ -48,14 +48,15 @@ MaxSpPoints: 10000
 MaxAdditionalSpPoints: 1000000
 AllClassAvailableOnCreate: false
 # Each channel runs its own events. An event starts at the listed times of day (At), or every
-# Every from midnight shifted by Offset; its countdown runs before. A GM can start one with $Event.
+# Every from midnight shifted by Offset, or Gap after its previous run ended; its countdown runs
+# before. A GM can start one with $Event.
 Events:
 - Type: InstantCombat
-  Every: 02:00:00
-  Offset: 00:00:00
-- Type: IceBreaker
   Every: 01:00:00
-  Offset: 00:30:00
+  Offset: 00:00:00
+# When nobody joins, the next one starts 40 min 24 s after this one, which ended 9 s after its start.
+- Type: IceBreaker
+  Gap: 00:40:15
 - Type: LandOfDeath
   At:
   - 14:00:00

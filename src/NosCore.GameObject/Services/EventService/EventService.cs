@@ -44,5 +44,11 @@ namespace NosCore.GameObject.Services.EventService
             EventType.RainbowBattle => rainbowBattleService.TryStart(withCountdown),
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, null),
         };
+
+        public Instant? FreeSince(EventType type) => type switch
+        {
+            EventType.IceBreaker => iceBreakerService.FreeSince is { } ended ? Instant.FromDateTimeOffset(ended) : null,
+            _ => null,
+        };
     }
 }
