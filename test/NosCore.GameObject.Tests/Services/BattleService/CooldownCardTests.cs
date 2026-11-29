@@ -108,6 +108,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ThreeUsesWithoutCooldownLastThreeCasts()
+        {
+            await new Spec("Three uses without cooldown skip three cooldowns and the fourth cast waits")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 3))
+                .And(TheSkillIsA_, SkillKind.Attack)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .And(TheCooldownFreeCardShouldStillBeHeld_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheSkillGrantingTheUsesDoesNotSpendOne()
         {
             await new Spec("The skill that grants uses without cooldown keeps its own cooldown and spends none")
