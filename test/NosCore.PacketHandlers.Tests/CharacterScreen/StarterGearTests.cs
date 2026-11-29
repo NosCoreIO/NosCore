@@ -19,6 +19,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
@@ -87,9 +88,10 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Callback<IEnumerable<InventoryItemInstanceDto>>(items => _savedSlots.AddRange(items))
                 .ReturnsAsync(true);
 
-            var handler = new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(),
-                World.QuicklistEntryDao, itemInstances.Object, slots.Object, new HpService(), new MpService(),
-                _configuration, World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, World.Create<IDaoTransactionScope>(), World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
+            World.Inject(itemInstances.Object);
+            World.Inject(slots.Object);
+            World.UseReal<IRespawnService, RespawnService>();
+            var handler = World.Create<CharNewPacketHandler>();
             _session.ClearPlayerEntity();
             await handler.ExecuteAsync(new CharNewPacket { Name = "Starter", Slot = 2, TargetClass = @class }, _session);
         }

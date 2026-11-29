@@ -5335,6 +5335,16 @@ and start the world server with `--config <copy>`.
       the creation screen
 - [ ] Log in again: the slot is still empty and the name can still be used
 
+### Where a new character starts
+
+A new character starts around the Act 1 default respawn point (`RespawnMapType` row 1, map 1 at
+80, 116), within 3 cells either way.
+
+- [ ] Create a character and enter the game: it stands in NosVille by the starting spot
+- [ ] Its `MapId` is 1 and its `MapX` / `MapY` are within 77-83 / 113-119 in the `Character` table
+- [ ] Change that row's `MapId`, `DefaultX` and `DefaultY` to another map and cell, restart the world
+      server and create another character: it starts on that map, within 3 cells of the cell
+
 ### Timed bans
 
 A ban is a row in `PenaltyLog` for the account (`Penalty` 1, `DateEnd` in the future). A game
