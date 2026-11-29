@@ -165,6 +165,22 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         }
 
         [TestMethod]
+        public async Task ABuyAnswersInTheGamesOrderWithTheBagSlot()
+        {
+            // Official EU trace 2026-11-29, lines 120584-120591: c_buy, then ivn 1 46.1011.500.0, gold,
+            // sayi 1 <me> 10 1838 2 1011 500, rc_buy 1 1011 <seller> 500 599 46 0 0. The client asks for
+            // the list again itself (c_blist right after).
+            await new Spec("A bazaar buy answers the bag line, the gold, the bought line, then rc_buy naming the slot, and no list")
+                .Given(CharacterHasGold_, 5000L)
+                .And(ItemProviderIsConfigured)
+                .And(TheFirstBagSlotIsTaken)
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(TheBuyIsAnsweredInTheGamesOrder)
+                .And(RcBuyNamesTheSlotTheItemWentTo)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task BuyingWithoutEnoughGoldShouldFail()
         {
             await new Spec("Buying without enough gold should fail")
@@ -339,6 +355,24 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 packet?.Type == SayColorType.Yellow &&
                 packet?.Message == Game18NConstString.BoughtItem);
         }
+
+        private void TheBuyIsAnsweredInTheGamesOrder() =>
+            CollectionAssert.AreEqual(new[]
+            {
+                typeof(NosCore.Packets.ServerPackets.Inventory.IvnPacket), typeof(NosCore.Packets.ServerPackets.Inventory.GoldPacket),
+                typeof(SayiPacket), typeof(NosCore.Packets.ServerPackets.Bazaar.RCBuyPacket)
+            }, Session.LastPackets.Select(p => p.NotNull().GetType()).ToList());
+
+        private void TheFirstBagSlotIsTaken()
+        {
+            var other = new Item { Type = NoscorePocketType.Main, VNum = 1013 };
+            Session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(new ItemInstance(other) { Amount = 1, Item = other }, Session.Character.CharacterId));
+            Session.LastPackets.Clear();
+        }
+
+        private void RcBuyNamesTheSlotTheItemWentTo() =>
+            Assert.AreEqual((short)1, Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Bazaar.RCBuyPacket>().Single().Slot);
 
         private void ShouldReceiveInsufficientGoldMessage()
         {

@@ -92,6 +92,20 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task TheOneWhoTakesASharedPointReadsItAcrossTheScreen()
+        {
+            // Official EU trace 2026-11-29, lines 104566-104578: dlgi2 #pjoin^6^<A> #pjoin^7^<A> 1505 1 <A>,
+            // the client answers #pjoin^6^<A>, and is sent msgi 0 1508 (ChangedSamePointOfReturn).
+            await new Spec("Accepting a shared point of return answers msgi 0 1508 to the one who accepted")
+                .GivenAsync(Session0And1AreInAPartyAsync)
+                .And(Session0SavedAPointOfReturnAt_, (short)1, (short)80, (short)116)
+                .WhenAsync(Session0SharesItsPointOfReturnAsync)
+                .AndAsync(Session1AcceptsTheSharedPointAsync)
+                .Then(Session1ReadsThatItsPointIsTheSame)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SharingAPointOfReturnInvitesNobodyIntoTheParty()
         {
             await new Spec("Asking members to take a point of return is not a party invitation they could accept later")
@@ -328,6 +342,10 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .GetReturnPoint(Sessions[1].Character, mapId);
             Assert.AreEqual(((short)mapId, x, y), point);
         }
+
+        private void Session1ReadsThatItsPointIsTheSame() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ChangedSamePointOfReturn },
+                Sessions[1].LastPackets.OfType<MsgiPacket>().Last());
 
         private void Session0ShouldBeTold_(Game18NConstString message) =>
             Assert.AreEqual(message, Sessions[0].LastPackets.OfType<InfoiPacket>().Last().Message);

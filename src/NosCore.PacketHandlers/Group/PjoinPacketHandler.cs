@@ -326,17 +326,19 @@ namespace NosCore.PacketHandlers.Group
                     }
 
                     respawnService.SetReturnPoint(clientSession.Character, shared.MapId, shared.X, shared.Y);
-                    await targetSession.SendPacketAsync(new MsgiPacket
+                    // Official EU trace (2026-11-29, #pjoin^6 accepted twice): the one who accepts reads
+                    // msgi 0 1508; the sharer is told who took the point.
+                    await clientSession.SendPacketAsync(new MsgiPacket
                     {
                         Type = MessageType.Default,
                         Message = Game18NConstString.ChangedSamePointOfReturn
                     });
-                    await clientSession.SendPacketAsync(new Msgi2Packet
+                    await targetSession.SendPacketAsync(new Msgi2Packet
                     {
                         Type = MessageType.Default,
                         Message = Game18NConstString.SomeoneChangedPointOfReturn,
                         ArgumentType = 1,
-                        Game18NArguments = { targetSession.Name ?? "" }
+                        Game18NArguments = { clientSession.Character.Name ?? "" }
                     });
                     break;
                 case GroupRequestType.DeclinedShare:

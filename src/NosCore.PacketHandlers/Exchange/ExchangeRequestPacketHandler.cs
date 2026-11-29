@@ -181,8 +181,10 @@ namespace NosCore.PacketHandlers.Exchange
                         return;
                     }
 
-                    await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.CancelledTrade, 1, target.Name));
-                    await target.SendPacketAsync(target.GenerateSayi(SayColorType.Yellow, Game18NConstString.TradeCancelled2));
+                    // Official EU trace (2026-11-29): the one who asked reads "<name> cancelled the trade"
+                    // (sayi2 ... 10 177 1 <name>) with the name of the one who said no.
+                    await target.SendPacketAsync(target.GenerateSayi2(SayColorType.Yellow, Game18NConstString.CancelledTrade, 1, clientSession.Character.Name ?? ""));
+                    await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TradeCancelled2));
                     return;
 
                 case RequestExchangeType.Confirmed:

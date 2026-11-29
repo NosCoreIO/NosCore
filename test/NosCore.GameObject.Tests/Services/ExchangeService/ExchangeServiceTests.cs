@@ -224,6 +224,21 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task ATradeOneSideHasNoRoomForTellsBothSidesAcrossTheScreen()
+        {
+            // Official EU trace 2026-11-29, lines 279873-279884: the partner had no room for 40 items,
+            // and the side that had room got msgi 0 173 then exc_close 0.
+            await new Spec("A trade the partner has no room for answers msgi 0 173 (NotEnoughSpaceForTrade) to both sides")
+                .GivenAsync(SessionAndTargetAreSetUp)
+                .And(TheTargetsBagIsFull)
+                .And(SessionOffersATradableItem)
+                .WhenAsync(ValidatingExchange)
+                .Then(ResultTypeShouldBe_, ExchangeResultType.Failure)
+                .And(BothSidesAreToldThereIsNoRoomForTheTrade)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ValidateExchangeSucceedsWhenBothSidesAreWithinCaps()
         {
             await new Spec("Validate returns Success with a null packet dict when both sides stay within all caps and fit inventory")
@@ -283,6 +298,38 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 new Item { VNum = 999, Type = NoscorePocketType.Main, IsTradable = false })
             { Amount = 1 });
             _realExchange.SetOffer(_sessionA.Character, 0, 0, new Dictionary<InventoryItemInstance, short> { [item] = 1 });
+        }
+
+        private void TheTargetsBagIsFull()
+        {
+            for (short vnum = 2000; vnum < 2200; vnum++)
+            {
+                var item = new Item { VNum = vnum, Type = NoscorePocketType.Main, IsTradable = true };
+                if (_sessionB.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                        new GameObject.Services.ItemGenerationService.Item.ItemInstance(item) { Amount = 1 },
+                        _sessionB.Character.CharacterId)) is not { Count: > 0 })
+                {
+                    return;
+                }
+            }
+
+            Assert.Fail("the bag never filled");
+        }
+
+        private void SessionOffersATradableItem()
+        {
+            var item = new InventoryItemInstance(new GameObject.Services.ItemGenerationService.Item.ItemInstance(
+                new Item { VNum = 1011, Type = NoscorePocketType.Main, IsTradable = true })
+            { Amount = 40 }) { Type = NoscorePocketType.Main };
+            _realExchange.SetOffer(_sessionA.Character, 0, 0, new Dictionary<InventoryItemInstance, short> { [item] = 40 });
+        }
+
+        private void BothSidesAreToldThereIsNoRoomForTheTrade()
+        {
+            var expected = new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpaceForTrade };
+            var dict = _validationResult.NotNull().Item2.NotNull();
+            PacketAssert.AreEqual(expected, dict[_sessionA.Character.CharacterId]);
+            PacketAssert.AreEqual(expected, dict[_sessionB.Character.VisualId]);
         }
 
         private Task ValidatingExchange()

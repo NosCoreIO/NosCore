@@ -54,6 +54,10 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ISkillCastService skillCastService)
         : ITransformationService
     {
+        // The official EU trace (2026-11-29) takes a specialist off in this order: the cooldown line
+        // and `sd`, the running cards taken down, `cond`, `sc`, then `c_mode` and `guri 6 1 <id> 0 0`
+        // for the whole map (others also get `eq`), then the player's own `ski`, `qslot`, `sp`, `lev`,
+        // `eq` and `stat`. The cooldown's end comes as `sayi 730` and `sd 0`.
         public async Task RemoveSpAsync(ClientSession session)
         {
             var character = session.Character;
@@ -71,33 +75,32 @@ namespace NosCore.GameObject.Services.TransformationService
                     : 0)
                 .Append(30)
                 .Max();
+            var spCooldown = character.SpCooldown;
 
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
+            await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
             await buffService.ClearAsync(character);
-            await skillService.UnloadSpecialistSkillsAsync(character);
             await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
 
-            var characterId = character.CharacterId;
-            var spCooldown = character.SpCooldown;
             var mapInstance = character.MapInstance;
-            var condPacket = session.Character.GenerateCond();
-            var levPacket = session.Character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService);
-            var cModePacket = session.Character.GenerateCMode();
-            var statPacket = session.Character.GenerateStat();
-            var scPacket = session.Character.GenerateSc(battleStatsProvider);
-
-            await session.SendPacketAsync(condPacket);
-            await session.SendPacketAsync(levPacket);
-            await session.SendPacketAsync(scPacket);
-            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
-            await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
-            await mapInstance.SendPacketAsync(cModePacket);
-            await mapInstance.SendPacketAsync(new GuriDancePacket
+            await session.SendPacketAsync(character.GenerateCond());
+            await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
+            await mapInstance.SendPacketAsync(character.GenerateCMode());
+            await mapInstance.SendPacketAsync(new GuriPacket
             {
-                VisualType = VisualType.Player,
-                VisualId = characterId
+                Type = GuriPacketType.CharacterAnimation,
+                Argument = (uint)VisualType.Player,
+                EntityId = character.CharacterId,
+                Value = 0,
+                SecondValue = 0
             });
-            await session.SendPacketAsync(statPacket);
+            await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
+            await skillService.UnloadSpecialistSkillsAsync(character);
+            await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+            await session.SendPacketAsync(character.GenerateEq());
+            await session.SendPacketAsync(character.GenerateStat());
 
             var sideEffectGone = character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone);
 
@@ -153,14 +156,16 @@ namespace NosCore.GameObject.Services.TransformationService
             character.Speed = speedCalculationService.CalculateSpeed(character);
 
             var mapInstance = character.MapInstance;
+            // Official EU trace (2026-11-29, four transformations): cond, sc, c_mode, ski, qslot, sp, lev,
+            // eq (the player's own too), stat, then eff 196 and guri 6 for the map.
             await session.SendPacketAsync(character.GenerateCond());
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
-            await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateCMode());
             await skillService.LoadSpecialistSkillsAsync(character, sp.Item.Morph, sp.SpLevel);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
-            await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
+            await mapInstance.SendPacketAsync(character.GenerateEq());
+            await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateEff(196));
             await mapInstance.SendPacketAsync(new GuriPacket
             {

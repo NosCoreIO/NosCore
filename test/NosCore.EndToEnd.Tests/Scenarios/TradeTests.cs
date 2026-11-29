@@ -69,8 +69,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectAsync<Dlgi2Packet>();
             await bob.SendAsync(Request(RequestExchangeType.Declined, alice));
 
-            await alice.ExpectAsync<SayiPacket>(p => p.VisualId == alice.CharacterId && p.Type == SayColorType.Yellow
-                && p.Message == Game18NConstString.TradeCancelled2, "the cancelled trade");
+            // Official EU trace 2026-11-29: the one who asked gets sayi2 1 <me> 10 177 1 <name of the one who said no>.
+            await alice.ExpectAsync<Sayi2Packet>(p => p.VisualId == alice.CharacterId && p.Type == SayColorType.Yellow
+                && p.Message == Game18NConstString.CancelledTrade && p.Game18NArguments.Contains("Bob"), "the cancelled trade");
             Assert.IsTrue(await alice.NoneSinceAsync<ServerExcListPacket>(asked, null, TimeSpan.FromSeconds(1)), "no trade window opens");
             Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(asked, null, TimeSpan.Zero), "no gold moves");
         }
