@@ -2510,7 +2510,8 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
 
 ### Limited items
 
-Nothing in the game hands out a limited item yet, so mark one in the database while logged out:
+Nothing in the game hands out a limited item yet, so mark one in the database while logged out, on a
+character that holds no other copies of these items:
 `$CreateItem 4115`, `$CreateItem 1012 5` and a weapon, log out, then
 `UPDATE "ItemInstance" SET "IsLimited" = true WHERE "ItemVNum" IN (4115, 1012) AND "CharacterId" =
 (SELECT "CharacterId" FROM "Character" WHERE "Name" = '<name>');`.
