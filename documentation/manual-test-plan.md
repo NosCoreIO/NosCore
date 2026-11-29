@@ -2096,6 +2096,17 @@ The maximum comes from the parser, so re-run it on an existing database first.
       icon, for you and for a second player watching;
       restore dignity to 100 and change map again: the reputation icon is back
 
+### Reputation moved by a player kill
+
+Two players on a PvP map (or two opposing factions in Glacernon), both above level 20.
+
+- [ ] Kill a level 50 player who has 60 000 reputation: the victim's chat says
+      "Reputation reduced: -2500" and its reputation window shows 2 500 less; the killer's chat
+      says "Reputation increased: +2500" and its window shows 2 500 more
+- [ ] Kill a player who has under 50 000 reputation: the victim's chat says
+      "Reputation reduced: -0", nothing moves, and the killer gets no reputation line
+- [ ] Die in an arena: no reputation line for either player
+
 ### Getting up after a death
 
 Have a pet with a skill of its own (an Otter, 683) and a partner in the team, and wear a specialist card.
