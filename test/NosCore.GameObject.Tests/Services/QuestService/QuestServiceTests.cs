@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private List<QuestDto> Quests;
         private List<QuestObjectiveDto> QuestObjectives;
         private readonly Mock<IGameEventDispatcher> GameEvents = new();
+        private const short FlowerQuestId = 5981;
         private readonly Mock<IQuestRewardService> RewardService = new();
 
         [TestInitialize]
@@ -102,6 +103,14 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     LevelMax = 99,
                     IsDaily = false,
                     IsSecondary = false
+                },
+                new QuestDto
+                {
+                    QuestId = FlowerQuestId,
+                    QuestType = QuestType.FlowerQuest,
+                    LevelMin = 1,
+                    LevelMax = 99,
+                    IsSecondary = true
                 },
                 new QuestDto
                 {
@@ -586,6 +595,40 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AFinishedFlowerQuestCanBeTakenAgain()
+        {
+            await new Spec("A flower quest finished earlier is handed out again by the next Sound Flower")
+                .Given(AFlowerQuestIsFinished)
+                .WhenAsync(TakingTheFlowerQuest)
+                .Then(TheCharacterHas_FlowerQuests, 2)
+                .And(TheCharacterHas_OpenFlowerQuests, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpAFlowerQuestKeepsTheFinishedOne()
+        {
+            await new Spec("Giving up a flower quest drops the open one and keeps the one finished earlier")
+                .Given(AFlowerQuestIsFinished)
+                .And(AFlowerQuestIsOpen)
+                .WhenAsync(GivingUpQuest_, (int)FlowerQuestId)
+                .Then(TheCharacterHas_FlowerQuests, 1)
+                .And(TheCharacterHas_OpenFlowerQuests, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOpenFlowerQuestIsNotTakenTwice()
+        {
+            await new Spec("A flower quest still open is not handed out a second time")
+                .Given(AFlowerQuestIsOpen)
+                .WhenAsync(TakingTheFlowerQuest)
+                .Then(TheCharacterHas_FlowerQuests, 1)
+                .And(AddResultShouldBeFalse)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMainQuestCanBeTakenWhileAnotherIsOpen()
         {
             await new Spec("A main quest can be taken while another main quest is open")
@@ -1013,6 +1056,43 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private void QuestShouldStillBeOne()
         {
             Assert.AreEqual(1, Session.Character.Quests.Count);
+        }
+
+        private void AFlowerQuestIsFinished() => AFlowerQuestWith(World.Clock.GetCurrentInstant());
+
+        private void AFlowerQuestIsOpen() => AFlowerQuestWith(null);
+
+        private void AFlowerQuestWith(NodaTime.Instant? completedOn)
+        {
+            var quest = new Quest
+            {
+                QuestId = FlowerQuestId,
+                QuestType = QuestType.FlowerQuest,
+                IsSecondary = true,
+                QuestObjectives = new List<QuestObjectiveDto>()
+            };
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = FlowerQuestId,
+                Quest = quest,
+                Slot = 5,
+                CompletedOn = completedOn
+            });
+        }
+
+        private async Task TakingTheFlowerQuest()
+        {
+            AddQuestResult = await Service.AddQuestAsync(Session.Character, QuestActionType.Achieve, FlowerQuestId);
+        }
+
+        private void TheCharacterHas_FlowerQuests(int count)
+        {
+            Assert.AreEqual(count, Session.Character.Quests.Values.Count(q => q.QuestId == FlowerQuestId));
+        }
+
+        private void TheCharacterHas_OpenFlowerQuests(int count)
+        {
+            Assert.AreEqual(count, Session.Character.Quests.Values.Count(q => q.QuestId == FlowerQuestId && q.CompletedOn == null));
         }
 
         private void DailyQuestShouldBeAddedAgain()

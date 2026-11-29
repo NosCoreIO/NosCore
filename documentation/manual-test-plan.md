@@ -5006,6 +5006,8 @@ out of the bag onto the ground.
       the ground, without a message
 - [ ] A flower still in a bag (from `$CreateItem`, never dropped) starts the quest when used and
       is used up; below level 20 it stays in the bag
+- [ ] Give the quest up, or set its `CompletedOn` in `CharacterQuest` with the server stopped,
+      then pick up another flower: the quest is handed out again
 
 ### Story chapters from "Get Quest"
 
@@ -5492,6 +5494,8 @@ Recorded so nobody spends time hunting for them:
   type, so there is nothing to implement or to check.
 - **Finishing a Sound Flower quest** — the flower starts quest 5981, but nothing counts its
   objective or hands out the Sound Flower's Blessing yet, so the quest stays open until given up.
+  Once it can be finished, the next flower should hand it out again; only the database edit in
+  "Sound Flowers" shows that today.
 - **A passive monster summoned by a script** — no script in `instances/` summons a monster with
   `IsHostile: false`, so this is only reachable from a script written for it. Copy
   `timespace-sample.csx` and give one of the first room's monsters `IsHostile: false`
