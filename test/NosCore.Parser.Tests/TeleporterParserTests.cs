@@ -153,6 +153,25 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AMapIdMenuRecordsTheArrivalOnTheMapItNames()
+        {
+            await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.MoveToMap, 2700, 1899), Captured.Arrival(2700, 80, 60)]);
+
+            var teleporter = _saved.Single(s => s.MapNpcId == 1899);
+            Assert.AreEqual(NrunRunnerType.MoveToMap, teleporter.Runner);
+            Assert.AreEqual((short)2700, teleporter.Index);
+            Assert.AreEqual((short)2700, teleporter.MapId);
+        }
+
+        [TestMethod]
+        public async Task AnArrivalElsewhereIsNotTheDestinationOfAMapIdMenu()
+        {
+            await _parser.InsertTeleportersAsync([Captured.Talk(NrunRunnerType.MoveToMap, 2700, 1899), Captured.Arrival(20, 8, 87)]);
+
+            Assert.AreEqual(0, _saved.Count);
+        }
+
+        [TestMethod]
         public async Task AnAtWithoutATeleportBeforeItIsNotADestination()
         {
             await _parser.InsertTeleportersAsync([Captured.Arrival(20, 8, 87), Captured.Talk(NrunRunnerType.Teleport, 1, 1899)]);

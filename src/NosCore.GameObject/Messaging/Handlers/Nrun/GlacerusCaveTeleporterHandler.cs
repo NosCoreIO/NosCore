@@ -7,6 +7,7 @@
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
 
@@ -18,6 +19,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     {
         public override NrunRunnerType Runner => NrunRunnerType.GoToGlacerusCave;
 
-        protected override long Cost(short index) => 0;
+        protected override long Cost(NpcComponentBundle npc, short index) => 0;
     }
 }
