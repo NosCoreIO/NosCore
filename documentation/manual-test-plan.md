@@ -3989,6 +3989,9 @@ Danger (`timespace-20`) does it for the five guards (vnum 320) of its last room.
 - [ ] Stand invisible at the door of the guards' room: the monsters fight back, and the guards'
       HP bars go down
 - [ ] Let the monsters kill the escort: the time-space ends with "Failed to protect the NPC"
+- [ ] The Defence of NosVille (`timespace-04`): in the second room walk up to the guard (vnum
+      320); it joins you and follows you through every room to the exit
+- [ ] Let the monsters kill that guard: the time-space ends with "Failed to protect the NPC"
 
 Luinia of Restoration (`$CreateItem 2127 5`) gives 800 HP back to every NPC within six cells
 of its user.
