@@ -7,12 +7,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
-using NosCore.Algorithm.DodgeChanceService;
-using NosCore.Algorithm.MonsterLevelDamageService;
-using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -21,6 +19,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -29,6 +28,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     [TestClass]
     public class ElementAndChanceDamageCardTests
     {
+        private TestWorld World;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            World.Random.Setup(r => r.NextDouble()).Returns(0.2);
+        }
+
         private static BCardDto Card(BCardEffect effect, short first, short second = 0) =>
             new()
             {
@@ -149,14 +157,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             MaxHit = 1001,
         };
 
-        private static int Hit(CombatStats attacker, CombatStats defender, byte element = 0, double roll = 0.2)
-        {
-            var random = new Mock<IRandomProvider>();
-            random.Setup(r => r.NextDouble()).Returns(roll);
-            random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int _) => min);
-            return new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
-                .Calculate(attacker, defender, Skill(element)).Damage;
-        }
+        private int Hit(CombatStats attacker, CombatStats defender, byte element = 0) =>
+            World.Create<DamageCalculator>().Calculate(attacker, defender, Skill(element)).Damage;
 
         private static readonly CombatStats Monster = new() { Level = 1, IsMonster = true };
 
