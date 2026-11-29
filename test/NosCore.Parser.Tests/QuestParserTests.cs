@@ -200,6 +200,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)2210)]
+        [DataRow((short)2226)]
+        [DataRow((short)2235)]
+        public async Task QuestParser_SantaClausRequestIsDaily(short questId)
+        {
+            CreateTestFile(CreateQuestData(questId: questId, questLineId: -1));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.IsTrue(_savedQuests.Single().IsDaily);
+        }
+
+        [TestMethod]
         public async Task QuestParser_AQuestOutsideAnyQuestLineIsNotDaily()
         {
             CreateTestFile(CreateQuestData(questId: 100, questLineId: -1));
@@ -235,6 +249,15 @@ namespace NosCore.Parser.Tests
         [DataRow((short)6500, NrunRunnerType.GetQuestCauseForTheArrival)]
         [DataRow((short)6360, NrunRunnerType.GetQuestAmoraValentinesDay)]
         [DataRow((short)6369, NrunRunnerType.GetQuestTheCursed13)]
+        [DataRow((short)5930, NrunRunnerType.GetDailyQuestHalloweenTeomanTopp)]
+        [DataRow((short)6077, NrunRunnerType.GetQuestMissingScout)]
+        [DataRow((short)6087, NrunRunnerType.QuestMissingScoutOption1)]
+        [DataRow((short)6111, NrunRunnerType.QuestMissingScoutOption2)]
+        [DataRow((short)6134, NrunRunnerType.GetQuestBarnisSoul)]
+        [DataRow((short)6242, NrunRunnerType.GetQuestJeniffer)]
+        [DataRow((short)6331, NrunRunnerType.TriggerDialogHistoryMarchHare)]
+        [DataRow((short)2210, NrunRunnerType.OldGetQuestChristmasEliminateMonsters)]
+        [DataRow((short)2235, NrunRunnerType.OldGetQuestChristmasEliminateMonsters)]
         public async Task QuestParser_AStoryOrEventQuestKnowsTheButtonThatAcceptsIt(short questId, NrunRunnerType button)
         {
             CreateTestFile(CreateQuestData(questId: questId, questLineId: -1));
