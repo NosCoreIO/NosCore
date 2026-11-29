@@ -70,10 +70,12 @@ jobs:
         PR: ${{ github.event.pull_request.number }}
       run: |
         e2e=true; unit=true
-        if [ -n "$PR" ] && files=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[].filename') && [ -n "$files" ]; then
+        if [ -n "$PR" ] && files=$(gh api "repos/${{ github.repository }}/pulls/$PR/files" --paginate --jq '.[] | .filename, (.previous_filename // empty)') && [ -n "$files" ]; then
           docs='^(documentation/|.*\.md$)'
-          grep -Evq "$docs|^test/" <<< "$files" || grep -q '^test/NosCore\.EndToEnd\.Tests/' <<< "$files" || e2e=false
+          grep -Evq "$docs|^test/" <<< "$files" || grep -Eq '^test/NosCore\.(EndToEnd\.Tests|Tests\.Shared)/' <<< "$files" || e2e=false
           grep -Evq "$docs|^test/NosCore\.EndToEnd\.Tests/" <<< "$files" || unit=false
+          # Parser tests read the dat documentation, and the analyzer release notes are build inputs.
+          if grep -Eq '^documentation/dat/|AnalyzerReleases\..*\.md$' <<< "$files"; then e2e=true; unit=true; fi
         fi
         echo "e2e=$e2e" >> "$GITHUB_OUTPUT"
         echo "unit=$unit" >> "$GITHUB_OUTPUT"
