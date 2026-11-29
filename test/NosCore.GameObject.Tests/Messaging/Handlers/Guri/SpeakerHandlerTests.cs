@@ -181,7 +181,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Argument = 3,
                 VisualId = SpeakerSlot,
                 Data = 999,
+                // The speaker line has no typed shape yet (NosCoreIO/NosCore.Packets#704).
+#pragma warning disable NosCorePacketWireFormat
                 Value = $"{(byte)NoscorePocketType.Etc} {LinkedSlot} WTS {{%s}} cheap",
+#pragma warning restore NosCorePacketWireFormat
             }));
 
         private void ListenerShouldSeeTheLinkedItem()

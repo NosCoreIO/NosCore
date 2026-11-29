@@ -36,7 +36,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static readonly TimeSpan SignUp = TimeSpan.FromSeconds(30);
 
         // What the client sends when the question is accepted.
-        private static readonly GuriPacket Accept = new() { Type = GuriPacketType.EventInWaiting, Argument = -1 };
+        private static readonly GuriPacket Accept = new() { Type = GuriPacketType.EventInWaiting };
 
         private static readonly RequestNpcPacket TalkToTheBroker = new() { Type = VisualType.Npc, TargetId = WorldData.Broker };
 
