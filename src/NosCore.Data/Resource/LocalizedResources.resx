@@ -1254,6 +1254,9 @@
   <data name="TIMESPACE_GOAL_KILL_ALL_ENEMIES" xml:space="preserve">
     <value>Defeat all the enemies!</value>
   </data>
+  <data name="TIMESPACE_GOAL_KILL_ALL_OPPONENTS" xml:space="preserve">
+    <value>Defeat all the opponents.</value>
+  </data>
   <data name="TIMESPACE_GOAL_BUTTON_SUMMONED_ENEMIES" xml:space="preserve">
     <value>That button summoned enemies!</value>
   </data>

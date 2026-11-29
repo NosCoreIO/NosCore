@@ -4440,6 +4440,35 @@ and "Le cœur de Fernon" (44, level 54). Point a test stone at each and use a ch
 - [ ] Not verifiable yet: whether the time room of 34 really adds the two minutes it announces (the
       log's clock did not move)
 
+### Time-spaces 69 to 73
+
+From an official trace: "Le combat contre Treekun" (69), "Un ver bizarre" (70), "Le chien noir" (71),
+"Troupe d'Érikiel" (72) and "Recturus Poudrozieux" (73), numbered 71 to 75 in game and of level
+71 to 75. Point a test stone at each and use a character of its level.
+
+- [ ] Each asks for its seeds of power (7, 7, 8, 8 and 8) and shows its draws (1012 x5, 1013 x3 and
+      2218 x3, 2224 x2, 2217 x2, 2231 x2 or 2226 x2) and its lives (2, 2, 2, 1, 2)
+- [ ] In each battle room, the monsters that come in arrive on the room's second, third ... kill,
+      whichever monster falls: kill them in another order and the same waves come at the same counts
+- [ ] In `timespace-69`, the yak rooms end as the warrior yak (first) or the mage yak (second) falls,
+      the yaks left walking off; Treekun comes on the third kill of its room, and its fall opens both
+      doors, sends its yaks away and opens talk 7122. Closing talk 7120 moves the mission window's talk
+      counter to 1/1, and the chest pays 241 gold a kill (16 656 for 69 kills)
+- [ ] In `timespace-70`, the room that shows "Élimine tous les opposants." opens talk 7124 first and
+      talk 7125 once cleared; the exit of the last room opens talk 7127 and the run is won only once it
+      is closed
+- [ ] In `timespace-71`, there is no exit: the run is won as the Great Hellhound (482) falls. The
+      north holdout (150 s) and the south holdout (200 s) send 8 then 16 hellhounds every 30 seconds;
+      the first opens the way to the second, and the second fills the south den, whose clear opens the
+      lever room and the lair
+- [ ] In `timespace-72`, the troupe (NPC 460) follows the party from its room and the run fails if it
+      falls; the sealed key opens the key room's way on and the door to the last stand, which sends five
+      waves in 150 seconds and then opens the exit with talk 7138
+- [ ] In `timespace-73`, Recturus (NPC 464) follows the party, and the exit lets the party out only
+      once ten Enkidus (483) have fallen
+- [ ] The mission window shows an NPC to protect in 72 and 73 and none in 69 to 71
+- [ ] Not verifiable yet: the rooms of 72 the trace never entered
+
 ### Time-space reward chest
 
 Copy `timespace-sample.csx` to `timespace-chest.csx`, point the row's `Script` at it, and add to its
