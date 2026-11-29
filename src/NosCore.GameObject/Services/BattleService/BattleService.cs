@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Services.BattleService
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
         private const long StartCooldownMark = -10;
+        private const int RandomTeleportAttempts = 100;
 
         public async Task<bool> Hit(IAliveEntity origin, IAliveEntity target, HitArguments arguments)
         {
@@ -675,8 +676,21 @@ namespace NosCore.GameObject.Services.BattleService
                 await followUpSkills.OfferAsync(player, skill);
             }
 
+            await TeleportRandomlyAsync(origin, skill);
             ScheduleCooldownReset(origin, skill);
             await DisappearAfterHittingAsync(origin);
+        }
+
+        // Type 46 subtype 1, "Teleport to a random place on the map": the caster lands on any walkable cell.
+        private async Task TeleportRandomlyAsync(IAliveEntity origin, SkillInfo skill)
+        {
+            if (skill.BCards.All(b => b.Effect() != BCardEffect.SpecialBehaviourTeleportRandom)
+                || origin.MapInstance?.Map.RandomWalkableCell(random, RandomTeleportAttempts) is not { } cell)
+            {
+                return;
+            }
+
+            await origin.TeleportAsync(cell.X, cell.Y);
         }
 
         // A monster marked to disappear after hitting is gone once its attack is over, shown dying
