@@ -20,6 +20,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
@@ -85,15 +86,12 @@ namespace NosCore.PacketHandlers.Tests.Battle
 
             _handler = new RevivalPacketHandler(
                 new Mock<ILogger<RevivalPacketHandler>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object,
-                _mapChangeService.Object,
-                _respawnService.Object,
+                Revival(),
                 _buffs,
                 catalog.Object,
                 UpgradeMaterials.Catalog(),
                 _landOfDeath.Object,
-                _scriptedInstances.Object,
-                _lowLevelBuffs.Object,
-                _mateRevival.Object);
+                _scriptedInstances.Object);
         }
 
         [TestMethod]
@@ -479,16 +477,17 @@ namespace NosCore.PacketHandlers.Tests.Battle
             catalog.Setup(c => c.GetCardBCards(RevivalProtectionCard.CardId)).Returns(RevivalProtectionCard.BCards);
             _handler = new RevivalPacketHandler(
                 new Mock<ILogger<RevivalPacketHandler>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object,
-                _mapChangeService.Object,
-                _respawnService.Object,
+                Revival(),
                 buffs.Object,
                 catalog.Object,
                 UpgradeMaterials.Catalog(),
                 _landOfDeath.Object,
-                _scriptedInstances.Object,
-                _lowLevelBuffs.Object,
-                _mateRevival.Object);
+                _scriptedInstances.Object);
         }
+
+        private PlayerRevivalService Revival() => new(_respawnService.Object, _mapChangeService.Object,
+            _mateRevival.Object, _lowLevelBuffs.Object, new Mock<ISessionRegistry>().Object, World.Clock, TimeProvider.System,
+            new Mock<ILogger<PlayerRevivalService>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
 
         private void TheLowLevelBuffShouldBeRefreshed() =>
             _lowLevelBuffs.Verify(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
