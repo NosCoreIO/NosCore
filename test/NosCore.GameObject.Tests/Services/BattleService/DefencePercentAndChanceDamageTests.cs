@@ -50,7 +50,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 DistanceDefence = BaseDistanceDefence,
                 MagicDefence = BaseMagicDefence,
                 DamageMinimum = 50,
-                DamageMaximum = 50
+                DamageMaximum = 50,
+                DefenceDodge = 100,
+                DistanceDefenceDodge = 200,
+                Concentrate = 100
             };
 
             var entity = new Mock<INonPlayableEntity>();
@@ -149,6 +152,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(60, stats.MinHit);
             Assert.AreEqual(60, stats.MaxHit);
             Assert.AreEqual(50, stats.MinDistance);
+        }
+
+        [TestMethod]
+        public void ADodgePercentScalesBothDodgesAfterTheMeleeOnlyBonus()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.DodgeAndDefencePercentDodgingMeleeIncreased, 20),
+                Card(BCardEffect.DecreaseDodge, 10));
+
+            Assert.AreEqual(108, stats.DefenceDodge);
+            Assert.AreEqual(180, stats.DistanceDefenceDodge);
+        }
+
+        [TestMethod]
+        public void AHitRatePercentScalesBothHitRates()
+        {
+            var stats = StatsWith(Card(BCardEffect.DecreaseHitRate, 25));
+
+            Assert.AreEqual(75, stats.HitRate);
+            Assert.AreEqual(75, stats.DistanceRate);
         }
 
         [TestMethod]

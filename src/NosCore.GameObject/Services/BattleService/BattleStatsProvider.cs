@@ -321,8 +321,8 @@ public sealed class BattleStatsProvider(
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
             EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
             EnemyDarkResistance = stats.EnemyDarkResistance + totals.FoeAll + totals.FoeDark,
-            HitRate = stats.HitRate + totals.HitRate + totals.HitRateMelee,
-            DistanceRate = stats.DistanceRate + totals.HitRate + totals.HitRateRanged,
+            HitRate = ByPercent(stats.HitRate + totals.HitRate + totals.HitRateMelee, totals.HitRatePercent),
+            DistanceRate = ByPercent(stats.DistanceRate + totals.HitRate + totals.HitRateRanged, totals.HitRatePercent),
             CriticalChance = stats.CriticalChance + totals.CritInflicting,
             CriticalRate = stats.CriticalRate + totals.CritDamage,
             DistanceCriticalChance = stats.DistanceCriticalChance + totals.CritInflicting,
@@ -330,8 +330,8 @@ public sealed class BattleStatsProvider(
             Defence = totals.DefenceNullified || totals.MeleeDefenceNullified ? 0 : ByPercent(ByFactor(stats.Defence + totals.DefenceAll + totals.DefenceMelee, totals.FactorDefenceAll + totals.FactorDefenceMelee), totals.DefencePercent),
             DistanceDefence = totals.DefenceNullified || totals.RangedDefenceNullified ? 0 : ByPercent(ByFactor(stats.DistanceDefence + totals.DefenceAll + totals.DefenceRanged, totals.FactorDefenceAll + totals.FactorDefenceRanged), totals.DefencePercent),
             MagicDefence = totals.DefenceNullified || totals.MagicDefenceNullified ? 0 : ByPercent(ByFactor(stats.MagicDefence + totals.DefenceAll + totals.DefenceMagical, totals.FactorDefenceAll + totals.FactorDefenceMagical), totals.DefencePercent),
-            DefenceDodge = stats.DefenceDodge + totals.Dodge,
-            DistanceDefenceDodge = stats.DistanceDefenceDodge + totals.Dodge,
+            DefenceDodge = ByPercent(stats.DefenceDodge + totals.Dodge + totals.DodgeMelee, totals.DodgePercent),
+            DistanceDefenceDodge = ByPercent(stats.DistanceDefenceDodge + totals.Dodge + totals.DodgeRanged, totals.DodgePercent),
             // "All" adds to each of the four rather than living in a fifth field: the
             // damage step reads one resistance, picked by the attacker's element, and a
             // separate total would have to be remembered at every one of those reads.
@@ -387,7 +387,7 @@ public sealed class BattleStatsProvider(
         public int DefenceAll, DefenceMelee, DefenceRanged, DefenceMagical;
         public int FactorAttackAll, FactorAttackMelee, FactorAttackRanged;
         public int FactorDefenceAll, FactorDefenceMelee, FactorDefenceRanged, FactorDefenceMagical;
-        public int HitRate, HitRateMelee, HitRateRanged, Dodge, Morale;
+        public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
         public int AttackLevel, DefenceLevel;
         public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
         public bool CannotDodge;
@@ -523,6 +523,14 @@ public sealed class BattleStatsProvider(
 
             [BCardEffect.DodgeAndDefencePercentDodgeIncreased] = (t, v) => t.Dodge += v,
             [BCardEffect.DodgeAndDefencePercentDodgeDecreased] = (t, v) => t.Dodge -= v,
+            [BCardEffect.DodgeAndDefencePercentDodgingMeleeIncreased] = (t, v) => t.DodgeMelee += v,
+            [BCardEffect.DodgeAndDefencePercentDodgingMeleeDecreased] = (t, v) => t.DodgeMelee -= v,
+            [BCardEffect.DodgeAndDefencePercentDodgingRangedIncreased] = (t, v) => t.DodgeRanged += v,
+            [BCardEffect.DodgeAndDefencePercentDodgingRangedDecreased] = (t, v) => t.DodgeRanged -= v,
+            [BCardEffect.IncreaseDodge] = (t, v) => t.DodgePercent += v,
+            [BCardEffect.DecreaseDodge] = (t, v) => t.DodgePercent -= v,
+            [BCardEffect.IncreaseHitRate] = (t, v) => t.HitRatePercent += v,
+            [BCardEffect.DecreaseHitRate] = (t, v) => t.HitRatePercent -= v,
             [BCardEffect.DodgeAndDefencePercentDefenceIncreased] = (t, v) => t.DefencePercent += v,
             [BCardEffect.DodgeAndDefencePercentDefenceReduced] = (t, v) => t.DefencePercent -= v,
 
