@@ -10,6 +10,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Tests.Shared;
@@ -22,6 +24,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
+        private Mock<IGameEventDispatcher> _gameEvents;
         private BuffService _buffs;
 
         private static readonly CardDto Snarl = new() { CardId = 322, BuffType = BuffType.Bad, Duration = 100 };
@@ -32,6 +35,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = World.Freeze<Mock<IRandomProvider>>();
+            _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
             _buffs = World.Create<BuffService>();
         }
 
@@ -73,6 +77,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(2, ActiveBCards().Length);
             _random.Verify(r => r.Next(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ARollThatDropsTheBlockStillTellsTheClientItEnded()
+        {
+            _random.SetupSequence(r => r.Next(0, 100)).Returns(10).Returns(10).Returns(99).Returns(99);
+            await _buffs.ApplyAsync(_session.Character, Snarl, SnarlBCards(), null);
+            _gameEvents.Invocations.Clear();
+
+            await _buffs.ApplyAsync(_session.Character, Snarl, SnarlBCards(), null);
+
+            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MovementConditionChangedEvent>()), Times.Once);
         }
     }
 }

@@ -66,7 +66,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await ReplaceSameGroupAsync(target, buffs, card);
         var alreadyRunning = buffs.TryGetValue(card.CardId, out var running) && running.ExpiresAt > now;
         buffs.AddOrUpdate(card.CardId, buff, (_, current) => Refresh(current, buff, now));
-        await NotifyMovementAsync(target, buff);
+        // A new roll can drop an attack or movement block the running application had.
+        await NotifyMovementAsync(target, alreadyRunning && running is { } previous
+            ? buff with { BCards = [.. buff.BCards, .. previous.BCards] }
+            : buff);
 
         // Notify the client so the buff icon appears + the visual effect plays. The
         // client expects duration in deciseconds (same unit as the `bf` packet docs);
