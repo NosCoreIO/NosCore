@@ -4447,6 +4447,8 @@ character so they kill you.
 - [ ] The second death ends the run: the score window says "Failed because all vitality was
       consumed." and you are sent back beside the stone
 - [ ] With `.WithLives(1)`, the first death ends the run the same way
+- [ ] In `timespace-17` (Becoming a Warrior), die once: the run ends at the first death, with no
+      revive question
 - [ ] Let the clock run out instead: the score window says "Failed because time ran out."
 - [ ] Not verifiable yet: giving up a started run. The client has no button that sends `escape`
       inside a time-space (see above), so drive it from a headless player: they lose their level in

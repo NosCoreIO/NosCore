@@ -130,6 +130,14 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task BecomingAWarriorGivesASingleLife()
+        {
+            await LoadAsync("timespace-17");
+
+            Assert.AreEqual(1, _script.Definition.Lives);
+        }
+
+        [TestMethod]
         public async Task TheDemonBattleCornerHoldsTwoSwordsmenThatEachCallASpearman()
         {
             await LoadAsync("timespace-26");
