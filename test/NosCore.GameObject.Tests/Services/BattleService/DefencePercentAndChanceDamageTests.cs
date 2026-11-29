@@ -140,6 +140,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMeleeAttackPercentRaisesOnlyTheMeleeAttack()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.IncreaseMeleeAttack, 20),
+                Card(BCardEffect.IncreaseMagicAttack, 50));
+
+            Assert.AreEqual(60, stats.MinHit);
+            Assert.AreEqual(60, stats.MaxHit);
+            Assert.AreEqual(50, stats.MinDistance);
+        }
+
+        [TestMethod]
+        public void AResistancePercentAddsToTheResistance()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.ElementResistancePercentageIncreaseFireRes, 15),
+                Card(BCardEffect.ElementResistancePercentageDecreaseAllElementsRes, 5));
+
+            Assert.AreEqual(10, stats.FireResistance);
+            Assert.AreEqual(-5, stats.WaterResistance);
+        }
+
+        [TestMethod]
         public void AChanceToIncreaseAttackPowerJoinsTheChanceDamageRolls()
         {
             var stats = StatsWith(Card(BCardEffect.IncreaseDamageIncreasingPropability, 15, 30));

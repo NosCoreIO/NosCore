@@ -520,6 +520,10 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] Kill the target with another character during the wind-up: the cast ends without a hit
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
 
+- [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
+      defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
+      Blessing (1006, 1008) do the same for melee and ranged attacks only
+
 ### Refused casts
 
 A refused cast is cancelled with its cast id. A skill on cooldown, a dead target, a stunned

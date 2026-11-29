@@ -528,6 +528,12 @@ public sealed class BattleStatsProvider(
             [BCardEffect.ItemAttackIncreased] = (t, v) => t.DamageAll += v,
             [BCardEffect.IncreaseAllAttack] = (t, v) => t.DamageAll += v,
             [BCardEffect.DecreaseAllAttack] = (t, v) => t.DamageAll -= v,
+            [BCardEffect.IncreaseMeleeAttack] = (t, v) => t.DamageMelee += v,
+            [BCardEffect.DecreaseMeleeAttack] = (t, v) => t.DamageMelee -= v,
+            [BCardEffect.IncreaseRangedAttack] = (t, v) => t.DamageRanged += v,
+            [BCardEffect.DecreaseRangedAttack] = (t, v) => t.DamageRanged -= v,
+            [BCardEffect.IncreaseMagicAttack] = (t, v) => t.DamageMagical += v,
+            [BCardEffect.DecreaseMagicAttack] = (t, v) => t.DamageMagical -= v,
 
             // Types 3 and 9 subtype 5 count in upgrade levels, the same scale as a weapon's or an
             // armour's +N.
@@ -588,6 +594,19 @@ public sealed class BattleStatsProvider(
             [BCardEffect.ElementResistanceLightDecreased] = (t, v) => t.ResistLight -= v,
             [BCardEffect.ElementResistanceDarkIncreased] = (t, v) => t.ResistDark += v,
             [BCardEffect.ElementResistanceDarkDecreased] = (t, v) => t.ResistDark -= v,
+
+            // Type 94 states the same resistances with a percent sign; a resistance is already a
+            // percentage taken off the elemental damage, so the points add up with type 13.
+            [BCardEffect.ElementResistancePercentageIncreaseAllElementsRes] = (t, v) => t.ResistAll += v,
+            [BCardEffect.ElementResistancePercentageDecreaseAllElementsRes] = (t, v) => t.ResistAll -= v,
+            [BCardEffect.ElementResistancePercentageIncreaseFireRes] = (t, v) => t.ResistFire += v,
+            [BCardEffect.ElementResistancePercentageDecreaseFireRes] = (t, v) => t.ResistFire -= v,
+            [BCardEffect.ElementResistancePercentageIncreaseWaterRes] = (t, v) => t.ResistWater += v,
+            [BCardEffect.ElementResistancePercentageDecreaseWaterRes] = (t, v) => t.ResistWater -= v,
+            [BCardEffect.ElementResistancePercentageIncreaseLightRes] = (t, v) => t.ResistLight += v,
+            [BCardEffect.ElementResistancePercentageDecreaseLightRes] = (t, v) => t.ResistLight -= v,
+            [BCardEffect.ElementResistancePercentageIncreaseDarkRes] = (t, v) => t.ResistDark += v,
+            [BCardEffect.ElementResistancePercentageDecreaseDarkRes] = (t, v) => t.ResistDark -= v,
         }.ToFrozenDictionary();
 
     // Worn pieces fold in the same pass as the buffs, the way GetBuff sums both in the sibling
