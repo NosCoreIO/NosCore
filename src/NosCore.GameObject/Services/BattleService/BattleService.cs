@@ -178,20 +178,25 @@ namespace NosCore.GameObject.Services.BattleService
             await buffService.RemoveEffectAsync(origin, BCardEffect.FalconSkillHide);
         }
 
-        // Type 29 subtype 2: the attacker blows up, and every enemy within the radius takes the
-        // card's damage as it is.
+        // Type 29 subtype 2, on the attacker or on the skill it casts: the attacker blows up, and
+        // every enemy within the radius takes the card's damage as it is.
         private async Task ExplodeAsync(IAliveEntity origin, SkillInfo skill)
         {
             var stats = statsProvider.GetStats(origin);
-            if (stats.ExplosionRadius <= 0 || stats.ExplosionDamage <= 0 || origin.MapInstance is not { } map)
+            var skillCards = skill.BCards
+                .Where(card => card.Effect() == BCardEffect.SpecialDamageAndExplosionsExplosionCauses)
+                .ToList();
+            var radius = skillCards.Select(card => (int)card.FirstData).Append(stats.ExplosionRadius).Max();
+            var damage = stats.ExplosionDamage + skillCards.Sum(card => card.SecondData);
+            if (radius <= 0 || damage <= 0 || origin.MapInstance is not { } map)
             {
                 return;
             }
 
             var blast = skill with
             {
-                TargetRange = (byte)stats.ExplosionRadius,
-                FixedDamage = stats.ExplosionDamage,
+                TargetRange = (byte)Math.Min(radius, byte.MaxValue),
+                FixedDamage = damage,
                 Duration = 0,
                 BCards = [],
                 ChargeBCards = null,
