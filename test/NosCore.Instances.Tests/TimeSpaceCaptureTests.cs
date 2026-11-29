@@ -500,6 +500,10 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-72")]
         [DataRow("timespace-73")]
         [DataRow("timespace-404")]
+        [DataRow("timespace-75")]
+        [DataRow("timespace-76")]
+        [DataRow("timespace-77")]
+        [DataRow("timespace-78")]
         [DataRow("timespace-628")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {
@@ -516,6 +520,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-69")]
         [DataRow("timespace-70")]
         [DataRow("timespace-71")]
+        [DataRow("timespace-74")]
         [DataRow("timespace-624")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
@@ -890,6 +895,175 @@ namespace NosCore.Instances.Tests
             {
                 $"roomClock({office},3s)", $"dialog({office},7119)", "message(NewGoal)", "message(NewGoal)"
             }, CallsSince(before).Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).ToList());
+        }
+
+        [TestMethod]
+        public async Task WhoIsTheEnemyHoldoutSendsSevenPairsBeforeItsDoorOpens()
+        {
+            await LoadAsync("timespace-74");
+            var holdout = Room(4673, 6, 3);
+            var bend = Room(4670, 6, 4);
+            CollectionAssert.Contains(_run.Calls, $"portal({holdout}->{bend},locked)");
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, holdout);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            Assert.AreEqual($"roomClock({holdout},200s)", calls[0]);
+            Assert.AreEqual(7, calls.Count(c => c == $"summon({holdout},473,473)"));
+            Assert.AreEqual(3, calls.Count(c => c == $"summon({holdout},473)"));
+            Assert.AreEqual(1, calls.Count(c => c == $"summon({holdout},472)"));
+            Assert.AreEqual(7, calls.Count(c => c == "message(EnemiesReinforcements)"));
+            CollectionAssert.AreEqual(new[]
+            {
+                $"unlock({holdout}->{bend})",
+                "message(ADoorHasOpened)",
+                "message(QuickMissionComplete)",
+                $"dismiss({holdout})"
+            }, calls.Where(c => !c.StartsWith("stopRoomClock", StringComparison.Ordinal)).TakeLast(4).ToList());
+        }
+
+        [TestMethod]
+        public async Task WhoIsTheEnemyLeverRoomFightOpensTheWayToTheLastRoom()
+        {
+            await LoadAsync("timespace-74");
+            var leverRoom = Room(4663, 7, 1);
+            var leverHall = Room(4663, 6, 1);
+            var lastHall = Room(4663, 4, 1);
+            var lastRoom = Room(4663, 3, 1);
+            CollectionAssert.Contains(_run.Calls, $"portal({lastHall}->{lastRoom},locked)");
+            CollectionAssert.Contains(_run.Calls, $"button({leverRoom},1,20,15,1000,1045,False)");
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, leverRoom, 1);
+            _script.OnRoomCleared(_run, leverRoom);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({leverRoom},480,480,480)",
+                $"objective({leverRoom},TIMESPACE_GOAL_KILL_ALL_ENEMIES)",
+                $"unlock({leverRoom}->{leverHall})",
+                $"unlock({lastHall}->{lastRoom})",
+                "message(ADoorHasOpened)",
+                "message(QuickMissionComplete)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheExplosionLastRoomOpensTheExitAndTalksAsItIsReached()
+        {
+            await LoadAsync("timespace-75");
+            var lastRoom = Room(4676, 5, 2);
+            var crossing = Room(4675, 5, 3);
+            CollectionAssert.Contains(_run.Calls, $"exit({lastRoom},locked)");
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, lastRoom);
+            _script.OnDialogClosed(_run, lastRoom, 7156);
+            _script.OnRoomCleared(_run, lastRoom);
+            _script.OnExitReached(_run, lastRoom);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"dialog({lastRoom},7156)",
+                $"summon({lastRoom},477,477,477)",
+                $"objective({lastRoom},TIMESPACE_GOAL_KILL_ALL_OPPONENTS)",
+                $"unlock({lastRoom}->{crossing})",
+                $"unlockExit({lastRoom})",
+                "message(ADoorHasOpened)",
+                $"dialog({lastRoom},7157)",
+                $"dialog({lastRoom},7158)",
+                "succeed"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheDestructionOfChrysosEndsAsItsBossFalls()
+        {
+            await LoadAsync("timespace-76");
+            var lastRoom = Room(2105, 4, 1);
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.KillMonster, 445, 1));
+            Assert.IsFalse(_run.Exits.Any());
+            _script.OnRoomEntered(_run, lastRoom);
+            _script.OnDialogClosed(_run, lastRoom, 7159);
+            var before = _run.Calls.Count;
+
+            RunTimers();
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({lastRoom},480,481,480)",
+                $"summon({lastRoom},445)",
+                $"summon({lastRoom},472)",
+                $"summon({lastRoom},472)"
+            }, CallsSince(before));
+            before = _run.Calls.Count;
+
+            Fall(445, 23, 17);
+
+            CollectionAssert.AreEqual(new[] { "message(QuickMissionComplete)", "message(NewGoal)", "succeed" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheDestructionOfChrysosProtectsOnlyItsKoaren314()
+        {
+            await LoadAsync("timespace-76");
+
+            var npcs = _run.SummonedNpcs.Where(n => n.At.Y > 30).ToList();
+            CollectionAssert.AreEqual(new short[] { 121, 314, 329, 121 }, npcs.Select(n => n.VNum).ToArray());
+            Assert.IsTrue(npcs.All(n => n.IsAlly));
+            CollectionAssert.AreEqual(new short[] { 314 }, npcs.Where(n => n.IsProtected).Select(n => n.VNum).ToArray());
+        }
+
+        [TestMethod]
+        public async Task SeliLushaLastFightOpensTheExitAndTalks()
+        {
+            await LoadAsync("timespace-77");
+            var lastRoom = Room(4675, 5, 5);
+            var thirdFight = Room(4653, 5, 6);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, lastRoom);
+            _script.OnDialogClosed(_run, lastRoom, 7163);
+            _script.OnRoomCleared(_run, lastRoom);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"dialog({lastRoom},7163)",
+                $"summon({lastRoom},477,485,485)",
+                $"objective({lastRoom},TIMESPACE_GOAL_KILL_ALL_OPPONENTS)",
+                $"unlock({lastRoom}->{thirdFight})",
+                $"unlockExit({lastRoom})",
+                "message(ADoorHasOpened)",
+                $"dialog({lastRoom},7164)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheResurrectionOfTheKingBattlesTalkOnceCleared()
+        {
+            await LoadAsync("timespace-78");
+            var camp = Room(4676, 5, 10);
+            var battle = Room(4676, 6, 8);
+            var secondFight = Room(4676, 5, 8);
+            var crossing = Room(4676, 7, 8);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, camp);
+            _script.OnRoomEntered(_run, battle);
+            _script.OnRoomCleared(_run, battle);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"dialog({camp},7165)",
+                "message(NewGoal)",
+                $"objective({battle},TIMESPACE_GOAL_KILL_ALL_OPPONENTS)",
+                $"unlock({battle}->{crossing})",
+                $"unlock({battle}->{secondFight})",
+                "message(ADoorHasOpened)",
+                $"dialog({battle},7168)"
+            }, CallsSince(before));
         }
     }
 }

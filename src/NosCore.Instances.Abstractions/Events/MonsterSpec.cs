@@ -110,6 +110,8 @@ namespace NosCore.Instances.Abstractions
 
         private bool IsAlly { get; init; }
 
+        private bool IsProtected { get; init; }
+
         private Action<RoomEvent>? Death { get; init; }
 
         internal static NpcSpec Of(INpc npc)
@@ -124,11 +126,13 @@ namespace NosCore.Instances.Abstractions
 
         public INpc Ally() => this with { IsAlly = true };
 
+        public INpc Protected() => this with { IsProtected = true };
+
         public INpc OnDeath(Action<RoomEvent> step) => this with { Death = Death + step };
 
         internal NpcSpawn Spawn(RoomHandle room) =>
             new(VNum, Place ?? default, IsEscort, IsAlly,
-                Death is { } death ? run => death(new RoomEvent(run, room)) : null);
+                Death is { } death ? run => death(new RoomEvent(run, room)) : null, IsProtected);
     }
 
     internal sealed record ItemSpec(short VNum) : IItem
