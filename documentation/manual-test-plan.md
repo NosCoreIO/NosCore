@@ -1298,6 +1298,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Log out before the time passes and back in after it: the items are gone at login with the
       same messages
 - [ ] A timed item never worn (no delete time yet) stays in the bag
+- [ ] Wear a timed costume, note its remaining time in the tooltip, take it off and wear it
+      again: the remaining time keeps counting down instead of starting over
 
 ### Class change
 

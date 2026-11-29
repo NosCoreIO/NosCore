@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
@@ -275,6 +276,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Then(ItemDeleteTimeShouldBeSet)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task WearingAgainKeepsTheRunningDeleteTime()
+        {
+            await new Spec("Taking a timed item off and wearing it again does not restart its countdown")
+                .Given(ItemInInventoryOfType_, ItemType.Armor)
+                .And(ItemHasValidTime_, 3600)
+                .And(ItemAlreadyExpiresAt_, AlreadyRunningDeleteTime)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemDeleteTimeShouldBe_, AlreadyRunningDeleteTime)
+                .ExecuteAsync();
+        }
+
+        private static readonly Instant AlreadyRunningDeleteTime = Instant.FromUtc(2000, 1, 1, 0, 0);
+
+        private void ItemAlreadyExpiresAt_(Instant deleteTime) => _item.ItemInstance.ItemDeleteTime = deleteTime;
+
+        private void ItemDeleteTimeShouldBe_(Instant expected) => Assert.AreEqual(expected, _item.ItemInstance.ItemDeleteTime);
 
         [TestMethod]
         public async Task LowJobLevelIsRejectedWithTheJobLevelMessage()
