@@ -237,14 +237,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         private HitQueue QueueDealing(int ordinaryDamage, IDamageLeechService? leech = null, IManaShieldService? shield = null,
-            bool onyxDragon = false)
+            bool onyxDragon = false, IBattleStatsProvider? statsProvider = null)
         {
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
                 .Returns(new DamageResult(ordinaryDamage, SuPacketHitMode.SuccessAttack, onyxDragon));
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
-            return new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object,
+            return new HitQueue(calc.Object, statsProvider ?? stats.Object, new Mock<IBuffService>().Object,
                 new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object,
                 leech ?? new Mock<IDamageLeechService>().Object, shield ?? ManaShieldMock.Shieldless(),
                 new Mock<IAggroService>().Object, new RandomProvider(), new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
@@ -255,14 +255,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var target = new FakeBattleEntity { Hp = 400, MaxHp = 400 };
             var attacker = new FakeBattleEntity();
-            var calc = new Mock<IDamageCalculator>();
-            calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
-                .Returns(new DamageResult(9999, SuPacketHitMode.CriticalAttack));
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { MaxHpPercentPerHit = 25 });
-            var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object,
-                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object,
-                ManaShieldMock.Shieldless(), new Mock<IAggroService>().Object, new RandomProvider(), new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            var queue = QueueDealing(9999, statsProvider: stats.Object);
 
             var outcome = await queue.EnqueueAsync(Request(attacker, target));
 
