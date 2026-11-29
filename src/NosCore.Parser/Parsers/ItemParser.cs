@@ -248,6 +248,24 @@ namespace NosCore.Parser.Parsers
                 })];
             }
 
+            var familyBonuses = FamilyBonusItems.Read(folder + _itemCardDto);
+            foreach (var item in items)
+            {
+                if (!familyBonuses.TryGetValue(item.VNum, out var bonus))
+                {
+                    continue;
+                }
+
+                item.BCards = [.. item.BCards ?? [], .. FamilyBonusCards.Of(bonus.Bonus, bonus.Level).Select(b => new BCardDto
+                {
+                    ItemVNum = item.VNum,
+                    Type = b.Effect.Type(),
+                    SubType = b.Effect.SubType(),
+                    FirstData = b.FirstData,
+                    SecondData = b.SecondData,
+                })];
+            }
+
             await itemDao.TryInsertOrUpdateAsync(items).OrThrowAsync();
             var itemVNums = items.Select(s => (short?)s.VNum).ToHashSet();
             await bCardDao.TryDeleteAsync(bCardDao.Where(s => itemVNums.Contains(s.ItemVNum))?.Select(s => s.BCardId).ToList() ?? []).OrThrowAsync();

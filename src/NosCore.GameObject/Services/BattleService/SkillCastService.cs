@@ -16,6 +16,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -108,6 +109,7 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     private int Percent(PlayerComponentBundle character, IEnumerable<BCardDto>? gear, BCardEffect increase, BCardEffect decrease) =>
         buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
             .Concat(gear ?? [])
+            .Concat(character.FamilyBonusBCards())
             .Sum(bCard => bCard.Effect() == increase ? BattleStatsProvider.ScaleByLevel(bCard, character.Level)
                 : bCard.Effect() == decrease ? -BattleStatsProvider.ScaleByLevel(bCard, character.Level)
                 : 0);

@@ -6,6 +6,7 @@
 
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
+using NosCore.Data.StaticEntities;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -18,6 +19,12 @@ namespace NosCore.GameObject.Services.FamilyService
         public IReadOnlyList<FamilyCharacterDto> Members { get; set; } = [];
 
         public IReadOnlyList<FamilyQuestStatus> Quests { get; set; } = [];
+
+        /// <summary>Each bonus line won from the quests, at its highest level.</summary>
+        public IReadOnlyDictionary<FamilyBonus, byte> Bonuses { get; set; } = new Dictionary<FamilyBonus, byte>();
+
+        /// <summary>What those bonuses do for every member.</summary>
+        public IReadOnlyList<BCardDto> BonusBCards { get; set; } = [];
 
         /// <summary>The head's name, kept here because the head is usually offline.</summary>
         public string HeadCharacterName { get; set; } = string.Empty;

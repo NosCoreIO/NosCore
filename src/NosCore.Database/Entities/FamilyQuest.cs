@@ -41,6 +41,15 @@ namespace NosCore.Database.Entities
 
         public int Experience { get; set; }
 
+        /// <summary>The family bonus a prize item grants once the quest is completed, null for none.</summary>
+        public FamilyBonus? Bonus { get; set; }
+
+        /// <summary>The bonus's level, 0 for "Level 1".</summary>
+        public byte BonusLevel { get; set; }
+
+        /// <summary>The prize item granting the bonus; its BCards are what the bonus does.</summary>
+        public short? BonusItemVNum { get; set; }
+
         /// <summary>Progress starts over each day.</summary>
         public bool ResetsDaily { get; set; }
 
