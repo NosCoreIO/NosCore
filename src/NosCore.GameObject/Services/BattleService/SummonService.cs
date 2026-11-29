@@ -31,6 +31,9 @@ public interface ISummonService
     // Spawns, within a few cells of the source, every monster its summon cards call for.
     Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards);
 
+    // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out once its MP runs out.
+    Task SummonOutOfMpAsync(MonsterComponentBundle monster);
+
     // Type 77 subtype 1 on an attacker's own cards: on a lucky attack it calls monsters that fight on its side.
     Task SummonAlliesAsync(IAliveEntity attacker);
 
@@ -60,19 +63,30 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     // Drawn twice from the summon to its summoner as the HP flows back.
     private const int ReturnHpEffect = 4328;
 
-    public Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards)
+    public Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards) => SpawnAsync(source, cards, card => card.Effect() switch
+    {
+        BCardEffect.SummonsSummonUponDeath or BCardEffect.SummonsSummons => card.FirstData,
+        BCardEffect.SummonsSummonUponDeathChance or BCardEffect.SummonsSummonningChance
+            or BCardEffect.SummonSkillCallAdd or BCardEffect.SummonSkillCallSecondAdd
+            => random.Next(0, 100) < card.FirstData ? 1 : 0,
+        _ => 0,
+    });
+
+    public Task SummonOutOfMpAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
+        ? Task.CompletedTask
+        : SpawnAsync(monster, combatCatalog.GetNpcBCards(kind.NpcMonsterVNum), card => card.Effect() switch
+        {
+            BCardEffect.CountSummon => card.FirstData,
+            BCardEffect.CountSummonChance => random.Next(0, 100) < card.FirstData ? 1 : 0,
+            _ => 0,
+        });
+
+    private Task SpawnAsync(IAliveEntity source, IEnumerable<BCardDto> cards, Func<BCardDto, int> countOf)
     {
         var summons = new List<NpcMonsterDto>();
         foreach (var card in cards)
         {
-            var count = card.Effect() switch
-            {
-                BCardEffect.SummonsSummonUponDeath or BCardEffect.SummonsSummons => card.FirstData,
-                BCardEffect.SummonsSummonUponDeathChance or BCardEffect.SummonsSummonningChance
-                    or BCardEffect.SummonSkillCallAdd or BCardEffect.SummonSkillCallSecondAdd
-                    => random.Next(0, 100) < card.FirstData ? 1 : 0,
-                _ => 0,
-            };
+            var count = countOf(card);
             if (count <= 0 || npcMonsters.GetNpcMonster(card.SecondData) is not { } summoned)
             {
                 continue;

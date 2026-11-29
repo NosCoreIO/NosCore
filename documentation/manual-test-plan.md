@@ -426,6 +426,19 @@ with Fire Mine on key 2), transform and cast Fire Mine (920).
 - [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
       mine's own data at your level, as the Mini-Infernos do
 
+### Summons when MP runs out — BCard type 38 subtypes 11 and 12
+
+Carried on the CARD row of the Weak Skulls (238-240, 258-260), Jajamaru's Pot (433), the Giant
+Bird's Eggs (797, 798) and Valakus' Eggs (2013, 2016).
+
+- [ ] Empty one of these monsters' MP with an MP leech (`DrainAndStealLeechEnemyMp`, on a skill or a
+      debuff such as Mana Drain, card 228): the moment its MP reaches 0 the monsters its card names
+      appear on or around it, as many as the card says
+- [ ] A leech that leaves it some MP calls nobody, and further leeches once it is at 0 call nobody else
+- [ ] Not verifiable yet: these monsters are flagged to lose MP on their own, at a rate no data file
+      gives, and NosCore does not drain it; until a packet trace of one of them losing MP is
+      available, only an MP leech from a player or a partner empties them
+
 ### HP and MP leech and transfer — BCard type 21 subtypes 3 to 5, 51/2, 22/3 and 20/5
 
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`

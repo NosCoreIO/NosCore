@@ -564,11 +564,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         var hpChange = hp - target.Hp;
+        var mpRanOut = target.Mp > 0 && mp == 0;
         if (hpChange != 0 || mp != target.Mp)
         {
             target.Hp = hp;
             target.Mp = mp;
             await ShowVitalsAsync(target, hpChange);
+        }
+
+        if (mpRanOut)
+        {
+            await gameEvents.RaiseAsync(new MpDepletedEvent(target));
         }
 
         foreach (var (caster, gainedHp, gainedMp) in gains ?? [])
