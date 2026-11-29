@@ -6269,3 +6269,10 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Winning a heroic raid with nobody of the team falling completes 9114 for the family; a second
       such win on the same day does not complete it again
 - [ ] A heroic raid won after a member fell, or an ordinary raid won without a fall, leaves 9114 untouched
+
+## Fish log at login
+
+- [ ] Log in and open the fish log (the Angler side job's encyclopedia of fish): it opens with no
+      fish caught yet
+- [ ] With a title shown and another title's effect on, log in again: the fish log still opens and
+      the title above the character is unchanged
