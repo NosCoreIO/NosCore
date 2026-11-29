@@ -152,6 +152,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] The stat window changes as soon as each piece goes on, and again when it comes off,
       and the numbers include the piece's own values
 - [ ] Level up with the window open: the base attack and defences go up
+- [ ] Naked, compare a swordsman, an archer and a mage of the same level: each has its own hit
+      rate, dodge and three defences, and the ranged defence and ranged dodge differ from the
+      melee ones where the class tables differ
 - [ ] Hit a monster before and after equipping — the damage is visibly different
 - [ ] An upgraded piece (`$CreateItem <vnum> 1 <upgrade>`) contributes more than a +0 of
       the same vnum
