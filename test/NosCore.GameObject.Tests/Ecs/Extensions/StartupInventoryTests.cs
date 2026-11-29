@@ -181,5 +181,91 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Slot = 0, VNum = 904, RareAmount = 0, UpgradeDesign = 0, SecondUpgrade = 2, Unknown5 = null, Unknown6 = null,
             }, card.GenerateIvnSubPacket(PocketType.Specialist, 0));
         }
+
+        private WearableInstance Wearable(Item item, System.Action<WearableInstance> setUp)
+        {
+            var wearable = new WearableInstance(item, NullLogger<WearableInstance>.Instance, World.LogLanguageLocalizer);
+            setUp(wearable);
+            return wearable;
+        }
+
+        private void Hold(IItemInstance item, NoscorePocketType pocket, short slot) =>
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(item, _session.Character.CharacterId), pocket, slot);
+
+        [TestMethod]
+        public void AWeaponInTheBagShowsItsUpgrade()
+        {
+            Hold(Wearable(new Item { VNum = 1, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon }, w => { w.Amount = 1; w.Rare = 3; w.Upgrade = 6; w.Design = 2; }), NoscorePocketType.Equipment, 1);
+
+            var listed = Pocket(PocketType.Equipment).IvnSubPackets.NotNull().Single();
+
+            Assert.AreEqual((short)1, listed.Slot);
+            Assert.AreEqual((short)1, listed.VNum);
+            Assert.AreEqual((short)3, listed.RareAmount);
+            Assert.AreEqual((short)6, listed.UpgradeDesign);
+        }
+
+        [TestMethod]
+        public void AColouredItemInTheBagShowsItsDesignInsteadOfItsUpgrade()
+        {
+            Hold(Wearable(new Item { VNum = 970, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion, IsColored = true }, w => { w.Amount = 1; w.Upgrade = 6; w.Design = 2; }), NoscorePocketType.Equipment, 0);
+
+            Assert.AreEqual((short)2, Pocket(PocketType.Equipment).IvnSubPackets.NotNull().Single().UpgradeDesign);
+        }
+
+        [TestMethod]
+        public void StackablePocketsListTheAmount()
+        {
+            Hold(new ItemInstance(new Item { VNum = 1012, Type = NoscorePocketType.Main }) { Amount = 40 }, NoscorePocketType.Main, 1);
+            Hold(new ItemInstance(new Item { VNum = 3117, Type = NoscorePocketType.Miniland }) { Amount = 1 }, NoscorePocketType.Miniland, 1);
+            Hold(new ItemInstance(new Item { VNum = 4684, Type = NoscorePocketType.Raid }) { Amount = 2 }, NoscorePocketType.Raid, 0);
+
+            Assert.AreEqual((short)40, Pocket(PocketType.Main).IvnSubPackets.NotNull().Single().RareAmount);
+            Assert.AreEqual((short)1, Pocket(PocketType.Main).IvnSubPackets.NotNull().Single().Slot);
+            Assert.AreEqual((short)3117, Pocket(PocketType.Miniland).IvnSubPackets.NotNull().Single().VNum);
+            Assert.AreEqual((short)2, Pocket(PocketType.Raid).IvnSubPackets.NotNull().Single().RareAmount);
+        }
+
+        [TestMethod]
+        public void ASpecialistCardInItsPocketIsListedWithItsUpgrades()
+        {
+            Hold(new SpecialistInstance(new Item
+            {
+                VNum = 904, Type = NoscorePocketType.Specialist, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp
+            })
+            {
+                Amount = 1, Upgrade = 9, SpStoneUpgrade = 4
+            }, NoscorePocketType.Specialist, 1);
+
+            var listed = Pocket(PocketType.Specialist).IvnSubPackets.NotNull().Single();
+
+            Assert.AreEqual((short)904, listed.VNum);
+            Assert.AreEqual((short)9, listed.UpgradeDesign);
+            Assert.AreEqual((byte)4, listed.SecondUpgrade);
+        }
+
+        [TestMethod]
+        public void ACostumeIsListedInTheCostumePocket()
+        {
+            Hold(Wearable(new Item { VNum = 4064, Type = NoscorePocketType.Costume, ItemType = ItemType.Fashion }, w => { w.Amount = 1; w.Upgrade = 1; }), NoscorePocketType.Costume, 0);
+
+            var listed = Pocket(PocketType.Costume).IvnSubPackets.NotNull().Single();
+
+            Assert.AreEqual((short)4064, listed.VNum);
+            Assert.AreEqual((short)1, listed.UpgradeDesign);
+        }
+
+        [TestMethod]
+        public void WornAndPartnerItemsAreNotListedInAnyPocket()
+        {
+            Hold(Wearable(new Item { VNum = 1, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, EquipmentSlot = EquipmentType.MainWeapon }, w => { w.Amount = 1; }),
+                NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
+            Hold(Wearable(new Item { VNum = 2, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, EquipmentSlot = EquipmentType.MainWeapon }, w => { w.Amount = 1; }),
+                NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.MainWeapon);
+
+            Assert.IsFalse(_session.Character.GenerateInv(NullLogger.Instance, World.LogLanguageLocalizer)
+                .OfType<InvPacket>().Any(p => p.IvnSubPackets.NotNull().Count > 0));
+        }
     }
 }
