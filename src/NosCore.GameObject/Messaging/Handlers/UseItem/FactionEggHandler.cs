@@ -18,7 +18,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 // An egg's effect value names its Power of Protection: 1 and 2 change one player, 3 and 4 the
 // whole family through its head.
 [UsedImplicitly]
-public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub)
+public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub,
+    IItemDeliveryService itemDelivery)
 {
     private const int IndividualAngelEgg = 1;
     private const int IndividualDemonEgg = 2;
@@ -80,7 +81,10 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
             && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
         {
             await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            return;
         }
+
+        await itemDelivery.ReturnConsumedAsync(character, evt.InventoryItem, 1);
     }
 
     private static Game18NConstString? Refusal(Ecs.PlayerComponentBundle character, bool forFamily, FactionType faction) =>

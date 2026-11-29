@@ -60,6 +60,7 @@ public class FactionEggHandlerTests
         _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
             It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);
         _pubSubHub = World.Freeze<Mock<IPubSubHub>>();
+        World.UseReal<IItemDeliveryService, ItemDeliveryService>();
         _handler = World.Create<FactionEggHandler>();
     }
 
@@ -308,7 +309,7 @@ public class FactionEggHandlerTests
     }
 
     [TestMethod]
-    public async Task RefusedFamilyChangeIsNotAnnounced()
+    public async Task RefusedFamilyChangeIsNotAnnouncedAndKeepsTheEgg()
     {
         JoinFamily(FamilyAuthority.Head, FactionType.Neutral);
         _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
@@ -316,6 +317,7 @@ public class FactionEggHandlerTests
         _item.ItemInstance.Item.EffectValue = FamilyEgg(FactionType.Angel);
         await UseAsync(1);
         _pubSubHub.Verify(s => s.SendMessageAsync(It.IsAny<FamilyChangedData>()), Times.Never);
+        Assert.AreEqual((short)2, _item.ItemInstance.Amount);
     }
 
     private static int FamilyEgg(FactionType faction) => (int)faction + 2;

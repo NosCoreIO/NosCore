@@ -5721,8 +5721,9 @@ The head of a family with a second, offline member of another faction.
       says only the individual egg can be used.
 - [ ] The head uses it: the same confirmation as the individual egg appears. Confirm: one egg
       disappears, "Changed into the Power of Protection which your family belongs to!" appears and
-      the level badge shows the angel wings. Every online member of the family, on any channel,
-      gets the same message and faction, with their contribution points reset.
+      the level badge shows the angel wings. Every online member of another faction, on any
+      channel, gets the same message and faction, with their contribution points reset; a member
+      already on that side gets no message and keeps their points.
 - [ ] The offline member logs in on the family's side, with contribution points at 0.
 - [ ] The head uses another Angel family egg: the already-Angel message appears and the egg stays.
       Repeat with Demon's Egg (Family), item 1627.
