@@ -31,7 +31,7 @@ namespace NosCore.Parser.Parsers
             var portalsdb = portalDao.LoadAll().ToList();
             var maps = mapDao.LoadAll().ToList();
             short map = 0;
-            var portalCounter = 0;
+            var portals = new List<PortalDto>();
             var lodPortal = new PortalDto
             {
                 SourceMapId = 150,
@@ -43,13 +43,7 @@ namespace NosCore.Parser.Parsers
                 DestinationY = 36,
                 IsDisabled = false
             };
-            var portalsave4 = lodPortal;
-            if (portalsdb.FirstOrDefault(s => s.SourceMapId == portalsave4.SourceMapId) ==
-                null)
-            {
-                portalCounter++;
-                await portalDao.TryInsertOrUpdateAsync(lodPortal).OrThrowAsync();
-            }
+            portals.Add(lodPortal);
 
             var minilandPortal = new PortalDto
             {
@@ -63,13 +57,7 @@ namespace NosCore.Parser.Parsers
                 IsDisabled = false
             };
 
-            var portalsave3 = minilandPortal;
-            if (portalsdb.FirstOrDefault(s => s.SourceMapId == portalsave3.SourceMapId) ==
-                null)
-            {
-                portalCounter++;
-                await portalDao.TryInsertOrUpdateAsync(minilandPortal).OrThrowAsync();
-            }
+            portals.Add(minilandPortal);
 
             // A miniland entrance leads to the miniland of whoever walks in, so the server
             // only takes its position and the miniland map from here.
@@ -83,12 +71,7 @@ namespace NosCore.Parser.Parsers
                 minilandEntrance.DestinationX = 5;
                 minilandEntrance.DestinationY = 8;
                 minilandEntrance.Type = PortalType.Miniland;
-                if (!portalsdb.Any(s => s.SourceMapId == minilandEntrance.SourceMapId
-                    && s.SourceX == minilandEntrance.SourceX && s.SourceY == minilandEntrance.SourceY))
-                {
-                    portalCounter++;
-                    await portalDao.TryInsertOrUpdateAsync(minilandEntrance).OrThrowAsync();
-                }
+                portals.Add(minilandEntrance);
             }
 
             var weddingPortal = new PortalDto
@@ -102,13 +85,7 @@ namespace NosCore.Parser.Parsers
                 DestinationY = 165,
                 IsDisabled = false
             };
-            var portalsave2 = weddingPortal;
-            if (portalsdb.FirstOrDefault(s => s.SourceMapId == portalsave2.SourceMapId) ==
-                null)
-            {
-                portalCounter++;
-                await portalDao.TryInsertOrUpdateAsync(weddingPortal).OrThrowAsync();
-            }
+            portals.Add(weddingPortal);
 
             var glacerusCavernPortal = new PortalDto
             {
@@ -121,13 +98,7 @@ namespace NosCore.Parser.Parsers
                 DestinationY = 156,
                 IsDisabled = false
             };
-            var portalsave1 = glacerusCavernPortal;
-            if (portalsdb.FirstOrDefault(s => s.SourceMapId == portalsave1.SourceMapId) ==
-                null)
-            {
-                portalCounter++;
-                await portalDao.TryInsertOrUpdateAsync(glacerusCavernPortal).OrThrowAsync();
-            }
+            portals.Add(glacerusCavernPortal);
 
             // The arenas and the Yellow Soulstone's room are entered through an NPC, so no portal of the
             // capture pairs with their way out.
@@ -150,14 +121,10 @@ namespace NosCore.Parser.Parsers
                          },
                      })
             {
-                if (portalsdb.Any(s => s.SourceMapId == arenaExit.SourceMapId)
-                    || maps.All(s => s.MapId != arenaExit.SourceMapId))
+                if (maps.Any(s => s.MapId == arenaExit.SourceMapId))
                 {
-                    continue;
+                    portals.Add(arenaExit);
                 }
-
-                portalCounter++;
-                await portalDao.TryInsertOrUpdateAsync(arenaExit).OrThrowAsync();
             }
 
             var grids = SharedGrids(packets, maps);
@@ -219,15 +186,29 @@ namespace NosCore.Parser.Parsers
             }
 
 
-            // so this dude doesnt exist yet in DAOFactory -> insert it
-            var portalsDtos = _listPortals2.Where(portal => !portalsdb
-                .Where(s => s.SourceMapId.Equals(portal.SourceMapId)).Any(
-                    s => (s.DestinationMapId == portal.DestinationMapId) && (s.SourceX == portal.SourceX)
-                        && (s.SourceY == portal.SourceY))).ToList();
-            await portalDao.TryInsertOrUpdateAsync(portalsDtos).OrThrowAsync();
+            portals.AddRange(_listPortals2);
+            portals = portals.DistinctBy(p => (p.SourceMapId, p.SourceX, p.SourceY, p.DestinationMapId)).ToList();
+            var changed = new List<PortalDto>();
+            foreach (var portal in portals)
+            {
+                var stored = portalsdb.FirstOrDefault(s => s.SourceMapId == portal.SourceMapId && s.SourceX == portal.SourceX
+                    && s.SourceY == portal.SourceY && s.DestinationMapId == portal.DestinationMapId);
+                if (stored != null)
+                {
+                    if ((stored.DestinationX, stored.DestinationY, stored.Type, stored.IsDisabled)
+                        == (portal.DestinationX, portal.DestinationY, portal.Type, portal.IsDisabled))
+                    {
+                        continue;
+                    }
 
-            logger.LogInformation(logLanguage[LogLanguageKey.PORTALS_PARSED],
-                portalsDtos.Count + portalCounter);
+                    portal.PortalId = stored.PortalId;
+                }
+
+                changed.Add(portal);
+            }
+
+            await portalDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
+            logger.LogInformation(logLanguage[LogLanguageKey.PORTALS_PARSED], changed.Count);
         }
 
         // A map the client is told by another id than its grid's, such as Sunny Meadows' hidden chicken
