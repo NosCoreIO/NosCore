@@ -402,7 +402,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         return buffs.Values.Where(b => b.ExpiresAt > now).ToArray();
     }
 
-    public async Task<bool> SpendCooldownFreeUseAsync(IAliveEntity target)
+    public async Task<bool> SpendCooldownFreeUseAsync(IAliveEntity target, IReadOnlySet<short> exceptCards)
     {
         var buffs = target.BuffState();
         if (buffs == null)
@@ -414,7 +414,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         foreach (var (cardId, buff) in buffs)
         {
             var uses = buff.BCards.Where(b => b.Effect() == BCardEffect.UsesWithoutCooldown).Sum(b => b.FirstData);
-            if (buff.ExpiresAt <= now || uses <= buff.CooldownFreeUsesSpent
+            if (buff.ExpiresAt <= now || uses <= buff.CooldownFreeUsesSpent || exceptCards.Contains(cardId)
                 || !buffs.TryUpdate(cardId, buff with { CooldownFreeUsesSpent = buff.CooldownFreeUsesSpent + 1 }, buff))
             {
                 continue;

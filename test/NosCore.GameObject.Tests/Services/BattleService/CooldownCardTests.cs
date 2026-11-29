@@ -108,6 +108,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task TheSkillGrantingTheUsesDoesNotSpendOne()
+        {
+            await new Spec("The skill that grants uses without cooldown keeps its own cooldown and spends none")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 1))
+                .And(TheSkillIsA_, SkillKind.Support)
+                .And(TheSkillGrantsTheCooldownFreeCard)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .And(TheCooldownFreeCardShouldStillBeHeld_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task CooldownDecreaseStopsAtEightyPercent()
         {
             await new Spec("Cooldown decrease cards take off at most 80% of a cooldown")
@@ -144,6 +157,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             Dto.Kind = kind;
             Skill.CharacterId = Session.Character.CharacterId;
+        }
+
+        private void TheSkillGrantsTheCooldownFreeCard()
+        {
+            var cardId = (short)(10 + (int)BCardEffect.UsesWithoutCooldown.Type() * 100 + BCardEffect.UsesWithoutCooldown.SubType() + 1);
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(Dto.SkillVNum)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.BuffChanceCausing.Type(), SubType = BCardEffect.BuffChanceCausing.SubType(),
+                    FirstData = 100, SecondData = cardId,
+                },
+            ]);
         }
 
         private async Task CastingTheSkillAndCheckingItAgainAsync()
