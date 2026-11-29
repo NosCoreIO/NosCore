@@ -2414,7 +2414,8 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
 
 Nothing in the game hands out a limited item yet, so mark one in the database while logged out:
 `$CreateItem 4115`, `$CreateItem 1012 5` and a weapon, log out, then
-`UPDATE "ItemInstance" SET "IsLimited" = true WHERE "ItemVNum" IN (4115, 1012);`.
+`UPDATE "ItemInstance" SET "IsLimited" = true WHERE "ItemVNum" IN (4115, 1012) AND "CharacterId" =
+(SELECT "CharacterId" FROM "Character" WHERE "Name" = '<name>');`.
 
 - [ ] Log back in: in the costume and main inventories the hat and the stack show " (Limited)" after
       their names, and the weapon does not

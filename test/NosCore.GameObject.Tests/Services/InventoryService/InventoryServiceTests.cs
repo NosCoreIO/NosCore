@@ -134,6 +134,31 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public void AnItemThatExactlyFillsAHeldStackNeedsNoFreeSlotInATrade()
+        {
+            OneFreeMainSlotLeft();
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1013, 998), 0));
+
+            Assert.IsTrue(Inventory.EnoughPlace([ItemProvider.Create(1013, 1)], NoscorePocketType.Main));
+            Assert.IsFalse(Inventory.EnoughPlace([ItemProvider.Create(1013, 2)], NoscorePocketType.Main));
+        }
+
+        [TestMethod]
+        public void ALimitedAndAnOrdinaryWeaponNeedOneSlotEachInATrade()
+        {
+            var maxSlots = ((GameObject.Services.InventoryService.InventoryService)Inventory).GetMaxSlots(NoscorePocketType.Equipment);
+            while (Inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < maxSlots - 2)
+            {
+                Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(2, 1), 0));
+            }
+            var limited = ItemProvider.Create(1, 1);
+            limited.IsLimited = true;
+
+            Assert.IsTrue(Inventory.EnoughPlace([ItemProvider.Create(1, 1), limited], NoscorePocketType.Equipment));
+            Assert.IsFalse(Inventory.EnoughPlace([ItemProvider.Create(1, 1), limited, ItemProvider.Create(1, 1)], NoscorePocketType.Equipment));
+        }
+
+        [TestMethod]
         public void CreatingItemShouldAddToInventory()
         {
             new Spec("Creating item should add to inventory")
