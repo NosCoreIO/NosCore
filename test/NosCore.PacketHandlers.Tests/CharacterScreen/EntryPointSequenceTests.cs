@@ -51,7 +51,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync(new List<IPacketHandler>
             {
                 new EntryPointPacketHandler(World.CharacterDao, World.AccountDao,
-                    World.MateDao, NullLogger<EntryPointPacketHandler>.Instance, AuthHub,
+                    World.MateDao, World.InventoryItemInstanceDao, World.ItemInstanceDao, World.GenerateItemProvider(),
+                    NullLogger<EntryPointPacketHandler>.Instance, AuthHub,
                     World.ChannelHub.Object, World.Create<IPenaltyService>(), World.WorldConfiguration, sessionRefHolder,
                     World.LogLanguageLocalizer)
             });

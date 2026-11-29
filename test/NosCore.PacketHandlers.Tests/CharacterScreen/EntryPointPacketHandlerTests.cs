@@ -23,7 +23,10 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using System;
 using System.Collections.Generic;
+using NosCore.Data.Enumerations;
+using NosCore.Packets.Enumerations;
 using System.Linq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
@@ -62,6 +65,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 World.CharacterDao,
                 World.AccountDao,
                 World.MateDao,
+                World.InventoryItemInstanceDao,
+                World.ItemInstanceDao,
+                World.GenerateItemProvider(),
                 Logger.Object,
                 AuthHttpClient.Object,
                 World.ChannelHub.Object,
@@ -238,6 +244,47 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Then(ThePetListShouldBe_, new short?[0])
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TheCharacterListShowsTheWornWeapon()
+        {
+            await new Spec("The character list shows the weapon the character wears")
+                .GivenAsync(AccountIsAlreadyInitialized)
+                .AndAsync(TheCharacterWears_In_, (short)1, EquipmentType.MainWeapon)
+                .WhenAsync(ConnectingWithValidPassword)
+                .Then(TheListedWeaponShouldBe_, (short?)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWeaponInTheBagIsNotShownOnTheCharacterList()
+        {
+            await new Spec("A weapon kept in the bag is not shown on the character list")
+                .GivenAsync(AccountIsAlreadyInitialized)
+                .AndAsync(TheCharacterCarries_, (short)1)
+                .WhenAsync(ConnectingWithValidPassword)
+                .Then(TheListedWeaponShouldBe_, (short?)null)
+                .ExecuteAsync();
+        }
+
+        private Task TheCharacterWears_In_(short vnum, EquipmentType slot) =>
+            TheCharacterHas_In_At_(vnum, NoscorePocketType.Wear, (short)slot);
+
+        private Task TheCharacterCarries_(short vnum) =>
+            TheCharacterHas_In_At_(vnum, NoscorePocketType.Equipment, 0);
+
+        private async Task TheCharacterHas_In_At_(short vnum, NoscorePocketType pocket, short slot)
+        {
+            var item = World.GenerateItemProvider().Create(vnum);
+            await World.ItemInstanceDao.TryInsertOrUpdateAsync(item).OrThrowAsync();
+            await World.InventoryItemInstanceDao.TryInsertOrUpdateAsync(new InventoryItemInstanceDto
+            {
+                Id = Guid.NewGuid(), CharacterId = CharacterId, ItemInstanceId = item.Id, Type = pocket, Slot = slot
+            }).OrThrowAsync();
+        }
+
+        private void TheListedWeaponShouldBe_(short? vnum) =>
+            Assert.AreEqual(vnum, Session.LastPackets.OfType<ClistPacket>().Single().Equipments?[2]);
 
         private async Task TheCharacterOwnsAMateOf_(short vnum) =>
             await World.MateDao.TryInsertOrUpdateAsync(new MateDto
