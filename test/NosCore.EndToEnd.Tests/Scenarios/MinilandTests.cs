@@ -269,7 +269,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 InUse = true,
                 Slot = 0,
-                MlobjSubPacket = new MlobjSubPacket { MapX = 10, MapY = 12, Width = 1, Height = 1, Unknown = 0, DurabilityPoint = 0, Unknown2 = false, IsWarehouse = false },
+                MlobjSubPacket = new MlobjSubPacket { MapX = 10, MapY = 12, Width = 1, Height = 1, DurabilityPoint = 0, Unknown = 100, Unknown2 = false, IsWarehouse = false },
             }, await alice.ExpectSinceAsync<MlobjPacket>(placed, null, "the bench where she stood it"));
             await alice.ExpectSinceAsync<MinilandPointPacket>(placed, null, "the points of the miniland");
         }

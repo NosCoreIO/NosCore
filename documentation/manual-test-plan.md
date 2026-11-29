@@ -29,7 +29,7 @@ even when its packets are covered here.
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
 | Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
-| NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits | `BazaarTests` |
+| NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, the seller's list by status, its limits | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
 | Warehouses: depositing and withdrawing, the pet basket, the family warehouse and its permissions | `WarehouseTests` |
 | The bag: moving, splitting and merging stacks, sorting, wearing and taking off, costumes, potions, dropping, destroying | `InventoryTests` |
@@ -2835,6 +2835,8 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
       sees "The offer has been updated" and nothing is charged
 - [ ] Log out and back in on both characters: the bought item, the returned rest and the gold are kept
+- [ ] "My listings" with one listing shows that listing, and the status drop-down (all, on sale,
+      sold out, expired) keeps the choice made and shows only the listings in that status
 - [ ] Buy from the NosBazaar, then stop the world server without logging out: after a restart the
       buyer has the item and was charged, and the seller can collect the sale
 - [ ] List an item, then stop the world server right away: after a restart the item is either listed

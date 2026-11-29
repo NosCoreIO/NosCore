@@ -23,6 +23,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -212,7 +213,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(2, await StoredSeedsAsync(buyer.CharacterId));
             Assert.AreEqual(3, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount, "three are still for sale");
 
-            await alice.SendAsync(new CSListPacket { Index = 0, Filter = 0 });
+            await alice.SendAsync(new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
             var own = (await alice.ExpectAsync<RcsListPacket>()).Items?.Single(e => e?.AuctionId == id);
             Assert.AreEqual(((long)WorldData.Seed, 2L, 5L, false, 100L), (own?.ItemId, own?.SoldAmount, own?.Amount, own?.IsPackage, own?.Price), "two of five are sold");
 
@@ -267,6 +268,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(5, await StoredSeedsAsync(seller.CharacterId));
             Assert.AreEqual(1000 - ListingTax, (await Harness.StoredAsync(seller.CharacterId)).Gold);
             Assert.AreEqual(0, (await StoredListingsAsync(seller.CharacterId)).Length, "the listing is gone");
+        }
+
+        [TestMethod]
+        public async Task TheSellersListAnswersWithTheStatusItWasAskedFor()
+        {
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            var id = await FindAsync(alice, seller.CharacterId);
+
+            var onSale = alice.Mark();
+            await alice.SendAsync(new CSListPacket { Index = 0, Filter = BazaarStatusType.OnSale });
+            var listed = await alice.ExpectSinceAsync<RcsListPacket>(onSale, description: "the listings on sale");
+            Assert.AreEqual(BazaarStatusType.OnSale, listed.Filter);
+            Assert.AreEqual(id, listed.Items?.Single()?.AuctionId);
+
+            var sold = alice.Mark();
+            await alice.SendAsync(new CSListPacket { Index = 0, Filter = BazaarStatusType.Solded });
+            PacketAssert.AreEqual(new RcsListPacket { PageNumber = 0, Filter = BazaarStatusType.Solded, Items = [] },
+                await alice.ExpectSinceAsync<RcsListPacket>(sold, description: "the sold listings"));
         }
 
         [TestMethod]
