@@ -13,7 +13,7 @@ namespace NosCore.Data.Enumerations.Interaction
     {
         DefaultAct1 = 0,
         ReturnAct1 = 1,
-        DefaultAct3 = 2,
+        // 2 was DefaultAct3: never stored, Act 3 maps revive with the Act 1 group. Values are stored, so none is renumbered.
         DefaultAct5 = 3,
         ReturnAct5 = 4,
         DefaultAct6 = 5,
