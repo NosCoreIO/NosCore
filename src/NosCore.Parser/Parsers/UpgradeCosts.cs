@@ -18,11 +18,17 @@ namespace NosCore.Parser.Parsers
         private const short LoaRunicPowder = 2411;
         private const short MoritiusObsidian = 2416;
         private const short SpiritForestBranch = 2460;
+        private const short CellaPowder = 1014;
+        private const short EquipmentProtectionScroll = 1218;
 
         public static readonly IReadOnlyList<UpgradeCost> All =
         [
             new(UpgradePacketType.ApplyTattoo, 20_000,
                 [(LoaRunicPowder, 15), (MoritiusObsidian, 20), (OccultBonePowder, 20), (SpiritForestBranch, 15), (GolemCore, 10)]),
+            new(UpgradePacketType.RarifyItem, 500, [(CellaPowder, 5)]),
+            new(UpgradePacketType.RarifyItemProtected, 500, [(CellaPowder, 5), (EquipmentProtectionScroll, 1)]),
+            // The costume fusion item itself is any one carrying the fusion effect, so it is not listed here.
+            new(UpgradePacketType.FusionItem, 1_000_000, []),
         ];
     }
 

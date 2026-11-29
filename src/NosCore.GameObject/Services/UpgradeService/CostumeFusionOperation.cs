@@ -26,11 +26,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 // The first costume keeps its effects and takes on the look of the second, which is destroyed.
 [UsedImplicitly]
-public sealed class CostumeFusionOperation(IRandomProvider random)
+public sealed class CostumeFusionOperation(IRandomProvider random,
+        List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
     : UpgradeOperation(random), IItemOpenedUpgradeOperation
 {
-    public const long GoldCost = 1_000_000;
-
     public override UpgradePacketType Kind => UpgradePacketType.FusionItem;
 
     public override NpcDialogWindow Window => NpcDialogWindow.UpgradeScroll;
@@ -70,7 +69,8 @@ public sealed class CostumeFusionOperation(IRandomProvider random)
         var inventory = session.Character.InventoryService;
         if (LoadPair(session, packet) is null
             || packet.Slot2 is not { } slot2 || packet.InventoryType2 is not { } type2
-            || LoadSource(session, packet) is not { } source)
+            || LoadSource(session, packet) is not { } source
+            || costs.FirstOrDefault(s => s.Kind == Kind) is not { } cost)
         {
             return null;
         }
@@ -81,8 +81,9 @@ public sealed class CostumeFusionOperation(IRandomProvider random)
         return new UpgradeContext(
             Source: source,
             Target: inventory.LoadBySlotAndType(slot2, (NoscorePocketType)type2),
-            GoldCost: GoldCost,
-            MaterialCosts: new[] { new MaterialCost(fusionVNum, 1) });
+            GoldCost: cost.Gold,
+            MaterialCosts: costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId)
+                .Select(s => new MaterialCost(s.ItemVNum, s.Amount)).Append(new MaterialCost(fusionVNum, 1)).ToList());
     }
 
     protected override UpgradeOutcome DetermineOutcome(double roll, UpgradeContext ctx) => UpgradeOutcome.Success;
