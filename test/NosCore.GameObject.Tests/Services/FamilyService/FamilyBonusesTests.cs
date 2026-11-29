@@ -172,15 +172,18 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private async Task ResolvingAMembersStatsAsync()
         {
-            var character = (await (await TestWorld.CreateAsync()).CreateSessionAsync()).Character;
+            var world = await TestWorld.CreateAsync();
+            var character = (await world.CreateSessionAsync()).Character;
             character.Level = 50;
             character.Class = CharacterClassType.Swordsman;
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
             var equipment = new Mock<IEquipmentStatsService>();
             equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            var provider = BattleStats.Provider(buffs.Object, equipment.Object,
-                new PassiveSkillService(new Mock<INpcCombatCatalog>().Object));
+            world.Inject(buffs.Object);
+            world.Inject(equipment.Object);
+            world.Inject<IPassiveSkillService>(world.Create<PassiveSkillService>());
+            var provider = world.Create<BattleStatsProvider>();
 
             character.Family = null;
             Baseline = provider.GetStats(character);
