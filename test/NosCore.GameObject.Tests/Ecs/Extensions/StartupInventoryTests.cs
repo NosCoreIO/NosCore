@@ -190,8 +190,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         private void Hold(IItemInstance item, NoscorePocketType pocket, short slot) =>
-            _session.Character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(item, _session.Character.CharacterId), pocket, slot);
+            Assert.AreEqual(1, _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(item, _session.Character.CharacterId), pocket, slot)?.Count);
 
         [TestMethod]
         public void AWeaponInTheBagShowsItsUpgrade()

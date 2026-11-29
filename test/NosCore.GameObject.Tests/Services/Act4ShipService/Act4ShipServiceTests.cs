@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .Given(BoardingIsOpen)
                 .And(TheShipCanSail)
                 .AndAsync(Boarding)
-                .WhenAsync(Boarding)
+                .WhenAsync(AnotherAngelBoards)
                 .Then(OneDeckShouldHaveBeenLaunched)
                 .ExecuteAsync();
         }
@@ -299,11 +299,23 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
         private void ThePlayerShouldBeTakenToTheDeck() =>
             _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, _deck.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
 
+        private ClientSession _otherAngel;
+
+        private async Task AnotherAngelBoards()
+        {
+            _otherAngel = await World.CreateSessionAsync();
+            _otherAngel.Character.MapInstance = World.GetBaseMap(0);
+            _otherAngel.Character.Faction = FactionType.Angel;
+            _otherAngel.Character.Gold = Act4Ship.Fare;
+            await _service.BoardAsync(_otherAngel);
+        }
+
         private void OneDeckShouldHaveBeenLaunched()
         {
             _scriptedInstances.Verify(s => s.InstantiateAsync(It.IsAny<IInstanceScript>(), It.IsAny<MapInstanceType>(),
                 It.IsAny<IInstanceRunHost>()), Times.Once);
-            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, _deck.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Exactly(2));
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, _deck.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_otherAngel, _deck.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
         }
 
         private void ThePlayerShouldBeSentBackAshore()

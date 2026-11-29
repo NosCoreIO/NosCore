@@ -144,7 +144,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .Given(AnEscortLedBy_At_, _session, (short)5, (short)5)
                 .WhenAsync(OrderingTheEscortTo_, (short)0, (short)0)
                 .Then(TheEscortShouldStandAt_, (short)5, (short)5)
-                .And(NothingShouldBeBroadcast)
+                .And(TheMapShouldReceiveNoPacket)
                 .ExecuteAsync();
         }
 
@@ -186,6 +186,8 @@ namespace NosCore.PacketHandlers.Tests.Mates
         {
             Assert.AreEqual((x, y), (_escort.PositionX, _escort.PositionY));
         }
+
+        private void TheMapShouldReceiveNoPacket() => Assert.AreEqual(0, _map.LastPackets.Count);
 
         private void TheMapShouldSeeTheEscortMove()
         {

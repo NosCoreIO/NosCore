@@ -339,7 +339,8 @@ namespace NosCore.PacketHandlers.Tests.Mates
 
         private void TheOwnerIsMounted() => _session.Character.IsVehicled = true;
 
-        private void NothingShouldBeSaid() => Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
+        private void NothingShouldBeSaid() =>
+            Assert.IsFalse(_session.LastPackets.Any(p => p is MsgiPacket or SayiPacket));
 
         private Task TheOwnerSendsPsl_(PslPacketType type) =>
             _handler.ExecuteAsync(new PslPacket { Type = type }, _session);

@@ -28,6 +28,7 @@ using NosCore.PacketHandlers.Mates;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -255,7 +256,8 @@ namespace NosCore.PacketHandlers.Tests.Mates
             return _handler.ExecuteAsync(new PsopPacket { PetSlot = (byte)(_partner.PetSlot + 1), SkillSlot = slot }, _session);
         }
 
-        private void NothingShouldBeSaid() => Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
+        private void NothingShouldBeSaid() =>
+            Assert.IsFalse(_session.LastPackets.Any(p => p is MsgiPacket or SayiPacket));
 
         private void Skill_ShouldBeRanked_(int slot, SpPartnerRank rank) =>
             Assert.AreEqual(rank, Card().PartnerSkillRank(slot));
