@@ -63,6 +63,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             DisappearAfterHitting = true, DisappearAfterSeconds = true,
         };
 
+        private const short FireMine = 946;
+
+        private static readonly NpcMonsterDto FireMineData = new()
+        {
+            NpcMonsterVNum = FireMine, MaxHp = 1, Level = 1, NoticeRange = 10, CanWalk = true, DisappearAfterHitting = true,
+        };
+
         private TestWorld World;
         private ClientSession _session;
         private MapInstance _map;
@@ -91,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _partner.SpawnAsync(Player, _map, 5, 5);
             _enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);
 
-            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData });
+            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData, FireMineData });
             World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
             World.Inject(new List<BCardDto>
             {
@@ -338,6 +345,52 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 TargetId = trap.VisualId,
             }, _map.LastPackets.OfType<DiePacket>().Single());
         }
+
+        [TestMethod]
+        public async Task AMineSkillPlantsItsMinesBesideThePlayer()
+        {
+            await new Spec("A skill carrying type 48 subtype 2 plants its three mines beside the player, on the player's side")
+                .WhenAsync(ThePlayerCastsAMineSkill)
+                .Then(_MinesShouldStandBesideThePlayer, 3)
+                .And(TheMinesShouldHaveThePlayersLevel)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABombCardPlantsNoMine()
+        {
+            await new Spec("A skill carrying type 48 subtype 1, the bomb, plants no mine")
+                .WhenAsync(ThePlayerCastsABombSkill)
+                .Then(_MinesShouldStandBesideThePlayer, 0)
+                .ExecuteAsync();
+        }
+
+        private Task ThePlayerCastsAMineSkill() => World.Create<ISummonService>().PlantMinesAsync(Player,
+        [
+            new BCardDto { Type = BCardType.CardType.SecondSpCard, SubType = 21, FirstData = 3, SecondData = FireMine },
+        ]);
+
+        private Task ThePlayerCastsABombSkill() => World.Create<ISummonService>().PlantMinesAsync(Player,
+        [
+            new BCardDto { Type = BCardType.CardType.SecondSpCard, SubType = 11, FirstData = 3, SecondData = FireMine },
+        ]);
+
+        private List<MonsterComponentBundle> Mines() =>
+            _map.EnumerateMonsters().Where(m => m.VNum == FireMine).ToList();
+
+        private void _MinesShouldStandBesideThePlayer(int count)
+        {
+            var mines = Mines();
+            Assert.AreEqual(count, mines.Count);
+            Assert.IsTrue(mines.TrueForAll(m => Math.Abs(m.PositionX - Player.PositionX) <= 1
+                && Math.Abs(m.PositionY - Player.PositionY) <= 1));
+            Assert.IsTrue(mines.TrueForAll(m => m.FightsForPlayers() && m.Summoner()?.Handle == Player.Handle));
+            CollectionAssert.AreEquivalent(mines.Select(m => m.VisualId).ToList(),
+                _map.LastPackets.OfType<InPacket>().Where(i => i.VNum == FireMine.ToString()).Select(i => i.VisualId).ToList());
+        }
+
+        private void TheMinesShouldHaveThePlayersLevel() =>
+            Assert.IsTrue(Mines().TrueForAll(m => m.Level == Player.Level));
 
         private void TheChanceRollIs_(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);
 

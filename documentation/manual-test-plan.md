@@ -413,6 +413,19 @@ Repeat with Giant Swirl (1108), Mobile Trap (1116), Fog Arrow (1120) and Gravity
       own cast is still needed to tell how long a trap waits, what it uses for its stats, and
       whether the skills aimed at a target drop their trap on the caster or on the target
 
+### Fire mines — BCard type 48 subtype 2
+
+As an Archer wearing Fire Cannoneer (911) at specialist level 16 or more, stand a few cells from a
+group of monsters (`/mnt/project-files/pr-shots/fire-mine/scene.sh` sets this up on Chicken Farm Path
+with Fire Mine on key 2), transform and cast Fire Mine (920).
+
+- [ ] Three Fire Mines (946) appear on or next to you when the cast ends
+- [ ] Each one runs at a monster, explodes on it and collapses; it never goes for you or another player
+- [ ] Target one: its window shows your level
+- [ ] A mine that finds nothing to hit collapses about five seconds after it appeared
+- [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
+      mine's own data at your level, as the Mini-Infernos do
+
 ### HP and MP leech and transfer — BCard type 21 subtypes 3 to 5, 51/2, 22/3 and 20/5
 
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`
