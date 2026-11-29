@@ -20,7 +20,6 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
@@ -84,14 +83,15 @@ namespace NosCore.PacketHandlers.Tests.Battle
             catalog.Setup(c => c.GetCardBCards(RevivalProtectionCard.CardId)).Returns(RevivalProtectionCard.BCards);
             _buffs = new BuffService(World.Clock, catalog.Object, new Mock<IRandomProvider>().Object, new Mock<IDebuffResistanceService>().Object, new Mock<IGameEventDispatcher>().Object);
 
-            _handler = new RevivalPacketHandler(
-                new Mock<ILogger<RevivalPacketHandler>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object,
-                Revival(),
-                _buffs,
-                catalog.Object,
-                UpgradeMaterials.Catalog(),
-                _landOfDeath.Object,
-                _scriptedInstances.Object);
+            World.Inject(_mapChangeService.Object);
+            World.Inject(_respawnService.Object);
+            World.Inject(_mateRevival.Object);
+            World.Inject(_lowLevelBuffs.Object);
+            World.Inject(UpgradeMaterials.Catalog());
+            World.Inject(_landOfDeath.Object);
+            World.Inject(_scriptedInstances.Object);
+            World.Inject<IPlayerRevivalService>(World.Create<PlayerRevivalService>());
+            _handler = CreateHandler(_buffs, catalog.Object);
         }
 
         [TestMethod]
@@ -475,19 +475,15 @@ namespace NosCore.PacketHandlers.Tests.Battle
             var catalog = new Mock<ICardCatalog>();
             catalog.Setup(c => c.GetTriggeredCard(CardTrigger.ArenaRevival)).Returns(RevivalProtectionCard.Card);
             catalog.Setup(c => c.GetCardBCards(RevivalProtectionCard.CardId)).Returns(RevivalProtectionCard.BCards);
-            _handler = new RevivalPacketHandler(
-                new Mock<ILogger<RevivalPacketHandler>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object,
-                Revival(),
-                buffs.Object,
-                catalog.Object,
-                UpgradeMaterials.Catalog(),
-                _landOfDeath.Object,
-                _scriptedInstances.Object);
+            _handler = CreateHandler(buffs.Object, catalog.Object);
         }
 
-        private PlayerRevivalService Revival() => new(_respawnService.Object, _mapChangeService.Object,
-            _mateRevival.Object, _lowLevelBuffs.Object, new Mock<ISessionRegistry>().Object, World.Clock, TimeProvider.System,
-            new Mock<ILogger<PlayerRevivalService>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+        private RevivalPacketHandler CreateHandler(IBuffService buffs, ICardCatalog catalog)
+        {
+            World.Inject(buffs);
+            World.Inject(catalog);
+            return World.Create<RevivalPacketHandler>();
+        }
 
         private void TheLowLevelBuffShouldBeRefreshed() =>
             _lowLevelBuffs.Verify(s => s.RefreshAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
