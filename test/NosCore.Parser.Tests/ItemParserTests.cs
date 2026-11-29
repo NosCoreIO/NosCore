@@ -903,6 +903,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow(4270, 2, 15, 720)]
+        [DataRow(4442, 2, 16, 720)]
+        [DataRow(4176, 2, 13, 720)]
+        [DataRow(8589, 3, 17, 168)]
+        [DataRow(4046, 3, 11, 3)]
+        public async Task ItemParser_UsageHoursGiveTheItemItsLifetime(int vnum, int category, int slot, int hours)
+        {
+            CreateTestFile(CreateItemData(vnum: (short)vnum, indexSubType: category, equipmentSlot: slot,
+                data: $"0\t0\t1000\t0\t0\t0\t0\t0\t0\t0\t0\t{hours}\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(hours * 3600L, _savedItems.Single().ItemValidTime);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_AMaskKeepsNoLifetimeFromItsTwelfthDataColumn()
+        {
+            CreateTestFile(CreateItemData(vnum: 207, indexSubType: 2, equipmentSlot: 9,
+                data: "5\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(0, _savedItems.Single().ItemValidTime);
+        }
+
+        [TestMethod]
         public async Task ItemParser_VNumRange4101to4105OverridesEquipmentSlotToMainWeapon()
         {
             var content = CreateItemData(vnum: 4101, indexType: 4, equipmentSlot: 10) + "\n#========================================================\n" +

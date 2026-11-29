@@ -2226,6 +2226,10 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       time), a card holder with and without a card (the stored card's level, points and
       upgrade), a fairy bead with and without a fairy (the fairy's element rate), a weapon or
       wing skin, and a partner card (its three skills)
+- [ ] Right-click a 30-day weapon skin (`$CreateItem 4270`), a 30-day costume wing
+      (`$CreateItem 4442`), a 7-day mini pet (`$CreateItem 8589`) and a tarot card
+      (`$CreateItem 4046`): each shows a remaining time (720, 720, 168 and 3 hours) instead of
+      "permanent", and the mini pet exists at all
 - [ ] Right-click a weapon and an armour with shell options in the EQUIP tab, one of them taken
       from the parcel box: the info window lists every option with its rank letter and value,
       and the client raises no error

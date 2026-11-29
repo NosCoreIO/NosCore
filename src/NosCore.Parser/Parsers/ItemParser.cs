@@ -142,7 +142,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.ReputationMinimum, chunk => ImportReputationMinimum(chunk),
                     source: "DATA[varies]", description: "Minimum reputation tier")
                 .Field(x => x.ItemValidTime, chunk => ImportItemValidTime(chunk),
-                    source: "DATA[varies]", description: "Expiration duration in seconds")
+                    source: "DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet)", description: "Expiration duration in seconds; DATA[13] is the usage time in hours")
                 .Field(x => x.Element, chunk => ImportElement(chunk),
                     source: "DATA[varies]", description: "Primary elemental alignment")
                 .Field(x => x.MaxCellonLvl, chunk => ImportMaxCellonLvl(chunk),
@@ -460,10 +460,13 @@ namespace NosCore.Parser.Parsers
 
         private long ImportItemValidTime(Dictionary<string, string[][]> chunk)
         {
-            return ImportItemType(chunk) switch
+            var usageHours = Convert.ToInt64(chunk["DATA"][0][13]);
+            return (ImportItemType(chunk), ImportEquipmentType(chunk)) switch
             {
-                ItemType.Jewelery when ImportEquipmentType(chunk) == EquipmentType.Amulet => Convert.ToInt64(chunk["DATA"][0][3]) / 10,
-                ItemType.Fashion when ImportEquipmentType(chunk) == EquipmentType.CostumeHat || ImportEquipmentType(chunk) == EquipmentType.CostumeSuit => Convert.ToInt64(chunk["DATA"][0][13]) * 3600,
+                (ItemType.Jewelery, EquipmentType.Amulet) when usageHours > 0 => usageHours * 3600,
+                (ItemType.Jewelery, EquipmentType.Amulet) => Convert.ToInt64(chunk["DATA"][0][3]) / 10,
+                (ItemType.Jewelery, EquipmentType.MiniPet) => usageHours * 3600,
+                (ItemType.Fashion, EquipmentType.CostumeHat or EquipmentType.CostumeSuit or EquipmentType.WeaponSkin or EquipmentType.WingSkin) => usageHours * 3600,
                 _ => 0
             };
         }
@@ -481,7 +484,7 @@ namespace NosCore.Parser.Parsers
         {
             return Convert.ToByte(ImportItemType(chunk) switch
             {
-                ItemType.Jewelery when ImportEquipmentType(chunk) != EquipmentType.Amulet && ImportEquipmentType(chunk) != EquipmentType.Fairy => chunk["DATA"][0][3],
+                ItemType.Jewelery when ImportEquipmentType(chunk) is EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => chunk["DATA"][0][3],
                 _ => "0"
             });
         }
@@ -495,7 +498,7 @@ namespace NosCore.Parser.Parsers
         {
             return Convert.ToByte(ImportItemType(chunk) switch
             {
-                ItemType.Jewelery when ImportEquipmentType(chunk) != EquipmentType.Amulet && ImportEquipmentType(chunk) != EquipmentType.Fairy => chunk["DATA"][0][4],
+                ItemType.Jewelery when ImportEquipmentType(chunk) is EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => chunk["DATA"][0][4],
                 _ => "0"
             });
         }
@@ -889,11 +892,6 @@ namespace NosCore.Parser.Parsers
                 _ => item.EquipmentSlot
             };
 
-            item.ItemValidTime = item.VNum switch
-            {
-                var x when (x >= 4055 && x <= 4061) || (x > 4172 && x < 4176) || (x > 4045 && x < 4056) || (x == 967) || (x == 968) => 10800,
-                _ => item.ItemValidTime
-            };
             // These items leave their BUFF row empty, so the card they grant is declared here.
             short grantedCard = item.Effect switch
             {
