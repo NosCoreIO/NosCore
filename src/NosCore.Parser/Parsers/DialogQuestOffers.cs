@@ -44,6 +44,23 @@ namespace NosCore.Parser.Parsers
             // The only Valentine's quest line, and the one that reports back to Amora.
             [NrunRunnerType.GetQuestAmoraValentinesDay] = [6360],
             [NrunRunnerType.GetQuestTheCursed13] = [6369],
+            // Teoman Topp's Trick or Treat button; the dialog's speaker is the NPC the quest brings the pumpkin to.
+            [NrunRunnerType.GetDailyQuestHalloweenTeomanTopp] = [5930],
+            // Crusader Graham's "Missing Scout": Missing Patrol is the only quest of his that no other quest leads to.
+            [NrunRunnerType.GetQuestMissingScout] = [6077],
+            // The two choices in The Survivor's closing talk: pour the spring water on his wounds, or hurry him to town.
+            [NrunRunnerType.QuestMissingScoutOption1] = [6087],
+            [NrunRunnerType.QuestMissingScoutOption2] = [6111],
+            // The first quest of Barni's Soul, and the only one that follows no other.
+            [NrunRunnerType.GetQuestBarnisSoul] = [6134],
+            // Jennifer's only quest, which no other quest leads to.
+            [NrunRunnerType.GetQuestJeniffer] = [6242],
+            // Slugg asks for a slice of Easter cake for the story; the quest's closing talk is that story (466).
+            [NrunRunnerType.TriggerDialogHistoryMarchHare] = [6331],
+            // Santa Claus's monster hunts, one per level range; each leads to the report quest 2226.
+            [NrunRunnerType.OldGetQuestChristmasEliminateMonsters] =
+                [2210, 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219, 2220, 2221, 2222, 2223, 2224, 2225,
+                 2227, 2228, 2229, 2230, 2231, 2232, 2233, 2234, 2235],
         };
 
         // Buttons whose argument picks the quest: the quest at that index. The score quest buttons

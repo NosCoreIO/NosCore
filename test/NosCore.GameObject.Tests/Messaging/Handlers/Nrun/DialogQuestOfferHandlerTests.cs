@@ -33,6 +33,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short DiggerDialog = 9700;
         private const short FoxHuntDialog = 9701;
         private const short FroxDialog = 9702;
+        private const short SantaDialog = 9703;
+        private const short GrahamDialog = 9704;
         private const short OtherDialog = 1;
 
         private TestWorld World;
@@ -50,6 +52,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             new() { QuestId = 6004, LevelMin = 20, LevelMax = 99, OfferedBy = NrunRunnerType.GetQuestFoxHunt },
             new() { QuestId = 7724, IsDaily = true, LevelMin = 65, LevelMax = 99, RequiredQuestId = 7163,
                 OfferedBy = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord },
+            new() { QuestId = 2224, IsDaily = true, LevelMin = 50, LevelMax = 61,
+                OfferedBy = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
+            new() { QuestId = 2225, IsDaily = true, LevelMin = 50, LevelMax = 61,
+                OfferedBy = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
+            new() { QuestId = 2234, IsDaily = true, LevelMin = 67, LevelMax = 99,
+                OfferedBy = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
+            new() { QuestId = 6077, LevelMin = 88, LevelMax = 99, RequiredQuestId = 6072,
+                OfferedBy = NrunRunnerType.GetQuestMissingScout },
         ];
 
         [TestInitialize]
@@ -68,6 +78,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = DiggerDialog, Runner = NrunRunnerType.GetQuestGingsengDagger },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FoxHuntDialog, Runner = NrunRunnerType.GetQuestFoxHunt },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FroxDialog, Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = SantaDialog, Runner = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = GrahamDialog, Runner = NrunRunnerType.GetQuestMissingScout },
             });
             World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             Session.Character.Level = 90;
@@ -215,6 +227,42 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             await AskAsync();
 
             Offered(5515);
+        }
+
+        [TestMethod]
+        public async Task SantaClausHandsOutAHuntOfThePlayersLevelRange()
+        {
+            Session.Character.Level = 55;
+
+            await World.Create<SantaClausRequestQuestHandler>()
+                .HandleAsync(Session, NpcWithDialog(7, SantaDialog), new NrunPacket { Runner = NrunRunnerType.OldGetQuestChristmasEliminateMonsters });
+
+            Offered(2225);
+        }
+
+        [TestMethod]
+        public async Task GrahamsMissingScoutWaitsForTheLastAngelsVsDemonsQuest()
+        {
+            await World.Create<MissingPatrolQuestHandler>()
+                .HandleAsync(Session, NpcWithDialog(8, GrahamDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestMissingScout });
+
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task GrahamsMissingScoutHandsOutMissingPatrolOnceTheQuestBeforeIsDone()
+        {
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = 6072,
+                CompletedOn = World.Clock.GetCurrentInstant() - Duration.FromHours(2),
+                Quest = new GameObject.Services.QuestService.Quest { QuestId = 6072, QuestObjectives = [] },
+            });
+
+            await World.Create<MissingPatrolQuestHandler>()
+                .HandleAsync(Session, NpcWithDialog(8, GrahamDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestMissingScout });
+
+            Offered(6077);
         }
     }
 }

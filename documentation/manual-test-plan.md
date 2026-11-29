@@ -2897,6 +2897,22 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       of course." on her Valentine's Day page (level 70+) and Mary's "Of course I'll stop the ritual!"
       (level 20+) hand out The Path to the Lost Catacombs, Not Enough Ingredients! (Easter Event), Cause
       for the Arrival, Let Your Love Show! and The Cursed 13.
+- [ ] Run the parser again first. During Halloween, at level 20+, Teoman Topp's "Trick or Treat" page and
+      "Okay, I'll bring something to inspire you." hand out Trick or Treat (Teoman Topp).
+- [ ] At level 88+, Crusader Graham's "Missing Scout" in Cylloan does nothing until Angels vs. Demons 27
+      is done, then hands out Missing Patrol.
+- [ ] At level 88+, finish The Survivor by finding the Wounded Crusader: its closing talk offers "Save
+      him!" and "He needs to get back to town as quickly as possible.". The first hands out Ouch!, the
+      second No Time to Lose!; once one is taken, the other adds nothing.
+- [ ] At level 50+, Barni's Soul's "Get Quest" in NosVille hands out An Unexpected Reunion. At level 80+,
+      once Yertirand's Missing (3) is done, Jennifer's "Get Quest" hands out A Source of Information.
+- [ ] During Easter, at level 20+, Slugg's "Story of the March Hare" page and "Great, I'll collect them
+      for you." hand out Story of the March Hare (Easter Event); handing him an Easter Cake Slice
+      finishes it and plays the March Hare's story.
+- [ ] During Christmas, Santa Claus's "Help with Daily Preparations" and "Accept Quest" hand out the
+      Santa Claus's Request hunt of your level range (at level 55, one of the 50-61 hunts). Once done
+      and reported, pressing it again the same day shows the once-per-day message; the next day it hands
+      out a hunt again.
 
 ### Soulstones and the Pyjama Specialist Card
 
