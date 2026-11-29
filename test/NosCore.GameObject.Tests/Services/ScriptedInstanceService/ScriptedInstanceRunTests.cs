@@ -1275,7 +1275,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsTrue(await run.ConfirmStartAsync(session));
 
             Assert.IsFalse(await run.AskToStartAsync(session));
-            PacketAssert.AreEqual(new RsfnPacket { MapIndexX = 2, MapIndexY = 9, Status = 0 },
+            PacketAssert.AreEqual(new RsfnPacket { MapIndexX = 2, MapIndexY = 9, IsUnvisited = false },
                 session.LastPackets.OfType<RsfnPacket>().Last());
         }
 
