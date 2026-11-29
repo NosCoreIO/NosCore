@@ -211,9 +211,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // A kill nobody is credited with adds nothing to the score and ends a run of marked monsters. A kill after
-        // the run has ended adds nothing either. The points go to the player credited with the kill alone: in a
-        // party run of the official EU trace (2026-11-29), a party member's kills never move the capturing
-        // player's running score.
+        // the run has ended adds nothing either. The points go to the player credited with the kill alone, so a
+        // party member's kills never move another player's running score.
         public Task MonsterKilledAsync(Guid mapInstanceId, short vNum, bool isBonus = false,
             Action<IInstanceRun>? deathStep = null, byte? killerLevel = null, long? monsterId = null, long? scorer = null)
         {
@@ -348,8 +347,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.
-            // Every player in the room scores it: the trace shows it added to the capturing player's score
-            // when a party member made the last kill.
+            // Every player in the room scores it, whoever made the last kill.
             if (EndState == null)
             {
                 foreach (var player in PlayersOf(_rooms[room]).ToList())
@@ -424,8 +422,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private RnscPacket GenerateScore(long characterId) => new() { Score = ScoreOf(characterId) };
 
-        // A player who falls loses their running score. The trace sends the reset to the whole room, so the
-        // party sees it too, while each survivor's next point carries on from their own score.
+        // A player who falls loses their running score. The whole room sees the reset, while each survivor's
+        // next point carries on from their own score.
         // For a host's hooks only, like StoodUp.
         public Task ResetScoreAsync(PlayerComponentBundle player)
         {
@@ -610,8 +608,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(() =>
             {
-                // The mission window is not sent again: the traces keep its lives at the time-space's count and
-                // tell the fallen player how many revivals are left instead.
+                // The mission window is not sent again; the fallen player is told how many revivals are left.
                 if (player.MapInstance is { } map && RoomOf(map.MapInstanceId) != null && EndState == null && _down.Add(player.CharacterId))
                 {
                     _pending.Add(() => _host.PlayerDownAsync(this, player));
@@ -950,11 +947,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        // An escort or a protected NPC has fallen. The run fails a moment later: the official EU traces show the
-        // failed score 2.47 s after Guard Bob's death in time-space 13 (2026-11-21), and 2.23 s and 1.84 s after
-        // Korrkoaren's and Kenel's in time-space 76 (2026-11-29). Checked on the one-second tick, a 1.5 s wait
-        // fails it between 1.5 and 2.5 s after the fall. Only time-space 13 sends the failed-mission line first;
-        // time-space 76 sends the failed score alone, so the line is the script's choice.
+        // An escort or a protected NPC has fallen. The run fails about two seconds later: checked on the
+        // one-second tick, a 1.5 s wait fails it between 1.5 and 2.5 s after the fall. Whether the failed-mission
+        // line comes first is the script's choice.
         public Task ProtectedNpcFellAsync(Guid mapInstanceId)
         {
             return RunAsync(() =>

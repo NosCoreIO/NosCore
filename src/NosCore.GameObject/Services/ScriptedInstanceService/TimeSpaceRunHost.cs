@@ -46,7 +46,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // level 76 one; the level where one gives way to the other is not shown, so it follows the map's 20.
         private const byte HighestLevelForTheLowLevelRevival = 20;
 
-        // eff_ob  -1 -1 0 4269 follows every death in the traces, inside a time-space or not.
         private const int DeathEffect = 4269;
 
         // Checked on the one-second tick, so the question comes 2 to 3 s after the death.
@@ -58,8 +57,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public string Name => $"scripted instance {entrance.ScriptedInstanceId}";
 
-        // The traces keep the window's lives at the time-space's count after a death; what is left is told
-        // to the fallen player instead.
+        // The window keeps the time-space's lives after a death; what is left is told to the fallen player.
         public int? MissionLives => entrance.Definition?.Lives ?? 0;
 
         public bool DrawsRoomMap => true;
@@ -253,9 +251,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return false;
         }
 
-        // Five deaths inside runs of the official EU trace of 2026-11-29 all go: the emptied bars, the player's
-        // running score back to 0 for the room, the revivals left, the death effect, and the question once the
-        // body has lain for 2.35 to 2.87 s.
+        // A death goes: the emptied bars, the player's running score back to 0 for the room, the revivals left,
+        // the death effect, and the revival question once the body has lain for a couple of seconds.
         public async Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             if (!LoseLife(run))

@@ -211,7 +211,7 @@ namespace NosCore.Instances.Abstractions
         void Objective(int room, LanguageKey objective);
 
         // Marks the run's kill-everything objective met, so the mission window shows it done and the exit
-        // no longer waits on it. Official runs do so as the last fight's room clears.
+        // no longer waits on it. Scripts do so as the last fight's room clears.
         void CompleteKillAll();
 
         void Succeed();

@@ -101,8 +101,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        // Official EU trace of 2026-11-29, time-space 73 with a full bag: rsel, then repay listing the drawn
-        // 2226 x2, then the parcel and sayi 10 874 (NewParcelArrived2); no infoi 872 refusal.
+        // The full bag is not refused: the parcel arrives instead.
         [TestMethod]
         public async Task AFullBagStillShowsTheChestAndSendsTheItemsOn()
         {

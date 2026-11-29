@@ -479,8 +479,7 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(7, CallsSince(before).Count(c => c == $"message({battlefield},EnemiesReinforcements)"));
         }
 
-        // Official EU traces, 2026-11-15 to 2026-11-29: the mission window's protect-an-NPC flag is 1 on these
-        // time-spaces and 0 on every other one traced.
+        // The mission window's protect-an-NPC flag is set on these time-spaces and on no other.
         [TestMethod]
         [DataRow("timespace-00")]
         [DataRow("timespace-04")]

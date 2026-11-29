@@ -4949,6 +4949,33 @@ marked monster) while it is the one to kill.
 - [ ] Not verifiable yet: a kill by a partner. NosCore scores it at the partner's own level, which
       the traces do not settle
 
+### Time-space deaths, protected NPCs and time-outs
+
+Use two characters in a party. For deaths, run a time-space with three lives (`timespace-29`) with a
+low HP character; for the protected NPC, `timespace-13` (Guard Bob, vnum 317, in the last room) and
+any other time-space whose mission window shows the protect-an-NPC goal.
+
+- [ ] Die in a room with the other party member: your HP and MP bars empty, your running score drops
+      to 0, "You can be revived 2 more time(s)." shows, the death effect plays over the body, and the
+      revival question opens about two to three seconds later, not at once
+- [ ] The other member sees your score reset too, and their own next kill carries on from their
+      score, not from 0
+- [ ] The mission window is not sent again on the death; on the next room change it still shows the
+      time-space's three lives
+- [ ] Let the monsters kill Guard Bob in `timespace-13`: the run goes on for about two seconds, then
+      "Failed to protect the NPC" shows and the failure window opens. In a time-space whose script
+      does not announce the fall, the failure window opens after the same pause with no line first
+- [ ] On entering `timespace-13`, `timespace-22` or `timespace-30`, the mission window shows the
+      protect-an-NPC goal; on `timespace-01` it does not
+- [ ] Let the clock run out: the failure window opens ("Failed because time ran out."), then the
+      "Waiting Time for Mission" buff shows on every player of the run for about a second, then the
+      chat says dignity was reduced by the character's level (at most 50)
+- [ ] Fail the same time-space a second time, by time-out or by the protected NPC falling: between
+      the waiting time and the dignity line the chat offers Loser Mode with the failure count
+- [ ] A first failure of a time-space shows no Loser Mode offer
+- [ ] In the party, let the other member kill monsters: your running score does not move. When they
+      kill the last monster of the room you are both in, both scores grow by 50
+
 ### Time-space record score
 
 Each stone keeps the best score any character has scored in it, and that character's name, on the

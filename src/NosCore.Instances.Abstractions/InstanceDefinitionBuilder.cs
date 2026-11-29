@@ -199,8 +199,7 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        // A run whose protected NPC's fall shows the failed-mission line before the failed score, as time-space 13
-        // does in its trace; time-space 76's shows the failed score alone.
+        // With announcesFall, the protected NPC's fall shows the failed-mission line before the failed score.
         public InstanceDefinitionBuilder WithNpcToProtect(bool announcesFall = false)
         {
             _protectsNpc = true;

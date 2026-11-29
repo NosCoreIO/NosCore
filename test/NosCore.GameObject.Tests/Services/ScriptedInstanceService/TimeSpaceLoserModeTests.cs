@@ -79,8 +79,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        // Official EU trace of 2026-11-29, time-space 78's second time-out: score 1, bf 1 <me> 0.61.10 90,
-        // sayi 1 <me> 11 914 4 2, sayi 1 <me> 11 698 4 -50, fd.
         [TestMethod]
         public async Task AFailureShowsTheWaitingTimeThenLoserModeThenTheDignityAsync()
         {

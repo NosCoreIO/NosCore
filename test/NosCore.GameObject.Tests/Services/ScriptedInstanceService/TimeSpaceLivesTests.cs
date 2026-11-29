@@ -119,10 +119,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        // Official EU trace of 2026-11-29, time-space 78 (three lives), first death: stat 0, rnsc 0, msgi 0 53 4 2,
-        // eff_ob  -1 -1 0 4269, then the question 2.35 s later.
         [TestMethod]
-        public async Task AFallIsShownAsInTheTrace()
+        public async Task AFallIsShownInOrder()
         {
             await new Spec("A fall resets the running score for the room, tells the player the revivals left, shows the death effect and waits before asking")
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)3)

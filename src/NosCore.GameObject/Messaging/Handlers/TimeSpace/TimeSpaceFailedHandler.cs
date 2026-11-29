@@ -16,9 +16,8 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
 {
     // A failed run costs each player inside their level in dignity, whether the clock, the lives or a protected
-    // NPC ran out. Every failure in the official EU trace of 2026-11-29 (four time-outs, two protected-NPC falls)
-    // follows the failed score with the mission waiting time (card 61, one second), then from the second failure
-    // of that time-space on the Loser Mode offer with the count, then the dignity lost.
+    // NPC ran out. The failed score is followed by the mission waiting time, then from the second failure of that
+    // time-space on by the Loser Mode offer, then by the dignity lost.
     [UsedImplicitly]
     public sealed class TimeSpaceFailedHandler(IDignityService dignityService, IBuffService buffService,
         ICardCatalog cardCatalog)

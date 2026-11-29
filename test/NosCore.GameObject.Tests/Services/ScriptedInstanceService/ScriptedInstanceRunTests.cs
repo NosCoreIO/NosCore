@@ -2063,8 +2063,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(_first.LastPackets.OfType<RnscPacket>().Any());
         }
 
-        // A party run of the official EU trace (2026-11-29): a party member's kills leave the capturing player's
-        // running score alone, but the room they clear adds its 50 to it (rnsc 10, then 60).
         [TestMethod]
         public async Task APartyMembersKillScoresForThemAloneButTheClearedRoomScoresForEveryoneInItAsync()
         {
@@ -2083,8 +2081,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(3 + 50, run.ScoreOf(mate.Character.CharacterId));
         }
 
-        // The trace resets a fallen party member's score with a rnsc 0 the whole room sees, and the capturing
-        // player's next point carries on from their own score (639, 0, 640).
         [TestMethod]
         public async Task AFallResetsOnlyTheFallenPlayersScoreAndTellsTheRoomAsync()
         {

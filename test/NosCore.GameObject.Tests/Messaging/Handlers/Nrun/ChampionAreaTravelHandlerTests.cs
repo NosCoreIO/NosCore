@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         [TestMethod]
         public async Task WithoutAChampionLevelTheTowerDoesNotAnswer()
         {
-            await new Spec("A player without champion level gets no answer, as in the official trace")
+            await new Spec("A player without champion level gets no answer")
                 .Given(ChampionLevelIs_, (byte)0)
                 .And(CharacterGoldIs_, 50_000L)
                 .WhenAsync(Option_IsPickedAtNpc_, Dragonveil, TowerNpcId)

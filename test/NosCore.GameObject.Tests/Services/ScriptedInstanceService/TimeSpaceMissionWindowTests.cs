@@ -197,8 +197,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        // Five deaths in the official EU trace of 2026-11-29: the window is never sent again, and the next one
-        // (on a room change) still reads the time-space's lives.
+        // The window sent on the next room change still reads the time-space's lives.
         [TestMethod]
         public async Task ALostLifeLeavesTheWindowAlone()
         {
@@ -282,8 +281,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        // Official EU traces: the failed score 2.47 s after Bob's death in time-space 13, 2.23 s and 1.84 s after
-        // Korrkoaren's and Kenel's in time-space 76.
         [TestMethod]
         public async Task TheProtectedNpcFallingFailsTheRunAMomentLater()
         {
