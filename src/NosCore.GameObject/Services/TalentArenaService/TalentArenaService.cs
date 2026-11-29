@@ -253,7 +253,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
         }
 
-        public async Task WatchAsync(ClientSession session, string? fighterName)
+        public Task WatchAsync(ClientSession session, string? fighterName) => WatchAsync(session, fighterName, null);
+
+        public Task WatchAsync(ClientSession session, ArenaKind kind) => WatchAsync(session, null, kind);
+
+        private async Task WatchAsync(ClientSession session, string? fighterName, ArenaKind? kind)
         {
             var player = session.Character;
             if (player.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance)
@@ -275,7 +279,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 _lock.Release();
             }
 
-            var running = _matches.Keys.Where(r => r.EndState == null).ToList();
+            var running = _matches.Keys.Where(r => r.EndState == null && (kind == null || ((Match)r.Host).Kind == kind)).ToList();
             var run = fighterName == null
                 ? running.Count == 0 ? null : running[random.Next(0, running.Count)]
                 : running.FirstOrDefault(r => ((Match)r.Host).Fights(fighterName));
@@ -717,6 +721,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
             private TimeSpan _roundEndsAt;
 
             public string Name => "talent arena";
+
+            public ArenaKind Kind => kind;
 
             public bool StartsOnFirstEntry => false;
 

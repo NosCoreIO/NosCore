@@ -3430,6 +3430,18 @@ Same setup as above, with both players inside the arena.
 - [ ] Not verifiable yet: a protection that fails to apply keeps the fighter revived and the fee
       paid, and the failure is counted at the packet boundary; a client cannot make it fail
 
+### Watching the Arena of Talents and the Arena of Masters
+
+One Arena of Talents match and one Arena of Masters match running at the same time, and a third
+player in the arena who is not registered.
+
+- [ ] Victoria > watch the Arena of Masters: the player lands in the stands of the Masters match,
+      and the score window shows its fighters
+- [ ] Victoria > watch the Arena of Talents: the player lands in the stands of the Talents match,
+      never the Masters one
+- [ ] With only a Talents match running, ask to watch the Arena of Masters: "No battle is currently
+      taking place." and the player stays where they are
+
 ---
 
 ## Chat
