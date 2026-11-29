@@ -54,7 +54,6 @@ namespace NosCore.GameObject.Services.InstantCombatService
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<InstantCombatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : IInstantCombatService, ISingletonService
     {
-        public const short MapId = 2004;
         public const int PlayersPerRoom = 50;
         public const string Script = "instant-combat";
 
