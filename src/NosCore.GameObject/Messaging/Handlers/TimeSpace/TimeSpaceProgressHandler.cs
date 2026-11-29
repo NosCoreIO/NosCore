@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
@@ -28,7 +29,8 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                     : Task.CompletedTask;
             }
 
-            if (evt.Victim is not MonsterComponentBundle { MapInstance: { } mapInstance } monster)
+            // A summon is no monster of the room: it neither counts as killed nor keeps the room open.
+            if (evt.Victim is not MonsterComponentBundle { MapInstance: { } mapInstance } monster || monster.IsSummoned())
             {
                 return Task.CompletedTask;
             }
@@ -37,7 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             return run == null
                 ? Task.CompletedTask
                 : run.MonsterKilledAsync(mapInstance.MapInstanceId, monster.VNum, monster.IsBonus, monster.DeathStep,
-                    evt.Killer is MonsterComponentBundle ? null : evt.KillerLevel);
+                    evt.Killer is MonsterComponentBundle killer && !killer.FightsForPlayers() ? null : evt.KillerLevel);
         }
 
         // Every NPC that falls counts as lost. An escort's fall fails the run, which takes the place of its

@@ -1,0 +1,440 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.TimeSpace;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Map;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    // A partner carrying type 77 subtype 1 (10% chance of Mini-Infernos) and the Mini-Inferno itself,
+    // which disappears after hitting or after a while and carries type 77 subtype 2 (3%) on death.
+    [TestClass]
+    public class SummonedAllyTests
+    {
+        private const short MiniInferno = 2104;
+        private const byte PartnerLevel = 85;
+
+        private static readonly NpcMonsterDto MiniInfernoData = new()
+        {
+            NpcMonsterVNum = MiniInferno, MaxHp = 25, Level = 1, IsHostile = true, NoticeRange = 12, CanWalk = true,
+            BasicRange = 1, BasicCooldown = 10, DisappearAfterHitting = true, DisappearAfterSeconds = true,
+        };
+
+        private TestWorld World;
+        private ClientSession _session;
+        private MapInstance _map;
+        private Mate _partner;
+        private MonsterComponentBundle _enemy;
+        private Mock<IRandomProvider> _random;
+        private Mock<IBattleService> _battle;
+        private Mock<IGameEventDispatcher> _gameEvents;
+        private MonsterComponentBundle _ally;
+        private Mock<IScriptedInstanceService> _timeSpaces;
+        private Mock<IExperienceProgressionService> _experience;
+
+        private PlayerComponentBundle Player => _session.Character;
+
+        private MateComponentBundle Partner => _partner.Entity.NotNull();
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _session = await World.CreateSessionAsync();
+            _map = Player.MapInstance;
+
+            _partner = TestMates.Partner(Player.CharacterId, level: PartnerLevel);
+            Player.Mates[_partner.MateTransportId] = _partner;
+            await _partner.SpawnAsync(Player, _map, 5, 5);
+            _enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);
+
+            World.Inject(new List<NpcMonsterDto> { MiniInfernoData });
+            World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
+            World.Inject(new List<BCardDto>
+            {
+                new()
+                {
+                    NpcMonsterVNum = _partner.NpcMonster.NpcMonsterVNum, Type = BCardType.CardType.SummonAndRecoverHp,
+                    SubType = 11, FirstData = 10, SecondData = MiniInferno,
+                },
+                new()
+                {
+                    NpcMonsterVNum = MiniInferno, Type = BCardType.CardType.SummonAndRecoverHp, SubType = 21, FirstData = 3,
+                    Slot = 2,
+                },
+            });
+            World.UseReal<INpcCombatCatalog, NpcCombatCatalog>();
+            _random = World.Freeze<Mock<IRandomProvider>>();
+            _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
+            World.UseReal<ISummonService, SummonService>();
+            _battle = new Mock<IBattleService>();
+            _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .ReturnsAsync(true);
+        }
+
+        [TestMethod]
+        public async Task ALuckyAttackCallsAlliesBesideThePartner()
+        {
+            await new Spec("A partner's attack that rolls under its chance calls one to three Mini-Infernos beside it")
+                .Given(TheChanceRollIs_, 9)
+                .And(TheAllyCountRollIs_, 2)
+                .WhenAsync(ThePartnerAttacks)
+                .Then(_AlliesShouldStandBesideThePartner, 2)
+                .And(TheAlliesShouldHaveThePartnersLevel)
+                .And(TheAlliesShouldHaveAppearedToTheMap)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUnluckyAttackCallsNobody()
+        {
+            await new Spec("A partner's attack that rolls its chance or above calls nobody")
+                .Given(TheChanceRollIs_, 10)
+                .And(TheAllyCountRollIs_, 3)
+                .WhenAsync(ThePartnerAttacks)
+                .Then(_AlliesShouldStandBesideThePartner, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyIsOnThePlayersSide()
+        {
+            await new Spec("An ally neither hurts nor can be hurt by its side, and fights the monsters")
+                .GivenAsync(AnAllyWasCalled)
+                .Then(ThePlayerShouldNotBeAbleToAttackTheAlly)
+                .And(TheAllyShouldNotBeAbleToAttackThePlayer)
+                .And(TheAllyAndTheMonsterShouldBeAbleToAttackEachOther)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyGoesForAMonsterNotThePlayer()
+        {
+            await new Spec("An ally picks the monster to attack, even with the player standing as close")
+                .GivenAsync(AnAllyWasCalled)
+                .And(ThePlayerStandsAt_, (short)5, (short)6)
+                .WhenAsync(TheAllyTakesItsTurn)
+                .Then(TheAllyShouldHaveSwungAtTheMonster)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterDoesNotGoForAnAlly()
+        {
+            await new Spec("A hostile monster with no player in reach leaves an ally next to it alone")
+                .GivenAsync(AnAllyWasCalled)
+                .And(ThePlayerStandsAt_, (short)30, (short)30)
+                .WhenAsync(TheMonsterTakesItsTurn)
+                .Then(NobodyShouldHaveBeenSwungAt)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllysBlowCountsAsItsSummoners()
+        {
+            await new Spec("The damage an ally deals is credited to its summoner")
+                .GivenAsync(AnAllyWasCalled)
+                .WhenAsync(TheAllyDeals_DamageToTheMonster, 40)
+                .Then(TheMonstersHitListShouldCredit_ToThePartner, 40)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyThatHitsGivesItsSummonerHpBack()
+        {
+            await new Spec("An ally that disappears after hitting dies by its own hand and gives its partner 3% of its HP back")
+                .GivenAsync(AnAllyWasCalled)
+                .And(ThePartnerHas_Hp, 100)
+                .WhenAsync(TheAllyHitsTheMonster)
+                .Then(TheAllyShouldBeDeadByItsOwnHand)
+                .And(ThePartnerShouldHave_Hp, 104)
+                .And(TheHpShouldBeShownFlowingBack_, 4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyThatNeverHitsDisappearsAfterFiveSeconds()
+        {
+            await new Spec("An ally that has not hit anything dies by its own hand five seconds after it appeared")
+                .GivenAsync(AnAllyWasCalled)
+                .And(_SecondsPass, 4)
+                .AndAsync(TheMapTicks)
+                .And(TheAllyShouldBeAlive)
+                .And(_SecondsPass, 1)
+                .WhenAsync(TheMapTicks)
+                .Then(TheAllyShouldBeDeadByItsOwnHand)
+                .And(ThePartnerShouldHave_Hp, 156)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADeadAllyLeavesTheMap()
+        {
+            await new Spec("A dead ally is taken off the map on the next tick")
+                .GivenAsync(AnAllyWasCalled)
+                .And(_SecondsPass, 5)
+                .AndAsync(TheMapTicks)
+                .WhenAsync(TheMapTicks)
+                .Then(TheAllyShouldBeOffTheMap)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllyGoesWithItsSummoner()
+        {
+            await new Spec("An ally whose partner is called back disappears")
+                .GivenAsync(AnAllyWasCalled)
+                .AndAsync(ThePartnerIsCalledBack)
+                .WhenAsync(TheMapTicks)
+                .Then(TheAllyShouldBeDeadByItsOwnHand)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAllysFallIsNoTimeSpaceKill()
+        {
+            await new Spec("An ally's death neither counts as a kill nor clears a time-space room")
+                .GivenAsync(AnAllyWasCalled)
+                .WhenAsync(TheTimeSpaceHearsTheAllyDied)
+                .Then(TheTimeSpaceShouldNotHaveBeenAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BringingDownAnAllyRewardsNobody()
+        {
+            await new Spec("Damage on an ally earns its killer no experience")
+                .GivenAsync(AnAllyWasCalled)
+                .WhenAsync(TheAllyIsBroughtDownByThePlayer)
+                .Then(NoExperienceShouldHaveBeenGiven)
+                .ExecuteAsync();
+        }
+
+        private void TheChanceRollIs_(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);
+
+        private void TheAllyCountRollIs_(int count) => _random.Setup(r => r.Next(1, 4)).Returns(count);
+
+        private Task ThePartnerAttacks() => World.Create<ISummonService>().SummonAlliesAsync(Partner);
+
+        private async Task AnAllyWasCalled()
+        {
+            TheChanceRollIs_(0);
+            TheAllyCountRollIs_(1);
+            _random.Setup(r => r.Next(-1, 2)).Returns(0);
+            await ThePartnerAttacks();
+            _ally = Allies().Single();
+        }
+
+        private void ThePlayerStandsAt_(short x, short y)
+        {
+            var player = Player;
+            player.PositionX = x;
+            player.PositionY = y;
+        }
+
+        private void ThePartnerHas_Hp(int hp)
+        {
+            var partner = Partner;
+            partner.Hp = hp;
+        }
+
+        private void _SecondsPass(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
+
+        private Task TheMapTicks() => World.Create<ISummonService>().TickAsync(_map);
+
+        private Task ThePartnerIsCalledBack() => _partner.DespawnAsync(_map);
+
+        private Task TheAllyTakesItsTurn() => Ai().TickAsync(_ally);
+
+        private Task TheMonsterTakesItsTurn() => Ai().TickAsync(_enemy);
+
+        private MonsterAi Ai() => new(_battle.Object, World.Create<AggroService>(),
+            World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
+            World.DistanceCalculator, World.Create<INpcCombatCatalog>(), new Mock<IRandomProvider>().Object,
+            new Mock<IMonsterChatterService>().Object, World.Clock, new GameObject.Services.SkillService.SkillCatalog([]),
+            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+
+        private async Task TheAllyDeals_DamageToTheMonster(int damage)
+        {
+            World.Inject(ManaShieldMock.Shieldless());
+            World.Freeze<Mock<IBattleStatsProvider>>()
+                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            World.Freeze<Mock<IDamageCalculator>>()
+                .Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
+                .Returns(new DamageResult(damage, SuPacketHitMode.SuccessAttack));
+            await World.Create<HitQueue>().EnqueueAsync(new HitRequest(_ally, _enemy, BasicAttack(), true,
+                new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously), CancellationToken.None));
+        }
+
+        private Task TheAllyHitsTheMonster()
+        {
+            World.Freeze<Mock<ISkillResolver>>()
+                .Setup(r => r.ResolveBasic(It.IsAny<IAliveEntity>())).Returns(BasicAttack());
+            World.Freeze<Mock<ITargetResolver>>()
+                .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
+                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new[] { target });
+            World.Freeze<Mock<IHitQueue>>()
+                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 1446, SuPacketHitMode.CriticalAttack, false));
+            World.Freeze<Mock<IBattleStatsProvider>>()
+                .Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            return World.Create<GameObject.Services.BattleService.BattleService>()
+                .Hit(_ally, _enemy, new HitArguments { BasicAttack = true });
+        }
+
+        private Task TheTimeSpaceHearsTheAllyDied()
+        {
+            var ally = _ally;
+            ally.IsAlive = false;
+            _timeSpaces = World.Freeze<Mock<IScriptedInstanceService>>();
+            return World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(_ally, _enemy));
+        }
+
+        private Task TheAllyIsBroughtDownByThePlayer()
+        {
+            _ally.HitList[Player.Handle] = 25;
+            _experience = World.Freeze<Mock<IExperienceProgressionService>>();
+            return World.Create<RewardService>().DistributeAsync(_ally, Player,
+                new Dictionary<Arch.Core.Entity, int> { [Player.Handle] = 25 });
+        }
+
+        private static SkillInfo BasicAttack() =>
+            new(0, 0, 10, 11, -1, 4869, 0, TargetHitType.SingleTargetHit, 1, 0, 0, 0, 0, 0, []);
+
+        private List<MonsterComponentBundle> Allies() =>
+            _map.EnumerateMonsters().Where(m => m.VNum == MiniInferno).ToList();
+
+        private void _AlliesShouldStandBesideThePartner(int count)
+        {
+            var allies = Allies();
+            Assert.AreEqual(count, allies.Count);
+            Assert.IsTrue(allies.TrueForAll(a => Math.Abs(a.PositionX - Partner.PositionX) <= 1
+                && Math.Abs(a.PositionY - Partner.PositionY) <= 1));
+            Assert.IsTrue(allies.TrueForAll(a => a.FightsForPlayers()));
+        }
+
+        private void TheAlliesShouldHaveThePartnersLevel() =>
+            Assert.IsTrue(Allies().TrueForAll(a => a.Level == PartnerLevel));
+
+        private void TheAlliesShouldHaveAppearedToTheMap()
+        {
+            var shown = _map.LastPackets.OfType<InPacket>().Where(i => i.VNum == MiniInferno.ToString()).ToList();
+            CollectionAssert.AreEquivalent(Allies().Select(a => a.VisualId).ToList(), shown.Select(i => i.VisualId).ToList());
+        }
+
+        private void ThePlayerShouldNotBeAbleToAttackTheAlly() =>
+            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(Player, _ally));
+
+        private void TheAllyShouldNotBeAbleToAttackThePlayer() =>
+            Assert.IsFalse(GameObject.Services.BattleService.BattleService.CanAttack(_ally, Player));
+
+        private void TheAllyAndTheMonsterShouldBeAbleToAttackEachOther()
+        {
+            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(_ally, _enemy));
+            Assert.IsTrue(GameObject.Services.BattleService.BattleService.CanAttack(_enemy, _ally));
+        }
+
+        private void TheAllyShouldHaveSwungAtTheMonster()
+        {
+            _battle.Verify(b => b.Hit(It.Is<IAliveEntity>(o => o.VisualId == _ally.VisualId),
+                It.Is<IAliveEntity>(t => t.VisualType == VisualType.Monster && t.VisualId == _enemy.VisualId),
+                It.IsAny<HitArguments>()), Times.Once());
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.Is<IAliveEntity>(t => t.VisualType == VisualType.Player),
+                It.IsAny<HitArguments>()), Times.Never());
+        }
+
+        private void NobodyShouldHaveBeenSwungAt() =>
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Never());
+
+        private void TheMonstersHitListShouldCredit_ToThePartner(int damage)
+        {
+            Assert.AreEqual(damage, _enemy.HitList[Partner.Handle]);
+            Assert.IsFalse(_enemy.HitList.ContainsKey(_ally.Handle));
+        }
+
+        private void TheAllyShouldBeAlive() => Assert.IsTrue(_ally.IsAlive);
+
+        private void TheAllyShouldBeDeadByItsOwnHand()
+        {
+            Assert.IsFalse(_ally.IsAlive);
+            PacketAssert.AreEqual(new DiePacket
+            {
+                VisualType = VisualType.Monster,
+                VisualId = _ally.VisualId,
+                TargetVisualType = VisualType.Monster,
+                TargetId = _ally.VisualId,
+            }, _map.LastPackets.OfType<DiePacket>().Single());
+        }
+
+        private void TheAllyShouldBeOffTheMap() => Assert.AreEqual(0, Allies().Count);
+
+        private void ThePartnerShouldHave_Hp(int hp) => Assert.AreEqual(hp, Partner.Hp);
+
+        private void TheHpShouldBeShownFlowingBack_(int healed)
+        {
+            var flows = _map.LastPackets.OfType<EffTPacket>().ToList();
+            Assert.AreEqual(2, flows.Count);
+            foreach (var flow in flows)
+            {
+                PacketAssert.AreEqual(new EffTPacket
+                {
+                    VisualType = VisualType.Monster,
+                    VisualId = _ally.VisualId,
+                    TargetVisualType = VisualType.Npc,
+                    TargetVisualId = Partner.VisualId,
+                    EffectId = 4328,
+                }, flow);
+            }
+
+            PacketAssert.AreEqual(new RcPacket
+            {
+                VisualType = VisualType.Npc,
+                VisualId = Partner.VisualId,
+                HealAmount = healed,
+            }, _map.LastPackets.OfType<RcPacket>().Single());
+        }
+
+        private void TheTimeSpaceShouldNotHaveBeenAsked() =>
+            _timeSpaces.Verify(s => s.GetRun(It.IsAny<Guid>()), Times.Never());
+
+        private void NoExperienceShouldHaveBeenGiven() =>
+            _experience.Verify(s => s.AddExperienceAsync(
+                It.IsAny<PlayerComponentBundle>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(),
+                It.IsAny<int>()), Times.Never());
+    }
+}

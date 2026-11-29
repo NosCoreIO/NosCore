@@ -81,7 +81,8 @@ public sealed class RewardService(
     {
         try
         {
-            if (victim is not INonPlayableEntity npc)
+            // A summon fighting beside a player is worth nothing to whoever brings it down.
+            if (victim is not INonPlayableEntity npc || victim.IsSummoned())
             {
                 return;
             }

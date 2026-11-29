@@ -88,6 +88,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly IHeatService? _heatService;
         private readonly IMateRevivalService? _mateRevivalService;
         private readonly IMateLoyaltyService? _mateLoyaltyService;
+        private readonly ISummonService? _summonService;
         private readonly RespawnSystem _respawnSystem = new();
         private readonly List<Entity> _dueRespawns = new();
         private readonly BuffSystem _buffSystem = new();
@@ -124,7 +125,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             IHeatService? heatService = null,
             IMateRevivalService? mateRevivalService = null,
             TimeProvider? time = null,
-            IMateLoyaltyService? mateLoyaltyService = null)
+            IMateLoyaltyService? mateLoyaltyService = null,
+            ISummonService? summonService = null)
         {
             LastPackets = new ConcurrentQueue<IPacket>();
             XpRate = 1;
@@ -158,6 +160,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _heatService = heatService;
             _mateRevivalService = mateRevivalService;
             _mateLoyaltyService = mateLoyaltyService;
+            _summonService = summonService;
             EcsWorld = new MapWorld(clock, Executor);
             Time = time ?? TimeProvider.System;
         }
@@ -636,6 +639,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         private async Task TickAwakeAsync()
         {
+            // Before the monsters act, so a summon whose time is up does not strike once more.
+            await GuardAsync(_summonService == null ? null : () => _summonService.TickAsync(this), "summons");
             foreach (var (_, monster) in _monsters)
             {
                 try

@@ -55,7 +55,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             NosCore.GameObject.Services.MateService.IMateRevivalService mateRevivalService,
             List<MapTypeMapDto> mapTypeMaps,
             TimeProvider time,
-            NosCore.GameObject.Services.MateService.IMateLoyaltyService mateLoyaltyService)
+            NosCore.GameObject.Services.MateService.IMateLoyaltyService mateLoyaltyService,
+            NosCore.GameObject.Services.BattleService.ISummonService summonService)
         : IMapInstanceGeneratorService
     {
         public Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true)
@@ -170,7 +171,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             return new MapInstance(map, guid, shopAllowed, normalInstance, mapItemGenerationService,
                 loggerFactory.CreateLogger<MapInstance>(), logLanguage, clock,
-                mapChangeService, sessionGroupFactory, sessionRegistry, distanceCalculator, random, monsterAi, buffService, regenerationService, vitalityService, digestionService, speedCalculationService, battleStatsProvider, heatService, mateRevivalService, time, mateLoyaltyService);
+                mapChangeService, sessionGroupFactory, sessionRegistry, distanceCalculator, random, monsterAi, buffService, regenerationService, vitalityService, digestionService, speedCalculationService, battleStatsProvider, heatService, mateRevivalService, time, mateLoyaltyService, summonService);
         }
 
         private async Task LoadPortalsAsync(MapInstance mapInstance, List<PortalDto> portals)

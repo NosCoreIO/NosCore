@@ -4,7 +4,14 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.Networking;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Visibility;
 
 namespace NosCore.GameObject.Ecs.Extensions;
@@ -24,4 +31,38 @@ public static class MonsterBundleExtensions
 
     public static InPacket GenerateIn(this MonsterComponentBundle monster) =>
         monster.GenerateIn(SpawnEffectType.Summon, monster.Dialog ?? 0);
+
+    // Shown dying by its own hand. Nobody killed it, so nobody is rewarded for it.
+    public static async Task DieByOwnHandAsync(this MonsterComponentBundle monster, IBuffService buffService,
+        IGameEventDispatcher gameEvents)
+    {
+        if (!monster.IsAlive || monster.MapInstance is not { } map)
+        {
+            return;
+        }
+
+        var died = await monster.OnMapAsync(async () =>
+        {
+            if (!monster.IsAlive)
+            {
+                return false;
+            }
+
+            monster.Hp = 0;
+            monster.IsAlive = false;
+            await buffService.ClearAsync(monster);
+            await map.SendPacketAsync(new DiePacket
+            {
+                VisualType = monster.VisualType,
+                VisualId = monster.VisualId,
+                TargetVisualType = monster.VisualType,
+                TargetId = monster.VisualId,
+            });
+            return true;
+        });
+        if (died)
+        {
+            await gameEvents.RaiseAsync(new EntityDiedEvent(monster, monster, new Dictionary<Arch.Core.Entity, int>()));
+        }
+    }
 }

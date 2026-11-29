@@ -121,6 +121,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await RevealAsync(origin);
+            await summonService.SummonAlliesAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
             var targets = targetResolver.Resolve(origin, target, skill);
             if (skill.HitsSeveral && arguments.ListedTargets is { Count: > 0 } listed)
@@ -315,6 +316,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (aroundCaster)
             {
                 await RevealAsync(origin);
+                await summonService.SummonAlliesAsync(origin);
                 skill = await SpendChargeAsync(origin, skill);
                 var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
                 for (var i = 0; i < targets.Count; i++)
@@ -422,7 +424,8 @@ namespace NosCore.GameObject.Services.BattleService
 
         // The caster, the friendly players around it and the pets and partners those players have out.
         private static bool SameFaction(IAliveEntity a, IAliveEntity b) =>
-            (a as MonsterComponentBundle?)?.Faction == (b as MonsterComponentBundle?)?.Faction;
+            (a as MonsterComponentBundle?)?.Faction == (b as MonsterComponentBundle?)?.Faction
+            && a.FightsForPlayers() == b.FightsForPlayers();
 
         private IReadOnlyList<IAliveEntity> FriendliesAround(IAliveEntity origin, MapInstance mapInstance, byte range)
         {
@@ -680,26 +683,13 @@ namespace NosCore.GameObject.Services.BattleService
         // by its own hand. Nobody killed it, so nobody is rewarded for it.
         private async Task DisappearAfterHittingAsync(IAliveEntity origin)
         {
-            if (origin is not MonsterComponentBundle { IsAlive: true, NpcMonster.DisappearAfterHitting: true } monster
-                || monster.MapInstance is not { } map)
+            if (origin is not MonsterComponentBundle { IsAlive: true, NpcMonster.DisappearAfterHitting: true } monster)
             {
                 return;
             }
 
-            await monster.OnMapAsync(async () =>
-            {
-                monster.Hp = 0;
-                monster.IsAlive = false;
-                await buffService.ClearAsync(monster);
-                await map.SendPacketAsync(new DiePacket
-                {
-                    VisualType = monster.VisualType,
-                    VisualId = monster.VisualId,
-                    TargetVisualType = monster.VisualType,
-                    TargetId = monster.VisualId,
-                });
-            });
-            await gameEvents.RaiseAsync(new EntityDiedEvent(monster, monster, new Dictionary<Arch.Core.Entity, int>()));
+            await summonService.ReturnHpToSummonerAsync(monster);
+            await monster.DieByOwnHandAsync(buffService, gameEvents);
         }
 
         // A capture's su names no skill, so the client starts the cooldown from this line instead.
@@ -728,7 +718,8 @@ namespace NosCore.GameObject.Services.BattleService
         // rule below is what decides who's on whose side. Characters and NPCs are
         // allies — players can't kill a shop NPC via a crafted UseSkill packet, and
         // guards never friendly-fire a player — so any ally pairing bails first.
-        // Monsters are opposing-faction to both and are free to hit either. Area
+        // Monsters are opposing-faction to both and are free to hit either, apart from
+        // a monster summoned to fight beside one of them, which takes its side. Area
         // targets go through this too, so PvP only needs deciding here.
         public static bool CanAttack(IAliveEntity origin, IAliveEntity target)
         {
@@ -792,12 +783,7 @@ namespace NosCore.GameObject.Services.BattleService
                 _ => false,
             };
 
-        private static bool AreAllies(IAliveEntity a, IAliveEntity b)
-        {
-            var aAlly = a.VisualType == VisualType.Player || a.VisualType == VisualType.Npc;
-            var bAlly = b.VisualType == VisualType.Player || b.VisualType == VisualType.Npc;
-            return aAlly && bAlly;
-        }
+        private static bool AreAllies(IAliveEntity a, IAliveEntity b) => a.FightsForPlayers() && b.FightsForPlayers();
 
         // A dead target, a stunned caster or an attack aimed at the caster itself only ends the cast;
         // any other refusal also stops the auto attack.

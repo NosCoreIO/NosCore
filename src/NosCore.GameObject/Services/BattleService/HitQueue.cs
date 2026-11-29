@@ -201,7 +201,7 @@ public sealed class HitQueue(
             var credited = damage.Damage + onyxDamage - overkill;
             if (credited > 0)
             {
-                target.HitList.AddOrUpdate(request.Origin.Handle, credited, (_, existing) => existing + credited);
+                target.HitList.AddOrUpdate(request.Origin.CreditedHandle(), credited, (_, existing) => existing + credited);
             }
 
             // Players get no standing regen until 4s after being hit. Monster damage doesn't need tracking; they don't
