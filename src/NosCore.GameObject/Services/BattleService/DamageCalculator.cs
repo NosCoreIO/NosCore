@@ -56,6 +56,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         // 5=same pattern as 3. NosTale uses this to decide which defence stat + which
         // of the attacker's (melee vs ranged) profiles applies.
         var context = SelectAttackContext(attacker, defender, skill);
+        context.MonsterDefence = context.MonsterDefence * (100 - RollPercent(attacker.DefenceIgnoredChance, 0, 100)) / 100;
 
         // Morale buff: Level diff + Morale buffs, used as a baseline addition to hit
         // rate and base damage.
@@ -133,7 +134,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             baseDamage += (int)(baseDamage * bonus);
         }
 
-        var landed = Land(attacker, defender, context.Kind, baseDamage + elementalDamage, criticalBonus != null);
+        var landed = Land(attacker, defender, context.Kind, HitElement(attacker, skill), baseDamage + elementalDamage, criticalBonus != null);
         return defender.IsPlayer
             ? landed with { Damage = landed.Damage + monsterLevelDamageService.GetExtraDamage((byte)attacker.Level) }
             : landed;
@@ -178,7 +179,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             damage += (int)(Math.Max(0, damage) * bonus);
         }
 
-        return Land(attacker, defender, context.Kind, damage + levelDifference + elementalDamage, criticalBonus != null);
+        return Land(attacker, defender, context.Kind, HitElement(attacker, skill), damage + levelDifference + elementalDamage, criticalBonus != null);
     }
 
     private const int PlayerFlatAttack = 15;
@@ -192,7 +193,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             return null;
         }
 
-        var critHit = context.MainCritHit * (100 + defender.CriticalDamageReceived) / 100.0;
+        var received = defender.CriticalDamageReceived + RollPercent(defender.CriticalDamageReceivedChance, int.MinValue, int.MaxValue);
+        var critHit = context.MainCritHit * (100 + received) / 100.0;
         return Math.Max(0, critHit) / 100.0;
     }
 
@@ -205,9 +207,10 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         };
 
     // A hit that lands always does some damage: anything under 5 becomes 1 to 5.
-    private DamageResult Land(CombatStats attacker, CombatStats defender, AttackKind kind, int damage, bool isCritical)
+    private DamageResult Land(CombatStats attacker, CombatStats defender, AttackKind kind, byte element, int damage, bool isCritical)
     {
-        var totalDamage = RollChanceDamageTaken(defender, kind, RollChanceDamage(attacker, ApplyRaceDamage(attacker, defender, damage)));
+        var totalDamage = RollChanceDamageTaken(defender, kind, element,
+            RollChanceDamage(attacker, defender, element, ApplyRaceDamage(attacker, defender, damage)));
         if (isCritical)
         {
             totalDamage = totalDamage * (100 + attacker.FinalCriticalDamagePercent + defender.FinalCriticalDamageTakenPercent) / 100;
@@ -226,7 +229,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
     private static int ApplyRaceDamage(CombatStats attacker, CombatStats defender, int damage)
     {
-        var percent = defender.IsMapBoss ? attacker.MapBossDamagePercent : 0;
+        var percent = (defender.IsMapBoss ? attacker.MapBossDamagePercent : 0)
+            + (defender.IsMonster ? attacker.MonsterDamagePercent : 0);
         if (attacker.RaceDamage != null && defender.Race is { } race)
         {
             foreach (var bonus in attacker.RaceDamage)
@@ -241,7 +245,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return (int)Math.Clamp((long)damage * (100 + percent) / 100, int.MinValue, int.MaxValue);
     }
 
-    private int RollChanceDamage(CombatStats attacker, int damage)
+    private int RollChanceDamage(CombatStats attacker, CombatStats defender, byte element, int damage)
     {
         if (attacker.ChanceDamage == null)
         {
@@ -251,7 +255,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         var percent = 0;
         foreach (var effect in attacker.ChanceDamage)
         {
-            if (random.NextDouble() * 100 < effect.Chance)
+            if (Applies(effect, attacker, defender, element) && random.NextDouble() * 100 < effect.Chance)
             {
                 percent += effect.Percent;
             }
@@ -260,7 +264,34 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return (int)Math.Clamp((long)damage * (100 + percent) / 100, int.MinValue, int.MaxValue);
     }
 
-    private int RollChanceDamageTaken(CombatStats defender, AttackKind kind, int damage)
+    private static bool Applies(ChanceDamage effect, CombatStats attacker, CombatStats defender, byte element) => effect.Scope switch
+    {
+        ChanceDamageScope.ElementalHit => element != 0 && (effect.Element == 0 || effect.Element == element),
+        ChanceDamageScope.MonsterOfSameOrHigherLevel => defender.IsMonster && defender.Level >= attacker.Level,
+        ChanceDamageScope.MonsterOfHigherLevel => defender.IsMonster && defender.Level > attacker.Level,
+        _ => true,
+    };
+
+    // The sum of the percentages whose chance rolled, kept within [min, max].
+    private int RollPercent(IReadOnlyList<ChanceDamage>? effects, int min, int max)
+    {
+        var percent = 0;
+        foreach (var effect in effects ?? [])
+        {
+            if (random.NextDouble() * 100 < effect.Chance)
+            {
+                percent += effect.Percent;
+            }
+        }
+
+        return Math.Clamp(percent, min, max);
+    }
+
+    // Only a skill of the attacker's own element carries it, as in ComputeElementalDamage.
+    private static byte HitElement(CombatStats attacker, SkillInfo skill) =>
+        skill.Element != 0 && skill.Element == attacker.Element ? attacker.Element : (byte)0;
+
+    private int RollChanceDamageTaken(CombatStats defender, AttackKind kind, byte element, int damage)
     {
         if (defender.ChanceDamageTaken == null)
         {
@@ -270,7 +301,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         var percent = 0;
         foreach (var effect in defender.ChanceDamageTaken)
         {
-            if ((effect.Kind == null || effect.Kind == kind) && random.NextDouble() * 100 < effect.Chance)
+            if ((effect.Kind == null || effect.Kind == kind) && (effect.Element == null || effect.Element == element)
+                && random.NextDouble() * 100 < effect.Chance)
             {
                 percent += effect.Percent;
             }
@@ -459,7 +491,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         };
 
         var elementalDamage = (baseDamage + 100) * ((attacker.ElementRate + attacker.ElementRateSp) / 100.0);
-        elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost;
+        elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost * (100 + attacker.ElementPercent) / 100.0;
         return (int)Math.Max(0, elementalDamage);
     }
 
