@@ -107,6 +107,8 @@ namespace NosCore.Parser.Parsers
             [36] = AttackAndDefenceTome,
             [37] = AttackAndDefenceTome,
             [38] = AttackAndDefenceTome,
+            // c3 is the extra raid token chance; NosCore hands out no raid tokens yet.
+            [39] = [new(BCardEffect.ExtraRaidBoxChance, DataC2)],
             [40] = [new(BCardEffect.MaxHpmpMaximumHpIncreased, DataC2), new(BCardEffect.MaxHpmpMaximumMpIncreased, DataC3)],
             [41] = AttackAndDefenceTome,
             [42] = AttackAndDefenceTome,

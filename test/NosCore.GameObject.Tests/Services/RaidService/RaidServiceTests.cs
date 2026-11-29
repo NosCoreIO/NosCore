@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -15,11 +16,13 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Networking.SessionGroup;
@@ -141,6 +144,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.Inject(new Lazy<IMapChangeService>(World.MapChangeService));
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
             World.Inject(new Lazy<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.IScriptedInstanceService>));
+            _combatCatalog = World.Freeze<Mock<INpcCombatCatalog>>();
+            _combatCatalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(Array.Empty<BCardDto>());
+            World.UseReal<IPassiveSkillService, PassiveSkillService>();
+            _random = World.Freeze<Mock<IRandomProvider>>();
+            _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => min);
             _raids = World.Create<ServiceUnderTest>();
         }
 
@@ -393,6 +401,31 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(TheBossDiesAsync)
                 .Then(TheRaidEnded_, EndStateType.Success)
                 .And(EveryMemberHasTheBox)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheCollectorsGuideCanGiveASecondBox()
+        {
+            await new Spec("A member who knows the Collector's Guide gets a second box when its chance comes up")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_KnowsTheCollectorsGuide, 0)
+                .And(TheNextRollIs_, 0)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_BoxesInAll, 0, (int)(2 * BoxesWon))
+                .And(Player_Holds_BoxesInAll, 1, (int)BoxesWon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheCollectorsGuideGivesNoSecondBoxOnAMissedRoll()
+        {
+            await new Spec("The Collector's Guide gives nothing more when its chance does not come up")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_KnowsTheCollectorsGuide, 0)
+                .And(TheNextRollIs_, CollectorsGuideChance)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_BoxesInAll, 0, (int)BoxesWon)
                 .ExecuteAsync();
         }
 
@@ -1259,6 +1292,31 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .OfType<IvnSubPacket>().Last(i => i.Slot == slot && i.VNum == Box);
             Assert.AreEqual(amount, shown.RareAmount);
         }
+
+        private const short CollectorsGuide = 136;
+        private const int CollectorsGuideChance = 5;
+        private Mock<INpcCombatCatalog> _combatCatalog;
+        private Mock<IRandomProvider> _random;
+
+        private void Player_KnowsTheCollectorsGuide(int player)
+        {
+            _combatCatalog.Setup(c => c.GetSkillBCards(CollectorsGuide)).Returns(new[]
+            {
+                new BCardDto
+                {
+                    SkillVNum = CollectorsGuide, Type = BCardEffect.ExtraRaidBoxChance.Type(),
+                    SubType = BCardEffect.ExtraRaidBoxChance.SubType(), FirstData = CollectorsGuideChance
+                }
+            });
+            var guide = new SkillDto { SkillVNum = CollectorsGuide, SkillType = 0, CastId = 39 };
+            _players[player].Character.Skills[CollectorsGuide] = new CharacterSkill { SkillVNum = CollectorsGuide, Skill = guide };
+        }
+
+        private void TheNextRollIs_(int roll) =>
+            _random.Setup(r => r.Next(0, 100)).Returns(roll);
+
+        private void Player_Holds_BoxesInAll(int player, int amount) =>
+            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));
 
         private void NobodyHasTheBox() =>
             Assert.IsTrue(_players.All(s => s.Character.InventoryService.CountItem(Box) == 0));

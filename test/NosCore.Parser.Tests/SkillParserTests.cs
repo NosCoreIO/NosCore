@@ -396,6 +396,7 @@ namespace NosCore.Parser.Tests
         [DataRow((short)28, BCardEffect.ElementResistanceAllIncreased)]
         [DataRow((short)29, BCardEffect.ItemExpIncreased)]
         [DataRow((short)30, BCardEffect.ItemIncreaseEarnedGold)]
+        [DataRow((short)39, BCardEffect.ExtraRaidBoxChance)]
         [DataRow((short)44, BCardEffect.IncreaseFairyElement)]
         [DataRow((short)46, BCardEffect.DropX2Chance)]
         public async Task ATomeRaisesItsStatByItsSecondDataField(short kind, BCardEffect effect)
