@@ -6,8 +6,6 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.HpService;
-using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
 using NosCore.Core.Services.IdService;
 using NosCore.Dao.Interfaces;
@@ -15,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Map;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -29,7 +28,6 @@ using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using System;
 using NosCore.Data.Enumerations.Interaction;
@@ -56,10 +54,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            CharNewPacketHandler =
-                new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(), World.QuicklistEntryDao,
-                    World.ItemInstanceDao, World.InventoryItemInstanceDao, new HpService(), new MpService(), World.WorldConfiguration,
-                    World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, World.Create<IDaoTransactionScope>(), World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
+            World.UseReal<IRespawnService, RespawnService>();
+            CharNewPacketHandler = World.Create<CharNewPacketHandler>();
             Session = await World.CreateSessionAsync(new List<IPacketHandler> { CharNewPacketHandler });
             MapChangeService = new Mock<IMapChangeService>();
             Session.ClearPlayerEntity();
@@ -208,10 +204,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             transaction.Setup(t => t.CommitAsync()).ThrowsAsync(new CommitRefused());
             var scope = new Mock<IDaoTransactionScope>();
             scope.Setup(s => s.Begin()).Returns(transaction.Object);
-            CharNewPacketHandler =
-                new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(), World.QuicklistEntryDao,
-                    World.ItemInstanceDao, World.InventoryItemInstanceDao, new HpService(), new MpService(), World.WorldConfiguration,
-                    World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, scope.Object, World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
+            World.Inject(scope.Object);
+            CharNewPacketHandler = World.Create<CharNewPacketHandler>();
         }
 
         private void AStarterItemDoesNotExist()
@@ -283,10 +277,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 new() { RespawnMapTypeId = RespawnType.DefaultAct1, MapId = mapId, DefaultX = x, DefaultY = y },
             });
-            CharNewPacketHandler = new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(), World.QuicklistEntryDao,
-                World.ItemInstanceDao, World.InventoryItemInstanceDao, new HpService(), new MpService(), World.WorldConfiguration,
-                World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, World.Create<IDaoTransactionScope>(),
-                World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
+            CharNewPacketHandler = World.Create<CharNewPacketHandler>();
         }
 
         private async Task CharacterShouldStartOn_Around_(short mapId, short x, short y)
