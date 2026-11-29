@@ -38,9 +38,11 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 .ToDictionary(c => c.CharacterId);
             var saved = characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0)?
                 .ToList() ?? [];
+            var instant = clock.GetCurrentInstant();
             var characters = saved.Where(c => !online.ContainsKey(c.CharacterId)).Concat(online.Values
-                .Where(c => c.ServerId == serverId && c.State == CharacterState.Active));
-            var now = clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).LocalDateTime;
+                    .Where(c => c.ServerId == serverId && c.State == CharacterState.Active))
+                .Where(c => !c.IsMasterArenaResetDue(instant));
+            var now = instant.InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).LocalDateTime;
             return Build(characters, now);
         }
 

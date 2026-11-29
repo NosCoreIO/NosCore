@@ -288,6 +288,12 @@ namespace NosCore.WorldServer
                         sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
                         sp.GetRequiredService<TimeProvider>(),
                         TimeSpan.FromMinutes(1)));
+                    services.AddHostedService(sp => new RecurringMessagePublisher<ResetMasterArenaMessage>(
+                        sp.GetRequiredService<IMessageBus>(),
+                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<ResetMasterArenaMessage>>>(),
+                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
+                        sp.GetRequiredService<TimeProvider>(),
+                        TimeSpan.FromMinutes(1)));
                     services.AddHostedService(sp => new RecurringMessagePublisher<RefreshGroupBarsMessage>(
                         sp.GetRequiredService<IMessageBus>(),
                         sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefreshGroupBarsMessage>>>(),

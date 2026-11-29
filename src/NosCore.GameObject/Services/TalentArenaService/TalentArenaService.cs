@@ -27,6 +27,7 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Arena;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
+using NodaTime;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -51,7 +52,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IItemGenerationService itemGenerationService,
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
-        ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : ITalentArenaService, ISingletonService
+        ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
 
@@ -74,6 +75,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private int _nextTeam;
 
         public bool IsOpen => _openedAt.ContainsKey(ArenaKind.Talents);
+
+        private Instant Now => clock.GetCurrentInstant();
 
         public bool IsMastersOpen => _openedAt.ContainsKey(ArenaKind.Masters);
 
@@ -195,6 +198,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
             }
 
             var party = members.OfType<ClientSession>().ToList();
+            var now = clock.GetCurrentInstant();
+            foreach (var member in party)
+            {
+                member.Character.CharacterDto.ResetMasterArenaIfDue(now);
+            }
+
             if (party.Any(m => m.Character.CharacterDto.MasterTicket < 1))
             {
                 await player.SendPacketAsync(Message(Game18NConstString.OneParticipantsNumberofEntriesIsTooLowForTheArenaofMasters));
@@ -611,8 +620,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
         }
 
         // Only a win counts in the Arena of Masters, for MasterPointsPerWin points.
-        public static int RecordMasters(CharacterDto record, ArenaTeamType team, ArenaResultType result)
+        public static int RecordMasters(CharacterDto record, ArenaTeamType team, ArenaResultType result, Instant now)
         {
+            record.ResetMasterArenaIfDue(now);
             if (result != (team == ArenaTeamType.Zenas ? ArenaResultType.ZenasWon : ArenaResultType.EreniaWon))
             {
                 return 0;
@@ -1011,7 +1021,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     });
                     if (kind == ArenaKind.Masters)
                     {
-                        var points = RecordMasters(session.Character.CharacterDto, fighter.Team, result);
+                        var points = RecordMasters(session.Character.CharacterDto, fighter.Team, result, service.Now);
                         if (points > 0)
                         {
                             await session.SendPacketAsync(new MsgiPacket
