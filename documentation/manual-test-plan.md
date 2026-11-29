@@ -95,6 +95,12 @@ should give the same NPCs.
 - [ ] Port Alveus Market (map 146): Sarakael, Leika Passage, Isalin, Lilith and the other stall
       keepers all stand on the map, and the minimap shows them
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
+- [ ] Rerun the parser on a filled database: the town teleporter in NosVille takes 1 000 gold for
+      its second destination and 2 000 for its third, as before
+- [ ] Priestess Serizad's trip to Grenigas Temple uses one Rune Piece and says so; without one the
+      player stays
+- [ ] The champion area tower does not answer a player without a champion level; the volunteers'
+      guard asks for champion level 60 and 25 000 gold
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
 

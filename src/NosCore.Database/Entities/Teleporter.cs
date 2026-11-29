@@ -32,6 +32,15 @@ namespace NosCore.Database.Entities
         // The n_run runner of the NPC menu offering this destination.
         public NrunRunnerType? Runner { get; set; }
 
+        // Gold taken for the trip.
+        public long Fare { get; set; }
+
+        // An item the trip uses up, one per trip.
+        public short? FareItemVNum { get; set; }
+
+        // Champion level the trip asks for; 0 lets anyone travel.
+        public byte MinimumHeroLevel { get; set; }
+
         [Key]
         public short TeleporterId { get; set; }
     }

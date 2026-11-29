@@ -45,8 +45,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             _teleporters = new List<TeleporterDto>
             {
                 new() { MapNpcId = TeleporterNpcId, Runner = NrunRunnerType.Teleport, Index = 0, MapId = 1, MapX = 81, MapY = 114 },
-                new() { MapNpcId = TeleporterNpcId, Runner = NrunRunnerType.Teleport, Index = 2, MapId = 145, MapX = 13, MapY = 114 },
-                new() { MapNpcId = OtherNpcId, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 8, MapY = 87 },
+                new() { MapNpcId = TeleporterNpcId, Runner = NrunRunnerType.Teleport, Index = 2, MapId = 145, MapX = 13, MapY = 114, Fare = 2_000 },
+                new() { MapNpcId = OtherNpcId, Runner = NrunRunnerType.Teleport, Index = 1, MapId = 20, MapX = 8, MapY = 87, Fare = 1_000 },
             };
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>
@@ -204,8 +204,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private void TheDestinationsOfNpc_HaveNoRecordedMenu(int npcId) =>
             _teleporters.Where(s => s.MapNpcId == npcId).ToList().ForEach(s => s.Runner = null);
 
-        private void TheDestinationsOfNpc_BelongTo_(int npcId, NrunRunnerType runner) =>
-            _teleporters.Where(s => s.MapNpcId == npcId).ToList().ForEach(s => s.Runner = runner);
+        private void TheDestinationsOfNpc_BelongTo_(int npcId, NrunRunnerType runner, System.Func<short, long> fare) =>
+            _teleporters.Where(s => s.MapNpcId == npcId).ToList().ForEach(s =>
+            {
+                s.Runner = runner;
+                s.Fare = fare(s.Index);
+            });
 
         private void HandlerOf_ShouldAnswer_(System.Type type, NrunRunnerType runner)
         {
@@ -216,19 +220,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private void TheMenuIsTheActVTeleporter()
         {
             _handler = new ActVTeleporterHandler(_mapChangeService.Object, _teleporters);
-            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner);
+            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner, index => 5000L * index);
         }
 
         private void TheMenuIsTheWeddingGazeboFerry()
         {
             _handler = new WeddingGazeboTeleporterHandler(_mapChangeService.Object, _teleporters);
-            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner);
+            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner, _ => 500);
         }
 
         private void TheMenuIsTheGlacerusCaveGuide()
         {
             _handler = new GlacerusCaveTeleporterHandler(_mapChangeService.Object, _teleporters);
-            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner);
+            TheDestinationsOfNpc_BelongTo_(TeleporterNpcId, _handler.Runner, _ => 0);
         }
 
         private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;

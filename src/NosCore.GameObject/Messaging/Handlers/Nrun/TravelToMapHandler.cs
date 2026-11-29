@@ -7,7 +7,6 @@
 using System.Collections.Generic;
 using JetBrains.Annotations;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
 
@@ -18,7 +17,5 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         : NpcTeleportHandler(mapChangeService, teleporters)
     {
         public override NrunRunnerType Runner => NrunRunnerType.TravelToMap;
-
-        protected override long Cost(NpcComponentBundle npc, short index) => 0;
     }
 }
