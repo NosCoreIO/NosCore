@@ -17,12 +17,18 @@ namespace NosCore.Parser.Parsers
         public const short RunePieceVNum = 5919;
 
         public const byte VolunteerChampionLevel = 60;
+        public const byte LandOfLifeChampionLevel = 30;
+        public const byte AdvancedLandOfLifeChampionLevel = 60;
+        public const byte ExpertLandOfLifeChampionLevel = 80;
 
         // The champion area menus answer champions only, and the volunteers' guard asks for more.
         public static byte MinimumHeroLevel(NrunRunnerType? runner, short? npcDialog) => runner switch
         {
             NrunRunnerType.MoveToMap when npcDialog is VolunteerDialog => VolunteerChampionLevel,
             NrunRunnerType.MoveToMap => 1,
+            NrunRunnerType.EnterLandOfLife => LandOfLifeChampionLevel,
+            NrunRunnerType.EnterAdvancedLandOfLife => AdvancedLandOfLifeChampionLevel,
+            NrunRunnerType.EnterExpertLandOfLife => ExpertLandOfLifeChampionLevel,
             _ => 0,
         };
 

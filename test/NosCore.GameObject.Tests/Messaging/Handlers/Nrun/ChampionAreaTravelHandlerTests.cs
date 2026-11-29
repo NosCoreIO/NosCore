@@ -43,6 +43,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short CelestialLairDialog = 540;
         private const short VolunteerDialog = 554;
         private const short RunePiece = 5919;
+        private const int LandOfLifeNpcId = 104;
+        private const short LandOfLifeDialog = 552;
+        private const short LandOfLife = 2750;
 
         private TestWorld World;
         private ClientSession _session;
@@ -68,6 +71,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.TravelToMap, Index = 279, MapId = 279, MapX = 10, MapY = 20 },
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.GoToNextDimension, Index = 296, MapId = 296, MapX = 15, MapY = 25 },
                 new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70, FareItemVNum = RunePiece },
+                new() { MapNpcId = LandOfLifeNpcId, Runner = NrunRunnerType.EnterLandOfLife, Index = 0, MapId = LandOfLife, MapX = 35, MapY = 45, MinimumHeroLevel = 30 },
             };
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>
@@ -76,6 +80,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                     Npc(CelestialLairNpcId, CelestialLairDialog),
                     Npc(GuardNpcId, VolunteerDialog),
                     Npc(SerizadNpcId, SerizadDialog),
+                    Npc(LandOfLifeNpcId, LandOfLifeDialog),
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
             _handler = new MoveToMapHandler(_mapChangeService.Object, _teleporters);
@@ -89,6 +94,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(HandlerOf_ShouldAnswer_, typeof(TravelToMapHandler), NrunRunnerType.TravelToMap)
                 .And(HandlerOf_ShouldAnswer_, typeof(NextDimensionHandler), NrunRunnerType.GoToNextDimension)
                 .And(HandlerOf_ShouldAnswer_, typeof(GrenigasTempleTeleporterHandler), NrunRunnerType.GoToGrenigasTemple)
+                .And(HandlerOf_ShouldAnswer_, typeof(LandOfLifeEntryHandler), NrunRunnerType.EnterLandOfLife)
+                .And(HandlerOf_ShouldAnswer_, typeof(AdvancedLandOfLifeEntryHandler), NrunRunnerType.EnterAdvancedLandOfLife)
+                .And(HandlerOf_ShouldAnswer_, typeof(ExpertLandOfLifeEntryHandler), NrunRunnerType.EnterExpertLandOfLife)
                 .ExecuteAsync();
         }
 
@@ -221,6 +229,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .Given(TheMenuIs_, typeof(GrenigasTempleTeleporterHandler))
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, SerizadNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChampionOfLevelThirtyEntersTheLandOfLife()
+        {
+            await new Spec("At champion level 30 the player is sent to the Land of Life for free")
+                .Given(ChampionLevelIs_, (byte)30)
+                .And(CharacterGoldIs_, 0L)
+                .And(TheMenuIs_, typeof(LandOfLifeEntryHandler))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
+                .Then(PlayerShouldBeSentTo_At_, LandOfLife, (short)35, (short)45)
+                .And(CharacterGoldShouldBe_, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLandOfLifeRefusesAChampionBelowLevelThirty()
+        {
+            await new Spec("Below champion level 30 the player is told the requirement and stays")
+                .Given(ChampionLevelIs_, (byte)29)
+                .And(TheMenuIs_, typeof(LandOfLifeEntryHandler))
+                .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
+                .Then(NoMapChangeShouldHaveBeenInvoked)
+                .And(PlayerShouldBeTold_, Game18NConstString.ChampionLevelRequirement)
                 .ExecuteAsync();
         }
 

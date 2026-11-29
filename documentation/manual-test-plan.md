@@ -110,6 +110,9 @@ should give the same NPCs.
       player stays
 - [ ] The champion area tower does not answer a player without a champion level; the volunteers'
       guard asks for champion level 60 and 25 000 gold
+- [ ] Once a capture of the trip has been parsed: the Land of Life entrance (dialog 552) takes a
+      champion of level 30 to the Land of Life, 60 to the Advanced and 80 to the Expert one, for
+      free; a champion below the level is told the requirement and stays
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
 
