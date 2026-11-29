@@ -129,9 +129,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
                 if (transfer > 0)
                 {
-                    killer.Reputation += transfer;
-                    await killer.SendPacketAsync(killer.GenerateFd());
-                    await killer.SendPacketAsync(killer.GenerateSayi(SayColorType.Green, Game18NConstString.ReputationIncreased, 4, transfer));
+                    await killer.SetReputationAsync(killer.Reputation + transfer);
                 }
             }
 
