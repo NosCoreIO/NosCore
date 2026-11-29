@@ -221,6 +221,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .WhenAsync(PlayerDiesKilledByOtherPlayer)
                 .Then(VictimReputationShouldBe_, 60000L - 10 * 50L)
                 .And(KillerReputationShouldBe_, 10 * 50L)
+                .And(TheVictimShouldBeToldItLost_, 10 * 50)
+                .And(TheKillerShouldBeToldItGained_, 10 * 50)
                 .ExecuteAsync();
         }
 
@@ -234,6 +236,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .WhenAsync(PlayerDiesKilledByOtherPlayer)
                 .Then(VictimReputationShouldBe_, 40000L)
                 .And(KillerReputationShouldBe_, 0L)
+                .And(TheVictimShouldBeToldItLost_, 0)
+                .And(TheKillerShouldBeToldNothingAboutReputation)
                 .ExecuteAsync();
         }
 
@@ -344,5 +348,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private void VictimReputationShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Reputation);
 
         private void KillerReputationShouldBe_(long expected) => Assert.AreEqual(expected, _killerSession.Character.Reputation);
+
+        private void TheVictimShouldBeToldItLost_(int amount)
+        {
+            var say = _session.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.ReputationReduced);
+            Assert.AreEqual(amount, Convert.ToInt32(say.Game18NArguments.Single()));
+        }
+
+        private void TheKillerShouldBeToldItGained_(int amount)
+        {
+            var say = _killerSession.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.ReputationIncreased);
+            Assert.AreEqual(amount, Convert.ToInt32(say.Game18NArguments.Single()));
+        }
+
+        private void TheKillerShouldBeToldNothingAboutReputation() =>
+            Assert.IsFalse(_killerSession.LastPackets.OfType<SayiPacket>().Any(packet => packet.Message == Game18NConstString.ReputationIncreased));
     }
 }
