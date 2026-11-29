@@ -36,8 +36,8 @@ namespace NosCore.PacketHandlers.Tests.Chat
             var map = World.GetBaseMap(1);
             _session.Character.MapInstance = map;
             var mapSessions = new Mock<ISessionGroup>();
-            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>()))
-                .Callback<IPacket[]>(packets => _broadcast.AddRange(packets))
+            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
+                .Callback<IPacket[], ISessionMatcher>((packets, _) => _broadcast.AddRange(packets))
                 .Returns(Task.CompletedTask);
             map.Sessions = mapSessions.Object;
         }
