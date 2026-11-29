@@ -119,6 +119,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 Room(2004, 0, 0).Spawn(Monster(Grunt).At(1, 1).Talk(6028));
         }
 
+        private sealed class LobbyScript : TimeSpaceScript
+        {
+            public LobbyScript() : base(1, "timespace")
+            {
+                Clock(TimeSpan.FromSeconds(300));
+                OnStart(r => r.Say(LanguageKey.TIMESPACE_LOBBY));
+                Room(2004, 3, 11).OnEnter(r => r
+                    .Say(Game18NConstString.MissionStartWhenEnterFirstRoom)
+                    .Dialog(8004));
+            }
+        }
+
         private MapInstance _first;
         private MapInstance _second;
         private IInstanceRunHost? _host;
@@ -1174,6 +1186,35 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .Where(p => p is RsfnPacket or RsfpPacket or RnscPacket or RsfmPacket or MinfoPacket)
                 .Select(p => p?.GetType().Name).Distinct().ToList();
             CollectionAssert.AreEqual(new[] { nameof(RsfnPacket), nameof(RsfpPacket), nameof(RnscPacket), nameof(RsfmPacket), nameof(MinfoPacket) }, order);
+        }
+
+        [TestMethod]
+        public async Task TheFirstEntrySaysTheLobbyLineBeforeTheClockAndTheRoomTalkAfterTheWindowsAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            Mock.Get(World.GameLanguageLocalizer)
+                .Setup(x => x[LanguageKey.TIMESPACE_LOBBY, It.IsAny<RegionType>(), It.IsAny<object[]>()])
+                .Returns(new LocalizedString("TIMESPACE_LOBBY", "This is the lobby."));
+            var run = Run(new LobbyScript());
+            RoomBroadcastsReach(session);
+
+            await run.EnteredAsync(session, _first.MapInstanceId);
+
+            var sent = session.LastPackets.ToList();
+#pragma warning disable CS0618
+            CollectionAssert.AreEqual(new[]
+            {
+                typeof(RsfnPacket), typeof(RsfpPacket), typeof(RnscPacket), typeof(MsgPacket), typeof(EventPacket),
+                typeof(RsfmPacket), typeof(MinfoPacket), typeof(MsgiPacket), typeof(NpcReqPacket)
+            }, sent.Select(p => p?.GetType()).ToList());
+            PacketAssert.AreEqual(new MsgPacket { Type = MessageType.Default, Message = "This is the lobby." }, sent[3]);
+#pragma warning restore CS0618
+            PacketAssert.AreEqual(new EventPacket
+            {
+                Type = EventPacketType.TSTimer, State = EventTimerState.Waiting, Parameter = 3000, SecondParameter = 3000
+            }, sent[4]);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MissionStartWhenEnterFirstRoom }, sent[7]);
+            PacketAssert.AreEqual(new NpcReqPacket { Type = VisualType.Player, TargetId = session.Character.CharacterId, Data = 8004 }, sent[8]);
         }
 
         [TestMethod]

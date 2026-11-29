@@ -231,6 +231,20 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheTutorialSaysTheLobbyLineBeforeItsClockAndOnlyTalksOnEnteringTheLobby()
+        {
+            await LoadAsync("timespace-00");
+            var lobby = Room(4100, 3, 11);
+
+            CollectionAssert.AreEqual(new[] { "message(TIMESPACE_LOBBY)", "clock(5m)" }, _run.Calls.Take(2).ToList());
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, lobby);
+
+            CollectionAssert.AreEqual(new[] { "message(MissionStartWhenEnterFirstRoom)", $"dialog({lobby},8004)" }, CallsSince(before));
+        }
+
+        [TestMethod]
         public async Task TheTutorialTimedRoomClockStartsOnEntryAndStopsWhenCleared()
         {
             await LoadAsync("timespace-00");
