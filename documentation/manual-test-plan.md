@@ -810,6 +810,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 
 - [ ] Kill 20 Baby Danders in NosVille: their item (2004, a 14% row) drops about three times,
       not on every kill
+- [ ] Kill monsters on an Act 1 map such as NosVille's fields for a while: the map's own drops
+      (for example item 1012) show up among the loot of any monster, not only of one kind
+- [ ] In Glacernon, a map-wide drop goes into the bag of everyone who hit the monster, like its own drops
 
 ### Double-drop and no-drop chances
 
