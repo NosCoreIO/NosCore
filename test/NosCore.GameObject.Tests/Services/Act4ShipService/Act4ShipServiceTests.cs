@@ -10,7 +10,18 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ChannelService;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.Core;
+using NosCore.Data.Enumerations;
+using NosCore.Instances.Abstractions;
+using Microsoft.Extensions.Logging.Abstractions;
+using System;
+using System.Collections.Generic;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -28,12 +39,18 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
         private Act4Ship _service;
         private ClientSession _session;
         private Mock<IScriptedInstanceService> _scriptedInstances;
+        private Mock<IMapChangeService> _mapChange;
+        private Mock<IChannelService> _channels;
+        private MapInstance _deck;
+        private ScriptedInstanceRun? _run;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _scriptedInstances = World.Freeze<Mock<IScriptedInstanceService>>();
+            _mapChange = World.Freeze<Mock<IMapChangeService>>();
+            _channels = World.Freeze<Mock<IChannelService>>();
             _service = World.Create<Act4Ship>();
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(0);
@@ -113,6 +130,204 @@ namespace NosCore.GameObject.Tests.Services.Act4ShipService
                 .Then(BoardingCanOpenAgain)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ADeadPlayerCannotBoard()
+        {
+            await new Spec("A player lying dead is not taken aboard")
+                .Given(BoardingIsOpen)
+                .And(ThePlayerIsDead)
+                .WhenAsync(Boarding)
+                .Then(NoShipShouldBeLaunched)
+                .And(NobodyShouldBeMoved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoCanPayIsPutOnTheDeck()
+        {
+            await new Spec("A paying passenger is taken to their side's deck")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .WhenAsync(Boarding)
+                .Then(ThePlayerShouldBeTakenToTheDeck)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PassengersOfOneSideShareADeck()
+        {
+            await new Spec("A second passenger of the same side boards the deck already sailing")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .WhenAsync(Boarding)
+                .Then(OneDeckShouldHaveBeenLaunched)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APassengerCanLeaveTheShipBeforeItSails()
+        {
+            await new Spec("A passenger who leaves the deck goes back where they boarded")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .And(ThePlayerStandsOnTheDeck)
+                .WhenAsync(Disembarking)
+                .Then(ThePlayerShouldBeSentBackAshore)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingFromAnotherMapDoesNothing()
+        {
+            await new Spec("Asking to leave the ship from anywhere but a deck does nothing")
+                .WhenAsync(Disembarking)
+                .Then(NobodyShouldBeMoved)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFareIsTakenWhenTheShipArrives()
+        {
+            await new Spec("When the crossing succeeds the fare is taken and the passenger lands in their citadel")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Success)
+                .Then(TheGoldShouldBe_, 0L)
+                .And(ThePlayerShouldLandOnMap_, (short)130)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADemonLandsInTheDemonCitadel()
+        {
+            await new Spec("A demon passenger lands in the demons' citadel")
+                .Given(ThePlayerIsADemon)
+                .And(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Success)
+                .Then(ThePlayerShouldLandOnMap_, (short)131)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APassengerWhoSpentTheFareAboardIsPutAshore()
+        {
+            await new Spec("A passenger who no longer has the fare when the ship sails is told so and put ashore")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .And(ThePlayerIsShortOfTheFare)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Success)
+                .Then(TheyShouldBeToldTheyLackGold)
+                .And(TheGoldShouldBe_, Act4Ship.Fare - 1)
+                .And(ThePlayerShouldBeSentBackAshore)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedCrossingKeepsTheFare()
+        {
+            await new Spec("A crossing that does not succeed puts the passenger ashore without charging them")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Timeout)
+                .Then(TheGoldShouldBe_, Act4Ship.Fare)
+                .And(ThePlayerShouldBeSentBackAshore)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheShipLandsOnTheActFourChannelWhenThereIsOne()
+        {
+            await new Spec("A passenger is moved to the Act 4 channel when one hosts the citadel")
+                .Given(BoardingIsOpen)
+                .And(TheShipCanSail)
+                .And(AnActFourChannelIsUp)
+                .AndAsync(Boarding)
+                .WhenAsync(TheCrossingEnds_, EndStateType.Success)
+                .Then(ThePlayerShouldBeMovedToTheActFourChannel)
+                .And(ThePlayerShouldNotLandOnMap_, (short)130)
+                .ExecuteAsync();
+        }
+
+        private void ThePlayerIsDead() => _session.Character.IsAlive = false;
+
+        private void ThePlayerIsADemon() => _session.Character.Faction = FactionType.Demon;
+
+        private void TheShipCanSail()
+        {
+            _deck = World.GetBaseMap(TestWorld.ShopMapId);
+            var script = new Mock<IInstanceScript>().Object;
+            _scriptedInstances.Setup(s => s.LoadScriptAsync(Act4Ship.Script)).ReturnsAsync(script);
+            _scriptedInstances.Setup(s => s.InstantiateAsync(script, MapInstanceType.NormalInstance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
+                {
+                    _run = new ScriptedInstanceRun(host, logic, new Dictionary<int, MapInstance> { [0] = _deck },
+                        new NpcMonsterCatalog([]), new RandomProvider(), World.Clock, World.SessionRegistry,
+                        World.Create<AggroService>(), World.Create<ItemThrowService>(), NullLogger.Instance,
+                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                    return _run;
+                });
+            _scriptedInstances.Setup(s => s.GetRun(It.IsAny<Guid>()))
+                .Returns((Guid room) => _run != null && room == _deck.MapInstanceId ? _run : null);
+        }
+
+        private void AnActFourChannelIsUp()
+        {
+            _channels.Setup(s => s.GetChannelHostingAsync(true)).ReturnsAsync(new ChannelInfo { Host = "act4" });
+            _channels.Setup(s => s.MoveToMapAsync(_session, It.IsAny<ChannelInfo>(), It.IsAny<ItModeType>(),
+                It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>())).ReturnsAsync(true);
+        }
+
+        private void ThePlayerStandsOnTheDeck() => _session.Character.MapInstance = _deck;
+
+        private Task Disembarking() => _service.DisembarkAsync(_session);
+
+        private async Task TheCrossingEnds_(EndStateType end)
+        {
+            var host = _run.NotNull().Host;
+            await host.EndedAsync(_run.NotNull(), end);
+            await host.ReturnAsync(_session);
+        }
+
+        private void ThePlayerShouldBeTakenToTheDeck() =>
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, _deck.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+
+        private void OneDeckShouldHaveBeenLaunched()
+        {
+            _scriptedInstances.Verify(s => s.InstantiateAsync(It.IsAny<IInstanceScript>(), It.IsAny<MapInstanceType>(),
+                It.IsAny<IInstanceRunHost>()), Times.Once);
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_session, _deck.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Exactly(2));
+        }
+
+        private void ThePlayerShouldBeSentBackAshore()
+        {
+            var (mapId, x, y) = (_session.Character.MapId, _session.Character.MapX, _session.Character.MapY);
+            _mapChange.Verify(s => s.ChangeMapAsync(_session, mapId, x, y), Times.Once);
+        }
+
+        private void NobodyShouldBeMoved()
+        {
+            _mapChange.VerifyNoOtherCalls();
+        }
+
+        private void TheGoldShouldBe_(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
+
+        private void ThePlayerShouldLandOnMap_(short mapId) =>
+            _mapChange.Verify(s => s.ChangeMapAsync(_session, mapId, It.IsAny<short?>(), It.IsAny<short?>()), Times.Once);
+
+        private void ThePlayerShouldNotLandOnMap_(short mapId) =>
+            _mapChange.Verify(s => s.ChangeMapAsync(_session, mapId, It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
+
+        private void ThePlayerShouldBeMovedToTheActFourChannel() =>
+            _channels.Verify(s => s.MoveToMapAsync(_session, It.IsAny<ChannelInfo>(), ItModeType.ShipToAct4, 130,
+                It.IsAny<short>(), It.IsAny<short>()), Times.Once);
 
         private void BoardingIsOpen() => Assert.IsTrue(_service.TryStart());
 
