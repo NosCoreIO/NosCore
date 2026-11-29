@@ -221,6 +221,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .WhenAsync(PlayerDiesKilledByOtherPlayer)
                 .Then(VictimReputationShouldBe_, 60000L - 10 * 50L)
                 .And(KillerReputationShouldBe_, 10 * 50L)
+                .And(TheVictimShouldBeToldTheReputationLostWas_, 10 * 50L)
+                .And(TheKillerShouldBeToldTheReputationGainedWas_, 10 * 50L)
                 .ExecuteAsync();
         }
 
@@ -234,6 +236,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .WhenAsync(PlayerDiesKilledByOtherPlayer)
                 .Then(VictimReputationShouldBe_, 40000L)
                 .And(KillerReputationShouldBe_, 0L)
+                .And(TheVictimShouldBeToldTheReputationLostWas_, 0L)
+                .And(TheKillerShouldNotBeToldOfAGain)
                 .ExecuteAsync();
         }
 
@@ -340,6 +344,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             Assert.IsNotNull(dlg);
             Assert.AreEqual(expected, dlg.Question);
         }
+
+        private void TheVictimShouldBeToldTheReputationLostWas_(long loss)
+        {
+            var say = _session.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.ReputationReduced);
+            Assert.AreEqual(loss, Convert.ToInt64(say.Game18NArguments.Single()));
+        }
+
+        private void TheKillerShouldBeToldTheReputationGainedWas_(long gain)
+        {
+            var say = _killerSession.LastPackets.OfType<SayiPacket>().Single(packet => packet.Message == Game18NConstString.ReputationIncreased);
+            Assert.AreEqual(gain, Convert.ToInt64(say.Game18NArguments.Single()));
+        }
+
+        private void TheKillerShouldNotBeToldOfAGain() =>
+            Assert.IsFalse(_killerSession.LastPackets.OfType<SayiPacket>().Any(packet => packet.Message == Game18NConstString.ReputationIncreased));
 
         private void VictimReputationShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Reputation);
 

@@ -116,13 +116,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 await player.LoseDignityAsync(dignityService, dignityService.GetDignityLoss(player.Level));
             }
 
-            if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId
-                && player.Reputation >= 50000)
+            if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)
             {
-                var transfer = player.Level * 50L;
+                var transfer = player.Reputation >= 50000 ? player.Level * 50L : 0;
                 player.Reputation -= transfer;
-                killer.Reputation += transfer;
-                await killer.SendPacketAsync(killer.GenerateFd());
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
+                if (transfer > 0)
+                {
+                    killer.Reputation += transfer;
+                    await killer.SendPacketAsync(killer.GenerateFd());
+                    await killer.SendPacketAsync(killer.GenerateSayi(SayColorType.Green, Game18NConstString.ReputationIncreased, 4, transfer));
+                }
             }
 
             await player.SendPacketAsync(player.GenerateStat());
