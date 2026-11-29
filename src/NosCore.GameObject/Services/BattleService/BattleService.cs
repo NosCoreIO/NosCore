@@ -527,7 +527,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await BroadcastTargetInfoAsync(target);
-            await gameEvents.RaiseAsync(new EntityDamagedEvent(origin, target, outcome.Damage, outcome.Killed, outcome.HpLeft));
+            await gameEvents.RaiseAsync(new EntityDamagedEvent(origin, target, outcome.Damage, outcome.Killed, outcome.HpLeft, outcome.HpBefore));
 
             if (outcome.Killed)
             {

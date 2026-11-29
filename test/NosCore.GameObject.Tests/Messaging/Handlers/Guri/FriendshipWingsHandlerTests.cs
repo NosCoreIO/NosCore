@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private Task ThePlayerIsHit()
         {
             return World.Create<DelayInterruptionHandler>().Handle(
-                new EntityDamagedEvent(_friend.Character, _session.Character, 10, false, 90));
+                new EntityDamagedEvent(_friend.Character, _session.Character, 10, false, 90, 100));
         }
 
         private void CharacterHasWings()

@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         public Task Handle(EntityDamagedEvent evt)
         {
             if (evt.Killed || evt.Target is not MonsterComponentBundle { NpcMonster: { HpThreshold: > 0 } npcMonster } monster
-                || !monster.IsAlive || !Crossed(evt.HpLeft + evt.Damage, evt.HpLeft, npcMonster.HpThreshold, monster.MaxHp))
+                || !monster.IsAlive || !Crossed(evt.HpBefore, evt.HpLeft, npcMonster.HpThreshold, monster.MaxHp))
             {
                 return Task.CompletedTask;
             }

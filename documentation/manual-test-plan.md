@@ -834,8 +834,10 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 
 - [ ] Hit a Mokan Warrior (559) down from full HP: once its HP bar passes below 40%, a defence
       buff appears under its bars (card 211, four times in five). Further hits add nothing
-- [ ] Hit a Patrol Spy (1027) below 20% HP: it takes Run Away! (card 222)
-- [ ] A Commander (1356) below 20% HP takes Commander's Rage (card 234)
+- [ ] Hit a Patrol Spy (1027) down from full HP: once it passes below 20%, it takes Run Away!
+      (card 222)
+- [ ] Hit a Commander (1356) down from full HP: once it passes below 20%, it takes Commander's Rage
+      (card 234)
 
 ### Drop chances
 

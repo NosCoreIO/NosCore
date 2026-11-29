@@ -25,4 +25,5 @@ public sealed record HitOutcome(
     // The extra blow an Onyx Dragon adds, already taken from the target's HP.
     int OnyxDamage = 0,
     // The target's HP right after this hit, before any later one lands.
-    int HpLeft = 0);
+    int HpLeft = 0,
+    int HpBefore = 0);

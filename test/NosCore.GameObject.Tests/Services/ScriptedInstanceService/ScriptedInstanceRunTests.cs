@@ -2099,7 +2099,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var attacker = (await World.CreateSessionAsync()).Character;
 
             await World.Create<TimeSpaceProgressHandler>()
-                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 1, false, 9));
+                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 1, false, 9, 10));
 
             service.Verify(s => s.GetRun(It.IsAny<Guid>()), Times.Never);
         }
@@ -2113,7 +2113,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var attacker = (await World.CreateSessionAsync()).Character;
 
             await World.Create<TimeSpaceProgressHandler>()
-                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 10, true, 0));
+                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 10, true, 0, 10));
 
             service.Verify(s => s.GetRun(It.IsAny<Guid>()), Times.Never);
         }
@@ -2130,7 +2130,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             var attacker = (await World.CreateSessionAsync()).Character;
             await World.Create<TimeSpaceProgressHandler>()
-                .Handle(new EntityDamagedEvent(attacker, monster, 1, false, hpLeft));
+                .Handle(new EntityDamagedEvent(attacker, monster, 1, false, hpLeft, hpLeft + 1));
         }
 
         [TestMethod]

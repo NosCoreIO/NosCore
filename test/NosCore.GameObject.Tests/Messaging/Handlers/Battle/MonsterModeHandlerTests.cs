@@ -90,13 +90,29 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AShieldedBlowThatStartsBelowTheThresholdEngagesNothing()
+        {
+            await new Spec("A 300 blow on a monster at 30%, mostly absorbed, does not count as crossing 40%")
+                .WhenAsync(TheMonsterTakes_FromHp_To_, 300, 300, 200)
+                .Then(TheMonsterShouldTakeNoCard)
+                .ExecuteAsync();
+        }
+
         private MonsterComponentBundle Monster => _map.EnumerateMonsters().Single();
 
         private Task TheMonsterIsHitFrom_To_(int before, int after)
         {
             var monster = Monster;
             monster.Hp = after;
-            return _handler.Handle(new EntityDamagedEvent(_session.Character, monster, before - after, false, after));
+            return _handler.Handle(new EntityDamagedEvent(_session.Character, monster, before - after, false, after, before));
+        }
+
+        private Task TheMonsterTakes_FromHp_To_(int damage, int before, int after)
+        {
+            var monster = Monster;
+            monster.Hp = after;
+            return _handler.Handle(new EntityDamagedEvent(_session.Character, monster, damage, false, after, before));
         }
 
         private void TheMonsterShouldTakeItsModeCard() =>
