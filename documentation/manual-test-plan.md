@@ -1006,8 +1006,8 @@ with Volcanic Roar on the quicklist:
 
 - [ ] Cast Volcanic Roar on a monster: its quicklist icon turns into Aftershocks
 - [ ] Cast Aftershocks within five seconds: it is cast, and the icon turns back into Volcanic Roar
-- [ ] Cast Volcanic Roar again and wait five seconds: the icon turns back by itself, and pressing
-      the Aftershocks key does nothing
+- [ ] Cast Volcanic Roar again and wait five seconds: the icon turns back into Volcanic Roar by
+      itself, and pressing that key casts Volcanic Roar again
 - [ ] Cast Volcanic Roar, then another skill: the icon turns back and Aftershocks is no longer usable
 - [ ] Cast Volcanic Roar, then let the basic attack run: Aftershocks stays usable
 

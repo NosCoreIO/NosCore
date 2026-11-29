@@ -459,7 +459,8 @@ public class MapWorld : IDisposable
         BaseMapPositionComponent baseMapPosition,
         SkillResetComponent skillResets,
         FactionComponent faction,
-        ChargeComponent charge)
+        ChargeComponent charge,
+        FollowUpSkillComponent followUp)
     {
         // World.Create stops short of 25 generic components, so the last ones are added afterwards.
         using var scope = _sync.EnterScope();
@@ -482,7 +483,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, new WarehouseWindowComponent(false, false, null));
         _world.Add(entity, charge);
         _world.Add(entity, new FalconComponent(default, 0, Instant.MinValue));
-        _world.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
+        _world.Add(entity, followUp);
         return entity;
     }
 

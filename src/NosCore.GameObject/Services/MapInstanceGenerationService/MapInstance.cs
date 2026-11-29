@@ -801,9 +801,18 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             foreach (var entity in _expiredFollowUps)
             {
                 var character = new PlayerComponentBundle(entity, EcsWorld);
-                if (!character.IsDisconnecting)
+                if (character.IsDisconnecting)
+                {
+                    continue;
+                }
+
+                try
                 {
                     await character.SendFollowUpWithdrawnAsync();
+                }
+                catch (Exception e)
+                {
+                    _logger.LogWarning(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], "follow-up skills", Map.MapId);
                 }
             }
         }
