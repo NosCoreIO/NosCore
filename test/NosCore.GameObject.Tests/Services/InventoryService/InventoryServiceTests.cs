@@ -79,6 +79,61 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public void ALimitedItemDoesNotJoinAnOrdinaryStack()
+        {
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1012, 5), 0));
+            var limited = ItemProvider.Create(1012, 3);
+            limited.IsLimited = true;
+
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(limited, 0));
+
+            var stacks = Inventory.Values.Where(i => i.ItemInstance.ItemVNum == 1012).ToList();
+            Assert.AreEqual(2, stacks.Count);
+            Assert.AreEqual(5, stacks.Single(i => !i.ItemInstance.IsLimited).ItemInstance.Amount);
+            Assert.AreEqual(3, stacks.Single(i => i.ItemInstance.IsLimited).ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        public void MovingALimitedStackOntoAnOrdinaryOneSwapsThemInsteadOfMerging()
+        {
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1012, 5), 0), NoscorePocketType.Main, 0);
+            var limited = ItemProvider.Create(1012, 3);
+            limited.IsLimited = true;
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(limited, 0), NoscorePocketType.Main, 1);
+
+            Inventory.TryMoveItem(NoscorePocketType.Main, 1, 3, 0, out _, out _);
+
+            Assert.AreEqual(true, Inventory.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.IsLimited);
+            Assert.AreEqual((short)3, Inventory.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.Amount);
+            Assert.AreEqual(false, Inventory.LoadBySlotAndType(1, NoscorePocketType.Main)?.ItemInstance.IsLimited);
+            Assert.AreEqual((short)5, Inventory.LoadBySlotAndType(1, NoscorePocketType.Main)?.ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        public void AnOrdinaryStacksRoomIsNotCountedForALimitedItem()
+        {
+            OneFreeMainSlotLeft();
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1013, 1), 0));
+            var limited = ItemProvider.Create(1013, 1);
+            limited.IsLimited = true;
+
+            Assert.IsTrue(Inventory.HasRoomFor(ItemProvider.Create(1013, 1)));
+            Assert.IsFalse(Inventory.HasRoomFor(limited));
+        }
+
+        [TestMethod]
+        public void AnOrdinaryStacksRoomIsNotCountedForALimitedItemInATrade()
+        {
+            OneFreeMainSlotLeft();
+            Inventory.AddItemToPocket(InventoryItemInstance.Create(ItemProvider.Create(1013, 1), 0));
+            var limited = ItemProvider.Create(1013, 1);
+            limited.IsLimited = true;
+
+            Assert.IsTrue(Inventory.EnoughPlace([ItemProvider.Create(1013, 1)], NoscorePocketType.Main));
+            Assert.IsFalse(Inventory.EnoughPlace([limited], NoscorePocketType.Main));
+        }
+
+        [TestMethod]
         public void CreatingItemShouldAddToInventory()
         {
             new Spec("Creating item should add to inventory")
