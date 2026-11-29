@@ -3059,6 +3059,9 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] A types `$Partylocation` (or the client language's alias) alone: the chat says A is not in
       a party. In a party with B on a map, it names B with the map number; with B in a miniland or
       another instance, it says B is somewhere unknown. `$Partylocation B` names only B.
+- [ ] In Glacernon an angel types `$Party <demon>`: "You cannot make a party with members of the
+      other faction." appears and the demon gets no invite. Two angels there still party, and an
+      angel and a demon outside Glacernon still party.
 
 ### Leaving a party
 
@@ -3695,6 +3698,8 @@ same map.
 - [ ] A plain member's invite, a manager's while the family forbids it, an invite to
       someone in another family or blocking family requests, and an invite into a full
       family each give their own message and send nothing
+- [ ] `%Familyinvite <name>` from the head in Glacernon (the angel citadel, map 130) gives "You cannot
+      invite new family members while you are in Glacernon." and sends nothing
 - [ ] `%Familyleave` from the member says they left and the tag disappears on both
       screens; from the head it says the head cannot leave
 - [ ] `%Familydismiss <name>` from the head or an assistant removes a lower rank and
