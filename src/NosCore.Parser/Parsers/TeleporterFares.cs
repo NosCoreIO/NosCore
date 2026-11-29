@@ -9,6 +9,7 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.Parser.Parsers
 {
     // What each teleport menu charges and asks of the player, as its buttons and the NPC's lines name it.
+    // The town and Act V teleporter menus label every destination "(Free)" in npctalk.dat, so they are not listed.
     public static class TeleporterFares
     {
         public const short CelestialLairJourneyDialog = 540;
@@ -27,8 +28,6 @@ namespace NosCore.Parser.Parsers
 
         public static (long Gold, short? ItemVNum) Of(NrunRunnerType? runner, short index, short? npcDialog) => runner switch
         {
-            NrunRunnerType.Teleport => (1000L * index, null),
-            NrunRunnerType.TeleportActV => (5000L * index, null),
             NrunRunnerType.GoToWeddingGazebo => (500, null),
             NrunRunnerType.MoveToMap when npcDialog is CelestialLairJourneyDialog or VolunteerDialog => (25_000, null),
             NrunRunnerType.GoToGrenigasTemple => (0, RunePieceVNum),
