@@ -62,7 +62,8 @@ outcome is a packet or a stored row, add a scenario for it as well (`test/README
       is not GM and none of the rest will work)
 
 Useful commands: `$CreateItem <vnum> [amount] [upgrade]`, `$SetLevel`, `$SetJobLevel`,
-`$Teleport`, `$Position`, `$Kill`, `$ChangeClass`, `$Invisible`, `$ClearInventory`.
+`$Teleport`, `$Position`, `$Kill`, `$ChangeClass`, `$Invisible`, `$ClearInventory`,
+`$SpawnMonster <vnum> <count>`, `$KillMonsters [radius]`.
 
 Avoid `$Speed` while testing movement — it overrides the value the mount and buff paths
 compute and will mask a regression.
@@ -1250,6 +1251,53 @@ amount is "per level", the level is that of whoever inflicted the card, not the 
 - [ ] A Training Stake doesn't open a target window when selected (its data hides it), so read
       its HP from the bar over its head
 
+### GM monster commands — `$SpawnMonster` and `$KillMonsters`
+
+Two clients on one map: a GM account and an ordinary account. Both commands act on the map the GM
+stands on. `$SpawnMonster` creates monsters in memory only, and `$KillMonsters` kills without
+crediting anybody. Pick three templates from `NpcMonster`: one hostile that walks, one that walks
+but is not hostile and one hostile that cannot walk (in the data this was first run with, 784, 567
+and 686):
+`SELECT "NpcMonsterVNum", "Level", "IsHostile", "CanWalk" FROM "NpcMonster" ORDER BY "Level";`
+
+- [ ] On the GM account `$Help` lists `$SpawnMonster VNum Count` and `$KillMonsters [Radius]`; on
+      the ordinary account it lists neither, and running them does nothing
+
+`$SpawnMonster`:
+
+- [ ] `$SpawnMonster 784 5` puts five monsters in a row around the GM, not stacked on one cell, and
+      the second client sees them appear
+- [ ] `$SpawnMonster 784 20` puts four rows of five around the GM
+- [ ] `$SpawnMonster 784 21` and `$SpawnMonster 784 50` do nothing at all
+- [ ] A VNum that is not in `NpcMonster` (32000) does nothing, and the GM can still move and chat
+- [ ] The hostile walker attacks and walks about near where it appeared; the non-hostile walker
+      does not attack until it is hit, and then fights back; the hostile one that cannot walk
+      stays where it is and attacks when approached
+- [ ] Kill one by hand and wait longer than its respawn time: it does not come back
+- [ ] Restart the world server: the spawned monsters are gone, and
+      `SELECT COUNT(*) FROM "MapMonster"` gives the same number before and after
+
+`$KillMonsters`:
+
+- [ ] Spawn the stationary monster ten times, then `$KillMonsters 1`: only the ones within one cell
+      of the GM, in both directions, are killed; the rest stay alive
+- [ ] `$KillMonsters` with no radius kills the ones within five cells
+- [ ] A monster 16 cells away or more survives `$KillMonsters 255`
+- [ ] Both clients see each monster play its death, not just vanish
+- [ ] Neither the GM nor the ordinary account gains experience, job experience, gold or
+      reputation from these kills, and nothing falls on the ground (use characters that can still
+      level)
+- [ ] A monster spawned with `$SpawnMonster` does not come back after being killed this way; a
+      monster that belongs to the map does, after its respawn time
+- [ ] The ordinary account cannot use it
+- [ ] A monster with a summon-on-death card still summons when killed this way, as any death does
+- [ ] The monsters it summons do not respawn once killed
+- [ ] Not verifiable yet: instances. The command raises the ordinary death event, so the
+      time-space progress and Act 4 handlers may react to a kill made with it there; nobody has
+      run it in a time-space, a raid or Glacernon
+- [ ] Not verifiable yet: telling monsters made by `$SpawnMonster` apart from the map's own. The
+      command kills any living monster in the square, so on a map with `MapMonster` rows it also
+      removes those until they respawn (or the server restarts, for the ones without respawn)
 ## Character
 
 ### Character card and Self-Introduction
