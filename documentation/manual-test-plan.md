@@ -1366,6 +1366,15 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
       in the client's language, and the character does not transform
 - [ ] With points, transform: the five-second bar runs and the character transforms when it
       ends, not before
+- [ ] Use a skill with a long cooldown, then press the specialist button before it is ready:
+      the client's "Can be transformed once the cooldown of all skills is complete." appears and
+      no bar runs. Once the skill is ready again the bar runs
+- [ ] Transform, use a card skill with a cooldown longer than thirty seconds, then untransform
+      straight away: the chat says the side effects last until that skill would be ready (not
+      30 seconds), and the button refuses to transform until then
+- [ ] Have a pet or partner cast a buff on you while transformed, then untransform: its icon
+      leaves the buff bar with no "effect ended" line, and a permanent card (specialist wings)
+      stays
 - [ ] Transform beside a second client: on the second screen the character takes the card's
       look with its weapon drawn and plays the same end-of-transformation animation as on your
       own screen
