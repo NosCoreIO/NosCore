@@ -437,7 +437,7 @@ namespace NosCore.GameObject.Services.RaidService
             await session.SendPacketsAsync(
             [
                 TeamState(host.Raid, Leader, null),
-                new EventPacket { Type = EventPacketType.ClearTimeSpaceUI, Parameter = -1, SecondParameter = -1 }
+                new EventPacket { Type = EventPacketType.ClearTimeSpaceUI }
             ]);
             await ReturnAsync(session);
             if (team.Count > 0 && !run.Players().Any(s => s.HasPlayerEntity && team.IsMember(s.Character.CharacterId)))

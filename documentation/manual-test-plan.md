@@ -4934,8 +4934,9 @@ confirms "Do you want to create the raid map?".
       everyone is sent back
 - [ ] After the win, as each member is sent back to Jelly Entrance, their raid HUD (counters, boss
       bar, team window) is gone and they are no longer in a raid team
-- [ ] Not verifiable yet: an Act 6 raid's team window and HP/MP bars (rdlstf, raidf, raidfhp and
-      raidfmp). No raid script declares itself Act 6 yet; the Zenas script will
+- [ ] In the Zenas raid, an Act 6 raid, the team window lists every member and each member's HP
+      and MP bars follow damage and healing within about a second; as each member is sent back
+      after the win, their team window and bars are gone
 - [ ] On Jelly Entrance the gate shows at the top of the path; Chicken Farm Path, whose raid has
       no script yet, shows none
 - [ ] D, in no raid team, steps on the gate: "A team must first be created for the raid." appears

@@ -766,7 +766,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheBossDiesAsync)
                 .And(Player_ForgetsWhatTheySaw, 0)
                 .WhenAsync(TheReturnDelayPassesAsync)
-                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidPacket { Type = 2, Value = -1 }, HudCleared })
+                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidPacket { Type = 2, Value = null }, HudCleared })
                 .And(Player_IsOutOfTheRaidAndAlive, 0)
                 .And(TheTeamIsDissolved)
                 .ExecuteAsync();
@@ -820,16 +820,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheBossDiesAsync)
                 .And(Player_ForgetsWhatTheySaw, 0)
                 .WhenAsync(TheReturnDelayPassesAsync)
-                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidfPacket { Type = 2, Value = -1 }, HudCleared })
+                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidfPacket { Type = 2, Value = null }, HudCleared })
                 .ExecuteAsync();
         }
 
         private static readonly EventPacket HudCleared = new()
         {
             Type = EventPacketType.ClearTimeSpaceUI,
-            State = EventTimerState.Running,
-            Parameter = -1,
-            SecondParameter = -1
+            State = EventTimerState.Running
         };
 
         private void TheRaidIsInAct6() => _raid = new Raid(inAct6: true);
@@ -1119,7 +1117,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await Run.TickAsync();
         }
 
-        // The members are sent back 30 seconds after the win, as in the official raid traces.
+        // The members are sent back 30 seconds after the win.
         private async Task TheReturnDelayPassesAsync()
         {
             World.Clock.Advance(Duration.FromSeconds(30));
