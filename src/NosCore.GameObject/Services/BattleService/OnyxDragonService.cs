@@ -87,8 +87,9 @@ public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters) : IOnyxDra
                     TargetCurrentHp = target.Hp,
                     TargetMaxHp = target.MaxHp,
                 });
+                var leave = dragon.GenerateOut();
                 map.RemoveMonster(dragon);
-                await map.SendPacketAsync(dragon.GenerateOut());
+                await map.SendPacketAsync(leave);
             });
         }
         catch (ObjectDisposedException)
