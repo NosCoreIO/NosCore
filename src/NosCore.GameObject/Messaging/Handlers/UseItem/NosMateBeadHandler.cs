@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     {
         private const byte PartnerSubType = 1;
         private const short NewMateLoyalty = 1000;
+        private const byte TopStarRating = 6;
 
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -73,6 +74,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (evt.Packet.VisualType != VisualType.Npc
                 || !owner.Mates.TryGetValue(evt.Packet.VisualId, out var mate)
                 || mate.MateType != mateType)
+            {
+                await SendAsync(owner, Game18NConstString.CanNotPutNosmateInBead);
+                return;
+            }
+
+            if (mateType == MateType.Pet && holder.Item.HoldsOnlyTopStarPets != (mate.StarRating >= TopStarRating))
             {
                 await SendAsync(owner, Game18NConstString.CanNotPutNosmateInBead);
                 return;

@@ -263,6 +263,9 @@ namespace NosCore.Database.Entities
         // Card given when the boost runs out; 0 for none.
         public short SpeedBoostEndCardId { get; set; }
 
+        // An empty pet bead that only takes a pet at the top star rating, where a plain one refuses it.
+        public bool HoldsOnlyTopStarPets { get; set; }
+
         // Sound played around the user when a PlayEffect item goes off; 0 for none.
         public short UseSound { get; set; }
 

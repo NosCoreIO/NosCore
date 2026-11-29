@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201092947_KeepBeadPetStarRating";
+    public override string LastMigrationId => "20261201094502_AddPetTrainerBead";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1632,6 +1632,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<short>("HitRate")
                     .HasColumnType("smallint");
+
+                b.Property<bool>("HoldsOnlyTopStarPets")
+                    .HasColumnType("boolean");
 
                 b.Property<short>("Hp")
                     .HasColumnType("smallint");

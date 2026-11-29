@@ -167,6 +167,47 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task APetTrainerBeadRefusesAPetBelowSixStars()
+        {
+            var pet = await OwnedAsync(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false));
+            pet.StarRating = 5;
+            var bead = HoldingAnEmptyBead(subType: 0, holdsOnlyTopStarPets: true);
+
+            await UseOnAsync(pet, 1);
+
+            Assert.IsTrue(_session.Character.Mates.ContainsKey(pet.MateTransportId));
+            Assert.IsNull(bead.HoldingVNum);
+            Assert.AreEqual(Game18NConstString.CanNotPutNosmateInBead, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task APetTrainerBeadTakesASixStarPet()
+        {
+            var pet = await OwnedAsync(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false, vnum: MonsterVNum));
+            pet.StarRating = 6;
+            var bead = HoldingAnEmptyBead(subType: 0, holdsOnlyTopStarPets: true);
+
+            await UseOnAsync(pet, 1);
+
+            Assert.IsFalse(_session.Character.Mates.ContainsKey(pet.MateTransportId));
+            Assert.AreEqual(MonsterVNum, bead.HoldingVNum);
+        }
+
+        [TestMethod]
+        public async Task APlainPetBeadRefusesASixStarPet()
+        {
+            var pet = await OwnedAsync(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false));
+            pet.StarRating = 6;
+            var bead = HoldingAnEmptyBead(subType: 0);
+
+            await UseOnAsync(pet, 1);
+
+            Assert.IsTrue(_session.Character.Mates.ContainsKey(pet.MateTransportId));
+            Assert.IsNull(bead.HoldingVNum);
+            Assert.AreEqual(Game18NConstString.CanNotPutNosmateInBead, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
         public async Task APartnerInACostumeIsWarnedTheCostumeIsLost()
         {
             var partner = await OwnedAsync(TestMates.Partner(_session.Character.CharacterId, isTeamMember: false));
@@ -252,7 +293,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             return mate;
         }
 
-        private BoxInstance HoldingAnEmptyBead(byte subType)
+        private BoxInstance HoldingAnEmptyBead(byte subType, bool holdsOnlyTopStarPets = false)
         {
             var item = new Item
             {
@@ -261,6 +302,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 ItemType = ItemType.Box,
                 ItemSubType = subType,
                 Effect = (ItemEffectType)BoxItemEffectType.NosMateHolder,
+                HoldsOnlyTopStarPets = holdsOnlyTopStarPets,
             };
             var instance = new BoxInstance(item) { Amount = 1 };
             _bead = InventoryItemInstance.Create(instance, _session.Character.CharacterId);

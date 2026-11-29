@@ -684,6 +684,9 @@
   <data name="PARTNER_SPECIALIST_NAMES_PARSED" xml:space="preserve">
     <value>{Cards} partner specialist cards get the name shown while transformed</value>
   </data>
+  <data name="PET_TRAINER_BEADS_PARSED" xml:space="preserve">
+    <value>{Beads} pet beads only take pets at the top star rating</value>
+  </data>
   <data name="MOUNT_SCROLLS_PARSED" xml:space="preserve">
     <value>{Scrolls} mount scrolls draw from {Rolls} mounts</value>
   </data>
