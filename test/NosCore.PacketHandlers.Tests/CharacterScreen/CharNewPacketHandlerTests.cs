@@ -32,6 +32,8 @@ using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using System;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.StaticEntities;
 using System.Collections.Generic;
 using System.Data.Common;
 using System.Linq;
@@ -57,7 +59,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             CharNewPacketHandler =
                 new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(), World.QuicklistEntryDao,
                     World.ItemInstanceDao, World.InventoryItemInstanceDao, new HpService(), new MpService(), World.WorldConfiguration,
-                    World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, World.Create<IDaoTransactionScope>(), World.LogLanguageLocalizer, new NosCore.GameObject.Services.BattleService.RandomProvider());
+                    World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, World.Create<IDaoTransactionScope>(), World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
             Session = await World.CreateSessionAsync(new List<IPacketHandler> { CharNewPacketHandler });
             MapChangeService = new Mock<IMapChangeService>();
             Session.ClearPlayerEntity();
@@ -89,6 +91,16 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .Given(TheWorldIsServer_, (byte)1)
                 .WhenAsync(CreatingCharacter)
                 .ThenAsync(CharacterShouldBeOnServer_, (byte)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewCharacterStartsAtTheActOneDefaultRespawn()
+        {
+            await new Spec("A new character starts within a few cells of the Act 1 default respawn point")
+                .Given(TheActOneDefaultRespawnIs_At_, (short)145, (short)50, (short)60)
+                .WhenAsync(CreatingCharacter)
+                .ThenAsync(CharacterShouldStartOn_Around_, (short)145, (short)50, (short)60)
                 .ExecuteAsync();
         }
 
@@ -199,7 +211,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             CharNewPacketHandler =
                 new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(), World.QuicklistEntryDao,
                     World.ItemInstanceDao, World.InventoryItemInstanceDao, new HpService(), new MpService(), World.WorldConfiguration,
-                    World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, scope.Object, World.LogLanguageLocalizer, new NosCore.GameObject.Services.BattleService.RandomProvider());
+                    World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, scope.Object, World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
         }
 
         private void AStarterItemDoesNotExist()
@@ -264,6 +276,25 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         private void TheWorldIsServer_(byte serverId) => World.WorldConfiguration.Value.ServerId = serverId;
+
+        private void TheActOneDefaultRespawnIs_At_(short mapId, short x, short y)
+        {
+            World.Inject(new List<RespawnMapTypeDto>
+            {
+                new() { RespawnMapTypeId = RespawnType.DefaultAct1, MapId = mapId, DefaultX = x, DefaultY = y },
+            });
+            CharNewPacketHandler = new CharNewPacketHandler(World.CharacterDao, World.GenerateItemProvider(), World.QuicklistEntryDao,
+                World.ItemInstanceDao, World.InventoryItemInstanceDao, new HpService(), new MpService(), World.WorldConfiguration,
+                World.CharacterSkillDao, new ItemCatalog(World.ItemList), NullLoggerFactory.Instance, World.Create<IDaoTransactionScope>(),
+                World.LogLanguageLocalizer, World.Create<NosCore.GameObject.Services.BattleService.RespawnService>());
+        }
+
+        private async Task CharacterShouldStartOn_Around_(short mapId, short x, short y)
+        {
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
+            Assert.AreEqual(mapId, character.MapId);
+            Assert.IsTrue(Math.Abs(character.MapX - x) <= 3 && Math.Abs(character.MapY - y) <= 3);
+        }
 
         private async Task CharacterShouldBeOnServer_(byte serverId)
         {

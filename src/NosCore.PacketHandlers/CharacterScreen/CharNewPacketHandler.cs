@@ -32,6 +32,7 @@ using System.Data.Common;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
 
@@ -43,7 +44,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IHpService hpService, IMpService mpService,
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IItemCatalog itemCatalog, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService)
         : PacketHandler<CharNewPacket>, IWorldPacketHandler
     {
         private readonly ILogger<CharNewPacketHandler> logger = loggerFactory.CreateLogger<CharNewPacketHandler>();
@@ -156,6 +157,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                     var @class = packet.TargetClass ?? CharacterClassType.Adventurer;
                     var level = ResolveCreationLevel(@class, _worldConfiguration.AllClassAvailableOnCreate);
                     var jobLevel = (byte)(@class == CharacterClassType.Adventurer ? 1 : 50);
+                    var start = respawnService.GetDefaultLocation(RespawnType.DefaultAct1);
                     var chara = new CharacterDto
                     {
                         Class = @class,
@@ -165,9 +167,9 @@ namespace NosCore.PacketHandlers.CharacterScreen
                         Hp = (int)hpService.GetHp(@class, level),
                         JobLevel = jobLevel,
                         Level = level,
-                        MapId = 1,
-                        MapX = (short)random.Next(78, 81),
-                        MapY = (short)random.Next(114, 118),
+                        MapId = start.MapId,
+                        MapX = start.X,
+                        MapY = start.Y,
                         Mp = (int)mpService.GetMp(@class, level),
                         MaxMateCount = 10,
                         SpPoint = 10000,
