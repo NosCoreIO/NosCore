@@ -8,16 +8,15 @@ using NosCore.Algorithm.RarityPointService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
 using JetBrains.Annotations;
-using NosCore.Core.I18N;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
-public sealed class RarifyOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class RarifyOperation(IRandomProvider random,
         IItemCatalog itemCatalog, IRarityPointService rarityPoints)
-    : RarifyOperationBase(random, localizer, itemCatalog, rarityPoints)
+    : RarifyOperationBase(random, itemCatalog, rarityPoints)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItem;
 
@@ -25,9 +24,9 @@ public sealed class RarifyOperation(IRandomProvider random, IGameLanguageLocaliz
 }
 
 [UsedImplicitly]
-public sealed class RarifyProtectedOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class RarifyProtectedOperation(IRandomProvider random,
         IItemCatalog itemCatalog, IRarityPointService rarityPoints)
-    : RarifyOperationBase(random, localizer, itemCatalog, rarityPoints)
+    : RarifyOperationBase(random, itemCatalog, rarityPoints)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItemProtected;
 

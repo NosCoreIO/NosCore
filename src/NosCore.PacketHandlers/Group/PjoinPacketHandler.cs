@@ -34,7 +34,7 @@ namespace NosCore.PacketHandlers.Group
 {
     public class PjoinPacketHandler(ILogger<PjoinPacketHandler> logger, IBlacklistHub blacklistHttpCLient, IClock clock,
             IIdService<GameObject.Services.GroupService.Group> groupIdService,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguageLocalizer,
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService, IRespawnService respawnService)
         : PacketHandler<PjoinPacket>, IWorldPacketHandler
     {
@@ -45,8 +45,7 @@ namespace NosCore.PacketHandlers.Group
 
             if (!hasTargetSession && (pjoinPacket.RequestType != GroupRequestType.Sharing))
             {
-                logger.LogError(gameLanguageLocalizer[LanguageKey.UNABLE_TO_REQUEST_GROUP,
-                    clientSession.Account.Language]);
+                logger.LogError(logLanguage[LogLanguageKey.UNABLE_TO_REQUEST_GROUP]);
                 return;
             }
 

@@ -44,9 +44,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _unprotected = new SpUpgradeOperation(_random.Object, World.GameLanguageLocalizer,
+            _unprotected = new SpUpgradeOperation(_random.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog());
-            _protected = new SpUpgradeProtectedOperation(_random.Object, World.GameLanguageLocalizer,
+            _protected = new SpUpgradeProtectedOperation(_random.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog());
             _session.Character.Gold = 10_000_000;
         }

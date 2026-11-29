@@ -10,7 +10,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -46,7 +45,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Concurrency: per-session packet handling is already serialized in WorldPacketHandlingStrategy
 // (see AcquirePacketLockAsync), so two upgrade packets from the same client cannot run in
 // parallel. No additional locking is needed at this layer.
-public abstract class UpgradeOperation(IRandomProvider random, IGameLanguageLocalizer localizer)
+public abstract class UpgradeOperation(IRandomProvider random)
     : IUpgradeOperation
 {
     protected IRandomProvider Random => random;
@@ -107,7 +106,7 @@ public abstract class UpgradeOperation(IRandomProvider random, IGameLanguageLoca
 
         ConsumeMaterials(session, ctx, outcome, packets);
         ConsumeFixedSlots(session, ctx);
-        await session.Character.RemoveGoldAsync(ctx.GoldCost, localizer);
+        await session.Character.RemoveGoldAsync(ctx.GoldCost);
 
         await EmitOutcomeEffectsAsync(session, ctx, outcome, packets);
 

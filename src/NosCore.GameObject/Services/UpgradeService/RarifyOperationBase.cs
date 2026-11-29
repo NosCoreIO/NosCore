@@ -11,7 +11,6 @@ using NosCore.Data.Enumerations.Items;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -53,9 +52,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // An Amulet for Increasing Rarity carried in the bag replaces the roll: the item gains one rarity
 // level, cannot fail, and the amulet is used up. The champion one only works on champion gear,
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
-public abstract class RarifyOperationBase(IRandomProvider random, IGameLanguageLocalizer localizer,
+public abstract class RarifyOperationBase(IRandomProvider random,
         IItemCatalog itemCatalog, IRarityPointService rarityPoints)
-    : UpgradeOperation(random, localizer)
+    : UpgradeOperation(random)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
 

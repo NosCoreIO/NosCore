@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
@@ -32,7 +31,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // tattoos at most, of two loas.
 [UsedImplicitly]
 public sealed class TattooApplicationOperation(IRandomProvider random, ISkillService skillService, List<SkillDto> skills,
-        List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials, IGameLanguageLocalizer localizer)
+        List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
     : IUpgradeOperation
 {
     private const int MaximumTattoos = 2;
@@ -90,7 +89,7 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
         await skillService.LearnTattooAsync(character, tattoo);
         var left = character.InventoryService.RemoveItemAmountFromInventory(1, patternSlot.ItemInstanceId);
         var spent = materials.SelectMany(s => character.InventoryService.RemoveItemAmountByVNum(s.ItemVNum, s.Amount)).ToList();
-        await character.RemoveGoldAsync(cost.Gold, localizer);
+        await character.RemoveGoldAsync(cost.Gold);
         return
         [
             new MsgiPacket

@@ -77,7 +77,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
                 PubSubHub.Object,
                 SubscriberCache,
                 channel,
-                World.GameLanguageLocalizer,
+                World.LogLanguageLocalizer,
                 SessionRegistry.Object,
                 World.Create<IPenaltyService>());
         }

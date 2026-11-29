@@ -21,6 +21,7 @@ using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Linq;
 using System.Threading.Tasks;
@@ -30,7 +31,7 @@ namespace NosCore.PacketHandlers.Chat
 {
     public class BtkPacketHandler(ILogger<BtkPacketHandler> logger, ISerializer packetSerializer, IFriendHub friendHttpClient,
             IPubSubHub packetHttpClient, ISubscriberCacheService subscriberCache, Channel channel,
-            IGameLanguageLocalizer gameLanguageLocalizer, ISessionRegistry sessionRegistry,
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
             IPenaltyService penaltyService)
         : PacketHandler<BtkPacket>, IWorldPacketHandler
     {
@@ -45,8 +46,7 @@ namespace NosCore.PacketHandlers.Chat
 
             if (friendlist.All(s => s.CharacterId != btkPacket.CharacterId))
             {
-                logger.LogError(gameLanguageLocalizer[LanguageKey.USER_IS_NOT_A_FRIEND,
-                    session.Account.Language]);
+                logger.LogError(logLanguage[LogLanguageKey.USER_IS_NOT_A_FRIEND]);
                 return;
             }
 

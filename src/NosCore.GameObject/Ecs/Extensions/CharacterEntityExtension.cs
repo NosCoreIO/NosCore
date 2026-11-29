@@ -39,7 +39,6 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Shared.Enumerations;
-using NosCore.Core.I18N;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -151,22 +150,11 @@ namespace NosCore.GameObject.Ecs.Extensions
             return characterEntity.SendPacketAsync(characterEntity.GenerateGold());
         }
 
-        public static async Task AddGoldAsync(this PlayerComponentBundle characterEntity, long gold, IGameLanguageLocalizer localizer)
-        {
-            characterEntity.Gold += gold;
-            await characterEntity.SendPacketAsync(characterEntity.GenerateGold());
-            await characterEntity.SendPacketAsync(GenerateUpdateGoldSayPacket(characterEntity, localizer));
-        }
-
-        public static async Task RemoveGoldAsync(this PlayerComponentBundle characterEntity, long gold, IGameLanguageLocalizer localizer)
+        public static Task RemoveGoldAsync(this PlayerComponentBundle characterEntity, long gold)
         {
             characterEntity.Gold -= gold;
-            await characterEntity.SendPacketAsync(characterEntity.GenerateGold());
-            await characterEntity.SendPacketAsync(GenerateUpdateGoldSayPacket(characterEntity, localizer));
+            return characterEntity.SendPacketAsync(characterEntity.GenerateGold());
         }
-
-        private static SayPacket GenerateUpdateGoldSayPacket(PlayerComponentBundle characterEntity, IGameLanguageLocalizer localizer) =>
-            characterEntity.GenerateSay(localizer[LanguageKey.UPDATE_GOLD, characterEntity.AccountLanguage], SayColorType.Red);
 
         public static async Task SetJobLevelAsync(this PlayerComponentBundle characterEntity, byte jobLevel,
             IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService)

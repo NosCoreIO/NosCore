@@ -4,20 +4,18 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
-using Microsoft.Extensions.Logging;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
-    public class TeleportPacketHandler(ILogger<TeleportPacketHandler> logger, IMapChangeService mapChangeService,
-            IGameLanguageLocalizer gameLanguageLocalizer, ISessionRegistry sessionRegistry)
+    public class TeleportPacketHandler(IMapChangeService mapChangeService, ISessionRegistry sessionRegistry)
         : PacketHandler<TeleportPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(TeleportPacket teleportPacket, ClientSession session)
@@ -30,9 +28,7 @@ namespace NosCore.PacketHandlers.Command
                         targetSession.PositionY);
                 }
 
-                logger.LogError(gameLanguageLocalizer[LanguageKey.USER_NOT_CONNECTED,
-                    session.Account.Language]);
-                return Task.CompletedTask;
+                return session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.PlayerIsNotLoggedIn });
             }
 
             return mapChangeService.ChangeMapAsync(session, mapId, teleportPacket.MapX, teleportPacket.MapY);

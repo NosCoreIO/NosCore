@@ -9,16 +9,15 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
 using JetBrains.Annotations;
 using NosCore.Algorithm.SpUpgradeService;
-using NosCore.Core.I18N;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
-public sealed class SpUpgradeOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class SpUpgradeOperation(IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpNoProtection;
 
@@ -28,9 +27,9 @@ public sealed class SpUpgradeOperation(IRandomProvider random, IGameLanguageLoca
 }
 
 [UsedImplicitly]
-public sealed class SpUpgradeProtectedOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class SpUpgradeProtectedOperation(IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected;
 
@@ -40,9 +39,9 @@ public sealed class SpUpgradeProtectedOperation(IRandomProvider random, IGameLan
 }
 
 [UsedImplicitly]
-public sealed class SpUpgradeProtected2Operation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class SpUpgradeProtected2Operation(IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, localizer, spUpgradeService, itemCatalog)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected2;
 

@@ -10,7 +10,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Core.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
@@ -31,9 +30,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Combines two boots or two gloves: on success the source gains the target's upgrade plus one
 // and both resistances; on failure both are lost. Gold and sand are spent either way.
 [UsedImplicitly]
-public sealed class SumUpgradeOperation(IRandomProvider random, IGameLanguageLocalizer localizer,
+public sealed class SumUpgradeOperation(IRandomProvider random,
         IItemCatalog itemCatalog, ISumService sumService)
-    : UpgradeOperation(random, localizer)
+    : UpgradeOperation(random)
 {
     public override UpgradePacketType Kind => UpgradePacketType.SumResistance;
 

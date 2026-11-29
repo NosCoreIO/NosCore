@@ -13,7 +13,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.CellonService;
-using NosCore.Core.I18N;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -41,10 +40,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 [UsedImplicitly]
 public sealed class CellonOperation(
     IRandomProvider random,
-    IGameLanguageLocalizer localizer,
     IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
     ICellonService cellonService)
-    : UpgradeOperation(random, localizer)
+    : UpgradeOperation(random)
 {
     public override UpgradePacketType Kind => UpgradePacketType.CellonItem;
 

@@ -459,9 +459,6 @@
   <data name="SUPPORT" xml:space="preserve">
     <value>Destek</value>
   </data>
-  <data name="UPDATE_GOLD" xml:space="preserve">
-    <value>Altının güncellendi!</value>
-  </data>
   <data name="PACKET_USED_WITHOUT_CHARACTER" xml:space="preserve">
     <value>{0} Paketi karakter olmadan kullanılmaya çalışılıyor!</value>
   </data>

@@ -11,9 +11,11 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.PacketHandlers.Command;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging;
 using SpecLight;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Command
@@ -26,7 +28,6 @@ namespace NosCore.PacketHandlers.Tests.Command
         private ClientSession Session;
         private ClientSession TargetSession;
         private Mock<IMapChangeService> MapChangeService;
-        private readonly ILogger<TeleportPacketHandler> Logger = new Mock<ILogger<TeleportPacketHandler>>().Object;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -61,12 +62,13 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
-        public async Task TeleportingToUnknownPlayerShouldLogError()
+        public async Task TeleportingToUnknownPlayerTellsTheCallerTheyAreNotLoggedIn()
         {
-            await new Spec("Teleporting to unknown player should log error")
+            await new Spec("Teleporting to unknown player tells the caller the player is not logged in")
                 .Given(CharacterIsOnMap)
                 .WhenAsync(TeleportingToUnknownPlayer)
                 .Then(NoMapChangeShouldOccur)
+                .And(CallerIsToldThePlayerIsNotLoggedIn)
                 .ExecuteAsync();
         }
 
@@ -187,6 +189,11 @@ namespace NosCore.PacketHandlers.Tests.Command
                 It.IsAny<short?>(),
                 It.IsAny<short?>(),
                 It.IsAny<short?>()), Times.Once);
+        }
+
+        private void CallerIsToldThePlayerIsNotLoggedIn()
+        {
+            Assert.AreEqual(Game18NConstString.PlayerIsNotLoggedIn, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
         }
 
         private void NoMapChangeShouldOccur()

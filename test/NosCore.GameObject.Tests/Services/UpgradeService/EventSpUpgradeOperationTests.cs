@@ -68,14 +68,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             await base.SetupAsync();
             _random = new Mock<IRandomProvider>();
-            var localizer = World.GameLanguageLocalizer;
             var catalog = new ItemCatalog(new[] { ChickenScroll, PyjamaScroll, PirateScroll }
                 .Select(vnum => (ItemDto)ScrollItem(vnum)).ToList());
             _operations = new EventSpUpgradeOperationBase[]
             {
-                new ChickenSpUpgradeOperation(_random.Object, localizer, new SpUpgradeService(), catalog),
-                new PyjamaSpUpgradeOperation(_random.Object, localizer, new SpUpgradeService(), catalog),
-                new PirateSpUpgradeOperation(_random.Object, localizer, new SpUpgradeService(), catalog),
+                new ChickenSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog),
+                new PyjamaSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog),
+                new PirateSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog),
             };
             CharacterHasGold(1_000);
         }
