@@ -5,7 +5,7 @@ public class TimeSpace17 : TimeSpaceScript
         Levels(27, 99);
         Start(7, 9);
         Requires(1012, 2);
-        Lives(2);
+        Lives(1);
         Clock(TimeSpan.FromSeconds(140));
         Draw(163, 1);
         Draw(169, 1);
