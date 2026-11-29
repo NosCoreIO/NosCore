@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Cuby = 283;
         private const short BoxesWon = 2;
 
-        // Mother Cuby's maximum HP in the official trace of the raid, 2026-11-28.
+        // Mother Cuby's maximum HP.
         private const int BossMaxHp = 1006894;
 
         private sealed class Raid : InstanceScript

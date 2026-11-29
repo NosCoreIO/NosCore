@@ -11,8 +11,8 @@ using System.Threading;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
-    // One player's hits on a monster. The score adds each hit's damage divided by ten, rounded down hit by hit:
-    // official traces show hits of 2047 and 5768 scored 780, not 781.
+    // One player's hits on a monster. The score adds each hit's damage divided by ten, rounded down hit by hit, so
+    // hits of 2047 and 5768 score 780, not 781.
     public readonly record struct PlayerDamage(long CharacterId, long Damage, long Score);
 
     // What the players' own hits did to one monster of a run, for the damage ranking shown when a raid boss dies.
