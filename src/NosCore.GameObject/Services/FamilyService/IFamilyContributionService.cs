@@ -30,7 +30,10 @@ namespace NosCore.GameObject.Services.FamilyService
         Task GlacernonEnemyDefeatedAsync(long familyId, long characterId);
 
         // Once per family taking part in the run, however many of its members finished it.
-        Task RaidWonAsync(long familyId, IReadOnlyCollection<long> characterIds, short raidId, bool isHeroic);
+        Task RaidWonAsync(long familyId, IReadOnlyCollection<long> characterIds, short raidId, bool isHeroic, bool withoutLoss);
+
+        // Every member who stayed to the end completed the battle, a draw included; only the winning team won it.
+        Task RainbowBattleEndedAsync(long familyId, IReadOnlyCollection<long> finisherIds, IReadOnlyCollection<long> winnerIds);
 
         Task GlacernonRaidWonAsync(long familyId, Act4RaidType raid, bool inTenMinutes, bool withoutLoss);
     }

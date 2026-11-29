@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -47,6 +48,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         IItemGenerationService itemGenerationService,
         IRandomProvider random,
         IClock clock,
+        Wolverine.IMessageBus messageBus,
         ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IRainbowBattleService, ISingletonService
     {
@@ -391,7 +393,17 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             await run.StartAsync();
         }
 
+        // Everyone still on a team at the end finished the battle; a draw has no winner.
+        public static List<RainbowBattleFinisher> Finishers(
+            IEnumerable<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)> players, RainbowBattleTeamType? winner) =>
+            players
+                .Select(s => s.FamilyId is { } familyId ? new RainbowBattleFinisher(familyId, s.CharacterId, s.Team == winner) : null)
+                .OfType<RainbowBattleFinisher>()
+                .ToList();
+
         private IRandomProvider Random => random;
+
+        private Wolverine.IMessageBus MessageBus => messageBus;
 
         private IClock Clock => clock;
 
@@ -697,6 +709,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                     RainbowBattleTeamType.Blue => Game18NConstString.BlueTeamWon,
                     _ => Game18NConstString.Draw,
                 }));
+                var finishers = new List<(long? FamilyId, long CharacterId, RainbowBattleTeamType Team)>();
                 foreach (var session in run.Players().Where(s => s.HasPlayerEntity).ToList())
                 {
                     var player = session.Character;
@@ -705,6 +718,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                         continue;
                     }
 
+                    finishers.Add((player.Family?.FamilyId, player.CharacterId, team));
                     var won = winner == team;
                     if (winner != null)
                     {
@@ -716,6 +730,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                         await service.RewardAsync(player, gift.VNum, gift.Amount);
                     }
                 }
+
+                await service.MessageBus.PublishAsync(new RainbowBattleEndedEvent(Finishers(finishers, winner)));
             }
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);

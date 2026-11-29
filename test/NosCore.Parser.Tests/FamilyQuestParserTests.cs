@@ -104,6 +104,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task RainbowBattleMissionsAndAchievementsCountCompletedAndWonBattles()
+        {
+            await ParseAsync(
+                Quest(9004, "9604\t0\t1\t0\t-1", data: "10\t-1"),
+                Quest(9005, "9605\t0\t1\t1\t-1", data: "5\t-1"),
+                Quest(9042, "9642\t1\t1\t0\t-1", data: "10\t4"),
+                Quest(9047, "9647\t1\t1\t1\t-1", data: "5\t9"));
+
+            var quests = _saved.ToDictionary(q => q.QuestId);
+            Assert.AreEqual(FamilyQuestObjective.RainbowBattle, quests[9004].Objective);
+            Assert.AreEqual(FamilyQuestObjective.RainbowBattleWon, quests[9005].Objective);
+            Assert.AreEqual(FamilyQuestObjective.RainbowBattle, quests[9042].Objective);
+            Assert.AreEqual(FamilyQuestObjective.RainbowBattleWon, quests[9047].Objective);
+            Assert.IsTrue(quests[9004].ResetsDaily);
+            Assert.IsFalse(quests[9004].OncePerMemberPerDay);
+            Assert.IsFalse(quests[9042].ResetsDaily);
+        }
+
+        [TestMethod]
+        public async Task TheHeroicRaidWithoutLossMissionCountsEachMemberOncePerDay()
+        {
+            await ParseAsync(Quest(9114, "13371\t0\t1\t11\t-1", data: "1\t1"));
+
+            var quest = _saved.Single();
+            Assert.AreEqual(FamilyQuestObjective.HeroicRaidWithoutLoss, quest.Objective);
+            Assert.IsTrue(quest.OncePerMemberPerDay);
+        }
+
+        [TestMethod]
         public async Task ALevelAchievementKeepsItsLinkAndParameter()
         {
             await ParseAsync(Quest(9401, "-1\t1\t0\t0\t0", data: "1\t5", link: 9400));
