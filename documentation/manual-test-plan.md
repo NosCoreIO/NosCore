@@ -534,6 +534,9 @@ an unknown skill, a ground cast) still stop the auto-attack.
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends
       the next cast goes through without re-selecting the monster
+- [ ] Under Blind (card 37, ranged attacks not allowed) an archer's skills are refused and the
+      auto-attack stops, while an adventurer's punch still lands; under Flash Freeze (card 2280,
+      magic attacks not allowed) a mage's attack skills are refused the same way
 - [ ] Attack an NPC (a shopkeeper, a time-space ally or your own pet): the cast is refused and
       the red auto-attack arrow turns into the yellow selection arrow
 - [ ] Drop below a skill's mana cost and cast it, then back out of reach and cast: each cast

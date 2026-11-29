@@ -89,6 +89,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMagicAttackUnderAMagicBanStopsTheAutoAttack()
+        {
+            await new Spec("A magic skill cast under a card that forbids magic attacks is refused and stops the auto attack")
+                .Given(TheSkillIsOfType_, (byte)2)
+                .And(TheCasterCannotUse_, BCardEffect.SpecialAttackMagicDisabled)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelAutoAttack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMeleeAttackUnderARangedBanIsNotRefusedForIt()
+        {
+            await new Spec("A melee skill cast under a card that forbids ranged attacks goes ahead")
+                .Given(TheCasterCannotUse_, BCardEffect.SpecialAttackRangedDisabled)
+                .WhenAsync(TheCasterCasts)
+                .Then(NoAutoAttackCancelShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnAttackAimedAtTheCasterItselfOnlyEndsTheCast()
         {
             await new Spec("An attack skill aimed at the caster itself is refused with a cast cancel")
@@ -139,6 +161,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheCasterIsStunned() =>
             _buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), BCardEffect.SpecialAttackNoAttack)).Returns(true);
 
+        private void TheSkillIsOfType_(byte type) =>
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { Type = type });
+
+        private void TheCasterCannotUse_(BCardEffect effect) =>
+            _buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), effect)).Returns(true);
+
         private void TheTargetIsTheCaster() => _target = _caster.Character;
 
         private void TheTargetIsAnNpc() =>
@@ -152,6 +180,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Hit(_caster.Character, _target, new HitArguments { SkillId = CastId });
 
         private void TheCastShouldBeRefused() => Assert.IsFalse(_accepted);
+
+        private void NoAutoAttackCancelShouldBeSent() =>
+            Assert.IsFalse(_caster.LastPackets.OfType<CancelPacket>().Any(p => p.Type == CancelPacketType.CancelAutoAttack));
 
         private void TheCancelShouldBe_(CancelPacketType type) =>
             PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = CastId },
