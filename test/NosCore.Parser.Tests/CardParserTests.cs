@@ -270,6 +270,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task CardParser_MarksThe2STEffectsAsSideEffects()
+        {
+            CreateTestFile(CreateCardData(cardId: 25, delay: 100)
+                .Replace("\t1ST\t0\t0\t0\t0\t0\t0", "\t1ST\t4\t0\t0\t0\t-40\t0")
+                .Replace("\t2ST\t0\t0\t0\t0\t0\t0", "\t2ST\t22\t0\t50\t0\t-19\t0"));
+
+            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertCardsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new[] { false, true }, _savedBCards.Select(b => b.IsSideEffect).ToArray());
+            Assert.AreEqual(100, _savedCards.Single().Delay);
+        }
+
+        [TestMethod]
         public async Task ParsingTheSameCardsTwiceKeepsOneCopyOfEachBCard()
         {
             CreateTestFile(CreateCardData(cardId: 121).Replace(

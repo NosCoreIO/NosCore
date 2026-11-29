@@ -49,6 +49,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         bCards = RollChances(bCards);
         var now = clock.GetCurrentInstant();
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
+        var sideEffects = card.Delay > 0 ? bCards.Where(b => b.IsSideEffect).ToArray() : [];
         // A card with no duration in the data lasts until something removes it.
         var buff = new BuffInstance(
             CardId: card.CardId,
@@ -56,10 +57,12 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Caster: caster,
             StartedAt: now,
             ExpiresAt: durationMs == 0 && overrideDuration < 0 ? Instant.MaxValue : now.Plus(Duration.FromMilliseconds(durationMs)),
-            BCards: bCards)
+            BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             CasterLevel = caster?.Level,
             HasLastingEffect = card.HasLastingEffect,
+            PendingSideEffects = sideEffects,
+            SideEffectsAt = now.Plus(Duration.FromMilliseconds(card.Delay * 100)),
         };
 
         await CleanseAsync(target, bCards);
@@ -475,6 +478,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         long hpGainFixed = 0, hpLossFixed = 0, mpGainFixed = 0, mpLossFixed = 0;
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
         List<int>? mpLosses = null;
+        List<BuffInstance>? startedSideEffects = null;
         foreach (var (cardId, buff) in buffs)
         {
             if (buff.FromSkill || buff.ExpiresAt <= now || buff.PulsedUntil >= now)
@@ -483,12 +487,39 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             long drainedHp = 0, drainedMp = 0;
+            var activated = buff.SideEffectsDue(now) ? buff.PendingSideEffects : [];
             foreach (var bCard in buff.BCards)
             {
-                var times = buff.PulsesDue(bCard, now);
+                Accumulate(bCard, buff.PulsesDue(bCard, now));
+            }
+
+            foreach (var bCard in activated)
+            {
+                Accumulate(bCard, bCard.ThirdData <= 0 ? 1 : 0);
+            }
+
+            if (drainedHp > 0 || drainedMp > 0)
+            {
+                (drains ??= []).Add((buff.Caster, drainedHp, drainedMp));
+            }
+
+            if (activated.Count == 0)
+            {
+                buffs.TryUpdate(cardId, buff with { PulsedUntil = now }, buff);
+                continue;
+            }
+
+            var withSideEffects = buff with { PulsedUntil = now, BCards = [.. buff.BCards, .. activated], PendingSideEffects = [] };
+            if (buffs.TryUpdate(cardId, withSideEffects, buff))
+            {
+                (startedSideEffects ??= []).Add(withSideEffects);
+            }
+
+            void Accumulate(BCardDto bCard, long times)
+            {
                 if (times <= 0)
                 {
-                    continue;
+                    return;
                 }
 
                 var amount = times * BattleStatsProvider.ScaleByLevel(bCard, target.Level);
@@ -514,13 +545,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                         break;
                 }
             }
+        }
 
-            if (drainedHp > 0 || drainedMp > 0)
-            {
-                (drains ??= []).Add((buff.Caster, drainedHp, drainedMp));
-            }
-
-            buffs.TryUpdate(cardId, buff with { PulsedUntil = now }, buff);
+        foreach (var started in startedSideEffects ?? [])
+        {
+            await NotifyMovementAsync(target, started);
         }
 
         if ((hpGainPercent == 0 && hpLossPercent == 0 && mpGainPercent == 0 && mpLossPercent == 0

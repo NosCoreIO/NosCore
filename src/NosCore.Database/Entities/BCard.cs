@@ -52,6 +52,9 @@ namespace NosCore.Database.Entities
         // Percent chance that this BCard takes effect when its card is applied; 0 means always.
         public byte Chance { get; set; }
 
+        // A card's 2ST effects, which only start once the card's Delay has passed.
+        public bool IsSideEffect { get; set; }
+
         public byte Slot { get; set; }
 
         public BCardRecipient Recipient { get; set; }
