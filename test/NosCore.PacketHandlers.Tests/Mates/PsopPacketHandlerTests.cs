@@ -168,6 +168,31 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
+        public async Task ASkillSlotPastTheCardsSkillsIsIgnored()
+        {
+            await new Spec("A skill slot the card does not have learns nothing and keeps the agility")
+                .GivenAsync(APartnerWearsTheCard)
+                .And(TheCardsAgilityIs_, (byte)100)
+                .WhenAsync(TheOwnerLearnsSkill_, (byte)3)
+                .Then(TheCardsAgilityShouldBe_, (byte)100)
+                .And(NothingShouldBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEmptyPartnerSlotIsIgnored()
+        {
+            await new Spec("A partner slot holding no partner learns nothing")
+                .GivenAsync(APartnerWearsTheCard)
+                .And(TheCardsAgilityIs_, (byte)100)
+                .WhenAsync(TheOwnerLearnsSkill_OnAnEmptySlot, (byte)0)
+                .Then(Skill_ShouldBeRanked_, 0, SpPartnerRank.NotIdentifiedYet)
+                .And(TheCardsAgilityShouldBe_, (byte)100)
+                .And(NothingShouldBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheWindowShowsTheCardsSkillsWithoutTransforming()
         {
             await new Spec("sc_n lists the card's skills with their ranks and the agility while the partner is not transformed")
@@ -223,6 +248,14 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _session.LastPackets.Clear();
             return _handler.ExecuteAsync(new PsopPacket { PetSlot = _partner.PetSlot, SkillSlot = slot }, _session);
         }
+
+        private Task TheOwnerLearnsSkill_OnAnEmptySlot(byte slot)
+        {
+            _session.LastPackets.Clear();
+            return _handler.ExecuteAsync(new PsopPacket { PetSlot = (byte)(_partner.PetSlot + 1), SkillSlot = slot }, _session);
+        }
+
+        private void NothingShouldBeSaid() => Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
 
         private void Skill_ShouldBeRanked_(int slot, SpPartnerRank rank) =>
             Assert.AreEqual(rank, Card().PartnerSkillRank(slot));

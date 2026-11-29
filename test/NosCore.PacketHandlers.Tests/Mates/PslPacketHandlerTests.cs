@@ -277,6 +277,28 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
+        public async Task AMountedOwnerCannotCallUpThePartnersSpecialist()
+        {
+            await new Spec("An owner on a mount cannot call up the partner's specialist")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .And(TheOwnerIsMounted)
+                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .Then(NoBarShouldStart)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOwnerWithoutAPartnerOutGetsNoBar()
+        {
+            await new Spec("Calling up a specialist with no partner out does nothing")
+                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .Then(NoBarShouldStart)
+                .And(NothingShouldBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TakingTheCardOffTurnsThePartnerBack()
         {
             await new Spec("Taking the card off a transformed partner turns it back")
@@ -314,6 +336,10 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _session.LastPackets.Clear();
             _onlookers.Invocations.Clear();
         }
+
+        private void TheOwnerIsMounted() => _session.Character.IsVehicled = true;
+
+        private void NothingShouldBeSaid() => Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
 
         private Task TheOwnerSendsPsl_(PslPacketType type) =>
             _handler.ExecuteAsync(new PslPacket { Type = type }, _session);
