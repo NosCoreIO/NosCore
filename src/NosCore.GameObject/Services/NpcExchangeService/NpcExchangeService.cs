@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -25,7 +26,8 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.NpcExchangeService
 {
     public class NpcExchangeService(List<NpcExchangeDto> exchanges, List<NpcExchangeMaterialDto> materials,
-            IItemCatalog itemCatalog, IItemGenerationService itemProvider, INpcTalkButtonCatalog npcTalkButtons)
+            IItemCatalog itemCatalog, IItemGenerationService itemProvider, INpcTalkButtonCatalog npcTalkButtons,
+            ICardCatalog cardCatalog, IBuffService buffService)
         : INpcExchangeService, ISingletonService
     {
         private readonly ILookup<short, NpcExchangeMaterialDto> _materials = materials.ToLookup(s => s.NpcExchangeId);
@@ -39,6 +41,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
             var character = session.Character;
             var exchange = exchanges.FirstOrDefault(s => s.Runner == runner
+                && (s.Dialog == null || s.Dialog == npc.Dialog)
                 && itemCatalog.GetItem(s.ItemVNum) is { } item && item.FitsClass(character.Class));
             var cost = exchange == null ? new List<NpcExchangeMaterialDto>() : _materials[exchange.NpcExchangeId].ToList();
             if (exchange == null || cost.Count == 0)
@@ -53,6 +56,12 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                     Type = MessageType.Default,
                     Message = Game18NConstString.RawMaterialsMissing
                 });
+                return;
+            }
+
+            if (character.Gold < exchange.Gold)
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
             }
 
@@ -74,10 +83,20 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 packets.AddRange(character.InventoryService.RemoveItemAmountByVNum(material.ItemVNum, material.Amount));
             }
 
+            if (exchange.Gold > 0)
+            {
+                character.RemoveGold(exchange.Gold);
+                packets.Add(character.GenerateGold());
+            }
+
             packets.AddRange(received.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
             packets.Add(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
                 2, exchange.ItemVNum.ToString(), exchange.Amount));
             await session.SendPacketsAsync(packets);
+            if (exchange.CardId is { } cardId && cardCatalog.GetCard(cardId) is { } card)
+            {
+                await buffService.ApplyAsync(character, card, cardCatalog.GetCardBCards(cardId), character);
+            }
         }
     }
 }

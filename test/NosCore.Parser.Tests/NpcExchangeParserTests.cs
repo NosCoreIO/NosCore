@@ -121,6 +121,48 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheSeasonalExchangesTakeWhatTheirDialogsAsk()
+        {
+            AllItemsExist();
+
+            await _parser.InsertNpcExchangesAsync();
+
+            var seasonal = new[]
+            {
+                NrunRunnerType.OldExchangeForChristmasGiftBox, NrunRunnerType.OldExchangeForChristmasSnowmanRaidSeal,
+                NrunRunnerType.ExchangeForEasterEggFairy, NrunRunnerType.ExchangeForEasterGrasslinSeal,
+                NrunRunnerType.ExchangeForRedMagicalFairy, NrunRunnerType.ExchangeForHalloweenBox,
+                NrunRunnerType.ExchangeForThanksgivingGiftBox, NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing,
+                NrunRunnerType.ExchangeForSealedChristmasVessel, NrunRunnerType.ExchangeForSealedChristmasVessel2,
+                NrunRunnerType.ExchangeForChristmasSnowmanRaidSeal, NrunRunnerType.ExchangeForChristmasSnowmanRaidSeal2,
+                NrunRunnerType.OldExchangeForChristmasReindeerAntlers,
+            };
+            CollectionAssert.AreEquivalent(new[]
+            {
+                "OldExchangeForChristmasGiftBox 1370x1 <- 1367x5 1368x5 1369x5",
+                "OldExchangeForChristmasSnowmanRaidSeal 1371x1 <- 1367x8 1368x8 1369x8",
+                "ExchangeForEasterEggFairy 538x1 <- 1406x1 1407x1 1408x1 1409x1 1410x1",
+                "ExchangeForEasterGrasslinSeal 1234x1 <- 1230x3 1231x3 1233x3 gold 20000",
+                "ExchangeForRedMagicalFairy 920x1 <- 1300x20",
+                "ExchangeForHalloweenBox 1539x1 <- 2314x10 dialog 6",
+                "ExchangeForHalloweenBox 1540x1 <- 2314x10 dialog 9",
+                "ExchangeForHalloweenBox 1541x1 <- 2314x10 dialog 10",
+                "ExchangeForThanksgivingGiftBox 5040x1 <- 5038x5",
+                "ExchangeForJackOLanternSealPlusHalloweenBlessing 1916x1 <- 1917x1 card 375",
+                "ExchangeForSealedChristmasVessel 5064x1 <- 2327x30",
+                "ExchangeForSealedChristmasVessel2 5064x1 <- 2326x30",
+                "ExchangeForChristmasSnowmanRaidSeal 1371x1 <- 2327x30",
+                "ExchangeForChristmasSnowmanRaidSeal2 1371x1 <- 2326x30",
+                "OldExchangeForChristmasReindeerAntlers 1578x1 <- 1576x3",
+            }, _exchanges.Where(s => seasonal.Contains(s.Runner))
+                .Select(s => $"{s.Runner} {s.ItemVNum}x{s.Amount} <- " + string.Join(' ', _materials
+                    .Where(m => m.NpcExchangeId == s.NpcExchangeId).OrderBy(m => m.ItemVNum).Select(m => $"{m.ItemVNum}x{m.Amount}"))
+                    + (s.Gold > 0 ? $" gold {s.Gold}" : "") + (s.Dialog is { } dialog ? $" dialog {dialog}" : "")
+                    + (s.CardId is { } card ? $" card {card}" : ""))
+                .ToList());
+        }
+
+        [TestMethod]
         public async Task ImportingTwiceKeepsOneRowPerExchange()
         {
             AllItemsExist();
