@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
@@ -530,6 +531,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AHitWhoseDamageEventComesAfterTheKillIsStillRanked()
+        {
+            await new Spec("A hit applied before the killing blow is ranked even when its damage event is raised after the boss died")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 2)
+                .AndAsync(Player_HitsTheBossFor_Async, 1, 1000)
+                .WhenAsync(Player_KillsTheBossWithAHitOf_Async, 0, 100)
+                .AndAsync(TheDamageEventOfPlayer_sHitOf_IsRaisedAsync, 1, 1000)
+                .Then(EveryMemberIsShownTheRanking_, new[] { (1, 100, 0), (0, 10, 0) })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheKillingBlowCountsInFull()
         {
             await new Spec("The killing blow is counted in full, even past the HP the boss had left")
@@ -1032,33 +1045,43 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private MonsterComponentBundle Monster(short vNum) =>
             Leader.Character.MapInstance.EnumerateMonsters().Single(s => s.VNum == vNum);
 
-        private Task Player_HitsTheBossFor_Async(int player, int damage) =>
-            World.Create<TimeSpaceProgressHandler>().Handle(
-                new EntityDamagedEvent(_players[player].Character, Monster(Boss), damage, false, BossMaxHp - 1,
-                    BossMaxHp - 1 + damage));
+        private void Lands(IAliveEntity origin, IAliveEntity target, int damage) =>
+            new ScriptedInstances.RaidDamageService(
+                    new Lazy<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.IScriptedInstanceService>))
+                .Landed(origin, target, damage);
 
-        private Task Player_HitsACubyFor_Async(int player, int damage) =>
-            World.Create<TimeSpaceProgressHandler>().Handle(
-                new EntityDamagedEvent(_players[player].Character, Monster(Cuby), damage, false, 1, 1 + damage));
+        private Task Player_HitsTheBossFor_Async(int player, int damage)
+        {
+            Lands(_players[player].Character, Monster(Boss), damage);
+            return Task.CompletedTask;
+        }
 
-        private Task ACubyHitsTheBossFor_Async(int damage) =>
-            World.Create<TimeSpaceProgressHandler>().Handle(
-                new EntityDamagedEvent(Monster(Cuby), Monster(Boss), damage, false, BossMaxHp - 1,
-                    BossMaxHp - 1 + damage));
+        private Task Player_HitsACubyFor_Async(int player, int damage)
+        {
+            Lands(_players[player].Character, Monster(Cuby), damage);
+            return Task.CompletedTask;
+        }
+
+        private Task ACubyHitsTheBossFor_Async(int damage)
+        {
+            Lands(Monster(Cuby), Monster(Boss), damage);
+            return Task.CompletedTask;
+        }
 
         private Task Player_KillsTheBossAsync(int player) => Player_KillsTheBossWithAHitOf_Async(player, 0);
 
-        private async Task Player_KillsTheBossWithAHitOf_Async(int player, int damage)
+        private Task Player_KillsTheBossWithAHitOf_Async(int player, int damage)
         {
-            var handler = World.Create<TimeSpaceProgressHandler>();
             var boss = Monster(Boss);
-            if (damage > 0)
-            {
-                await handler.Handle(new EntityDamagedEvent(_players[player].Character, boss, damage, true, 0, damage));
-            }
-
-            await handler.Handle(new EntityDiedEvent(boss, _players[player].Character));
+            Lands(_players[player].Character, boss, damage);
+            return World.Create<TimeSpaceProgressHandler>().Handle(new EntityDiedEvent(boss, _players[player].Character));
         }
+
+        // The damage event of a blow the queue applied before the kill can be raised after the death is handled.
+        private Task TheDamageEventOfPlayer_sHitOf_IsRaisedAsync(int player, int damage) =>
+            World.Create<TimeSpaceProgressHandler>().Handle(
+                new EntityDamagedEvent(_players[player].Character, Monster(Boss), damage, false, BossMaxHp - 1,
+                    BossMaxHp - 1 + damage));
 
         private void EveryMemberIsShownTheRanking_((int Player, int Score, int Percent)[] ranking)
         {

@@ -8,7 +8,6 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -70,7 +69,6 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             }
         }
 
-        // A raid counts each player's own hits, the killing blow included; a partner's or a pet's do not count.
         // The thresholds a hit crossed are taken from the HP that hit left, so a later hit that has
         // already landed, or killed the monster, cannot hide them.
         [UsedImplicitly]
@@ -79,12 +77,6 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             if (evt.Target is not MonsterComponentBundle { MapInstance: { } mapInstance } monster)
             {
                 return Task.CompletedTask;
-            }
-
-            if (evt.Attacker is PlayerComponentBundle player && mapInstance.MapInstanceType == MapInstanceType.RaidInstance
-                && scriptedInstanceService.GetRun(mapInstance.MapInstanceId) is { } raid)
-            {
-                raid.MonsterDamaged(mapInstance.MapInstanceId, monster.VisualId, monster.MaxHp, player.CharacterId, evt.Damage);
             }
 
             if (evt.Killed || (monster.HitStep == null && monster.HpThresholds.Count == 0)

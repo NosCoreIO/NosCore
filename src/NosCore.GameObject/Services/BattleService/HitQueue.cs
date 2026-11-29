@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Core.Concurrency;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
@@ -42,6 +43,7 @@ public sealed class HitQueue(
     IManaShieldService manaShieldService,
     IAggroService aggroService,
     IRandomProvider random,
+    IRaidDamageService raidDamage,
     ILogger<HitQueue> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IHitQueue, ISingletonService
 {
     // For entities that are on no map at all.
@@ -208,6 +210,8 @@ public sealed class HitQueue(
             {
                 target.HitList.AddOrUpdate(request.Origin.CreditedHandle(), credited, (_, existing) => existing + credited);
             }
+
+            raidDamage.Landed(request.Origin, target, damage.Damage);
 
             // Players get no standing regen until 4s after being hit. Monster damage doesn't need tracking; they don't
             // regen.
