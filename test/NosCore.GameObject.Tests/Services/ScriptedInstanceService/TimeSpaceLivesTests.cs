@@ -28,6 +28,10 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Map;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -98,6 +102,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
                 .And(ThePlayerIsLevel_, (byte)15)
                 .WhenAsync(ThePlayerDies)
+                .AndAsync(_SecondsPass, 2)
                 .Then(ThePlayerShouldBeAskedToContinueWith_, Game18NConstString.MissionContinueLessThanLevel10)
                 .ExecuteAsync();
         }
@@ -109,7 +114,27 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
                 .And(ThePlayerIsLevel_, (byte)76)
                 .WhenAsync(ThePlayerDies)
+                .AndAsync(_SecondsPass, 2)
                 .Then(ThePlayerShouldBeAskedToContinueWith_, Game18NConstString.MissionContinueHalfHpMp)
+                .ExecuteAsync();
+        }
+
+        // Official EU trace of 2026-11-29, time-space 78 (three lives), first death: stat 0, rnsc 0, msgi 0 53 4 2,
+        // eff_ob  -1 -1 0 4269, then the question 2.35 s later.
+        [TestMethod]
+        public async Task AFallIsShownAsInTheTrace()
+        {
+            await new Spec("A fall resets the running score for the room, tells the player the revivals left, shows the death effect and waits before asking")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)3)
+                .WhenAsync(ThePlayerDies)
+                .Then(ThePlayerShouldBeShownTheBarsTheRevivalsLeftAndTheDeathEffectInOrder)
+                .And(ThePlayerShouldBeTold_RevivesAreLeft, 2)
+                .And(TheRoomShouldSeeTheRunningScoreReset)
+                .And(ThePlayerShouldNotYetBeAsked)
+                .AndAsync(_SecondsPass, 1)
+                .Then(ThePlayerShouldNotYetBeAsked)
+                .AndAsync(_SecondsPass, 1)
+                .Then(ThePlayerShouldBeAskedToContinueWith_, Game18NConstString.MissionContinueLessThanLevel10)
                 .ExecuteAsync();
         }
 
@@ -492,6 +517,30 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 Question = question,
             }, _session.LastPackets.OfType<DlgiPacket>().Single());
         }
+
+        private async Task _SecondsPass(int seconds)
+        {
+            World.Clock.Advance(Duration.FromSeconds(seconds));
+            await _run.TickAsync();
+        }
+
+        private void ThePlayerShouldBeShownTheBarsTheRevivalsLeftAndTheDeathEffectInOrder()
+        {
+            var sent = _session.LastPackets.ToList();
+            var stat = sent.FindIndex(p => p is StatPacket);
+            var revivals = sent.FindIndex(p => p is MsgiPacket { Message: Game18NConstString.YouCanBeRevivedMoreTime });
+            var effect = sent.FindIndex(p => p is EffObPacket);
+            Assert.IsTrue(stat >= 0 && stat < revivals && revivals < effect, string.Join(", ", sent.Select(p => p?.GetType().Name)));
+            PacketAssert.AreEqual(new EffObPacket { IsVisible = false, EffectId = 4269 }, sent.OfType<EffObPacket>().Single());
+        }
+
+        private void TheRoomShouldSeeTheRunningScoreReset()
+        {
+            var broadcast = _roomSessions.Invocations.SelectMany(call => call.Arguments.OfType<IPacket[]>()).SelectMany(packets => packets);
+            Assert.AreEqual(0, broadcast.OfType<RnscPacket>().Single().Score);
+        }
+
+        private void ThePlayerShouldNotYetBeAsked() => Assert.IsFalse(_session.LastPackets.OfType<DlgiPacket>().Any());
 
         private void ThePlayerShouldStillBeDown()
         {

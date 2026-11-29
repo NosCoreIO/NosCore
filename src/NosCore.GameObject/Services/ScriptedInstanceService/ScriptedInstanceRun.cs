@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     public class ScriptedInstanceRun : IInstanceRun
     {
         private static readonly Duration TimeoutReturnDelay = Duration.FromSeconds(120);
+        private static readonly Duration ProtectedNpcFailDelay = Duration.FromMilliseconds(1500);
         private const int EscortReach = 4;
         private const int EscortJoinedEffect = 5004;
         private const byte EscortJoinedAction = 3;
@@ -85,6 +86,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly Dictionary<int, int> _aliveByRoom = [];
         private readonly Dictionary<int, int> _killedByRoom = [];
         private readonly HashSet<long> _down = [];
+        private readonly Dictionary<long, int> _scores = [];
         private readonly Dictionary<long, (int Room, int Dialog)> _openDialogs = [];
         private readonly HashSet<(int Room, int Dialog)> _closedDialogs = [];
         private readonly Dictionary<int, int> _roomDialogs = [];
@@ -99,6 +101,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly List<(MapInstance Room, int NpcId)> _escorts = [];
         private readonly ConcurrentDictionary<(Guid Room, long NpcId), byte> _livingNpcs = new();
         private readonly List<(Duration At, Action<IInstanceRun> Step)> _scheduled = [];
+        private readonly List<(Instant At, Action Work)> _delayed = [];
         private Instant? _scriptStartedAt;
         private int _nextPortalId;
         private int _chain;
@@ -107,6 +110,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private long? _opener;
         private bool _hasExit;
         private bool _killedAll;
+        private bool _protectedNpcFell;
         private Instant? _clockEndsAt;
         private Instant? _clockPausedAt;
 
@@ -169,9 +173,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public int NpcsLost { get; private set; }
 
-        // Shown to the players as it changes. Each kill scores, a kill that continues a run of marked
-        // monsters scores more the longer the run, and each cleared room adds a set amount.
-        public int Score { get; private set; }
+        // Each player's own score, shown to them as it changes. Each kill scores for its killer, a kill that
+        // continues a run of marked monsters scores more the longer the run, and each cleared room adds a set
+        // amount to every player in it.
+        public int ScoreOf(long characterId) => _scores.GetValueOrDefault(characterId);
 
         public int RoomsVisited => _visited.Count;
 
@@ -206,9 +211,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // A kill nobody is credited with adds nothing to the score and ends a run of marked monsters. A kill after
-        // the run has ended adds nothing either.
+        // the run has ended adds nothing either. The points go to the player credited with the kill alone: in a
+        // party run of the official EU trace (2026-11-29), a party member's kills never move the capturing
+        // player's running score.
         public Task MonsterKilledAsync(Guid mapInstanceId, short vNum, bool isBonus = false,
-            Action<IInstanceRun>? deathStep = null, byte? killerLevel = null, long? monsterId = null)
+            Action<IInstanceRun>? deathStep = null, byte? killerLevel = null, long? monsterId = null, long? scorer = null)
         {
             return RunAsync(async () =>
             {
@@ -228,9 +235,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 _killedByRoom[room.Value] = _killedByRoom.GetValueOrDefault(room.Value) + 1;
                 Advance(ObjectiveKind.KillMonster, vNum);
                 _chain = isBonus && killerLevel != null ? _chain + 1 : 0;
-                if (EndState == null && killerLevel is { } level && _npcMonsters.GetNpcMonster(vNum) is { } killed)
+                if (EndState == null && killerLevel is { } level && scorer is { } scorerId
+                    && _npcMonsters.GetNpcMonster(vNum) is { } killed)
                 {
-                    AddToScore(_host.KillPoints(killed.Level, level, _chain));
+                    AddToScore(scorerId, _host.KillPoints(killed.Level, level, _chain));
                 }
 
                 var aliveBefore = _aliveByRoom.GetValueOrDefault(room.Value);
@@ -340,9 +348,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             // Added before the script hears of the clear, so a clear that ends the run is shown before its score.
+            // Every player in the room scores it: the trace shows it added to the capturing player's score
+            // when a party member made the last kill.
             if (EndState == null)
             {
-                AddToScore(_host.RoomClearedPoints);
+                foreach (var player in PlayersOf(_rooms[room]).ToList())
+                {
+                    AddToScore(player.CharacterId, _host.RoomClearedPoints);
+                }
             }
 
             await CallScriptAsync(run => _script.OnRoomCleared(run, room));
@@ -394,19 +407,36 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             monster.EffectDelay = BonusEffectDelay;
         }
 
-        private void AddToScore(int points)
+        // Each player's running score is shown to that player alone.
+        private void AddToScore(long characterId, int points)
         {
             if (!_host.ShowsScore)
             {
                 return;
             }
 
-            Score += points;
-            var score = GenerateScore();
-            _pending.Add(() => BroadcastAsync(score));
+            var total = _scores[characterId] = ScoreOf(characterId) + points;
+            var score = new RnscPacket { Score = total };
+            _pending.Add(() => _sessionRegistry.GetSessionByCharacterId(characterId) is { } session
+                ? session.SendPacketAsync(score)
+                : Task.CompletedTask);
         }
 
-        private RnscPacket GenerateScore() => new() { Score = Score };
+        private RnscPacket GenerateScore(long characterId) => new() { Score = ScoreOf(characterId) };
+
+        // A player who falls loses their running score. The trace sends the reset to the whole room, so the
+        // party sees it too, while each survivor's next point carries on from their own score.
+        // For a host's hooks only, like StoodUp.
+        public Task ResetScoreAsync(PlayerComponentBundle player)
+        {
+            if (!_host.ShowsScore || player.MapInstance is not { } room)
+            {
+                return Task.CompletedTask;
+            }
+
+            _scores.Remove(player.CharacterId);
+            return room.SendPacketAsync(new RnscPacket { Score = 0 });
+        }
 
         public Task ItemCollectedAsync(Guid mapInstanceId, short vNum, short amount)
         {
@@ -498,7 +528,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     firstSight = DrawRoomMap(session, arrivedIn, discovered);
                     if (_host.ShowsScore)
                     {
-                        var score = GenerateScore();
+                        var score = GenerateScore(session.Character.CharacterId);
                         _pending.Add(() => session.SendPacketAsync(score));
                     }
                 }
@@ -580,13 +610,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             return RunAsync(() =>
             {
+                // The mission window is not sent again: the traces keep its lives at the time-space's count and
+                // tell the fallen player how many revivals are left instead.
                 if (player.MapInstance is { } map && RoomOf(map.MapInstanceId) != null && EndState == null && _down.Add(player.CharacterId))
                 {
-                    _pending.Add(async () =>
-                    {
-                        await _host.PlayerDownAsync(this, player);
-                        await BroadcastMissionInfoAsync();
-                    });
+                    _pending.Add(() => _host.PlayerDownAsync(this, player));
                 }
 
                 return Task.CompletedTask;
@@ -599,11 +627,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 if (EndState == null && _down.Contains(player.CharacterId))
                 {
-                    _pending.Add(async () =>
-                    {
-                        await _host.RevivalAnsweredAsync(this, player);
-                        await BroadcastMissionInfoAsync();
-                    });
+                    _pending.Add(() => _host.RevivalAnsweredAsync(this, player));
                 }
 
                 return Task.CompletedTask;
@@ -664,6 +688,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     await CallScriptAsync(step);
                 }
 
+                while (EndState == null && !_abandoned && _delayed.FindIndex(d => d.At <= now) is var due and >= 0)
+                {
+                    var work = _delayed[due].Work;
+                    _delayed.RemoveAt(due);
+                    work();
+                }
+
                 if (_returnAt is { } returnAt && now >= returnAt)
                 {
                     _returnAt = null;
@@ -689,6 +720,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _scheduled.RemoveAt(index);
             return step;
         }
+
+        // Work the engine or its host holds back for a while, timed from now rather than from the script's start.
+        // It is checked on each tick, and dropped once the run is over.
+        private void Later(Duration delay, Action work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
+
+        // For a host's hooks: packets sent once the delay is over, if the run is still going.
+        public void SendLater(TimeSpan delay, Func<Task> send) => Later(Duration.FromTimeSpan(delay), () => _pending.Add(send));
 
         public void At(TimeSpan elapsed, Action<IInstanceRun> step)
         {
@@ -912,20 +950,31 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        // An escort or a protected NPC has fallen. A packet trace of time-space 13 shows the failure line before
-        // the failed score.
+        // An escort or a protected NPC has fallen. The run fails a moment later: the official EU traces show the
+        // failed score 2.47 s after Guard Bob's death in time-space 13 (2026-11-21), and 2.23 s and 1.84 s after
+        // Korrkoaren's and Kenel's in time-space 76 (2026-11-29). Checked on the one-second tick, a 1.5 s wait
+        // fails it between 1.5 and 2.5 s after the fall. Only time-space 13 sends the failed-mission line first;
+        // time-space 76 sends the failed score alone, so the line is the script's choice.
         public Task ProtectedNpcFellAsync(Guid mapInstanceId)
         {
             return RunAsync(() =>
             {
-                if (RoomOf(mapInstanceId) != null && EndState == null && !_abandoned)
+                if (RoomOf(mapInstanceId) != null && EndState == null && !_abandoned && !_protectedNpcFell)
                 {
-                    _pending.Add(() => BroadcastAsync(new MsgiPacket
+                    _protectedNpcFell = true;
+                    Later(ProtectedNpcFailDelay, () =>
                     {
-                        Type = MessageType.Notification,
-                        Message = Game18NConstString.QuickMissionFailed
-                    }));
-                    End(EndStateType.Fail);
+                        if (_script.Definition.AnnouncesProtectedNpcFall)
+                        {
+                            _pending.Add(() => BroadcastAsync(new MsgiPacket
+                            {
+                                Type = MessageType.Notification,
+                                Message = Game18NConstString.QuickMissionFailed
+                            }));
+                        }
+
+                        End(EndStateType.Fail);
+                    });
                 }
 
                 return Task.CompletedTask;
@@ -1862,7 +1911,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        public void Succeed() => End(EndStateType.Success);
+        // A run whose protected NPC has fallen is lost, even while its failure waits to be shown.
+        public void Succeed()
+        {
+            if (!_protectedNpcFell)
+            {
+                End(EndStateType.Success);
+            }
+        }
 
         // Each player opens the reward chest of a successful run once.
         public bool TryOpenChest(long characterId) =>
@@ -1889,6 +1945,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _clockEndsAt = null;
             _clockPausedAt = null;
             _scheduled.Clear();
+            _delayed.Clear();
             _returnAt = _clock.GetCurrentInstant().Plus(state == EndStateType.Timeout ? TimeoutReturnDelay : Duration.FromTimeSpan(_host.ReturnDelay));
             foreach (var room in _rooms.Values)
             {
@@ -1941,7 +1998,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // pending from the start and done once met.
         private MinfoPacket? GenerateMissionInfo()
         {
-            if (_host.LivesLeft is not { } lives)
+            if (_host.MissionLives is not { } lives)
             {
                 return null;
             }

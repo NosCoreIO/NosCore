@@ -113,5 +113,8 @@ namespace NosCore.Instances.Abstractions
 
         // An NPC must be kept alive: its fall fails the run, and the mission window says so from the start.
         public bool ProtectsNpc { get; init; }
+
+        // Whether that fall, or an escort's, shows the failed-mission line before the failed score.
+        public bool AnnouncesProtectedNpcFall { get; init; }
     }
 }

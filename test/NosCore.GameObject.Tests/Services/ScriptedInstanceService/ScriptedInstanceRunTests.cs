@@ -52,6 +52,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
     public class ScriptedInstanceRunTests
     {
         private TestWorld World;
+        private const long Scorer = 1000001;
         private const short Grunt = 58;
         private const short Boss = 59;
         private const short Villager = 60;
@@ -1928,8 +1929,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var scores = new List<int>();
             foreach (var vNum in new[] { LevelSixMonster, LevelSixMonster, LevelNineMonster, LevelNineMonster, LevelTenMonster })
             {
-                await run.MonsterKilledAsync(_first.MapInstanceId, vNum, isBonus: true, killerLevel: 10);
-                scores.Add(run.Score);
+                await run.MonsterKilledAsync(_first.MapInstanceId, vNum, isBonus: true, killerLevel: 10, scorer: Scorer);
+                scores.Add(run.ScoreOf(Scorer));
             }
 
             CollectionAssert.AreEqual(new[] { 6, 17, 34, 56, 84 }, scores);
@@ -1945,8 +1946,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var scores = new List<int>();
             foreach (var marked in new[] { true, false, false, true, false, true })
             {
-                await run.MonsterKilledAsync(_first.MapInstanceId, LevelThirtyThreeMonster, marked, killerLevel: 98);
-                scores.Add(run.Score);
+                await run.MonsterKilledAsync(_first.MapInstanceId, LevelThirtyThreeMonster, marked, killerLevel: 98, scorer: Scorer);
+                scores.Add(run.ScoreOf(Scorer));
             }
 
             CollectionAssert.AreEqual(new[] { 6, 7, 8, 14, 15, 21 }, scores);
@@ -1959,10 +1960,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script());
             await run.StartAsync();
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTwentySevenMonster, isBonus: true, killerLevel: 17);
-            Assert.AreEqual(9, run.Score);
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTwentySevenMonster, killerLevel: 17);
-            Assert.AreEqual(13, run.Score);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTwentySevenMonster, isBonus: true, killerLevel: 17, scorer: Scorer);
+            Assert.AreEqual(9, run.ScoreOf(Scorer));
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTwentySevenMonster, killerLevel: 17, scorer: Scorer);
+            Assert.AreEqual(13, run.ScoreOf(Scorer));
         }
 
         [TestMethod]
@@ -1973,7 +1974,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true);
 
-            Assert.AreEqual(0, run.Score);
+            Assert.AreEqual(0, run.ScoreOf(Scorer));
         }
 
         [TestMethod]
@@ -1982,11 +1983,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script());
             await run.StartAsync();
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10, scorer: Scorer);
             await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true);
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10, scorer: Scorer);
 
-            Assert.AreEqual(8 + 8, run.Score);
+            Assert.AreEqual(8 + 8, run.ScoreOf(Scorer));
         }
 
         [TestMethod]
@@ -1995,9 +1996,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var run = Run(new Script { Enter = r => r.Succeed() });
             await run.StartAsync();
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10, scorer: Scorer);
 
-            Assert.AreEqual(0, run.Score);
+            Assert.AreEqual(0, run.ScoreOf(Scorer));
         }
 
         [TestMethod]
@@ -2013,9 +2014,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             });
             await run.StartAsync();
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, killerLevel: 10);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, killerLevel: 10, scorer: Scorer);
 
-            Assert.AreEqual(0, run.Score);
+            Assert.AreEqual(0, run.ScoreOf(Scorer));
         }
 
         [TestMethod]
@@ -2031,7 +2032,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var marked = _first.EnumerateMonsters().Single(m => m.IsBonus);
             marked.IsAlive = false;
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isBonus: true, marked.DeathStep, killerLevel: 1);
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isBonus: true, marked.DeathStep, killerLevel: 1, scorer: Scorer);
 
             Assert.AreEqual(3, _first.EnumerateMonsters().Single(m => m.IsAlive && m.IsBonus).PositionX);
         }
@@ -2055,10 +2056,52 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var session = await PlayerInFirstRoomAsync();
             await run.EnteredAsync(session, _first.MapInstanceId);
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10,
+                scorer: session.Character.CharacterId);
 
-            CollectionAssert.AreEqual(new[] { 0 }, session.LastPackets.OfType<RnscPacket>().Select(p => p.Score).ToList());
-            CollectionAssert.AreEqual(new[] { 8, 58 }, _first.LastPackets.OfType<RnscPacket>().Select(p => p.Score).ToList());
+            CollectionAssert.AreEqual(new[] { 0, 8, 58 }, session.LastPackets.OfType<RnscPacket>().Select(p => p.Score).ToList());
+            Assert.IsFalse(_first.LastPackets.OfType<RnscPacket>().Any());
+        }
+
+        // A party run of the official EU trace (2026-11-29): a party member's kills leave the capturing player's
+        // running score alone, but the room they clear adds its 50 to it (rnsc 10, then 60).
+        [TestMethod]
+        public async Task APartyMembersKillScoresForThemAloneButTheClearedRoomScoresForEveryoneInItAsync()
+        {
+            var run = Run(new Script { Enter = r => r.SetMonsterLocker(1, 2) });
+            var me = await PlayerInFirstRoomAsync();
+            var mate = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(me, _first.MapInstanceId);
+            await run.EnteredAsync(mate, _first.MapInstanceId);
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10,
+                scorer: me.Character.CharacterId);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, killerLevel: 10,
+                scorer: mate.Character.CharacterId);
+
+            Assert.AreEqual(8 + 50, run.ScoreOf(me.Character.CharacterId));
+            Assert.AreEqual(3 + 50, run.ScoreOf(mate.Character.CharacterId));
+        }
+
+        // The trace resets a fallen party member's score with a rnsc 0 the whole room sees, and the capturing
+        // player's next point carries on from their own score (639, 0, 640).
+        [TestMethod]
+        public async Task AFallResetsOnlyTheFallenPlayersScoreAndTellsTheRoomAsync()
+        {
+            var run = Run(new Script());
+            var me = await PlayerInFirstRoomAsync();
+            var mate = await PlayerInFirstRoomAsync();
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10,
+                scorer: me.Character.CharacterId);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10,
+                scorer: mate.Character.CharacterId);
+            _first.LastPackets.Clear();
+
+            await run.ResetScoreAsync(mate.Character);
+
+            Assert.AreEqual(0, run.ScoreOf(mate.Character.CharacterId));
+            Assert.AreEqual(8, run.ScoreOf(me.Character.CharacterId));
+            Assert.AreEqual(0, _first.LastPackets.OfType<RnscPacket>().Single().Score);
         }
 
         [TestMethod]
@@ -2069,9 +2112,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var session = await PlayerInFirstRoomAsync();
             await run.EnteredAsync(session, _first.MapInstanceId);
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10);
+            await run.MonsterKilledAsync(_first.MapInstanceId, LevelTenMonster, isBonus: true, killerLevel: 10, scorer: Scorer);
 
-            Assert.AreEqual(0, run.Score);
+            Assert.AreEqual(0, run.ScoreOf(Scorer));
             Assert.IsFalse(session.LastPackets.OfType<RnscPacket>().Any());
             Assert.IsFalse(_first.LastPackets.OfType<RnscPacket>().Any());
         }
@@ -2684,8 +2727,15 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             await run.ProtectedNpcFellAsync(_first.MapInstanceId);
+            await FailureDelayPassesAsync(run);
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
+        }
+
+        private async Task FailureDelayPassesAsync(ScriptedInstanceRun run)
+        {
+            World.Clock.AdvanceSeconds(2);
+            await run.TickAsync();
         }
 
         [TestMethod]
@@ -2715,7 +2765,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await start;
 
             Assert.AreEqual(1, _first.EnumerateMonsters().Count());
-            Assert.IsTrue(await EventuallyAsync(() => run.EndState == EndStateType.Fail));
+            Assert.IsTrue(await EventuallyAsync(() =>
+            {
+                World.Clock.AdvanceSeconds(2);
+                _ = run.TickAsync();
+                return run.EndState == EndStateType.Fail;
+            }));
         }
 
         [TestMethod]
@@ -2786,6 +2841,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 await Task.Delay(100);
             });
             await Task.WhenAll(start, exit);
+            await FailureDelayPassesAsync(run);
 
             Assert.AreEqual(EndStateType.Fail, run.EndState);
         }
@@ -2864,7 +2920,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             session.Character.Level = 1;
             await run.EnteredAsync(session, _first.MapInstanceId);
 
-            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, killerLevel: 1);
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, killerLevel: 1, scorer: session.Character.CharacterId);
 
             var score = session.LastPackets.OfType<ScorePacket>().Single();
             Assert.AreEqual(52, score.Points);

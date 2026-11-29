@@ -18,7 +18,7 @@ public class TimeSpace13 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 2)
             .WithLives(2)
-            .WithNpcToProtect()
+            .WithNpcToProtect(announcesFall: true)
             .WithKillAllMonsters()
             .WithDraw(223, 1)
             .WithDraw(230, 1)
