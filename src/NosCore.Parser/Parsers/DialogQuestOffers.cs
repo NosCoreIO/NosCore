@@ -53,6 +53,16 @@ namespace NosCore.Parser.Parsers
             [NrunRunnerType.QuestMissingScoutOption2] = [6111],
             // The first quest of Barni's Soul, and the only one that follows no other.
             [NrunRunnerType.GetQuestBarnisSoul] = [6134],
+            // The two choices at the end of Gambling Debts (2): pay Ragnar's debts, or settle them through Teodor Topp.
+            [NrunRunnerType.QuestGamblingDebtsPayGold] = [6146],
+            [NrunRunnerType.QuestGamblingDebtsAskTeodorTopp] = [6152],
+            // Ragnar's and Frigg's quests that no other quest leads to.
+            [NrunRunnerType.GetQuestFromRagnar] = [6166],
+            [NrunRunnerType.GetQuestFromFrigg] = [6208],
+            // The Water Heroine's "New Information", which follows The Forgotten Masters.
+            [NrunRunnerType.GetSecondMartialArtistQuest] = [6307],
+            // The demon-possession line, the only Martial Artist quest line no other quest leads to.
+            [NrunRunnerType.GetQuestFilledWithEvilEnergy] = [6345],
             // Jennifer's only quest, which no other quest leads to.
             [NrunRunnerType.GetQuestJeniffer] = [6242],
             // Slugg asks for a slice of Easter cake for the story; the quest's closing talk is that story (466).

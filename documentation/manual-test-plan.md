@@ -3024,6 +3024,13 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       Santa Claus's Request hunt of your level range (at level 55, one of the 50-61 hunts). Once done
       and reported, pressing it again the same day shows the once-per-day message; the next day it hands
       out a hunt again.
+- [ ] Run the parser again first. At level 80+, Ragnar's "Get Quest" hands out The Legend Begins, and
+      Frigg's "Get Quest" does nothing until The Rift is done, then hands out A Delicate Issue.
+- [ ] At level 50+, when Gambling Debts (2) opens on its talk, "Give him 2 million gold" finishes it and
+      hands out Biting the Bullet; "That's too much. Let's talk to Teodor Topp." hands out Negotiations
+      instead. Once one is taken, the other adds nothing.
+- [ ] At level 80+, once The Forgotten Masters is done, the Water Heroine's "New Information" hands out
+      New Information. Manysales' "Filled with evil energy" in Kovolt Town hands out Like You're Possessed.
 
 ### Soulstones and the Pyjama Specialist Card
 
