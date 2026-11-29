@@ -7,6 +7,7 @@
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -16,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Game
 {
-    public class TitEqPacketHandler : PacketHandler<TitEqPacket>, IWorldPacketHandler
+    public class TitEqPacketHandler(IBattleStatsProvider battleStatsProvider) : PacketHandler<TitEqPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(TitEqPacket titEqPacket, ClientSession session)
         {
@@ -37,6 +38,11 @@ namespace NosCore.PacketHandlers.Game
             });
             await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateTitInfo());
             await session.Character.SendPacketAsync(session.Character.GenerateTitle());
+            if (!visibility)
+            {
+                await session.SendPacketAsync(session.Character.GenerateStat());
+                await session.SendPacketAsync(session.Character.GenerateSc(battleStatsProvider));
+            }
         }
     }
 }

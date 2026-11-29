@@ -11,6 +11,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.PacketHandlers.Game;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -55,6 +56,7 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .WhenAsync(TogglingTitleVisibility)
                 .Then(TitleVisibilityShouldBeToggled)
                 .And(TitleChangedInfoShouldBeSent)
+                .And(StatsShouldNotBeRefreshed)
                 .ExecuteAsync();
         }
 
@@ -67,6 +69,7 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .WhenAsync(TogglingTitleActive)
                 .Then(TitleActiveShouldBeToggled)
                 .And(TitleEffectChangedInfoShouldBeSent)
+                .And(StatsShouldBeRefreshed)
                 .ExecuteAsync();
         }
 
@@ -128,6 +131,16 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             var title = Session.Character.Titles.First(t => t.TitleType == TitleId);
             Assert.IsTrue(title.Active);
+        }
+
+        private void StatsShouldBeRefreshed()
+        {
+            Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
+        }
+
+        private void StatsShouldNotBeRefreshed()
+        {
+            Assert.IsFalse(Session.LastPackets.OfType<ScPacket>().Any());
         }
 
         private void TitleChangedInfoShouldBeSent()

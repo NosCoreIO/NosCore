@@ -190,6 +190,11 @@ public sealed class EquipmentStatsService(
             };
         }
 
+        if (character.Titles.FirstOrDefault(t => t.Active) is { } title)
+        {
+            bcards.AddRange(cardCatalog.GetItemBCards(title.TitleType));
+        }
+
         // Array.Empty so "nothing worn" compares equal to EquipmentStats.None.
         return stats with
         {
