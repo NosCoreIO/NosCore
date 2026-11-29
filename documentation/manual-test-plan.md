@@ -997,6 +997,20 @@ As an archer wearing the Scout card (`$CreateItem 4498`), transformed:
       so the caster shows again at the next buff tick. The traps some skills drop at a cell
       (Mobile Trap, Giant Swirl, Fog Arrow's smog) and the ambush raid do nothing yet
 
+### Follow-up skills
+
+Some skills make another usable for a few seconds (BCard 68/1: Volcanic Roar 1085 leads to
+Aftershocks 1932, Seven Stabs 1093 to Dragon Harpoon 1100, Lightning Strike 1106 to Double
+Lightning 1113 at 80 %). As a mage wearing the Volcano card (`$CreateItem 4502`), transformed,
+with Volcanic Roar on the quicklist:
+
+- [ ] Cast Volcanic Roar on a monster: its quicklist icon turns into Aftershocks
+- [ ] Cast Aftershocks within five seconds: it is cast, and the icon turns back into Volcanic Roar
+- [ ] Cast Volcanic Roar again and wait five seconds: the icon turns back by itself, and pressing
+      the Aftershocks key does nothing
+- [ ] Cast Volcanic Roar, then another skill: the icon turns back and Aftershocks is no longer usable
+- [ ] Cast Volcanic Roar, then let the basic attack run: Aftershocks stays usable
+
 ---
 
 ### Experience from kills
