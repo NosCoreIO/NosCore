@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Services.LoginService
                             }
 
                             var channelcolor =
-                                (int)Math.Round(connectedAccount.Count(x => x.ChannelId == server.ServerId) / (server.ConnectedAccountLimit + 1) * 20D)
+                                (int)Math.Round((double)connectedAccount.Count(x => x.ChannelId == server.Id) / (server.ConnectedAccountLimit + 1) * 20D)
                                 + 1;
                             subpacket.Add(new NsTeStSubPacket
                             {
