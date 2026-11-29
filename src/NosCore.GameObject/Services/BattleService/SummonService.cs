@@ -1,18 +1,28 @@
-// __  _  __    __   ___ __  ___ ___
+//  __  _  __    __   ___ __  ___ ___
 // |  \| |/__\ /' _/ / _//__\| _ \ __|
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Map;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -20,10 +30,30 @@ public interface ISummonService
 {
     // Spawns, within a few cells of the source, every monster its summon cards call for.
     Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards);
+
+    // Type 77 subtype 1 on an attacker's own cards: on a lucky attack it calls monsters that fight on its side.
+    Task SummonAlliesAsync(IAliveEntity attacker);
+
+    // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
+    Task ReturnHpToSummonerAsync(MonsterComponentBundle summon);
+
+    // Takes the dead summons off the map and makes those whose time is up disappear.
+    Task TickAsync(MapInstance map);
 }
 
-public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvider random) : ISummonService, ISingletonService
+public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvider random, INpcCombatCatalog combatCatalog,
+    IClock clock, IBuffService buffService, IGameEventDispatcher gameEvents, ISessionRegistry sessionRegistry)
+    : ISummonService, ISingletonService
 {
+    // A packet trace of 56 such attacks shows one, two or three allies about as often each.
+    private const int MostAlliesPerAttack = 3;
+
+    // In the trace an ally that never attacks dies by its own hand about five seconds after it appears.
+    private static readonly Duration AllyLifetime = Duration.FromSeconds(5);
+
+    // Drawn twice from the summon to its summoner as the HP flows back.
+    private const int ReturnHpEffect = 4328;
+
     public Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards)
     {
         var summons = new List<NpcMonsterDto>();
@@ -55,18 +85,128 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             var map = source.MapInstance;
             foreach (var npcMonster in summons)
             {
-                var (x, y) = CellNear(map.Map, source.PositionX, source.PositionY);
+                var (x, y) = CellNear(map.Map, source.PositionX, source.PositionY, Spread);
                 var monster = map.SpawnMonster(npcMonster, x, y, true);
                 await map.SendPacketAsync(monster.GenerateIn());
             }
         });
     }
 
+    // An ally appears next to its summoner with its summoner's level, and does not wander.
+    public Task SummonAlliesAsync(IAliveEntity attacker)
+    {
+        if (attacker is not INonPlayableEntity { NpcMonster: { } kind } || attacker.MapInstance == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        var allies = new List<NpcMonsterDto>();
+        foreach (var card in combatCatalog.GetNpcBCards(kind.NpcMonsterVNum))
+        {
+            if (card.Slot != 0 || card.Effect() != BCardEffect.SummonAndRecoverHpChanceSummon
+                || random.Next(0, 100) >= card.FirstData || npcMonsters.GetNpcMonster(card.SecondData) is not { } ally)
+            {
+                continue;
+            }
+
+            allies.AddRange(Enumerable.Repeat(ally, random.Next(1, MostAlliesPerAttack + 1)));
+        }
+
+        if (allies.Count == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return attacker.OnMapAsync(async () =>
+        {
+            if (attacker.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            var fightsForPlayers = attacker.FightsForPlayers();
+            foreach (var npcMonster in allies)
+            {
+                var (x, y) = CellNear(map.Map, attacker.PositionX, attacker.PositionY, AllySpread);
+                var monster = map.SpawnMonster(npcMonster, x, y, false);
+                monster.Level = attacker.Level;
+                monster.World.AddComponent(monster.Entity, new SummonerComponent(attacker.Handle, fightsForPlayers,
+                    npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
+                await map.SendPacketAsync(monster.GenerateIn());
+            }
+        });
+    }
+
+    public async Task ReturnHpToSummonerAsync(MonsterComponentBundle summon)
+    {
+        var percent = combatCatalog.GetDeathBCards(summon.VNum)
+            .Where(card => card.Effect() == BCardEffect.SummonAndRecoverHpRestoreHp)
+            .Sum(card => card.FirstData);
+        if (percent <= 0 || summon.Summoner() is not { IsAlive: true } summoner || summon.MapInstance is not { } map)
+        {
+            return;
+        }
+
+        var effect = new EffTPacket
+        {
+            VisualType = summon.VisualType,
+            VisualId = summon.VisualId,
+            TargetVisualType = summoner.VisualType,
+            TargetVisualId = summoner.VisualId,
+            EffectId = ReturnHpEffect,
+        };
+        await map.SendPacketsAsync(new[] { effect, effect });
+
+        var healed = await summoner.OnMapAsync(() =>
+        {
+            var hp = Math.Min(summoner.MaxHp, summoner.Hp + summoner.MaxHp * percent / 100);
+            var gained = hp - summoner.Hp;
+            summoner.Hp = hp;
+            return Task.FromResult(gained);
+        });
+        if (healed <= 0)
+        {
+            return;
+        }
+
+        await map.SendPacketAsync(new RcPacket
+        {
+            VisualType = summoner.VisualType,
+            VisualId = summoner.VisualId,
+            HealAmount = healed,
+        });
+        await ShowHpAsync(summoner);
+    }
+
+    private Task ShowHpAsync(IAliveEntity entity) => entity switch
+    {
+        PlayerComponentBundle player => player.SendPacketAsync(player.GenerateStat()),
+        MateComponentBundle mate when sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner)
+            => owner.SendPacketAsync(mate.Mate.GeneratePst()),
+        _ => Task.CompletedTask,
+    };
+
+    public async Task TickAsync(MapInstance map)
+    {
+        var (dead, leaving) = SummonSystem.TakeDue(map.EcsWorld, clock.GetCurrentInstant());
+        foreach (var entity in dead)
+        {
+            map.RemoveMonster(new MonsterComponentBundle(entity, map.EcsWorld));
+        }
+
+        foreach (var entity in leaving)
+        {
+            await new MonsterComponentBundle(entity, map.EcsWorld).DieByOwnHandAsync(buffService, gameEvents);
+        }
+    }
+
     private const int Spread = 3;
 
-    private (short X, short Y) CellNear(Map.Map map, short x, short y)
+    private const int AllySpread = 1;
+
+    private (short X, short Y) CellNear(Map.Map map, short x, short y, int spread)
     {
-        var cell = ((short)(x + random.Next(-Spread, Spread + 1)), (short)(y + random.Next(-Spread, Spread + 1)));
+        var cell = ((short)(x + random.Next(-spread, spread + 1)), (short)(y + random.Next(-spread, spread + 1)));
         return map.IsWalkable(cell.Item1, cell.Item2) ? cell : (x, y);
     }
 }

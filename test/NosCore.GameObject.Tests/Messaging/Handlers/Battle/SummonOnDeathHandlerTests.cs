@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Services.BattleService;
@@ -76,7 +77,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task ASkillSummonCardSpawnsItsMonstersOnTheCaster()
         {
-            await new SummonService(new NpcMonsterCatalog(_npcMonsters), _random.Object).SummonAsync(Pod(),
+            await Summons().SummonAsync(Pod(),
                 new[] { new BCardDto { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 3, SecondData = PiiVnum } });
 
             var summoned = _map.EnumerateMonsters().Where(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum).ToList();
@@ -89,7 +90,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             _random.SetupSequence(r => r.Next(0, 100)).Returns(69).Returns(70);
 
-            await new SummonService(new NpcMonsterCatalog(_npcMonsters), _random.Object).SummonAsync(Pod(), new[]
+            await Summons().SummonAsync(Pod(), new[]
             {
                 new BCardDto { Type = BCardType.CardType.SummonSkill, SubType = 11, FirstData = 70, SecondData = PiiVnum },
                 new BCardDto { Type = BCardType.CardType.SummonSkill, SubType = 21, FirstData = 70, SecondData = PodVnum },
@@ -104,7 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             _random.Setup(r => r.Next(0, 100)).Returns(0);
 
-            await new SummonService(new NpcMonsterCatalog(_npcMonsters), _random.Object).SummonAsync(Pod(),
+            await Summons().SummonAsync(Pod(),
                 new[] { new BCardDto { Type = BCardType.CardType.SummonSkill, SubType = 21, FirstData = 100, SecondData = PiiVnum } });
 
             Assert.AreEqual(1, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
@@ -125,7 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         {
             _random.SetupSequence(r => r.Next(-3, 4)).Returns(2).Returns(2).Returns(-3).Returns(0);
 
-            await new SummonService(new NpcMonsterCatalog(_npcMonsters), _random.Object).SummonAsync(Pod(),
+            await Summons().SummonAsync(Pod(),
                 new[] { new BCardDto { Type = BCardType.CardType.Summons, SubType = 21, FirstData = 2, SecondData = PiiVnum } });
 
             var cells = _map.EnumerateMonsters().Where(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum)
@@ -143,7 +144,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             Assert.AreEqual(1, _map.EnumerateMonsters().Count());
         }
 
-        private SummonOnDeathHandler Handler() => new(_catalog.Object, new SummonService(new NpcMonsterCatalog(_npcMonsters), _random.Object));
+        private SummonOnDeathHandler Handler() => new(_catalog.Object, Summons());
+
+        private SummonService Summons() => new(new NpcMonsterCatalog(_npcMonsters), _random.Object, _catalog.Object,
+            World.Clock, new Mock<IBuffService>().Object, new Mock<IGameEventDispatcher>().Object, World.SessionRegistry);
 
         private MonsterComponentBundle Pod() => _map.EnumerateMonsters().Single(m => m.NpcMonster?.NpcMonsterVNum == PodVnum);
 

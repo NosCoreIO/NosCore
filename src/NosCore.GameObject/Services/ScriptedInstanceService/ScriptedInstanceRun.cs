@@ -326,7 +326,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var mapInstance = _rooms[room];
             _pending.Add(() => OnRoom(mapInstance, () =>
             {
-                var alive = mapInstance.EnumerateMonsters().Where(m => m.IsAlive).ToList();
+                var alive = mapInstance.EnumerateMonsters().Where(m => m.IsAlive && !m.IsSummoned()).ToList();
                 if (alive.Any(m => m.IsBonus))
                 {
                     return Task.CompletedTask;

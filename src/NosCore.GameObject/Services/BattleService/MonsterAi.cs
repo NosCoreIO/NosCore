@@ -257,9 +257,9 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     }
 
     // Returns the closest qualifying enemy within NoticeRange. Two-faction rule:
-    // NPCs and players are on one side, monsters on the other. NPCs scan the
-    // monster pool; monsters scan both players and NPCs and just take the closest,
-    // no player preference.
+    // NPCs and players are on one side, monsters on the other. NPCs and the monsters
+    // summoned to their side scan the monster pool; monsters scan both players and
+    // NPCs and just take the closest, no player preference.
     private IAliveEntity? DetectNearbyEnemy(INonPlayableEntity entity)
     {
         var map = entity.MapInstance;
@@ -269,11 +269,11 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         IAliveEntity? best = null;
         var bestDistance = double.MaxValue;
 
-        if (entity.VisualType == VisualType.Npc)
+        if (entity.FightsForPlayers())
         {
             foreach (var monster in map.EnumerateMonsters())
             {
-                if (!monster.IsAlive || monster.NpcMonster == null) continue;
+                if (!monster.IsAlive || monster.NpcMonster == null || monster.FightsForPlayers()) continue;
                 var d = distanceCalculator.GetDistance(
                     (entity.PositionX, entity.PositionY),
                     (monster.PositionX, monster.PositionY));
@@ -345,7 +345,8 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     private IAliveEntity? TargetOfMember<TMember>(INonPlayableEntity entity, TMember member, int range)
         where TMember : INonPlayableEntity
     {
-        if (member.VisualId == entity.VisualId || !member.IsAlive || !SameGroup(entity.NpcMonster, member.NpcMonster))
+        if (member.VisualId == entity.VisualId || !member.IsAlive || !SameGroup(entity.NpcMonster, member.NpcMonster)
+            || member.FightsForPlayers() != entity.FightsForPlayers())
         {
             return null;
         }

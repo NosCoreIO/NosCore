@@ -88,6 +88,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly IHeatService? _heatService;
         private readonly IMateRevivalService? _mateRevivalService;
         private readonly IMateLoyaltyService? _mateLoyaltyService;
+        private readonly ISummonService? _summonService;
         private readonly RespawnSystem _respawnSystem = new();
         private readonly List<Entity> _dueRespawns = new();
         private readonly BuffSystem _buffSystem = new();
@@ -122,7 +123,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             IHeatService? heatService = null,
             IMateRevivalService? mateRevivalService = null,
             TimeProvider? time = null,
-            IMateLoyaltyService? mateLoyaltyService = null)
+            IMateLoyaltyService? mateLoyaltyService = null,
+            ISummonService? summonService = null)
         {
             LastPackets = new ConcurrentQueue<IPacket>();
             XpRate = 1;
@@ -156,6 +158,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _heatService = heatService;
             _mateRevivalService = mateRevivalService;
             _mateLoyaltyService = mateLoyaltyService;
+            _summonService = summonService;
             EcsWorld = new MapWorld(clock, Executor);
             Time = time ?? TimeProvider.System;
         }
@@ -663,6 +666,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             await GuardAsync(_digestionService == null ? null : () => _digestionService.TickAsync(this), "digestion");
             await GuardAsync(_mateRevivalService == null ? null : () => _mateRevivalService.TickAsync(this), "mate revival");
             await GuardAsync(_mateLoyaltyService == null ? null : () => _mateLoyaltyService.TickAsync(this), "mate loyalty");
+            await GuardAsync(_summonService == null ? null : () => _summonService.TickAsync(this), "summons");
             await GuardAsync(SendSkillResetsAsync, "cooldown resets");
             await GuardAsync(SendAmbientEffectsAsync, "ambient effects");
             await GuardAsync(SweepPendingRespawnsAsync, "respawns");

@@ -357,6 +357,28 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       comes into reach, and whether its own blow lands as well as the explosion; no trace shows
       one
 
+### Monsters on the player's side — BCard type 77 subtypes 1 and 2
+
+Have an Inferno partner (2105) or a Ninja Bushtail partner (841) in the team, and fight a group of
+monsters with it.
+
+- [ ] About one partner attack in ten, one to three Mini-Infernos (2104) or Mini Ninja Bushtails
+      (845) appear on or next to the partner, before its blow lands
+- [ ] Each one attacks a monster, never you or another player, and collapses by its own hand right
+      after the blow; the partner's HP bar rises by 3% of its maximum for each one that hit, with
+      the effect drawn from the summon to the partner
+- [ ] You cannot select-and-attack a Mini-Inferno, and your area skills pass over it
+- [ ] Target one: its window shows the partner's level
+- [ ] One that finds nothing to hit collapses about five seconds after it appeared, and the partner
+      gets nothing back
+- [ ] Call the partner back: its Mini-Infernos collapse at once
+- [ ] In a time-space, a room whose last monster dies while Mini-Infernos are around still clears,
+      and their deaths add nothing to the kill counter or the score
+- [ ] Not verifiable yet: in the packet trace the Mini-Infernos never walk and a blow out of reach
+      is reported as out of range; here one walks up to a monster beyond its reach. The trace also
+      gives the player experience for a monster a Mini-Inferno finished, while here its blow counts
+      as the partner's, like the partner's own
+
 ### HP and MP leech and transfer — BCard type 21 subtypes 3 to 5, 51/2, 22/3 and 20/5
 
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`
