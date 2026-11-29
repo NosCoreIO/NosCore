@@ -47,8 +47,7 @@ namespace NosCore.PacketHandlers.Battle
     // In the Land of Death, type 0 spends a Saver for a full revive on the spot and type 1 goes back
     // to the entrance, which is also where a player without a Saver ends up.
     //
-    // Every branch ends with `tp` (position) + `revive` + refreshed `stat`, mirroring
-    // the death.txt trace at lines 6338–6344.
+    // Every branch ends with `tp` (position) + `revive` + refreshed `stat`.
     public class RevivalPacketHandler(
         ILogger<RevivalPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
         IPlayerRevivalService playerRevivalService,
