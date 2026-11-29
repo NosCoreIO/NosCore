@@ -2409,6 +2409,10 @@ in the Equipment bag; a second player on the map watches the partner.
 - [ ] When the bar ends the partner takes the card's look, for you and for the watcher, with the
       transformation effect; its speed is unchanged. With a packet logger, the partner's
       `eff 2 <partner> 196` is followed by `guri 6 2 <partner> 10 0`
+- [ ] When the bar ends, the partner's portrait in the party panel on the left takes the card's
+      look too. With a packet logger, you receive `sc_n` before `pski`, and a `pinit` whose partner
+      entry carries the card's morph where its monster number was, after the partner's `in` and
+      before `eff 2 <partner> 196`
 - [ ] Press the button again: the partner turns back at once, "Duration of transformation side
       effects: 30 seconds" shows in red and the button greys out
 - [ ] Press it within the 30 seconds: "Cannot transform because of transformation side effects"

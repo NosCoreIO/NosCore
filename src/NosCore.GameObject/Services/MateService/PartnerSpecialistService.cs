@@ -19,6 +19,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
@@ -116,6 +117,7 @@ namespace NosCore.GameObject.Services.MateService
             partner.SpecialistName = specialist.Item.PartnerSpecialistName;
             entity.Morph = partner.Morph();
             await RefreshAsync(owner, partner, entity);
+            await owner.SendPacketAsync(owner.GeneratePinit());
             await SendAsync(owner, entity.GenerateEff(TransformEffect));
             await SendAsync(owner, new GuriPacket
             {
@@ -154,12 +156,12 @@ namespace NosCore.GameObject.Services.MateService
             var partnerSkills = Skills(owner, partner);
             await owner.SendPacketAsync(partner.GenerateCond());
             await SendAsync(owner, entity.GenerateCMode());
+            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
             if (partner.SpecialistMorph != null)
             {
                 await owner.SendPacketAsync(partnerSkills.GeneratePski());
             }
 
-            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
             await SendAsync(owner, entity.GenerateOut());
             await SendAsync(owner, partner.GenerateIn(owner.AccountLanguage, entity.PositionX, entity.PositionY, partnerSkills));
         }

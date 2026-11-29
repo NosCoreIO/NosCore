@@ -222,7 +222,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Level = mate.Level,
                 Name = mate.DisplayName(language),
                 Unknown = -1,
-                VNum = mate.VNum
+                // A transformed partner's line in a trace also carries 2123 in the race field, which
+                // is not understood and stays 0 here.
+                VNum = mate.SpecialistMorph ?? mate.VNum
             };
         }
 
