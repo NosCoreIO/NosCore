@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -120,6 +121,32 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AMedalOfFriendshipLastsTenDaysWithoutSlots()
+        {
+            await new Spec("A Medal of Friendship starts a 10 day bonus, says its effect is active and adds no slots")
+                .Given(AMedal_, ItemEffectType.MedalOfFriendship)
+                .WhenAsync(UsingIt)
+                .Then(TheBonusShouldBe_, StaticBonusType.MedalOfFriendship)
+                .And(TheBonusShouldEndInDays_, 10)
+                .And(TheMedalShouldBeUsedUp)
+                .And(EachBagShouldGain_, 0)
+                .And(TheChatShouldSayTheEffectIsActive)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMimisMedalLastsThreeDays()
+        {
+            await new Spec("A Mimi's Medal starts a 3 day bonus and says its effect is active")
+                .Given(AMedal_, ItemEffectType.MimisMedal)
+                .WhenAsync(UsingIt)
+                .Then(TheBonusShouldBe_, StaticBonusType.MimisMedal)
+                .And(TheBonusShouldEndInDays_, 3)
+                .And(TheChatShouldSayTheEffectIsActive)
+                .ExecuteAsync();
+        }
+
         private void AMedal_(ItemEffectType effect)
         {
             var days = effect switch { ItemEffectType.MimisMedal => 3, ItemEffectType.MedalOfFriendship => 10, _ => 30 };
@@ -175,6 +202,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheMessageShouldBe_(Game18NConstString message) =>
             Assert.IsTrue(Session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void TheChatShouldSayTheEffectIsActive() => PacketAssert.AreEqual(new SayiPacket
+        {
+            VisualType = VisualType.Player,
+            VisualId = Session.Character.CharacterId,
+            Type = SayColorType.Green,
+            Message = Game18NConstString.EffectActivated,
+            ArgumentType = 2,
+            Game18NArguments = { MedalVNum.ToString() }
+        }, Session.LastPackets.OfType<SayiPacket>().Single());
 
         private void TheQuestionShouldBe_(Game18NConstString question) =>
             Assert.AreEqual(question, Session.LastPackets.OfType<QnaiPacket>().Single().Question);

@@ -1645,6 +1645,20 @@ Re-run the parser first: the medals' durations and bonuses come from it.
 - [ ] With Mimi's Medal (1187), a kill gives 30% more combat and job experience and 20% more gold
       and reputation than without it
 - [ ] When a medal ends, its expiry message shows and the extra slots go away
+- [ ] The Medal of Friendship (1149) and Mimi's Medal (1187) say in green chat that their effect is
+      active, add no slots, and are used up; the Medal of Friendship's kill gives 5% more combat and
+      job experience than without it
+- [ ] Log out and back in with a medal running: the extra slots are still there and the bonus still
+      applies until its end date
+- [ ] Not verifiable yet: the Medal of Friendship's "+5% to party members' points". The text names
+      no points, and no trace shows a party with the medal running
+- [ ] Not verifiable yet: whether the "effect persists" lines for the Medal of Erenia and the
+      Adventurer's Medal are sent at login, and with which packet. No trace logs in a character with
+      a medal running
+- [ ] Not verifiable yet: the expiry text of the Medal of Friendship and Mimi's Medal, which use the
+      generic one; no trace shows either running out
+- [ ] Not verifiable yet: whether the Medal of Erenia and the Adventurer's Medal stack as their
+      descriptions say or are refused as the client's own line says. NosCore refuses them
 
 ### Tart Hapendam's Martial Arts
 
