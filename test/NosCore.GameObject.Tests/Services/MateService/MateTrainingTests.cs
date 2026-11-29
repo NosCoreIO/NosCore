@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task TheTrainerStandsWhereItsOwnerUsesItInTheirMiniland()
+        public async Task TheTrainerStandsBesideItsOwnerInTheirMiniland()
         {
             TheCharacterStandsInTheirMiniland();
 
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var trainer = TheTrainer();
             Assert.AreEqual(Trainer, trainer.NpcMonster?.NpcMonsterVNum);
-            Assert.AreEqual((short)5, trainer.PositionX);
+            Assert.AreEqual((short)7, trainer.PositionX);
             Assert.AreEqual((short)7, trainer.PositionY);
             Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         }
