@@ -145,8 +145,16 @@ public async Task AStepIsSeenByTheOtherPlayer()
 
     await alice.WalkAsync(81, 117);
 
-    var step = await bob.ExpectAsync(p => p.StartsWith($"mv 1 {alice.CharacterId} "), "mv for Alice");
-    Assert.AreEqual($"mv 1 {alice.CharacterId} 81 117 {alice.Speed}", step);
+    var step = await bob.ExpectAsync<MovePacket>(
+        p => p.VisualType == VisualType.Player && p.VisualEntityId == alice.CharacterId, "mv for Alice");
+    PacketAssert.AreEqual(new MovePacket
+    {
+        VisualType = VisualType.Player,
+        VisualEntityId = alice.CharacterId,
+        MapX = 81,
+        MapY = 117,
+        Speed = (byte)alice.Speed,
+    }, step);
 }
 ```
 
@@ -167,14 +175,17 @@ Writing one:
 
 - `Harness.EnterAsync("Name", map, x, y)` adds a character on an account of its own and brings
   it into the world. Every scenario makes its own characters, so scenarios never share one.
-- `client.SendAsync("line")` sends a packet as text. `client.ExpectAsync("header")` returns the
-  next packet with that header and fails the test with the last packets received when none
-  comes. Each `ExpectAsync` starts after the packet the previous one returned, so a chain of
-  them also asserts the order.
+- Packets are objects both ways, never text. `client.SendAsync(packet)` sends a typed client
+  packet. `client.ExpectAsync<T>(match, description)` returns the next server packet of that
+  type that matches, and fails the test with the last packets received when none comes. Each
+  `ExpectAsync` starts after the packet the previous one returned, so a chain of them also
+  asserts the order. Compare what came with `PacketAssert`.
 - When two packets answer one action and their order is not the point, take
-  `var mark = client.Mark()` before the action and use `client.ExpectSinceAsync(mark, ...)`.
+  `var mark = client.Mark()` before the action and use `client.ExpectSinceAsync<T>(mark, ...)`.
 - To assert that something is not sent, take a mark before the action and check
-  `await client.NoneSinceAsync(mark, match, TimeSpan.FromSeconds(1))`.
+  `await client.NoneSinceAsync<T>(mark, match, TimeSpan.FromSeconds(1))`.
+- A line the client cannot decode arrives as an `UndecodedPacket`. Fix the packet class in
+  `NosCore.Packets` rather than matching the text.
 - `Harness.GiveAsync(player, vnum, amount)` puts items in a bag before the character enters;
   `configure: c => c.Gold = 1000` on `EnterAsync` or `AddPlayerAsync` sets anything on the row.
 - `Harness.GivePetAsync(player)` gives a character a pet that is in its team when it enters.
@@ -189,8 +200,16 @@ Writing one:
   the message also carries the world servers' last lines at every level and any server that
   has stopped, with its exit code.
 
-The stack has two channels: two world servers on one master and one login server.
-`Harness.EnterAsync(..., channel: 1)` puts a character on the second one.
+The stack has two channels and the Act 4 channel: three world servers on one master and one
+login server. `Harness.EnterAsync(..., channel: 1)` puts a character on the second channel, and
+`Harness.Stack.Act4Port` is where the ship and Glacernon's NPCs send players.
+
+Every world in the stack is started with `TestClock: true`, so a scenario that waits for a
+schedule (a ship sailing, an event's countdown, a buff running out) does not wait in real time.
+`await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromMinutes(25))` moves that channel's
+clock forward, with every timer and countdown on it, and returns the time the channel reads
+afterwards. The flag is off by default and is meant for tests only: a world started with it reads
+`advance 00:25:00` on its standard input and logs the new time.
 
 The servers are shared by the whole run, so a scenario must not depend on being alone on a
 map: assert on packets about its own characters.
