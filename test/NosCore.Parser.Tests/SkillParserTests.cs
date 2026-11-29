@@ -107,6 +107,7 @@ namespace NosCore.Parser.Tests
             string fcombo = "0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
             (int dx, int dy)[]? cells = null,
             (int dx, int dy)[]? tailCells = null,
+            bool cellsAroundTarget = false,
             string firstBasic = "0\t0\t0\t0\t0\t0")
         {
             return $"\tVNUM\t{skillVNum}\r\n" +
@@ -123,7 +124,7 @@ namespace NosCore.Parser.Tests
                    "\tBASIC\t3\t0\t0\t0\t0\t0\r\n" +
                    "\tBASIC\t4\t0\t0\t0\t0\t0\r\n" +
                    $"\tFCOMBO\t{fcombo}\r\n" +
-                   $"\tCELL\t8\t8{Triples(cells, 30)}\r\n" +
+                   $"\tCELL\t8\t8{Triples(cells, 30)}\t{(cellsAroundTarget ? 1 : 0)}\r\n" +
                    "\tZ_DESC\t0\r\n" +
                    "#=========================================================";
         }
@@ -246,6 +247,20 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(34, skill.CellPattern.NotNull().Split(',').Length / 2);
             Assert.IsTrue(skill.CellPattern.NotNull().EndsWith("1,-4,1,-3,1,-2,1,-1"),
                 "the tail is appended after the thirty CELL holds");
+        }
+
+        [TestMethod]
+        public async Task TheFieldAfterTheCellsCentresThemOnTheTarget()
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: 1620, cells: Line(3), cellsAroundTarget: true));
+            Assert.IsTrue(skill.CellsAroundTarget);
+        }
+
+        [TestMethod]
+        public async Task CellsAreAroundTheCasterByDefault()
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: 244, cells: Line(3)));
+            Assert.IsFalse(skill.CellsAroundTarget);
         }
 
         [TestMethod]

@@ -184,6 +184,7 @@ public sealed class SkillResolver : ISkillResolver
             MpCost: main.MpCost,
             BCards: bCards,
             CellPattern: main.CellPattern,
+            CellsAroundTarget: main.CellsAroundTarget,
             CastAnimation: main.CastAnimation,
             CastTime: main.CastTime,
             UsesSecondaryWeapon: main.UsesSecondaryWeapon,

@@ -31,6 +31,7 @@ public sealed record SkillInfo(
     short MpCost,
     IReadOnlyList<BCardDto> BCards,
     string? CellPattern = null,
+    bool CellsAroundTarget = false,
     short CastAnimation = 0,
     // Tenths of a second the caster winds up before the hit lands.
     short CastTime = 0,

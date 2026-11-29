@@ -14,6 +14,7 @@
 | CastId | Int16 |  |  |
 | CastTime | Int16 |  |  |
 | CellPattern | String |  |  |
+| CellsAroundTarget | Boolean |  |  |
 | Class | Byte |  |  |
 | Combo | ICollection`1 |  |  |
 | Cooldown | Int16 |  |  |

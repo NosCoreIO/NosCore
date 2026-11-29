@@ -39,10 +39,13 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         }
 
         var pattern = SkillCells.Parse(skill.CellPattern);
-        var cells = pattern == null
-            ? null
-            : SkillCells.Resolve(pattern, attacker.PositionX, attacker.PositionY,
-                primaryTarget.PositionX, primaryTarget.PositionY);
+        var cells = pattern == null ? null
+            : skill.CellsAroundTarget
+                ? SkillCells.Resolve(pattern, primaryTarget.PositionX, primaryTarget.PositionY,
+                    (short)((2 * primaryTarget.PositionX) - attacker.PositionX),
+                    (short)((2 * primaryTarget.PositionY) - attacker.PositionY))
+                : SkillCells.Resolve(pattern, attacker.PositionX, attacker.PositionY,
+                    primaryTarget.PositionX, primaryTarget.PositionY);
 
         var centre = skill.TargetType == SkillReach.TargetedSkill ? primaryTarget : attacker;
         CollectInArea(attacker, mapInstance, cells, centre.PositionX, centre.PositionY, skill.TargetRange,

@@ -41,6 +41,9 @@ namespace NosCore.Parser.Parsers
 
         private const short HuntingFalconAttack = 1249;
 
+        // After CELL's thirty triples: 1 centres the cells on the target instead of the caster.
+        private const int CellAnchorField = 94;
+
         private readonly ILogger<SkillParser> _logger = loggerFactory.CreateLogger<SkillParser>();
 
         private const int DataC1 = 2;
@@ -151,6 +154,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Element, chunk => Convert.ToByte(chunk["TYPE"][0][7]))
                 .Field(x => x.Combo, chunk => AddCombos(chunk))
                 .Field(x => x.CellPattern, chunk => ReadCellPattern(chunk))
+                .Field(x => x.CellsAroundTarget, chunk => chunk.TryGetValue("CELL", out var cell) && cell.Length > 0
+                    && cell[0].Length > CellAnchorField && cell[0][CellAnchorField] == "1")
                 .Field(x => x.CpCost, chunk => chunk["COST"][0][2] == "-1" ? (byte)0 : byte.Parse(chunk["COST"][0][2]))
                 .Field(x => x.Price, chunk => Convert.ToInt32(chunk["COST"][0][3]))
                 .Field(x => x.CastEffect, chunk => Convert.ToInt16(chunk["EFFECT"][0][3]))
