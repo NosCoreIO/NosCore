@@ -4,17 +4,15 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Services.AuthService;
-using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 using SpecLight;
 using System;
 using System.Threading;
@@ -27,9 +25,18 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
     public class HubClientTests
     {
         private readonly InterChannelNode Node = InterChannelNode.For("NosCore.WorldServer", "world", "127.0.0.1", 1337);
-        private readonly Mock<IMessageBus> Bus = new();
+        private TestWorld World;
+        private Mock<IMessageBus> Bus;
         private object? Sent;
         private object? Answer;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Bus = World.Freeze<Mock<IMessageBus>>();
+            World.Inject(Node);
+        }
 
         [TestMethod]
         public async Task SubscribingNamesTheChannelQueue()
@@ -139,12 +146,11 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Returns(Task.CompletedTask);
         }
 
-        private PubSubHubClient PubSub() => new(Bus.Object, Node);
+        private PubSubHubClient PubSub() => World.Create<PubSubHubClient>();
 
-        private AuthHubClient Auth() => new(Bus.Object, Node);
+        private AuthHubClient Auth() => World.Create<AuthHubClient>();
 
-        private ChannelHubClient Channel() => new(Bus.Object, Node, NullLogger<ChannelHubClient>.Instance,
-            new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+        private ChannelHubClient Channel() => World.Create<ChannelHubClient>();
 
         private async Task TheChannelSubscribesSession_(long id) =>
             Answer = await PubSub().SubscribeAsync(new Subscriber { Id = id });

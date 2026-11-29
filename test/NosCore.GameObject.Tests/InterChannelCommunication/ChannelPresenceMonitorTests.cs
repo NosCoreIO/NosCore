@@ -64,6 +64,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .And(Channel_IsBound, Talking)
                 .AndAsync(TheMonitorIsRunning)
                 .WhenAsync(_SecondsPassWhile_Pings, 20, Talking)
+                .And(TheMonitorSweeps)
                 .ThenAsync(Channel_ShouldBeDropped, Silent)
                 .And(Channel_ShouldBeKept, Talking)
                 .ExecuteAsync();
@@ -76,7 +77,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Given(Channel_IsBound, Silent)
                 .AndAsync(TheMonitorIsRunning)
                 .WhenAsync(_SecondsPass, 10)
-                .AndAsync(TheSweepHasRun)
+                .And(TheMonitorSweeps)
                 .Then(Channel_ShouldBeKept, Silent)
                 .ExecuteAsync();
         }
@@ -128,7 +129,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Assert.IsFalse(Clients.Channels.ContainsKey(key));
         }
 
-        private Task TheSweepHasRun() => Task.Delay(100);
+        private void TheMonitorSweeps() => Monitor.Sweep();
 
         private void Channel_ShouldBeKept(string key) => Assert.IsTrue(Clients.Channels.ContainsKey(key));
     }
