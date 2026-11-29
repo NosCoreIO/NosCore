@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var searched = GetBazaar(-1, null, null, search.TypeFilter, search.SubTypeFilter, search.LevelFilter,
                     search.RareFilter, search.UpgradeFilter, null)
                 .Where(s => (vnumFilter.Count == 0 || vnumFilter.Contains(s.ItemInstance.ItemVNum))
-                    && s.BazaarItem.DateStart.Plus(Duration.FromHours(s.BazaarItem.Duration)) > now
+                    && s.BazaarItem.ExpiresAt() > now
                     && s.ItemInstance.Amount > 0)
                 .ToList();
 
@@ -181,7 +181,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var bzlink = bazaarRegistry.GetById(id);
             if (bzlink?.BazaarItem is not { } listing || bzlink.ItemInstance is not { } item
                 || bazaarRegistry.IsHidden(id) || count <= 0 || listing.SellerId == buyerId
-                || listing.Price != price || item.Amount < count
+                || listing.Price != price || item.Amount < count || listing.ExpiresAt() <= clock.GetCurrentInstant()
                 || (listing.IsPackage && (count != listing.Amount || item.Amount != listing.Amount)))
             {
                 return false;
@@ -399,6 +399,37 @@ namespace NosCore.GameObject.Services.BazaarService
                 default:
                     return false;
             }
+        }
+
+        public async Task<int> DeleteUncollectedAsync()
+        {
+            var now = clock.GetCurrentInstant();
+            var due = bazaarRegistry.GetAll()
+                .Where(s => s.BazaarItem != null && s.BazaarItem.DeletedAt() <= now)
+                .Select(s => s.BazaarItem.BazaarItemId)
+                .ToList();
+            var deleted = 0;
+            foreach (var id in due)
+            {
+                using var claim = await ListingLock(id).AcquireAsync();
+                if (bazaarRegistry.GetById(id) is not { BazaarItem: { } listing, ItemInstance: { } item }
+                    || bazaarRegistry.IsHidden(id) || await PendingBuysAsync(id) > 0)
+                {
+                    continue;
+                }
+
+                if (!await CommitAsync(
+                        async () => await bazaarItemDao.TryDeleteAsync(listing.BazaarItemId) != null,
+                        async () => await itemInstanceDao.TryDeleteAsync(item.Id) != null))
+                {
+                    continue;
+                }
+
+                bazaarRegistry.Unregister(id);
+                deleted++;
+            }
+
+            return deleted;
         }
 
         private static BazaarClaim ToClaim(BazaarLink bzlink, BazaarOperationDto operation)
