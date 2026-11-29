@@ -46,11 +46,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(NpcMonsters));
+            World.Inject(NpcMonsters);
+            World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
             World.Inject<INpcCombatCatalog>(Catalog.Object);
             World.Inject<IRandomProvider>(Random.Object);
-            var summons = World.Create<SummonService>();
-            World.Inject(new InlineGameEvents<MpDepletedEvent>(new SummonOnMpDepletedHandler(summons).Handle).Object);
+            World.UseReal<ISummonService, SummonService>();
+            World.Inject(new InlineGameEvents<MpDepletedEvent>(World.Create<SummonOnMpDepletedHandler>().Handle).Object);
         }
 
         [TestMethod]
