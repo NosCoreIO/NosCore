@@ -61,10 +61,12 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         var now = clock.GetCurrentInstant();
         skill.LastUse = now;
-        if (skill.Skill is { Kind: SkillKind.Attack } attack && RollsCooldownReset(character))
+        if (skill.Skill is { } used
+            && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)
+                || await buffService.SpendCooldownFreeUseAsync(character)))
         {
             skill.LastUse = null;
-            character.PendingResets[attack.CastId] = now;
+            character.PendingResets[used.CastId] = now;
         }
 
         if (skill.Skill is { ItemVNum: > 0 } withReagent)
