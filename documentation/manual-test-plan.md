@@ -95,8 +95,8 @@ should give the same NPCs.
 - [ ] Port Alveus Market (map 146): Sarakael, Leika Passage, Isalin, Lilith and the other stall
       keepers all stand on the map, and the minimap shows them
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
-- [ ] Rerun the parser on a filled database: the town teleporter in NosVille takes 1 000 gold for
-      its second destination and 2 000 for its third, as before
+- [ ] Rerun the parser on a filled database: the town teleporter in NosVille takes no gold for
+      any destination, as its menu's "(Free)" labels say
 - [ ] Priestess Serizad's trip to Grenigas Temple uses one Rune Piece and says so; without one the
       player stays
 - [ ] The champion area tower does not answer a player without a champion level; the volunteers'
@@ -1960,10 +1960,10 @@ Run the parser's teleporter import first (the full import does it), then stand n
 of teleporter NPC with at least 10 000 gold. A database imported before teleporters recorded their
 menu needs the import run again: until then those destinations take nobody anywhere.
 
-- [ ] NosVille, Western Krem and Port Alveus Square teleporters: the NosVille option is free,
-      Krem costs 1 000 gold and Port Alveus 2 000, and each lands in the town the menu names
-- [ ] Act V teleporters (Mortaz Desert Port and the other two Act V camps): 0, 5 000 and
-      10 000 gold for the first, second and third destination
+- [ ] NosVille, Western Krem and Port Alveus Square teleporters: every option is labelled "(Free)",
+      takes no gold, and lands in the town the menu names
+- [ ] Act V teleporters (Mortaz Desert Port and the other two Act V camps): every option is
+      labelled "(Free)" and takes no gold
 - [ ] Port Alveus butler, "Go to Wedding Gazebo. (500 Gold)": 500 gold and the gazebo
 - [ ] The Water Grotto guide, the ferry to the Forgotten Archipelago and the ship back from
       the Mortaz Desert Port are free and land on their map
