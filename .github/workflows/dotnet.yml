@@ -31,7 +31,6 @@ jobs:
           - NosCore.PacketHandlers.Tests
           - NosCore.Parser.Tests
           - NosCore.Persistence.Tests
-          - NosCore.Tests.Shared
           - NosCore.WebApi.Tests
     services:
       postgres:
@@ -66,10 +65,15 @@ jobs:
     - name: Test
       env:
         NOSCORE_E2E_REQUIRED: true
-      run: >-
-        dotnet test test/${{ matrix.project }}/${{ matrix.project }}.csproj --no-build
-        --filter TestCategory!=OPTIONAL-TEST --logger GitHubActions
-        /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:ExcludeByAttribute='GeneratedCodeAttribute' /p:ExcludeByAttribute='Obsolete' /p:ExcludeByAttribute='CompilerGeneratedAttribute' /p:CoverletOutput="${{ github.workspace }}/coverage/${{ matrix.project }}.opencover.xml"
+      # The order is shuffled on every run. To replay a failing order, pass the seed printed here:
+      # dotnet test <project> -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=<seed>
+      run: |
+        seed=$(shuf -i 1-2147483647 -n 1)
+        echo "Test order seed: $seed"
+        dotnet test test/${{ matrix.project }}/${{ matrix.project }}.csproj --no-build \
+          --filter TestCategory!=OPTIONAL-TEST --logger GitHubActions \
+          /p:CollectCoverage=true /p:CoverletOutputFormat=opencover /p:ExcludeByAttribute='GeneratedCodeAttribute' /p:ExcludeByAttribute='Obsolete' /p:ExcludeByAttribute='CompilerGeneratedAttribute' /p:CoverletOutput="${{ github.workspace }}/coverage/${{ matrix.project }}.opencover.xml" \
+          -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=$seed
 
     - name: Upload coverage to Codecov
       if: always()

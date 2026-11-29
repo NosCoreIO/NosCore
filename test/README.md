@@ -35,6 +35,20 @@ public class FamilyTitlePacketHandlerTests
 }
 ```
 
+## Parallel and in any order
+
+Every test project runs its test methods in parallel
+(`[assembly: Parallelize(Scope = ExecutionScope.MethodLevel)]`), and CI shuffles their order on
+every run. MSTest makes a new instance of the class for each test method, so instance fields set
+in `[TestInitialize]` are safe; a `static` field that a test writes is not. Process-wide state
+such as `Console.Error`, `Environment.ExitCode` or the current directory has to be passed in
+instead of being set by the test. When CI fails in an order you cannot reproduce, the Test step
+prints the seed it shuffled with:
+
+```
+dotnet test test/NosCore.GameObject.Tests -- MSTest.RandomizeTestOrder=true MSTest.RandomTestOrderSeed=<seed>
+```
+
 ## Building the class under test
 
 `World.Create<T>()` builds any handler or service. Its constructor arguments come from these

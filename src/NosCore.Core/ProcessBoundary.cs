@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.IO;
 using System.Threading.Tasks;
 
 namespace NosCore.Core
@@ -19,25 +20,41 @@ namespace NosCore.Core
         public static async Task RunAsync<TExplained>(Func<Task> run, bool holdConsoleOnFailure)
             where TExplained : Exception
         {
-            try
+            var exitCode = await RunAsync<TExplained>(run, Console.Error);
+            if (exitCode == 0)
             {
-                await run();
                 return;
             }
-            catch (TExplained explained)
-            {
-                await Console.Error.WriteLineAsync(explained.Message);
-            }
-            catch (Exception ex)
-            {
-                await Console.Error.WriteLineAsync(ex.ToString());
-            }
 
-            Environment.ExitCode = 1;
+            Environment.ExitCode = exitCode;
             if (holdConsoleOnFailure && !Console.IsInputRedirected)
             {
                 Console.ReadLine();
             }
+        }
+
+        // Returns the exit code instead of setting it, so the process-wide state stays with the caller.
+        public static Task<int> RunAsync(Func<Task> run, TextWriter error) =>
+            RunAsync<OperatorMessageNeverThrown>(run, error);
+
+        public static async Task<int> RunAsync<TExplained>(Func<Task> run, TextWriter error)
+            where TExplained : Exception
+        {
+            try
+            {
+                await run();
+                return 0;
+            }
+            catch (TExplained explained)
+            {
+                await error.WriteLineAsync(explained.Message);
+            }
+            catch (Exception ex)
+            {
+                await error.WriteLineAsync(ex.ToString());
+            }
+
+            return 1;
         }
 
         private sealed class OperatorMessageNeverThrown : Exception;
