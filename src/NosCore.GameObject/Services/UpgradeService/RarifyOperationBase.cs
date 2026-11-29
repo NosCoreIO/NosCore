@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Algorithm.GambleService;
 using NosCore.Algorithm.RarityPointService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
@@ -29,9 +30,8 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
-// The reroll picks the first band a uniform [0, 80) roll falls into, walking from the
-// highest rare (7) downward. Negative rares (raren1/raren2) and the zero-reroll band
-// are disabled in Normal mode, so they never match.
+// The reroll picks the first band the roll falls into, walking from the highest rare
+// downward; rare 8 is only open to champion gear under a champion amulet.
 //
 // Scroll protection makes any band that would not improve the item skip; if every band
 // is skipped, the item is saved at its current rare instead of destroyed. Without scroll
@@ -53,36 +53,15 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // level, cannot fail, and the amulet is used up. The champion one only works on champion gear,
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
 public abstract class RarifyOperationBase(IRandomProvider random,
-        IItemCatalog itemCatalog, IRarityPointService rarityPoints)
+        IItemCatalog itemCatalog, IRarityPointService rarityPoints, IGambleService gamble)
     : UpgradeOperation(random)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
 
-    public const sbyte MaxRarity = 8;
     public const long BaseGoldCost = 500;
     public const short BaseCellonCost = 5;
     private const double BlessingAmuletChanceFactor = 1.1;
     private const byte IntegerArgument = 4;
-
-    // Cumulative thresholds for Normal mode, roll in [0, 80).
-    // The Rare 8 band is only reachable through the heroic-scroll path, so rare 7 is the ceiling here.
-    //   rare:   7   6   5   4    3    2    1
-    //   cap:    2   3   5   10   15   30   40
-    // Rolls in [40, 80) match no band → Failure (destroy unprotected / save protected).
-    private static readonly (sbyte Rare, double Threshold)[] NormalBands =
-    {
-        ((sbyte)7, 2),
-        ((sbyte)6, 3),
-        ((sbyte)5, 5),
-        ((sbyte)4, 10),
-        ((sbyte)3, 15),
-        ((sbyte)2, 30),
-        ((sbyte)1, 40),
-    };
-
-    // A Champion Blessing Amulet adds the rare 8 band on top of the normal ones.
-    private static readonly (sbyte Rare, double Threshold)[] ChampionBands =
-        [((sbyte)8, 1), .. NormalBands];
 
     protected abstract bool IsProtected { get; }
 
@@ -142,7 +121,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             return null;
         }
 
-        if (wearable.Rare < 0 || wearable.Rare >= MaxRarity)
+        if (wearable.Rare < 0 || wearable.Rare >= gamble.MaxRarity)
         {
             return null;
         }
@@ -177,16 +156,16 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             return UpgradeOutcome.Success;
         }
 
-        var rnd = roll * 80.0;
+        var rnd = roll * gamble.RollRange;
         var champion = state.Amulet is { } worn && IsChampionAmulet(worn);
         var chanceFactor = state.Amulet?.ItemInstance.Item.Effect
             is ItemEffectType.RedAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic
             ? BlessingAmuletChanceFactor
             : 1;
 
-        foreach (var (rare, threshold) in champion ? ChampionBands : NormalBands)
+        for (var rare = champion ? gamble.MaxRarity : (sbyte)(gamble.MaxRarity - 1); rare >= 1; rare--)
         {
-            if (rnd >= threshold * chanceFactor)
+            if (rnd >= gamble.GetThreshold(rare) * chanceFactor)
             {
                 continue;
             }
@@ -236,11 +215,11 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         amulet.ItemInstance.Item.Effect
             is ItemEffectType.Heroic or ItemEffectType.RandomHeroic or ItemEffectType.HeroicProtectionAmulet;
 
-    private static InventoryItemInstance? CarriedRisingAmulet(ClientSession session, WearableInstance wearable)
+    private InventoryItemInstance? CarriedRisingAmulet(ClientSession session, WearableInstance wearable)
     {
         var (effect, ceiling) = wearable.Item.IsHeroic
-            ? (ItemEffectType.HeroicRarityIncreaseAmulet, MaxRarity)
-            : (ItemEffectType.RarityIncreaseAmulet, (sbyte)(MaxRarity - 1));
+            ? (ItemEffectType.HeroicRarityIncreaseAmulet, gamble.MaxRarity)
+            : (ItemEffectType.RarityIncreaseAmulet, (sbyte)(gamble.MaxRarity - 1));
         return wearable.Rare < ceiling
             ? session.Character.InventoryService.GetAll()
                 .FirstOrDefault(i => i.Type != NoscorePocketType.Wear && i.ItemInstance.Item.Effect == effect)
