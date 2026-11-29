@@ -56,6 +56,7 @@ namespace NosCore.GameObject.Services.MateService
 
         public int MaxMp { get; set; }
 
+        // While the mate is out its entity holds the live health; the mate keeps it while it is not.
         public int CurrentHp => Entity?.Hp ?? Hp;
 
         public int CurrentMp => Entity?.Mp ?? Mp;

@@ -221,9 +221,6 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        // While the mate is out its entity holds the live health; the mate keeps it while it is not.
-
-
         public static void StoreHealth(this Mate mate)
         {
             if (mate.Entity is { } entity)
