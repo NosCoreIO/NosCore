@@ -19,6 +19,8 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Networking;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
@@ -35,8 +37,22 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var session = evt.ClientSession;
             var character = session.Character;
-            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.SpeedBooster || !character.IsVehicled
-                || itemCatalog.GetItem(character.VehicleVNum) is not { } mount
+            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.SpeedBooster)
+            {
+                return;
+            }
+
+            if (!character.IsVehicled)
+            {
+                await session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.CanOnlyUseMounted
+                });
+                return;
+            }
+
+            if (itemCatalog.GetItem(character.VehicleVNum) is not { } mount
                 || mount is { SpeedBoostDuration: 0, SpeedBoostTeleportsRandomly: false }
                 || cardCatalog.GetItemCard(evt.InventoryItem.ItemInstance.ItemVNum) is not { } card
                 || buffService.HasBuff(character, card.CardId))

@@ -131,6 +131,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
       minute each: the character never snaps back and the log shows no `walk dropped`
 - [ ] Do the same on a vehicle, and with a speed buff active: no snap-back
 - [ ] Let a speed buff run out, or dismount, in the middle of a long walk: the walk carries on
+- [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows and the
+      booster stays in the inventory
 - [ ] Walk with a second client watching: the walker moves smoothly on both screens and stops on
       the same cell on both
 - [ ] Walk along and around walls, through doorways and round corners: nothing is refused
