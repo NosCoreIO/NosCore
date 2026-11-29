@@ -12,7 +12,7 @@ namespace NosCore.Parser.Parsers
 {
     // What the NPC dialog exchanges take and give, as their option texts, dialog lines and the
     // materials' descriptions state it. A choice listed several times gives the first item that fits
-    // the player's class.
+    // the player's class and, for a row that names a dialog, is offered by that NPC's dialog.
     public static class NpcExchanges
     {
         private const short SeedOfPower = 1012;
@@ -34,6 +34,39 @@ namespace NosCore.Parser.Parsers
         private const short NewYearsGiftBox = 5083;
         private const short StolenGiftBag = 5085;
         private const short StolenLuckyCharm = 5086;
+        private const short ChristmasStocking = 1367;
+        private const short FallingStar = 1368;
+        private const short JingleBell = 1369;
+        private const short RaidSealOfSnowman = 1371;
+        private const short FreshCreamCake = 2327;
+        private const short ChocolateCake = 2326;
+        private const short SealedChristmasVessel = 5064;
+        private const short Pumpkin = 2314;
+        private const short WinterEventGiftBox = 1370;
+        private const short RudolphsAntlers = 1576;
+        private const short SantasBigGiftBox = 1578;
+        private const short EggFairy = 538;
+        private const short SoulOfEaster = 1410;
+        private const short RedEasterEgg = 1406;
+        private const short BlueEasterEgg = 1407;
+        private const short WhiteEasterEgg = 1408;
+        private const short YellowEasterEgg = 1409;
+        private const short ChickenDrumstick = 1230;
+        private const short Bamboo = 1231;
+        private const short Rice = 1233;
+        private const short RaidSealOfGrasslin = 1234;
+        private const short RedMagicalFairy = 920;
+        private const short RedMooncake = 1300;
+        private const short MalcolmsHalloweenBox = 1539;
+        private const short EvasHalloweenBox = 1540;
+        private const short SorayasHalloweenBox = 1541;
+        private const short PotatoMonsterSeedling = 5038;
+        private const short ThanksgivingGiftBox = 5040;
+        private const short BagOfSweets = 1917;
+        private const short HalloweenBlessing = 375;
+        private const short MalcolmMixDialog = 6;
+        private const short EvaEnergyDialog = 9;
+        private const short SorayaStyleDialog = 10;
 
         public static readonly IReadOnlyList<NpcExchange> All =
         [
@@ -62,8 +95,28 @@ namespace NosCore.Parser.Parsers
             new(NrunRunnerType.ExchangeForHappyNewYearBox, HappyNewYearBox, 1, [(NewYearWord, 1)]),
             new(NrunRunnerType.ExchangeForHappyNewYearBox_x10, HappyNewYearBox, 10, [(NewYearWord, 10)]),
             new(NrunRunnerType.ExchangeForNewYearGiftBox, NewYearsGiftBox, 1, [(StolenGiftBag, 5), (StolenLuckyCharm, 5)]),
+            new(NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing, JackOLanternRaidSeal, 1, [(BagOfSweets, 1)],
+                CardId: HalloweenBlessing),
+            new(NrunRunnerType.OldExchangeForChristmasGiftBox, WinterEventGiftBox, 1, [(ChristmasStocking, 5), (FallingStar, 5), (JingleBell, 5)]),
+            new(NrunRunnerType.OldExchangeForChristmasSnowmanRaidSeal, RaidSealOfSnowman, 1,
+                [(ChristmasStocking, 8), (FallingStar, 8), (JingleBell, 8)]),
+            new(NrunRunnerType.ExchangeForSealedChristmasVessel, SealedChristmasVessel, 1, [(FreshCreamCake, 30)]),
+            new(NrunRunnerType.ExchangeForSealedChristmasVessel2, SealedChristmasVessel, 1, [(ChocolateCake, 30)]),
+            new(NrunRunnerType.ExchangeForChristmasSnowmanRaidSeal, RaidSealOfSnowman, 1, [(FreshCreamCake, 30)]),
+            new(NrunRunnerType.ExchangeForChristmasSnowmanRaidSeal2, RaidSealOfSnowman, 1, [(ChocolateCake, 30)]),
+            new(NrunRunnerType.OldExchangeForChristmasReindeerAntlers, SantasBigGiftBox, 1, [(RudolphsAntlers, 3)]),
+            new(NrunRunnerType.ExchangeForEasterEggFairy, EggFairy, 1,
+                [(SoulOfEaster, 1), (RedEasterEgg, 1), (BlueEasterEgg, 1), (YellowEasterEgg, 1), (WhiteEasterEgg, 1)]),
+            new(NrunRunnerType.ExchangeForEasterGrasslinSeal, RaidSealOfGrasslin, 1, [(Rice, 3), (ChickenDrumstick, 3), (Bamboo, 3)],
+                Gold: 20000),
+            new(NrunRunnerType.ExchangeForRedMagicalFairy, RedMagicalFairy, 1, [(RedMooncake, 20)]),
+            new(NrunRunnerType.ExchangeForHalloweenBox, MalcolmsHalloweenBox, 1, [(Pumpkin, 10)], Dialog: MalcolmMixDialog),
+            new(NrunRunnerType.ExchangeForHalloweenBox, EvasHalloweenBox, 1, [(Pumpkin, 10)], Dialog: EvaEnergyDialog),
+            new(NrunRunnerType.ExchangeForHalloweenBox, SorayasHalloweenBox, 1, [(Pumpkin, 10)], Dialog: SorayaStyleDialog),
+            new(NrunRunnerType.ExchangeForThanksgivingGiftBox, ThanksgivingGiftBox, 1, [(PotatoMonsterSeedling, 5)]),
         ];
     }
 
-    public sealed record NpcExchange(NrunRunnerType Runner, short ItemVNum, short Amount, (short ItemVNum, short Amount)[] Materials);
+    public sealed record NpcExchange(NrunRunnerType Runner, short ItemVNum, short Amount, (short ItemVNum, short Amount)[] Materials,
+        short? Dialog = null, long Gold = 0, short? CardId = null);
 }

@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129091756_RemoveDefaultAct3RespawnType";
+    public override string LastMigrationId => "20261129091909_AddNpcExchangeDialogGoldAndBuff";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2442,6 +2442,15 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<short>("Amount")
                     .HasColumnType("smallint");
+
+                b.Property<short?>("CardId")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("Dialog")
+                    .HasColumnType("smallint");
+
+                b.Property<long>("Gold")
+                    .HasColumnType("bigint");
 
                 b.Property<short>("ItemVNum")
                     .HasColumnType("smallint");

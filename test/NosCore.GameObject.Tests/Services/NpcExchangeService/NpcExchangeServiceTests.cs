@@ -14,13 +14,17 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using Moq;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -42,12 +46,24 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
         private const short ExchangeDialog = 464;
         private const short HappyWord = 1611;
         private const short HappyNewYearGoldenBox = 1621;
+        private const short Pumpkin = 2314;
+        private const short MalcolmsHalloweenBox = 1539;
+        private const short EvasHalloweenBox = 1540;
+        private const short MalcolmMixDialog = 6;
+        private const short EvaEnergyDialog = 9;
+        private const short Rice = 1233;
+        private const short RaidSealOfGrasslin = 1234;
+        private const short BagOfSweets = 1917;
+        private const short JackOLanternRaidSeal = 1916;
+        private const short HalloweenBlessing = 375;
 
         private TestWorld World;
         private ClientSession _session;
         private IItemGenerationService _itemProvider;
         private GameObject.Services.NpcExchangeService.NpcExchangeService _service;
         private NpcComponentBundle _npc;
+        private Mock<IBuffService> _buffs;
+        private CardDto _halloweenBlessing;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -67,6 +83,13 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new Item { VNum = HalloweenCostumeScroll, Type = NoscorePocketType.Main },
                 new Item { VNum = HappyWord, Type = NoscorePocketType.Main },
                 new Item { VNum = HappyNewYearGoldenBox, Type = NoscorePocketType.Main },
+                new Item { VNum = Pumpkin, Type = NoscorePocketType.Main },
+                new Item { VNum = MalcolmsHalloweenBox, Type = NoscorePocketType.Main },
+                new Item { VNum = EvasHalloweenBox, Type = NoscorePocketType.Main },
+                new Item { VNum = Rice, Type = NoscorePocketType.Main },
+                new Item { VNum = RaidSealOfGrasslin, Type = NoscorePocketType.Main },
+                new Item { VNum = BagOfSweets, Type = NoscorePocketType.Main },
+                new Item { VNum = JackOLanternRaidSeal, Type = NoscorePocketType.Main },
             };
             World.Inject(items);
             World.Inject<IItemCatalog>(World.Create<ItemCatalog>());
@@ -80,6 +103,10 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new() { NpcExchangeId = 4, Runner = NrunRunnerType.ExchangeForSP6, ItemVNum = Seal, Amount = 1 },
                 new() { NpcExchangeId = 5, Runner = NrunRunnerType.ExchangeForHalloweenCostumeScroll, ItemVNum = HalloweenCostumeScroll, Amount = 1 },
                 new() { NpcExchangeId = 6, Runner = NrunRunnerType.ExchangeForHappyNewYearGoldenBox_x10, ItemVNum = HappyNewYearGoldenBox, Amount = 10 },
+                new() { NpcExchangeId = 7, Runner = NrunRunnerType.ExchangeForHalloweenBox, ItemVNum = MalcolmsHalloweenBox, Amount = 1, Dialog = MalcolmMixDialog },
+                new() { NpcExchangeId = 8, Runner = NrunRunnerType.ExchangeForHalloweenBox, ItemVNum = EvasHalloweenBox, Amount = 1, Dialog = EvaEnergyDialog },
+                new() { NpcExchangeId = 9, Runner = NrunRunnerType.ExchangeForEasterGrasslinSeal, ItemVNum = RaidSealOfGrasslin, Amount = 1, Gold = 20000 },
+                new() { NpcExchangeId = 10, Runner = NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing, ItemVNum = JackOLanternRaidSeal, Amount = 1, CardId = HalloweenBlessing },
             });
             World.Inject(new List<NpcExchangeMaterialDto>
             {
@@ -89,14 +116,29 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 new() { NpcExchangeMaterialId = 4, NpcExchangeId = 3, ItemVNum = Claw, Amount = 50 },
                 new() { NpcExchangeMaterialId = 5, NpcExchangeId = 5, ItemVNum = YellowPumpkinSweet, Amount = 10 },
                 new() { NpcExchangeMaterialId = 6, NpcExchangeId = 6, ItemVNum = HappyWord, Amount = 10 },
+                new() { NpcExchangeMaterialId = 7, NpcExchangeId = 7, ItemVNum = Pumpkin, Amount = 10 },
+                new() { NpcExchangeMaterialId = 8, NpcExchangeId = 8, ItemVNum = Pumpkin, Amount = 10 },
+                new() { NpcExchangeMaterialId = 9, NpcExchangeId = 9, ItemVNum = Rice, Amount = 3 },
+                new() { NpcExchangeMaterialId = 10, NpcExchangeId = 10, ItemVNum = BagOfSweets, Amount = 1 },
             });
             World.Inject(new[]
             {
                 NrunRunnerType.ExchangeForGrenigasRaidSeal, NrunRunnerType.ExchangeForSP5, NrunRunnerType.ExchangeForSP6,
                 NrunRunnerType.ExchangeForHalloweenCostumeScroll, NrunRunnerType.ExchangeForHappyNewYearGoldenBox_x10,
-            }.Select(runner => new NpcTalkButtonDto { NpcTalkButtonId = Guid.NewGuid(), DialogId = ExchangeDialog, Runner = runner }).ToList());
+                NrunRunnerType.ExchangeForEasterGrasslinSeal, NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing,
+            }.Select(runner => new NpcTalkButtonDto { NpcTalkButtonId = Guid.NewGuid(), DialogId = ExchangeDialog, Runner = runner })
+                .Concat(new[] { MalcolmMixDialog, EvaEnergyDialog }.Select(dialog => new NpcTalkButtonDto
+                {
+                    NpcTalkButtonId = Guid.NewGuid(), DialogId = dialog, Runner = NrunRunnerType.ExchangeForHalloweenBox,
+                }))
+                .ToList());
             World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             _npc = NpcWithDialog(1, ExchangeDialog);
+            _halloweenBlessing = new CardDto { CardId = HalloweenBlessing, Duration = 18000 };
+            var cards = World.Freeze<Mock<ICardCatalog>>();
+            cards.Setup(c => c.GetCard(HalloweenBlessing)).Returns(_halloweenBlessing);
+            cards.Setup(c => c.GetCardBCards(HalloweenBlessing)).Returns(Array.Empty<BCardDto>());
+            _buffs = World.Freeze<Mock<IBuffService>>();
             _service = World.Create<GameObject.Services.NpcExchangeService.NpcExchangeService>();
         }
 
@@ -229,6 +271,68 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task EachNpcGivesItsOwnHalloweenBoxForThePumpkins()
+        {
+            await new Spec("Malcolm Mix gives his box and Eva Energy hers for the same ten pumpkins")
+                .Given(TheCharacterHas__, Pumpkin, (short)20)
+                .WhenAsync(ExchangingWithTheNpcOfDialog__, NrunRunnerType.ExchangeForHalloweenBox, MalcolmMixDialog)
+                .AndAsync(ExchangingWithTheNpcOfDialog__, NrunRunnerType.ExchangeForHalloweenBox, EvaEnergyDialog)
+                .Then(TheCharacterShouldHave__, Pumpkin, 0)
+                .And(TheCharacterShouldHave__, MalcolmsHalloweenBox, 1)
+                .And(TheCharacterShouldHave__, EvasHalloweenBox, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheGrasslinSealTakesItsGoldWithTheMaterials()
+        {
+            await new Spec("The rice and 20000 gold are taken for the raid seal")
+                .Given(TheCharacterHas__, Rice, (short)3)
+                .And(TheCharacterHas_Gold, 25000L)
+                .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForEasterGrasslinSeal)
+                .Then(TheCharacterShouldHave__, Rice, 0)
+                .And(TheCharacterShouldHave_Gold, 5000L)
+                .And(TheCharacterShouldHave__, RaidSealOfGrasslin, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TooLittleGoldKeepsTheMaterials()
+        {
+            await new Spec("With 19999 gold the rice and the gold are kept and no seal is given")
+                .Given(TheCharacterHas__, Rice, (short)3)
+                .And(TheCharacterHas_Gold, 19999L)
+                .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForEasterGrasslinSeal)
+                .Then(TheCharacterShouldHave__, Rice, 3)
+                .And(TheCharacterShouldHave_Gold, 19999L)
+                .And(TheCharacterShouldHave__, RaidSealOfGrasslin, 0)
+                .And(NotEnoughGoldShouldBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABagOfSweetsGivesTheRaidSealAndTheHalloweenBlessing()
+        {
+            await new Spec("The bag is taken, the raid seal given and the Halloween Blessing cast on the player")
+                .Given(TheCharacterHas__, BagOfSweets, (short)1)
+                .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing)
+                .Then(TheCharacterShouldHave__, BagOfSweets, 0)
+                .And(TheCharacterShouldHave__, JackOLanternRaidSeal, 1)
+                .And(TheHalloweenBlessingShouldBeCast)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutABagOfSweetsNoBlessingIsCast()
+        {
+            await new Spec("Without a bag nothing is given and no buff is cast")
+                .WhenAsync(Exchanging_, NrunRunnerType.ExchangeForJackOLanternSealPlusHalloweenBlessing)
+                .Then(TheCharacterShouldHave__, JackOLanternRaidSeal, 0)
+                .And(NoBuffShouldBeCast)
+                .ExecuteAsync();
+        }
+
         private NpcComponentBundle NpcWithDialog(int npcId, short dialog)
         {
             var map = World.GetBaseMap(TestWorld.TestMapId);
@@ -245,6 +349,27 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, amount), _session.Character.CharacterId));
 
         private Task Exchanging_(NrunRunnerType runner) => _service.ExchangeAsync(_session, _npc, runner);
+
+        private Task ExchangingWithTheNpcOfDialog__(NrunRunnerType runner, short dialog) =>
+            _service.ExchangeAsync(_session, NpcWithDialog(dialog, dialog), runner);
+
+        private void TheCharacterHas_Gold(long gold) => _session.Character.Gold = gold;
+
+        private void TheCharacterShouldHave_Gold(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
+
+        private void NotEnoughGoldShouldBeSaid() =>
+            Assert.AreEqual(Game18NConstString.NotEnoughGold, _session.LastPackets.OfType<SayiPacket>().Last().Message);
+
+        private void TheHalloweenBlessingShouldBeCast()
+        {
+            var player = _session.Character.VisualId;
+            _buffs.Verify(b => b.ApplyAsync(It.Is<IAliveEntity>(e => e.VisualId == player), _halloweenBlessing,
+                It.IsAny<IReadOnlyList<BCardDto>>(), It.Is<IAliveEntity?>(e => e != null && e.VisualId == player), -1), Times.Once);
+        }
+
+        private void NoBuffShouldBeCast() =>
+            _buffs.Verify(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), It.IsAny<CardDto>(), It.IsAny<IReadOnlyList<BCardDto>>(),
+                It.IsAny<IAliveEntity?>(), It.IsAny<int>()), Times.Never);
 
         private Task ExchangingWithAnotherNpc_(NrunRunnerType runner) =>
             _service.ExchangeAsync(_session, NpcWithDialog(2, 12), runner);

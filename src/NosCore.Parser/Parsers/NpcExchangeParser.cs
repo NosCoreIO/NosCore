@@ -44,6 +44,9 @@ namespace NosCore.Parser.Parsers
                     Runner = exchange.Runner,
                     ItemVNum = exchange.ItemVNum,
                     Amount = exchange.Amount,
+                    Dialog = exchange.Dialog,
+                    Gold = exchange.Gold,
+                    CardId = exchange.CardId,
                 });
                 materials.AddRange(exchange.Materials.Select(m => new NpcExchangeMaterialDto
                 {

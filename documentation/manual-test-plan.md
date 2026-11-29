@@ -2886,6 +2886,23 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 - [ ] Mimi Mentor with 9 Happy (Event), the (10x) button: "Raw materials missing." and the words stay
 - [ ] Mimi Mentor, I have the Gift Bags and Lucky Charms!: 5 Stolen Gift Bags (Event) and 5 Stolen
       Lucky Charms (Event) become one New Year's Gift Box (Event)
+- [ ] Eric, Exchange Bags of Sweets, Yes, I want to swap it for the Raid Seal of Jack O'Lantern: one
+      Bag of Sweets (Event) becomes a Raid Seal of Jack O'Lantern and the Halloween Blessing buff shows
+- [ ] Give the scene NPC dialog 6 (Malcolm Mix), Halloween Event, I'll retrieve your Pumpkins: 10
+      Pumpkins become Malcolm's Halloween Box; dialog 9 (Eva Energy) gives Eva's Halloween Box and
+      dialog 10 (Soraya Style) Soraya's Halloween Box for the same button
+- [ ] Malcolm Mix, Exchange Mooncakes: 20 Red Mooncakes become the Red Magical Fairy; Exchange Potato
+      Monster Seedlings: 5 seedlings become a Thanksgiving Gift Box; Happy Easter: the Soul of Easter
+      and one Red, Blue, Yellow and White Easter Egg become the Egg Fairy
+- [ ] Eva Energy (dialog 9), Exchange for Seal: 3 Rice, 3 Chicken Drumsticks, 3 Bamboo and 20000 gold
+      become a Raid Seal of Grasslin and the gold counter drops by 20000; with 19999 gold "Not enough
+      gold" shows and nothing is taken
+- [ ] Santa Claus (dialog 443), Exchange Cakes: each of the four buttons takes 30 Fresh Cream Cakes or
+      30 Chocolate Cakes and gives the Sealed Christmas Vessel or Raid Seal of Snowman it names
+- [ ] Santa Claus, Hunt evil Rudolphs, Exchange Reindeer Antlers: 3 Rudolph's Antlers become Santa's
+      Big Gift Box
+- [ ] Dialog 28 (Christmas): Exchange Winter Event Gift Box takes 5 Christmas Stockings, 5 Falling
+      Stars and 5 Jingle Bells; Exchange Raid Seal of Snowman takes 8 of each
 
 ### The ship to the Mortaz Desert
 
