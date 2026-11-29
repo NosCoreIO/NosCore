@@ -1229,6 +1229,9 @@ amount is "per level", the level is that of whoever inflicted the card, not the 
       bar doesn't finish off the mount, and the other way round
 - [ ] Use a Movement Scroll (5214): after the bar you ride one of the novice mounts at its own
       speed, and the scroll count drops by one; use one again to dismount, and none is used
+- [ ] Not verifiable yet: which mounts the Movement Scrolls (5214, 5066) really draw from. Their
+      descriptions only say "one of the various mounts", and no trace has a use of either, so they
+      draw from the six novice mounts as a stand-in; seeing only those here confirms nothing
 - [ ] Use a Novice Mount Scroll (5833) below level 70: you ride one of its six mounts, slower than
       that mount on its own, and the scroll stays; at level 70 it says your level is too high
 - [ ] With a pet and a partner out, mount: both leave the map. Change map while riding: they stay
