@@ -1,7 +1,7 @@
 // The rooms, the start point, the monsters, the levers, the portals and the loot follow a packet trace of
-// the raid. The eleven Cubies and the three levers open the way to Mother Cuby. What the trace cannot show,
-// it being one fast run, comes from the raid's known layout: the Cubies' half-HP calls, the reach of the
-// teleport levers and the jelly waves around Mother Cuby.
+// the raid. The eleven Cubies and the three levers open the way to Mother Cuby. The trace is one fast run, so
+// the Cubies' half-HP calls, the reach of the teleport levers and the jelly waves around Mother Cuby are not
+// confirmed by it.
 public class MotherCubyRaid : InstanceScript
 {
     private const short MotherCuby = 282;
