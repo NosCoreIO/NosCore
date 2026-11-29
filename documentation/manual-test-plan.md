@@ -4236,7 +4236,8 @@ test stone at it and drop `MaxHp` of monsters 26, 30 and 31.
       (NosCoreIO/NosCore.ClientLab#34); the guards of `timespace-20` and the
       companion of `timespace-22` follow the player and take orders in the log, which NosCore does not do yet
 - [ ] Not verifiable yet: a monster's hit and HP-threshold steps (`OnHit`, `OnHpBelow` in
-      [instance-scripts.md](instance-scripts.md)), which no shipped script uses yet
+      [instance-scripts.md](instance-scripts.md)), which no shipped script uses yet, nor that they run
+      in the order the hits landed when several hits on one monster arrive together
 
 ### Time-spaces 33, 35, 38, 46 and 628
 
