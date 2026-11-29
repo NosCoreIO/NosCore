@@ -569,7 +569,6 @@ namespace NosCore.GameObject.Services.QuestService
                 quest.CompletedOn ??= clock.GetCurrentInstant();
             }
 
-            // The target marker and the quest window are updated before the next story step is sent.
             await character.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
