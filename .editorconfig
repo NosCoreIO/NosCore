@@ -55,6 +55,8 @@ resharper_virtual_member_call_in_constructor_highlighting=none
 
 [*.cs]
 charset=utf-8
+# Until the yes/no fields are bool in NosCore.Packets (NosCoreIO/NosCore.Packets#704).
+dotnet_diagnostic.NosCorePacketBoolNumber.severity=suggestion
 
 # Test players type chat, which is not text the server sends.
 [test/**.cs]
