@@ -67,7 +67,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         var alreadyRunning = buffs.TryGetValue(card.CardId, out var running) && running.ExpiresAt > now;
         buffs.AddOrUpdate(card.CardId, buff, (_, current) => Refresh(current, buff, now));
         // A new roll can drop an attack or movement block the running application had.
-        await NotifyMovementAsync(target, alreadyRunning && running is { } previous
+        await NotifyMovementAsync(target, running is { } previous
             ? buff with { BCards = [.. buff.BCards, .. previous.BCards] }
             : buff);
 
