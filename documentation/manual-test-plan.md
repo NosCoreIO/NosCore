@@ -86,6 +86,12 @@ compute and will mask a regression.
       dignity, compliment, SP points, hair, faction, biography and a few game options, move on a
       base map, log out and back in: every value comes back as it was, HP and MP included
 
+### Character list
+
+- [ ] Wear a weapon, armour, a hat and a fairy, own a pet and a partner, then log out: on the
+      character list the character shows that gear, with the pet and the partner beside it
+- [ ] Keep a weapon in the bag only: the character list shows the character without it
+
 ### NPCs after an import
 
 Run the parser on an empty database, and again on a database an earlier parser filled; both
