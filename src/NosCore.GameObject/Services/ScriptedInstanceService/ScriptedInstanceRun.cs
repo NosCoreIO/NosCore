@@ -235,6 +235,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     return;
                 }
 
+                // Kept until the room's clear is handled too, so a success the clear asks for still ranks this kill.
                 _dying = damage;
                 try
                 {
@@ -243,36 +244,36 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         await CallScriptAsync(deathStep);
                     }
+
+                    if (isBonus)
+                    {
+                        PassTheMark(room.Value);
+                    }
+
+                    if (!_lockers.TryGetValue(room.Value, out var remaining))
+                    {
+                        if (aliveBefore > 0 && _aliveByRoom[room.Value] == 0 && EndState == null)
+                        {
+                            await RoomClearedAsync(room.Value);
+                        }
+
+                        return;
+                    }
+
+                    if (remaining <= 0 || (_lockerVNums.TryGetValue(room.Value, out var counted) && counted != vNum))
+                    {
+                        return;
+                    }
+
+                    _lockers[room.Value] = --remaining;
+                    if (remaining == 0)
+                    {
+                        await RoomClearedAsync(room.Value);
+                    }
                 }
                 finally
                 {
                     _dying = null;
-                }
-
-                if (isBonus)
-                {
-                    PassTheMark(room.Value);
-                }
-
-                if (!_lockers.TryGetValue(room.Value, out var remaining))
-                {
-                    if (aliveBefore > 0 && _aliveByRoom[room.Value] == 0 && EndState == null)
-                    {
-                        await RoomClearedAsync(room.Value);
-                    }
-
-                    return;
-                }
-
-                if (remaining <= 0 || (_lockerVNums.TryGetValue(room.Value, out var counted) && counted != vNum))
-                {
-                    return;
-                }
-
-                _lockers[room.Value] = --remaining;
-                if (remaining == 0)
-                {
-                    await RoomClearedAsync(room.Value);
                 }
             });
         }

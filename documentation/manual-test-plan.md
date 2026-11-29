@@ -4669,6 +4669,12 @@ confirms "Do you want to create the raid map?".
       about ten seconds later everyone is back on the map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
+- [ ] A, B, C and D all hit Mother Cuby, D the least, and A lands the killing blow: after the reward
+      lines the damage ranking window opens for every member still inside and lists A, B and C,
+      highest damage first, each with their class, name, damage and share of the boss's HP. D is
+      left out, and E, who never hit the boss, still sees the window
+- [ ] Only Cubys are hit before Mother Cuby dies to a single player: the ranking lists that player
+      alone; damage dealt to the Cubys counts for nothing
 - [ ] A member holding 998 of a reward that comes two at a time: the reward tops that stack up to
       999 and the rest appears in a new slot, both at once and without a relog. The same holds for
       an Arena of Talents medal and a Glacernon raid reward
