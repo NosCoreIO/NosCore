@@ -5636,3 +5636,18 @@ and :30; `$Event Act4Ship` opens boarding at once.
       the Act 4 channel and being sent straight back to Port Alveus
 - [ ] In the citadel (map 130), Hemil Melius > Use Shop shows Price 150.0 and the Bell of Sweet Home at 600 gold (400 elsewhere);
       buying one takes 600 gold. A Dreadful, Unqualified or Useless dignity raises the shop to 160, 170 or 200
+
+## Family Rainbow Battle and heroic raid missions
+
+Run the parser's quest import first so the Rainbow Battle quests (9004, 9005, 9042-9051) and
+"[Daily/Hardcore] Complete a hardcore raid of your choice without suffering any losses" (9114)
+get their objective. Two members of the same family, one on each team, take part in a Rainbow Battle.
+
+- [ ] When the battle ends, "[Daily] Complete 10x Rainbow Battle" and "Complete 10x Rainbow Battle"
+      each move by 2, one for each member
+- [ ] "[Daily] Win 5x Rainbow Battle" and "Win 5x Rainbow Battle" move by 1, for the member on the
+      winning team only; a draw moves neither
+- [ ] A player who left the battle before its end counts for nothing
+- [ ] Winning a heroic raid with nobody of the team falling completes 9114 for the family; a second
+      such win on the same day does not complete it again
+- [ ] A heroic raid won after a member fell, or an ordinary raid won without a fall, leaves 9114 untouched

@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.Tests.Shared;
 using SpecLight;
 using RainbowBattle = NosCore.GameObject.Services.RainbowBattleService.RainbowBattleService;
@@ -147,6 +148,42 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         private void TheMapIsARainbowBattle() => _map.MapInstanceType = MapInstanceType.RainbowBattleInstance;
+
+        [TestMethod]
+        public async Task OnlyFamilyMembersOnTheWinningTeamWinTheBattle()
+        {
+            await new Spec("Family members who finish a battle won by red are all finishers, and only those on red won")
+                .When(TheBattleEndsWithTheWinner_, (RainbowBattleTeamType?)RainbowBattleTeamType.Red)
+                .Then(TheFinishersShouldBe_, new long[] { 1, 2 })
+                .And(TheWinnersShouldBe_, new long[] { 1 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADrawHasNoWinner()
+        {
+            await new Spec("A drawn battle is finished by every family member and won by none")
+                .When(TheBattleEndsWithTheWinner_, (RainbowBattleTeamType?)null)
+                .Then(TheFinishersShouldBe_, new long[] { 1, 2 })
+                .And(TheWinnersShouldBe_, new long[0])
+                .ExecuteAsync();
+        }
+
+        private List<RainbowBattleFinisher> _finishers = [];
+
+        private void TheBattleEndsWithTheWinner_(RainbowBattleTeamType? winner) =>
+            _finishers = RainbowBattle.Finishers(
+            [
+                (100, 1, RainbowBattleTeamType.Red),
+                (100, 2, RainbowBattleTeamType.Blue),
+                (null, 3, RainbowBattleTeamType.Red),
+            ], winner);
+
+        private void TheFinishersShouldBe_(long[] characterIds) =>
+            CollectionAssert.AreEqual(characterIds, _finishers.Select(s => s.CharacterId).ToArray());
+
+        private void TheWinnersShouldBe_(long[] characterIds) =>
+            CollectionAssert.AreEqual(characterIds, _finishers.Where(s => s.Won).Select(s => s.CharacterId).ToArray());
 
         private void ThePlayersAreOn_And_(RainbowBattleTeamType red, RainbowBattleTeamType blue)
         {

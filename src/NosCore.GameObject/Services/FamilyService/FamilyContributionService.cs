@@ -76,11 +76,30 @@ namespace NosCore.GameObject.Services.FamilyService
             AdvanceAsync(familyId, characterId, FamilyQuestObjective.GlacernonEnemy);
 
         // The history's raid line is for Glacernon family raids, so an ordinary raid only counts towards the missions.
-        public async Task RaidWonAsync(long familyId, IReadOnlyCollection<long> characterIds, short raidId, bool isHeroic)
+        // "Complete a hardcore raid of your choice without any members dying": any heroic raid, so no raid parameter.
+        public async Task RaidWonAsync(long familyId, IReadOnlyCollection<long> characterIds, short raidId, bool isHeroic,
+            bool withoutLoss)
         {
             foreach (var characterId in characterIds)
             {
                 await AdvanceAsync(familyId, characterId, isHeroic ? FamilyQuestObjective.HeroicRaid : FamilyQuestObjective.Raid, raidId);
+                if (isHeroic && withoutLoss)
+                {
+                    await AdvanceAsync(familyId, characterId, FamilyQuestObjective.HeroicRaidWithoutLoss);
+                }
+            }
+        }
+
+        public async Task RainbowBattleEndedAsync(long familyId, IReadOnlyCollection<long> finisherIds, IReadOnlyCollection<long> winnerIds)
+        {
+            foreach (var characterId in finisherIds)
+            {
+                await AdvanceAsync(familyId, characterId, FamilyQuestObjective.RainbowBattle);
+            }
+
+            foreach (var characterId in winnerIds)
+            {
+                await AdvanceAsync(familyId, characterId, FamilyQuestObjective.RainbowBattleWon);
             }
         }
 

@@ -37,9 +37,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
                 [new RaidWinner(1, 10), new RaidWinner(2, 20), new RaidWinner(1, 11)], 7, true));
 
             _contributions.Verify(s => s.RaidWonAsync(1, It.Is<IReadOnlyCollection<long>>(ids =>
-                ids.SequenceEqual(new long[] { 10, 11 })), 7, true), Times.Once);
+                ids.SequenceEqual(new long[] { 10, 11 })), 7, true, false), Times.Once);
             _contributions.Verify(s => s.RaidWonAsync(2, It.Is<IReadOnlyCollection<long>>(ids =>
-                ids.SequenceEqual(new long[] { 20 })), 7, true), Times.Once);
+                ids.SequenceEqual(new long[] { 20 })), 7, true, false), Times.Once);
             _contributions.VerifyNoOtherCalls();
         }
 
@@ -48,6 +48,29 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
         {
             await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent([], 7, false));
 
+            _contributions.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task ARaidWonWithoutLossIsPassedOn()
+        {
+            await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent([new RaidWinner(1, 10)], 33, true, true));
+
+            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), 33, true, true), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task EachFamilyIsCreditedOnceWithItsOwnRainbowBattleFinishersAndWinners()
+        {
+            await World.Create<FamilyRainbowBattleEndedHandler>().Handle(new RainbowBattleEndedEvent(
+                [new RainbowBattleFinisher(1, 10, true), new RainbowBattleFinisher(2, 20, true), new RainbowBattleFinisher(1, 11, false)]));
+
+            _contributions.Verify(s => s.RainbowBattleEndedAsync(1,
+                It.Is<IReadOnlyCollection<long>>(ids => ids.SequenceEqual(new long[] { 10, 11 })),
+                It.Is<IReadOnlyCollection<long>>(ids => ids.SequenceEqual(new long[] { 10 }))), Times.Once);
+            _contributions.Verify(s => s.RainbowBattleEndedAsync(2,
+                It.Is<IReadOnlyCollection<long>>(ids => ids.SequenceEqual(new long[] { 20 })),
+                It.Is<IReadOnlyCollection<long>>(ids => ids.SequenceEqual(new long[] { 20 }))), Times.Once);
             _contributions.VerifyNoOtherCalls();
         }
 

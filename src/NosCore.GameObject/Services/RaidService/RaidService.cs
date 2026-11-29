@@ -393,7 +393,8 @@ namespace NosCore.GameObject.Services.RaidService
 
                 if (raid.Definition is { } won)
                 {
-                    await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic));
+                    await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic,
+                        run.Host is RaidHost { Falls.Count: 0 }));
                 }
             }
 

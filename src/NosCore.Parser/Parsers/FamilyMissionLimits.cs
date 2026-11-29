@@ -16,8 +16,7 @@ namespace NosCore.Parser.Parsers
         public static readonly IReadOnlySet<short> OncePerMemberPerDay = new HashSet<short>(
             new short[] { 9017 }
                 .Concat(Range(9007, 9016))
-                .Concat(Range(9079, 9112))
-                .Concat(Range(9115, 9135))
+                .Concat(Range(9079, 9135))
                 .Concat(Range(9189, 9191)));
 
         private static IEnumerable<short> Range(short first, short last) =>

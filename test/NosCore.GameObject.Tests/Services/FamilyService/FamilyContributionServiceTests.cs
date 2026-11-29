@@ -188,6 +188,71 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AHeroicRaidWonWithoutLossCountsForTheNoLossMission()
+        {
+            await new Spec("Two members winning the heroic Paimon raid without anyone falling advance the no-loss mission each")
+                .WhenAsync(Members_And_WinHeroicRaid_WithoutLoss_, 7, 8, 33, true)
+                .Then(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.HeroicRaid, (int?)33)
+                .And(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.HeroicRaidWithoutLoss, (int?)null)
+                .And(TheHistoryShouldStayEmpty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHeroicRaidWithAFallDoesNotCountForTheNoLossMission()
+        {
+            await new Spec("A heroic raid won after someone fell counts as a heroic raid only")
+                .WhenAsync(Members_And_WinHeroicRaid_WithoutLoss_, 7, 8, 33, false)
+                .Then(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.HeroicRaid, (int?)33)
+                .And(TheFamilyShouldNotAdvance_, FamilyQuestObjective.HeroicRaidWithoutLoss)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOrdinaryRaidWithoutLossDoesNotCountForTheHeroicMission()
+        {
+            await new Spec("An ordinary raid won without a fall leaves the heroic no-loss mission alone")
+                .WhenAsync(Members_And_WinOrdinaryRaid_WithoutLoss, 7, 8, 0)
+                .Then(TheFamilyShouldNotAdvance_, FamilyQuestObjective.HeroicRaidWithoutLoss)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARainbowBattleCountsForEveryFinisherAndItsWinners()
+        {
+            await new Spec("Two members finishing a Rainbow Battle each complete it, and only the one on the winning team wins it")
+                .WhenAsync(Members_And_FinishARainbowBattleWonBy_, 7, 8, 7)
+                .Then(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.RainbowBattle, (int?)null)
+                .And(Member_ShouldAdvance_Once, 7, FamilyQuestObjective.RainbowBattleWon)
+                .And(Member_ShouldNotAdvance_, 8, FamilyQuestObjective.RainbowBattleWon)
+                .And(TheHistoryShouldStayEmpty)
+                .ExecuteAsync();
+        }
+
+        private Task Members_And_WinHeroicRaid_WithoutLoss_(int first, int second, int raidId, bool withoutLoss) =>
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, true, withoutLoss);
+
+        private Task Members_And_WinOrdinaryRaid_WithoutLoss(int first, int second, int raidId) =>
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, false, true);
+
+        private Task Members_And_FinishARainbowBattleWonBy_(int first, int second, int winner) =>
+            _service.RainbowBattleEndedAsync(FamilyId, new long[] { first, second }, new long[] { winner });
+
+        private void EachOf_And_ShouldAdvance_With_(int first, int second, FamilyQuestObjective objective, int? parameter)
+        {
+            foreach (var characterId in new long[] { first, second })
+            {
+                _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, 1, parameter), Times.Once);
+            }
+        }
+
+        private void Member_ShouldAdvance_Once(int characterId, FamilyQuestObjective objective) =>
+            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, 1, null), Times.Once);
+
+        private void Member_ShouldNotAdvance_(int characterId, FamilyQuestObjective objective) =>
+            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
+
         private Task TheMemberDefeatsAnEnemyInGlacernon() => _service.GlacernonEnemyDefeatedAsync(FamilyId, CharacterId);
 
         private void TheMemberShouldAdvance_Once(FamilyQuestObjective objective) =>
@@ -206,7 +271,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _hub.Verify(s => s.AdvanceQuestsAsync(It.IsAny<long>(), It.IsAny<long?>(), objective, It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
 
         private Task Members_And_WinRaid_(int first, int second, int raidId) =>
-            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (byte)raidId, false);
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (byte)raidId, false, false);
 
         private void TheHistoryShouldStayEmpty() => Assert.AreEqual(0, _logs.Count);
 
