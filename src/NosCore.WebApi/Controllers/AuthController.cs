@@ -42,7 +42,9 @@ namespace NosCore.WebApi.Controllers
         [HttpPost("/api/v1/auth/sessions")]
         public async Task<IActionResult> ConnectUserAsync(ApiSession session)
         {
-            if (!ModelState.IsValid)
+            if (!ModelState.IsValid
+                || !Enum.TryParse<RegionType>(session.GfLang, true, out var language)
+                || !Enum.IsDefined(language))
             {
                 return BadRequest(logLanguage[LogLanguageKey.AUTH_ERROR]);
             }
@@ -61,7 +63,7 @@ namespace NosCore.WebApi.Controllers
                 return BadRequest(logLanguage[LogLanguageKey.MFA_INCORRECT]);
             }
 
-            account.Language = Enum.Parse<RegionType>(session.GfLang?.ToUpper(CultureInfo.CurrentCulture) ?? "");
+            account.Language = language;
 
             account = await accountDao.TryInsertOrUpdateAsync(account);
             var platformGameAccountId = Guid.NewGuid();
