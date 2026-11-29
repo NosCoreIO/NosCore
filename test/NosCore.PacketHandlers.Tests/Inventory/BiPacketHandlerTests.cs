@@ -10,6 +10,7 @@ using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD;
 using SpecLight;
@@ -50,6 +51,66 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .And(SlotShouldBeCleared)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task DroppingAnItemOnTheBinAsksWhetherToDestroyIt()
+        {
+            await new Spec("Dropping an item on the bin asks whether to destroy it")
+                .Given(AnItemWith999QuantityInSlot0)
+                .WhenAsync(SendingTheBinRequestWith_, (RequestDeletionType?)null)
+                .Then(TheQuestion_IsAskedWithYesLeadingTo_, Game18NConstString.ItemWillDestroy, RequestDeletionType.Requested)
+                .And(TheItemIsStillThere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AgreeingOnceAsksForConfirmation()
+        {
+            await new Spec("Agreeing to destroy an item asks a second time before destroying it")
+                .Given(AnItemWith999QuantityInSlot0)
+                .WhenAsync(SendingTheBinRequestWith_, (RequestDeletionType?)RequestDeletionType.Requested)
+                .Then(TheQuestion_IsAskedWithYesLeadingTo_, Game18NConstString.AskDestroyItem, RequestDeletionType.Confirmed)
+                .And(TheItemIsStillThere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DecliningKeepsTheItem()
+        {
+            await new Spec("Declining the destruction keeps the item and sends nothing")
+                .Given(AnItemWith999QuantityInSlot0)
+                .WhenAsync(SendingTheBinRequestWith_, (RequestDeletionType?)RequestDeletionType.Declined)
+                .Then(NothingIsSent)
+                .And(TheItemIsStillThere)
+                .ExecuteAsync();
+        }
+
+        private async Task SendingTheBinRequestWith_(RequestDeletionType? option)
+        {
+            await BiPacketHandler.ExecuteAsync(new BiPacket
+            {
+                Option = option,
+                Slot = 0,
+                PocketType = PocketType.Main
+            }, Session);
+        }
+
+        private void TheQuestion_IsAskedWithYesLeadingTo_(Game18NConstString question, RequestDeletionType yes)
+        {
+            PacketAssert.AreEqual(new DlgiPacket
+            {
+                YesPacket = new BiPacket { PocketType = PocketType.Main, Slot = 0, Option = yes },
+                NoPacket = new BiPacket { PocketType = PocketType.Main, Slot = 0, Option = RequestDeletionType.Declined },
+                Question = question,
+            }, Session.LastPackets.OfType<DlgiPacket>().Single());
+        }
+
+        private void TheItemIsStillThere()
+        {
+            Assert.AreEqual(999, Session.Character.InventoryService.Values.Single().ItemInstance.Amount);
+        }
+
+        private void NothingIsSent() => Assert.AreEqual(0, Session.LastPackets.Count);
 
         private void AnItemWith999QuantityInSlot0()
         {

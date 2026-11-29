@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.FriendService;
 using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -181,6 +182,124 @@ namespace NosCore.PacketHandlers.Tests.Friend
                 .AndAsync(TheSenderSendsAFriendRequestAsync)
                 .Then(TheTargetShouldBeAsked_Times, 2)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARequestToSomeoneNotOnTheChannelIsIgnored()
+        {
+            await new Spec("A friend request to a character not on this channel is ignored")
+                .WhenAsync(TheSenderAsksSomeoneNotOnTheChannelAsync)
+                .Then(TheHubIsNotAsked)
+                .And(TheSenderGetsNoMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(LanguageKey.FRIENDLIST_FULL, Game18NConstString.MaxFriendReachedAdd)]
+        [DataRow(LanguageKey.BLACKLIST_BLOCKED, Game18NConstString.AlreadyBlacklisted)]
+        [DataRow(LanguageKey.ALREADY_FRIEND, Game18NConstString.RegisteredAsFriend)]
+        public async Task ARefusedRequestTellsTheSenderWhy(LanguageKey result, Game18NConstString message)
+        {
+            await new Spec("A refused friend request tells the sender why")
+                .Given(TheHubAnswers_, result)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheSenderIsTold_, message)
+                .And(TheTargetShouldBeAsked_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARequestToSomeoneBlockingRequestsNamesThem()
+        {
+            await new Spec("A friend request to someone blocking requests tells the sender by name")
+                .Given(TheHubAnswers_, LanguageKey.FRIEND_REQUEST_BLOCKED)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheSenderIsToldTheTargetBlocksRequests)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARequestAsksTheTargetWithTheSendersName()
+        {
+            await new Spec("A friend request asks the target with the sender's name")
+                .Given(TheHubAnswers_, LanguageKey.FRIEND_REQUEST_SENT)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheTargetIsAskedToBecomeFriends)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAddedFriendIsAnnouncedToBoth()
+        {
+            await new Spec("An accepted friend request is announced to both and refreshes both lists")
+                .Given(TheHubAnswers_, LanguageKey.FRIEND_ADDED)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(BothAreToldTheyAreRegistered)
+                .And(BothGetTheirFriendListRefreshed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARejectedRequestTellsTheRequester()
+        {
+            await new Spec("A rejected friend request tells the character who asked")
+                .Given(TheHubAnswers_, LanguageKey.FRIEND_REJECTED)
+                .WhenAsync(TheSenderSendsAFriendRequestAsync)
+                .Then(TheTargetIsTold_, Game18NConstString.YouAreBlocked)
+                .And(TheSenderGetsNoMessage)
+                .ExecuteAsync();
+        }
+
+        private void TheHubAnswers_(LanguageKey result)
+        {
+            FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>())).ReturnsAsync(result);
+            FinsPacketHandler = new FinsPacketHandler(FriendHttpClient.Object, ChannelHttpClient.Object,
+                ConnectedAccountHttpClient.Object, World.SessionRegistry, World.Clock);
+        }
+
+        private Task TheSenderAsksSomeoneNotOnTheChannelAsync() =>
+            FinsPacketHandler.ExecuteAsync(new FinsPacket { CharacterId = 99999, Type = FinsPacketType.Accepted }, Session);
+
+        private void TheHubIsNotAsked() =>
+            FriendHttpClient.Verify(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()), Times.Never);
+
+        private void TheSenderGetsNoMessage() =>
+            Assert.IsFalse(Session.LastPackets.Any(p => p is InfoiPacket or Infoi2Packet));
+
+        private void TheSenderIsTold_(Game18NConstString message) =>
+            PacketAssert.AreEqual(new InfoiPacket { Message = message }, Session.LastPackets.OfType<InfoiPacket>().Single());
+
+        private void TheTargetIsTold_(Game18NConstString message) =>
+            PacketAssert.AreEqual(new InfoiPacket { Message = message }, TargetSession.LastPackets.OfType<InfoiPacket>().Single());
+
+        private void TheSenderIsToldTheTargetBlocksRequests() =>
+            PacketAssert.AreEqual(new Infoi2Packet
+            {
+                Message = Game18NConstString.HAsFriendRequestBlocked,
+                ArgumentType = 1,
+                Game18NArguments = { TargetSession.Character.Name },
+            }, Session.LastPackets.OfType<Infoi2Packet>().Single());
+
+        private void TheTargetIsAskedToBecomeFriends() =>
+            PacketAssert.AreEqual(new Dlgi2Packet
+            {
+                Question = Game18NConstString.AskBecomeFriend,
+                ArgumentType = 1,
+                Game18NArguments = { Session.Character.Name },
+                YesPacket = new FinsPacket { Type = FinsPacketType.Accepted, CharacterId = Session.Character.VisualId },
+                NoPacket = new FinsPacket { Type = FinsPacketType.Rejected, CharacterId = Session.Character.VisualId },
+            }, TargetSession.LastPackets.OfType<Dlgi2Packet>().Single());
+
+        private void BothAreToldTheyAreRegistered()
+        {
+            TheSenderIsTold_(Game18NConstString.Registered);
+            TheTargetIsTold_(Game18NConstString.Registered);
+        }
+
+        private void BothGetTheirFriendListRefreshed()
+        {
+            Assert.AreEqual(1, Session.LastPackets.OfType<FinitPacket>().Count());
+            Assert.AreEqual(1, TargetSession.LastPackets.OfType<FinitPacket>().Count());
         }
 
         private LanguageKey _result;
