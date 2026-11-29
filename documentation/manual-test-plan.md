@@ -1549,6 +1549,11 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Transform beside a second client: on your own screen the character keeps its weapon,
       costume and wings on the card's look although your client is no longer sent its own gear
       line, and the second client still sees the card's look with its weapon drawn
+- [ ] With a buff running and a second client beside you, take the card off: the cooldown line and
+      the cooldown bar appear, the buff icons leave the bar with no "effect ended" line, the
+      character plays the end-of-transformation animation with the class's own gear on both
+      screens, and the skill bar, SP points bar, level bar and character window go back to the
+      class. When the cooldown ends, the "you can transform again" line appears
 
 ### Specialist card upgrade
 
@@ -3025,6 +3030,9 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] List 50 of a 99 stack: the listing shows 50 and the seller keeps 49 in the same slot
 - [ ] Buy 3 of a 10 listing from another character: the buyer gets exactly 3, pays 3 x the price,
       and the seller's "My listings" shows 3 sold
+- [ ] Buy an item into a bag with free slots: the item lands in the first free slot, the gold drops,
+      the "bought" line names the item and amount, and the result window names that slot; the
+      listing refreshes on its own
 - [ ] Buy the whole remaining listing: the buyer gets the item and is charged once; the seller's
       listing turns to sold out instead of disappearing
 - [ ] The seller collects a partly sold listing: the gold for the sold part minus 10 % (none with a
@@ -3304,8 +3312,8 @@ party menu (the arrow above the party panel) and pick Return Spot.
 
 - [ ] The sharer is asked to confirm; confirming asks every other member whether to take the
       sharer's point of return, naming the sharer
-- [ ] A member confirms: they are told the sharer changed their point of return, the sharer is
-      told it worked, and after logging out the member's point of return is the sharer's
+- [ ] A member confirms: they are told their point of return is now the sharer's, the sharer is
+      told who took it, and after logging out the member's point of return is the sharer's
 - [ ] A member cancels: they are told they refused, and the sharer is told who refused
 - [ ] A sharer with no point of return yet is told sharing is not possible and nobody is asked
 
@@ -3393,6 +3401,8 @@ Two characters, A and B, on the same map, both with exchange allowed in the opti
 - [ ] The upper half of A's window reads "The trade list of B", and B's reads "The trade list of A"
 - [ ] A requests again, B declines: A sees that B cancelled the trade and B sees that the trade
       was cancelled; no window opens
+- [ ] Fill B's bag, then A offers an item and both confirm: both see that there is not enough
+      space for the trade, the window closes on both, and nothing moves
 - [ ] A requests twice within five seconds: the second request shows the client's wait message
       with the seconds left, and B gets one dialog only
 - [ ] A requests, B waits more than 30 seconds before accepting: no window opens
