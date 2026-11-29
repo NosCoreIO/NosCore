@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 
 namespace NosCore.Instances.Abstractions
@@ -69,10 +70,11 @@ namespace NosCore.Instances.Abstractions
 
         public long Gold { get; init; }
 
-        // Gold on top of Gold for each monster the run killed.
-        public int GoldPerKill { get; init; }
+        // Gold on top of Gold for each monster the run killed. It may carry a fraction (official chests pay
+        // 3.4 gold per kill for each level of the time-space), and the total is rounded down.
+        public decimal GoldPerKill { get; init; }
 
-        public long GoldFor(int monstersKilled) => Gold + (long)GoldPerKill * monstersKilled;
+        public long GoldFor(int monstersKilled) => Gold + (long)Math.Floor(GoldPerKill * monstersKilled);
 
         // The gold the stone's record button asks for; a stone without one ignores the button.
         public long? RecordCost { get; init; }

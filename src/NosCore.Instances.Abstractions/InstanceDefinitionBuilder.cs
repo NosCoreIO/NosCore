@@ -31,7 +31,7 @@ namespace NosCore.Instances.Abstractions
         private short _startX;
         private short _startY;
         private long _gold;
-        private int _goldPerKill;
+        private decimal _goldPerKill;
         private long? _recordCost;
         private int _reputation;
         private int _familyExperience;
@@ -108,7 +108,7 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        public InstanceDefinitionBuilder WithGoldPerKill(int gold)
+        public InstanceDefinitionBuilder WithGoldPerKill(decimal gold)
         {
             _goldPerKill = gold;
             return this;
