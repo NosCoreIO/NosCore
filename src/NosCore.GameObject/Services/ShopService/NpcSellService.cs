@@ -1,0 +1,86 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.Extensions.Options;
+using NosCore.Core.Configuration;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.ShopService
+{
+    public class NpcSellService(IOptions<WorldConfiguration> worldConfiguration, INpcDialogService npcDialogService)
+        : INpcSellService
+    {
+        public async Task SellAsync(ClientSession session, NoscorePocketType pocket, short slot, short amount)
+        {
+            if (npcDialogService.FindOpenNpc(session.Character, NpcDialogWindow.Shop) == null)
+            {
+                return;
+            }
+
+            if (amount <= 0)
+            {
+                return;
+            }
+
+            var inv = session.Character.InventoryService.LoadBySlotAndType(slot, pocket);
+            if ((inv == null) || (amount > inv.ItemInstance.Amount))
+            {
+                return;
+            }
+
+            if (!inv.ItemInstance.Item.IsSoldable)
+            {
+                await session.SendPacketAsync(new SMemoiPacket
+                {
+                    Type = SMemoType.FailNpc,
+                    Message = Game18NConstString.ItemCanNotBeSold
+                });
+                return;
+            }
+
+            var price = inv.ItemInstance.Item.ItemType == ItemType.Sell ? inv.ItemInstance.Item.Price
+                : inv.ItemInstance.Item.Price / 20;
+
+            if (price < 0 || price > long.MaxValue / amount)
+            {
+                return;
+            }
+
+            var totalPrice = price * amount;
+
+            if (session.Character.Gold + totalPrice > worldConfiguration.Value.MaxGoldAmount)
+            {
+                await session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.MaxGoldReached
+                });
+                return;
+            }
+
+            session.Character.Gold += totalPrice;
+
+            await session.SendPacketAsync(new SMemoiPacket
+            {
+                Type = SMemoType.SuccessPlayer,
+                Message = Game18NConstString.TradeSuccessfull
+            });
+
+            var remaining = session.Character.InventoryService.RemoveItemAmountFromInventory(amount, inv.ItemInstanceId);
+            await session.SendPacketAsync(session.Character.GenerateGold());
+            await session.SendPacketAsync(remaining.GeneratePocketChange(inv.Type.ToPocketType(), inv.Slot));
+        }
+    }
+}
