@@ -410,6 +410,66 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AHitFromOutsideTheMapRaisesItsEventInTheSameHoldOfTheMap()
+        {
+            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
+            var origin = new FakeEntity { Hp = 100 };
+            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 1, MapInstance = map };
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
+            var appliedOnMap = false;
+            var raisedOnMap = false;
+            _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .Callback(() => appliedOnMap = map.Executor.IsCurrent)
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false, 0, 50));
+            _gameEvents.Setup(e => e.RaiseAsync(It.IsAny<EntityDamagedEvent>()))
+                .Callback(() => raisedOnMap = map.Executor.IsCurrent)
+                .Returns(Task.CompletedTask);
+
+            await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            Assert.IsTrue(appliedOnMap);
+            Assert.IsTrue(raisedOnMap);
+        }
+
+        [TestMethod]
+        public async Task HitsFromOutsideTheMapRaiseTheirEventsInTheOrderTheyLanded()
+        {
+            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
+            var origin = new FakeEntity { Hp = 100 };
+            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 1, MapInstance = map };
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
+            var hpLeft = 100;
+            _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .Returns(() => Task.FromResult(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false, 0, hpLeft -= 10)));
+            var firstEventHeld = new TaskCompletionSource();
+            var firstEventRaised = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            var raised = new List<int>();
+            _gameEvents.Setup(e => e.RaiseAsync(It.IsAny<EntityDamagedEvent>()))
+                .Returns((EntityDamagedEvent evt) =>
+                {
+                    raised.Add(evt.HpLeft);
+                    if (raised.Count > 1)
+                    {
+                        return Task.CompletedTask;
+                    }
+
+                    firstEventRaised.SetResult();
+                    return firstEventHeld.Task;
+                });
+
+            var first = Task.Run(() => _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+            await firstEventRaised.Task;
+            var second = Task.Run(() => _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+            await Task.Delay(100);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Once);
+
+            firstEventHeld.SetResult();
+            await Task.WhenAll(first, second);
+
+            CollectionAssert.AreEqual(new List<int> { 90, 80 }, raised);
+        }
+
+        [TestMethod]
         public async Task UnresolvedSkillSkipsQueue()
         {
             var origin = new FakeEntity { Hp = 100 };

@@ -479,7 +479,27 @@ namespace NosCore.GameObject.Services.BattleService
             }
         }
 
+        // A hit from outside any map's work holds the target's map until its event is raised, as one
+        // from the map's own work does, so the steps a hit runs follow the order the hits landed in.
         private async Task ProcessHitAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
+            HitPresentation presentation)
+        {
+            if (MapExecutor.IsInsideAny || target.MapInstance is not { } map)
+            {
+                await ProcessHitOnMapAsync(origin, target, skill, isPrimary, presentation);
+                return;
+            }
+
+            try
+            {
+                await map.Executor.RunAsync(() => ProcessHitOnMapAsync(origin, target, skill, isPrimary, presentation));
+            }
+            catch (ObjectDisposedException) when (map.Executor.IsClosed)
+            {
+            }
+        }
+
+        private async Task ProcessHitOnMapAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, bool isPrimary,
             HitPresentation presentation)
         {
             var request = new HitRequest(
