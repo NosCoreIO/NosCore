@@ -74,6 +74,24 @@ public abstract class ItemQuestHandlerBase : IItemQuestTypeHandler
         return Outcome(quest, progressed);
     }
 
+    // Like ProgressToBagCount, and calls out the new count in the chat.
+    protected async Task<ItemQuestProgress> CollectToBagCountAsync(PlayerComponentBundle character, CharacterQuest quest, short vNum)
+    {
+        var progressed = false;
+        foreach (var objective in quest.Quest.QuestObjectives.Where(o => o.ItemVNum(QuestType) == vNum))
+        {
+            if (!RaiseProgress(quest, objective, character.InventoryService.CountItem(vNum)))
+            {
+                continue;
+            }
+
+            progressed = true;
+            await character.SendPacketAsync(ProgressLine(character, Game18NConstString.Collected, quest, objective));
+        }
+
+        return Outcome(quest, progressed);
+    }
+
     // The chat line naming the item and where its objective now stands, e.g. "1155 2/3".
     protected Sayi2Packet ProgressLine(PlayerComponentBundle character, Game18NConstString message, CharacterQuest quest,
         QuestObjectiveDto objective) =>
