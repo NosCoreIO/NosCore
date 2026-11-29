@@ -13,7 +13,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
     [TestClass]
     public class TimeSpaceClearPointsTests
     {
-        // Traced clears (official EU traces, 2026-11-15 to 2026-11-29): time-space, running score at the end
+        // Traced clears: time-space, running score at the end
         // (the last rnsc), Perfect stamps, whole percent of the clock left, level penalty, Mission Clear points.
         [TestMethod]
         [DataRow(404, 820, "111", 52, 50, 827)]
