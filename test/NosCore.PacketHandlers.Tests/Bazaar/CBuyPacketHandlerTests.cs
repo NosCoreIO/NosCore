@@ -167,9 +167,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         [TestMethod]
         public async Task ABuyAnswersInTheGamesOrderWithTheBagSlot()
         {
-            // Official EU trace 2026-11-29, lines 120584-120591: c_buy, then ivn 1 46.1011.500.0, gold,
-            // sayi 1 <me> 10 1838 2 1011 500, rc_buy 1 1011 <seller> 500 599 46 0 0. The client asks for
-            // the list again itself (c_blist right after).
             await new Spec("A bazaar buy answers the bag line, the gold, the bought line, then rc_buy naming the slot, and no list")
                 .Given(CharacterHasGold_, 5000L)
                 .And(ItemProviderIsConfigured)

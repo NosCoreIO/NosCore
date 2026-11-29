@@ -189,8 +189,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Success, null);
             }
 
-            // Official EU trace (2026-11-29): a trade one side has no room for ends with
-            // msgi 0 173 (NotEnoughSpaceForTrade) and exc_close 0, also on the side that had room.
+            // The trade closes for both sides, including the one that had room.
             dictionary.Add(session.Character.CharacterId, new MsgiPacket
             {
                 Type = MessageType.Default,

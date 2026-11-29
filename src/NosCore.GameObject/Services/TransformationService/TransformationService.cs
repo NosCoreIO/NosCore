@@ -54,10 +54,6 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ISkillCastService skillCastService)
         : ITransformationService
     {
-        // The official EU trace (2026-11-29) takes a specialist off in this order: the cooldown line
-        // and `sd`, the running cards taken down, `cond`, `sc`, then `c_mode` and `guri 6 1 <id> 0 0`
-        // for the whole map (others also get `eq`), then the player's own `ski`, `qslot`, `sp`, `lev`,
-        // `eq` and `stat`. The cooldown's end comes as `sayi 730` and `sd 0`.
         public async Task RemoveSpAsync(ClientSession session)
         {
             var character = session.Character;
@@ -156,8 +152,6 @@ namespace NosCore.GameObject.Services.TransformationService
             character.Speed = speedCalculationService.CalculateSpeed(character);
 
             var mapInstance = character.MapInstance;
-            // Official EU trace (2026-11-29, four transformations): cond, sc, c_mode, ski, qslot, sp, lev,
-            // eq (the player's own too), stat, then eff 196 and guri 6 for the map.
             await session.SendPacketAsync(character.GenerateCond());
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await mapInstance.SendPacketAsync(character.GenerateCMode());

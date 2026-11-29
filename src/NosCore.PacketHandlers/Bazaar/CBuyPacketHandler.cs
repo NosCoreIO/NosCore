@@ -133,8 +133,7 @@ namespace NosCore.PacketHandlers.Bazaar
                             clientSession.Character.Gold -= price;
 
                             await bazaarHttpClient.SettleAsync(saveService, clientSession, operationId, logger, logLanguage);
-                            // Official EU trace (2026-11-29): ivn, gold, the "bought" line, then rc_buy naming
-                            // the bag slot the item went to. The client asks for the list again by itself.
+                            // The client asks for the list again by itself.
                             await clientSession.SendPacketAsync(newInv.GeneratePocketChange());
                             await clientSession.SendPacketAsync(clientSession.Character.GenerateGold());
                             await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.BoughtItem,

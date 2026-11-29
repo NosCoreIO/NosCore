@@ -326,8 +326,6 @@ namespace NosCore.PacketHandlers.Group
                     }
 
                     respawnService.SetReturnPoint(clientSession.Character, shared.MapId, shared.X, shared.Y);
-                    // Official EU trace (2026-11-29, #pjoin^6 accepted twice): the one who accepts reads
-                    // msgi 0 1508; the sharer is told who took the point.
                     await clientSession.SendPacketAsync(new MsgiPacket
                     {
                         Type = MessageType.Default,

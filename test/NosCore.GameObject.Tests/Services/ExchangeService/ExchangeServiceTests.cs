@@ -226,8 +226,6 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         [TestMethod]
         public async Task ATradeOneSideHasNoRoomForTellsBothSidesAcrossTheScreen()
         {
-            // Official EU trace 2026-11-29, lines 279873-279884: the partner had no room for 40 items,
-            // and the side that had room got msgi 0 173 then exc_close 0.
             await new Spec("A trade the partner has no room for answers msgi 0 173 (NotEnoughSpaceForTrade) to both sides")
                 .GivenAsync(SessionAndTargetAreSetUp)
                 .And(TheTargetsBagIsFull)

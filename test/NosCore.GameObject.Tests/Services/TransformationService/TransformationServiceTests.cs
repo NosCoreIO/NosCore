@@ -188,7 +188,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         [TestMethod]
         public async Task TheTransformingPlayerIsSentTheirOwnGear()
         {
-            // Official EU trace 2026-11-29: `eq <me> ...` between `lev` and `stat` on all four transformations.
             await new Spec("The transforming player is sent their own gear along with the map")
                 .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
                 .And(ThePlayerSeesWhatTheMapIsSent)
@@ -201,8 +200,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         [TestMethod]
         public async Task TheUntransformingPlayerGetsTheirLinesInTheGamesOrder()
         {
-            // Official EU trace 2026-11-29, lines 7512-7600: sayi 754, sd 10, bf ... 0, cond, sc, c_mode,
-            // guri 6 1 <me> 0 0, ski, qslot 0, qslot 1, sp, lev, eq, stat.
             await new Spec("Taking the card off sends the cooldown, the cards' end, the look, the finish, the skills, the points, the level, the gear and the stats")
                 .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
                 .And(TheCardIsInUse)

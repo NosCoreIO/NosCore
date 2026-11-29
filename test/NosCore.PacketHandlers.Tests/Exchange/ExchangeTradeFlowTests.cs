@@ -187,8 +187,6 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         [TestMethod]
         public async Task TheRequesterReadsWhoDeclined()
         {
-            // Official EU trace 2026-11-29, line 278104: req_exc 1 <A>, then the asker gets
-            // sayi2 1 <me> 10 177 1 <A> when A says no.
             await new Spec("A declined trade tells the one who asked who declined it")
                 .GivenAsync(RequesterAsksForATrade)
                 .WhenAsync(TargetDeclines)
