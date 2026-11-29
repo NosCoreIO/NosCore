@@ -25,6 +25,9 @@ public interface IRespawnService
     // Falls back to the RespawnMapType catalog default (Nosville for Act 1).
     (short MapId, short X, short Y) GetRespawnLocation(PlayerComponentBundle character, RespawnType? respawnMapTypeId);
 
+    // A cell around the catalog default of the MapType group, ignoring any saved point.
+    (short MapId, short X, short Y) GetDefaultLocation(RespawnType respawnMapTypeId);
+
     // Upserts the character's Respawn row for the MapType group to (mapId, x, y).
     // Returns false, and saves nothing, when the map has no RespawnMapTypeId.
     bool SetRespawnPoint(PlayerComponentBundle character, short mapId, short x, short y);
