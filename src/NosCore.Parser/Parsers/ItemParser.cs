@@ -135,6 +135,8 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[varies]", description: "Movement speed bonus / vehicle speed")
                 .Field(x => x.SpType, chunk => ImportSpType(chunk),
                     source: "DATA[varies] (SP only)", description: "SP transformation type")
+                .Field(x => x.SpecialistUpgradeMaterial, chunk => ImportSpecialistUpgradeMaterial(chunk),
+                    source: "INDEX[7] (player SP only)", description: "Materials the SP upgrade window takes, by the card's morph")
                 .Field(x => x.PartnerSkillSet, chunk => ImportPartnerSkillSet(chunk),
                     source: "DATA[14] (partner SP only)", description: "Partner SP skill set: the UpgradeType shared by its three partner skills, one more than the raw value")
                 .Field(x => x.LevelJobMinimum, chunk => ImportLevelJobMinimum(chunk),
@@ -576,6 +578,22 @@ namespace NosCore.Parser.Parsers
                 ItemType.Specialist => chunk["DATA"][0][13],
                 _ => "0"
             });
+        }
+        // Cards up to morph 16 take souls, later ones dragon parts; the four cards of the other
+        // dimensions (55-58) take Dimensiolith shards on top.
+        private SpecialistUpgradeMaterial ImportSpecialistUpgradeMaterial(Dictionary<string, string[][]> chunk)
+        {
+            if (ImportItemType(chunk) != ItemType.Specialist || chunk["INDEX"][0][4] == "4")
+            {
+                return SpecialistUpgradeMaterial.None;
+            }
+
+            return Convert.ToInt16(chunk["INDEX"][0][7]) switch
+            {
+                <= 16 => SpecialistUpgradeMaterial.Souls,
+                >= 55 and <= 58 => SpecialistUpgradeMaterial.DragonPartsAndShards,
+                _ => SpecialistUpgradeMaterial.DragonParts,
+            };
         }
         private byte ImportPartnerSkillSet(Dictionary<string, string[][]> chunk)
         {
