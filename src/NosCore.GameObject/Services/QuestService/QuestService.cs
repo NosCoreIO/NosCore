@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Services.QuestService
 
         public async Task GiveUpQuestAsync(PlayerComponentBundle character, int questId)
         {
-            var entry = character.Quests.FirstOrDefault(q => q.Value.QuestId == questId);
+            var entry = character.Quests.FirstOrDefault(q => q.Value.QuestId == questId && q.Value.CompletedOn == null);
             if (entry.Value == null || !character.Quests.TryRemove(entry.Key, out var questToRemove))
             {
                 return;
@@ -333,7 +333,7 @@ namespace NosCore.GameObject.Services.QuestService
         {
             var charQues = character.Quests.OrderByDescending(s => s.Value.CompletedOn).FirstOrDefault(s => s.Value.QuestId == questId);
             if (!charQues.Equals(new KeyValuePair<Guid, CharacterQuest>()) &&
-                !charQues.Value.Quest.IsDaily)
+                !charQues.Value.Quest.IsRepeatable)
             {
                 return false;
             }
@@ -434,7 +434,8 @@ namespace NosCore.GameObject.Services.QuestService
 
         public Task<bool> ValidateQuestAsync(PlayerComponentBundle character, short questId)
         {
-            var characterQuest = character.Quests.Values.FirstOrDefault(s => s.QuestId == questId);
+            var characterQuest = character.Quests.Values.Where(s => s.QuestId == questId)
+                .OrderBy(s => s.CompletedOn != null).FirstOrDefault();
             if (characterQuest is null)
             {
                 return Task.FromResult(false);

@@ -146,5 +146,8 @@ namespace NosCore.GameObject.Services.QuestService
         }
 
         public required List<QuestObjectiveDto> QuestObjectives { get; set; }
+
+        // Every Sound Flower hands out a flower quest, so finishing one does not close it for good.
+        public bool IsRepeatable => IsDaily || QuestType == Packets.Enumerations.QuestType.FlowerQuest;
     }
 }
