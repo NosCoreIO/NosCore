@@ -1,5 +1,5 @@
-// Time-space 76 (TS 78, "La destruction de Chrysos"), laid out from three tries of an official EU trace
-// (2026-11-29): two failed (score 2) as the Koaren 314 of the last room fell to its boss, the third cleared it without
+// Time-space 76 (TS 78, "La destruction de Chrysos"), laid out from three tries in a packet trace: two
+// failed (score 2) as the Koaren 314 of the last room fell to its boss, the third cleared it without
 // every room explored, every monster killed or every NPC kept (Perfect stamps 000). Between them the tries saw all
 // 26 rooms.
 // There is no exit: the mission window asks for the 445 and no way out, and its fall ends the run.

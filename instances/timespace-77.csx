@@ -1,4 +1,4 @@
-// Time-space 77 (TS 79, "Seli-Lusha"), laid out from an official EU trace (2026-11-29): one full clear of its seven
+// Time-space 77 (TS 79, "Seli-Lusha"), laid out from a packet trace: one full clear of its seven
 // rooms (Perfect stamps 111).
 // Unknowns:
 // - The mission window shows the protect-an-NPC flag. The 460s and 464s fight beside the party, but none of them

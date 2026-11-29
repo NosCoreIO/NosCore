@@ -1,4 +1,4 @@
-// Time-space 75 (TS 77, "L'explosion"), laid out from an official EU trace (2026-11-29): one full clear of its
+// Time-space 75 (TS 77, "L'explosion"), laid out from a packet trace: one full clear of its
 // ten rooms (Perfect stamps 111), and a second entry left again from the first room 32 s in.
 // Unknowns:
 // - The mission window shows the protect-an-NPC flag. The 460s and 464s of the fight rooms fight beside the party,

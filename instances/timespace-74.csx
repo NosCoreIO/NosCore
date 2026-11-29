@@ -1,9 +1,9 @@
-// Time-space 74 (TS 76, "Qui est l'ennemi ?"), laid out from an official EU trace (2026-11-29). The party saw all
+// Time-space 74 (TS 76, "Qui est l'ennemi ?"), laid out from a packet trace. The party saw all
 // 30 rooms but left monsters standing (score Perfect stamps 010), so what is below is what that run showed.
 // Unknowns:
 // - Rooms (3, 2), (3, 3), (3, 4), (4, 2), (4, 4), (5, 0), (5, 1), (6, 1), (6, 2), (6, 4), (7, 3) and (4, 1):
 //   none of their monsters was killed, so whether any of them calls another as it falls is not known.
-// - Room (5, 3) held two 473s already at 62% HP when the capturing player first walked in, after the rest of the
+// - Room (5, 3) held two 473s already at 62% HP when the traced player first walked in, after the rest of the
 //   party had been through; 473s are otherwise what a 472 calls with its skill, so the room is left empty.
 // - Room (4, 0): the 472 there called four 473s with its own skill (monster AI, not the script). Each of the room's
 //   first four falls brought one more monster, whatever fell; here they come one after the other from its 480.

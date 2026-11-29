@@ -1,4 +1,4 @@
-// Time-space 78 (TS 80, "La résurrection du roi"), laid out from four tries of an official EU trace (2026-11-29):
+// Time-space 78 (TS 80, "La résurrection du roi"), laid out from four tries in a packet trace:
 // three ran out of time in the last two rooms (score 1), the fourth cleared all twelve rooms (Perfect stamps 111).
 // Unknowns:
 // - The mission window has a talk counter from the start (0/1), shown as 1/1 from the fight that follows the first
