@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201085734_WidenCostumeMorph";
+    public override string LastMigrationId => "20261201091714_AddTeamBlessings";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -53,7 +53,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "item_effect_type", new[] { "no_effect", "teleport", "apply_hair_die", "refiner", "apply_hair_style", "restore_dignity", "speaker", "speech_bubble", "apply_card", "wig_dye", "hair_style_dye", "marriage_proposal", "holder", "medal_of_honour", "undefined", "gold", "sp_charger", "passive_skill_book", "open_production", "mate_capture", "miniland_signpost", "time_space_stone", "dropped_sp_recharger", "premium_sp_recharger", "crafted_sp_recharger", "friendship_wings", "medal_of_erenia", "adventurers_medal", "self_introduction", "specialist_medal", "medal_of_friendship", "mimis_medal", "inventory_upgrade", "ancelloans_blessing", "guardian_angels_blessing", "fairy_booster", "pet_basket_upgrade", "team_stone", "raid_seal", "simple_raid_box", "apply_skin_partner", "specialist_skin", "suction_funnel", "cooking_station", "change_faction", "permanent_inventory_upgrade", "permanent_partner_backpack", "permanent_pet_basket", "permanent_inventory_ticket_upgrade", "inventory_ticket_upgrade", "tattoo_pattern", "change_specialist_wings", "change_gender", "point_initialisation", "renaming_card", "sealed_tarot_card", "tarot_card", "red_amulet", "blue_amulet", "reinforcement_amulet", "heroic", "random_heroic", "rarity_increase_amulet", "heroic_rarity_increase_amulet", "heroic_protection_amulet", "family_experience_booster", "class_box", "attack_amulet", "defense_amulet", "item_pack", "heat_resistance", "play_effect", "speed_booster", "box_effect", "vehicle", "costume_scroll", "sealed_vessel", "gold_nos_merchant_upgrade", "silver_nos_merchant_upgrade", "pet_space_upgrade", "pet_backpack_upgrade", "cuarry_bank_vip_medal", "cuarry_bank_savings_book", "shell_identification", "shell_option_removal", "soul_revival", "event_sp_upgrade_scroll", "costume_fusion", "event_specialist", "minigame_durability_coupon", "production_coupon", "tarot_card_game", "perfume", "minigame_chest", "release_scroll", "arena_of_masters_ticket", "sound_flower", "relict", "bandage", "angel_base_flag", "demon_base_flag", "partner_skill_ticket", "partner_skill_ticket_all", "raid_collect_quest_item", "buff_potions", "marriage_separation" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "item_type", new[] { "weapon", "armor", "fashion", "jewelery", "specialist", "box", "shell", "main", "upgrade", "production", "map", "special", "potion", "event", "title", "quest1", "sell", "food", "snack", "magical", "part", "teacher", "ammo", "quest2", "house", "garden", "minigame", "terrace", "miniland_theme" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_type", new[] { "normal", "time_space", "miniland", "raid", "arena", "land_of_death", "act4", "radikun_beach", "act4raid", "act4ship" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_type_type", new[] { "act1", "act2", "act3", "act4", "act42", "act51", "act52", "act61", "act62", "act61a", "act61d", "comet_plain", "mine1", "mine2", "meadow_of_mine", "sunny_plain", "fernon", "fernon_f", "cliff", "land_of_the_dead", "act32", "cleft_of_darkness", "citadel_angel", "citadel_demon", "oasis" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "map_type_type", new[] { "act1", "act2", "act3", "act4", "act42", "act51", "act52", "act61", "act62", "act61a", "act61d", "comet_plain", "mine1", "mine2", "meadow_of_mine", "sunny_plain", "fernon", "fernon_f", "cliff", "land_of_the_dead", "act32", "cleft_of_darkness", "citadel_angel", "citadel_demon", "oasis", "celestial_spire" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "mate_type", new[] { "partner", "pet" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "material_type", new[] { "none", "cella_powder", "soul_gem", "complete_soul_gem", "dimensional_force", "dimensiolith_shard", "equipment_protection_scroll", "golden_equipment_protection_scroll", "angels_feather", "full_moon_crystal", "green_soul", "red_soul", "blue_soul", "dragon_skin", "dragon_blood", "dragon_heart", "dragon_gem", "lower_sp_protection_scroll", "higher_sp_protection_scroll", "river_sand", "small_ruby_of_completion", "small_sapphire_of_completion", "small_obsidian_of_completion", "small_topaz_of_completion", "ruby_of_completion", "sapphire_of_completion", "obsidian_of_completion", "topaz_of_completion", "seed_of_power", "saver", "gillion_stone" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "minigame_type", new[] { "quarry", "sawmill", "firing_range", "fishpond", "typewriter", "memory_table" });
@@ -73,6 +73,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_upgrade_material", new[] { "none", "souls", "dragon_parts", "dragon_parts_and_shards" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "static_bonus_type", new[] { "bazaar_medal_gold", "bazaar_medal_silver", "back_pack", "pet_basket", "pet_back_pack", "inventory_ticket_upgrade", "cuarry_bank_vip", "medal_of_erenia", "adventurers_medal", "medal_of_friendship", "mimis_medal", "family_experience_booster" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "team_blessing_scope", new[] { "everywhere", "celestial_spire" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "team_blessing_target", new[] { "everyone", "character", "pet", "partner", "nos_mates" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "teleporter_type", new[] { "teleporter", "teleporter_on_map", "teleporter_on_map_after_bar" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "upgrade_packet_type", new[] { "item_to_part", "upgrade_item", "cellon_item", "rarify_item", "sum_resistance", "upgrade_sp_no_protection", "upgrade_item_protected", "rarify_item_protected", "upgrade_sp_protected", "upgrade_sp_protected2", "upgrade_sp_chiken", "upgrade_sp_pyjama", "perfect_sp", "upgrade_sp_pirate", "upgrade_item_gold_scroll", "create_fairy_zenas", "create_fairy_erenia", "create_fairy_fernon", "fusion_item", "apply_tattoo" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "warehouse_type", new[] { "warehouse", "family_ware_house", "pet_warehouse" });
@@ -3715,6 +3717,47 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("StaticBuff");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.TeamBlessing", b =>
+            {
+                b.Property<short>("TeamBlessingId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("CardId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Scope")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Target")
+                    .HasColumnType("smallint");
+
+                b.HasKey("TeamBlessingId");
+
+                b.HasIndex("CardId");
+
+                b.ToTable("TeamBlessing");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.TeamBlessingMember", b =>
+            {
+                b.Property<int>("TeamBlessingMemberId")
+                    .HasColumnType("integer");
+
+                b.Property<short>("NpcMonsterVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("TeamBlessingId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("TeamBlessingMemberId");
+
+                b.HasIndex("NpcMonsterVNum");
+
+                b.HasIndex("TeamBlessingId");
+
+                b.ToTable("TeamBlessingMember");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.Teleporter", b =>
             {
                 var teleporterId = b.Property<short>("TeleporterId")
@@ -5003,6 +5046,36 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Character");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.TeamBlessing", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Card", "Card")
+                    .WithMany()
+                    .HasForeignKey("CardId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Card");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.TeamBlessingMember", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.NpcMonster", "NpcMonster")
+                    .WithMany()
+                    .HasForeignKey("NpcMonsterVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.TeamBlessing", "TeamBlessing")
+                    .WithMany("TeamBlessingMember")
+                    .HasForeignKey("TeamBlessingId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("NpcMonster");
+
+                b.Navigation("TeamBlessing");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.Teleporter", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Map", "Map")
@@ -5351,6 +5424,11 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("NpcMonsterSkill");
 
                 b.Navigation("ShopSkill");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.TeamBlessing", b =>
+            {
+                b.Navigation("TeamBlessingMember");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.UpgradeCost", b =>

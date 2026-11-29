@@ -105,6 +105,10 @@ namespace NosCore.Database
         public virtual DbSet<CostumeMorph>? CostumeMorph { get; set; }
         public virtual DbSet<ItemTargetMonster>? ItemTargetMonster { get; set; }
 
+        public virtual DbSet<TeamBlessing>? TeamBlessing { get; set; }
+
+        public virtual DbSet<TeamBlessingMember>? TeamBlessingMember { get; set; }
+
         public virtual DbSet<ShopTypeService>? ShopTypeService { get; set; }
 
         public virtual DbSet<NpcExchange>? NpcExchange { get; set; }
@@ -655,6 +659,24 @@ namespace NosCore.Database
                 .HasOne(e => e.Item)
                 .WithMany()
                 .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TeamBlessing>()
+                .HasOne(e => e.Card)
+                .WithMany()
+                .HasForeignKey(e => e.CardId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<TeamBlessingMember>()
+                .HasOne(e => e.TeamBlessing)
+                .WithMany(e => e.TeamBlessingMember)
+                .HasForeignKey(e => e.TeamBlessingId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            modelBuilder.Entity<TeamBlessingMember>()
+                .HasOne(e => e.NpcMonster)
+                .WithMany()
+                .HasForeignKey(e => e.NpcMonsterVNum)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<ItemTargetMonster>()

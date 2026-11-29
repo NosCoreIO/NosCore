@@ -48,6 +48,10 @@ namespace NosCore.Parser.Tests
             Mock<QuestRewardDto, short>(), Mock<QuestQuestRewardDto, Guid>(), NullLoggerFactory.Instance, LogLang())
             .BuildParser("."));
 
+        [TestMethod] public void Team() => RegenerateFor(new TeamBlessingParser(
+            Mock<CardDto, short>(), Mock<NpcMonsterDto, short>(), Mock<TeamBlessingDto, short>(),
+            Mock<TeamBlessingMemberDto, int>(), NullLoggerFactory.Instance, LogLang()).BuildParser("."));
+
         private static void RegenerateFor<T>(FluentParserBuilder<T> builder) where T : new()
         {
             var md = DatDocumentationGenerator.Generate(builder);
