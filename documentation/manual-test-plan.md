@@ -226,6 +226,15 @@ same damage means only one of the two is being read.
 - [ ] Cast it facing a wall or the map edge: you land on the farthest walkable cell of that line,
       beyond the wall if one is in reach
 
+### Random teleport — BCard type 46 subtype 1
+
+- [ ] Fight a monster that casts Castra's Teleport (447) or Ice Witch's Teleport (786): after the
+      cast it reappears on another walkable cell of the map, on a `tp` line, and never inside a wall
+- [ ] Not verifiable yet: whether the client expects a `tp` or an `mv` for the jump; no trace keeps
+      the caster in view after its `su`
+- [ ] Not verifiable yet: Devil Lady's Teleport (481) and skill 489 carry the negated subtype with
+      values (7, 20) and (7, 100) whose meaning is unknown, so they do not move the caster
+
 ### Monster cards on themselves and attack time — BCard type 41 subtypes 31/32
 
 - [ ] Let a Ram (16) or a Nervous Ram (17) hit you a dozen times: now and then the Rage effect

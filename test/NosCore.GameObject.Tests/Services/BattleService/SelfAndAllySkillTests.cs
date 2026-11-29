@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ITargetResolver> _targetResolver;
         private Mock<IHitQueue> _hitQueue;
         private Mock<IBuffService> _buffService;
+        private readonly Mock<IRandomProvider> _random = new();
         private GameObject.Services.BattleService.BattleService _service;
         private readonly List<IAliveEntity> _hitEntities = new();
         private bool _accepted;
@@ -89,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
-                new Mock<IRandomProvider>().Object,
+                _random.Object,
                 NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
         }
 
@@ -420,6 +421,51 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheCasterCastsItOn_, "caster")
                 .Then(TheCasterShouldStandAt_, (short)0, (short)7)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterTeleportingRandomlyLandsOnAWalkableCell()
+        {
+            await new Spec("A monster's random teleport skips the walls it rolls and lands on the first walkable cell")
+                .Given(AMonsterAt_, (short)10, (short)12)
+                .And(TheMonstersSkillTargets_WithHitType_, TargetHitType.SingleTargetHit, RandomTeleport)
+                .And(TheMapRollsTheCells_, new short[] { 1, 2, 5, 7 })
+                .WhenAsync(TheFirstMonsterCastsItOnTheCasterAsync)
+                .Then(TheFirstMonsterShouldStandAt_, (short)5, (short)7)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterWithoutARandomTeleportStaysWhereItIs()
+        {
+            await new Spec("A monster's skill without a random teleport leaves it where it stands")
+                .Given(AMonsterAt_, (short)10, (short)12)
+                .And(TheMonstersSkillTargets_WithHitType_, TargetHitType.SingleTargetHit, Cards)
+                .And(TheMapRollsTheCells_, new short[] { 5, 7 })
+                .WhenAsync(TheFirstMonsterCastsItOnTheCasterAsync)
+                .Then(TheFirstMonsterShouldStandAt_, (short)10, (short)12)
+                .ExecuteAsync();
+        }
+
+        private static readonly IReadOnlyList<BCardDto> RandomTeleport = new[]
+        {
+            new BCardDto
+            {
+                Type = BCardEffect.SpecialBehaviourTeleportRandom.Type(),
+                SubType = BCardEffect.SpecialBehaviourTeleportRandom.SubType(),
+            },
+        };
+
+        private void TheMapRollsTheCells_(short[] coordinates)
+        {
+            var rolls = new Queue<short>(coordinates);
+            _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(() => rolls.Count > 0 ? rolls.Dequeue() : 1);
+        }
+
+        private void TheFirstMonsterShouldStandAt_(short x, short y)
+        {
+            Assert.AreEqual(x, _monsters[0].PositionX);
+            Assert.AreEqual(y, _monsters[0].PositionY);
         }
 
         private void TheCasterStandsAt_Facing_(short x, short y, byte direction)
