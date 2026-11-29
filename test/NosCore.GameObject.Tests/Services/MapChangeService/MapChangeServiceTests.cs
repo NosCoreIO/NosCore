@@ -344,7 +344,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         [TestMethod]
         public async Task AMapShownOnAnotherMapsGridHasTheClientLoadThatGrid()
         {
-            // The Grey Soulstone's room: at 2107, then c_map 0 2112 1 (official EU trace, 2026-11-29).
+            // The Grey Soulstone's room: at 2107, then c_map 0 2112 1.
             World.GetBaseMap(1).Map.GridMapId = 0;
             Session.LastPackets.Clear();
 

@@ -3217,6 +3217,12 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
       your hand out.": you land on the small soulstone platform (map 2107) next to the Yellow Soulstone.
       "Leave it." only closes the dialog.
 - [ ] Walk onto the platform's portal (11, 5): you are back in Sunny Meadows at (213, 111).
+- [ ] After re-importing maps, portals and map NPCs from captures that hold the SP4 and Pyjama runs:
+      map 2107 shows the Yellow Soulstone (932) alone on its cell, and clicking it opens its own
+      dialog rather than another soulstone's
+- [ ] Talk to the Mysterious Soulstone on Fir Forest (map 46) and take the way in: you land in a room
+      drawn on 2107's grid that holds only the Grey Soulstone (954), and clicking it opens its dialog
+- [ ] Walk onto that room's portal (11, 5): you are back on map 46 at (11, 43)
 - [ ] Any quest that pays a reward now waits in the quest window once done, and pays out when clicked
       there; log out between the two and the quest is still done and claimable after logging back in.
 - [ ] Not verifiable yet: talking to the Yellow Soulstone on map 2107, and so its quest line
@@ -3225,10 +3231,9 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
       quest" refusal) and the level 36 line's challenges into time-spaces 519-521. The soulstones
       stand stacked on one cell of map 2107, and a click there opens the Blue Soulstone's dialog
       instead
-- [ ] Not verifiable yet: the other soulstones (933, 934, 948, 954) stand on map 2107 in the stored
-      captures, stacked on the Yellow Soulstone's cell, because their rooms (2108, 2109, 2111, 2112)
-      reuse map 2107's grid and the server has no map for them; their "Stretch your hand out." does
-      nothing.
+- [ ] Not verifiable yet: the other soulstones (933, 934, 948), whose rooms (2108, 2109, 2111) reuse
+      map 2107's grid but appear in no capture, so the server has no map for them; a re-import takes
+      their copies off the Yellow Soulstone's cell and their "Stretch your hand out." does nothing.
 
 ### Forming a party
 

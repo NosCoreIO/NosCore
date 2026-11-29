@@ -31,9 +31,9 @@ namespace NosCore.Parser.Parsers
         IDao<TeleporterDto, short> teleporterDao, IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         ILogger<MapNpcParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
-        // The official server numbers the NPCs standing on its maps up to five digits (the soulstones are
-        // 40673 and 40712, the arena's NPCs 54047 to 54050); player shops, pets and time-space NPCs it
-        // spawns take six or seven, or have an owner.
+        // Packet traces number the NPCs standing on a map up to five digits (the soulstones are
+        // 40673 and 40712, the arena's NPCs 54047 to 54050); player shops, pets and time-space NPCs the
+        // server spawns take six or seven, or have an owner.
         private const long LastMapNpcId = 99999;
 
         public async Task InsertMapNpcsAsync(IReadOnlyList<IPacket> packets)

@@ -102,7 +102,7 @@ namespace NosCore.Parser.Parsers
 
             // The arenas and the soulstone rooms are entered through an NPC, so no portal of the capture
             // pairs with their way out. The Grey Soulstone's room (2112) is left by its portal to Fir
-            // Forest, which lands next to the Mysterious Soulstone (official EU trace, 2026-11-29).
+            // Forest, which lands next to the Mysterious Soulstone.
             foreach (var arenaExit in new[]
                      {
                          new PortalDto

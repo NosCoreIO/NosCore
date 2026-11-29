@@ -124,7 +124,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<MapDto>>(m => saved.AddRange(m))
                 .ReturnsAsync(true);
             var parser = new MapParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
-            // The Pyjama room is shown as its grid, the Grey Soulstone's room as 2112 (official EU trace, 2026-11-29).
+            // The Pyjama room is shown as its grid, the Grey Soulstone's room as 2112.
             await parser.InsertOrUpdateMapsAsync(_tempFolder, new List<IPacket>
             {
                 new AtPacket { MapId = 46, Music = 26, MapType = MapType.Normal },

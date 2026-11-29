@@ -184,9 +184,8 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task EachSoulstoneRoomKeepsOnlyItsOwnStone()
         {
-            // An earlier import stacked five soulstones on one cell of 2107; the official server shows the
-            // Pyjama room with stone 932 and the Grey Soulstone's room, 2112 on the same grid, with stone 954
-            // (official EU trace, 2026-11-29).
+            // An earlier import stacked five soulstones on one cell of 2107; a packet trace shows the Pyjama
+            // room with stone 932 and the Grey Soulstone's room, 2112 on the same grid, with stone 954.
             var database = new Database();
             short[] stacked = [932, 933, 934, 948, 954];
             await database.MapNpcs.TryInsertOrUpdateAsync(stacked.Select((vnum, i) =>
