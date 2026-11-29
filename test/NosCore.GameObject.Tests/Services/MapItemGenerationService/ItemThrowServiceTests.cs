@@ -54,6 +54,47 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task EveryPileLandsOnTheMap()
+        {
+            await new Spec("Each pile of each thrown item is thrown on its own")
+                .Given(TheThrowLands_CellsAway, 2)
+                .WhenAsync(Throwing_PilesOf_And_PilesOf_Async, 2, 1012, 1, 1013)
+                .Then(TheThrowsShouldBe_, new short[] { 1012, 1012, 1013 })
+                .And(EveryThrowShouldLandAt_, (short)7, (short)7)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAmountAboveAStackIsCapped()
+        {
+            await new Spec("A pile bigger than a stack is thrown as a single full stack")
+                .Given(TheThrowLands_CellsAway, 2)
+                .WhenAsync(ThrowingOnePileOf_Async, 100_000)
+                .Then(TheOnlyThrowShouldHold_, short.MaxValue)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AThrowWithNowhereToLandFallsOnTheSpot()
+        {
+            await new Spec("When every try lands on a blocked cell the item falls where it was thrown from")
+                .Given(TheThrowLands_CellsAway, 0)
+                .WhenAsync(ThrowingFromABlockedCellAsync)
+                .Then(EveryThrowShouldLandAt_, (short)2, (short)2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlacedItemLiesExactlyWhereItWasPut()
+        {
+            await new Spec("A placed item is one item dropped on the given cell")
+                .Given(TheThrowLands_CellsAway, 3)
+                .WhenAsync(PlacingAnItemAt_Async, (short)5, (short)6)
+                .Then(TheOnlyDropShouldBe_, new DropPacket { VNum = 1012, PositionX = 5, PositionY = 6, Amount = 1 })
+                .ExecuteAsync();
+        }
+
         private void TheThrowLands_CellsAway(int cells) =>
             World.Random.Setup(s => s.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(cells);
 
@@ -91,6 +132,38 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
                 Assert.AreEqual(thrown.ToX, item.Value.PositionX);
                 Assert.AreEqual(thrown.ToY, item.Value.PositionY);
             }
+        }
+
+        private Task Throwing_PilesOf_And_PilesOf_Async(int firstPiles, int firstVNum, int secondPiles, int secondVNum) =>
+            World.Create<ItemThrowService>().ThrowAsync(_map, Boss, 4,
+                [new ItemPile((short)firstVNum, (short)firstPiles, 1), new ItemPile((short)secondVNum, (short)secondPiles, 1)]);
+
+        private Task ThrowingOnePileOf_Async(int amount) =>
+            World.Create<ItemThrowService>().ThrowAsync(_map, Boss, 4, [new ItemPile(Box, 1, amount)]);
+
+        private Task ThrowingFromABlockedCellAsync() =>
+            World.Create<ItemThrowService>().ThrowAsync(_map, new Spot(2, 2), 4, [new ItemPile(Box, 1, 1)]);
+
+        private Task PlacingAnItemAt_Async(short x, short y) =>
+            World.Create<ItemThrowService>().PlaceAsync(_map, new Spot(x, y), 1012);
+
+        private void TheThrowsShouldBe_(short[] vnums) =>
+            CollectionAssert.AreEqual(vnums, _seen.OfType<ThrowPacket>().Select(t => t.VNum).ToArray());
+
+        private void EveryThrowShouldLandAt_(short x, short y)
+        {
+            var throws = _seen.OfType<ThrowPacket>().ToList();
+            Assert.IsTrue(throws.Count > 0);
+            Assert.IsTrue(throws.All(t => t.ToX == x && t.ToY == y));
+        }
+
+        private void TheOnlyThrowShouldHold_(short amount) => Assert.AreEqual(amount, _seen.OfType<ThrowPacket>().Single().Amount);
+
+        private void TheOnlyDropShouldBe_(DropPacket expected)
+        {
+            var drop = _seen.OfType<DropPacket>().Single();
+            expected.VisualId = drop.VisualId;
+            PacketAssert.AreEqual(expected, drop);
         }
     }
 }
