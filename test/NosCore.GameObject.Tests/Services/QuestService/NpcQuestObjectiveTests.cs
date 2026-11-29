@@ -310,7 +310,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task PayingTheNpcSaysTheNpcWasTalkedTo()
         {
-            await new Spec("Paying the NPC says it was talked to, as the official server does for quest 2123")
+            await new Spec("Paying the NPC says it was talked to for quest 2123")
                 .Given(CharacterHasQuest_With_, QuestType.TransmitGold, new[] { Objective(QuestGiverVNum, 75) })
                 .And(CharacterHas_Gold, 1_000_000L)
                 .WhenAsync(TalkingTo_, QuestGiverVNum)

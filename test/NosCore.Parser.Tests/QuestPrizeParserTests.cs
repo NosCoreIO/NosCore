@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
@@ -72,8 +73,9 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task QuestPrizeParser_StoresTheSp4CardThatQstprizeDoesNotList()
         {
-            var parser = new QuestPrizeParser(_daoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
-            await parser.ImportUnlistedQuestPrizesAsync();
+            var world = await TestWorld.CreateAsync();
+            world.Inject(_daoMock.Object);
+            await world.Create<QuestPrizeParser>().ImportUnlistedQuestPrizesAsync();
 
             var card = _saved.Single(r => r.QuestRewardId == -2134);
             Assert.AreEqual((QuestRewardType.WearItem, 914, 1), (card.RewardType, card.Data, card.Amount));

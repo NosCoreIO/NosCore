@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         [TestMethod]
         public async Task AWinIsCalledOutWithTheCount()
         {
-            await new Spec("A win is called out with where the time-space objective stands, as the official server does")
+            await new Spec("A win is called out with where the time-space objective stands")
                 .Given(CharacterHasQuest_For_Times, QuestType.TimesSpace, TimeSpaceId, 1)
                 .WhenAsync(Winning_, ScriptedInstanceType.TimeSpace, TimeSpaceId)
                 .Then(TheChatShouldSayTheTimeSpaceIsDone_, "1/1")
