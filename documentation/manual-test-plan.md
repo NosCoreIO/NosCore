@@ -624,6 +624,17 @@ restart the world server:
 - [ ] Not verifiable yet: Herb Mastery (skill 360) raising Detoxification Ritual to level 3 poisons, since
       an upgrade skill's own effects never reach the skill it upgrades
 
+### The Mandra's cry and the special immunity — BCard type 27 subtype 11, type 25 subtype 41
+
+A Mandra cries when it dies and takes a share of its killer's max HP (Monster.dat: 20% for the Happy
+Mandra 18, 30% for the Mandra 19, 40% for the Angry Mandra 20). Three hats carry the special immunity
+against it: Mandra Ear Defenders (203), Antler Hat (215) and Donkey Hat (338, 8014).
+
+- [ ] With full HP and no hat, kill a Mandra (19): the HP bar drops by 30% of the max
+- [ ] `$CreateItem 203`, wear the Mandra Ear Defenders and kill another Mandra: the HP bar does not move
+- [ ] Do the same with an Antler Hat (215) and a Donkey Hat (338): no HP is taken either
+- [ ] Wear any other hat: the cry takes its share again
+
 ### No HP or MP consumption and no recovery — BCard type 36 subtypes 21/22 and 31/32
 
 Hold the card through a static buff row (see the BCard test scenes) or have it cast on you.
