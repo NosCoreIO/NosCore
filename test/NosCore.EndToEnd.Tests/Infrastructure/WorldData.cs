@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations.Buff;
 using System;
+using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
@@ -15,6 +16,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Database;
 using NosCore.Database.Entities;
+using Microsoft.EntityFrameworkCore;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Data.Enumerations.Family;
@@ -77,39 +79,41 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Kept in the etc pocket like the seeds, but food, so a sort puts it after them.
         public const short Kebab = 9200;
         public const int ChestSlots = 4;
-        public const int Shopkeeper = 1;
+        public const short ShopkeeperX = 84;
+        public const short ShopkeeperY = 118;
+        public static readonly int Shopkeeper = CellId(Town, ShopkeeperX, ShopkeeperY);
         private const short ShopkeeperVNum = 1;
-        public const int WeakMonster = 100;
-        public const int SturdyMonster = 101;
+        public static readonly int WeakMonster = CellId(Meadow, 30, 30);
+        public static readonly int SturdyMonster = CellId(Meadow, 60, 60);
         private const short WeakVNum = 2;
         private const short SturdyVNum = 3;
 
         // Falls to any hit and takes ten minutes to come back: only one scenario may kill it.
-        public const int SlowMonster = 102;
+        public static readonly int SlowMonster = CellId(Meadow, 45, 45);
         private const short SlowVNum = 4;
         public const byte FamilySize = 50;
 
         // Falls to any hit, is back a second later and leaves two pebbles every time.
-        public const int Prey = 103;
+        public static readonly int Prey = CellId(Meadow, 30, 70);
         public const short PreyVNum = 6;
         public const int PreyDrop = 2;
 
         // Leaves everyone alone until it is hit, then hits back: a first blow is survived at full
         // HP and a second one is not. It cannot be killed in a scenario.
-        public const int Biter = 104;
+        public static readonly int Biter = CellId(Meadow, 80, 20);
         private const short BiterVNum = 7;
 
         // Hits back whoever has its attention, for a single HP a blow, so a fight with it can last.
-        public const int Brute = 105;
+        public static readonly int Brute = CellId(Meadow, 80, 80);
         private const short BruteVNum = 12;
 
         // Hits back once and blows up doing it: every enemy within two cells takes WigglerBlast, and
         // it is gone.
-        public const int Wiggler = 1100;
         private const short WigglerVNum = 1100;
         public const int WigglerBlast = 50;
         public const short WigglerX = 50;
         public const short WigglerY = 15;
+        public static readonly int Wiggler = CellId(Meadow, WigglerX, WigglerY);
 
         // Charge Power as the client data has it: melee attack +250 on the Swordsman's next blow,
         // and a basic Swordsman blow to spend it on.
@@ -179,9 +183,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PartnerBuff = 61;
 
         // Has something to say, so talking to it is answered, and stands away from the shopkeeper.
-        public const int Broker = 2;
         public const short BrokerX = 76;
         public const short BrokerY = 118;
+        public static readonly int Broker = CellId(Town, BrokerX, BrokerY);
         public const short BrokerDialog = 1;
         private const short BrokerVNum = 5;
 
@@ -192,10 +196,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // Sells a seed, a blade, a token for reputation and a gem on its first shelf, and a
         // trinket on its second.
-        public const int Grocer = 3;
         private const short GrocerVNum = 8;
         public const short GrocerX = 20;
         public const short GrocerY = 20;
+        public static readonly int Grocer = CellId(Market, GrocerX, GrocerY);
         public const long BladePrice = 1000;
         public const short Gem = 2027;
         public const long GemPrice = 5000;
@@ -211,10 +215,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short QuestItem = 9702;
 
         // Teaches one skill nobody starts with, on the market.
-        public const int Teacher = 9700;
         private const short TeacherVNum = 9701;
         public const short TeacherX = 30;
         public const short TeacherY = 20;
+        public static readonly int Teacher = CellId(Market, TeacherX, TeacherY);
         public const short TaughtSkill = SlowSkill;
 
         // A mount whose booster gives one buff when it is used and another when the boost runs out,
@@ -280,7 +284,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short InstantCombatPrizeAmount = 2;
 
         // Sells a family its warehouse, to families of the second level and above only.
-        public const int FamilyManager = 4;
+        public const short FamilyManagerX = 76;
+        public const short FamilyManagerY = 108;
+        public static readonly int FamilyManager = CellId(Town, FamilyManagerX, FamilyManagerY);
         private const short FamilyManagerVNum = 9;
         private const byte FamilyShop = 48;
         public const short FamilyWarehouse = 3002;
@@ -291,12 +297,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short WildSoundFlower = 1086;
 
         // Examines a relict for the gold it costs, giving the one piece the relict holds.
-        public const int Archaeologist = 5;
         private const short ArchaeologistVNum = 11;
         private const short ArchaeologistDialog = 2;
         private const byte ArchaeologistShop = 31;
         public const short ArchaeologistX = 100;
         public const short ArchaeologistY = 130;
+        public static readonly int Archaeologist = CellId(Town, ArchaeologistX, ArchaeologistY);
         public const short Relict = 2031;
         public const int RelictFee = 10000;
         public const short RelictPiece = 2032;
@@ -307,21 +313,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PreyQuest = 600;
 
         // Hands out a score quest per button: the first for any level, the second only from level 50.
-        public const int ScoreKeeper = 1000;
         private const short ScoreKeeperVNum = 1000;
         public const short ScoreKeeperDialog = 1000;
         public const short ScoreKeeperX = 70;
         public const short ScoreKeeperY = 130;
+        public static readonly int ScoreKeeper = CellId(Town, ScoreKeeperX, ScoreKeeperY);
         public const short AnyLevelScoreQuest = 1000;
         public const short HighLevelScoreQuest = 1001;
         public const byte HighLevelScoreQuestLevel = 50;
 
         // Names the quest it hands out in its button, as the specialist story NPCs do.
-        public const int Fisherman = 1200;
         private const short FishermanVNum = 1200;
         public const short FishermanDialog = 1200;
         public const short FishermanX = 60;
         public const short FishermanY = 140;
+        public static readonly int Fisherman = CellId(Town, FishermanX, FishermanY);
         public const short FishermanQuest = 1200;
 
         // Glacernon: the angels' citadel the ship lands on, the demons' beside it, and the deck the
@@ -329,17 +335,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short AngelCitadel = 130;
         public const short DemonCitadel = 131;
         public const short ShipDeck = 148;
-        public const int Shipmaster = 6;
         private const short ShipmasterVNum = 14;
         public const short ShipmasterX = 90;
         public const short ShipmasterY = 112;
+        public static readonly int Shipmaster = CellId(Town, ShipmasterX, ShipmasterY);
         private const short ShipmasterDialog = 3;
 
         // Gambles an item's rarity, and does nothing else: its shop type offers that one service.
-        public const int Gambler = 8;
         private const short GamblerVNum = 16;
         public const short GamblerX = 94;
         public const short GamblerY = 112;
+        public static readonly int Gambler = CellId(Town, GamblerX, GamblerY);
         private const short GamblerDialog = 4;
         private const byte GamblingShop = 4;
         public const short CellaPowder = 1014;
@@ -352,11 +358,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Hands out the second of two story chapters from level 19, once the first is played to its
         // end. The first is offered too, so a character with no story is not started on it. Story
         // chapter ids are bytes.
-        public const int Storyteller = 9150;
         public const short StorytellerVNum = 9150;
         private const short StorytellerDialog = 9150;
         public const short StorytellerX = 110;
         public const short StorytellerY = 140;
+        public static readonly int Storyteller = CellId(Town, StorytellerX, StorytellerY);
         public const byte FirstChapter = 91;
         public const byte NextChapter = 92;
         public const byte NextChapterLevel = 19;
@@ -664,13 +670,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = SturdyVNum, Name = "sturdy", Level = 1, MaxHp = 100000 });
             context.Add(new NpcMonster { NpcMonsterVNum = SlowVNum, Name = "slow", Level = 1, MaxHp = 1, RespawnTime = 6000 });
             await context.SaveChangesAsync();
-            context.Add(new MapMonster { MapMonsterId = WeakMonster, MapId = Meadow, MapX = 30, MapY = 30, VNum = WeakVNum });
-            context.Add(new MapMonster { MapMonsterId = SturdyMonster, MapId = Meadow, MapX = 60, MapY = 60, VNum = SturdyVNum });
-            context.Add(new MapMonster { MapMonsterId = SlowMonster, MapId = Meadow, MapX = 45, MapY = 45, VNum = SlowVNum });
+            context.Add(MonsterOn(WeakMonster, WeakVNum));
+            context.Add(MonsterOn(SturdyMonster, SturdyVNum));
+            context.Add(MonsterOn(SlowMonster, SlowVNum));
 
             context.Add(new NpcMonster { NpcMonsterVNum = PreyVNum, Name = "prey", Level = 1, MaxHp = 1, Xp = 40, JobXp = 10 });
             await context.SaveChangesAsync();
-            context.Add(new MapMonster { MapMonsterId = Prey, MapId = Meadow, MapX = 30, MapY = 70, VNum = PreyVNum });
+            context.Add(MonsterOn(Prey, PreyVNum));
             context.Add(new Drop { MonsterVNum = PreyVNum, VNum = Pebble, Amount = PreyDrop, DropChance = 100000 });
             context.Add(new NpcMonster
             {
@@ -678,7 +684,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Concentrate = 2000, BasicRange = 1, BasicCooldown = 20
             });
             await context.SaveChangesAsync();
-            context.Add(new MapMonster { MapMonsterId = Biter, MapId = Meadow, MapX = 80, MapY = 20, VNum = BiterVNum });
+            context.Add(MonsterOn(Biter, BiterVNum));
 
             context.Add(new NpcMonster
             {
@@ -686,7 +692,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Concentrate = 2000, BasicRange = 1, BasicCooldown = 20
             });
             await context.SaveChangesAsync();
-            context.Add(new MapMonster { MapMonsterId = Brute, MapId = Meadow, MapX = 80, MapY = 80, VNum = BruteVNum });
+            context.Add(MonsterOn(Brute, BruteVNum));
 
             context.Add(new NpcMonster
             {
@@ -694,7 +700,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Concentrate = 2000, BasicRange = 1, BasicCooldown = 20, DisappearAfterHitting = true
             });
             await context.SaveChangesAsync();
-            context.Add(new MapMonster { MapMonsterId = Wiggler, MapId = Meadow, MapX = WigglerX, MapY = WigglerY, VNum = WigglerVNum });
+            context.Add(MonsterOn(Wiggler, WigglerVNum));
             context.Add(new BCard
             {
                 NpcMonsterVNum = WigglerVNum, Type = BCardType.CardType.SpecialDamageAndExplosions, SubType = 21, FirstData = 2,
@@ -733,7 +739,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = ShopkeeperVNum, Name = "shopkeeper", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
 
-            var shopkeeper = new MapNpc { MapNpcId = Shopkeeper, MapId = Town, MapX = 84, MapY = 118, VNum = ShopkeeperVNum };
+            var shopkeeper = new MapNpc { MapNpcId = Shopkeeper, MapId = Town, MapX = ShopkeeperX, MapY = ShopkeeperY, VNum = ShopkeeperVNum };
             context.Add(shopkeeper);
             var shop = new Shop { MapNpcId = Shopkeeper, MenuType = 0, ShopType = 0 };
             context.Add(shop);
@@ -826,14 +832,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 context.Add(new InstantCombatMonster
                 {
-                    InstantCombatMonsterId = (short)(wave + 1), LevelMinimum = 1, Wave = wave, NpcMonsterVNum = InstantCombatWaveVNum, Amount = 1
+                    InstantCombatMonsterId = NextId<InstantCombatMonster>(context, m => m.InstantCombatMonsterId), LevelMinimum = 1, Wave = wave,
+                    NpcMonsterVNum = InstantCombatWaveVNum, Amount = 1
                 });
             }
 
             context.Add(new Item { VNum = InstantCombatPrize, Name = "icprize", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(new InstantCombatDrop
             {
-                InstantCombatDropId = 9600, LevelMinimum = 1, Wave = 0, ItemVNum = InstantCombatPrize, Amount = InstantCombatPrizeAmount
+                InstantCombatDropId = NextId<InstantCombatDrop>(context, d => d.InstantCombatDropId), LevelMinimum = 1, Wave = 0,
+                ItemVNum = InstantCombatPrize, Amount = InstantCombatPrizeAmount
             });
 
             await context.SaveChangesAsync();
@@ -959,7 +967,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 MapNpcId = Gambler, MapId = Town, MapX = GamblerX, MapY = GamblerY, VNum = GamblerVNum, Dialog = GamblerDialog
             });
             context.Add(new Shop { MapNpcId = Gambler, MenuType = 0, ShopType = GamblingShop });
-            context.Add(new ShopTypeService { ShopTypeServiceId = 3, ShopType = GamblingShop, Service = NpcService.EquipmentRarify });
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = GamblingShop, Service = NpcService.EquipmentRarify
+            });
             await context.SaveChangesAsync();
         }
 
@@ -1081,9 +1092,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 ItemVNum = FamilyWarehouse, FamilyLevelMinimum = FamilyWarehouseLevel, UpgradeType = FamilyUpgradeType.Warehouse
             });
-            context.Add(new MapNpc { MapNpcId = FamilyManager, MapId = Town, MapX = 76, MapY = 108, VNum = FamilyManagerVNum });
+            context.Add(new MapNpc { MapNpcId = FamilyManager, MapId = Town, MapX = FamilyManagerX, MapY = FamilyManagerY, VNum = FamilyManagerVNum });
             context.Add(new Shop { MapNpcId = FamilyManager, MenuType = 0, ShopType = FamilyShop });
-            context.Add(new ShopTypeService { ShopTypeServiceId = 1, ShopType = FamilyShop, Service = NpcService.FamilyManager });
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = FamilyShop, Service = NpcService.FamilyManager
+            });
             await context.SaveChangesAsync();
         }
 
@@ -1108,7 +1122,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Dialog = ArchaeologistDialog
             });
             context.Add(new Shop { MapNpcId = Archaeologist, MenuType = 0, ShopType = ArchaeologistShop });
-            context.Add(new ShopTypeService { ShopTypeServiceId = 2, ShopType = ArchaeologistShop, Service = NpcService.RelictExamination });
+            context.Add(new ShopTypeService
+            {
+                ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = ArchaeologistShop, Service = NpcService.RelictExamination
+            });
             await context.SaveChangesAsync();
         }
 
@@ -1248,6 +1265,27 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             await context.SaveChangesAsync();
             return new FoundedFamily(family.FamilyId, name);
+        }
+
+        // Map npcs and monsters take their id from the cell they stand on, so two branches that each
+        // place one cannot pick the same id: only two rows on the same cell of the same map clash.
+        private static int CellId(short mapId, short x, short y) =>
+            x is >= 0 and < 256 && y is >= 0 and < 256 && mapId >= 0
+                ? mapId * 65536 + x * 256 + y
+                : throw new ArgumentOutOfRangeException(nameof(x), $"({mapId}, {x}, {y}) does not fit a cell id");
+
+        // A monster standing on the cell its id was taken from.
+        private static MapMonster MonsterOn(int cellId, short vnum) => new()
+        {
+            MapMonsterId = cellId, MapId = (short)(cellId >> 16), MapX = (short)(cellId >> 8 & 0xFF), MapY = (short)(cellId & 0xFF), VNum = vnum
+        };
+
+        // The next free id of a table whose rows no scenario looks up by id, counting rows not saved yet.
+        private static short NextId<T>(NosCoreContext context, Func<T, short> id) where T : class
+        {
+            context.Set<T>().Load();
+            var local = context.Set<T>().Local;
+            return local.Count == 0 ? (short)1 : (short)(local.Max(id) + 1);
         }
 
         // Width and height, then one byte a cell; 0 is a cell that can be walked on.
