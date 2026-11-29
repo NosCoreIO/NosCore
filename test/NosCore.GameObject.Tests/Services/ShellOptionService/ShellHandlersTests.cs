@@ -8,15 +8,14 @@ using NosCore.Core.Dao;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -46,6 +45,8 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             _session = await World.CreateSessionAsync();
             _bench = new ShellTestBench();
             _bench.Random.Setup(r => r.NextDouble()).Returns(0d);
+            World.Inject<IShellOptionService>(_bench.Service);
+            World.Inject(_bench.Random.Object);
         }
 
         [TestMethod]
@@ -406,11 +407,11 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             Assert.IsNull(((WearableInstance)_equipment.ItemInstance).ShellRarity);
 
         private Task DroppingTheShellOnItself() =>
-            new ShellHandler(_bench.Service, _bench.Random.Object, new Mock<IBattleStatsProvider>().Object)
+            World.Create<ShellHandler>()
                 .Handle(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, 1, _shell)));
 
         private Task UsingTheEraserWithoutATarget() =>
-            new MagicEraserHandler(_bench.Service, new Mock<IBattleStatsProvider>().Object)
+            World.Create<MagicEraserHandler>()
                 .Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
 
         private void NoShellPickerShouldOpen() =>
@@ -444,7 +445,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             World.Create<RainbowPearlHandler>().Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
 
         private Task PickingTheShellToIdentify() =>
-            new ShellIdentificationHandler(_bench.Service, new Algorithm.ShellService.ShellService())
+            World.Create<ShellIdentificationHandler>()
                 .Handle(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
                     Type = GuriPacketType.ShellIdentification,
@@ -453,11 +454,11 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                 }));
 
         private Task DroppingTheShellWithMode_(short mode) =>
-            new ShellHandler(_bench.Service, _bench.Random.Object, new Mock<IBattleStatsProvider>().Object)
+            World.Create<ShellHandler>()
                 .Handle(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, mode, _equipment)));
 
         private Task DroppingTheEraser() =>
-            new MagicEraserHandler(_bench.Service, new Mock<IBattleStatsProvider>().Object)
+            World.Create<MagicEraserHandler>()
                 .Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0, _equipment)));
 
         private UseItemPacket Use(PocketType type, short slot, short mode, InventoryItemInstance? target = null) => new()
