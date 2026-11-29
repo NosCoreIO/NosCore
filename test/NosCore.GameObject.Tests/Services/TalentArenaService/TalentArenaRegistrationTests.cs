@@ -1,0 +1,350 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.Enumerations.Group;
+using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Instances.Abstractions;
+using NosCore.Packets.ClientPackets.Battle;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Arena;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Tests.Shared;
+using SpecLight;
+using TalentArena = NosCore.GameObject.Services.TalentArenaService.TalentArenaService;
+
+namespace NosCore.GameObject.Tests.Services.TalentArenaService
+{
+    [TestClass]
+    public class TalentArenaRegistrationTests
+    {
+        private TestWorld World;
+        private TalentArena _service;
+        private MapInstance _arena;
+        private ClientSession _first;
+        private ClientSession _second;
+        private ClientSession _third;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            World.Freeze<Mock<IScriptedInstanceService>>()
+                .Setup(s => s.LoadScriptAsync(TalentArena.Script))
+                .ReturnsAsync(new Mock<IInstanceScript>().Object);
+            _service = World.Create<TalentArena>();
+            _first = await World.CreateSessionAsync();
+            _second = await World.CreateSessionAsync();
+            _third = await World.CreateSessionAsync();
+            _arena = World.GetBaseMap(0);
+            _arena.MapInstanceType = MapInstanceType.ArenaInstance;
+            foreach (var session in new[] { _first, _second, _third })
+            {
+                session.Character.MapInstance = _arena;
+                session.Character.MapInstanceId = _arena.MapInstanceId;
+                session.Character.Level = 50;
+            }
+        }
+
+        [TestMethod]
+        public async Task NobodyRegistersWhileTheArenaIsClosed()
+        {
+            await new Spec("A player cannot register while the Arena of Talents is closed")
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.NotAuthorised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayersRegisterInTheArena()
+        {
+            await new Spec("A player away from the arena is told to register there")
+                .Given(TheArenaOfTalentsIsOpen)
+                .And(_StandsOnABaseMap, 0)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.RegisterAtArena)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerInAGroupCannotRegisterAlone()
+        {
+            await new Spec("A player in a group cannot register for the Arena of Talents")
+                .Given(TheArenaOfTalentsIsOpen)
+                .And(TheFirstTwoAreGrouped)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.TeamMembersCantUseArena)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARegisteredPlayerSearchesForTeammates()
+        {
+            await new Spec("A player who registers starts a five minute search for teammates")
+                .Given(TheArenaOfTalentsIsOpen)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldSeeTheSearchWindow_, 0, new BSInfoPacket
+                {
+                    Mode = BsInfoMode.Open,
+                    Title = BscPacketType.TalentArena,
+                    Time = 300,
+                    Text = BsInfoText.SearchTeammates,
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RegisteringTwiceOpensOneSearch()
+        {
+            await new Spec("Registering a second time does not open a second search")
+                .Given(TheArenaOfTalentsIsOpen)
+                .AndAsync(_RegistersAsync, 0)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(_ShouldHaveSeen_SearchWindows, 0, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerAloneLeavesTheSearchAtOnce()
+        {
+            await new Spec("A player still searching alone leaves without being asked to confirm")
+                .Given(TheArenaOfTalentsIsOpen)
+                .AndAsync(_RegistersAsync, 0)
+                .WhenAsync(_CancelsAsync, 0, false)
+                .Then(_ShouldSeeTheSearchWindow_, 0, new BSInfoPacket
+                {
+                    Mode = BsInfoMode.Close,
+                    Title = BscPacketType.TalentArena,
+                    Time = 0,
+                    Text = BsInfoText.WaitForEntry,
+                })
+                .And(_ShouldNotBeAskedToConfirm, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PlayersOfCloseLevelsTeamUp()
+        {
+            await new Spec("Two players of close levels are put in the same team")
+                .Given(TheArenaOfTalentsIsOpen)
+                .AndAsync(_RegistersAsync, 0)
+                .AndAsync(_RegistersAsync, 1)
+                .WhenAsync(TheyAreTeamedUpAsync)
+                .Then(_ShouldBeToldTeammatesWereFound, 0)
+                .And(_ShouldBeToldTeammatesWereFound, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingATeamAsksForConfirmation()
+        {
+            await new Spec("A player who leaves a team is first warned of the punishment")
+                .Given(TheArenaOfTalentsIsOpen)
+                .AndAsync(_RegistersAsync, 0)
+                .AndAsync(_RegistersAsync, 1)
+                .AndAsync(TheyAreTeamedUpAsync)
+                .WhenAsync(_CancelsAsync, 0, false)
+                .Then(_ShouldBeAskedToConfirm, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TeammatesAreToldWhoLeft()
+        {
+            await new Spec("Once a player confirms leaving, the teammates are told who left")
+                .Given(TheArenaOfTalentsIsOpen)
+                .AndAsync(_RegistersAsync, 0)
+                .AndAsync(_RegistersAsync, 1)
+                .AndAsync(TheyAreTeamedUpAsync)
+                .WhenAsync(_CancelsAsync, 0, true)
+                .Then(_ShouldBeToldThat_LeftTheTeam, 1, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMastersPartyNeedsTickets()
+        {
+            await new Spec("A party with a member who has no Arena of Masters ticket cannot register")
+                .Given(TheArenaOfMastersIsOpen)
+                .And(TheThreeAreGrouped)
+                .And(EveryoneHasATicketBut_, 2)
+                .WhenAsync(_RegistersForTheArenaOfMastersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.OneParticipantsNumberofEntriesIsTooLowForTheArenaofMasters)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMastersPartyStaysTogether()
+        {
+            await new Spec("A party with a member away from the arena cannot register for the Arena of Masters")
+                .Given(TheArenaOfMastersIsOpen)
+                .And(TheThreeAreGrouped)
+                .And(EveryoneHasATicketBut_, -1)
+                .And(_StandsOnABaseMap, 2)
+                .WhenAsync(_RegistersForTheArenaOfMastersAsync, 0)
+                .Then(_ShouldBeTold_, 0, Game18NConstString.AllParticipantMustStayOnMap)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMastersPartySearchesForRivalsTogether()
+        {
+            await new Spec("A party of three with tickets searches for an opposing team together")
+                .Given(TheArenaOfMastersIsOpen)
+                .And(TheThreeAreGrouped)
+                .And(EveryoneHasATicketBut_, -1)
+                .WhenAsync(_RegistersForTheArenaOfMastersAsync, 0)
+                .Then(EveryoneShouldSeeTheMastersSearch)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMastersPartyRegistersOnce()
+        {
+            await new Spec("A party already searching cannot register a second time")
+                .Given(TheArenaOfMastersIsOpen)
+                .And(TheThreeAreGrouped)
+                .And(EveryoneHasATicketBut_, -1)
+                .AndAsync(_RegistersForTheArenaOfMastersAsync, 0)
+                .WhenAsync(_RegistersForTheArenaOfMastersAsync, 1)
+                .Then(_ShouldBeTold_, 1, Game18NConstString.AmongTheUsersThereArePlayersWhoAreAlreadyRegistered)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMastersPartyLeavesTogether()
+        {
+            await new Spec("When one member of a Masters party leaves, the whole party leaves the search")
+                .Given(TheArenaOfMastersIsOpen)
+                .And(TheThreeAreGrouped)
+                .And(EveryoneHasATicketBut_, -1)
+                .AndAsync(_RegistersForTheArenaOfMastersAsync, 0)
+                .WhenAsync(_CancelsAsync, 1, false)
+                .Then(EveryoneShouldLeaveTheMastersSearch)
+                .And(_ShouldBeTold_, 0, Game18NConstString.ParticipantCancelledRegistration)
+                .And(_ShouldBeTold_, 2, Game18NConstString.ParticipantCancelledRegistration)
+                .ExecuteAsync();
+        }
+
+        private ClientSession Player(int index) => new[] { _first, _second, _third }[index];
+
+        private void TheArenaOfTalentsIsOpen() => Assert.IsTrue(_service.TryStart());
+
+        private void TheArenaOfMastersIsOpen() => Assert.IsTrue(_service.TryStartMasters());
+
+        private void _StandsOnABaseMap(int player)
+        {
+            var map = World.GetBaseMap(1);
+            Player(player).Character.MapInstance = map;
+            Player(player).Character.MapInstanceId = map.MapInstanceId;
+        }
+
+        private void TheFirstTwoAreGrouped() => Group(_first, _second);
+
+        private void TheThreeAreGrouped() => Group(_first, _second, _third);
+
+        private void Group(params ClientSession[] members)
+        {
+            var group = new Group(GroupType.Group, World.SessionGroupFactory);
+            foreach (var member in members)
+            {
+                member.Character.JoinGroup(group);
+            }
+        }
+
+        private void EveryoneHasATicketBut_(int player)
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                Player(i).Character.CharacterDto.MasterTicket = i == player ? 0 : 1;
+            }
+        }
+
+        private Task _RegistersAsync(int player) => _service.RegisterAsync(Player(player));
+
+        private Task _RegistersForTheArenaOfMastersAsync(int player) => _service.RegisterMastersAsync(Player(player));
+
+        private Task _CancelsAsync(int player, bool confirmed) => _service.CancelAsync(Player(player), confirmed);
+
+        private async Task TheyAreTeamedUpAsync()
+        {
+            for (var i = 0; i < 100 && !Found(_first); i++)
+            {
+                World.Clock.AdvanceSeconds(1);
+                await Task.Delay(20);
+            }
+
+            Assert.IsTrue(Found(_first));
+        }
+
+        private static bool Found(ClientSession session) =>
+            session.LastPackets.OfType<BSInfoPacket>().Any(p => p.Text == BsInfoText.TeammatesFound);
+
+        private void _ShouldBeTold_(int player, Game18NConstString message) =>
+            Assert.IsTrue(Player(player).LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void _ShouldSeeTheSearchWindow_(int player, BSInfoPacket expected) =>
+            PacketAssert.AreEqual(expected, Player(player).LastPackets.OfType<BSInfoPacket>().Last());
+
+        private void _ShouldHaveSeen_SearchWindows(int player, int count) =>
+            Assert.AreEqual(count, Player(player).LastPackets.OfType<BSInfoPacket>().Count(p => p.Mode == BsInfoMode.Open));
+
+        private void _ShouldBeToldTeammatesWereFound(int player) => Assert.IsTrue(Found(Player(player)));
+
+        private void _ShouldBeAskedToConfirm(int player)
+        {
+            var question = Player(player).LastPackets.OfType<QnaiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.IfLeavingTeamPlayerWillReceivePunishment, question.Question);
+            PacketAssert.AreEqual(new BscPacket { Type = BscPacketType.TalentArena, Option = 1 }, question.YesPacket);
+        }
+
+        private void _ShouldNotBeAskedToConfirm(int player) => Assert.IsFalse(Player(player).LastPackets.OfType<QnaiPacket>().Any());
+
+        private void _ShouldBeToldThat_LeftTheTeam(int player, int leaver)
+        {
+            var message = Player(player).LastPackets.OfType<Msgi2Packet>().Single(p => p.Message == Game18NConstString.LeftArenaTeam);
+            Assert.AreEqual(Player(leaver).Character.Name, message.Game18NArguments[0]?.ToString());
+        }
+
+        private void EveryoneShouldSeeTheMastersSearch()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                _ShouldSeeTheSearchWindow_(i, new BSInfoPacket
+                {
+                    Mode = BsInfoMode.Open,
+                    Title = BscPacketType.ArenaOfMasters,
+                    Time = 300,
+                    Text = BsInfoText.SearchOpposingTeam,
+                });
+            }
+        }
+
+        private void EveryoneShouldLeaveTheMastersSearch()
+        {
+            for (var i = 0; i < 3; i++)
+            {
+                _ShouldSeeTheSearchWindow_(i, new BSInfoPacket
+                {
+                    Mode = BsInfoMode.Close,
+                    Title = BscPacketType.ArenaOfMasters,
+                    Time = 0,
+                    Text = BsInfoText.WaitForEntry,
+                });
+            }
+        }
+    }
+}
