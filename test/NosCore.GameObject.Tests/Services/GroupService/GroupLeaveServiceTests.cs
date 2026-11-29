@@ -42,8 +42,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             }
 
             CoupleBuffs = World.Freeze<Mock<ICoupleBuffService>>();
-            GroupIds = new IdService<Group>(1);
-            World.Inject(GroupIds);
+            GroupIds = World.Freeze<IIdService<Group>>();
             Service = World.Create<GroupLeaveService>();
         }
 
