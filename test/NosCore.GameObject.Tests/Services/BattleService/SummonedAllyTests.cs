@@ -55,6 +55,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             BasicRange = 1, BasicCooldown = 10, DisappearAfterHitting = true, DisappearAfterSeconds = true,
         };
 
+        private const short Trap = 2719;
+
+        private static readonly NpcMonsterDto TrapData = new()
+        {
+            NpcMonsterVNum = Trap, MaxHp = 10, Level = 1, IsHostile = true, NoticeRange = 5,
+            DisappearAfterHitting = true, DisappearAfterSeconds = true,
+        };
+
         private TestWorld World;
         private ClientSession _session;
         private MapInstance _map;
@@ -83,7 +91,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _partner.SpawnAsync(Player, _map, 5, 5);
             _enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);
 
-            World.Inject(new List<NpcMonsterDto> { MiniInfernoData });
+            World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData });
             World.UseReal<INpcMonsterCatalog, NpcMonsterCatalog>();
             World.Inject(new List<BCardDto>
             {
@@ -243,6 +251,92 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheAllyIsBroughtDownByThePlayer)
                 .Then(NoExperienceShouldHaveBeenGiven)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASkillDropsItsTrapOnTheCastersCell()
+        {
+            await new Spec("A skill carrying type 69 subtype 1 drops its monster on its caster's cell, on the caster's side")
+                .Given(ThePlayerStandsAt_, (short)8, (short)9)
+                .And(TheChanceRollIs_, 99)
+                .WhenAsync(ThePlayerCastsTheTrapSkill)
+                .Then(ATrapShouldStandOnThePlayersCell)
+                .And(TheTrapShouldBeOnThePlayersSide)
+                .And(TheTrapShouldHaveThePlayersLevel)
+                .And(TheTrapShouldHaveAppearedToTheMap)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUnluckyCastDropsNoTrap()
+        {
+            await new Spec("A cast that rolls the card's chance or above drops nothing")
+                .Given(TheTrapCardHas_PercentChance, 40)
+                .And(TheChanceRollIs_, 40)
+                .WhenAsync(ThePlayerCastsTheTrapSkill)
+                .Then(NoTrapShouldBeOnTheMap)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATrapThatNeverHitsDisappearsAfterFiveSeconds()
+        {
+            await new Spec("A trap marked to disappear on a timer dies by its own hand five seconds after it is set")
+                .Given(TheChanceRollIs_, 0)
+                .AndAsync(ThePlayerCastsTheTrapSkill)
+                .And(_SecondsPass, 5)
+                .WhenAsync(TheMapTicks)
+                .Then(TheTrapShouldBeDead)
+                .ExecuteAsync();
+        }
+
+        private int _trapChance = 100;
+
+        private void TheTrapCardHas_PercentChance(int chance) => _trapChance = chance;
+
+        private Task ThePlayerCastsTheTrapSkill() =>
+            World.Create<ISummonService>().SetTrapsAsync(Player, new[]
+            {
+                new BCardDto
+                {
+                    Type = BCardType.CardType.FalconSkill, SubType = 11, FirstData = _trapChance, SecondData = Trap,
+                },
+            });
+
+        private List<MonsterComponentBundle> Traps() => _map.EnumerateMonsters().Where(m => m.VNum == Trap).ToList();
+
+        private void ATrapShouldStandOnThePlayersCell()
+        {
+            var trap = Traps().Single();
+            Assert.AreEqual((Player.PositionX, Player.PositionY), (trap.PositionX, trap.PositionY));
+        }
+
+        private void TheTrapShouldBeOnThePlayersSide()
+        {
+            var trap = Traps().Single();
+            Assert.IsTrue(trap.FightsForPlayers());
+            Assert.AreEqual(Player.Handle, trap.CreditedHandle());
+        }
+
+        private void TheTrapShouldHaveThePlayersLevel() => Assert.AreEqual(Player.Level, Traps().Single().Level);
+
+        private void TheTrapShouldHaveAppearedToTheMap() =>
+            Assert.AreEqual(Traps().Single().VisualId,
+                _map.LastPackets.OfType<InPacket>().Single(i => i.VNum == Trap.ToString()).VisualId);
+
+        private void NoTrapShouldBeOnTheMap() => Assert.AreEqual(0, Traps().Count);
+
+        private void TheTrapShouldBeDead()
+        {
+            var trap = Traps().Single();
+            Assert.IsFalse(trap.IsAlive);
+            PacketAssert.AreEqual(new DiePacket
+            {
+                VisualType = VisualType.Monster,
+                VisualId = trap.VisualId,
+                TargetVisualType = VisualType.Monster,
+                TargetId = trap.VisualId,
+            }, _map.LastPackets.OfType<DiePacket>().Single());
         }
 
         private void TheChanceRollIs_(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);

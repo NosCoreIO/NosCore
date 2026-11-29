@@ -34,6 +34,9 @@ public interface ISummonService
     // Type 77 subtype 1 on an attacker's own cards: on a lucky attack it calls monsters that fight on its side.
     Task SummonAlliesAsync(IAliveEntity attacker);
 
+    // Type 69 subtype 1 on a skill: on a lucky cast it drops a monster on the caster's cell that fights on the caster's side.
+    Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
+
     // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
     Task ReturnHpToSummonerAsync(MonsterComponentBundle summon);
 
@@ -124,17 +127,48 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
                 return;
             }
 
-            var fightsForPlayers = attacker.FightsForPlayers();
             foreach (var npcMonster in allies)
             {
                 var (x, y) = CellNear(map.Map, attacker.PositionX, attacker.PositionY, AllySpread);
-                var monster = map.SpawnMonster(npcMonster, x, y, false);
-                monster.Level = attacker.Level;
-                monster.World.AddComponent(monster.Entity, new SummonerComponent(attacker.Handle, fightsForPlayers,
-                    npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
-                await map.SendPacketAsync(monster.GenerateIn());
+                await SpawnAllyAsync(map, attacker, npcMonster, x, y);
             }
         });
+    }
+
+    public Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards)
+    {
+        var traps = cards
+            .Where(card => card.Effect() == BCardEffect.FalconSkillCausingChanceLocation
+                && random.Next(0, 100) < card.FirstData)
+            .Select(card => npcMonsters.GetNpcMonster(card.SecondData))
+            .OfType<NpcMonsterDto>()
+            .ToList();
+        if (traps.Count == 0 || caster.MapInstance == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            foreach (var npcMonster in traps)
+            {
+                await SpawnAllyAsync(map, caster, npcMonster, caster.PositionX, caster.PositionY);
+            }
+        });
+    }
+
+    private async Task SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y)
+    {
+        var monster = map.SpawnMonster(npcMonster, x, y, false);
+        monster.Level = summoner.Level;
+        monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Handle, summoner.FightsForPlayers(),
+            npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
+        await map.SendPacketAsync(monster.GenerateIn());
     }
 
     public async Task ReturnHpToSummonerAsync(MonsterComponentBundle summon)
