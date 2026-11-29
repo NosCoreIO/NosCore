@@ -247,6 +247,19 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task CardParser_ReadsTheChanceOfEachBCard()
+        {
+            CreateTestFile(CreateCardData(cardId: 322).Replace(
+                "\t1ST\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
+                "\t1ST\t1\t0\t50\t0\t0\t0\t19\t0\t0\t0\t0\t0"));
+
+            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.InsertCardsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new byte[] { 50, 0 }, _savedBCards.Select(b => b.Chance).ToArray());
+        }
+
+        [TestMethod]
         public async Task ParsingTheSameCardsTwiceKeepsOneCopyOfEachBCard()
         {
             CreateTestFile(CreateCardData(cardId: 121).Replace(

@@ -46,6 +46,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
+        bCards = RollChances(bCards);
         var now = clock.GetCurrentInstant();
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
         // A card with no duration in the data lasts until something removes it.
@@ -800,6 +801,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     }
 
     private static bool Hides(BCardEffect effect) => effect is BCardEffect.SpecialActionsHide or BCardEffect.FalconSkillHide;
+
+    // Each BCard with a chance is rolled once when its card lands and stays out of this application if it misses.
+    private IReadOnlyList<BCardDto> RollChances(IReadOnlyList<BCardDto> bCards)
+    {
+        if (!bCards.Any(b => b.Chance is > 0 and < 100))
+        {
+            return bCards;
+        }
+
+        return bCards.Where(b => b.Chance is 0 or >= 100 || Rolls(b.Chance)).ToArray();
+    }
 
     private bool Rolls(int percent) => percent > 0 && randomProvider.Next(0, 100) < percent;
 
