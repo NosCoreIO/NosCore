@@ -117,6 +117,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AVisitorOfAMinilandWithTheDefaultMessageIsNotShownItsId()
+        {
+            await new Spec("The default message is the client's Welcome line by id, and the visitor's msg stays empty as on the official server")
+                .Given(MinilandIsRegisteredWithOwner_, false)
+                .And(TheMessageIs_, ((short)Game18NConstString.Welcome).ToString())
+                .WhenAsync(HandlingEnterEvent)
+                .Then(TheWelcomeMessageShouldRead_, string.Empty)
+                .And(MlinfobrShouldCarryTheMessage_, "338")
+                .ExecuteAsync();
+        }
+
+        private void MlinfobrShouldCarryTheMessage_(string message) =>
+            Assert.AreEqual(message, _session.LastPackets.OfType<MlInfoBrPacket>().Single().MinilandMessage);
+
         private void TheMessageIs_(string message) => _miniland.MinilandMessage = message;
 
         private void TheWelcomeMessageShouldRead_(string message) =>
