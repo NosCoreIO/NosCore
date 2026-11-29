@@ -389,6 +389,21 @@ monsters with it.
       gives the player experience for a monster a Mini-Inferno finished, while here its blow counts
       as the partner's, like the partner's own
 
+### Traps set by a skill — BCard type 69 subtype 1
+
+With a character that has the skill, stand among a few monsters and use Rapid Retreat (1634).
+Repeat with Giant Swirl (1108), Mobile Trap (1116), Fog Arrow (1120) and Gravity Grenade (1738).
+
+- [ ] Each cast drops the skill's monster (Rapid Retreat 2719, Giant Swirl 1439, Mobile Trap 1436,
+      Fog Arrow 1438, Gravity Grenade 1489) on the cell you stood on when the cast ended
+- [ ] It never attacks you or another player, and you cannot select-and-attack it
+- [ ] Target it: its window shows your level
+- [ ] It goes away with you when you leave the map
+- [ ] Not verifiable yet: in the packet trace another player's Rapid Retreat trap casts skill 1639
+      once on a monster about 1.4 s after it appears and then dies by its own hand. A trace of your
+      own cast is still needed to tell how long a trap waits, what it uses for its stats, and
+      whether the skills aimed at a target drop their trap on the caster or on the target
+
 ### HP and MP leech and transfer — BCard type 21 subtypes 3 to 5, 51/2, 22/3 and 20/5
 
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`

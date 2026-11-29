@@ -670,6 +670,7 @@ namespace NosCore.GameObject.Services.BattleService
         {
             await buffService.InflictCasterCardsAsync(origin, skill.BCards);
             await summonService.SummonAsync(origin, skill.BCards);
+            await summonService.SetTrapsAsync(origin, skill.BCards);
             if (origin is PlayerComponentBundle player)
             {
                 await followUpSkills.OfferAsync(player, skill);
