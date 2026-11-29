@@ -2669,11 +2669,11 @@ Lose some HP first, otherwise there is nothing to watch.
 ### What others see on a character and a partner
 
 - [ ] Character A wears a visible title and stands on a map; character B enters that map: B sees A's title
+      under A's name, not only characters who arrive after B
 - [ ] Use a title item whose effect gives a stat, then turn its effect on in the title window: the
       stat window shows the bonus at once. Turn the effect off: the bonus goes. Turning only the
       title's visibility on or off leaves the stats alone
 - [ ] A second client on the map while A uses a title item: B's title window does not change
-      under A's name, not only characters who arrive after B
 - [ ] Transform a partner wearing a partner specialist card (Foxy, card 4807): the name under the partner
       becomes the card's name ("Foxy"); a second player entering the map sees the same; turning the partner
       back shows its own name again
