@@ -86,6 +86,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new SkillCastService(World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, _buffService.Object),
                 new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
                 new Mock<ISummonService>().Object,
+                new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
                 new Mock<IRandomProvider>().Object,

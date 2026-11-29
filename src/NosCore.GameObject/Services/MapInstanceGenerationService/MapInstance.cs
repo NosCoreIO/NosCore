@@ -92,6 +92,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly List<Entity> _dueRespawns = new();
         private readonly BuffSystem _buffSystem = new();
         private readonly SkillResetSystem _skillResetSystem = new();
+        private readonly FollowUpSkillSystem _followUpSkillSystem = new();
+        private readonly List<Entity> _expiredFollowUps = new();
         private readonly AmbientEffectSystem _ambientEffectSystem = new();
         private readonly List<EffectPacket> _dueEffects = new();
         private readonly NpcExpirySystem _npcExpirySystem = new();
@@ -664,6 +666,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             await GuardAsync(_mateRevivalService == null ? null : () => _mateRevivalService.TickAsync(this), "mate revival");
             await GuardAsync(_mateLoyaltyService == null ? null : () => _mateLoyaltyService.TickAsync(this), "mate loyalty");
             await GuardAsync(SendSkillResetsAsync, "cooldown resets");
+            await GuardAsync(WithdrawExpiredFollowUpsAsync, "follow-up skills");
             await GuardAsync(SendAmbientEffectsAsync, "ambient effects");
             await GuardAsync(SweepPendingRespawnsAsync, "respawns");
         }
@@ -788,6 +791,29 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             if (_despawnedItems.Count > 0)
             {
                 await this.SendPacketsAsync(_despawnedItems.Select(visualId => new OutPacket { VisualType = VisualType.Object, VisualId = visualId }));
+            }
+        }
+
+        private async Task WithdrawExpiredFollowUpsAsync()
+        {
+            _expiredFollowUps.Clear();
+            _followUpSkillSystem.TakeExpired(EcsWorld, _clock.GetCurrentInstant(), _expiredFollowUps);
+            foreach (var entity in _expiredFollowUps)
+            {
+                var character = new PlayerComponentBundle(entity, EcsWorld);
+                if (character.IsDisconnecting)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    await character.SendFollowUpWithdrawnAsync();
+                }
+                catch (Exception e)
+                {
+                    _logger.LogWarning(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], "follow-up skills", Map.MapId);
+                }
             }
         }
 

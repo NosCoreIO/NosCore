@@ -8,10 +8,12 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Quicklist;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -74,6 +76,27 @@ public static class QuicklistExtensions
         player.QuicklistEntries.RemoveAll(
             n => (n.QuickListIndex == quickListIndex) && (n.Slot == slot) && (n.Morph == morph));
         return GenerateReset(quickListIndex, slot);
+    }
+
+    // Every quicklist icon of the skill with this cast id, shown as the skill with the other cast id. The
+    // stored entries keep the original, so sending the quicklist again shows it back.
+    public static IReadOnlyList<QsetClientPacket> ShowSkillIconsAs(this PlayerComponentBundle player, short castId,
+        short shownCastId)
+    {
+        var morph = player.QuicklistMorph();
+        return player.QuicklistEntries
+            .Where(n => (n.Morph == morph) && (n.IconType == SkillIcon) && (n.IconVNum == castId))
+            .Select(n => GenerateQset(n.QuickListIndex, n.Slot, (QSetType)n.Type, n.IconType, shownCastId))
+            .ToList();
+    }
+
+    private const short SkillIcon = 1;
+
+    // The follow-up skill's chance is over: ms_c 0, then the quicklist with its own icons back.
+    public static async Task SendFollowUpWithdrawnAsync(this PlayerComponentBundle player)
+    {
+        await player.SendPacketAsync(new MscPacket());
+        await player.SendPacketsAsync(player.GenerateQuicklist());
     }
 
     // A skin changes the look, not the specialist, so the worn card's own morph keys its quicklist.

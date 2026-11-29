@@ -54,6 +54,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISkillCastService skillCastService,
         ISkillComboService skillComboService,
         ISummonService summonService,
+        IFollowUpSkillService followUpSkills,
         IOnyxDragonService onyxDragonService,
         IBattleStatsProvider statsProvider,
         IRandomProvider random,
@@ -63,6 +64,11 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task<bool> Hit(IAliveEntity origin, IAliveEntity target, HitArguments arguments)
         {
+            if (await RefusesFollowUpAsync(origin, arguments))
+            {
+                return false;
+            }
+
             if (origin is PlayerComponentBundle or MateComponentBundle && CanCast(origin) && !IsStunned(origin)
                 && Resolve(origin, arguments) is { SkillVnum: not 0, TargetType: not SkillReach.TargetedSkill and not SkillReach.GroundSkill } supportSkill)
             {
@@ -217,6 +223,11 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task<bool> HitArea(IAliveEntity origin, short mapX, short mapY, HitArguments arguments)
         {
+            if (await RefusesFollowUpAsync(origin, arguments))
+            {
+                return false;
+            }
+
             var mapInstance = origin.MapInstance;
             var skill = CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
             if (mapInstance == null || skill == null || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
@@ -656,6 +667,11 @@ namespace NosCore.GameObject.Services.BattleService
         {
             await buffService.InflictCasterCardsAsync(origin, skill.BCards);
             await summonService.SummonAsync(origin, skill.BCards);
+            if (origin is PlayerComponentBundle player)
+            {
+                await followUpSkills.OfferAsync(player, skill);
+            }
+
             ScheduleCooldownReset(origin, skill);
             await DisappearAfterHittingAsync(origin);
         }
@@ -789,6 +805,19 @@ namespace NosCore.GameObject.Services.BattleService
             IsStunned(origin) || !target.IsAlive || (target.VisualType == origin.VisualType && target.VisualId == origin.VisualId)
                 ? CancelPacketType.CancelCast
                 : CancelPacketType.CancelAutoAttack;
+
+        // A skill handed in by the server itself (the falcon's strike) is not the player's cast.
+        private async Task<bool> RefusesFollowUpAsync(IAliveEntity origin, HitArguments arguments)
+        {
+            if (origin is not PlayerComponentBundle player || arguments.Skill != null
+                || !await followUpSkills.RefusesAsync(player, arguments.SkillId))
+            {
+                return false;
+            }
+
+            await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
+            return true;
+        }
 
         private static async Task CancelAsync(IAliveEntity origin, long castId, CancelPacketType type)
         {

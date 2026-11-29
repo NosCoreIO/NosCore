@@ -72,6 +72,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new NosCore.GameObject.Services.BattleService.SkillCastService(new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)), new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object, new Mock<NosCore.GameObject.Services.BattleService.IBuffService>().Object),
                 new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
                 _summons.Object,
+                new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
                 _stats.Object,
                 _random.Object,
