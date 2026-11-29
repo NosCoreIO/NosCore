@@ -117,13 +117,13 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual((byte)1, _pet.Attack);
             Assert.AreEqual((byte)0, _pet.Defence);
             Assert.AreEqual((byte)1, _session.LastPackets.OfType<ScpPacket>().Single().AttackUpgrade);
-            PacketAssert.AreEqual(new Msgi2Packet
+            PacketAssert.AreEqual(new MsgiPacket
             {
                 Type = MessageType.Default,
                 Message = Game18NConstString.PetAttackLevelIncreased,
-                ArgumentType = 1,
-                Game18NArguments = { "Chicken" }
-            }, _session.LastPackets.OfType<Msgi2Packet>().Single());
+                ArgumentType = 8,
+                Game18NArguments = { _pet.VNum }
+            }, _session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         [TestMethod]
@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual((byte)0, _pet.Attack);
             Assert.AreEqual((byte)1, _pet.Defence);
-            Assert.AreEqual(Game18NConstString.PetDefenceLevelIncreased, _session.LastPackets.OfType<Msgi2Packet>().Single().Message);
+            Assert.AreEqual(Game18NConstString.PetDefenceLevelIncreased, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         }
 
         [TestMethod]
@@ -148,7 +148,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await World.Create<MateTrainingService>().TrainAsync(ThePet, trainer);
 
             Assert.AreEqual((byte)0, _pet.Attack);
-            Assert.IsFalse(_session.LastPackets.OfType<Msgi2Packet>().Any());
+            Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
         }
 
         [TestMethod]

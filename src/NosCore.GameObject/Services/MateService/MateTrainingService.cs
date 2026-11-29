@@ -77,12 +77,12 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketAsync(mate.GenerateScp(owner.AccountLanguage));
-            await owner.SendPacketAsync(new Msgi2Packet
+            await owner.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
                 Message = attack ? Game18NConstString.PetAttackLevelIncreased : Game18NConstString.PetDefenceLevelIncreased,
-                ArgumentType = 1,
-                Game18NArguments = { mate.DisplayName(owner.AccountLanguage) }
+                ArgumentType = 8,
+                Game18NArguments = { mate.VNum }
             });
         }
     }
