@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.SessionRegistry, clock, new Mock<ICaptureService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.ICastDelayService>().Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IBuffService>().Object,
-                new NosCore.GameObject.Services.BattleService.SkillCastService(clock, new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object, World.Create<BuffService>()),
+                new NosCore.GameObject.Services.BattleService.SkillCastService(clock, new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object),
                 new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
                 new Mock<ISummonService>().Object,
                 new Mock<IFollowUpSkillService>().Object,
