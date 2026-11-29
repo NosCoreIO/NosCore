@@ -426,7 +426,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         Y = 61,
                         Unknown6 = 2,
                         Unknown8 = 11,
-                        Unknown9 = 1,
+                        IsPlayer = true,
                     }, slide);
                     Assert.IsTrue(await bob.NoneSinceAsync<TpPacket>(watched, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
                         "no snap to the cell");

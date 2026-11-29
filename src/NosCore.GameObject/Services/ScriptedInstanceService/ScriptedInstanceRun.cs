@@ -1986,7 +1986,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             MapIndexX = room.IndexX,
             MapIndexY = room.IndexY,
-            Status = _visited.Contains(room.Key) ? 0 : 1
+            IsUnvisited = !_visited.Contains(room.Key)
         };
 
         // The window with the run's lives and objective counters. Packet traces show the kill-everything goal

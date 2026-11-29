@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Services.QuestService
                 QuestId = QuestId,
                 QuestLineId = Quest.IsSecondary ? (short)0 : Quest.QuestLineId,
                 QuestType = Quest.QuestType,
-                Status = (byte)(AreObjectivesComplete() ? 1 : 0),
+                ObjectivesCompleted = AreObjectivesComplete(),
                 Objective1Current = pairs[0].Cur,
                 Objective1Required = pairs[0].Req,
                 Objective2Current = pairs[1].Cur,

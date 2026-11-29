@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             var window = quest.GenerateQuestSubPacket(false);
 
-            Assert.AreEqual(((short)0, (short)1, (byte)0), (window.Objective1Current, window.Objective1Required, window.Status));
+            Assert.AreEqual(((short)0, (short)1, false), (window.Objective1Current, window.Objective1Required, window.ObjectivesCompleted));
         }
 
         [TestMethod]
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             var window = quest.GenerateQuestSubPacket(false);
 
-            Assert.AreEqual(((short)1, (short)1, (byte)1), (window.Objective1Current, window.Objective1Required, window.Status));
+            Assert.AreEqual(((short)1, (short)1, true), (window.Objective1Current, window.Objective1Required, window.ObjectivesCompleted));
         }
 
         [TestMethod]
@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             var window = quest.GenerateQuestSubPacket(false);
 
-            Assert.AreEqual(((short)0, (short)1, (byte)0), (window.Objective1Current, window.Objective1Required, window.Status));
+            Assert.AreEqual(((short)0, (short)1, false), (window.Objective1Current, window.Objective1Required, window.ObjectivesCompleted));
         }
 
         [TestMethod]
