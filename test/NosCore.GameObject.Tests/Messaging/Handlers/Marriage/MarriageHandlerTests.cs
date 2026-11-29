@@ -203,6 +203,74 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
             _friendHub.Verify(s => s.SeparateAsync(It.IsAny<long>()), Times.Never);
         }
 
+        [TestMethod]
+        public async Task AnArrowAimedAtOneselfIsRefused()
+        {
+            Befriend();
+            var arrow = Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal);
+
+            await ProposeToAsync(arrow, _proposerId, 2);
+
+            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SelectAppropriateTarget));
+        }
+
+        [TestMethod]
+        public async Task AnArrowAimedAtSomeoneOfflineIsRefused()
+        {
+            Befriend();
+            var arrow = Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal);
+
+            await ProposeToAsync(arrow, 999, 2);
+
+            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SelectAppropriateTarget));
+        }
+
+        [TestMethod]
+        public async Task AMarriedBelovedCannotBeProposedTo()
+        {
+            Befriend();
+            _friendHub.Setup(s => s.GetFriendsAsync(_belovedId)).ReturnsAsync(new List<CharacterRelationStatus>
+            {
+                new() { CharacterId = _proposerId, RelationType = CharacterRelationType.Friend },
+                new() { CharacterId = 99, RelationType = CharacterRelationType.Spouse }
+            });
+            var arrow = Give(_proposer, ArrowVNum, ItemEffectType.MarriageProposal);
+
+            await ProposeAsync(arrow, 2);
+
+            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.PlayerAlreadyMarried));
+            Assert.IsFalse(_beloved.LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task AnotherItemIsNotAnArrow()
+        {
+            Befriend();
+            var item = Give(_proposer, ArrowVNum, ItemEffectType.MarriageSeparation);
+
+            await ProposeAsync(item, 2);
+
+            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.IsFalse(_proposer.LastPackets.OfType<MsgiPacket>().Any());
+            Assert.IsFalse(_beloved.LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task TheLetterIsKeptWhenTheSeparationFails()
+        {
+            Marry();
+            _friendHub.Setup(s => s.SeparateAsync(_proposerId)).ReturnsAsync((long?)null);
+            var letter = Give(_proposer, LetterVNum, ItemEffectType.MarriageSeparation);
+
+            await SeparateAsync(letter, 1);
+
+            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(LetterVNum));
+            Assert.IsFalse(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SpouseSeparated));
+        }
+
         private void Befriend()
         {
             _friendHub.Setup(s => s.GetFriendsAsync(_proposerId)).ReturnsAsync(new List<CharacterRelationStatus>
@@ -221,11 +289,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
                 new() { CharacterId = _belovedId, RelationType = CharacterRelationType.Spouse }
             });
 
-        private Task ProposeAsync(InventoryItemInstance arrow, byte mode) =>
+        private Task ProposeAsync(InventoryItemInstance arrow, byte mode) => ProposeToAsync(arrow, _belovedId, mode);
+
+        private Task ProposeToAsync(InventoryItemInstance arrow, long targetId, byte mode) =>
             World.Create<MarriageProposalHandler>().Handle(new ItemUsedEvent(_proposer, arrow, new UseItemPacket
             {
                 VisualType = VisualType.Player,
-                VisualId = _belovedId,
+                VisualId = targetId,
                 Type = PocketType.Main,
                 Slot = arrow.Slot,
                 Mode = mode
