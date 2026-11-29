@@ -50,6 +50,8 @@ namespace NosCore.GameObject.Services.ExperienceService
         private const byte MaxHeroLevel = 60;
         private const byte MaxSpLevel = 99;
         private const byte HeroicStartLevel = 88;
+        private const byte AdventurerMaxJobLevel = 20;
+        private const byte ClassChangeMinimumLevel = 15;
 
         public async Task AddExperienceAsync(PlayerComponentBundle player,
             long levelXpDelta, long jobXpDelta, long heroXpDelta,
@@ -90,7 +92,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (jobXpDelta > 0)
             {
                 // Adventurer caps at job level 20 until class-change.
-                var jobCap = player.Class == CharacterClassType.Adventurer ? (byte)20 : MaxJobLevel;
+                var jobCap = player.Class == CharacterClassType.Adventurer ? AdventurerMaxJobLevel : MaxJobLevel;
                 player.JobLevelXp += jobXpDelta;
                 while (player.JobLevel < jobCap)
                 {
@@ -231,11 +233,29 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (jobLeveledUp)
                 {
-                    await player.SendPacketAsync(new MsgiPacket
+                    if (player.Class == CharacterClassType.Adventurer && player.JobLevel >= AdventurerMaxJobLevel
+                        && player.Level >= ClassChangeMinimumLevel)
                     {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.JobLevelIncreased
-                    });
+                        await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelForClassChangeReached));
+                        await player.SendPacketAsync(new MsgiPacket
+                        {
+                            Type = MessageType.Default,
+                            Message = Game18NConstString.LevelForClassChangeReached
+                        });
+                        await player.SendPacketAsync(new MsgiPacket
+                        {
+                            Type = MessageType.Default,
+                            Message = Game18NConstString.MaxJobLevelReached
+                        });
+                    }
+                    else
+                    {
+                        await player.SendPacketAsync(new MsgiPacket
+                        {
+                            Type = MessageType.Default,
+                            Message = Game18NConstString.JobLevelIncreased
+                        });
+                    }
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
                     await skillService.LearnClassSkillsAsync(player, announce: true);
                 }
