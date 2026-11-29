@@ -1432,7 +1432,13 @@
     <value>The warehouse did not confirm the deposit of item {ItemVNum}x{Amount} by character {CharacterId} into slot {Slot}; it is kept as item instance {ItemInstanceId}</value>
   </data>
   <data name="PARCEL_NOT_STORED" xml:space="preserve">
-    <value>Item {ItemVNum}x{Amount} for the parcel box of character {CharacterId} could not be stored and is not kept anywhere: {Item} with options {Options}</value>
+    <value>Item {ItemVNum}x{Amount} for the parcel box of character {CharacterId} could not be stored and is held for a retry until this server stops: {Item} with options {Options}</value>
+  </data>
+  <data name="PARCEL_STILL_NOT_STORED" xml:space="preserve">
+    <value>Item {ItemVNum}x{Amount} for the parcel box of character {CharacterId} still could not be stored as item instance {ItemInstanceId}; it stays held for the next retry</value>
+  </data>
+  <data name="PARCEL_RECOVERED" xml:space="preserve">
+    <value>Item {ItemVNum}x{Amount} held for the parcel box of character {CharacterId} was stored as item instance {ItemInstanceId} and sent</value>
   </data>
   <data name="EXCHANGE_ITEM_NOT_RETURNED" xml:space="preserve">
     <value>A failed exchange left item {ItemVNum}x{Amount} with character {ReceiverId}, who used part of it before the exchange was undone; character {GiverId} does not get it back</value>
