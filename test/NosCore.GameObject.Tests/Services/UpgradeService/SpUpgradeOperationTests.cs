@@ -190,7 +190,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         [TestMethod]
         public async Task FromPlusFifteenACardOfAnotherDimensionAlsoSpendsShards()
         {
-            PlaceCard(upgrade: 15, spLevel: 99, morph: 55);
+            PlaceCard(upgrade: 15, spLevel: 99, SpecialistUpgradeMaterial.DragonPartsAndShards);
             AddMaterials();
             Roll(0.999);
 
@@ -201,12 +201,12 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual(100 - 1, Count(UpgradeMaterials.VNum(MaterialType.DimensiolithShard)));
         }
 
-        private void PlaceCard(byte upgrade, byte spLevel, short morph = 1)
+        private void PlaceCard(byte upgrade, byte spLevel, SpecialistUpgradeMaterial materials = SpecialistUpgradeMaterial.Souls)
         {
             _card = new SpecialistInstance(new Item
             {
                 VNum = 901, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist,
-                EquipmentSlot = EquipmentType.Sp, Morph = morph,
+                EquipmentSlot = EquipmentType.Sp, SpecialistUpgradeMaterial = materials,
             })
             {
                 Amount = 1,

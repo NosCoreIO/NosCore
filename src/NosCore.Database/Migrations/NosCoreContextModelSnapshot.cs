@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129121213_AddTeleporterFares";
+    public override string LastMigrationId => "20261129151011_AddSpecialistUpgradeMaterial";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -71,6 +71,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "scripted_instance_type", new[] { "time_space", "raid", "raid_act4" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_upgrade_material", new[] { "none", "souls", "dragon_parts", "dragon_parts_and_shards" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "static_bonus_type", new[] { "bazaar_medal_gold", "bazaar_medal_silver", "back_pack", "pet_basket", "pet_back_pack", "inventory_ticket_upgrade", "cuarry_bank_vip", "medal_of_erenia", "adventurers_medal", "medal_of_friendship", "mimis_medal", "family_experience_booster" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "teleporter_type", new[] { "teleporter", "teleporter_on_map", "teleporter_on_map_after_bar" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "upgrade_packet_type", new[] { "item_to_part", "upgrade_item", "cellon_item", "rarify_item", "sum_resistance", "upgrade_sp_no_protection", "upgrade_item_protected", "rarify_item_protected", "upgrade_sp_protected", "upgrade_sp_protected2", "upgrade_sp_chiken", "upgrade_sp_pyjama", "perfect_sp", "upgrade_sp_pirate", "upgrade_item_gold_scroll", "create_fairy_zenas", "create_fairy_erenia", "create_fairy_fernon", "fusion_item", "apply_tattoo" });
@@ -1780,6 +1781,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<byte>("SpType")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("SpecialistUpgradeMaterial")
                     .HasColumnType("smallint");
 
                 b.Property<byte>("Speed")
