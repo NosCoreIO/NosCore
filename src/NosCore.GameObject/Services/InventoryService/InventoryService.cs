@@ -651,7 +651,7 @@ namespace NosCore.GameObject.Services.InventoryService
                     var rest = amount % (type == NoscorePocketType.Equipment ? 1 : configuration.Value.MaxItemAmount);
                     var newSlotNeeded = itemList.Where(s => s.ItemInstance?.ItemVNum == itemGroup.Key.ItemVNum
                             && s.ItemInstance.IsLimited == itemGroup.Key.IsLimited)
-                        .Sum(s => configuration.Value.MaxItemAmount - s.ItemInstance?.Amount) <= rest;
+                        .Sum(s => configuration.Value.MaxItemAmount - s.ItemInstance?.Amount) < rest;
                     place[type] -= amount / (type == NoscorePocketType.Equipment ? 1 : configuration.Value.MaxItemAmount) +
                         (newSlotNeeded ? 1 : 0);
 
