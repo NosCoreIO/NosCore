@@ -708,6 +708,66 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == 567)), Times.Exactly(casts));
         }
 
+        [TestMethod]
+        public async Task AMonsterCastingASkillSpendsItsMana()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Once());
+            Assert.AreEqual(20, monster.Mp);
+        }
+
+        [TestMethod]
+        public async Task AMonsterShortOfManaForItsSkillUsesItsBasicAttack()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
+            var monster = SpawnMonster(4, 1);
+            monster.Mp = 29;
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Never());
+            SwingsAtThePlayer(Times.Once());
+            Assert.AreEqual(29, monster.Mp);
+        }
+
+        [TestMethod]
+        public async Task AMonsterWhoseSkillIsRefusedKeepsItsMana()
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
+            AcceptSwings(false);
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            Assert.AreEqual(50, monster.Mp);
+        }
+
+        private MonsterAi AiWithSkill(SkillDto skill)
+        {
+            var catalog = new Mock<INpcCombatCatalog>();
+            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum } });
+            catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
+            catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.Next(0, 10)).Returns(9);
+            return new MonsterAi(_battle.Object, _aggro,
+                World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
+                World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
+                new NosCore.GameObject.Services.SkillService.SkillCatalog([skill]),
+                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+        }
+
+        private void CastsSkill(short skillVnum, Times times) =>
+            _battle.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
+                It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == skillVnum)), times);
+
         // The shared fixture map declares 8 rows but ships 6, which the pathfinder walks off.
         [TestMethod]
         public async Task AMonsterWindingUpASkillStandsStillUntilItsHitResolvesWithoutHoldingUpTheLoop()
