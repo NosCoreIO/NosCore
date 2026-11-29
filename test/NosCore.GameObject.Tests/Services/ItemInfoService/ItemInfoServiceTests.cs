@@ -427,7 +427,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
                 LightResistance = 8,
                 Xp = 1234,
                 SpXpData = 554000,
-                Skill = "823.824.825.826.827.828.829.830.831.832",
+                Skills = [823, 824, 825, 826, 827, 828, 829, 830, 831, 832],
                 TransportId = card.TransportId,
                 FreeSpPoints = 45,
                 SlHit = 19,
@@ -436,14 +436,14 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
-        public void ASpecialistCardWithoutSkillsSendsMinusOne()
+        public void ASpecialistCardWithoutSkillsSendsNone()
         {
             var card = new SpecialistInstance(new Item { VNum = 900, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp, Morph = 1 })
             {
                 SpLevel = 1,
             };
 
-            Assert.AreEqual("-1", Info<SlInfoPacket>(card).Skill);
+            Assert.IsEmpty(Info<SlInfoPacket>(card).Skills);
         }
 
         [TestMethod]
