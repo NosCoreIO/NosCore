@@ -623,8 +623,8 @@ resistance by 30 with 50%, rolled once each time the card lands.
 
 - [ ] Let a Crystal Cave Guard Dog land Snarl on you several times: the icon always shows, but only about
       half the time are your attacks refused while it runs.
-- [ ] Open the character window while it runs: the light resistance drop shows on some applications only,
-      independently of the attack block.
+- [ ] Not verifiable yet: the light resistance drop, since the character window keeps its login values
+      until stats are resent on a buff change (#4017).
 
 ### Debuff resistance
 
