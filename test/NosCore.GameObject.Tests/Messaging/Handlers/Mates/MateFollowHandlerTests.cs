@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Mates
         private void TheCharacterIsInvisible() => _session.Character.Invisible = true;
 
         private Task TheCharacterMoves() =>
-            new MateFollowHandler().Handle(new CharacterMovedEvent(_session.Character, 4, 4, _session.Character.MapId));
+            World.Create<MateFollowHandler>().Handle(new CharacterMovedEvent(_session.Character, 4, 4, _session.Character.MapId));
 
         private static void AssertMateWalk(MovePacket move)
         {

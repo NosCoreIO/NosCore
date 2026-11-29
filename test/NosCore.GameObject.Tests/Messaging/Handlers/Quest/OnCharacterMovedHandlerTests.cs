@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
-            _questService = new Mock<IQuestService>();
+            _questService = World.Freeze<Mock<IQuestService>>();
         }
 
         [TestMethod]
@@ -140,14 +140,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             _session.Character.MapY = xy;
         }
 
-        private Task TheCharacterMoves() =>
-            new OnCharacterMovedHandler(_questService.Object, new IQuestTypeHandler[]
-                {
-                    World.Create<GoToQuestHandler>(),
-                    World.Create<HuntQuestHandler>(),
-                })
+        private Task TheCharacterMoves()
+        {
+            World.Inject<IEnumerable<IQuestTypeHandler>>(new IQuestTypeHandler[]
+            {
+                World.Create<GoToQuestHandler>(),
+                World.Create<HuntQuestHandler>(),
+            });
+            return World.Create<OnCharacterMovedHandler>()
                 .Handle(new CharacterMovedEvent(_session.Character, _session.Character.MapX, _session.Character.MapY,
                     _session.Character.MapId));
+        }
 
         private void TheQuestIsCompleted_Times(int times) =>
             _questService.Verify(s => s.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(), _quest), Times.Exactly(times));

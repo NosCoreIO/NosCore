@@ -253,8 +253,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
         private void TheHubAnswers_(LanguageKey result)
         {
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>())).ReturnsAsync(result);
-            FinsPacketHandler = new FinsPacketHandler(FriendHttpClient.Object, ChannelHttpClient.Object,
-                ConnectedAccountHttpClient.Object, World.SessionRegistry, World.Clock);
+            FinsPacketHandler = World.Create<FinsPacketHandler>();
         }
 
         private Task TheSenderAsksSomeoneNotOnTheChannelAsync() =>
@@ -337,8 +336,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
         {
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
                 .ReturnsAsync(LanguageKey.FRIEND_REQUEST_SENT);
-            FinsPacketHandler = new FinsPacketHandler(FriendHttpClient.Object, ChannelHttpClient.Object,
-                ConnectedAccountHttpClient.Object, World.SessionRegistry, World.Clock);
+            FinsPacketHandler = World.Create<FinsPacketHandler>();
         }
 
         private Task TheSenderSendsAFriendRequestAsync() =>
