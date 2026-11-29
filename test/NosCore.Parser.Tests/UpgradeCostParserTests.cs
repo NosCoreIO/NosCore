@@ -61,6 +61,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task GamblingTakesFiveHundredGoldAndFiveCellaAndTheProtectedOneAScroll()
+        {
+            AllItemsExist();
+
+            await _parser.InsertUpgradeCostsAsync();
+
+            Assert.AreEqual(500L, _costs.Single(s => s.Kind == UpgradePacketType.RarifyItem).Gold);
+            CollectionAssert.AreEquivalent(new[] { (1014, 5) }, MaterialsOf(UpgradePacketType.RarifyItem));
+            CollectionAssert.AreEquivalent(new[] { (1014, 5), (1218, 1) }, MaterialsOf(UpgradePacketType.RarifyItemProtected));
+        }
+
+        [TestMethod]
+        public async Task CostumeFusionTakesAMillionGold()
+        {
+            AllItemsExist();
+
+            await _parser.InsertUpgradeCostsAsync();
+
+            Assert.AreEqual(1_000_000L, _costs.Single(s => s.Kind == UpgradePacketType.FusionItem).Gold);
+            Assert.AreEqual(0, MaterialsOf(UpgradePacketType.FusionItem).Count);
+        }
+
+        private List<(int, int)> MaterialsOf(UpgradePacketType kind)
+        {
+            var id = _costs.Single(s => s.Kind == kind).UpgradeCostId;
+            return _materials.Where(s => s.UpgradeCostId == id).Select(s => ((int)s.ItemVNum, (int)s.Amount)).ToList();
+        }
+
+        [TestMethod]
         public async Task ImportingTwiceKeepsOneRowPerCost()
         {
             AllItemsExist();
