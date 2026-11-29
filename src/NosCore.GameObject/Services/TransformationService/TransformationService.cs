@@ -22,6 +22,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
@@ -49,7 +50,8 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.IBattleStatsProvider battleStatsProvider,
             BattleService.IBuffService buffService,
             BattleService.ICardCatalog cardCatalog,
-            ISpecialistWingsService specialistWingsService)
+            ISpecialistWingsService specialistWingsService,
+            BattleService.ISkillCastService skillCastService)
         : ITransformationService
     {
         public async Task RemoveSpAsync(ClientSession session)
@@ -60,9 +62,19 @@ namespace NosCore.GameObject.Services.TransformationService
             character.MorphUpgrade = 0;
             character.MorphDesign = 0;
 
+            // The side effect lasts until the card's slowest skill could be cast again.
+            var now = clock.GetCurrentInstant();
+            character.SpCooldown = (short)character.Skills.Values
+                .Where(s => s.Skill.IsSpecialist())
+                .Select(s => s.LastUse is { } lastUse
+                    ? (int)Math.Ceiling((lastUse.Plus(skillCastService.Cooldown(character, s.Skill.Cooldown)) - now).TotalSeconds)
+                    : 0)
+                .Append(30)
+                .Max();
+
+            await buffService.ClearAsync(character);
             await skillService.UnloadSpecialistSkillsAsync(character);
             await specialistWingsService.RefreshAsync(character);
-            character.SpCooldown = 30;
             character.Speed = speedCalculationService.CalculateSpeed(character);
 
             var characterId = character.CharacterId;

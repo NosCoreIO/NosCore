@@ -87,7 +87,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
                 Buffs,
                 cards.Object,
-                Wings.Object);
+                Wings.Object,
+                World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>());
         }
 
         [TestMethod]
@@ -100,6 +101,55 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(SpCooldownShouldBeSet)
                 .And(TheWingsShouldBeRefreshed)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASkillStillCoolingLengthensTheSideEffect()
+        {
+            await new Spec("Taking the card off while one of its skills cools makes the side effect last until it is ready")
+                .Given(CharacterHasSpEquipped)
+                .And(ACardSkillWithA_SecondCooldownWasCastJustNow, 60)
+                .WhenAsync(RemovingSp)
+                .Then(TheSideEffectLasts_Seconds, 60)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AShortSkillCooldownKeepsTheUsualSideEffect()
+        {
+            await new Spec("A card skill that is ready within thirty seconds leaves the side effect at thirty")
+                .Given(CharacterHasSpEquipped)
+                .And(ACardSkillWithA_SecondCooldownWasCastJustNow, 5)
+                .WhenAsync(RemovingSp)
+                .Then(TheSideEffectLasts_Seconds, 30)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TakingTheCardOffEndsTheCardsThePlayerIsUnder()
+        {
+            await new Spec("Taking the card off ends the cards the player is under, and keeps a permanent one")
+                .Given(CharacterHasSpEquipped)
+                .AndAsync(ThePlayerIsUnderACardFromAMateAtLevel_, 71)
+                .AndAsync(ThePlayerHoldsAPermanentCard)
+                .WhenAsync(RemovingSp)
+                .Then(ThePlayerIsNoLongerUnderTheCard)
+                .And(ThePlayerStillHoldsThePermanentCard)
+                .ExecuteAsync();
+        }
+
+        private void ACardSkillWithA_SecondCooldownWasCastJustNow(int seconds) =>
+            Session.Character.Skills[1000] = new NosCore.GameObject.Services.BattleService.CharacterSkill
+            {
+                SkillVNum = 1000,
+                Skill = new NosCore.Data.StaticEntities.SkillDto { SkillVNum = 1000, Class = 32, Cooldown = (short)(seconds * 10) },
+                LastUse = World.Clock.GetCurrentInstant(),
+            };
+
+        private void TheSideEffectLasts_Seconds(int seconds)
+        {
+            Assert.AreEqual(seconds, Session.Character.SpCooldown);
+            PacketAssert.AreEqual(new SdPacket { Cooldown = (short)seconds }, Session.LastPackets.OfType<SdPacket>().Single());
         }
 
         [TestMethod]

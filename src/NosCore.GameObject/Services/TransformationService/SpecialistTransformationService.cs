@@ -20,6 +20,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Specialists;
 using NosCore.Packets.ServerPackets.UI;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.TransformationService;
@@ -48,7 +49,7 @@ public interface ISpecialistTransformationService
 
 public sealed class SpecialistTransformationService(IClock clock, ITransformationService transformationService,
         ISpecialistCardService specialistCardService, IVitalityService vitalityService,
-        IOptions<WorldConfiguration> worldConfiguration)
+        ISkillCastService skillCastService, IOptions<WorldConfiguration> worldConfiguration)
     : ISpecialistTransformationService
 {
     private static readonly Duration CombatWindow = Duration.FromSeconds(15);
@@ -79,6 +80,13 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             character.LastSp = clock.GetCurrentInstant();
             await transformationService.RemoveSpAsync(session);
             return SpecialistTransformationOutcome.Handled;
+        }
+
+        var now = clock.GetCurrentInstant();
+        if (character.Skills.Values.Any(s => s.LastUse is { } lastUse
+                && lastUse.Plus(skillCastService.Cooldown(character, s.Skill.Cooldown)) > now))
+        {
+            return SpecialistTransformationOutcome.SkillsCoolingDown;
         }
 
         if ((character.SpPoint == 0) && (character.SpAdditionPoint == 0))

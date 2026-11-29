@@ -12,5 +12,6 @@ public enum SpecialistTransformationOutcome
     NoSpecialistCardEquipped,
     InVehicle,
     NoPoints,
+    SkillsCoolingDown,
     Handled,
 }
