@@ -70,6 +70,7 @@ public static class EquipmentPackets
             {
                 EquipmentType = eqType,
                 VNum = eq.ItemInstance.LookVNum(),
+                IsLimited = eq.ItemInstance.IsLimited,
                 Rare = eq.ItemInstance.Rare,
                 Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance?.Design
                     : eq.ItemInstance.Upgrade) ?? 0,
