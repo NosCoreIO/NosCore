@@ -4893,7 +4893,7 @@ to 99 first. Dropping `MaxHp` of the Fiery Giant (1925) and of Grenigas (1058) m
 
 ### Instant Combat
 
-Run `$Event InstantCombat` as a GM to skip the countdown, or wait for the next even hour (the
+Run `$Event InstantCombat` as a GM to skip the countdown, or wait for the next hour (the
 countdown starts at :55). Use two characters on a base map.
 
 - [ ] The countdown says "In 5 minute(s) Instant Combat will begin.", then 1 minute, 30 seconds
@@ -4903,9 +4903,11 @@ countdown starts at :55). Use two characters on a base map.
       already running
 - [ ] Clicking the icon opens the question without a "Corrupted packet received: guri" line in
       the world log; closing it with No leaves the character out of the fight
-- [ ] The character that has not answered sees "An Instant Combat has started" again about every
-      7 seconds while the sign-up is open; the one that said yes does not
-- [ ] After 30 seconds whoever said yes is moved to the Instant Combat map, landing within five
+- [ ] The character that has not answered sees "An Instant Combat has started" again 7, 14 and
+      21 seconds after the start; the one that said yes does not
+- [ ] A character inside a time-space at the start sees "An Instant Combat has started" once, and
+      gets neither the question nor the reminders
+- [ ] After 29 seconds whoever said yes is moved to the Instant Combat map, landing within five
       cells of 42,33; whoever did not has the question removed
 - [ ] Characters of level 45 and 85 land in different rooms, each fighting its own bracket's
       monsters
@@ -4942,17 +4944,22 @@ countdown starts at :55). Use two characters on a base map.
 
 ### Icebreaker
 
-Run `$Event IceBreaker` as a GM to skip the countdown, or wait for the next half hour (the countdown
-starts at :25). The first run is for levels 1-25, then 20-40, 35-55, 50-70, 65-85 and 80-99. Use two
-characters in the bracket on a base map, each with at least 500 gold.
+Run `$Event IceBreaker` as a GM to skip the countdown, or wait: the first one starts 40 minutes
+15 seconds after the world server (its countdown 5 minutes before), and each next one 40 minutes
+15 seconds after the previous one ended. The first run is for levels 1-25, then 20-40, 35-55,
+50-70, 65-85 and 80-99. Use two characters in the bracket on a base map, each with at least 500
+gold (20 000 for 80-99).
 
 - [ ] The countdown says "In 5 minute(s) 1~25 Icebreaker will start for all levels.", then
-      1 minute, 30 seconds and 10 seconds, in the chat and as a notice, in the client's language
-- [ ] "Icebreaker has started" shows; only characters in the bracket get the join question, which
-      asks for 500 gold
-- [ ] Saying yes takes 500 gold and moves the character to the Icebreaker map at once; without
-      500 gold it says "You don't have enough Gold"
-- [ ] Saying yes after 10 seconds says "You cannot join Icebreaker once it has started!"
+      1 minute, 30 seconds and 10 seconds, as a notice only (not in the chat), in the client's
+      language
+- [ ] "Icebreaker has started" shows as a notice only; only characters in the bracket on a base
+      map get the join question, which asks for 500 gold (20 000 gold for 80-99)
+- [ ] Saying yes takes that gold and moves the character to the Icebreaker map at once; without
+      it, it says "You don't have enough Gold"
+- [ ] Saying yes after 9 seconds says "You cannot join Icebreaker once it has started!"
+- [ ] When nobody says yes, "Icebreaker time has elapsed" shows as a notice 9 seconds after the
+      start, and the next countdown begins 35 minutes 15 seconds after that
 - [ ] With one character in the map, it ends at once: "Icebreaker is over" and the reward
 - [ ] With two, "PvP will be available shortly..." shows three times, then "Begin attack!"; before
       that, nobody can hit anybody
@@ -4977,21 +4984,23 @@ characters in the bracket on a base map, each with at least 500 gold.
 
 ### Rainbow Battle
 
-Run `$Event RainbowBattle` as a GM for a 10-second sign-up, or wait for an odd hour (the countdown
+Run `$Event RainbowBattle` as a GM to skip the countdown, or wait for an odd hour (the countdown
 starts at :55). A battle needs 10 to 30 characters of level 70 or more; for a two-character test,
 set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world server.
 
-- [ ] "You can sign up for the Rainbow Battle now!" shows in the chat and as a notice, and each
-      character of level 70 or more on a base map gets "Do you want to take part in the Rainbow
-      Battle?"; the "Rainbow Battle Registration" choice of its NPC signs up the same way
-- [ ] The countdown says "The Rainbow Battle will start in 5 minute(s)!", then 1 minute, 30 and
-      10 seconds
+- [ ] The countdown says "In 5 minute(s) The Rainbow Battle is starting.", then 1 minute, 30 and
+      10 seconds, in the chat and as a notice, to characters on a base map only
+- [ ] On the hour "You can sign up for the Rainbow Battle now!" shows as a notice only, and each
+      character of level 70 or more, even inside a time-space, gets "Do you want to take part in
+      the Rainbow Battle?"; the "Rainbow Battle Registration" choice of its NPC signs up the same
+      way during the 29 seconds the sign-up is open
+- [ ] When the sign-up closes, a character that did not sign up has the question removed
 - [ ] Signing up shows "You have signed up for the Rainbow Battle." and the battle search window
       with the time left; its Cancel button closes the window and takes the character off the list;
       a character under level 70 reads "Your level is too low. You can only enter from level 70."
 - [ ] With too few characters, "The Rainbow Battle cannot start because there is no opponent
       available." shows and nobody moves
-- [ ] Otherwise "The Rainbow Battle is starting." shows, each character lands on their side's edge
+- [ ] Otherwise each character lands on their side's edge
       of map 2010 (red on the left, blue on the right) with full HP and MP, is told "You are in the
       Red Team." or "You are in the Blue Team.", and the team window lists their teammates
 - [ ] "Battle started" shows with a 7-minute clock; seven Rainbow Crystals stand on the field (one

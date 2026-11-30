@@ -71,7 +71,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
         // The client shows the message followed by the text of the const string in the first argument.
         private const byte MessageThenReason = 11;
 
-        private static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(30);
+        // The sign-up closes 29 s after the start.
+        public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
 
         // Who has not answered yet is shown the start again this often until the sign-up closes.
         private static readonly TimeSpan SignUpReminder = TimeSpan.FromSeconds(7);
@@ -160,16 +161,22 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var signUpOpened = time.GetUtcNow();
             await sessionRegistry.BroadcastPacketAsync(Started);
             _signUpOpen = true;
-            await sessionRegistry.BroadcastPacketAsync(new QnamliPacket
+            // Only players on a world map are asked, and reminded; one inside a time-space just sees the start.
+            foreach (var session in sessionRegistry.GetSessions(OnABaseMap).ToList())
             {
-                Type = QnamlType.InstantCombat,
-                YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.EventInWaiting },
-                Question = Game18NConstString.JoinInstantCombatQuestion,
-            });
-            for (var reminder = signUpOpened + SignUpReminder; reminder < signUpOpened + SignUpTime; reminder += SignUpReminder)
+                await session.SendPacketAsync(new QnamliPacket
+                {
+                    Type = QnamlType.InstantCombat,
+                    YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.EventInWaiting },
+                    Question = Game18NConstString.JoinInstantCombatQuestion,
+                });
+            }
+
+            // Reminders at 7, 14 and 21 s: none comes less than 7 s before the sign-up closes.
+            for (var reminder = signUpOpened + SignUpReminder; reminder + SignUpReminder <= signUpOpened + SignUpTime; reminder += SignUpReminder)
             {
                 await DelayUntilAsync(reminder);
-                foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity && !s.Character.IsWaitingForEvent))
+                foreach (var session in sessionRegistry.GetSessions(s => OnABaseMap(s) && !s.Character.IsWaitingForEvent).ToList())
                 {
                     await session.SendPacketAsync(Started);
                 }
@@ -316,6 +323,9 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, message, 4, amount));
             }
         }
+
+        private static bool OnABaseMap(ClientSession session) => session.HasPlayerEntity
+            && session.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance;
 
         private static MsgiPacket Started => new() { Type = MessageType.Notification, Message = Game18NConstString.InstantCombatStarted };
 

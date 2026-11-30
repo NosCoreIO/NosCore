@@ -7,6 +7,12 @@
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using Moq;
 using System;
+using System.Collections.Generic;
+using Microsoft.Extensions.Logging.Abstractions;
+using NosCore.Instances.Abstractions;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -192,6 +198,116 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         {
             Assert.IsTrue(_failing.TryStart(true));
             await TheRunEndsAsync();
+        }
+
+        // A player who stays out.
+        private sealed class EmptyIcebreaker : InstanceScript
+        {
+            public EmptyIcebreaker() => Definition = InstanceDefinitionBuilder.Named(0, "ice-breaker", "ice-breaker")
+                .WithRoom(TestWorld.TestMapId, out _)
+                .Build();
+        }
+
+        private IceBreaker _scheduled;
+
+        private void TheIcebreakerScriptIsLoaded()
+        {
+            var scripts = World.Freeze<Mock<IScriptedInstanceService>>();
+            var script = new EmptyIcebreaker();
+            scripts.Setup(s => s.LoadScriptAsync(IceBreaker.Script)).ReturnsAsync(script);
+            scripts.Setup(s => s.InstantiateAsync(script, MapInstanceType.IceBreakerInstance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) => new ScriptedInstanceRun(
+                    host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
+                    new GameObject.Services.BattleService.NpcMonsterCatalog([]), new GameObject.Services.BattleService.RandomProvider(), World.Clock,
+                    World.SessionRegistry, World.Create<GameObject.Services.BattleService.AggroService>(),
+                    World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
+                    World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30)));
+            scripts.Setup(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>())).ReturnsAsync(true);
+            _scheduled = World.Create<IceBreaker>();
+        }
+
+        [TestMethod]
+        public async Task TheFirstCountdownIsForLevelsOneToTwentyFiveAsANotificationOnly()
+        {
+            await new Spec("The first Icebreaker counts down 'in 5 minutes' for levels 1 to 25, as a notification with no chat copy")
+                .Given(TheIcebreakerScriptIsLoaded)
+                .WhenAsync(TheCountdownStarts)
+                .Then(TheDefenderShouldSeeOnly_, new MsgiPacket
+                {
+                    Type = MessageType.Notification,
+                    Message = Game18NConstString.IceBreakerWillStartForLevels,
+                    ArgumentType = 9,
+                    Game18NArguments = { (int)Game18NConstString.InMinutes, 5, 1, 25 },
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NobodySigningUpEndsTheIcebreakerNineSecondsAfterItsStart()
+        {
+            await new Spec("An Icebreaker nobody joins ends 9 s after its start with 'time has elapsed', and the next one counts from then")
+                .Given(TheIcebreakerScriptIsLoaded)
+                .WhenAsync(TheSignUpOpens)
+                .Then(TheDefenderShouldSeeOnly_, Notification(Game18NConstString.IcebreakerStarted))
+                .And(TheIcebreakerShouldBeUnderWay)
+                .AndAsync(NineSecondsLaterTheDefenderShouldSee_, Notification(Game18NConstString.IcebreakerTimeElapsed))
+                .AndAsync(TheIcebreakerShouldBeFreeSinceNow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public void TheTopBracketAsksTwentyThousandGold()
+        {
+            new Spec("The 80-99 Icebreaker asks 20000 gold to join")
+                .Then(TheFeeFromLevel_ShouldBe_, (byte)80, 20000L)
+                .Execute();
+        }
+
+        private void TheFeeFromLevel_ShouldBe_(byte level, long fee) => Assert.AreEqual(fee, IceBreaker.EntryFee(level));
+
+        private async Task TheCountdownStarts()
+        {
+            Assert.IsTrue(_scheduled.TryStart(true));
+            await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+        }
+
+        private async Task TheSignUpOpens()
+        {
+            Assert.IsTrue(_scheduled.TryStart(false));
+            await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+        }
+
+        private static MsgiPacket Notification(Game18NConstString message) =>
+            new() { Type = MessageType.Notification, Message = message };
+
+        private void TheDefenderShouldSeeOnly_(MsgiPacket expected) =>
+            PacketAssert.AreEqual(expected, _defender.LastPackets.OfType<MsgiPacket>().Single());
+
+        private void TheIcebreakerShouldBeUnderWay() => Assert.IsNull(_scheduled.FreeSince);
+
+        private async Task NineSecondsLaterTheDefenderShouldSee_(MsgiPacket expected)
+        {
+            await Task.Delay(50);
+            _defender.LastPackets.Clear();
+            World.Clock.AdvanceSeconds(9);
+            await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+            TheDefenderShouldSeeOnly_(expected);
+        }
+
+        private async Task TheIcebreakerShouldBeFreeSinceNow()
+        {
+            await UntilAsync(() => _scheduled.FreeSince != null);
+            Assert.AreEqual(World.Clock.GetUtcNow(), _scheduled.FreeSince);
+        }
+
+        private static async Task UntilAsync(Func<bool> condition)
+        {
+            for (var i = 0; i < 300 && !condition(); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.IsTrue(condition());
         }
     }
 }
