@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ICaptureService>().Object,
                 new Mock<ICastDelayService>().Object,
                 buffService.Object,
-                new SkillCastService(World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, buffService.Object),
+                new SkillCastService(World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, buffService.Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object),
                 new SkillComboService(Combos),
                 new Mock<ISummonService>().Object,
                 new Mock<IFollowUpSkillService>().Object,

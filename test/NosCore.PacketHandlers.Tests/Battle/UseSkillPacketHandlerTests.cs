@@ -59,7 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 World.LogLanguageLocalizer,
                 BattleService.Object,
                 World.SessionRegistry,
-                new SkillCastService(World.Clock, Gear.Object, Buffs),
+                new SkillCastService(World.Clock, Gear.Object, Buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object),
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
                 Buffs);
