@@ -28,17 +28,31 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool RequiresNpc => false;
 
-        public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
+        // Whether the choice sits in the talk that opens the quest rather than the one that closes it; picking
+        // an answer then finishes that quest.
+        protected virtual bool ChoiceOpensQuest => false;
+
+        public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             var character = session.Character;
             if (quests.FirstOrDefault(q => q.OfferedBy == Runner) is not { RequiredQuestId: { } closed } quest
-                || !character.HasDoneRequiredQuest(quest)
                 || character.Quests.Values.Any(q => q.Quest.RequiredQuestId == closed))
             {
-                return Task.CompletedTask;
+                return;
             }
 
-            return questService.AddQuestAsync(character, QuestActionType.Achieve, quest.QuestId);
+            if (!character.HasDoneRequiredQuest(quest))
+            {
+                if (!ChoiceOpensQuest
+                    || character.Quests.Values.FirstOrDefault(q => q.QuestId == closed && q.CompletedOn == null) is not { } held)
+                {
+                    return;
+                }
+
+                await questService.CompleteQuestAsync(character, held);
+            }
+
+            await questService.AddQuestAsync(character, QuestActionType.Achieve, quest.QuestId);
         }
     }
 
@@ -56,5 +70,25 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         : QuestTalkChoiceHandler(questService, quests)
     {
         public override NrunRunnerType Runner => NrunRunnerType.QuestMissingScoutOption2;
+    }
+
+    // n_run 309: "Give him 2 million gold so he can pay off his debts." in the opening talk of Gambling Debts (2).
+    [UsedImplicitly]
+    public sealed class PayRagnarsGamblingDebtsHandler(IQuestService questService, List<QuestDto> quests)
+        : QuestTalkChoiceHandler(questService, quests)
+    {
+        public override NrunRunnerType Runner => NrunRunnerType.QuestGamblingDebtsPayGold;
+
+        protected override bool ChoiceOpensQuest => true;
+    }
+
+    // n_run 310: "That's too much. Let's talk to Teodor Topp." in the opening talk of Gambling Debts (2).
+    [UsedImplicitly]
+    public sealed class SettleRagnarsGamblingDebtsWithTeodorHandler(IQuestService questService, List<QuestDto> quests)
+        : QuestTalkChoiceHandler(questService, quests)
+    {
+        public override NrunRunnerType Runner => NrunRunnerType.QuestGamblingDebtsAskTeodorTopp;
+
+        protected override bool ChoiceOpensQuest => true;
     }
 }
