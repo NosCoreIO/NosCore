@@ -1327,6 +1327,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 mapInstance.Buttons[button] = placed;
                 return mapInstance.SendPacketAsync(placed.GenerateIn());
             }));
+            if (CountsTowardsObjective(placed))
+            {
+                _pending.Add(() => _host.LockerChangedAsync(this, room));
+            }
         }
 
         public void RemoveButton(int room, int button)

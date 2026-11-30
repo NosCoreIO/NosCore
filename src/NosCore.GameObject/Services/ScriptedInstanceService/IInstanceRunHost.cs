@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         Task ArrivedAsync(ScriptedInstanceRun run, ClientSession session, int room) => Task.CompletedTask;
 
         // The room's monster locker has been set, a kill has counted towards it, or a lever an objective counts
-        // has been pulled.
+        // has been placed or pulled.
         Task LockerChangedAsync(ScriptedInstanceRun run, int room) => Task.CompletedTask;
 
         // The lives a run's players still share, shown in the mission window. Null for a host with no window.

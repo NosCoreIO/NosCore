@@ -649,6 +649,16 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheLeversToPullAreCountedFromTheStart()
+        {
+            await new Spec("The levers a raid's objective counts are shown to every member as soon as they are placed")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task PullingALeverTheRaidCountsTakesItOffTheCounter()
         {
             await new Spec("Pulling a lever an objective counts shows every member one lever fewer to operate")
