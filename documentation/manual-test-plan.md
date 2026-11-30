@@ -589,6 +589,13 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] Kill the target with another character during the wind-up: the cast ends without a hit
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
 
+- [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
+      defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
+      Blessing (1006, 1008) do the same for melee and ranged attacks only
+
+- [ ] Hit an Eggy (383, "the damage causes HP to decrease by 25%") with any attack: each hit
+      takes a quarter of its HP bar and the fourth one kills it, however strong the attacker is
+
 ### Refused casts
 
 A refused cast is cancelled with its cast id. A skill on cooldown, a dead target, a stunned
@@ -603,6 +610,9 @@ an unknown skill, a ground cast) still stop the auto-attack.
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends
       the next cast goes through without re-selecting the monster
+- [ ] Under Blind (card 37, ranged attacks not allowed) an archer's skills are refused and the
+      auto-attack stops, while an adventurer's punch still lands; under Flash Freeze (card 2280,
+      magic attacks not allowed) a mage's attack skills are refused the same way
 - [ ] Attack an NPC (a shopkeeper, a time-space ally or your own pet): the cast is refused and
       the red auto-attack arrow turns into the yellow selection arrow
 - [ ] Drop below a skill's mana cost and cast it, then back out of reach and cast: each cast

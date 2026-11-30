@@ -89,7 +89,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var skill = Resolve(origin, arguments);
-            if (skill == null)
+            if (skill == null || IsKindDisabled(origin, skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
                 return false;
@@ -232,7 +232,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             var mapInstance = origin.MapInstance;
             var skill = CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
-            if (mapInstance == null || skill == null || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
+            if (mapInstance == null || skill == null || IsKindDisabled(origin, skill) || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
                 return false;
@@ -808,6 +808,14 @@ namespace NosCore.GameObject.Services.BattleService
             origin.IsAlive && !origin.NoAttack && origin is not MateComponentBundle { Mate.Loyalty: <= 0 };
 
         private bool IsStunned(IAliveEntity origin) => buffService.HasEffect(origin, BCardEffect.SpecialAttackNoAttack);
+
+        private bool IsKindDisabled(IAliveEntity origin, SkillInfo skill) =>
+            DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
+            {
+                AttackKind.Melee => buffService.HasEffect(origin, BCardEffect.SpecialAttackMeleeDisabled),
+                AttackKind.Ranged => buffService.HasEffect(origin, BCardEffect.SpecialAttackRangedDisabled),
+                _ => buffService.HasEffect(origin, BCardEffect.SpecialAttackMagicDisabled),
+            };
 
         // A side's base camp stands in Glacernon for its enemies to tear down, not for its own players.
         private static bool IsOwnSidesBuilding(IAliveEntity origin, IAliveEntity target) =>

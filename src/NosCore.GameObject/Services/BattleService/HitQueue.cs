@@ -151,6 +151,11 @@ public sealed class HitQueue(
                 damage = damage with { Damage = PvpDamage(damage.Damage, attackerStats, defenderStats) };
             }
 
+            if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.MaxHpPercentPerHit > 0)
+            {
+                damage = damage with { Damage = Math.Max(1, target.MaxHp * defenderStats.MaxHpPercentPerHit / 100), OnyxDragon = false };
+            }
+
             if (damage.HitMode == SuPacketHitMode.Miss || (damage.Damage <= 0 && !debuffOnly))
             {
                 request.Completion.TrySetResult(new HitOutcome(HitStatus.Missed, 0, damage.HitMode, false));
