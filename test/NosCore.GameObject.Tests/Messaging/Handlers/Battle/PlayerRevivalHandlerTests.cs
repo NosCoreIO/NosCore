@@ -16,11 +16,13 @@ using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -38,6 +40,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private ClientSession _killerSession;
         private Mock<IFactionWarService> _factionWar;
         private Mock<IQuestService> _quests;
+        private Mock<IPlayerRevivalService> _revival;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -47,6 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _killerSession = await World.CreateSessionAsync();
             _factionWar = World.Freeze<Mock<IFactionWarService>>();
             _quests = World.Freeze<Mock<IQuestService>>();
+            _revival = World.Freeze<Mock<IPlayerRevivalService>>();
             _handler = World.Create<PlayerRevivalHandler>();
         }
 
@@ -188,6 +192,34 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .Then(DignityShouldBe_, (short)-1000)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AFallShowsTheDeathEffectAndWaitsForAnAnswer()
+        {
+            await new Spec("A fall on a normal map sends the death effect and sends the player home if the question goes unanswered")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
+                .WhenAsync(PlayerDiesWithoutKiller)
+                .Then(TheDeathEffectShouldBeShown)
+                .And(TheUnansweredReviveShouldBeTimed_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnArenaFallIsNotSentHomeByTheTimeout()
+        {
+            await new Spec("An arena fall keeps its own revive question, which no timeout answers")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
+                .And(TheCharacterIsInAnArena)
+                .WhenAsync(PlayerDiesKilledByOtherPlayer)
+                .Then(TheUnansweredReviveShouldBeTimed_, 0)
+                .ExecuteAsync();
+        }
+
+        private void TheDeathEffectShouldBeShown() =>
+            PacketAssert.AreEqual(new EffObPacket { EffectId = 4269 }, _session.LastPackets.OfType<EffObPacket>().Single());
+
+        private void TheUnansweredReviveShouldBeTimed_(int times) =>
+            _revival.Verify(r => r.ReviveAtSavePointUnlessAnswered(It.IsAny<PlayerComponentBundle>()), Times.Exactly(times));
 
         [TestMethod]
         public async Task LevelAtOrBelow20GetsFreeReviveDialog()

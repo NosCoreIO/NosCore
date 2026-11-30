@@ -223,6 +223,16 @@ same damage means only one of the two is being read.
 - [ ] Only the first client hits it, the second stands next to it: when the first logs out, the
       monster leaves the second alone and walks home
 
+### Dying on a normal map
+
+- [ ] Let a monster kill you on a normal map: the revive question opens
+- [ ] Leave the question unanswered: about 30 seconds after the death you wake up at your save
+      point with full HP and MP, and the question closes
+- [ ] Die again and answer within 30 seconds, either way: nothing moves you afterwards
+- [ ] Die in an arena: the paid-revive question stays open, nothing sends you home by itself
+- [ ] Not verifiable yet: what effect 4269, sent at the death as in the packet trace, draws. The
+      client already darkens the screen for a dead character, and nothing more shows with it
+
 ### Attack range cards — BCard type 72 subtype 3
 
 - [ ] As an Archer holding a bow, under Eagle Eye (card 578, range +4), attack a monster 11 cells away with

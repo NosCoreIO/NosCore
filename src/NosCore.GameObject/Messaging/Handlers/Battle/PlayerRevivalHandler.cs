@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.LandOfDeathService;
@@ -23,6 +24,7 @@ using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
@@ -38,6 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // A fall in an Icebreaker freezes the player where they stand until it ends; one in a Rainbow
     // Battle only until a teammate frees them or the ice melts.
     // A fall in the Land of Death offers to spend a Saver on the spot, or goes back to the entrance.
+    // Anywhere else the revive question waits 30 seconds, then sends the player to the save point.
     // A fall to an enemy in Glacernon costs no dignity and counts toward the faction war; reviving at
     // the save point there means the faction's citadel.
     //
@@ -48,8 +51,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     public sealed class PlayerRevivalHandler(ISessionRegistry sessionRegistry,
         IMapChangeService mapChangeService, IScriptedInstanceService scriptedInstanceService,
         ILandOfDeathService landOfDeathService, IFactionWarService factionWarService, IQuestService questService,
-        IRainbowBattleService rainbowBattleService, IDignityService dignityService)
+        IRainbowBattleService rainbowBattleService, IDignityService dignityService,
+        IPlayerRevivalService playerRevivalService)
     {
+        private const int DeathEffect = 4269;
 
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
@@ -127,6 +132,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             await player.SendPacketAsync(player.GenerateStat());
             await player.SendPacketAsync(player.GenerateFd());
+            await player.SendPacketAsync(new EffObPacket { EffectId = DeathEffect });
 
             var question = player.Level > 20
                 ? Game18NConstString.ContinueHereTenSeeds
@@ -138,6 +144,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
                 Question = question,
             });
+            playerRevivalService.ReviveAtSavePointUnlessAnswered(player);
 
             // Last, so a failure in the enemy's quests still leaves the victim with the revive dialog.
             if (factionEnemy is { } defeatedBy)
