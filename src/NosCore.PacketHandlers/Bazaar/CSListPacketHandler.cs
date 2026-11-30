@@ -8,6 +8,7 @@ using NodaTime;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
@@ -39,15 +40,12 @@ namespace NosCore.PacketHandlers.Bazaar
                 int amount = bz.BazaarItem.Amount;
                 var isNosbazar = bz.BazaarItem.MedalUsed;
                 var price = bz.BazaarItem.Price;
-                var minutesLeft = (long)(bz.BazaarItem.DateStart.Plus(Duration.FromHours(bz.BazaarItem.Duration)) - clock.GetCurrentInstant())
-                    .TotalMinutes;
+                var minutesLeft = (long)(bz.BazaarItem.ExpiresAt() - clock.GetCurrentInstant()).TotalMinutes;
                 var status = minutesLeft >= 0 ? soldedAmount < amount ? BazaarStatusType.OnSale
                     : BazaarStatusType.Solded : BazaarStatusType.DelayExpired;
                 if (status == BazaarStatusType.DelayExpired)
                 {
-                    minutesLeft =
-                        (long)(bz.BazaarItem.DateStart.Plus(Duration.FromHours(bz.BazaarItem.Duration)).Plus(Duration.FromDays(isNosbazar ? 30 : 7)) -
-                            clock.GetCurrentInstant()).TotalMinutes;
+                    minutesLeft = (long)(bz.BazaarItem.DeletedAt() - clock.GetCurrentInstant()).TotalMinutes;
                 }
 
                 var info = new EInfoPacket();

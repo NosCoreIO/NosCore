@@ -59,9 +59,11 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                     new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
                     World.Create<NosCore.GameObject.Services.BattleService.BuffService>(),
                     new Mock<NosCore.GameObject.Services.BattleService.ICardCatalog>().Object,
-                    new Mock<ISpecialistWingsService>().Object),
+                    new Mock<ISpecialistWingsService>().Object,
+                    World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>()),
                 new SpecialistCardService(new SpecialistPointService()),
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
+                World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
                 World.WorldConfiguration);
         }
 
@@ -361,6 +363,51 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Then(CharacterShouldBeTransformed)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TransformingWhileASkillCoolsIsRefused()
+        {
+            await new Spec("Transforming while one of the character's skills still cools is refused")
+                .Given(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(ASkillWithATenSecondCooldownWasCastJustNow)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldBeRefusedUntilTheSkillsAreReady)
+                .And(TheTransformationBarDoesNotStart)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TransformingOnceTheSkillsAreReadyStartsTheBar()
+        {
+            await new Spec("Transforming once every skill is ready again starts the bar")
+                .Given(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(ASkillWithATenSecondCooldownWasCastJustNow)
+                .And(ElevenSecondsPass)
+                .WhenAsync(AttemptingToTransform)
+                .Then(TheTransformationBarStarts)
+                .ExecuteAsync();
+        }
+
+        private void ASkillWithATenSecondCooldownWasCastJustNow() =>
+            Session.Character.Skills[200] = new NosCore.GameObject.Services.BattleService.CharacterSkill
+            {
+                SkillVNum = 200,
+                Skill = new NosCore.Data.StaticEntities.SkillDto { SkillVNum = 200, Cooldown = 100 },
+                LastUse = World.Clock.GetCurrentInstant(),
+            };
+
+        private void ElevenSecondsPass() => World.Clock.AdvanceSeconds(11);
+
+        private void ShouldBeRefusedUntilTheSkillsAreReady() =>
+            Assert.AreEqual(SpecialistTransformationOutcome.SkillsCoolingDown, Toggle.Value);
+
+        private void TheTransformationBarDoesNotStart() =>
+            Assert.IsFalse(Session.LastPackets.OfType<DelayPacket>().Any());
+
+        private void TheTransformationBarStarts() =>
+            Assert.AreEqual(DelayPacketType.Locomotion, Session.LastPackets.OfType<DelayPacket>().Single().Type);
 
         [TestMethod]
         public async Task TransformingWithoutTheBarShouldBeIgnored()

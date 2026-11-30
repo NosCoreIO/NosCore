@@ -140,6 +140,9 @@ namespace NosCore.Parser.Parsers
             var kept = new HashSet<short>();
             foreach (var teleporter in captured.Values)
             {
+                var dialog = npcs[teleporter.MapNpcId].Dialog;
+                (teleporter.Fare, teleporter.FareItemVNum) = TeleporterFares.Of(teleporter.Runner, teleporter.Index, dialog);
+                teleporter.MinimumHeroLevel = TeleporterFares.MinimumHeroLevel(teleporter.Runner, dialog);
                 var row = stored.FirstOrDefault(s => !kept.Contains(s.TeleporterId) && s.MapNpcId == teleporter.MapNpcId && s.Runner == teleporter.Runner && s.Index == teleporter.Index)
                     ?? stored.FirstOrDefault(s => !kept.Contains(s.TeleporterId) && s.MapNpcId == teleporter.MapNpcId && s.Runner == null && s.Index == teleporter.Index);
                 if (row == null)
@@ -149,8 +152,12 @@ namespace NosCore.Parser.Parsers
                 }
 
                 kept.Add(row.TeleporterId);
-                if ((row.Runner, row.MapId, row.MapX, row.MapY, row.Type) != (teleporter.Runner, teleporter.MapId, teleporter.MapX, teleporter.MapY, teleporter.Type))
+                if ((row.Runner, row.MapId, row.MapX, row.MapY, row.Type, row.Fare, row.FareItemVNum, row.MinimumHeroLevel)
+                    != (teleporter.Runner, teleporter.MapId, teleporter.MapX, teleporter.MapY, teleporter.Type, teleporter.Fare, teleporter.FareItemVNum, teleporter.MinimumHeroLevel))
                 {
+                    row.MinimumHeroLevel = teleporter.MinimumHeroLevel;
+                    row.Fare = teleporter.Fare;
+                    row.FareItemVNum = teleporter.FareItemVNum;
                     row.Runner = teleporter.Runner;
                     row.MapId = teleporter.MapId;
                     row.MapX = teleporter.MapX;

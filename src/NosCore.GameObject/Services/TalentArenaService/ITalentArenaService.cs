@@ -33,6 +33,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
         // any match running when no name is given.
         Task WatchAsync(ClientSession session, string? fighterName);
 
+        // Takes a player from the arena into the stands of a running match of that arena.
+        Task WatchAsync(ClientSession session, ArenaKind kind);
+
         // A fighter in the ring calls one of their two teammates in to help for a while.
         Task CallAsync(ClientSession session, byte calledIndex);
     }

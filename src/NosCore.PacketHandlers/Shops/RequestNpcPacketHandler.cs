@@ -40,6 +40,7 @@ namespace NosCore.PacketHandlers.Shops
                     if (sessionRegistry.TryGetCharacter(s => s.VisualId == requestNpcPacket.TargetId, out var player)
                         && npcDialogService.IsWithinReach(character, player))
                     {
+                        // No trace shows whether the client reaches a frozen teammate through npc_req.
                         if (character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
                         {
                             await rainbowBattleService.StartRescueAsync(character, player);

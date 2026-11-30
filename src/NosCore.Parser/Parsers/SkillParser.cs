@@ -33,16 +33,77 @@ namespace NosCore.Parser.Parsers
 
         private readonly ILogger<SkillParser> _logger = loggerFactory.CreateLogger<SkillParser>();
 
-        // A training course has no BASIC line. Its kind is the TYPE cast id and its amount the
-        // first DATA field; the client's own tooltip names what each kind raises.
-        private static readonly Dictionary<short, BCardEffect> CourseEffects = new()
+        private const int DataC1 = 2;
+        private const int DataC2 = 3;
+        private const int DataC3 = 4;
+
+        private sealed record CourseCard(BCardEffect Effect, int DataField, int Multiplier = 1, int Divisor = 1);
+
+        private static readonly CourseCard[] MeleeTome =
+        [
+            new(BCardEffect.AttackPowerMeleeAttacksIncreased, DataC2),
+            new(BCardEffect.DefenceMeleeIncreased, DataC2, Divisor: 2),
+        ];
+
+        private static readonly CourseCard[] RangedTome =
+        [
+            new(BCardEffect.AttackPowerRangedAttacksIncreased, DataC2),
+            new(BCardEffect.DefenceRangedIncreased, DataC2, Divisor: 2),
+            new(BCardEffect.TargetAllHitRateIncreased, DataC2, Multiplier: 2),
+            new(BCardEffect.DodgeAndDefencePercentDodgeIncreased, DataC2),
+        ];
+
+        private static readonly CourseCard[] MagicTome =
+        [
+            new(BCardEffect.AttackPowerMagicalAttacksIncreased, DataC2),
+            new(BCardEffect.DefenceMagicalIncreased, DataC2, Divisor: 2),
+        ];
+
+        private static readonly CourseCard[] AttackAndDefenceTome =
+        [
+            new(BCardEffect.AttackPowerAllAttacksIncreased, DataC2),
+            new(BCardEffect.DefenceAllIncreased, DataC3),
+        ];
+
+        // A training course or tome has no BASIC line: its TYPE cast id names what it raises and
+        // its DATA fields carry the amounts. Courses 4 to 9 keep the amount in DATA c1; the tomes
+        // from 19 on keep their tier there, the amount in c2 and a second amount in c3. Where a
+        // tome raises several stats from one amount, the ratios are the ones its tooltip lists.
+        private static readonly Dictionary<short, CourseCard[]> CourseEffects = new()
         {
-            [4] = BCardEffect.MaxHpmpMaximumHpIncreased,
-            [5] = BCardEffect.MaxHpmpMaximumMpIncreased,
-            [6] = BCardEffect.AttackPowerAllAttacksIncreased,
-            [7] = BCardEffect.DefenceAllIncreased,
-            [8] = BCardEffect.RecoveryHpRecoveryIncreased,
-            [9] = BCardEffect.RecoveryMpRecoveryIncreased,
+            [4] = [new(BCardEffect.MaxHpmpMaximumHpIncreased, DataC1)],
+            [5] = [new(BCardEffect.MaxHpmpMaximumMpIncreased, DataC1)],
+            [6] = [new(BCardEffect.AttackPowerAllAttacksIncreased, DataC1)],
+            [7] = [new(BCardEffect.DefenceAllIncreased, DataC1)],
+            [8] = [new(BCardEffect.RecoveryHpRecoveryIncreased, DataC1)],
+            [9] = [new(BCardEffect.RecoveryMpRecoveryIncreased, DataC1)],
+            [19] = [new(BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp, DataC2)],
+            [20] = [new(BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp, DataC2)],
+            [21] = MeleeTome,
+            [22] = RangedTome,
+            [23] = MagicTome,
+            [24] = [new(BCardEffect.MaxHpmpMaximumHpIncreased, DataC2)],
+            [25] = [new(BCardEffect.MaxHpmpMaximumMpIncreased, DataC2)],
+            [26] = [new(BCardEffect.DefenceAllIncreased, DataC2)],
+            [27] = [new(BCardEffect.AttackPowerAllAttacksIncreased, DataC2)],
+            [28] = [new(BCardEffect.ElementResistanceAllIncreased, DataC2)],
+            [29] = [new(BCardEffect.ItemExpIncreased, DataC2)],
+            [30] = [new(BCardEffect.ItemIncreaseEarnedGold, DataC2)],
+            [31] = [new(BCardEffect.MaxHpmpMaximumHpIncreased, DataC2)],
+            [32] = RangedTome,
+            [33] = MagicTome,
+            [34] = MeleeTome,
+            [35] = [new(BCardEffect.MaxHpmpMaximumMpIncreased, DataC2)],
+            [36] = AttackAndDefenceTome,
+            [37] = AttackAndDefenceTome,
+            [38] = AttackAndDefenceTome,
+            [40] = [new(BCardEffect.MaxHpmpMaximumHpIncreased, DataC2), new(BCardEffect.MaxHpmpMaximumMpIncreased, DataC3)],
+            [41] = AttackAndDefenceTome,
+            [42] = AttackAndDefenceTome,
+            [43] = AttackAndDefenceTome,
+            [44] = [new(BCardEffect.IncreaseFairyElement, DataC2)],
+            [45] = [new(BCardEffect.MultAttackAllAttackIncreased, DataC2)],
+            [46] = [new(BCardEffect.DropX2Chance, DataC2)],
         };
         //  VNUM    {VNum}
         //	NAME    {Name}
@@ -118,23 +179,6 @@ namespace NosCore.Parser.Parsers
                 skill.LevelMinimum = (byte)((skill.CastId - SkillsUnlockedAtOnce) * LevelsPerUnlock);
             }
 
-            foreach (var course in skills.Where(s => s.SkillType == 0 && (s.BCards == null || s.BCards.Count == 0)))
-            {
-                if (CourseEffects.TryGetValue(course.CastId, out var effect))
-                {
-                    course.BCards = new List<BCardDto>
-                    {
-                        new()
-                        {
-                            SkillVNum = course.SkillVNum,
-                            Type = effect.Type(),
-                            SubType = effect.SubType(),
-                            FirstData = course.UpgradeSkill
-                        }
-                    };
-                }
-            }
-
             await skillDao.TryInsertOrUpdateAsync(skills).OrThrowAsync();
             var skillVNums = skills.Select(s => s.SkillVNum).ToHashSet();
             await comboDao.TryDeleteAsync(comboDao.Where(s => skillVNums.Contains(s.SkillVNum))?.Select(s => s.ComboId).ToList() ?? []).OrThrowAsync();
@@ -171,6 +215,19 @@ namespace NosCore.Parser.Parsers
                     AppliesToCaster = chunks["BASIC"][j][7] == "0"
                 };
                 list.Add(comb);
+            }
+
+            if (list.Count == 0 && chunks["TYPE"][0][2] == "0"
+                && CourseEffects.TryGetValue(Convert.ToInt16(chunks["TYPE"][0][3]), out var courseCards))
+            {
+                var skillVNum = Convert.ToInt16(chunks["VNUM"][0][2]);
+                list.AddRange(courseCards.Select(c => new BCardDto
+                {
+                    SkillVNum = skillVNum,
+                    Type = c.Effect.Type(),
+                    SubType = c.Effect.SubType(),
+                    FirstData = (short)(int.Parse(chunks["DATA"][0][c.DataField]) * c.Multiplier / c.Divisor)
+                }));
             }
 
             return list;

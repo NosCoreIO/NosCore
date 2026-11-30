@@ -48,7 +48,6 @@ namespace NosCore.GameObject.Services.RaidService
     {
         private const byte InTeam = 1;
         private const byte Leader = 2;
-        private const long NoLeader = -1;
         private const int RevivesPerRun = 2;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
 
@@ -702,7 +701,7 @@ namespace NosCore.GameObject.Services.RaidService
         private static IEnumerable<IPacket> LeftTeamPackets() =>
         [
             new RaidPacket { Type = InTeam, Value = 0 },
-            new RaidPacket { Type = Leader, Value = NoLeader }
+            new RaidPacket { Type = Leader, Value = null }
         ];
 
         private async Task TellTeamAsync(Group team, long? except, Game18NConstString message, string? name)

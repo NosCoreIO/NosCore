@@ -85,9 +85,9 @@ namespace NosCore.GameObject.Tests.Services.ArenaService
         }
 
         [TestMethod]
-        public async Task TheArenaOfGloryCostsTwiceAsMuch()
+        public async Task TheFamilyArenaCostsTwiceAsMuch()
         {
-            await new Spec("Entry costs 500 gold for the individual arena and 1 000 for the Arena of Glory")
+            await new Spec("Entry costs 500 gold for the individual arena and 1 000 for the Family Arena")
                 .Then(TheEntryCostOfType_ShouldBe_, (short)0, 500L)
                 .And(TheEntryCostOfType_ShouldBe_, (short)1, 1000L)
                 .ExecuteAsync();

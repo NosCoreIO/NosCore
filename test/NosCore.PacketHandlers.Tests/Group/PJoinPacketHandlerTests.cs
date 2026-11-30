@@ -200,6 +200,63 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnAngelCannotInviteADemonInGlacernon()
+        {
+            await new Spec("In Glacernon an angel cannot invite a demon into a party")
+                .Given(Session0And1AreOf_And_InGlacernon_, FactionType.Angel, FactionType.Demon, true)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session0ShouldBeTold_, Game18NConstString.NoPartyWithOtherFaction)
+                .And(Session1ShouldNotBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TwoAngelsPartyInGlacernon()
+        {
+            await new Spec("Two angels in Glacernon can make a party")
+                .Given(Session0And1AreOf_And_InGlacernon_, FactionType.Angel, FactionType.Angel, true)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session1ShouldBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAngelInvitesADemonOutsideGlacernon()
+        {
+            await new Spec("Outside Glacernon an angel can invite a demon")
+                .Given(Session0And1AreOf_And_InGlacernon_, FactionType.Angel, FactionType.Demon, false)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session1ShouldBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnInvitationAcceptedAfterReachingGlacernonOnOppositeSidesFormsNoParty()
+        {
+            await new Spec("A pending invitation between an angel and a demon accepted in Glacernon forms no party")
+                .Given(Session1HasGroupRequestFromSession0)
+                .And(Session0And1AreOf_And_InGlacernon_, FactionType.Demon, FactionType.Angel, true)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(NeitherSessionShouldBeInAParty)
+                .ExecuteAsync();
+        }
+
+        private void Session0And1AreOf_And_InGlacernon_(FactionType first, FactionType second, bool inGlacernon)
+        {
+            Sessions[0].Character.Faction = first;
+            Sessions[1].Character.Faction = second;
+            Sessions[0].Character.MapInstance = World.GetBaseMap(1);
+            Sessions[1].Character.MapInstance = World.GetBaseMap(1);
+            World.GetBaseMap(1).IsAct4 = inGlacernon;
+        }
+
+        private void NeitherSessionShouldBeInAParty()
+        {
+            Assert.AreEqual(1, Sessions[0].Character.Group.Count);
+            Assert.AreEqual(1, Sessions[1].Character.Group.Count);
+        }
+
         private void Session1BlacklistedSession0()
         {
             var targetId = Sessions[1].Character.VisualId;

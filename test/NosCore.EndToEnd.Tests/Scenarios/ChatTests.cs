@@ -165,7 +165,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new Sayi2Packet
             {
                 VisualType = VisualType.Player,
-                VisualId = -1,
+                VisualId = null,
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.Administrator,
                 ArgumentType = 999,

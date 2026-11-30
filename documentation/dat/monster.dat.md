@@ -12,7 +12,7 @@
 	HP/MP	{monsterMaxHpBonus}	{monsterMaxMpBonus}
 	ITEM	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}
 	LEVEL	{monsterLevel}
-	MODE	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
+	MODE	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
 	NAME	{NameI18NKey}
 	PARTNER	{partnerUnused}
 	PETINFO	{petInfoVal1}	{petInfoVal2}	{PetInfoVal3}	{PetInfoVal4}	{BaseStarRating}
@@ -314,14 +314,15 @@
 | 23 | Unknown |  |  |  |
 | 24 | Unknown |  |  |  |
 | 25 | Unknown |  |  |  |
-| 26 | Parsed | AlwaysActive | Boolean | Mode always active when non-zero |
-| 27 | Parsed | Limiter | Byte | Mode limiter |
-| 28 | Parsed | HpThreshold | Int16 | HP% threshold that swaps the mode / item vnum |
-| 29 | Parsed | RangeThreshold | Int16 | Range threshold for mode swap |
-| 30 | Parsed | CModeVNum | Int16 | c_mode vnum (transform target) |
-| 31 | Parsed | CellMinRange | Int16 | Minimum cells before the mode engages |
-| 32 | Parsed | Midgard | Int32 | Midgard-specific data |
-| 32 | Parsed | OwnerBlessingCardId | Int16 | Negative on a pet: the card it grants its owner |
+| 26 | Unknown |  |  |  |
+| 27 | Parsed | AlwaysActive | Boolean | Mode always active when non-zero |
+| 28 | Parsed | Limiter | Byte | Mode limiter |
+| 29 | Parsed | HpThreshold | Int16 | HP% threshold that swaps the mode / item vnum |
+| 30 | Parsed | RangeThreshold | Int16 | Range threshold for mode swap |
+| 31 | Parsed | CModeVNum | Int16 | c_mode vnum (transform target) |
+| 32 | Parsed | CellMinRange | Int16 | Minimum cells before the mode engages |
+| 33 | Parsed | Midgard | Int32 | Midgard-specific data |
+| 33 | Parsed | OwnerBlessingCardId | Int16 | Negative on a pet: the card it grants its owner |
 
 ## NAME
 

@@ -428,6 +428,22 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         [TestMethod]
+        public async Task AVisitorRewardKeepsAFullStackOfBoxes()
+        {
+            await new Spec("A visitor's reward on an object holding the most boxes a stack can count keeps them all")
+                .Given(MinigameObjectOfAnotherPlayerExistsAndPlaced)
+                .And(ObjectHasLevel1Boxes_, (int)byte.MaxValue)
+                .And(PlayerIsVisitingThatMiniland)
+                .And(MinilandHasPoints)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 2000)
+                .WhenAsync(SelectingGift_, 0)
+                .Then(Level1BoxesShouldBe_, (int)byte.MaxValue)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ClaimingARewardWearsTheObjectByItsLevel()
         {
             await new Spec("Claiming a reward wears the object by its level")
@@ -496,6 +512,13 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;
 
         private void ObjectHasLevel1Boxes_(int amount) => _mapObject.Level1BoxAmount = (byte)amount;
+
+        private void PlayerIsVisitingThatMiniland()
+        {
+            var visited = World.GetBaseMap(1);
+            visited.MapDesignObjects.TryAdd(_minilandObject.Id, _mapObject);
+            _session.Character.MapInstance = visited;
+        }
 
         private Task Send_(MinigamePacketType type, int? point) =>
             _mgPacketHandler.ExecuteAsync(new MinigamePacket

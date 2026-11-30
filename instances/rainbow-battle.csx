@@ -17,6 +17,7 @@ public class RainbowBattle : InstanceScript
     public RainbowBattle()
     {
         Definition = InstanceDefinitionBuilder.Named(0, "rainbow-battle", "rainbow-battle")
+            // Neither the level requirement nor any reward beyond the coins is confirmed by a trace.
             .ForLevels(70, 99)
             .ForTeams(10, 30)
             .WithRoom(2010, out _field)

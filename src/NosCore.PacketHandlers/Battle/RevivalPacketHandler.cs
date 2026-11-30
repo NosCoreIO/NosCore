@@ -47,19 +47,15 @@ namespace NosCore.PacketHandlers.Battle
     // In the Land of Death, type 0 spends a Saver for a full revive on the spot and type 1 goes back
     // to the entrance, which is also where a player without a Saver ends up.
     //
-    // Every branch ends with `tp` (position) + `revive` + refreshed `stat`, mirroring
-    // the death.txt trace at lines 6338–6344.
+    // Every branch ends with `tp` (position) + `revive` + refreshed `stat`.
     public class RevivalPacketHandler(
         ILogger<RevivalPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IMapChangeService mapChangeService,
-        IRespawnService respawnService,
+        IPlayerRevivalService playerRevivalService,
         IBuffService buffService,
         ICardCatalog cardCatalog,
         IItemCatalog itemCatalog,
         ILandOfDeathService landOfDeathService,
-        IScriptedInstanceService scriptedInstanceService,
-        ILowLevelBuffService lowLevelBuffService,
-        IMateRevivalService mateRevivalService)
+        IScriptedInstanceService scriptedInstanceService)
         : PacketHandler<RevivalPacket>, IWorldPacketHandler
     {
         private const short SeedsRequired = 10;
@@ -97,9 +93,13 @@ namespace NosCore.PacketHandlers.Battle
                         await landOfDeathService.ReturnToEntranceAsync(session);
                         break;
                     case RevivalType.InPlace when character.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance:
+                        ClaimPendingRevive(character);
                         await ReviveInPlaceAsync(session);
                         break;
-                    case RevivalType.AtSavePoint: await ReviveAtSavePointAsync(session); break;
+                    case RevivalType.AtSavePoint:
+                        ClaimPendingRevive(character);
+                        await playerRevivalService.ReviveAtSavePointAsync(session);
+                        break;
                     case RevivalType.InArena when character.MapInstance?.MapInstanceType == MapInstanceType.ArenaInstance:
                         protect = await ReviveInArenaAsync(session);
                         break;
@@ -122,8 +122,8 @@ namespace NosCore.PacketHandlers.Battle
             }
         }
 
-        // The Land of Death's revive timeout acts only while the ask it made is still pending; answering it
-        // before the first await keeps that timeout from also sending the player to the entrance.
+        // A revive timeout acts only while the ask it made is still pending; answering it before the first
+        // await keeps that timeout from also sending the player away.
         private static void ClaimPendingRevive(PlayerComponentBundle character) => character.ReviveAskedAt = default;
 
         private async Task ReviveInPlaceAsync(ClientSession session)
@@ -141,7 +141,7 @@ namespace NosCore.PacketHandlers.Battle
                         Type = MessageType.Default,
                         Message = Game18NConstString.NotEnoughPowerSeed,
                     });
-                    await ReviveAtSavePointAsync(session);
+                    await playerRevivalService.ReviveAtSavePointAsync(session);
                     return;
                 }
 
@@ -158,8 +158,7 @@ namespace NosCore.PacketHandlers.Battle
                 });
             }
 
-            RestoreLife(session, percent);
-            await BroadcastReviveAsync(session, character.PositionX, character.PositionY);
+            await playerRevivalService.ReviveHereAsync(session, percent);
         }
 
         private async Task ReviveWithSaverAsync(ClientSession session)
@@ -173,19 +172,7 @@ namespace NosCore.PacketHandlers.Battle
             }
 
             await session.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(saver, 1));
-            RestoreLife(session, 100);
-            await BroadcastReviveAsync(session, character.PositionX, character.PositionY);
-        }
-
-        private async Task ReviveAtSavePointAsync(ClientSession session)
-        {
-            var character = session.Character;
-            var respawnMapTypeId = respawnService.ResolveRevivalMapTypeId(character);
-            var (mapId, x, y) = respawnService.GetRespawnLocation(character, respawnMapTypeId);
-
-            RestoreLife(session, 100);
-            await mapChangeService.ChangeMapAsync(session, mapId, x, y);
-            await BroadcastReviveAsync(session, x, y, inPlace: false);
+            await playerRevivalService.ReviveHereAsync(session, 100);
         }
 
         // False when the fighter could not pay and went back to the save point instead.
@@ -194,14 +181,13 @@ namespace NosCore.PacketHandlers.Battle
             var character = session.Character;
             if (character.Gold < ArenaReviveCost)
             {
-                await ReviveAtSavePointAsync(session);
+                await playerRevivalService.ReviveAtSavePointAsync(session);
                 return false;
             }
 
             character.Gold -= ArenaReviveCost;
-            RestoreLife(session, 100);
             await session.SendPacketAsync(character.GenerateGold());
-            await BroadcastReviveAsync(session, character.PositionX, character.PositionY);
+            await playerRevivalService.ReviveHereAsync(session, 100);
             return true;
         }
 
@@ -215,40 +201,6 @@ namespace NosCore.PacketHandlers.Battle
             }
 
             await buffService.ApplyAsync(character, protection, cardCatalog.GetCardBCards(protection.CardId), character);
-        }
-
-        private static void RestoreLife(ClientSession session, int percent)
-        {
-            var c = session.Character;
-            c.Hp = Math.Max(1, c.MaxHp * percent / 100);
-            c.Mp = Math.Max(1, c.MaxMp * percent / 100);
-            c.IsAlive = true;
-        }
-
-        private async Task BroadcastReviveAsync(ClientSession session, short x, short y, bool inPlace = true)
-        {
-            var character = session.Character;
-            var mapInstance = character.MapInstance;
-            if (mapInstance == null) return;
-
-            // A map change has already brought the team along.
-            if (inPlace)
-            {
-                await mateRevivalService.RejoinOwnerAsync(character, x, y);
-            }
-
-            await character.TeleportAsync(x, y);
-
-            await mapInstance.SendPacketAsync(new RevivePacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = character.VisualId,
-                Data = 0,
-            });
-
-            await session.SendPacketAsync(character.GeneratePinit());
-            await session.SendPacketAsync(character.GenerateStat());
-            await lowLevelBuffService.RefreshAsync(character);
         }
     }
 }

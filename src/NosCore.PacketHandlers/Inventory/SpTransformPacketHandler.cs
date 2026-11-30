@@ -44,6 +44,7 @@ namespace NosCore.PacketHandlers.Inventory
                 SpecialistTransformationOutcome.NoSpecialistCardEquipped => Refusal(Game18NConstString.NoSpecialistCardEquipped),
                 SpecialistTransformationOutcome.InVehicle => Refusal(Game18NConstString.CantUseInVehicle),
                 SpecialistTransformationOutcome.NoPoints => Refusal(Game18NConstString.ZeroPointsTransformationCancelled),
+                SpecialistTransformationOutcome.SkillsCoolingDown => Refusal(Game18NConstString.CanTransformWithCooldownComplete),
                 _ => null,
             };
             if (msgi == null)

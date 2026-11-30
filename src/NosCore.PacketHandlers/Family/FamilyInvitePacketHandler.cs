@@ -35,6 +35,12 @@ namespace NosCore.PacketHandlers.Family
                 return;
             }
 
+            if (session.Character.MapInstance is { IsAct4: true })
+            {
+                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CannotInviteInFamilyInGlacernon });
+                return;
+            }
+
             if (!sessionRegistry.TryGetCharacter(s => s.Name == packet.CharacterName, out var target)
                 || target.CharacterId == session.Character.CharacterId)
             {

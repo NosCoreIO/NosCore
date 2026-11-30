@@ -335,8 +335,29 @@ namespace NosCore.Parser.Tests
             var monster = _savedMonsters.Single();
             Assert.AreEqual(250, monster.SpriteSize);
             Assert.AreEqual(1000, monster.NoticeRange);
-            Assert.AreEqual(462, monster.CellMinRange);
+            Assert.AreEqual(462, monster.CModeVNum);
             Assert.AreEqual(0, monster.CriticalChance);
+        }
+
+        // MODE ends with seven settings after four BCard groups and five empty columns; the last
+        // one is negative on a pet that blesses its owner.
+        [TestMethod]
+        public async Task NpcMonsterParser_ReadsTheModeSettingsFromTheirOwnColumns()
+        {
+            var mode = string.Join("\t", Enumerable.Repeat("0", 25).Concat(["1", "2", "50", "3", "482", "4", "-840"]));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(709, "zts709e", 1, mode: mode));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            var monster = _savedMonsters.Single();
+            Assert.IsTrue(monster.AlwaysActive);
+            Assert.AreEqual(2, monster.Limiter);
+            Assert.AreEqual(50, monster.HpThreshold);
+            Assert.AreEqual(3, monster.RangeThreshold);
+            Assert.AreEqual(482, monster.CModeVNum);
+            Assert.AreEqual(4, monster.CellMinRange);
+            Assert.AreEqual(840, monster.OwnerBlessingCardId);
         }
     }
 }

@@ -181,16 +181,7 @@ namespace NosCore.GameObject.Services.LoginService
                             i++;
                         }
 
-                        subpacket.Add(new NsTeStSubPacket
-                        {
-                            Host = "-1",
-                            Port = null,
-                            Color = null,
-                            WorldCount = 10000,
-                            WorldId = 10000,
-                            Name = useApiAuth ? "4" : "1"
-                        }); //useless server to end the client reception
-
+                        nstest.EndOfServerListCode = useApiAuth ? 4 : 1;
                         await clientSession.SendPacketAsync(nstest);
                         return;
                 }

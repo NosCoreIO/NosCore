@@ -37,6 +37,9 @@ public interface ISummonService
     // Type 69 subtype 1 on a skill: on a lucky cast it drops a monster on the caster's cell that fights on the caster's side.
     Task SetTrapsAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
 
+    // Type 48 subtype 2 on a skill: plants that many mines next to the caster, fighting on its side.
+    Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
+
     // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
     Task ReturnHpToSummonerAsync(MonsterComponentBundle summon);
 
@@ -95,7 +98,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         });
     }
 
-    // An ally appears next to its summoner with its summoner's level, and does not wander.
+    // An ally appears next to its summoner.
     public Task SummonAlliesAsync(IAliveEntity attacker)
     {
         if (attacker is not INonPlayableEntity { NpcMonster: { } kind } || attacker.MapInstance == null)
@@ -158,6 +161,38 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             foreach (var npcMonster in traps)
             {
                 await SpawnAllyAsync(map, caster, npcMonster, caster.PositionX, caster.PositionY);
+            }
+        });
+    }
+
+    public Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards)
+    {
+        var mines = new List<NpcMonsterDto>();
+        foreach (var card in cards)
+        {
+            if (card.Effect() == BCardEffect.SecondSpCardPlantSelfDestructionBomb && card.FirstData > 0
+                && npcMonsters.GetNpcMonster(card.SecondData) is { } mine)
+            {
+                mines.AddRange(Enumerable.Repeat(mine, card.FirstData));
+            }
+        }
+
+        if (mines.Count == 0 || caster.MapInstance == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            foreach (var npcMonster in mines)
+            {
+                var (x, y) = CellNear(map.Map, caster.PositionX, caster.PositionY, AllySpread);
+                await SpawnAllyAsync(map, caster, npcMonster, x, y);
             }
         });
     }

@@ -21,6 +21,8 @@ world: the game data the parser needs, the database, the order to start the serv
 default and how to point a client at your server.
 [documentation/architecture.md](documentation/architecture.md) explains how the servers, the projects and the
 sibling packages fit together.
+[documentation/instance-scripts.md](documentation/instance-scripts.md) shows how time-spaces, raids, the ships and
+the scheduled events are scripted, and [test/README.md](test/README.md) how to write unit and end-to-end tests.
 
 It needs the [.NET 11 SDK](https://dotnet.microsoft.com/download/dotnet/11.0) and a PostgreSQL on `localhost:5432`
 (user `postgres`, password `password`). Nothing else needs configuring. In short, with each server in its own
@@ -96,7 +98,7 @@ export NOSCORE_LOCAL_PACKAGES=~/LocalPackages      # Windows: setx NOSCORE_LOCAL
 | [NosCore.Archive](https://github.com/NosCoreIO/NosCore.Archive) | Reading and writing the client's `.NOS` archives |
 | [NosCore.ParserInputGenerator](https://github.com/NosCoreIO/NosCore.ParserInputGenerator) | Downloads the client's data files and unpacks them for the parser |
 | [NosCore.DeveloperTools](https://github.com/NosCoreIO/NosCore.DeveloperTools) | Packet logger and client creator |
-| [NosCore.ClientLab](https://github.com/NosCoreIO/NosCore.ClientLab) | The client recompiled to run in a browser, for end-to-end tests |
+| [NosCore.ClientLab](https://github.com/NosCoreIO/NosCore.ClientLab) | The client recompiled to run in a browser, for end-to-end tests, with an MCP server that plays it |
 | [NosCore.ReverseProxy](https://github.com/NosCoreIO/NosCore.ReverseProxy) | TCP proxy in front of the login and world servers |
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how concurrent work is kept apart in the servers.
