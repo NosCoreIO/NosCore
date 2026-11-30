@@ -23,10 +23,11 @@ namespace NosCore.Instances.Abstractions
     // A bonus monster flashes while alive, and each one killed in a row adds to the run's combo.
     // OnDeath runs when this particular monster falls, OnHit on each hit it survives. IsHostile: false keeps a
     // monster that aggroes on sight from noticing anyone until it is attacked; it cannot make a peaceful monster
-    // aggressive. A monster with a Dialog carries that talk of its room until someone closes it.
+    // aggressive. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
+    // its HP bar to the players in its room.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
-        IReadOnlyList<HpThreshold>? OnHpBelow = null);
+        IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false);
 
     // An escort joins the first player who comes near it, walks where that player's client sends it and goes
     // with them from room to room. The run fails if it falls, and that failure takes the place of its OnDeath.
@@ -64,8 +65,9 @@ namespace NosCore.Instances.Abstractions
         // Puts the items the instance's own data lists for that wave into the bag of each player in the room.
         void DropWave(int room, byte wave);
 
-        // Scatters each pile around the spot, the way a boss throws its loot when it falls.
-        void Throw(int room, Spot around, params ItemPile[] piles);
+        // Throws each pile from the spot to a cell up to spread cells away on either axis, the way a boss throws its
+        // loot when it falls.
+        void Throw(int room, Spot around, int spread, params ItemPile[] piles);
 
         void SummonNpcs(int room, params NpcSpawn[] npcs);
 
@@ -100,6 +102,10 @@ namespace NosCore.Instances.Abstractions
         void SpawnPortal(int fromRoom, Spot at, int toRoom, Spot arrival, bool locked = true);
 
         void UnlockPortal(int fromRoom, int toRoom);
+
+        // A raid portal inside one room: whoever steps on it brings every player in the room, with their
+        // team mates, to the arrival cell.
+        void SpawnTeamPortal(int room, Spot at, Spot arrival);
 
         // Shuts an open portal again, so nobody can walk through it until it is unlocked.
         void LockPortal(int fromRoom, int toRoom);
@@ -149,6 +155,9 @@ namespace NosCore.Instances.Abstractions
 
         // Lays one item on that cell for anyone to pick up.
         void PlaceItem(int room, short vNum, Spot at);
+
+        // Moves the players standing within radius of the spot, with their pets and partners, to a cell of the same room.
+        void Teleport(int room, Spot from, short radius, Spot to);
 
         void StartClock(TimeSpan limit);
 

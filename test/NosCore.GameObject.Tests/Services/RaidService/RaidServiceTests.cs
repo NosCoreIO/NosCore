@@ -9,6 +9,9 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 using NosCore.GameObject.Services.BroadcastService;
@@ -18,7 +21,10 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -40,20 +46,41 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Seal = 1012;
         private const short Box = 1013;
         private const short Boss = 282;
+        private const short Cuby = 283;
         private const short BoxesWon = 2;
+        private const byte HudValue = 25;
+        private const short LeverOff = 1135;
+        private const short LeverOn = 1136;
+        private const int Lever = 1;
+
+        // Mother Cuby's maximum HP.
+        private const int BossMaxHp = 1006894;
 
         private sealed class Raid : InstanceScript
         {
+            private readonly int _room;
+
             public Raid() => Definition = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                 .ForLevels(30, 49)
-                .ForTeams(2, 3)
+                .ForTeams(2, 4)
                 .Requiring(Seal, 1)
                 .StartingAt(1, 1)
-                .WithRoom(TestWorld.TestMapId, out _)
+                .AlsoStartingAt(3, 2)
+                .WithRoom(TestWorld.TestMapId, out _room)
+                .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
                 .WithReward(Box, BoxesWon)
+                .WithRaidHudValue(HudValue)
                 .Build();
 
-            public override void OnFirstEnter(IInstanceRun run) => run.StartClock(TimeSpan.FromMinutes(40));
+            public MonsterSpawn[] Spawns { get; set; } = [new MonsterSpawn(Boss, new Spot(3, 3), IsBoss: true)];
+
+            public override void OnFirstEnter(IInstanceRun run)
+            {
+                run.StartClock(TimeSpan.FromMinutes(40));
+                run.SetMonsterLocker(_room, 1, Boss);
+                run.PlaceButton(_room, Lever, new Spot(2, 2), LeverOff, LeverOn);
+                run.Summon(_room, Spawns);
+            }
 
             public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
             {
@@ -69,6 +96,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private TestWorld World;
         private readonly List<ClientSession> _players = [];
         private ServiceUnderTest _raids;
+        private readonly Raid _raid = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -94,13 +122,17 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             }
 
             var loader = new Mock<IInstanceScriptLoader>();
-            loader.Setup(s => s.LoadAsync("raid")).ReturnsAsync(new Raid());
+            loader.Setup(s => s.LoadAsync("raid")).ReturnsAsync(_raid);
             World.Inject(loader.Object);
             World.Inject(new List<ScriptedInstanceDto>
             {
                 new() { ScriptedInstanceId = 7, MapId = TestWorld.TestMapId, PositionX = 2, PositionY = 2, Type = ScriptedInstanceType.Raid, Script = "raid" }
             });
-            World.Inject(new List<NpcMonsterDto> { new() { NpcMonsterVNum = Boss, MaxHp = 10 } });
+            World.Inject(new List<NpcMonsterDto>
+            {
+                new() { NpcMonsterVNum = Boss, MaxHp = BossMaxHp },
+                new() { NpcMonsterVNum = Cuby, MaxHp = 10 }
+            });
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
             World.Inject(new Lazy<IMapChangeService>(World.MapChangeService));
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
@@ -337,6 +369,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheTeamIsDealtBetweenTheStartsInJoiningOrder()
+        {
+            await new Spec("Members start on the raid's start cells in turn, the leader on the first")
+                .GivenAsync(ATeamOf_Async, 3)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(Player_StartsAt__, 0, 1, 1)
+                .And(Player_StartsAt__, 1, 3, 2)
+                .And(Player_StartsAt__, 2, 1, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task KillingTheBossRewardsEveryMember()
         {
             await new Spec("Killing the boss wins the raid and gives every member its box")
@@ -432,6 +476,90 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task KillingTheBossRanksTheDamageDealtToIt()
+        {
+            await new Spec("When the boss dies every member is shown who dealt it the most damage, highest first")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 3)
+                .AndAsync(Player_HitsTheBossFor_Async, 2, 2047)
+                .AndAsync(Player_HitsTheBossFor_Async, 0, 578566)
+                .AndAsync(Player_HitsTheBossFor_Async, 2, 5768)
+                .AndAsync(Player_HitsTheBossFor_Async, 1, 552348)
+                .WhenAsync(Player_KillsTheBossAsync, 0)
+                .Then(EveryMemberIsShownTheRanking_, new[] { (0, 57856, 57), (1, 55234, 54), (2, 780, 0) })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheThreeHighestDamageDealersAreRanked()
+        {
+            await new Spec("A fourth member who dealt less damage than the other three is left out of the ranking")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 4)
+                .AndAsync(Player_HitsTheBossFor_Async, 3, 100)
+                .AndAsync(Player_HitsTheBossFor_Async, 0, 400)
+                .AndAsync(Player_HitsTheBossFor_Async, 1, 300)
+                .AndAsync(Player_HitsTheBossFor_Async, 2, 200)
+                .WhenAsync(Player_KillsTheBossAsync, 0)
+                .Then(EveryMemberIsShownTheRanking_, new[] { (0, 40, 0), (1, 30, 0), (2, 20, 0) })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyHitsOnTheBossAreRanked()
+        {
+            await new Spec("Damage dealt to another monster of the raid is not counted in the ranking")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 2)
+                .AndAsync(Player_HitsACubyFor_Async, 0, 900000)
+                .AndAsync(Player_HitsTheBossFor_Async, 1, 5000)
+                .WhenAsync(Player_KillsTheBossAsync, 1)
+                .Then(EveryMemberIsShownTheRanking_, new[] { (1, 500, 0) })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonstersHitsOnTheBossAreNotRanked()
+        {
+            await new Spec("Only the players' own hits count: a hit on the boss from anything else is not ranked")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 2)
+                .AndAsync(ACubyHitsTheBossFor_Async, 900000)
+                .WhenAsync(Player_KillsTheBossAsync, 0)
+                .Then(NobodyIsShownARanking)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheKillingBlowCountsInFull()
+        {
+            await new Spec("The killing blow is counted in full, even past the HP the boss had left")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 2)
+                .AndAsync(Player_HitsTheBossFor_Async, 1, 1000)
+                .WhenAsync(Player_KillsTheBossWithAHitOf_Async, 0, 578566)
+                .Then(EveryMemberIsShownTheRanking_, new[] { (0, 57856, 57), (1, 100, 0) })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRankingFollowsTheRewards()
+        {
+            await new Spec("The ranking comes after the raid's reward is handed out")
+                .GivenAsync(AStartedRaidAgainstTheBossOf_Async, 2)
+                .AndAsync(Player_HitsTheBossFor_Async, 0, 1000)
+                .WhenAsync(Player_KillsTheBossAsync, 0)
+                .Then(EveryMemberIsShownTheRankingAfterTheReward)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABossNobodyHitShowsNoRanking()
+        {
+            await new Spec("A raid won without a player hitting the boss shows no ranking")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(TheRaidEnded_, EndStateType.Success)
+                .And(NobodyIsShownARanking)
+                .ExecuteAsync();
+        }
+
         private ClientSession Leader => _players[0];
 
         private Group Team => Leader.Character.Group;
@@ -496,6 +624,172 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private Task TheLeaderKicks_Async(int player) => _raids.KickAsync(Leader, _players[player].Character.CharacterId);
 
+        [TestMethod]
+        public async Task EveryMemberSeesTheStartBannerAndTheCounters()
+        {
+            await new Spec("Entering the raid shows each member the start banner, the boss to kill and the team's lives")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheTeamEntersTheRaidAsync)
+                .Then(Player_SawTheBanner_, 0, RaidBannerType.Started)
+                .And(Player_SawTheBanner_, 1, RaidBannerType.Started)
+                .And(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task KillingTheBossCountsItAndShowsTheEndBanner()
+        {
+            await new Spec("Killing the boss brings its counter to zero and shows every member the end banner")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 0, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .And(Player_SawTheBanner_, 0, RaidBannerType.BossDefeated)
+                .And(Player_SawTheBanner_, 1, RaidBannerType.BossDefeated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLeversToPullAreCountedFromTheStart()
+        {
+            await new Spec("The levers a raid's objective counts are shown to every member as soon as they are placed")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PullingALeverTheRaidCountsTakesItOffTheCounter()
+        {
+            await new Spec("Pulling a lever an objective counts shows every member one lever fewer to operate")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_PullsTheLeverAsync, 0)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 0, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EachFallCostsTheTeamALife()
+        {
+            await new Spec("Each fall takes one of the team's lives, and standing up again gives none back")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .WhenAsync(Player_FallsAsync, 0)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 0, Lives = 2, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ArrivingShowsTheBossBar()
+        {
+            await new Spec("A member arriving in the boss's room is shown its HP bar")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_ArrivesAsync, 1)
+                .Then(Player_SawTheBossBar_Times, 1, 1)
+                .And(Player_LastSawTheBossBarAt_Hp, 1, BossMaxHp)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBossBarFollowsItsHp()
+        {
+            await new Spec("The boss's HP bar is shown to its room every second with its HP")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(TheRoomIsWatchedBy_, 1)
+                .AndAsync(TheBossIsDownTo_Hp, 4)
+                .WhenAsync(ASecondPassesAsync)
+                .Then(Player_SawTheBossBar_Times, 1, 1)
+                .And(Player_LastSawTheBossBarAt_Hp, 1, 4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallenBossShowsItsBarOnceMoreEmpty()
+        {
+            await new Spec("A boss that has fallen shows its bar one last time with no HP, then no more")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(TheRoomIsWatchedBy_, 1)
+                .AndAsync(TheBossFallsAsync)
+                .WhenAsync(ASecondPassesAsync)
+                .AndAsync(ASecondPassesAsync)
+                .Then(Player_SawTheBossBar_Times, 1, 1)
+                .And(Player_LastSawTheBossBarAt_Hp, 1, 0)
+                .ExecuteAsync();
+        }
+
+        // The arrival a map change raises is not dispatched here, so the test raises it.
+        private async Task TheTeamEntersTheRaidAsync()
+        {
+            await TheLeaderStartsAsync();
+            foreach (var player in Enumerable.Range(0, 2))
+            {
+                await Player_ArrivesAsync(player);
+            }
+        }
+
+        private Task Player_ArrivesAsync(int player) =>
+            Run.EnteredAsync(_players[player], _players[player].Character.MapInstance.MapInstanceId);
+
+        private void TheRoomIsWatchedBy_(int player)
+        {
+            var watcher = _players[player];
+            var room = new Mock<ISessionGroup>();
+            room.Setup(s => s.Broadcast(It.IsAny<IPacket[]>()))
+                .Callback<IPacket[]>(Receive).Returns(Task.CompletedTask);
+            room.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
+                .Callback<IPacket[], ISessionMatcher>((packets, _) => Receive(packets)).Returns(Task.CompletedTask);
+            watcher.Character.MapInstance.Sessions = room.Object;
+
+            void Receive(IPacket[] packets)
+            {
+                foreach (var packet in packets)
+                {
+                    watcher.LastPackets.Enqueue(packet);
+                }
+            }
+        }
+
+        private void Player_SawTheBanner_(int player, RaidBannerType type) =>
+            Assert.IsTrue(_players[player].LastPackets.OfType<RaidbfPacket>().Any(p => p.Type == type && p.Unknown == HudValue));
+
+        private void Player_LastSawTheCounters_(int player, RaidmbfPacket expected) =>
+            PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<RaidmbfPacket>().Last());
+
+        private void Player_LastSawTheBossBarAt_Hp(int player, int hp)
+        {
+            var bar = _players[player].LastPackets.OfType<RbossPacket>().Last();
+            Assert.AreEqual(hp, bar.CurrentHp);
+            Assert.AreEqual(BossMaxHp, bar.MaxHp);
+            Assert.AreEqual(Boss, bar.VNum);
+        }
+
+        private void Player_SawTheBossBar_Times(int player, int times) =>
+            Assert.AreEqual(times, _players[player].LastPackets.OfType<RbossPacket>().Count());
+
+        private Task TheBossIsDownTo_Hp(int hp) => OnTheBossAsync(boss => boss.Hp = hp);
+
+        private Task TheBossFallsAsync() => OnTheBossAsync(boss =>
+        {
+            boss.Hp = 0;
+            boss.IsAlive = false;
+        });
+
+        private async Task OnTheBossAsync(Action<MonsterComponentBundle> change)
+        {
+            var room = Leader.Character.MapInstance;
+            await room.Executor.RunAsync(() =>
+            {
+                change(room.EnumerateMonsters().Single(m => m.VNum == Boss));
+                return Task.CompletedTask;
+            });
+        }
+
+        private async Task ASecondPassesAsync()
+        {
+            World.Clock.Advance(Duration.FromSeconds(1));
+            await Run.TickAsync();
+        }
+
         private async Task ATeamOf_Async(int size)
         {
             await Player_UsesTheSealAsync(0);
@@ -521,7 +815,83 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private ScriptedInstances.ScriptedInstanceRun Run => _run.NotNull();
 
+        private Task Player_PullsTheLeverAsync(int player) =>
+            Run.UseButtonAsync(Run.Rooms.Values.First(), Lever, _players[player].Character.VisualId);
+
         private Task TheBossDiesAsync() => Run.MonsterKilledAsync(Run.Rooms.Values.First(), Boss);
+
+        private async Task AStartedRaidAgainstTheBossOf_Async(int size)
+        {
+            _raid.Spawns = [new MonsterSpawn(Boss, new Spot(1, 1), IsBoss: true), new MonsterSpawn(Cuby, new Spot(3, 1))];
+            _members = size;
+            await AStartedRaidOf_Async(size);
+        }
+
+        private int _members;
+
+        private MonsterComponentBundle Monster(short vNum) =>
+            Leader.Character.MapInstance.EnumerateMonsters().Single(s => s.VNum == vNum);
+
+        private Task Player_HitsTheBossFor_Async(int player, int damage) =>
+            World.Create<TimeSpaceProgressHandler>().Handle(
+                new EntityDamagedEvent(_players[player].Character, Monster(Boss), damage, false, BossMaxHp - 1,
+                    BossMaxHp - 1 + damage));
+
+        private Task Player_HitsACubyFor_Async(int player, int damage) =>
+            World.Create<TimeSpaceProgressHandler>().Handle(
+                new EntityDamagedEvent(_players[player].Character, Monster(Cuby), damage, false, 1, 1 + damage));
+
+        private Task ACubyHitsTheBossFor_Async(int damage) =>
+            World.Create<TimeSpaceProgressHandler>().Handle(
+                new EntityDamagedEvent(Monster(Cuby), Monster(Boss), damage, false, BossMaxHp - 1,
+                    BossMaxHp - 1 + damage));
+
+        private Task Player_KillsTheBossAsync(int player) => Player_KillsTheBossWithAHitOf_Async(player, 0);
+
+        private async Task Player_KillsTheBossWithAHitOf_Async(int player, int damage)
+        {
+            var handler = World.Create<TimeSpaceProgressHandler>();
+            var boss = Monster(Boss);
+            if (damage > 0)
+            {
+                await handler.Handle(new EntityDamagedEvent(_players[player].Character, boss, damage, true, 0, damage));
+            }
+
+            await handler.Handle(new EntityDiedEvent(boss, _players[player].Character));
+        }
+
+        private void EveryMemberIsShownTheRanking_((int Player, int Score, int Percent)[] ranking)
+        {
+            var expected = new HcscorePacket
+            {
+                Ranking = ranking.Select(s => (HcscoreSubPacket?)new HcscoreSubPacket
+                {
+                    Class = _players[s.Player].Character.Class,
+                    Name = _players[s.Player].Character.Name,
+                    Gender = _players[s.Player].Character.Gender,
+                    Score = s.Score,
+                    DamagePercent = (byte)s.Percent
+                }).ToList()
+            };
+            foreach (var player in _players.Take(_members))
+            {
+                PacketAssert.AreEqual(expected, player.LastPackets.OfType<HcscorePacket>().Single());
+            }
+        }
+
+        private void EveryMemberIsShownTheRankingAfterTheReward()
+        {
+            foreach (var player in _players.Take(_members))
+            {
+                var packets = player.LastPackets.ToList();
+                var ranking = packets.FindIndex(s => s is HcscorePacket);
+                var reward = packets.FindLastIndex(s => s is SayiPacket { Message: Game18NConstString.ReceivedThisItem });
+                Assert.IsTrue(reward >= 0 && ranking > reward);
+            }
+        }
+
+        private void NobodyIsShownARanking() =>
+            Assert.IsFalse(_players.Any(s => s.LastPackets.OfType<HcscorePacket>().Any()));
 
         private async Task Player_FallsAsync(int player)
         {
@@ -607,6 +977,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 Assert.AreEqual(room, player.Character.MapInstance.MapInstanceId);
             }
         }
+
+        private void Player_StartsAt__(int player, int x, int y) =>
+            Assert.AreEqual(((short)x, (short)y), (_players[player].Character.PositionX, _players[player].Character.PositionY));
 
         private void TheRaidEnded_(EndStateType state) => Assert.AreEqual(state, Run.EndState);
 

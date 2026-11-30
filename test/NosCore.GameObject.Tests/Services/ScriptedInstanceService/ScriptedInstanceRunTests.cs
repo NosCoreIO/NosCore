@@ -119,6 +119,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 Room(2004, 0, 0).Spawn(Monster(Grunt).At(1, 1).Talk(6028));
         }
 
+        private sealed class LobbyScript : TimeSpaceScript
+        {
+            public LobbyScript() : base(1, "timespace")
+            {
+                Clock(TimeSpan.FromSeconds(300));
+                OnStart(r => r.Say(LanguageKey.TIMESPACE_LOBBY));
+                Room(2004, 3, 11).OnEnter(r => r
+                    .Say(Game18NConstString.MissionStartWhenEnterFirstRoom)
+                    .Dialog(8004));
+            }
+        }
+
         private MapInstance _first;
         private MapInstance _second;
         private IInstanceRunHost? _host;
@@ -561,6 +573,54 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual((PortalType.Open, true), (lines[0].PortalType, lines[0].IsDisabled));
             Assert.AreEqual((PortalType.Closed, false), (lines[1].PortalType, lines[1].IsDisabled));
             Assert.IsFalse(run.IsPortalOpen(1, 2));
+        }
+
+        [TestMethod]
+        public async Task ATeamPortalIsARaidPortalBackIntoItsOwnRoomAsync()
+        {
+            var run = Run(new Script { Enter = r => r.SpawnTeamPortal(1, new Spot(3, 3), new Spot(0, 1)) });
+
+            await run.StartAsync();
+
+            var portal = _first.Portals.Single();
+            Assert.AreEqual(PortalType.Raid, portal.Type);
+            Assert.AreEqual((_first.MapInstanceId, (short)0, (short)1),
+                (portal.DestinationMapInstanceId, portal.DestinationX, portal.DestinationY));
+            Assert.AreEqual(PortalType.Raid, _first.LastPackets.OfType<GpPacket>().Single().PortalType);
+        }
+
+        [TestMethod]
+        public async Task SteppingOnATeamPortalCarriesEveryoneInTheRoomAsync()
+        {
+            var stepper = await PlayerInFirstRoomAsync();
+            var teammate = await PlayerInFirstRoomAsync();
+            var elsewhere = await PlayerInRoomAsync(_second);
+            (stepper.Character.PositionX, stepper.Character.PositionY) = ((short)3, (short)2);
+            (teammate.Character.PositionX, teammate.Character.PositionY) = ((short)0, (short)3);
+            (elsewhere.Character.PositionX, elsewhere.Character.PositionY) = ((short)3, (short)3);
+            var run = Run(new Script { Enter = r => r.SpawnTeamPortal(1, new Spot(3, 3), new Spot(0, 1)) });
+            await run.StartAsync();
+
+            Assert.IsTrue(await run.CarryRoomAsync(stepper.Character));
+
+            foreach (var carried in new[] { stepper, teammate })
+            {
+                Assert.AreEqual(((short)0, (short)1), (carried.Character.PositionX, carried.Character.PositionY));
+            }
+
+            Assert.AreEqual(((short)3, (short)3), (elsewhere.Character.PositionX, elsewhere.Character.PositionY));
+        }
+
+        [TestMethod]
+        public async Task OnlyAPlayerOnATeamPortalCarriesTheRoomAsync()
+        {
+            var player = await PlayerInFirstRoomAsync();
+            (player.Character.PositionX, player.Character.PositionY) = ((short)0, (short)0);
+            var run = Run(new Script { Enter = r => r.SpawnPortal(1, new Spot(0, 0), 2, new Spot(1, 1), locked: false) });
+            await run.StartAsync();
+
+            Assert.IsFalse(await run.CarryRoomAsync(player.Character));
+            Assert.AreEqual(((short)0, (short)0), (player.Character.PositionX, player.Character.PositionY));
         }
 
         [TestMethod]
@@ -1177,6 +1237,35 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task TheFirstEntrySaysTheLobbyLineBeforeTheClockAndTheRoomTalkAfterTheWindowsAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            Mock.Get(World.GameLanguageLocalizer)
+                .Setup(x => x[LanguageKey.TIMESPACE_LOBBY, It.IsAny<RegionType>(), It.IsAny<object[]>()])
+                .Returns(new LocalizedString("TIMESPACE_LOBBY", "This is the lobby."));
+            var run = Run(new LobbyScript());
+            RoomBroadcastsReach(session);
+
+            await run.EnteredAsync(session, _first.MapInstanceId);
+
+            var sent = session.LastPackets.ToList();
+#pragma warning disable CS0618
+            CollectionAssert.AreEqual(new[]
+            {
+                typeof(RsfnPacket), typeof(RsfpPacket), typeof(RnscPacket), typeof(MsgPacket), typeof(EventPacket),
+                typeof(RsfmPacket), typeof(MinfoPacket), typeof(MsgiPacket), typeof(NpcReqPacket)
+            }, sent.Select(p => p?.GetType()).ToList());
+            PacketAssert.AreEqual(new MsgPacket { Type = MessageType.Default, Message = "This is the lobby." }, sent[3]);
+#pragma warning restore CS0618
+            PacketAssert.AreEqual(new EventPacket
+            {
+                Type = EventPacketType.TSTimer, State = EventTimerState.Waiting, Parameter = 3000, SecondParameter = 3000
+            }, sent[4]);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MissionStartWhenEnterFirstRoom }, sent[7]);
+            PacketAssert.AreEqual(new NpcReqPacket { Type = VisualType.Player, TargetId = session.Character.CharacterId, Data = 8004 }, sent[8]);
+        }
+
+        [TestMethod]
         public async Task OnceStartedTheFirstRoomNoLongerAsksAsync()
         {
             var session = await PlayerInFirstRoomAsync();
@@ -1488,6 +1577,67 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public Task ReturnAsync(NosCore.GameObject.Networking.ClientSession.ClientSession session) =>
                 Task.CompletedTask;
+        }
+
+        private sealed class SlowReturnHost : IInstanceRunHost
+        {
+            public List<long> Returned { get; } = [];
+
+            public string Name => "slow return";
+
+            public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+
+            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
+
+            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
+
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
+
+            public Task ReturnAsync(ClientSession session)
+            {
+                Returned.Add(session.Character.CharacterId);
+                return Task.CompletedTask;
+            }
+        }
+
+        [TestMethod]
+        public async Task TheHostSetsHowLongThePlayersStayAfterTheEndingAsync()
+        {
+            var host = new SlowReturnHost();
+            _host = host;
+            var run = Run(new Script { Enter = r => r.Succeed() });
+            var player = await PlayerInFirstRoomAsync();
+            await run.EnteredAsync(player, _first.MapInstanceId);
+            await run.StartAsync();
+
+            World.Clock.Advance(Duration.FromSeconds(29));
+            await run.TickAsync();
+            Assert.AreEqual(0, host.Returned.Count);
+
+            World.Clock.Advance(Duration.FromSeconds(1));
+            await run.TickAsync();
+            CollectionAssert.AreEqual(new[] { player.Character.CharacterId }, host.Returned);
+        }
+
+        [TestMethod]
+        public async Task ATeleportMovesOnlyThePlayersWithinReachOfTheSpotAsync()
+        {
+            _first = World.GetBaseMap(TestWorld.TestMapId);
+            var run = Run(new Script());
+            var near = await World.CreateSessionAsync();
+            near.Character.PositionX = 1;
+            near.Character.PositionY = 1;
+            var far = await World.CreateSessionAsync();
+            far.Character.PositionX = 3;
+            far.Character.PositionY = 3;
+            await run.EnteredAsync(near, _first.MapInstanceId);
+            await run.EnteredAsync(far, _first.MapInstanceId);
+
+            run.Teleport(1, new Spot(0, 0), 1, new Spot(2, 0));
+            await run.TickAsync();
+
+            Assert.AreEqual(((short)2, (short)0), (near.Character.PositionX, near.Character.PositionY));
+            Assert.AreEqual(((short)3, (short)3), (far.Character.PositionX, far.Character.PositionY));
         }
 
         [TestMethod]
@@ -2099,7 +2249,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var attacker = (await World.CreateSessionAsync()).Character;
 
             await World.Create<TimeSpaceProgressHandler>()
-                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 1, false, 9));
+                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 1, false, 9, 10));
 
             service.Verify(s => s.GetRun(It.IsAny<Guid>()), Times.Never);
         }
@@ -2113,7 +2263,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var attacker = (await World.CreateSessionAsync()).Character;
 
             await World.Create<TimeSpaceProgressHandler>()
-                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 10, true, 0));
+                .Handle(new EntityDamagedEvent(attacker, _first.EnumerateMonsters().Single(), 10, true, 0, 10));
 
             service.Verify(s => s.GetRun(It.IsAny<Guid>()), Times.Never);
         }
@@ -2130,7 +2280,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             var attacker = (await World.CreateSessionAsync()).Character;
             await World.Create<TimeSpaceProgressHandler>()
-                .Handle(new EntityDamagedEvent(attacker, monster, 1, false, hpLeft));
+                .Handle(new EntityDamagedEvent(attacker, monster, 1, false, hpLeft, hpLeft + 1));
         }
 
         [TestMethod]

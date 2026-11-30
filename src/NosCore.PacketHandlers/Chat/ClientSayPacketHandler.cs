@@ -9,7 +9,9 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup.ChannelMatcher;
+using NosCore.GameObject.Networking.SessionMatchers;
+using NosCore.GameObject.Services.BlackListService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -18,7 +20,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Chat
 {
-    public class ClientSayPacketHandler(IPenaltyService penaltyService) : PacketHandler<ClientSayPacket>, IWorldPacketHandler
+    public class ClientSayPacketHandler(IPenaltyService penaltyService, IBlacklistCacheService blacklistCache,
+            ISessionRegistry sessionRegistry) : PacketHandler<ClientSayPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(ClientSayPacket clientSayPacket, ClientSession session)
         {
@@ -30,11 +33,14 @@ namespace NosCore.PacketHandlers.Chat
                 return;
             }
 
+            var deaf = await blacklistCache.GetChannelsBlockingAsync(sessionRegistry,
+                character.MapInstance.MapInstanceId, character.CharacterId);
+            deaf.Add(session.ConnectedChannel.Id);
             await character.MapInstance.SendPacketAsync(character.GenerateSay(new SayPacket
             {
                 Message = clientSayPacket.Message,
                 Type = SayColorType.Default
-            }), new EveryoneBut(session.ConnectedChannel.Id));
+            }), new EveryoneExcept(deaf));
         }
     }
 }

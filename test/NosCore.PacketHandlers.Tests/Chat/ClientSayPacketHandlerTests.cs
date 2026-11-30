@@ -8,9 +8,16 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
+using Moq;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BlackListService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.Networking.SessionGroup;
+using NosCore.Packets.Interfaces;
+using System.Collections.Generic;
 using NosCore.PacketHandlers.Chat;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
@@ -28,6 +35,9 @@ namespace NosCore.PacketHandlers.Tests.Chat
         private TestWorld World;
         private ClientSayPacketHandler Handler;
         private ClientSession Session;
+        private ClientSession Onlooker;
+        private Mock<IBlacklistCacheService> BlacklistCache;
+        private ISessionMatcher? BroadcastMatcher;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -35,6 +45,9 @@ namespace NosCore.PacketHandlers.Tests.Chat
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             World.Inject<IPenaltyService>(World.Create<PenaltyService>());
+            BlacklistCache = World.Freeze<Mock<IBlacklistCacheService>>();
+            BlacklistCache.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>()))
+                .ReturnsAsync(new List<CharacterRelationStatus>());
             Handler = World.Create<ClientSayPacketHandler>();
         }
 
@@ -102,6 +115,67 @@ namespace NosCore.PacketHandlers.Tests.Chat
                 .WhenAsync(SendingSayMessage)
                 .Then(TheMapHearsTheWords)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoBlockedTheSpeakerDoesNotHearThem()
+        {
+            await new Spec("Someone who blocked the speaker does not hear them")
+                .GivenAsync(AnOnlookerStandsOnTheSameMap)
+                .And(TheOnlookerBlockedTheSpeaker)
+                .WhenAsync(SendingSayMessage)
+                .Then(TheOnlookerIsLeftOut_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWhoDidNotBlockTheSpeakerHearsThem()
+        {
+            await new Spec("Someone who did not block the speaker hears them")
+                .GivenAsync(AnOnlookerStandsOnTheSameMap)
+                .WhenAsync(SendingSayMessage)
+                .Then(TheOnlookerIsLeftOut_, false)
+                .ExecuteAsync();
+        }
+
+        private async Task AnOnlookerStandsOnTheSameMap()
+        {
+            var map = World.GetBaseMap(1);
+            Session.Character.MapInstance = map;
+            Onlooker = await World.CreateSessionAsync();
+            Onlooker.Character.MapInstance = map;
+            World.SessionRegistry.Register(new SessionInfo
+            {
+                ChannelId = Onlooker.Channel.NotNull().Id,
+                SessionId = Onlooker.SessionId,
+                Sender = Onlooker,
+                AccountName = Onlooker.Account.Name,
+                Disconnect = () => Task.CompletedTask,
+                CharacterId = Onlooker.Character.CharacterId,
+                MapInstanceId = map.MapInstanceId,
+            });
+            var mapSessions = new Mock<ISessionGroup>();
+            mapSessions.Setup(s => s.Broadcast(It.IsAny<IPacket[]>(), It.IsAny<ISessionMatcher>()))
+                .Callback<IPacket[], ISessionMatcher>((_, matcher) => BroadcastMatcher = matcher)
+                .Returns(Task.CompletedTask);
+            map.Sessions = mapSessions.Object;
+        }
+
+        private void TheOnlookerBlockedTheSpeaker()
+        {
+            var onlookerId = Onlooker.Character.CharacterId;
+            BlacklistCache.Setup(s => s.GetBlacklistedAsync(onlookerId))
+                .ReturnsAsync(new List<CharacterRelationStatus>
+                {
+                    new() { CharacterId = Session.Character.CharacterId, RelationType = CharacterRelationType.Blocked }
+                });
+        }
+
+        private void TheOnlookerIsLeftOut_(bool leftOut)
+        {
+            Assert.IsNotNull(BroadcastMatcher);
+            Assert.AreEqual(!leftOut, BroadcastMatcher.Matches(Onlooker.Channel.NotNull().Id));
+            Assert.IsFalse(BroadcastMatcher.Matches(Session.Channel.NotNull().Id));
         }
 
         private Task TheAccountIsMutedFor_Minutes(int minutes)

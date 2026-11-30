@@ -64,7 +64,8 @@ namespace NosCore.PacketHandlers.Game
             IBuffService buffService, IVitalityService vitalityService,
             ICharacterRankingService characterRankingService, IPersonalWarehouseService warehouseService,
             IRespawnService respawnService, IMinilandRegistry minilandRegistry, List<QuestDto> quests, IClock clock,
-            IChannelService channelService, IPartnerSkillCatalog partnerSkillCatalog)
+            IChannelService channelService, IPartnerSkillCatalog partnerSkillCatalog,
+            IExpiredItemService expiredItemService)
         : PacketHandler<GameStartPacket>, IWorldPacketHandler
     {
         /// <summary>
@@ -214,6 +215,7 @@ namespace NosCore.PacketHandlers.Game
             }
 
             await buffService.ShowStaticAsync(session.Character);
+            await expiredItemService.RemoveExpiredAsync(session.Character);
 
 
         }

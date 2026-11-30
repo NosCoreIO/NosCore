@@ -49,7 +49,8 @@ namespace NosCore.GameObject.Services.IceBreakerService
     {
         public const string Script = "ice-breaker";
         public const int MaxPlayers = 50;
-        public const long EntryFee = 500;
+        // The 80-99 bracket costs 20000 gold; every other bracket 500.
+        public static long EntryFee(byte levelMinimum) => levelMinimum >= 80 ? 20000 : 500;
         public const byte FrozenEffect = 35;
 
         private static readonly (TimeSpan Before, Game18NConstString Delay, int Amount)[] Countdown =
@@ -64,16 +65,41 @@ namespace NosCore.GameObject.Services.IceBreakerService
         // which it formats with the last two.
         private const byte DelayThenTwoNumbers = 9;
 
-        private static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(10);
+        // "Icebreaker time has elapsed" follows the start by 9 s when nobody signs up.
+        public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(9);
 
         private int _running;
         private IInstanceScript? _script;
         private int _bracket;
         private volatile MapInstance? _signUpMap;
+        private int _bracketMinimum;
+        private readonly Lock _endSync = new();
+        private DateTimeOffset? _freeSince = time.GetUtcNow();
 
         public bool IsRunning => Volatile.Read(ref _running) == 1;
 
         public static TimeSpan CountdownLength => Countdown[0].Before;
+
+        // The next Icebreaker counts from the end of the last one, so a run that is played puts the
+        // next one back by as long as it lasted.
+        public DateTimeOffset? FreeSince
+        {
+            get
+            {
+                lock (_endSync)
+                {
+                    return _freeSince;
+                }
+            }
+        }
+
+        private void Ended()
+        {
+            lock (_endSync)
+            {
+                _freeSince ??= time.GetUtcNow();
+            }
+        }
 
         public bool TryStart(bool withCountdown)
         {
@@ -84,11 +110,17 @@ namespace NosCore.GameObject.Services.IceBreakerService
 
             var bracket = _bracket;
             _bracket = (_bracket + 1) % rewardService.BracketCount;
+            lock (_endSync)
+            {
+                _freeSince = null;
+            }
+
             _ = Task.Run(async () =>
             {
+                var played = false;
                 try
                 {
-                    await RunAsync(bracket, withCountdown);
+                    played = await RunAsync(bracket, withCountdown);
                 }
                 catch (Exception e)
                 {
@@ -98,6 +130,11 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 finally
                 {
                     _signUpMap = null;
+                    if (!played)
+                    {
+                        Ended();
+                    }
+
                     Volatile.Write(ref _running, 0);
                 }
             });
@@ -124,13 +161,14 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            if (character.Gold < EntryFee)
+            var fee = EntryFee((byte)Volatile.Read(ref _bracketMinimum));
+            if (character.Gold < fee)
             {
                 await character.SendPacketAsync(Message(Game18NConstString.NotEnoughGold));
                 return;
             }
 
-            character.Gold -= EntryFee;
+            character.Gold -= fee;
             await character.SendPacketAsync(character.GenerateGold());
             var (x, y) = RandomCell(mapInstance);
             await mapChangeService.ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, x, y);
@@ -168,12 +206,13 @@ namespace NosCore.GameObject.Services.IceBreakerService
             await player.SendPacketAsync(player.GenerateCond());
         }
 
-        private async Task RunAsync(int bracket, bool withCountdown)
+        // True once the run is under way, which then reports its own end.
+        private async Task<bool> RunAsync(int bracket, bool withCountdown)
         {
             _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
             if (_script is not { } script)
             {
-                return;
+                return false;
             }
 
             var levelMinimum = rewardService.GetLevelMinimum(bracket);
@@ -192,10 +231,11 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 new RunHost(this, bracket));
             if (run == null || mapInstanceRegistry.GetById(run.Rooms[script.Definition.Rooms[0].Key]) is not { } mapInstance)
             {
-                return;
+                return false;
             }
 
-            await BroadcastAsync(Message(Game18NConstString.IcebreakerStarted));
+            await sessionRegistry.BroadcastPacketAsync(Notification(Game18NConstString.IcebreakerStarted));
+            Volatile.Write(ref _bracketMinimum, levelMinimum);
             _signUpMap = mapInstance;
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
                          && s.Character.Level >= levelMinimum && s.Character.Level <= levelMaximum
@@ -207,16 +247,20 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.IceBreaker },
                     Question = Game18NConstString.AskJoinIcebreaker,
                     ArgumentType = 4,
-                    Game18NArguments = { EntryFee },
+                    Game18NArguments = { EntryFee(levelMinimum) },
                 });
             }
 
             await Task.Delay(SignUpTime, time);
             _signUpMap = null;
-            if (!await scriptedInstanceService.DisposeIfEmptyAsync(run))
+            if (await scriptedInstanceService.DisposeIfEmptyAsync(run))
             {
-                await run.StartAsync();
+                await sessionRegistry.BroadcastPacketAsync(Notification(Game18NConstString.IcebreakerTimeElapsed));
+                return false;
             }
+
+            await run.StartAsync();
+            return true;
         }
 
         private sealed class RunHost(IceBreakerService service, int bracket) : IInstanceRunHost
@@ -242,6 +286,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
 
             public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
+                service.Ended();
                 if (state == EndStateType.Success)
                 {
                     var winners = run.Players()
@@ -309,28 +354,17 @@ namespace NosCore.GameObject.Services.IceBreakerService
 
         private static MsgiPacket Message(Game18NConstString message) => new() { Message = message };
 
-        private async Task AnnounceAsync(Game18NConstString delay, int amount, byte levelMinimum, byte levelMaximum)
-        {
-            foreach (var type in new[] { MessageType.Default, MessageType.Notification })
-            {
-                await sessionRegistry.BroadcastPacketAsync(new MsgiPacket
-                {
-                    Type = type,
-                    Message = Game18NConstString.IceBreakerWillStartForLevels,
-                    ArgumentType = DelayThenTwoNumbers,
-                    Game18NArguments = { (int)delay, amount, levelMinimum, levelMaximum },
-                });
-            }
-        }
+        private static MsgiPacket Notification(Game18NConstString message) =>
+            new() { Type = MessageType.Notification, Message = message };
 
-        private async Task BroadcastAsync(MsgiPacket message)
-        {
-            await sessionRegistry.BroadcastPacketAsync(message);
-            await sessionRegistry.BroadcastPacketAsync(new MsgiPacket
+        // Unlike the Instant Combat's, the Icebreaker's lines come as a notification only, with no chat copy.
+        private Task AnnounceAsync(Game18NConstString delay, int amount, byte levelMinimum, byte levelMaximum) =>
+            sessionRegistry.BroadcastPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Notification,
-                Message = message.Message,
+                Message = Game18NConstString.IceBreakerWillStartForLevels,
+                ArgumentType = DelayThenTwoNumbers,
+                Game18NArguments = { (int)delay, amount, levelMinimum, levelMaximum },
             });
-        }
     }
 }

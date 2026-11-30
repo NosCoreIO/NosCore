@@ -31,6 +31,15 @@ public sealed record BuffInstance(
 
     public bool HasLastingEffect { get; init; }
 
+    // The card's side effects join BCards at SideEffectsAt; a one-off amount among them lands then.
+    public IReadOnlyList<BCardDto> PendingSideEffects { get; init; } = [];
+
+    public Instant SideEffectsAt { get; init; }
+
+    public bool SideEffectsDue(Instant now) => PendingSideEffects.Count > 0 && SideEffectsAt <= now;
+
+    public int CooldownFreeUsesSpent { get; init; }
+
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
     public byte? CasterLevel { get; init; }
 
@@ -57,6 +66,11 @@ public sealed record BuffInstance(
         if (FromSkill)
         {
             return false;
+        }
+
+        if (SideEffectsDue(now))
+        {
+            return true;
         }
 
         for (var i = 0; i < BCards.Count; i++)

@@ -364,6 +364,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_APartnerSpecialistTakesTheElementItsRowNames()
+        {
+            CreateTestFile(CreateItemData(vnum: 4815, indexType: 8, indexSubType: 4, equipmentSlot: 12,
+                data: "1\t1\t10\t2\t0\t0\t0\t0\t0\t0\t0\t0\t12\t10\t5\t3\t15\t0\t30\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var card = _savedItems.Single();
+            Assert.AreEqual(ElementType.Fire, card.Element);
+            Assert.AreEqual(ElementType.Neutral, card.SecondaryElement);
+        }
+
+        [TestMethod]
         [DataRow(2, MaterialType.SmallRubyOfCompletion)]
         [DataRow(14, MaterialType.SmallSapphireOfCompletion)]
         [DataRow(25, MaterialType.ObsidianOfCompletion)]
@@ -918,6 +932,35 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEquivalent(new short[] { 8541, 8542, 8543, 8544 },
                 _savedItems.Where(i => i.OnlyForBoundItems).Select(i => i.VNum).ToList());
+        }
+
+        [TestMethod]
+        [DataRow(4270, 2, 15, 720)]
+        [DataRow(4442, 2, 16, 720)]
+        [DataRow(4176, 2, 13, 720)]
+        [DataRow(8589, 3, 17, 168)]
+        [DataRow(4046, 3, 11, 3)]
+        public async Task ItemParser_UsageHoursGiveTheItemItsLifetime(int vnum, int category, int slot, int hours)
+        {
+            CreateTestFile(CreateItemData(vnum: (short)vnum, indexSubType: category, equipmentSlot: slot,
+                data: $"0\t0\t1000\t0\t0\t0\t0\t0\t0\t0\t0\t{hours}\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(hours * 3600L, _savedItems.Single().ItemValidTime);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_AMaskKeepsNoLifetimeFromItsTwelfthDataColumn()
+        {
+            CreateTestFile(CreateItemData(vnum: 207, indexSubType: 2, equipmentSlot: 9,
+                data: "5\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t1\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(0, _savedItems.Single().ItemValidTime);
         }
 
         [TestMethod]

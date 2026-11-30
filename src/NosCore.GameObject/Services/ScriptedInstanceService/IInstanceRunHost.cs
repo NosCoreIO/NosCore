@@ -33,6 +33,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task ReturnAsync(ClientSession session);
 
+        // How long the players stay after any ending but a timeout before they are sent back.
+        TimeSpan ReturnDelay => TimeSpan.FromSeconds(10);
+
         // False when the host starts the script itself, for instance once a sign-up is over.
         bool StartsOnFirstEntry => true;
 
@@ -47,6 +50,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player) => Task.CompletedTask;
 
         Task TickAsync(ScriptedInstanceRun run) => Task.CompletedTask;
+
+        // A player has come into a room of the run, after what the room shows on arrival.
+        Task ArrivedAsync(ScriptedInstanceRun run, ClientSession session, int room) => Task.CompletedTask;
+
+        // The room's monster locker has been set, a kill has counted towards it, or a lever an objective counts
+        // has been placed or pulled.
+        Task LockerChangedAsync(ScriptedInstanceRun run, int room) => Task.CompletedTask;
 
         // The lives a run's players still share, shown in the mission window. Null for a host with no window.
         int? LivesLeft => null;
@@ -64,6 +74,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         int KillPoints(byte monsterLevel, byte killerLevel, int chain) => 0;
 
         int RoomClearedPoints => 0;
+
+        // Whether the run counts the players' own hits on each monster, so the kill that wins it can rank them.
+        bool RanksDamage => false;
 
         Task NpcPlacedAsync(ScriptedInstanceRun run, MapInstance room, NpcComponentBundle npc) => Task.CompletedTask;
 

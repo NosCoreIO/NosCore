@@ -10,6 +10,7 @@ using NosCore.Instances.Abstractions;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
+using NosCore.Packets.ServerPackets.Entities;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -19,19 +20,27 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
     public class ItemThrowService(IItemGenerationService itemGenerationService,
         IMapItemGenerationService mapItemGenerationService, IRandomProvider random) : IItemThrowService
     {
-        private const int Spread = 4;
         private const int Attempts = 10;
 
-        public async Task ThrowAsync(MapInstance mapInstance, Spot around, IEnumerable<ItemPile> piles)
+        public async Task ThrowAsync(MapInstance mapInstance, Spot around, int spread, IEnumerable<ItemPile> piles)
         {
             foreach (var pile in piles)
             {
                 for (var i = 0; i < pile.Piles; i++)
                 {
-                    var (x, y) = Landing(mapInstance, around);
+                    var (x, y) = Landing(mapInstance, around, spread);
                     var item = itemGenerationService.Create(pile.VNum, (short)Math.Min(pile.Amount, short.MaxValue));
                     var dropped = mapItemGenerationService.Create(mapInstance, item, x, y);
-                    await mapInstance.SendPacketAsync(dropped.GenerateDrop());
+                    await mapInstance.SendPacketAsync(new ThrowPacket
+                    {
+                        VNum = pile.VNum,
+                        VisualId = dropped.VisualId,
+                        FromX = around.X,
+                        FromY = around.Y,
+                        ToX = x,
+                        ToY = y,
+                        Amount = dropped.Amount
+                    });
                 }
             }
         }
@@ -42,12 +51,12 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
             return mapInstance.SendPacketAsync(placed.GenerateDrop());
         }
 
-        private (short X, short Y) Landing(MapInstance mapInstance, Spot around)
+        private (short X, short Y) Landing(MapInstance mapInstance, Spot around, int spread)
         {
             for (var attempt = 0; attempt < Attempts; attempt++)
             {
-                var x = (short)(around.X + random.Next(-Spread, Spread + 1));
-                var y = (short)(around.Y + random.Next(-Spread, Spread + 1));
+                var x = (short)(around.X + random.Next(-spread, spread + 1));
+                var y = (short)(around.Y + random.Next(-spread, spread + 1));
                 if (mapInstance.Map.IsWalkable(x, y))
                 {
                     return (x, y);

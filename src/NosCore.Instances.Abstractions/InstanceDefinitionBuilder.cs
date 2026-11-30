@@ -20,6 +20,7 @@ namespace NosCore.Instances.Abstractions
         private readonly List<BoutSide> _sides = [];
         private readonly List<SideBase> _bases = [];
         private readonly List<InstanceObjective> _objectives = [];
+        private readonly List<Spot> _moreStarts = [];
 
         private short _id;
         private string? _label;
@@ -31,13 +32,14 @@ namespace NosCore.Instances.Abstractions
         private short _startX;
         private short _startY;
         private long _gold;
-        private int _goldPerKill;
+        private decimal _goldPerKill;
         private long? _recordCost;
         private int _reputation;
         private int _familyExperience;
         private byte _lives;
         private bool _killsAllMonsters;
         private bool _protectsNpc;
+        private byte _raidHudValue;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -62,6 +64,13 @@ namespace NosCore.Instances.Abstractions
         {
             _startX = x;
             _startY = y;
+            return this;
+        }
+
+        // Another cell a raid's members start on: they are dealt in joining order between StartingAt and these.
+        public InstanceDefinitionBuilder AlsoStartingAt(short x, short y)
+        {
+            _moreStarts.Add(new Spot(x, y));
             return this;
         }
 
@@ -108,7 +117,7 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        public InstanceDefinitionBuilder WithGoldPerKill(int gold)
+        public InstanceDefinitionBuilder WithGoldPerKill(decimal gold)
         {
             _goldPerKill = gold;
             return this;
@@ -135,6 +144,12 @@ namespace NosCore.Instances.Abstractions
         public InstanceDefinitionBuilder WithLives(byte lives)
         {
             _lives = lives;
+            return this;
+        }
+
+        public InstanceDefinitionBuilder WithRaidHudValue(byte value)
+        {
+            _raidHudValue = value;
             return this;
         }
 
@@ -202,6 +217,7 @@ namespace NosCore.Instances.Abstractions
                 TeamSizeMaximum = _teamSizeMaximum,
                 StartX = _startX,
                 StartY = _startY,
+                MoreStarts = [.. _moreStarts],
                 RequiredItems = [.. _required],
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],
                 GiftItems = [.. _gifts],
@@ -214,6 +230,7 @@ namespace NosCore.Instances.Abstractions
                 Reputation = _reputation,
                 FamilyExperience = _familyExperience,
                 Lives = _lives,
+                RaidHudValue = _raidHudValue,
                 Sides = [.. _sides],
                 Bases = [.. _bases],
                 Rooms = [.. _rooms],

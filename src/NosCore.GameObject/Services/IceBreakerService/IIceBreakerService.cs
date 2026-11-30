@@ -14,6 +14,9 @@ namespace NosCore.GameObject.Services.IceBreakerService
     {
         bool IsRunning { get; }
 
+        // When the last Icebreaker ended (the server start before the first), or null while one is under way.
+        System.DateTimeOffset? FreeSince { get; }
+
         // False when an Icebreaker is already running on this channel.
         bool TryStart(bool withCountdown);
 

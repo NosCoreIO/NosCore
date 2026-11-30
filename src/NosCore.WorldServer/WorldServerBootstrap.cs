@@ -276,6 +276,12 @@ namespace NosCore.WorldServer
                         sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
                         sp.GetRequiredService<TimeProvider>(),
                         TimeSpan.FromMinutes(5)));
+                    services.AddHostedService(sp => new RecurringMessagePublisher<RemoveExpiredItemsMessage>(
+                        sp.GetRequiredService<IMessageBus>(),
+                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RemoveExpiredItemsMessage>>>(),
+                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
+                        sp.GetRequiredService<TimeProvider>(),
+                        TimeSpan.FromMinutes(1)));
                     services.AddHostedService(sp => new RecurringMessagePublisher<RefreshMinilandPointsMessage>(
                         sp.GetRequiredService<IMessageBus>(),
                         sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefreshMinilandPointsMessage>>>(),

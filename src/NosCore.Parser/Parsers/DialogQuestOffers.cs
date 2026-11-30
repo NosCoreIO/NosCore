@@ -53,10 +53,25 @@ namespace NosCore.Parser.Parsers
             [NrunRunnerType.QuestMissingScoutOption2] = [6111],
             // The first quest of Barni's Soul, and the only one that follows no other.
             [NrunRunnerType.GetQuestBarnisSoul] = [6134],
+            // The two choices at the end of Gambling Debts (2): pay Ragnar's debts, or settle them through Teodor Topp.
+            [NrunRunnerType.QuestGamblingDebtsPayGold] = [6146],
+            [NrunRunnerType.QuestGamblingDebtsAskTeodorTopp] = [6152],
+            // Ragnar's and Frigg's quests that no other quest leads to.
+            [NrunRunnerType.GetQuestFromRagnar] = [6166],
+            [NrunRunnerType.GetQuestFromFrigg] = [6208],
+            // The Water Heroine's "New Information", which follows The Forgotten Masters.
+            [NrunRunnerType.GetSecondMartialArtistQuest] = [6307],
+            // The demon-possession line, the only Martial Artist quest line no other quest leads to.
+            [NrunRunnerType.GetQuestFilledWithEvilEnergy] = [6345],
             // Jennifer's only quest, which no other quest leads to.
             [NrunRunnerType.GetQuestJeniffer] = [6242],
             // Slugg asks for a slice of Easter cake for the story; the quest's closing talk is that story (466).
             [NrunRunnerType.TriggerDialogHistoryMarchHare] = [6331],
+            // The first quest of each of these lines, the only one no other quest leads to.
+            [NrunRunnerType.GetQuestHeroesOfFire] = [5954],
+            [NrunRunnerType.GetQuestGlacerusTheIceCold] = [5982],
+            [NrunRunnerType.GetQuestSomeoneWhoKnowsTheTruth] = [6005],
+            [NrunRunnerType.GetQuestBewitchedSoldiers] = [6021],
             // Santa Claus's monster hunts, one per level range; each leads to the report quest 2226.
             [NrunRunnerType.OldGetQuestChristmasEliminateMonsters] =
                 [2210, 2211, 2212, 2213, 2214, 2215, 2216, 2217, 2218, 2219, 2220, 2221, 2222, 2223, 2224, 2225,

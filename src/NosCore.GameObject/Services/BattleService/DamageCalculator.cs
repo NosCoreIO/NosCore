@@ -333,6 +333,19 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return bonus;
     }
 
+    public static AttackKind KindOf(SkillInfo skill, CharacterClassType attackerClass) => skill.Type switch
+    {
+        1 => AttackKind.Ranged,
+        2 => AttackKind.Magical,
+        3 or 5 => attackerClass switch
+        {
+            CharacterClassType.Archer => AttackKind.Ranged,
+            CharacterClassType.Mage => AttackKind.Magical,
+            _ => AttackKind.Melee,
+        },
+        _ => AttackKind.Melee,
+    };
+
     // Selects which attacker profile (melee/ranged) and which defender stat applies
     // from the skill type. Returns all values by struct.
     private static AttackContext SelectAttackContext(CombatStats attacker, CombatStats defender, SkillInfo skill)
@@ -350,12 +363,11 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             MainWeaponMax = attacker.WeaponMaxHit,
             MonsterDefence = defender.Defence,
             MonsterDodge = defender.DefenceDodge,
-            Kind = AttackKind.Melee,
+            Kind = KindOf(skill, attacker.Class),
         };
 
         void UseMagic()
         {
-            ctx.Kind = AttackKind.Magical;
             ctx.MainMinDmg = attacker.MinMagic ?? attacker.MinHit;
             ctx.MainMaxDmg = attacker.MaxMagic ?? attacker.MaxHit;
             ctx.MonsterDefence = defender.MagicDefence;
@@ -382,7 +394,6 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
                 break;
             case 1: // ranged
                 if (skill.UsesSecondaryWeapon) UseRanged();
-                ctx.Kind = AttackKind.Ranged;
                 ctx.MonsterDefence = defender.DistanceDefence;
                 ctx.MonsterDodge = defender.DistanceDefenceDodge;
                 break;
@@ -396,7 +407,6 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
                 {
                     case CharacterClassType.Archer:
                         UseRanged();
-                        ctx.Kind = AttackKind.Ranged;
                         ctx.MonsterDefence = defender.DistanceDefence;
                         ctx.MonsterDodge = defender.DistanceDefenceDodge;
                         break;

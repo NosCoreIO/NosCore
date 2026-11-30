@@ -46,8 +46,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
+        bCards = RollChances(bCards);
         var now = clock.GetCurrentInstant();
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
+        var sideEffects = card.Delay > 0 ? bCards.Where(b => b.IsSideEffect).ToArray() : [];
         // A card with no duration in the data lasts until something removes it.
         var buff = new BuffInstance(
             CardId: card.CardId,
@@ -55,17 +57,22 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Caster: caster,
             StartedAt: now,
             ExpiresAt: durationMs == 0 && overrideDuration < 0 ? Instant.MaxValue : now.Plus(Duration.FromMilliseconds(durationMs)),
-            BCards: bCards)
+            BCards: sideEffects.Length == 0 ? bCards : bCards.Except(sideEffects).ToArray())
         {
             CasterLevel = caster?.Level,
             HasLastingEffect = card.HasLastingEffect,
+            PendingSideEffects = sideEffects,
+            SideEffectsAt = now.Plus(Duration.FromMilliseconds(card.Delay * 100)),
         };
 
         await CleanseAsync(target, bCards);
         await ReplaceSameGroupAsync(target, buffs, card);
         var alreadyRunning = buffs.TryGetValue(card.CardId, out var running) && running.ExpiresAt > now;
         buffs.AddOrUpdate(card.CardId, buff, (_, current) => Refresh(current, buff, now));
-        await NotifyMovementAsync(target, buff);
+        // A new roll can drop an attack or movement block the running application had.
+        await NotifyMovementAsync(target, running is { } previous
+            ? buff with { BCards = [.. buff.BCards, .. previous.BCards] }
+            : buff);
 
         // Notify the client so the buff icon appears + the visual effect plays. The
         // client expects duration in deciseconds (same unit as the `bf` packet docs);
@@ -395,6 +402,35 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         return buffs.Values.Where(b => b.ExpiresAt > now).ToArray();
     }
 
+    public async Task<bool> SpendCooldownFreeUseAsync(IAliveEntity target, IReadOnlySet<short> exceptCards)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return false;
+        }
+
+        var now = clock.GetCurrentInstant();
+        foreach (var (cardId, buff) in buffs)
+        {
+            var uses = buff.BCards.Where(b => b.Effect() == BCardEffect.UsesWithoutCooldown).Sum(b => b.FirstData);
+            if (buff.ExpiresAt <= now || uses <= buff.CooldownFreeUsesSpent || exceptCards.Contains(cardId)
+                || !buffs.TryUpdate(cardId, buff with { CooldownFreeUsesSpent = buff.CooldownFreeUsesSpent + 1 }, buff))
+            {
+                continue;
+            }
+
+            if (buff.CooldownFreeUsesSpent + 1 >= uses)
+            {
+                await RemoveAsync(target, cardId);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
     public bool HasBuff(IAliveEntity target, short cardId)
     {
         var buffs = target.BuffState();
@@ -471,6 +507,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         long hpGainFixed = 0, hpLossFixed = 0, mpGainFixed = 0, mpLossFixed = 0;
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
         List<int>? mpLosses = null;
+        List<BuffInstance>? startedSideEffects = null;
         foreach (var (cardId, buff) in buffs)
         {
             if (buff.FromSkill || buff.ExpiresAt <= now || buff.PulsedUntil >= now)
@@ -479,12 +516,39 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             long drainedHp = 0, drainedMp = 0;
+            var activated = buff.SideEffectsDue(now) ? buff.PendingSideEffects : [];
             foreach (var bCard in buff.BCards)
             {
-                var times = buff.PulsesDue(bCard, now);
+                Accumulate(bCard, buff.PulsesDue(bCard, now));
+            }
+
+            foreach (var bCard in activated)
+            {
+                Accumulate(bCard, bCard.ThirdData <= 0 ? 1 : 0);
+            }
+
+            if (drainedHp > 0 || drainedMp > 0)
+            {
+                (drains ??= []).Add((buff.Caster, drainedHp, drainedMp));
+            }
+
+            if (activated.Count == 0)
+            {
+                buffs.TryUpdate(cardId, buff with { PulsedUntil = now }, buff);
+                continue;
+            }
+
+            var withSideEffects = buff with { PulsedUntil = now, BCards = [.. buff.BCards, .. activated], PendingSideEffects = [] };
+            if (buffs.TryUpdate(cardId, withSideEffects, buff))
+            {
+                (startedSideEffects ??= []).Add(withSideEffects);
+            }
+
+            void Accumulate(BCardDto bCard, long times)
+            {
                 if (times <= 0)
                 {
-                    continue;
+                    return;
                 }
 
                 var amount = times * BattleStatsProvider.ScaleByLevel(bCard, target.Level);
@@ -510,13 +574,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                         break;
                 }
             }
+        }
 
-            if (drainedHp > 0 || drainedMp > 0)
-            {
-                (drains ??= []).Add((buff.Caster, drainedHp, drainedMp));
-            }
-
-            buffs.TryUpdate(cardId, buff with { PulsedUntil = now }, buff);
+        foreach (var started in startedSideEffects ?? [])
+        {
+            await NotifyMovementAsync(target, started);
         }
 
         if ((hpGainPercent == 0 && hpLossPercent == 0 && mpGainPercent == 0 && mpLossPercent == 0
@@ -800,6 +862,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     }
 
     private static bool Hides(BCardEffect effect) => effect is BCardEffect.SpecialActionsHide or BCardEffect.FalconSkillHide;
+
+    // Each BCard with a chance is rolled once when its card lands and stays out of this application if it misses.
+    private IReadOnlyList<BCardDto> RollChances(IReadOnlyList<BCardDto> bCards)
+    {
+        if (!bCards.Any(b => b.Chance is > 0 and < 100))
+        {
+            return bCards;
+        }
+
+        return bCards.Where(b => b.Chance is 0 or >= 100 || Rolls(b.Chance)).ToArray();
+    }
 
     private bool Rolls(int percent) => percent > 0 && randomProvider.Next(0, 100) < percent;
 

@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (session.Character.Level < 15 || session.Character.JobLevel < 20)
+            if (!session.Character.HasClassChangeLevels())
             {
                 await session.SendPacketAsync(new MsgiPacket
                 {

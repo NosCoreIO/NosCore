@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 
 namespace NosCore.Instances.Abstractions
@@ -21,11 +22,12 @@ namespace NosCore.Instances.Abstractions
     {
         KillMonster,
         UseObject,
-        CollectItem
+        CollectItem,
+        Conversation
     }
 
-    // An objective counts kills of the monster, uses of the objects drawn with that vnum before use, or
-    // items of that vnum picked up.
+    // An objective counts kills of the monster, uses of the objects drawn with that vnum before use,
+    // items of that vnum picked up, or closings of the talk of that id.
     public record InstanceObjective(ObjectiveKind Kind, short VNum, short Count);
 
     public record InstanceRoom(int Key, short VNum, byte IndexX, byte IndexY, bool KeepsMapMonsters = false)
@@ -53,6 +55,12 @@ namespace NosCore.Instances.Abstractions
 
         public short StartY { get; init; }
 
+        // The cells after the first that a raid's members are dealt to in joining order, the leader taking the first.
+        public IReadOnlyList<Spot> MoreStarts { get; init; } = [];
+
+        public Spot StartOf(int member) =>
+            member % (MoreStarts.Count + 1) is var start and > 0 ? MoreStarts[start - 1] : new Spot(StartX, StartY);
+
         public IReadOnlyList<InstanceGift> RequiredItems { get; init; } = [];
 
         // Time-spaces a character has to have cleared before entering this one.
@@ -68,10 +76,10 @@ namespace NosCore.Instances.Abstractions
 
         public long Gold { get; init; }
 
-        // Gold on top of Gold for each monster the run killed.
-        public int GoldPerKill { get; init; }
+        // Gold on top of Gold for each monster the run killed; it may carry a fraction, and the total is rounded down.
+        public decimal GoldPerKill { get; init; }
 
-        public long GoldFor(int monstersKilled) => Gold + (long)GoldPerKill * monstersKilled;
+        public long GoldFor(int monstersKilled) => Gold + (long)Math.Floor(GoldPerKill * monstersKilled);
 
         // The gold the stone's record button asks for; a stone without one ignores the button.
         public long? RecordCost { get; init; }
@@ -82,6 +90,10 @@ namespace NosCore.Instances.Abstractions
 
         // Deaths the party can afford: the one after the last life fails the run.
         public byte Lives { get; init; }
+
+        // The last number of a raid's raidbf and raidmbf. It never changes during a raid: 25 for Mother Cuby,
+        // 20 for Zenas. What the client uses it for is not known.
+        public byte RaidHudValue { get; init; }
 
         public IReadOnlyList<BoutSide> Sides { get; init; } = [];
 

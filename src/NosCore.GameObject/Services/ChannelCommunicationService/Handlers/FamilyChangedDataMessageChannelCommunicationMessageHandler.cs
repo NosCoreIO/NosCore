@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 var character = session.Character;
                 character.Family = await familyService.GetFamilyAsync(character.CharacterId);
                 await familyManagementService.SendMemberListAsync(session);
+                await character.FollowFamilyFactionAsync(data.CharacterIds.Contains(character.CharacterId));
 
                 if (data.JoinedCharacterName != null && character.Family != null)
                 {

@@ -111,7 +111,8 @@ namespace NosCore.PacketHandlers.Tests.Game
                 [new QuestDto { QuestId = 1 }, new QuestDto { QuestId = 6042 }],
                 World.Clock,
                 ChannelService.Object,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                World.Create<NosCore.GameObject.Services.InventoryService.ExpiredItemService>());
         }
 
         [TestMethod]

@@ -50,7 +50,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 DistanceDefence = BaseDistanceDefence,
                 MagicDefence = BaseMagicDefence,
                 DamageMinimum = 50,
-                DamageMaximum = 50
+                DamageMaximum = 50,
+                DefenceDodge = 100,
+                DistanceDefenceDodge = 200,
+                Concentrate = 100
             };
 
             var entity = new Mock<INonPlayableEntity>();
@@ -137,6 +140,49 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(55, stats.MinHit);
             Assert.AreEqual(55, stats.MaxHit);
+        }
+
+        [TestMethod]
+        public void AMeleeAttackPercentRaisesOnlyTheMeleeAttack()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.IncreaseMeleeAttack, 20),
+                Card(BCardEffect.IncreaseMagicAttack, 50));
+
+            Assert.AreEqual(60, stats.MinHit);
+            Assert.AreEqual(60, stats.MaxHit);
+            Assert.AreEqual(50, stats.MinDistance);
+        }
+
+        [TestMethod]
+        public void ADodgePercentScalesBothDodgesAfterTheMeleeOnlyBonus()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.DodgeAndDefencePercentDodgingMeleeIncreased, 20),
+                Card(BCardEffect.DecreaseDodge, 10));
+
+            Assert.AreEqual(108, stats.DefenceDodge);
+            Assert.AreEqual(180, stats.DistanceDefenceDodge);
+        }
+
+        [TestMethod]
+        public void AHitRatePercentScalesBothHitRates()
+        {
+            var stats = StatsWith(Card(BCardEffect.DecreaseHitRate, 25));
+
+            Assert.AreEqual(75, stats.HitRate);
+            Assert.AreEqual(75, stats.DistanceRate);
+        }
+
+        [TestMethod]
+        public void AResistancePercentAddsToTheResistance()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.ElementResistancePercentageIncreaseFireRes, 15),
+                Card(BCardEffect.ElementResistancePercentageDecreaseAllElementsRes, 5));
+
+            Assert.AreEqual(10, stats.FireResistance);
+            Assert.AreEqual(-5, stats.WaterResistance);
         }
 
         [TestMethod]

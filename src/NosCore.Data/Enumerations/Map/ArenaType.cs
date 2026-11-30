@@ -10,6 +10,6 @@ namespace NosCore.Data.Enumerations.Map
     {
         None = 0,
         Individual = 1,
-        Glory = 2
+        Family = 2
     }
 }

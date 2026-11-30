@@ -14,6 +14,7 @@ public class TimeSpace0 : TimeSpaceScript
         Draw(2027, 1);
         Special(2016, 2);
         Reward(13, 1);
+        OnStart(r => r.Say(LanguageKey.TIMESPACE_LOBBY));
 
         var lobby = Room(4100, 3, 11);
         var firstFight = Room(4105, 3, 10);
@@ -26,8 +27,7 @@ public class TimeSpace0 : TimeSpaceScript
         lobby.Portal(new(14, 1), firstFight, new(14, 28), locked: false);
         lobby.OnEnter(r => r
             .Say(Game18NConstString.MissionStartWhenEnterFirstRoom)
-            .Dialog(8004)
-            .Say(LanguageKey.TIMESPACE_LOBBY));
+            .Dialog(8004));
 
         firstFight.Portal(new(14, 1), ambush, new(14, 28), locked: false);
         firstFight.Portal(new(14, 28), lobby, new(14, 1), locked: false);

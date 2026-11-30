@@ -24,6 +24,10 @@ namespace NosCore.Core.Configuration
 
         public TimeSpan Offset { get; set; }
 
+        // Starts again Gap after its previous run ended instead of at set times; the first run
+        // starts Gap after the server does. Only for an event that reports its end (the Icebreaker).
+        public TimeSpan? Gap { get; set; }
+
         // The days of the week it runs on; empty for every day.
 #pragma warning disable CA2227 // Collection properties should be read only
         public List<DayOfWeek> Days { get; set; } = new();

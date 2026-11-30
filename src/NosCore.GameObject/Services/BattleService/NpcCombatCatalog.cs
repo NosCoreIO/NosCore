@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Infastructure;
 
@@ -26,6 +27,7 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
     private readonly IReadOnlyDictionary<short, IReadOnlyList<DropDto>> _dropsByMap;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _deathBCardsByMob;
+    private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _modeBCardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsBySkill;
 
     public NpcCombatCatalog(
@@ -50,12 +52,17 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
                 .SelectMany(type => mapDrops[type]).ToArray());
 
         _bcardsByMob = bCards
-            .Where(b => b.NpcMonsterVNum.HasValue)
+            .Where(b => b.NpcMonsterVNum.HasValue && b.Slot != BCardSlots.Mode)
             .GroupBy(b => b.NpcMonsterVNum.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<BCardDto>)g.ToArray());
 
         _deathBCardsByMob = bCards
             .Where(b => b.NpcMonsterVNum.HasValue && b.Slot == 2)
+            .GroupBy(b => b.NpcMonsterVNum.GetValueOrDefault())
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<BCardDto>)g.ToArray());
+
+        _modeBCardsByMob = bCards
+            .Where(b => b.NpcMonsterVNum.HasValue && b.Slot == BCardSlots.Mode)
             .GroupBy(b => b.NpcMonsterVNum.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<BCardDto>)g.ToArray());
 
@@ -79,6 +86,9 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     public IReadOnlyList<BCardDto> GetDeathBCards(short npcMonsterVnum)
         => _deathBCardsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyBCards;
+
+    public IReadOnlyList<BCardDto> GetModeBCards(short npcMonsterVnum)
+        => _modeBCardsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyBCards;
 
     public IReadOnlyList<BCardDto> GetSkillBCards(short skillVnum)
         => _bcardsBySkill.TryGetValue(skillVnum, out var list) ? list : EmptyBCards;

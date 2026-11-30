@@ -3,6 +3,8 @@
 // guards join the boss every minute and a half.
 public class HatusRaid : InstanceScript
 {
+    // No trace shows how far this raid throws its loot.
+    private const int LootSpread = 4;
     private const short Boss = 577;
     private static readonly TimeSpan Length = TimeSpan.FromHours(1);
     private static readonly TimeSpan BossDoorOpens = TimeSpan.FromMinutes(30);
@@ -75,7 +77,7 @@ public class HatusRaid : InstanceScript
         }
 
         run.Message(Game18NConstString.CongratulationsKilledTheBoss);
-        run.Throw(_lair, BossAt, Loot);
+        run.Throw(_lair, BossAt, LootSpread, Loot);
         run.Succeed();
     }
 

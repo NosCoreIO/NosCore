@@ -49,6 +49,7 @@ namespace NosCore.GameObject.Services.RaidService
         private const byte InTeam = 1;
         private const byte Leader = 2;
         private const int RevivesPerRun = 2;
+        private const int RankedPlayers = 3;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
 
         public async Task OpenAsync(ClientSession leader, InventoryItemInstance seal)
@@ -294,8 +295,9 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            var host = new RaidHost(this, team, raid);
             var run = raid.Logic is { } logic
-                ? await scriptedInstanceService.InstantiateAsync(logic, MapInstanceType.RaidInstance, new RaidHost(this, team, raid))
+                ? await scriptedInstanceService.InstantiateAsync(logic, MapInstanceType.RaidInstance, host)
                 : null;
             if (run == null)
             {
@@ -314,6 +316,7 @@ namespace NosCore.GameObject.Services.RaidService
                 {
                     team.RaidRun = run;
                     members = Sessions(team).ToList();
+                    host.Lives = (short)members.Count;
                 }
             }
 
@@ -325,9 +328,10 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
-            foreach (var member in members)
+            for (var i = 0; i < members.Count; i++)
             {
-                await mapChangeService.ChangeMapInstanceAsync(member, firstRoom, definition.StartX, definition.StartY);
+                var start = definition.StartOf(i);
+                await mapChangeService.ChangeMapInstanceAsync(members[i], firstRoom, start.X, start.Y);
             }
 
             await run.StartAsync();
@@ -377,6 +381,12 @@ namespace NosCore.GameObject.Services.RaidService
             if (state == EndStateType.Success)
             {
                 var winners = run.Players().Where(s => s.HasPlayerEntity).ToList();
+                var banner = new RaidbfPacket { Type = RaidBannerType.BossDefeated, Unknown = HudValue(raid) };
+                foreach (var winner in winners)
+                {
+                    await winner.SendPacketAsync(banner);
+                }
+
                 var familyWinners = winners
                     .Select(s => s.Character.Family is { } family ? new RaidWinner(family.FamilyId, s.Character.CharacterId) : null)
                     .OfType<RaidWinner>()
@@ -390,6 +400,14 @@ namespace NosCore.GameObject.Services.RaidService
                     }
                 }
 
+                if (Ranking(run, winners) is { } ranking)
+                {
+                    foreach (var member in winners)
+                    {
+                        await member.SendPacketAsync(ranking);
+                    }
+                }
+
                 if (raid.Definition is { } won)
                 {
                     await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic,
@@ -400,12 +418,47 @@ namespace NosCore.GameObject.Services.RaidService
             await DissolveAsync(team, null);
         }
 
+        // The players who did the most damage to the boss whose death won the raid, highest first. Only players
+        // still in the raid are shown; null when none of them hit the boss.
+        private static HcscorePacket? Ranking(ScriptedInstanceRun run, IReadOnlyCollection<ClientSession> winners)
+        {
+            if (run.WinningKillDamage is not { } damage)
+            {
+                return null;
+            }
+
+            var ranked = damage.Ranking()
+                .Select(hits => winners.FirstOrDefault(s => s.Character.CharacterId == hits.CharacterId) is { } session
+                    ? new HcscoreSubPacket
+                    {
+                        Morph = Morph(session.Character),
+                        Class = session.Character.Class,
+                        Name = session.Character.Name,
+                        Gender = session.Character.Gender,
+                        Score = (int)Math.Min(int.MaxValue, hits.Score),
+                        DamagePercent = damage.PercentOf(hits)
+                    }
+                    : null)
+                .OfType<HcscoreSubPacket>()
+                .Take(RankedPlayers)
+                .ToList<HcscoreSubPacket?>();
+            return ranked.Count == 0 ? null : new HcscorePacket { Ranking = ranked };
+        }
+
         // Each member is brought back where they fell twice; a third fall takes them out of the team.
         private async Task FellAsync(RaidHost host, ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             var falls = host.Falls.GetValueOrDefault(player.CharacterId) + 1;
             host.Falls[player.CharacterId] = falls;
             await RefreshAsync(host.Team);
+            foreach (var teammate in run.Players().Where(s => s.HasPlayerEntity))
+            {
+                if (RoomOf(run, teammate) is { } room)
+                {
+                    await teammate.SendPacketAsync(Counters(host, run, room));
+                }
+            }
+
             if (falls <= RevivesPerRun)
             {
                 host.RevivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
@@ -428,6 +481,50 @@ namespace NosCore.GameObject.Services.RaidService
             await MessageAsync(session, Game18NConstString.FinishedLives);
             await RemoveAsync(session, host.Team, Game18NConstString.PlayerHasLeftTeam, true);
         }
+
+        // The start banner reaches each member once, on their first room; the counters on every room.
+        private async Task ArrivedAsync(RaidHost host, ScriptedInstanceRun run, ClientSession session, int room)
+        {
+            if (host.Arrived.Add(session.Character.CharacterId))
+            {
+                await session.SendPacketAsync(new RaidbfPacket { Type = RaidBannerType.Started, Unknown = HudValue(host.Raid) });
+            }
+
+            await session.SendPacketAsync(Counters(host, run, room));
+        }
+
+        private async Task LockerChangedAsync(RaidHost host, ScriptedInstanceRun run, int room)
+        {
+            var counters = Counters(host, run, room);
+            foreach (var session in run.Players().Where(s => s.HasPlayerEntity && RoomOf(run, s) == room))
+            {
+                await session.SendPacketAsync(counters);
+            }
+        }
+
+        // The lives are the team's size when the raid started, less one for each fall since.
+        private static RaidmbfPacket Counters(RaidHost host, ScriptedInstanceRun run, int room)
+        {
+            var (goal, left) = run.LockerOf(room);
+            var (levers, leversLeft) = run.LeversOf(room);
+            return new RaidmbfPacket
+            {
+                MonsterGoal = goal,
+                MonstersLeft = left,
+                SecondGoal = levers,
+                SecondGoalLeft = leversLeft,
+                LivesLeft = (short)Math.Max(0, host.Lives - host.Falls.Values.Sum()),
+                Lives = host.Lives,
+                Unknown = HudValue(host.Raid)
+            };
+        }
+
+        private static byte HudValue(ScriptedInstance raid) => raid.Definition?.RaidHudValue ?? 0;
+
+        private static int? RoomOf(ScriptedInstanceRun run, ClientSession session) =>
+            run.Rooms.Where(r => r.Value == session.Character.MapInstance.MapInstanceId)
+                .Select(r => (int?)r.Key)
+                .FirstOrDefault();
 
         private async Task ReviveDueAsync(RaidHost host, ScriptedInstanceRun run)
         {
@@ -733,11 +830,19 @@ namespace NosCore.GameObject.Services.RaidService
         {
             public Group Team => team;
 
+            public ScriptedInstance Raid => raid;
+
+            public short Lives { get; set; }
+
+            public HashSet<long> Arrived { get; } = [];
+
             public Dictionary<long, int> Falls { get; } = [];
 
             public Dictionary<long, Instant> RevivesAt { get; } = [];
 
             public string Name => $"raid {raid.ScriptedInstanceId}";
+
+            public bool RanksDamage => true;
 
             public bool StartsOnFirstEntry => false;
 
@@ -750,10 +855,18 @@ namespace NosCore.GameObject.Services.RaidService
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
 
+            public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
+
             public Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
                 service.FellAsync(this, run, player);
 
             public Task TickAsync(ScriptedInstanceRun run) => service.ReviveDueAsync(this, run);
+
+            public Task ArrivedAsync(ScriptedInstanceRun run, ClientSession session, int room) =>
+                service.ArrivedAsync(this, run, session, room);
+
+            public Task LockerChangedAsync(ScriptedInstanceRun run, int room) =>
+                service.LockerChangedAsync(this, run, room);
         }
     }
 }

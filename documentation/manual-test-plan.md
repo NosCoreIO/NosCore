@@ -27,7 +27,7 @@ even when its packets are covered here.
 | Two channels: the channel list, players apart, a whisper across, one account on one channel | `ChannelTests` |
 | Combat: a hit and its `su`, a kill and its experience, a dead monster on arrival, a main-weapon card marking what it hits | `CombatTests` |
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
-| Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar | `JobLevelTests` |
+| Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
 | NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
@@ -83,9 +83,18 @@ compute and will mask a regression.
       gets the server list and its character loads where the first one left it
 - [ ] Change channel: the character still arrives on the new channel, and logging in on the
       account from a second client afterwards disconnects the first one there
+- [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
+      open the server list from a second client: that channel's colour has moved off the empty
+      one, and the server's other channels still show empty
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
       dignity, compliment, SP points, hair, faction, biography and a few game options, move on a
       base map, log out and back in: every value comes back as it was, HP and MP included
+
+### Character list
+
+- [ ] Wear a weapon, armour, a hat and a fairy, own a pet and a partner, then log out: on the
+      character list the character shows that gear, with the pet and the partner beside it
+- [ ] Keep a weapon in the bag only: the character list shows the character without it
 
 ### NPCs after an import
 
@@ -120,6 +129,11 @@ several times.
       them and no dialog opens; a later talk with the rest completes the quest
 - [ ] On quest 1615 (Rival) each Mandra flower picked up says "<item> collected: n/3", and the third
       completes the quest and hands out quest 1616 without a talk
+- [ ] On quest 1736 (chapter 11) the quest window counts the Holy Branch as 0/1; picking it up says
+      "<item> collected: 1/1", completes the quest, keeps the branch in the bag and hands out the
+      next story quest
+- [ ] On quest 3078 (The Death of the Kenkos, chapter 15) kill a Sniffer (869) and pick up its drop
+      (1180): the objective goes from 0/1 to 1/1 and the quest completes
 - [ ] Claim quest 1600 or 1601 from the quest window: the reward window shows the experience, job
       experience and level icons without numbers; a gold reward still shows its amount
 
@@ -202,6 +216,18 @@ same damage means only one of the two is being read.
       only the damage number
 - [ ] Hit a monster with a class skill, then again once its upgrade is learned: the impact
       changes with the upgrade
+
+### A hostile monster noticing a player
+
+- [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
+      exclamation mark shows over its head, once, and not again while it keeps fighting you
+- [ ] A second client standing nearby that the monster did not notice sees no mark
+
+### A monster's mana
+
+- [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
+      MP bar reads 1/31, and it keeps to its basic attack from then on instead of casting again
+- [ ] A monster's MP is full again after it respawns
 
 ### A monster's hit on a player
 
@@ -564,6 +590,13 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 - [ ] Kill the target with another character during the wind-up: the cast ends without a hit
 - [ ] A monster with a cast-time skill stops chasing while it winds up, then resumes
 
+- [ ] A mage under Mage's Blessing (card 1007, "magic attacks are increased by 35%") hits a
+      defenceless monster harder with the basic attack than without it; Swordsman's and Archer's
+      Blessing (1006, 1008) do the same for melee and ranged attacks only
+
+- [ ] Hit an Eggy (383, "the damage causes HP to decrease by 25%") with any attack: each hit
+      takes a quarter of its HP bar and the fourth one kills it, however strong the attacker is
+
 ### Refused casts
 
 A refused cast is cancelled with its cast id. A skill on cooldown, a dead target, a stunned
@@ -578,6 +611,9 @@ an unknown skill, a ground cast) still stop the auto-attack.
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends
       the next cast goes through without re-selecting the monster
+- [ ] Under Blind (card 37, ranged attacks not allowed) an archer's skills are refused and the
+      auto-attack stops, while an adventurer's punch still lands; under Flash Freeze (card 2280,
+      magic attacks not allowed) a mage's attack skills are refused the same way
 - [ ] Attack an NPC (a shopkeeper, a time-space ally or your own pet): the cast is refused and
       the red auto-attack arrow turns into the yellow selection arrow
 - [ ] Drop below a skill's mana cost and cast it, then back out of reach and cast: each cast
@@ -615,6 +651,25 @@ seconds. It is not written in the chat, so look right after the icon appears.
       there before the icon goes.
 - [ ] Die with a buff running: the icons go without a line.
 - [ ] Watch a second character drink a potion next to you: no line appears on your screen.
+
+### Effects with their own chance
+
+Some cards give each effect its own chance (third value of each 1ST/2ST group in Card.dat). Guard Dog's
+Snarl (card 322, from the Crystal Cave Guard Dog's skill 561) blocks attacks with 50% and lowers light
+resistance by 30 with 50%, rolled once each time the card lands.
+
+- [ ] Let a Crystal Cave Guard Dog land Snarl on you several times: the icon always shows, but only about
+      half the time are your attacks refused while it runs.
+- [ ] Not verifiable yet: the light resistance drop, since the character window keeps its login values
+      until stats are resent on a buff change (#4017).
+
+### Delayed side effects
+
+A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has passed. Deadly Poison
+(card 25) lowers hit rate at once; 10 seconds later it takes level x 5 HP with a 50% chance.
+
+- [ ] Get Deadly Poison from a monster that inflicts it: nothing happens to your HP for 10 seconds, then
+      about half the time your HP drops once by five times the caster's level; it never takes the last point.
 
 ### Debuff resistance
 
@@ -794,6 +849,12 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear amulet 4360 ("cooldowns -20%") and cast skill 203: its slot is ready again after about
       8 s instead of 10 s
 - [ ] Wear amulet 4291 ("mana cost -30%"): a skill that costs 100 MP takes 70 MP off the bar
+- [ ] Wear weapon skin 4350 (10% chance to reset the attack skill used) and cast skill 203 a few
+      times: on some casts its slot is ready again at once instead of showing the 10 s timer
+- [ ] Cooldown decrease cards adding up past 80% still leave a fifth of the cooldown
+- [ ] Under Combat Readiness (card 670, "Skill can be used 3 times without cooldown") the next
+      three casts of any skill are ready again at once, and the card ends with the third; the
+      skill that grants it keeps its own cooldown
 
 ### Maximum HP and MP buffs
 
@@ -840,6 +901,15 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       (241) or Short Stabs (249) in ten that land put Paralysing Toxin (card 22, 60 s) on the
       monster; Archery shots never do
 - [ ] A shot or stab that kills the monster puts no toxin on it
+
+### Monster modes
+
+- [ ] Hit a Mokan Warrior (559) down from full HP: once its HP bar passes below 40%, a defence
+      buff appears under its bars (card 211, four times in five). Further hits add nothing
+- [ ] Hit a Patrol Spy (1027) down from full HP: once it passes below 20%, it takes Run Away!
+      (card 222)
+- [ ] Hit a Commander (1356) down from full HP: once it passes below 20%, it takes Commander's Rage
+      (card 234)
 
 ### Drop chances
 
@@ -1375,6 +1445,21 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
 - [ ] Not verifiable yet: the Ice Costume Scrolls (1947, 1948) and the Bushtail Costume Scroll
       (5084). No data file says which monsters they give, so they do nothing yet
 
+### Timed items running out
+
+A character wearing a timed costume (for example a 1-day costume suit) and carrying a second timed
+item already bound in the bag, with the delete time of both set a minute ahead in the database.
+
+- [ ] Within a minute of the time passing, the worn costume is gone from the character, from the
+      equipment window and for a watcher, and the chat says "Item <name> has expired and
+      disappeared."
+- [ ] The bound item in the bag leaves its slot with the same message for its own name
+- [ ] Log out before the time passes and back in after it: the items are gone at login with the
+      same messages
+- [ ] A timed item never worn (no delete time yet) stays in the bag
+- [ ] Wear a timed costume, note its remaining time in the tooltip, take it off and wear it
+      again: the remaining time keeps counting down instead of starting over
+
 ### Class change
 
 - [ ] `$ChangeClass` to another class
@@ -1386,6 +1471,11 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
       their portrait and look switch, and they get the "class changed" message
 - [ ] `$Gold <amount> <name>` on another player shows them "You have received: N Gold", and
       `$SetLevel <level> <name>` plays the level-up effect on them
+- [ ] As an adventurer of level 15 or more at job level 19, kill monsters until job level 20:
+      the client's line saying the class change level is reached is written in yellow in the chat
+      and across the screen, then its line saying the maximum job level is reached, and the "job
+      level increased" line does not appear
+- [ ] An adventurer under level 15 reaching job level 20 still shows the "job level increased" line
 
 ### Skill teachers
 
@@ -2343,6 +2433,10 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       time), a card holder with and without a card (the stored card's level, points and
       upgrade), a fairy bead with and without a fairy (the fairy's element rate), a weapon or
       wing skin, and a partner card (its three skills)
+- [ ] Right-click a 30-day weapon skin (`$CreateItem 4270`), a 30-day costume wing
+      (`$CreateItem 4442`), a 7-day mini pet (`$CreateItem 8589`) and a tarot card
+      (`$CreateItem 4046`): each shows a remaining time (720, 720, 168 and 3 hours) instead of
+      "permanent", and the mini pet exists at all
 - [ ] Right-click a weapon and an armour with shell options in the EQUIP tab, one of them taken
       from the parcel box: the info window lists every option with its rank letter and value,
       and the client raises no error
@@ -3107,6 +3201,11 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       file does not hold, so the import drops that requirement.
 - [ ] At level 55+, Soraya Style's "Remove Princess Sakura's Seal!": "Use Princess Sakura's Seal!" is
       handed out. At level 45+, the Jajamaru miner's "Accept Jajamaru Quest" hands out the Jajamaru Quest.
+- [ ] Run the parser again first. At level 75+, Great Magician Kan's "Level 75 - Heroes of Fire" hands out
+      the first Heroes of Fire quest; at level 80+, Felix Frost's "Level 80 - Glacerus the Ice Cold" hands
+      out the first Glacerus quest. Sarakael's "Bewitched Soldiers" page, "I will try.", hands out
+      Bewitched Soldier (1), and Mr Park's Second Son's "Someone Who Knows the Truth" page, "Okay, I'll go
+      and meet him.", hands out the quest of that name.
 - [ ] Raphael's "Ginseng Digger" (level 20+), Crusader Graham's "Sure, I'll help." in NosVille
       (level 85+), Amora's "I'm on it. I'll be back soon." (level 70+), Santa Claus's "Okay, I'll
       destroy those fiends." and Eva Energy's "Just a moment..." each put their one quest in the quest
@@ -3150,6 +3249,13 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       Santa Claus's Request hunt of your level range (at level 55, one of the 50-61 hunts). Once done
       and reported, pressing it again the same day shows the once-per-day message; the next day it hands
       out a hunt again.
+- [ ] Run the parser again first. At level 80+, Ragnar's "Get Quest" hands out The Legend Begins, and
+      Frigg's "Get Quest" does nothing until The Rift is done, then hands out A Delicate Issue.
+- [ ] At level 50+, when Gambling Debts (2) opens on its talk, "Give him 2 million gold" finishes it and
+      hands out Biting the Bullet; "That's too much. Let's talk to Teodor Topp." hands out Negotiations
+      instead. Once one is taken, the other adds nothing.
+- [ ] At level 80+, once The Forgotten Masters is done, the Water Heroine's "New Information" hands out
+      New Information. Manysales' "Filled with evil energy" in Kovolt Town hands out Like You're Possessed.
 
 ### Soulstones and the Pyjama Specialist Card
 
@@ -3303,6 +3409,9 @@ Two characters, A and B, on the same map, both with exchange allowed in the opti
 - [ ] A requests, B waits more than 30 seconds before accepting: no window opens
 - [ ] B puts A on the blacklist; A requests a trade: A sees "B is blocking trades." and B gets
       no dialog. Remove A from the blacklist and the request goes through
+- [ ] B puts A on the blacklist, a third client C watches on the same map. A speaks in map chat,
+      keeps a speech bubble up and sends an emoticon: C sees all three, B sees none of them.
+      Remove A from the blacklist and B sees the next message, bubble and emoticon
 - [ ] A monster hits A; A requests a trade: A sees "Cannot trade during combat." and B gets no
       dialog. Twenty seconds after A's last hit or attack the request goes through
 - [ ] A monster hits B; A requests a trade: A sees "Cannot trade with someone in combat."
@@ -3513,7 +3622,7 @@ Give a character `$CreateItem 1013 20`, `$CreateItem 1036 5`, `$CreateItem 1037 
 
 ## Arena
 
-### Individual Arena and Arena of Glory
+### Individual Arena and Family Arena
 
 Two characters with at least 1 000 gold each, in different groups, next to the arena NPC
 (Titus Trip, NosVille). Keep one of them low on HP so the fall comes quickly.
@@ -3521,7 +3630,7 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 - [ ] Talk to the NPC: the menu offers the arenas
 - [ ] Individual Arena: 500 gold leaves the gold counter and the player lands on the arena
       floor, never on the central platform where the arena merchants stand
-- [ ] Arena of Glory: 1 000 gold and the player lands in that arena
+- [ ] Family Arena: 1 000 gold and the player lands in that arena
 - [ ] With less than the fee: the client's not-enough-gold message in yellow, the gold stays and
       nobody moves
 - [ ] Asking twice within four seconds: the second request is refused
@@ -4270,6 +4379,9 @@ Run `timespace-sample`, the sample shipped in `instances/`. Its monsters are 58,
 dropping their `MaxHp` makes the run quick.
 
 - [ ] On entry no clock is drawn in the first room until a player confirms the start
+- [ ] Enter the Time-Space Tutorial (time-space 0): the chat line "This is the lobby." shows
+      as you arrive, before the waiting clock, and the mission window and the time-space window
+      open before the "mission starts on entering the first room" message and the first talk
 - [ ] On entry the mission window shows the time-space's lives as hearts: two for time-space 1,
       four for time-space 9. Time-space 1 also shows the exit as its goal; time-space 9 shows
       "0/1" against its boss and no exit
@@ -4570,6 +4682,35 @@ and "Le cœur de Fernon" (44, level 54). Point a test stone at each and use a ch
 - [ ] Not verifiable yet: whether the time room of 34 really adds the two minutes it announces (the
       log's clock did not move)
 
+### Time-spaces 69 to 73
+
+Time-spaces "Le combat contre Treekun" (69), "Un ver bizarre" (70), "Le chien noir" (71),
+"Troupe d'Érikiel" (72) and "Recturus Poudrozieux" (73), numbered 71 to 75 in game and of level
+71 to 75. Point a test stone at each and use a character of its level.
+
+- [ ] Each asks for its seeds of power (7, 7, 8, 8 and 8) and shows its draws (1012 x5, 1013 x3 and
+      2218 x3, 2224 x2, 2217 x2, 2231 x2 or 2226 x2) and its lives (2, 2, 2, 1, 2)
+- [ ] In each battle room, the monsters that come in arrive on the room's second, third ... kill,
+      whichever monster falls: kill them in another order and the same waves come at the same counts
+- [ ] In `timespace-69`, the yak rooms end as the warrior yak (first) or the mage yak (second) falls,
+      the yaks left walking off; Treekun comes on the third kill of its room, and its fall opens both
+      doors, sends its yaks away and opens talk 7122. Closing talk 7120 moves the mission window's talk
+      counter to 1/1, and the chest pays 241 gold a kill (16 656 for 69 kills)
+- [ ] In `timespace-70`, the room that shows "Élimine tous les opposants." opens talk 7124 first and
+      talk 7125 once cleared; the exit of the last room opens talk 7127 and the run is won only once it
+      is closed
+- [ ] In `timespace-71`, there is no exit: the run is won as the Great Hellhound (482) falls. The
+      north holdout (150 s) and the south holdout (200 s) send 8 then 16 hellhounds every 30 seconds;
+      the first opens the way to the second, and the second fills the south den, whose clear opens the
+      lever room and the lair
+- [ ] In `timespace-72`, the troupe (NPC 460) follows the party from its room and the run fails if it
+      falls; the sealed key opens the key room's way on and the door to the last stand, which sends five
+      waves in 150 seconds and then opens the exit with talk 7138
+- [ ] In `timespace-73`, Recturus (NPC 464) follows the party, and the exit lets the party out only
+      once ten Enkidus (483) have fallen
+- [ ] The mission window shows an NPC to protect in 72 and 73 and none in 69 to 71
+- [ ] Not verifiable yet: the four unknown rooms of 72
+
 ### Time-space reward chest
 
 Copy `timespace-sample.csx` to `timespace-chest.csx`, point the row's `Script` at it, and add to its
@@ -4780,14 +4921,32 @@ confirms "Do you want to create the raid map?".
 - [ ] With only A and B, A starts: "too few raid members" appears and nobody moves
 - [ ] With D on another map, A starts: "all raid members should be on" appears
 - [ ] With E at level 20, A starts: "level does not match" appears
-- [ ] With A to E on A's map, A starts: all five land at the bottom of Jelly Entrance and a
-      40-minute clock appears; the portal at the top leads to Jelly Square, where Mother Cuby
-      waits in the middle among Cubys, with a pack of jellies in each corner
-- [ ] Killing a Cuby does nothing; killing Mother Cuby ends the raid: every member still inside
-      gets one Raid Box of Mother Cuby (4684) and a "received" line, the team is dissolved, and
-      about ten seconds later everyone is back on the map they started from
+- [ ] With A to E on A's map, A starts: all five land in the field (2511) at 77,167 and a
+      40-minute clock appears; eleven Cubies stand around the field, three levers at 79,107,
+      41,70 and 26,162, and the portal at 154,11 is shut
+- [ ] Pulling the lever at 79,107 brings 30 Piis around it, the one at 26,162 brings 20 Poisonous
+      Hamsters north of it, the one at 41,70 brings nothing
+- [ ] Pulling the lever at 86,15 moves whoever stands within 4 cells of it, with their pets, to
+      132,152; the one at 109,139 moves them to 82,22
+- [ ] Bringing the Cuby at 32,95 below half its HP calls 13 Wild Piis; the one at 108,6 calls
+      Soft Pii Pods and Soft Piis. Killing either outright calls nothing
+- [ ] Once the eleven Cubies are down and the three levers pulled (in any order), "A door has
+      opened" appears and the portal at 154,11 leads to the square (2512) at 26,40, where Mother
+      Cuby waits at 26,28. Its way back stays shut
+- [ ] 30 seconds after the first player enters the square, and every 20 seconds after that,
+      32 jellies come in around its corners
+- [ ] Killing Mother Cuby ends the raid: her loot (gold and items) is scattered around her, every
+      member still inside gets one Raid Box of Mother Cuby (4684) and a "received" line, the team
+      is dissolved, and about thirty seconds later everyone is back where they stood on the
+      map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
+- [ ] A, B, C and D all hit Mother Cuby, D the least, and A lands the killing blow: after the reward
+      lines the damage ranking window opens for every member still inside and lists A, B and C,
+      highest damage first, each with their class, name, damage and share of the boss's HP. D is
+      left out, and E, who never hit the boss, still sees the window
+- [ ] Only Cubys are hit before Mother Cuby dies to a single player: the ranking lists that player
+      alone; damage dealt to the Cubys counts for nothing
 - [ ] A member holding 998 of a reward that comes two at a time: the reward tops that stack up to
       999 and the rest appears in a new slot, both at once and without a relog. The same holds for
       an Arena of Talents medal and a Glacernon raid reward
@@ -4808,6 +4967,16 @@ confirms "Do you want to create the raid map?".
       question: B stays out of A's new team
 - [ ] With only A and B in the team, B disconnects before the start: A stays in the raid team
       and sees that B left
+- [ ] With A to E, A starts: each member sees the raid's start banner once, on arrival, and the
+      objective panel shows the team's lives as 5 of 5. Going through to Jelly Square does not show
+      the banner again
+- [ ] In Jelly Square, Mother Cuby's HP bar appears as she comes into view, and drops within about a
+      second of each hit; a member arriving later sees it at once with her current HP
+- [ ] B dies: every member's lives go to 4 of 5, and stay at 4 after B stands up again
+- [ ] Killing Mother Cuby: her bar shows empty once and disappears, then the "boss defeated" banner
+      shows for every member
+- [ ] Loot thrown by a Glacernon raid boss flies out of the boss's cell and lands up to 10 cells
+      away; each piece can be picked up where it lands
 - [ ] On Jelly Entrance the gate shows at the top of the path; Chicken Farm Path, whose raid has
       no script yet, shows none
 - [ ] D, in no raid team, steps on the gate: "A team must first be created for the raid." appears
@@ -4825,7 +4994,7 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Glacerus and Grenigas gates show
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Glacerus, Grenigas and Zenas gates show
       without touching the `Script` column
 
 #### Ginseng
@@ -4870,9 +5039,36 @@ to 99 first. Dropping `MaxHp` of the Fiery Giant (1925) and of Grenigas (1058) m
 - [ ] Killing Grenigas wins: every member still inside gets a Raid Box of Grenigas (4698) and is
       sent back to Grenigas Square
 
+#### Zenas
+
+Seal 5883, levels 85 to 99, gate on map 232 at 103,125. Raise A to E to levels 85 to 99 first.
+Dropping `MaxHp` of Archangel Lucifer (2553) and of Zenas (2504) makes it quick.
+
+- [ ] A starts at the gate: A, C and E land at 90,103 and B and D at 245,102 of map 2602, with a
+      one-hour clock and Zenas at 160,128 among her guards
+- [ ] After ten seconds "Zenas' first test will start" shows, and twenty seconds later seven
+      Guardian Knights, Commanders and Mages close in on each start cell
+- [ ] Killing the 21 guards of the west pack (around 90,103) opens a raid portal at 91,149 and
+      shows "first test passed"; the east pack does not count
+- [ ] One player stepping on it brings every member, with their partners, to 88,175
+- [ ] Thirty seconds after the portal opened, Archangel Lucifer appears at 160,269
+- [ ] Killing Lucifer takes every guard left off the map, drops its loot around 160,269 and shows
+      "second test passed"; five seconds later a raid portal at 160,247 carries the team to 160,217
+- [ ] Thirty seconds after Lucifer fell, Priestess Kelly, Priestess Molly, an Initiate and seven
+      Crusaders of the Second Squad appear around 160,217, a one-minute red clock starts and a
+      Knight, a Commander and a Mage come every eight seconds from the Crusaders' cells
+- [ ] The Initiate and the Crusaders fight the guards; Kelly and Molly do not
+- [ ] When the red clock ends it stops, "all tests passed" shows, and six seconds later a raid
+      portal at 160,203 carries the team to 159,170, before Zenas
+- [ ] Killing Zenas drops her loot and gold around 160,133 and every member still inside gets a
+      Simple Raid Box of Zenas (9844)
+- [ ] Not verifiable yet: Zenas' talks to the team at the start and after the tests, the guards'
+      shout when they appear, Kelly's plea when the prayer starts, the Second Squad moving before
+      Zenas, and where the portal at 233,129 that opens when Lucifer falls leads
+
 ### Instant Combat
 
-Run `$Event InstantCombat` as a GM to skip the countdown, or wait for the next even hour (the
+Run `$Event InstantCombat` as a GM to skip the countdown, or wait for the next hour (the
 countdown starts at :55). Use two characters on a base map.
 
 - [ ] The countdown says "In 5 minute(s) Instant Combat will begin.", then 1 minute, 30 seconds
@@ -4882,9 +5078,11 @@ countdown starts at :55). Use two characters on a base map.
       already running
 - [ ] Clicking the icon opens the question without a "Corrupted packet received: guri" line in
       the world log; closing it with No leaves the character out of the fight
-- [ ] The character that has not answered sees "An Instant Combat has started" again about every
-      7 seconds while the sign-up is open; the one that said yes does not
-- [ ] After 30 seconds whoever said yes is moved to the Instant Combat map, landing within five
+- [ ] The character that has not answered sees "An Instant Combat has started" again 7, 14 and
+      21 seconds after the start; the one that said yes does not
+- [ ] A character inside a time-space at the start sees "An Instant Combat has started" once, and
+      gets neither the question nor the reminders
+- [ ] After 29 seconds whoever said yes is moved to the Instant Combat map, landing within five
       cells of 42,33; whoever did not has the question removed
 - [ ] Characters of level 45 and 85 land in different rooms, each fighting its own bracket's
       monsters
@@ -4921,17 +5119,22 @@ countdown starts at :55). Use two characters on a base map.
 
 ### Icebreaker
 
-Run `$Event IceBreaker` as a GM to skip the countdown, or wait for the next half hour (the countdown
-starts at :25). The first run is for levels 1-25, then 20-40, 35-55, 50-70, 65-85 and 80-99. Use two
-characters in the bracket on a base map, each with at least 500 gold.
+Run `$Event IceBreaker` as a GM to skip the countdown, or wait: the first one starts 40 minutes
+15 seconds after the world server (its countdown 5 minutes before), and each next one 40 minutes
+15 seconds after the previous one ended. The first run is for levels 1-25, then 20-40, 35-55,
+50-70, 65-85 and 80-99. Use two characters in the bracket on a base map, each with at least 500
+gold (20 000 for 80-99).
 
 - [ ] The countdown says "In 5 minute(s) 1~25 Icebreaker will start for all levels.", then
-      1 minute, 30 seconds and 10 seconds, in the chat and as a notice, in the client's language
-- [ ] "Icebreaker has started" shows; only characters in the bracket get the join question, which
-      asks for 500 gold
-- [ ] Saying yes takes 500 gold and moves the character to the Icebreaker map at once; without
-      500 gold it says "You don't have enough Gold"
-- [ ] Saying yes after 10 seconds says "You cannot join Icebreaker once it has started!"
+      1 minute, 30 seconds and 10 seconds, as a notice only (not in the chat), in the client's
+      language
+- [ ] "Icebreaker has started" shows as a notice only; only characters in the bracket on a base
+      map get the join question, which asks for 500 gold (20 000 gold for 80-99)
+- [ ] Saying yes takes that gold and moves the character to the Icebreaker map at once; without
+      it, it says "You don't have enough Gold"
+- [ ] Saying yes after 9 seconds says "You cannot join Icebreaker once it has started!"
+- [ ] When nobody says yes, "Icebreaker time has elapsed" shows as a notice 9 seconds after the
+      start, and the next countdown begins 35 minutes 15 seconds after that
 - [ ] With one character in the map, it ends at once: "Icebreaker is over" and the reward
 - [ ] With two, "PvP will be available shortly..." shows three times, then "Begin attack!"; before
       that, nobody can hit anybody
@@ -4956,21 +5159,23 @@ characters in the bracket on a base map, each with at least 500 gold.
 
 ### Rainbow Battle
 
-Run `$Event RainbowBattle` as a GM for a 10-second sign-up, or wait for an odd hour (the countdown
+Run `$Event RainbowBattle` as a GM to skip the countdown, or wait for an odd hour (the countdown
 starts at :55). A battle needs 10 to 30 characters of level 70 or more; for a two-character test,
 set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world server.
 
-- [ ] "You can sign up for the Rainbow Battle now!" shows in the chat and as a notice, and each
-      character of level 70 or more on a base map gets "Do you want to take part in the Rainbow
-      Battle?"; the "Rainbow Battle Registration" choice of its NPC signs up the same way
-- [ ] The countdown says "The Rainbow Battle will start in 5 minute(s)!", then 1 minute, 30 and
-      10 seconds
+- [ ] The countdown says "In 5 minute(s) The Rainbow Battle is starting.", then 1 minute, 30 and
+      10 seconds, in the chat and as a notice, to characters on a base map only
+- [ ] On the hour "You can sign up for the Rainbow Battle now!" shows as a notice only, and each
+      character of level 70 or more, even inside a time-space, gets "Do you want to take part in
+      the Rainbow Battle?"; the "Rainbow Battle Registration" choice of its NPC signs up the same
+      way during the 29 seconds the sign-up is open
+- [ ] When the sign-up closes, a character that did not sign up has the question removed
 - [ ] Signing up shows "You have signed up for the Rainbow Battle." and the battle search window
       with the time left; its Cancel button closes the window and takes the character off the list;
       a character under level 70 reads "Your level is too low. You can only enter from level 70."
 - [ ] With too few characters, "The Rainbow Battle cannot start because there is no opponent
       available." shows and nobody moves
-- [ ] Otherwise "The Rainbow Battle is starting." shows, each character lands on their side's edge
+- [ ] Otherwise each character lands on their side's edge
       of map 2010 (red on the left, blue on the right) with full HP and MP, is told "You are in the
       Red Team." or "You are in the Blue Team.", and the team window lists their teammates
 - [ ] "Battle started" shows with a 7-minute clock; seven Rainbow Crystals stand on the field (one
@@ -5033,6 +5238,8 @@ Run `$Event TalentArena` as a GM, or wait for 18:00; it stays open four hours. S
 characters (levels within five of each other) stand in the Individual Arena (map 2006, marked as an
 arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to hit anybody.
 
+- [ ] Opening it shows "The Arena of Talents is opening now on channel 1." to every player on the
+      channel, wherever they stand
 - [ ] Tei Ken offers "Register for Arena of Talents"; before the event it refuses, outside the arena
       it says to register at the arena, and a character in a group is refused
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
@@ -5086,6 +5293,8 @@ hours. Six level-80 characters of the four classes stand in the Individual Arena
 Victoria, the right NPC on the steps, in two parties of three. Learned skills are needed to hit
 anybody.
 
+- [ ] Opening it shows "The Arena of Masters is opening now on channel 1." to every player on the
+      channel; a second `$Event MasterArena` while it is open shows nothing
 - [ ] Using an Arena of Masters Ticket (made by Steve Stuff from a Gold Medal, or `$CreateItem
       5934`) takes it from the inventory and says "The number of entries for the Arena of Masters
       has been increased by 1."
@@ -5818,7 +6027,25 @@ waits for its bar before sending the completion.
 - [ ] With the matching protection, try the faction ship's Corona crossing; the faction
       requirement accepts the character. Check the opposite faction's route remains refused.
 
-Family eggs (1626/1627) are not implemented by this feature.
+## Family faction eggs
+
+The head of a family with a second, offline member of another faction.
+
+- [ ] A member who is not the head uses Angel's Egg (Family), item 1626: "Only the family head can
+      change the Power of Protection." appears and the egg stays. Without a family the message
+      says only the individual egg can be used.
+- [ ] The head uses it: the same confirmation as the individual egg appears. Confirm: one egg
+      disappears, "Changed into the Power of Protection which your family belongs to!" appears and
+      the level badge shows the angel wings. Every online member of another faction, on any
+      channel, gets the same message and faction, with their contribution points reset; a member
+      already on that side gets no message and keeps their points.
+- [ ] The offline member logs in on the family's side, with contribution points at 0.
+- [ ] The head uses another Angel family egg: the already-Angel message appears and the egg stays.
+      Repeat with Demon's Egg (Family), item 1627.
+- [ ] A character of either faction joins a family with a faction and takes it with the same
+      message; joining a family without one shows "You have lost the Power of Protection because
+      you have joined a neutral family." and leaves the character neutral.
+- [ ] Members of a family without a faction who already had one keep it on login.
 
 ## Act 4 faction war
 

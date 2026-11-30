@@ -1,27 +1,37 @@
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.InventoryService;
 using JetBrains.Annotations;
+using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
+// An egg's effect value names its Power of Protection: 1 and 2 change one player, 3 and 4 the
+// whole family through its head.
 [UsedImplicitly]
-public sealed class FactionEggHandler
+public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub,
+    IItemDeliveryService itemDelivery)
 {
-    /// <summary>
-    /// Confirms individual faction changes, rechecks eligibility, and consumes one egg while resetting contribution points.
-    /// </summary>
+    private const int IndividualAngelEgg = 1;
+    private const int IndividualDemonEgg = 2;
+    private const int FamilyAngelEgg = 3;
+    private const int FamilyDemonEgg = 4;
+
     [UsedImplicitly]
     public async Task Handle(ItemUsedEvent evt)
     {
         var item = evt.InventoryItem.ItemInstance.Item;
-        if (item.Effect != ItemEffectType.ChangeFaction || item.EffectValue is not ((int)FactionType.Angel or (int)FactionType.Demon))
+        if (item.Effect != ItemEffectType.ChangeFaction
+            || item.EffectValue is not (IndividualAngelEgg or IndividualDemonEgg or FamilyAngelEgg or FamilyDemonEgg))
         {
             return;
         }
@@ -35,28 +45,11 @@ public sealed class FactionEggHandler
             return;
         }
 
-        var faction = (FactionType)item.EffectValue;
-        if (character.Family != null)
+        var forFamily = item.EffectValue is FamilyAngelEgg or FamilyDemonEgg;
+        var faction = item.EffectValue is IndividualAngelEgg or FamilyAngelEgg ? FactionType.Angel : FactionType.Demon;
+        if (Refusal(character, forFamily, faction) is { } refusal)
         {
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = faction == FactionType.Angel
-                    ? Game18NConstString.FamilyMemberPlayerCanOnlyUseAngelEgg
-                    : Game18NConstString.FamilyMemberPlayerCanOnlyUseDemonEgg
-            });
-            return;
-        }
-
-        if (character.Faction == faction)
-        {
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = faction == FactionType.Angel
-                    ? Game18NConstString.AlreadyAngelFaction
-                    : Game18NConstString.AlreadyDemonFaction
-            });
+            await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal });
             return;
         }
 
@@ -72,30 +65,42 @@ public sealed class FactionEggHandler
             return;
         }
 
-        if (evt.Packet.Mode != 1)
+        if (evt.Packet.Mode != 1 || !character.InventoryService.TryConsume(evt.InventoryItem, 1))
         {
             return;
         }
 
-        if (!character.InventoryService.TryConsume(evt.InventoryItem, 1))
-        {
-            return;
-        }
-
-        character.Faction = faction;
-        foreach (var mate in character.Mates.Values)
-        {
-            if (mate.Entity is { } entity)
-            {
-                entity.Faction = faction;
-            }
-        }
-
-        character.CharacterDto.Act4Points = 0;
-        character.CharacterDto.Act4Kill = 0;
-        character.CharacterDto.Act4Dead = 0;
         await session.SendPacketAsync(evt.InventoryItem.GeneratePocketChange(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot));
-        await session.SendPacketAsync(character.GenerateFaction());
-        await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
+        if (!forFamily)
+        {
+            await character.ChangeFactionAsync(faction);
+            return;
+        }
+
+        if (character.Family is { } family
+            && await familyService.UpdateAsync(family.FamilyId, character.CharacterId, new FamilyChange { FamilyFaction = faction }, []))
+        {
+            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            return;
+        }
+
+        await itemDelivery.ReturnConsumedAsync(character, evt.InventoryItem, 1);
     }
+
+    private static Game18NConstString? Refusal(Ecs.PlayerComponentBundle character, bool forFamily, FactionType faction) =>
+        (forFamily, character.Family) switch
+        {
+            (false, not null) => faction == FactionType.Angel
+                ? Game18NConstString.FamilyMemberPlayerCanOnlyUseAngelEgg
+                : Game18NConstString.FamilyMemberPlayerCanOnlyUseDemonEgg,
+            (true, null) => faction == FactionType.Angel
+                ? Game18NConstString.PlayerNotPartOfFamilyCanOnlyUseIndividualAngelEgg
+                : Game18NConstString.PlayerNotPartOfFamilyCanOnlyUseIndividualDemonEgg,
+            (true, { } family) when family.AuthorityOf(character.CharacterId) != FamilyAuthority.Head =>
+                Game18NConstString.OnlyFamilyHeadAllowedToChangeFactions,
+            _ when (forFamily ? character.Family?.FamilyFaction : character.Faction) == faction => faction == FactionType.Angel
+                ? Game18NConstString.AlreadyAngelFaction
+                : Game18NConstString.AlreadyDemonFaction,
+            _ => null
+        };
 }
