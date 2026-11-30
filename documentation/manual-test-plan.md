@@ -618,6 +618,25 @@ seconds. It is not written in the chat, so look right after the icon appears.
 - [ ] Die with a buff running: the icons go without a line.
 - [ ] Watch a second character drink a potion next to you: no line appears on your screen.
 
+### Effects with their own chance
+
+Some cards give each effect its own chance (third value of each 1ST/2ST group in Card.dat). Guard Dog's
+Snarl (card 322, from the Crystal Cave Guard Dog's skill 561) blocks attacks with 50% and lowers light
+resistance by 30 with 50%, rolled once each time the card lands.
+
+- [ ] Let a Crystal Cave Guard Dog land Snarl on you several times: the icon always shows, but only about
+      half the time are your attacks refused while it runs.
+- [ ] Not verifiable yet: the light resistance drop, since the character window keeps its login values
+      until stats are resent on a buff change (#4017).
+
+### Delayed side effects
+
+A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has passed. Deadly Poison
+(card 25) lowers hit rate at once; 10 seconds later it takes level x 5 HP with a 50% chance.
+
+- [ ] Get Deadly Poison from a monster that inflicts it: nothing happens to your HP for 10 seconds, then
+      about half the time your HP drops once by five times the caster's level; it never takes the last point.
+
 ### Debuff resistance
 
 - [ ] Let a monster whose skill causes Blackout hit you: Blackout lands on every hit that
@@ -3105,6 +3124,13 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       Santa Claus's Request hunt of your level range (at level 55, one of the 50-61 hunts). Once done
       and reported, pressing it again the same day shows the once-per-day message; the next day it hands
       out a hunt again.
+- [ ] Run the parser again first. At level 80+, Ragnar's "Get Quest" hands out The Legend Begins, and
+      Frigg's "Get Quest" does nothing until The Rift is done, then hands out A Delicate Issue.
+- [ ] At level 50+, when Gambling Debts (2) opens on its talk, "Give him 2 million gold" finishes it and
+      hands out Biting the Bullet; "That's too much. Let's talk to Teodor Topp." hands out Negotiations
+      instead. Once one is taken, the other adds nothing.
+- [ ] At level 80+, once The Forgotten Masters is done, the Water Heroine's "New Information" hands out
+      New Information. Manysales' "Filled with evil energy" in Kovolt Town hands out Like You're Possessed.
 
 ### Soulstones and the Pyjama Specialist Card
 

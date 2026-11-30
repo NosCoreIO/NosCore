@@ -29,8 +29,8 @@ namespace NosCore.Parser.Parsers
         //  STYLE	Kind	BuffType	0	HasLastingEffect	0
         //  EFFECT	0	0
         //  TIME	Duration	Delay
-        //  1ST	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0	0
-        //  2ST	0	0	0	0	0	0	0	0	0	0	0	0
+        //  1ST	Type	SubType	Chance	ThirdData	FirstData	SecondData	(x3)
+        //  2ST	Type	SubType	Chance	ThirdData	FirstData	SecondData	(x2)
         //  LAST	0	0
         //  DESC Description
         //
@@ -136,6 +136,8 @@ namespace NosCore.Parser.Parsers
                     FirstData = value.Value,
                     SecondData = int.Parse(row[7 + i * 6]) / 4,
                     ThirdData = int.Parse(row[5 + i * 6]),
+                    Chance = Convert.ToByte(row[4 + i * 6]),
+                    IsSideEffect = j > 2,
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided
                 });
