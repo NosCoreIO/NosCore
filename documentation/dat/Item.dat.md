@@ -78,7 +78,7 @@
 | DistanceDefenceDodge | Int16 | DATA[varies] | Ranged dodge chance |
 | Effect | ItemEffectType | DATA[varies] per ItemType | ItemEffectType enum |
 | EffectValue | Int32 | DATA[varies] per ItemType | Effect numeric argument |
-| Element | ElementType | DATA[varies] | Primary elemental alignment |
+| Element | ElementType | DATA[2] (fairy) or DATA[3] (partner specialist card); other cards take their strongest resistance | Primary elemental alignment |
 | ElementRate | Int16 | DATA[varies] | Element rate % |
 | EquipmentSlot | EquipmentType | INDEX[3] | Equipment slot |
 | FireResistance | Int16 | DATA[7] or DATA[15] | Fire resistance; SP uses DATA[15], others DATA[7] |
@@ -87,7 +87,7 @@
 | HitRate | Int16 | DATA[varies] | Hit rate |
 | Hp | Int16 | DATA[varies] | Hp bonus on equip |
 | ItemType | ItemType | INDEX[0,1] | ItemType composite enum, built from the INDEX pocket even for Raid and Mount items |
-| ItemValidTime | Int64 | DATA[varies] | Expiration duration in seconds |
+| ItemValidTime | Int64 | DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet) | Expiration duration in seconds; DATA[13] is the usage time in hours |
 | LevelJobMinimum | Byte | DATA[varies] | Minimum job level to use/equip |
 | LevelMinimum | Byte | DATA[varies] | Minimum level to equip/use, per-ItemType |
 | LightResistance | Int16 | DATA[9] or DATA[17] | Light resistance; SP uses DATA[17] |
