@@ -22,6 +22,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -65,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _map = World.GetBaseMap(0);
             _experience = new Mock<IExperienceProgressionService>();
             _catalog = new Mock<INpcCombatCatalog>();
+            _catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             World.Inject(_catalog.Object);
             World.Inject(_experience.Object);
@@ -143,6 +145,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1, drops.Count);
             Assert.AreEqual((short)5, drops[0].PositionX);
             Assert.AreEqual((short)4, drops[0].PositionY);
+        }
+
+        [TestMethod]
+        public async Task AMapDropCanFallFromAnyMonsterOfTheMap()
+        {
+            _catalog.Setup(c => c.GetMapDrops(_map.Map.MapId)).Returns(new List<DropDto>
+            {
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MapTypeId = MapTypeType.Act1 },
+            });
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
         }
 
         [TestMethod]

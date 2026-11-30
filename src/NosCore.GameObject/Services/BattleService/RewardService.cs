@@ -222,6 +222,9 @@ public sealed class RewardService(
     private bool DropRolls(DropDto drop, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
         random.Next(0, DropChanceScale) < drop.DropChance * mapInstance.DropRate;
 
+    private IEnumerable<DropDto> KillDrops(NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
+        catalog.GetDrops(mob.NpcMonsterVNum).Concat(catalog.GetMapDrops(mapInstance.Map.MapId));
+
     private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
 
     private (int Double, int None) DropChances(PlayerComponentBundle player)
@@ -315,7 +318,7 @@ public sealed class RewardService(
 
     private async Task SpawnDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? topDamageDealer, int doubleChance)
     {
-        foreach (var drop in catalog.GetDrops(mob.NpcMonsterVNum))
+        foreach (var drop in KillDrops(mob, mapInstance))
         {
             if (!DropRolls(drop, mapInstance)) continue;
 
@@ -392,7 +395,7 @@ public sealed class RewardService(
     private async Task GiveDropsToAttackersAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, IReadOnlyDictionary<Entity, int> hitSnapshot)
     {
         var attackers = Attackers(victim, hitSnapshot);
-        foreach (var drop in catalog.GetDrops(mob.NpcMonsterVNum))
+        foreach (var drop in KillDrops(mob, mapInstance))
         {
             if (!DropRolls(drop, mapInstance))
             {
