@@ -48,6 +48,9 @@ public interface IBuffService
 
     Task RemoveAsync(IAliveEntity target, short cardId);
 
+    // Takes one cooldown-free use off a buff that grants them, ending the buff on its last one.
+    Task<bool> SpendCooldownFreeUseAsync(IAliveEntity target, IReadOnlySet<short> exceptCards);
+
     Task RemoveBadAsync(IAliveEntity target, byte maxLevel);
 
     // Ends every buff that carries the effect.

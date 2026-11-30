@@ -38,6 +38,8 @@ public sealed record BuffInstance(
 
     public bool SideEffectsDue(Instant now) => PendingSideEffects.Count > 0 && SideEffectsAt <= now;
 
+    public int CooldownFreeUsesSpent { get; init; }
+
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
     public byte? CasterLevel { get; init; }
 

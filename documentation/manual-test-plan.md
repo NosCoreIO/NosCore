@@ -815,6 +815,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear weapon skin 4350 (10% chance to reset the attack skill used) and cast skill 203 a few
       times: on some casts its slot is ready again at once instead of showing the 10 s timer
 - [ ] Cooldown decrease cards adding up past 80% still leave a fifth of the cooldown
+- [ ] Under Combat Readiness (card 670, "Skill can be used 3 times without cooldown") the next
+      three casts of any skill are ready again at once, and the card ends with the third; the
+      skill that grants it keeps its own cooldown
 
 ### Maximum HP and MP buffs
 

@@ -82,6 +82,60 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACooldownFreeCardLetsAnySkillBeCastAgainAtOnce()
+        {
+            await new Spec("A card granting uses without cooldown lets a support skill be cast again at once")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 2))
+                .And(TheSkillIsA_, SkillKind.Support)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.None)
+                .And(TheClientShouldBeToldTheSkillIsReady)
+                .And(TheCooldownFreeCardShouldStillBeHeld_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastCooldownFreeUseEndsTheCard()
+        {
+            await new Spec("The last use without cooldown ends the card and the next cast waits again")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 1))
+                .And(TheSkillIsA_, SkillKind.Attack)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .And(TheCooldownFreeCardShouldStillBeHeld_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ThreeUsesWithoutCooldownLastThreeCasts()
+        {
+            await new Spec("Three uses without cooldown skip three cooldowns and the fourth cast waits")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 3))
+                .And(TheSkillIsA_, SkillKind.Attack)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .AndAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .And(TheCooldownFreeCardShouldStillBeHeld_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSkillGrantingTheUsesDoesNotSpendOne()
+        {
+            await new Spec("The skill that grants uses without cooldown keeps its own cooldown and spends none")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 1))
+                .And(TheSkillIsA_, SkillKind.Support)
+                .And(TheSkillGrantsTheCooldownFreeCard)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .And(TheCooldownFreeCardShouldStillBeHeld_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task CooldownDecreaseStopsAtEightyPercent()
         {
             await new Spec("Cooldown decrease cards take off at most 80% of a cooldown")
@@ -120,6 +174,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Skill.CharacterId = Session.Character.CharacterId;
         }
 
+        private void TheSkillGrantsTheCooldownFreeCard()
+        {
+            var cardId = (short)(10 + (int)BCardEffect.UsesWithoutCooldown.Type() * 100 + BCardEffect.UsesWithoutCooldown.SubType() + 1);
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(Dto.SkillVNum)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.BuffChanceCausing.Type(), SubType = BCardEffect.BuffChanceCausing.SubType(),
+                    FirstData = 100, SecondData = cardId,
+                },
+            ]);
+        }
+
         private async Task CastingTheSkillAndCheckingItAgainAsync()
         {
             var casts = World.Create<SkillCastService>();
@@ -127,6 +194,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Clock.Advance(Duration.FromSeconds(1));
             Refusal = casts.Check(Session.Character, Skill, out _);
         }
+
+        private void TheCooldownFreeCardShouldStillBeHeld_(bool held) =>
+            Assert.AreEqual(held, Buffs.HasEffect(Session.Character, BCardEffect.UsesWithoutCooldown));
 
         private void TheSkillShouldBe_(SkillCastRefusal refusal) => Assert.AreEqual(refusal, Refusal);
 

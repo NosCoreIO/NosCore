@@ -20,7 +20,7 @@ using NosCore.GameObject.Services.InventoryService;
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipmentStatsService, IBuffService buffService,
-    IRandomProvider random)
+    IRandomProvider random, INpcCombatCatalog catalog)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
@@ -61,10 +61,13 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         var now = clock.GetCurrentInstant();
         skill.LastUse = now;
-        if (skill.Skill is { Kind: SkillKind.Attack } attack && RollsCooldownReset(character))
+        if (skill.Skill is { } used
+            && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)
+                || buffService.HasEffect(character, BCardEffect.UsesWithoutCooldown)
+                && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))))
         {
             skill.LastUse = null;
-            character.PendingResets[attack.CastId] = now;
+            character.PendingResets[used.CastId] = now;
         }
 
         if (skill.Skill is { ItemVNum: > 0 } withReagent)
@@ -87,6 +90,11 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
         return Duration.FromMilliseconds(cooldown * 100L * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 100);
     }
+
+    // A skill that grants the uses does not spend one on its own cast.
+    private IReadOnlySet<short> GrantedCards(SkillDto skill) =>
+        catalog.GetSkillBCards(skill.SkillVNum).Where(b => b.Effect() == BCardEffect.BuffChanceCausing)
+            .Select(b => (short)b.SecondData).ToHashSet();
 
     private bool RollsCooldownReset(PlayerComponentBundle character)
     {
