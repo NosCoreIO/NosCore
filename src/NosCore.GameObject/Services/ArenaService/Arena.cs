@@ -18,12 +18,12 @@ namespace NosCore.GameObject.Services.ArenaService
     {
         public const long EntryFee = 500;
 
-        // The n_run type picks the arena: 0 is the individual arena, 1 the Arena of Glory, which
+        // The n_run type picks the arena: 0 is the individual arena, 1 the Family Arena, which
         // costs twice as much to enter.
         public static ArenaType? ArenaForType(short type) => type switch
         {
             0 => ArenaType.Individual,
-            1 => ArenaType.Glory,
+            1 => ArenaType.Family,
             _ => null,
         };
 
