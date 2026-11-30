@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task AFallShowsTheDeathEffectAndWaitsForAnAnswer()
         {
-            await new Spec("A fall on a normal map darkens the screen and sends the player home if the question goes unanswered")
+            await new Spec("A fall on a normal map sends the death effect and sends the player home if the question goes unanswered")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
                 .WhenAsync(PlayerDiesWithoutKiller)
                 .Then(TheDeathEffectShouldBeShown)
