@@ -9,24 +9,30 @@ using NodaTime;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Networking.SessionMatchers;
+using NosCore.GameObject.Services.BlackListService;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Chat;
 
 namespace NosCore.PacketHandlers.Chat
 {
     // The client announces its own bubble every few seconds; the map is shown the text the server accepted.
-    public class ClientBubblePacketHandler(IClock clock) : PacketHandler<ClientBubblePacket>, IWorldPacketHandler
+    public class ClientBubblePacketHandler(IClock clock, IBlacklistCacheService blacklistCache,
+            ISessionRegistry sessionRegistry) : PacketHandler<ClientBubblePacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(ClientBubblePacket packet, ClientSession session)
+        public override async Task ExecuteAsync(ClientBubblePacket packet, ClientSession session)
         {
             var character = session.Character;
             if (packet.CharacterId != character.VisualId
                 || character.GenerateActiveBubble(clock.GetCurrentInstant()) is not { } bubble)
             {
-                return Task.CompletedTask;
+                return;
             }
 
-            return character.MapInstance.SendPacketAsync(bubble);
+            var deaf = await blacklistCache.GetChannelsBlockingAsync(sessionRegistry,
+                character.MapInstance.MapInstanceId, character.CharacterId);
+            await character.MapInstance.SendPacketAsync(bubble, new EveryoneExcept(deaf));
         }
     }
 }

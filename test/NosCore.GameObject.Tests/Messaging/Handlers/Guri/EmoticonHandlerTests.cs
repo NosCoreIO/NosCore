@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -12,6 +13,8 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ClientPackets.UI;
@@ -31,6 +34,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private ClientSession _onlooker;
         private EmoticonHandler _handler;
         private ISessionMatcher _broadcastMatcher;
+        private Mock<IBlacklistCacheService> _blacklistCache;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -56,6 +60,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .Callback<IPacket[], ISessionMatcher>((_, matcher) => _broadcastMatcher = matcher)
                 .Returns(Task.CompletedTask);
             map.Sessions = mapSessions.Object;
+            _blacklistCache = World.Freeze<Mock<IBlacklistCacheService>>();
+            _blacklistCache.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>()))
+                .ReturnsAsync(new List<CharacterRelationStatus>());
             _handler = World.Create<EmoticonHandler>();
         }
 
@@ -122,6 +129,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task OnlookerWhoBlacklistedTheSenderDoesNotSeeTheEffect()
+        {
+            await new Spec("An onlooker who blacklisted the sender is left out of the broadcast")
+                .Given(EmoticonsAreAllowed)
+                .And(OnlookerAllowsEmoticons)
+                .And(OnlookerBlacklistedTheSender)
+                .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 975, _Owner())
+                .Then(OnlookerShouldNotReceiveTheEffect)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SpoofedVisualIdIsIgnored()
         {
             await new Spec("Packet with a VisualId not matching the caller's character is anti-spoof ignored")
@@ -129,6 +148,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 975, 999999L)
                 .Then(NoEffPacketShouldHaveBeenBroadcast)
                 .ExecuteAsync();
+        }
+
+        private void OnlookerBlacklistedTheSender()
+        {
+            var onlookerId = _onlooker.Character.CharacterId;
+            _blacklistCache.Setup(s => s.GetBlacklistedAsync(onlookerId))
+                .ReturnsAsync(new List<CharacterRelationStatus>
+                {
+                    new() { CharacterId = _session.Character.CharacterId, RelationType = CharacterRelationType.Blocked }
+                });
         }
 
         private long _Owner() => _session.Character.CharacterId;
