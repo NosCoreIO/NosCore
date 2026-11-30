@@ -213,6 +213,18 @@ same damage means only one of the two is being read.
 - [ ] Hit a monster with a class skill, then again once its upgrade is learned: the impact
       changes with the upgrade
 
+### A hostile monster noticing a player
+
+- [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
+      exclamation mark shows over its head, once, and not again while it keeps fighting you
+- [ ] A second client standing nearby that the monster did not notice sees no mark
+
+### A monster's mana
+
+- [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its
+      MP bar reads 1/31, and it keeps to its basic attack from then on instead of casting again
+- [ ] A monster's MP is full again after it respawns
+
 ### A monster's hit on a player
 
 - [ ] A level 80 swordsman with no gear stands next to a level 60 monster (215): each of its

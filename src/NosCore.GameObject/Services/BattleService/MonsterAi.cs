@@ -99,6 +99,9 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
     private static readonly Duration UnreachableRetry = Duration.FromSeconds(2);
 
+    // The exclamation mark the noticed player sees over the monster's head.
+    private const int NoticedEffect = 5000;
+
     // A fighting entity shouts on its own roll each tick, about once every 20 seconds.
     private const int ChatterOdds = 50;
 
@@ -116,6 +119,10 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             {
                 aggroService.AddThreat(entity, noticed, 1);
                 target = CurrentTarget(entity);
+                if (noticed is PlayerComponentBundle player && !entity.NpcMonster.NoAggresiveIcon)
+                {
+                    await player.SendPacketAsync(entity.GenerateEff(NoticedEffect));
+                }
             }
         }
 
@@ -421,7 +428,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         }
     }
 
-    // 20% chance per tick to roll one of the entity's cooldown-ready skills. When a
+    // 20% chance per tick to roll one of the entity's cooldown-ready skills it has the mana for. When a
     // skill is selected it's only used if in range; otherwise the AI falls through to
     // either basic attack or pursuit.
     private ChosenSkill? PickSkill(INonPlayableEntity entity)
@@ -443,7 +450,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             {
                 continue;
             }
-            if (skillCatalog.GetSkill(sk.SkillVNum) is not { } dto)
+            if (skillCatalog.GetSkill(sk.SkillVNum) is not { } dto || dto.MpCost > entity.Mp)
             {
                 continue;
             }
@@ -453,7 +460,8 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
                 SkillRange: Math.Max(1, (int)dto.Range),
                 CooldownMs: Math.Max(200, dto.Cooldown * 100),
                 CastTimeMs: dto.CastTime * 100,
-                Skill: dto);
+                Skill: dto,
+                MpCost: dto.MpCost);
         }
         return null;
     }
@@ -481,6 +489,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
                 cooldowns.Value.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
             }
 
+            entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
             entity.CastingUntil = Instant.MaxValue;
             _ = HitAfterCastAsync(entity, target, skill);
             return;
@@ -488,7 +497,13 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
         var accepted = await battleService.Hit(entity, target, Arguments(skill));
 
-        if (accepted && cooldowns != null)
+        if (!accepted)
+        {
+            return;
+        }
+
+        entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
+        if (cooldowns != null)
         {
             cooldowns.Value.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
         }
@@ -624,5 +639,5 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType,
             catalog.GetSkillBCards(dto.SkillVNum));
 
-    private sealed record ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null);
+    private sealed record ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);
 }
