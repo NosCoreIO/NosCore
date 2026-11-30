@@ -137,6 +137,7 @@ namespace NosCore.Parser.Parsers
                     SecondData = int.Parse(row[7 + i * 6]) / 4,
                     ThirdData = int.Parse(row[5 + i * 6]),
                     Chance = Convert.ToByte(row[4 + i * 6]),
+                    IsSideEffect = j > 2,
                     IsLevelScaled = value.IsLevelScaled,
                     IsLevelDivided = value.IsLevelDivided
                 });

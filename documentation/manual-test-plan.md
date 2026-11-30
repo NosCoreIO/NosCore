@@ -626,6 +626,14 @@ resistance by 30 with 50%, rolled once each time the card lands.
 - [ ] Not verifiable yet: the light resistance drop, since the character window keeps its login values
       until stats are resent on a buff change (#4017).
 
+### Delayed side effects
+
+A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has passed. Deadly Poison
+(card 25) lowers hit rate at once; 10 seconds later it takes level x 5 HP with a 50% chance.
+
+- [ ] Get Deadly Poison from a monster that inflicts it: nothing happens to your HP for 10 seconds, then
+      about half the time your HP drops once by five times the caster's level; it never takes the last point.
+
 ### Debuff resistance
 
 - [ ] Let a monster whose skill causes Blackout hit you: Blackout lands on every hit that
