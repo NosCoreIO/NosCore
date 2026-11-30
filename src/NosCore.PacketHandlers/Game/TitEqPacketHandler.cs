@@ -17,7 +17,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Game
 {
-    public class TitEqPacketHandler(IBattleStatsProvider battleStatsProvider) : PacketHandler<TitEqPacket>, IWorldPacketHandler
+    public class TitEqPacketHandler(IBattleStatsProvider battleStatsProvider, IVitalityService vitalityService) : PacketHandler<TitEqPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(TitEqPacket titEqPacket, ClientSession session)
         {
@@ -40,6 +40,7 @@ namespace NosCore.PacketHandlers.Game
             await session.Character.SendPacketAsync(session.Character.GenerateTitle());
             if (!visibility)
             {
+                vitalityService.Refresh(session.Character);
                 await session.SendPacketAsync(session.Character.GenerateStat());
                 await session.SendPacketAsync(session.Character.GenerateSc(battleStatsProvider));
             }

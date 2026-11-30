@@ -5,6 +5,9 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -26,6 +29,7 @@ namespace NosCore.PacketHandlers.Tests.Game
     {
         private TestWorld World;
         private TitEqPacketHandler Handler;
+        private Mock<IVitalityService> Vitality;
         private ClientSession Session;
         private const short TitleId = 1;
 
@@ -34,6 +38,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            Vitality = World.Freeze<Mock<IVitalityService>>();
             Handler = World.Create<TitEqPacketHandler>();
         }
 
@@ -135,11 +140,13 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void StatsShouldBeRefreshed()
         {
+            Vitality.Verify(v => v.Refresh(It.IsAny<PlayerComponentBundle>()), Times.Once);
             Assert.AreEqual(1, Session.LastPackets.OfType<ScPacket>().Count());
         }
 
         private void StatsShouldNotBeRefreshed()
         {
+            Vitality.Verify(v => v.Refresh(It.IsAny<PlayerComponentBundle>()), Times.Never);
             Assert.IsFalse(Session.LastPackets.OfType<ScPacket>().Any());
         }
 
