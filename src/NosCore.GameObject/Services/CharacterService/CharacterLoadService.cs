@@ -154,6 +154,11 @@ namespace NosCore.GameObject.Services.CharacterService
             }
 
             player.Family = await familyService.GetFamilyAsync(characterId);
+            if (player.FamilyFactionToFollow(joined: false) is { } faction)
+            {
+                player.SetFaction(faction);
+            }
+
             return player;
         }
 

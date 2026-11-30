@@ -5805,7 +5805,25 @@ waits for its bar before sending the completion.
 - [ ] With the matching protection, try the faction ship's Corona crossing; the faction
       requirement accepts the character. Check the opposite faction's route remains refused.
 
-Family eggs (1626/1627) are not implemented by this feature.
+## Family faction eggs
+
+The head of a family with a second, offline member of another faction.
+
+- [ ] A member who is not the head uses Angel's Egg (Family), item 1626: "Only the family head can
+      change the Power of Protection." appears and the egg stays. Without a family the message
+      says only the individual egg can be used.
+- [ ] The head uses it: the same confirmation as the individual egg appears. Confirm: one egg
+      disappears, "Changed into the Power of Protection which your family belongs to!" appears and
+      the level badge shows the angel wings. Every online member of another faction, on any
+      channel, gets the same message and faction, with their contribution points reset; a member
+      already on that side gets no message and keeps their points.
+- [ ] The offline member logs in on the family's side, with contribution points at 0.
+- [ ] The head uses another Angel family egg: the already-Angel message appears and the egg stays.
+      Repeat with Demon's Egg (Family), item 1627.
+- [ ] A character of either faction joins a family with a faction and takes it with the same
+      message; joining a family without one shows "You have lost the Power of Protection because
+      you have joined a neutral family." and leaves the character neutral.
+- [ ] Members of a family without a faction who already had one keep it on login.
 
 ## Act 4 faction war
 

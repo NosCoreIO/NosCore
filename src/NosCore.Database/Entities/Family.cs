@@ -33,7 +33,7 @@ namespace NosCore.Database.Entities
 
         public byte FamilyLevel { get; set; }
 
-        public byte FamilyFaction { get; set; }
+        public FactionType FamilyFaction { get; set; }
 
         public virtual ICollection<FamilyLog> FamilyLogs { get; set; }
 
