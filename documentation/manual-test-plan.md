@@ -812,6 +812,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Wear amulet 4360 ("cooldowns -20%") and cast skill 203: its slot is ready again after about
       8 s instead of 10 s
 - [ ] Wear amulet 4291 ("mana cost -30%"): a skill that costs 100 MP takes 70 MP off the bar
+- [ ] Wear weapon skin 4350 (10% chance to reset the attack skill used) and cast skill 203 a few
+      times: on some casts its slot is ready again at once instead of showing the 10 s timer
+- [ ] Cooldown decrease cards adding up past 80% still leave a fifth of the cooldown
 
 ### Maximum HP and MP buffs
 
