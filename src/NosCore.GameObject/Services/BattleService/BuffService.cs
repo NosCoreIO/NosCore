@@ -46,6 +46,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
+        bCards = RollChances(bCards);
         var now = clock.GetCurrentInstant();
         var durationMs = overrideDuration >= 0 ? overrideDuration : card.Duration * 100;
         // A card with no duration in the data lasts until something removes it.
@@ -65,7 +66,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await ReplaceSameGroupAsync(target, buffs, card);
         var alreadyRunning = buffs.TryGetValue(card.CardId, out var running) && running.ExpiresAt > now;
         buffs.AddOrUpdate(card.CardId, buff, (_, current) => Refresh(current, buff, now));
-        await NotifyMovementAsync(target, buff);
+        // A new roll can drop an attack or movement block the running application had.
+        await NotifyMovementAsync(target, running is { } previous
+            ? buff with { BCards = [.. buff.BCards, .. previous.BCards] }
+            : buff);
 
         // Notify the client so the buff icon appears + the visual effect plays. The
         // client expects duration in deciseconds (same unit as the `bf` packet docs);
@@ -800,6 +804,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     }
 
     private static bool Hides(BCardEffect effect) => effect is BCardEffect.SpecialActionsHide or BCardEffect.FalconSkillHide;
+
+    // Each BCard with a chance is rolled once when its card lands and stays out of this application if it misses.
+    private IReadOnlyList<BCardDto> RollChances(IReadOnlyList<BCardDto> bCards)
+    {
+        if (!bCards.Any(b => b.Chance is > 0 and < 100))
+        {
+            return bCards;
+        }
+
+        return bCards.Where(b => b.Chance is 0 or >= 100 || Rolls(b.Chance)).ToArray();
+    }
 
     private bool Rolls(int percent) => percent > 0 && randomProvider.Next(0, 100) < percent;
 

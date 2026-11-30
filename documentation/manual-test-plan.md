@@ -615,6 +615,17 @@ seconds. It is not written in the chat, so look right after the icon appears.
 - [ ] Die with a buff running: the icons go without a line.
 - [ ] Watch a second character drink a potion next to you: no line appears on your screen.
 
+### Effects with their own chance
+
+Some cards give each effect its own chance (third value of each 1ST/2ST group in Card.dat). Guard Dog's
+Snarl (card 322, from the Crystal Cave Guard Dog's skill 561) blocks attacks with 50% and lowers light
+resistance by 30 with 50%, rolled once each time the card lands.
+
+- [ ] Let a Crystal Cave Guard Dog land Snarl on you several times: the icon always shows, but only about
+      half the time are your attacks refused while it runs.
+- [ ] Not verifiable yet: the light resistance drop, since the character window keeps its login values
+      until stats are resent on a buff change (#4017).
+
 ### Debuff resistance
 
 - [ ] Let a monster whose skill causes Blackout hit you: Blackout lands on every hit that

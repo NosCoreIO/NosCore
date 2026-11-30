@@ -15,6 +15,8 @@ using NosCore.Data.StaticEntities;
 using NosCore.Database;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using System;
 using System.Collections.Generic;
@@ -34,8 +36,10 @@ namespace NosCore.Parser.Tests
         private List<CardDto> _savedCards;
         private List<BCardDto> _savedBCards;
 
+        private TestWorld World;
+
         [TestInitialize]
-        public void Setup()
+        public async Task SetupAsync()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
             _cardDaoMock = new Mock<IDao<CardDto, short>>();
@@ -52,6 +56,12 @@ namespace NosCore.Parser.Tests
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<BCardDto>>()))
                 .Callback<IEnumerable<BCardDto>>(cards => _savedBCards.AddRange(cards))
                 .ReturnsAsync(true);
+
+            World = await TestWorld.CreateAsync();
+            World.Inject<ILoggerFactory>(NullLoggerFactory.Instance);
+            World.Inject(_logLanguageMock.Object);
+            World.Inject(_cardDaoMock.Object);
+            World.Inject(_bCardDaoMock.Object);
 
             _tempFolder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_tempFolder);
@@ -101,7 +111,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateCardData(cardId: 339, buffType: 2, group: 404));
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(BuffType.Bad, _savedCards.Single().BuffType);
@@ -113,7 +123,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateCardData(cardId: 319) + "\r\n" + CreateCardData(cardId: 169) + "\r\n" + CreateCardData(cardId: 684));
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(CardTrigger.SpouseInGroup, _savedCards.Single(c => c.CardId == 319).Trigger);
@@ -126,7 +136,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateCardData(cardId: 340));
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(12000, _savedCards.Single().Duration);
@@ -137,7 +147,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateCardData(cardId: 131));
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             var card = _savedBCards.Single(b => b.CardId == 131);
@@ -150,7 +160,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateCardData(cardId: 122) + "\r\n" + CreateCardData(cardId: 121));
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(100, _savedCards.Single(c => c.CardId == 122).MateExperienceBonus);
@@ -163,7 +173,7 @@ namespace NosCore.Parser.Tests
             var content = CreateCardData(cardId: 1, name: "Buff1", level: 5, duration: 100);
             CreateTestFile(content);
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(1, _savedCards.Count);
@@ -181,7 +191,7 @@ namespace NosCore.Parser.Tests
                           CreateCardData(cardId: 3, name: "Buff3");
             CreateTestFile(content);
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(3, _savedCards.Count);
@@ -194,7 +204,7 @@ namespace NosCore.Parser.Tests
                           CreateCardData(cardId: 1, name: "Buff1Duplicate");
             CreateTestFile(content);
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(1, _savedCards.Count);
@@ -206,7 +216,7 @@ namespace NosCore.Parser.Tests
             var content = CreateCardData(cardId: 1, delay: 500);
             CreateTestFile(content);
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(1, _savedCards.Count);
@@ -218,7 +228,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile("");
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             Assert.AreEqual(0, _savedCards.Count);
@@ -236,7 +246,7 @@ namespace NosCore.Parser.Tests
                 "\t1ST\t0\t0\t0\t0\t0\t0",
                 $"\t1ST\t22\t0\t0\t1\t{raw}\t0"));
 
-            var parser = new CardParser(_cardDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = World.Create<CardParser>();
             await parser.InsertCardsAsync(_tempFolder);
 
             var bCard = _savedBCards.Single(b => b.CardId == 42);
@@ -244,6 +254,19 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(scaled, bCard.IsLevelScaled);
             Assert.AreEqual(divided, bCard.IsLevelDivided);
             Assert.AreEqual(raw.StartsWith('-') ? (byte)12 : (byte)11, bCard.SubType);
+        }
+
+        [TestMethod]
+        public async Task CardParser_ReadsTheChanceOfEachBCard()
+        {
+            CreateTestFile(CreateCardData(cardId: 322).Replace(
+                "\t1ST\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0",
+                "\t1ST\t1\t0\t50\t0\t0\t0\t19\t0\t0\t0\t0\t0"));
+
+            var parser = World.Create<CardParser>();
+            await parser.InsertCardsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new byte[] { 50, 0 }, _savedBCards.Select(b => b.Chance).ToArray());
         }
 
         [TestMethod]

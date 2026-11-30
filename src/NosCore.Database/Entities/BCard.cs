@@ -49,6 +49,9 @@ namespace NosCore.Database.Entities
 
         public bool AppliesToCaster { get; set; }
 
+        // Percent chance that this BCard takes effect when its card is applied; 0 means always.
+        public byte Chance { get; set; }
+
         public byte Slot { get; set; }
 
         public BCardRecipient Recipient { get; set; }
