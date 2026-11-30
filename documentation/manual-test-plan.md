@@ -27,7 +27,7 @@ even when its packets are covered here.
 | Two channels: the channel list, players apart, a whisper across, one account on one channel | `ChannelTests` |
 | Combat: a hit and its `su`, a kill and its experience, a dead monster on arrival, a main-weapon card marking what it hits | `CombatTests` |
 | Families: founding and its conditions, chat on one channel and across two, inviting, leaving, disbanding, dismissing, the notice, the shout, deputies | `FamilyTests`, `FamilyManagementTests` |
-| Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar | `JobLevelTests` |
+| Job level: a level that teaches a skill, told in the chat and across the screen before the skill list and the quick bar; an adventurer reaching job level 20 told the class change is open | `JobLevelTests` |
 | Family experience: a member reaching level 30, the history lines, the level-up at the bar, what members on both channels are sent, a purchase the new level allows | `FamilyExperienceTests` |
 | NosBazaar: listing and its tax, finding, buying, taking back, packages, a changed price, its limits | `BazaarTests` |
 | Parcels: a gift taken from its parcel, taken once, thrown away | `ParcelTests` |
@@ -1389,6 +1389,11 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       their portrait and look switch, and they get the "class changed" message
 - [ ] `$Gold <amount> <name>` on another player shows them "You have received: N Gold", and
       `$SetLevel <level> <name>` plays the level-up effect on them
+- [ ] As an adventurer of level 15 or more at job level 19, kill monsters until job level 20:
+      the client's line saying the class change level is reached is written in yellow in the chat
+      and across the screen, then its line saying the maximum job level is reached, and the "job
+      level increased" line does not appear
+- [ ] An adventurer under level 15 reaching job level 20 still shows the "job level increased" line
 
 ### Skill teachers
 
