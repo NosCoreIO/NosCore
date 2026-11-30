@@ -57,11 +57,15 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         public const short MediumCrystal = 923;
         public const short SmallCrystal = 924;
 
+        // No packet trace gives the capture, rescue and freeze lengths, the scoring interval or the
+        // points per crystal size, nor whether the bars use InUse and UnFreeze, so all of them are
+        // unconfirmed.
         public static readonly TimeSpan CaptureTime = TimeSpan.FromSeconds(5);
         public static readonly TimeSpan RescueTime = TimeSpan.FromSeconds(3);
         public static readonly TimeSpan FrozenTime = TimeSpan.FromSeconds(20);
         public static readonly TimeSpan ScoringInterval = TimeSpan.FromSeconds(10);
 
+        // A GM start opens the sign-up only for the last step; how long it should stay open is unconfirmed.
         private static readonly (TimeSpan Before, Game18NConstString Message, int Amount)[] Countdown =
         [
             (TimeSpan.FromMinutes(5), Game18NConstString.RainbowBattleStartInMinutes, 5),
@@ -451,6 +455,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         {
             Mode = mode,
             Title = BscPacketType.RainbowBattle,
+            // The window read 00:00 with about 5 s left, so this may not be counted in seconds.
             Time = seconds,
             Text = BsInfoText.WaitForEntry,
         };
@@ -718,6 +723,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                         continue;
                     }
 
+                    // Coins should go only to players with enough activity points, but that threshold
+                    // and any reward besides the coins are unknown, so every finisher is rewarded.
                     finishers.Add((player.Family?.FamilyId, player.CharacterId, team));
                     var won = winner == team;
                     if (winner != null)
@@ -784,6 +791,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             private FbsPacket Scores(RainbowBattleTeamType team)
             {
                 var held = _crystals.Values.Where(c => c.Holder == team).ToList();
+                // Nothing gives the team name the client expects here, so it is left empty.
                 return new FbsPacket
                 {
                     TeamId = (byte)team,

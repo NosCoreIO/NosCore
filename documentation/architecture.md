@@ -55,6 +55,35 @@ Deciding where a change goes, in order:
    become a `LanguageKey` with every `.resx`, never a literal.
 6. A log message: a `LogLanguageKey` with its text in `LocalizedResources.resx`.
 
+## Game data
+
+The game's data lives in the database, filled by `NosCore.Parser`, never in tables the servers
+compile in. Most of it comes from the client's `.dat` and language files, and the positions of
+monsters, NPCs, portals and shops from `packet.txt`. What neither holds, such as what a box
+contains or what a speed booster does on each mount, is a table in `NosCore.Parser/Parsers`
+(`BoxContents`, `MountSpeedBoosts`, `NpcExchanges`, `UpgradeCosts`, `RaidGateScripts` and the
+like) that the parser writes to the database. A value read from an item's description goes into
+such a table; no code reads a description to decide what something does.
+
+The parser must stay safe to run again: every import updates its rows in place, and the servers
+never ask which parser filled the database.
+
+## Instances
+
+Time-spaces, raids, the Act 4 raids, the ships and the scheduled events (Instant Combat, Ice
+Breaker, Land of Death, Talent Arena, Rainbow Battle) each run on their own copies of their maps,
+driven by a C# script in `instances/` that is compiled when it is first entered.
+`NosCore.Instances.Abstractions` is the library those scripts are written against, and
+[instance-scripts.md](instance-scripts.md) describes it. Content whose script file is missing
+does not run, with no error.
+
+## Channels
+
+Several worlds can run against one master. One started with `ACT4_CHANNEL=true` is the Act 4
+channel: it hosts Glacernon, stays out of the channel list, and the ship and Glacernon's NPCs move
+players to it and back through the master. Without one, every channel hosts Glacernon itself.
+Each channel runs its own scheduled events, listed under `Events` in `configuration/world.yml`.
+
 ## Entities
 
 Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) entities.
@@ -86,5 +115,10 @@ Players, monsters, NPCs and mates are [Arch](https://github.com/genaray/Arch) en
 
 Every test gets its own `TestWorld` with an in-memory database, a fake clock and three maps, and
 builds the class under test with `World.Create<T>()`. [test/README.md](../test/README.md) has the
-pattern. What only a running client can show is listed in
-[manual-test-plan.md](manual-test-plan.md).
+pattern. The end-to-end scenarios start the real servers, the Act 4 channel included, on a test
+clock they move forward from the test, and exchange typed packets with them over sockets.
+
+What only a running client can show is listed in [manual-test-plan.md](manual-test-plan.md).
+[NosCore.ClientLab](https://github.com/NosCoreIO/NosCore.ClientLab) runs the real client in a
+browser against a local stack for those checks; its MCP server lets an agent play it by calling
+the client's own functions, never by building packets.

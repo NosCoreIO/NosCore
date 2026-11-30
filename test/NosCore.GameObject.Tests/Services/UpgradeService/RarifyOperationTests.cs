@@ -27,6 +27,8 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.BattleService;
 
+using NosCore.Data.StaticEntities;
+
 namespace NosCore.GameObject.Tests.Services.UpgradeService
 {
     [TestClass]
@@ -52,6 +54,17 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _session = await World.CreateSessionAsync();
             _random = World.Freeze<Mock<IRandomProvider>>();
             World.Inject(UpgradeMaterials.Catalog());
+            World.Inject(new List<UpgradeCostDto>
+            {
+                new() { UpgradeCostId = 1, Kind = UpgradePacketType.RarifyItem, Gold = 500 },
+                new() { UpgradeCostId = 2, Kind = UpgradePacketType.RarifyItemProtected, Gold = 500 },
+            });
+            World.Inject(new List<UpgradeCostMaterialDto>
+            {
+                new() { UpgradeCostMaterialId = 1, UpgradeCostId = 1, ItemVNum = CellonVNum, Amount = 5 },
+                new() { UpgradeCostMaterialId = 2, UpgradeCostId = 2, ItemVNum = CellonVNum, Amount = 5 },
+                new() { UpgradeCostMaterialId = 3, UpgradeCostId = 2, ItemVNum = ScrollVNum, Amount = 1 },
+            });
             _unprotected = World.Create<RarifyOperation>();
             _protected = World.Create<RarifyProtectedOperation>();
         }

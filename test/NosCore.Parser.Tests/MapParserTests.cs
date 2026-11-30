@@ -72,7 +72,7 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(ArenaType.None, saved.Single(m => m.MapId == 1).Arena);
             Assert.AreEqual(ArenaType.Individual, saved.Single(m => m.MapId == 2006).Arena);
-            Assert.AreEqual(ArenaType.Glory, saved.Single(m => m.MapId == 2106).Arena);
+            Assert.AreEqual(ArenaType.Family, saved.Single(m => m.MapId == 2106).Arena);
         }
 
         [TestMethod]

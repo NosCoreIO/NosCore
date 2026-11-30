@@ -349,6 +349,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short GamblerDialog = 4;
         private const byte GamblingShop = 4;
         public const short CellaPowder = 1014;
+        public const short EquipmentProtectionScroll = 1218;
         public const short BlessingAmulet = 282;
         public const short ChampionBlade = 4007;
         // Guards a gamble only on an item bound to the gambler.
@@ -959,6 +960,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 EquipmentSlot = EquipmentType.Amulet, Effect = ItemEffectType.RedAmulet, EffectValue = EventAmuletUses,
                 OnlyForBoundItems = true
             });
+            context.Add(new Item
+            {
+                VNum = EquipmentProtectionScroll, Name = "protectionscroll", Type = NoscorePocketType.Etc, ItemType = ItemType.Main,
+                Material = MaterialType.EquipmentProtectionScroll
+            });
             context.Add(new NpcTalk { DialogId = GamblerDialog, Name = "gambler" });
             context.Add(new NpcMonster { NpcMonsterVNum = GamblerVNum, Name = "gambler", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
@@ -970,6 +976,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new ShopTypeService
             {
                 ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = GamblingShop, Service = NpcService.EquipmentRarify
+            });
+            var gamble = NextId<UpgradeCost>(context, s => s.UpgradeCostId);
+            var protectedGamble = (short)(gamble + 1);
+            context.Add(new UpgradeCost { UpgradeCostId = gamble, Kind = UpgradePacketType.RarifyItem, Gold = 500 });
+            context.Add(new UpgradeCost { UpgradeCostId = protectedGamble, Kind = UpgradePacketType.RarifyItemProtected, Gold = 500 });
+            var material = NextId<UpgradeCostMaterial>(context, s => s.UpgradeCostMaterialId);
+            context.Add(new UpgradeCostMaterial { UpgradeCostMaterialId = material, UpgradeCostId = gamble, ItemVNum = CellaPowder, Amount = 5 });
+            context.Add(new UpgradeCostMaterial { UpgradeCostMaterialId = (short)(material + 1), UpgradeCostId = protectedGamble, ItemVNum = CellaPowder, Amount = 5 });
+            context.Add(new UpgradeCostMaterial
+            {
+                UpgradeCostMaterialId = (short)(material + 2), UpgradeCostId = protectedGamble, ItemVNum = EquipmentProtectionScroll, Amount = 1
             });
             await context.SaveChangesAsync();
         }

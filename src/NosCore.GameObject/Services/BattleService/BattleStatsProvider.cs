@@ -8,8 +8,15 @@ using System;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Algorithm.CloseDefenceService;
 using NosCore.Algorithm.DamageService;
+using NosCore.Algorithm.DistanceDefenceService;
+using NosCore.Algorithm.DistanceDodgeService;
+using NosCore.Algorithm.HitDodgeService;
+using NosCore.Algorithm.HitRateService;
+using NosCore.Algorithm.MagicDefenceService;
 using NosCore.Algorithm.SecondaryDamageService;
+using NosCore.Algorithm.SecondaryHitRateService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Shared.Enumerations;
@@ -29,6 +36,13 @@ public sealed class BattleStatsProvider(
     EquipmentService.IEquipmentStatsService equipmentStatsService,
     IDamageService damageService,
     ISecondaryDamageService secondaryDamageService,
+    IHitRateService hitRateService,
+    ISecondaryHitRateService secondaryHitRateService,
+    ICloseDefenceService closeDefenceService,
+    IDistanceDefenceService distanceDefenceService,
+    IMagicDefenceService magicDefenceService,
+    IHitDodgeService hitDodgeService,
+    IDistanceDodgeService distanceDodgeService,
     SkillService.IPassiveSkillService passiveSkillService,
     INpcCombatCatalog npcCombatCatalog) : IBattleStatsProvider
 {
@@ -169,31 +183,15 @@ public sealed class BattleStatsProvider(
         // The main weapon's slot carries the class table; for an archer that is the bow.
         var baseMinHit = (int)damageService.GetMinDamage(cls, level);
         var baseMinDistance = (int)secondaryDamageService.GetSecondaryMinDamage(cls, level);
-        var baseMaxHit = baseMinHit;
-        var baseHitRate = cls switch
-        {
-            CharacterClassType.Swordsman => level + 27,
-            CharacterClassType.Mage => 24 + level,
-            CharacterClassType.Archer => 20 + 2 * level,
-            _ => level + 10,
-        };
-        var baseDefence = cls switch
-        {
-            CharacterClassType.Swordsman => level + 2,
-            CharacterClassType.Mage => level,
-            CharacterClassType.Archer => level,
-            _ => level,
-        };
-        var baseMagicDefence = cls switch
-        {
-            CharacterClassType.Mage => level + 4,
-            _ => level,
-        };
-        var baseDodge = cls switch
-        {
-            CharacterClassType.Mage => 24 + level,
-            _ => level + 12,
-        };
+        var baseMaxHit = (int)damageService.GetMaxDamage(cls, level);
+        var baseMaxDistance = (int)secondaryDamageService.GetSecondaryMaxDamage(cls, level);
+        var baseHitRate = (int)hitRateService.GetHitRate(cls, level);
+        var baseDistanceRate = (int)secondaryHitRateService.GetSecondaryHitRate(cls, level);
+        var baseDefence = (int)closeDefenceService.GetCloseDefence(cls, level);
+        var baseDistanceDefence = (int)distanceDefenceService.GetDistanceDefence(cls, level);
+        var baseMagicDefence = (int)magicDefenceService.GetMagicDefence(cls, level);
+        var baseDodge = (int)hitDodgeService.GetHitDodge(cls, level);
+        var baseDistanceDodge = (int)distanceDodgeService.GetDistanceDodge(cls, level);
 
         return new CombatStats(
             Level: level,
@@ -208,8 +206,8 @@ public sealed class BattleStatsProvider(
             CriticalRate: combat.CriticalRate,
             MeleeUpgrade: 0,
             MinDistance: Math.Max(baseMinDistance, combat.MinDistance),
-            MaxDistance: Math.Max(baseMinDistance, combat.MaxDistance),
-            DistanceRate: combat.DistanceRate > 0 ? combat.DistanceRate : baseHitRate,
+            MaxDistance: Math.Max(baseMaxDistance, combat.MaxDistance),
+            DistanceRate: combat.DistanceRate > 0 ? combat.DistanceRate : baseDistanceRate,
             DistanceCriticalChance: combat.DistanceCriticalChance,
             DistanceCriticalRate: combat.DistanceCriticalRate,
             RangedUpgrade: 0,
@@ -218,11 +216,11 @@ public sealed class BattleStatsProvider(
             ElementRateSp: 0,
             Defence: combat.Defence > 0 ? combat.Defence : baseDefence,
             DefenceRate: combat.DefenceRate,
-            DistanceDefence: combat.DistanceDefence > 0 ? combat.DistanceDefence : baseDefence,
+            DistanceDefence: combat.DistanceDefence > 0 ? combat.DistanceDefence : baseDistanceDefence,
             DistanceDefenceRate: combat.DistanceDefenceRate,
             MagicDefence: combat.MagicDefence > 0 ? combat.MagicDefence : baseMagicDefence,
             DefenceDodge: combat.DefenceRate > 0 ? combat.DefenceRate : baseDodge,
-            DistanceDefenceDodge: combat.DistanceDefenceRate > 0 ? combat.DistanceDefenceRate : baseDodge,
+            DistanceDefenceDodge: combat.DistanceDefenceRate > 0 ? combat.DistanceDefenceRate : baseDistanceDodge,
             DefenceUpgrade: 0,
             FireResistance: combat.FireResistance,
             WaterResistance: combat.WaterResistance,

@@ -964,6 +964,44 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("act4-morcos", 40, 177)]
+        [DataRow("act4-hatus", 14, 6)]
+        [DataRow("act4-calvina", 26, 7)]
+        [DataRow("act4-berios", 17, 17)]
+        public async Task AGlacernonRaidOpensAWayBackOnItsStartCell(string name, int x, int y)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.IsTrue(run.Calls.Contains($"wayout(1,{x},{y})"));
+            Assert.AreEqual(x, script.Definition.StartX);
+            Assert.AreEqual(y, script.Definition.StartY);
+        }
+
+        [TestMethod]
+        [DataRow("act4-calvina", "770,770,770,771,771,771")]
+        [DataRow("act4-berios", "780,781,782,782,783,783")]
+        public async Task CalvinaAndBeriosSendPlayersAndGuardsToRandomBossRoomCells(string name, string guards)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.Calls.Clear();
+            run.Summoned.Clear();
+
+            foreach (var step in run.Scheduled.Where(s => s.At <= TimeSpan.FromSeconds(1890)).ToList())
+            {
+                step.Step(run);
+            }
+
+            CollectionAssert.Contains(run.Calls, $"summon(2,{guards})");
+            Assert.AreEqual(12 + 1, run.RandomCellRooms.Count(room => room == 2));
+            Assert.AreEqual(12, run.Summoned.Select(m => m.At).Distinct().Count());
+        }
+
+        [TestMethod]
         public async Task AGlacernonRaidReachedLateKeepsOnlyTheGuardsStillToCome()
         {
             var script = await LoadAsync("act4-hatus");

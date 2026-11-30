@@ -30,6 +30,8 @@ using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD;
 using SpecLight;
 
+using NosCore.Data.StaticEntities;
+
 namespace NosCore.GameObject.Tests.Services.UpgradeService
 {
     [TestClass]
@@ -53,6 +55,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         public override async Task SetupAsync()
         {
             await base.SetupAsync();
+            World.Inject(new List<UpgradeCostDto> { new() { UpgradeCostId = 1, Kind = UpgradePacketType.FusionItem, Gold = 1_000_000 } });
+            World.Inject(new List<UpgradeCostMaterialDto>());
             _operation = World.Create<CostumeFusionOperation>();
             CharacterHasGold(1_500_000);
         }

@@ -35,13 +35,6 @@ public abstract class SpUpgradeOperationBase(
     IItemCatalog itemCatalog)
     : SpecialistCardOperation(random)
 {
-    // Cards with a higher morph are upgraded with the dragon materials instead of souls.
-    private const short LastSoulMorph = 16;
-
-    // The cards of the other dimensions, which also take shards from +15.
-    private const short FirstDimensionMorph = 55;
-    private const short LastDimensionMorph = 58;
-
     protected abstract bool IsProtected { get; }
 
     protected override Game18NConstString SuccessMessage => Game18NConstString.UpgradeSuccessful;
@@ -87,7 +80,7 @@ public abstract class SpUpgradeOperationBase(
         };
         AddIfNeeded(materials, VNum(Soul(card)), spUpgradeService.GetSoulCost(upgrade));
         AddIfNeeded(materials, VNum(MaterialType.DragonGem), spUpgradeService.GetDragonGemCost(upgrade));
-        if (card.Item.Morph is >= FirstDimensionMorph and <= LastDimensionMorph)
+        if (card.Item.SpecialistUpgradeMaterial == SpecialistUpgradeMaterial.DragonPartsAndShards)
         {
             AddIfNeeded(materials, VNum(MaterialType.DimensiolithShard), spUpgradeService.GetShardCost(upgrade));
         }
@@ -210,7 +203,7 @@ public abstract class SpUpgradeOperationBase(
 
     private static MaterialType Soul(SpecialistInstance card)
     {
-        var dragon = card.Item.Morph > LastSoulMorph;
+        var dragon = card.Item.SpecialistUpgradeMaterial is SpecialistUpgradeMaterial.DragonParts or SpecialistUpgradeMaterial.DragonPartsAndShards;
         return card.Upgrade switch
         {
             < 5 => dragon ? MaterialType.DragonSkin : MaterialType.GreenSoul,

@@ -813,6 +813,9 @@
   <data name="LAND_OF_DEATH_REVIVE_FAILED" xml:space="preserve">
     <value>Land of Death revive failed for {CharacterId}</value>
   </data>
+  <data name="REVIVE_TIMEOUT_FAILED" xml:space="preserve">
+    <value>Sending {CharacterId} back to the save point after an unanswered revive failed</value>
+  </data>
   <data name="RAID_REWARD_NO_ROOM" xml:space="preserve">
     <value>{Raid} could not give item {VNum} to {CharacterId}: no room</value>
   </data>

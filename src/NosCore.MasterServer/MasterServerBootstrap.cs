@@ -138,6 +138,7 @@ namespace NosCore.MasterServer
 
             services.AddHostedService<MasterServer>();
             services.AddHostedService<ChannelPresenceMonitor>();
+            services.AddHostedService<BazaarExpiryMonitor>();
             TypeAdapterConfig.GlobalSettings.ForDestinationType<IStaticDto>()
                 .IgnoreMember((member, side) => typeof(I18NString).IsAssignableFrom(member.Type));
             TypeAdapterConfig.GlobalSettings.EnableJsonMapping();

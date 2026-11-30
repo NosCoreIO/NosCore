@@ -22,6 +22,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         public bool RequiresNpc => true;
 
         public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            talentArenaService.WatchAsync(session, null);
+            talentArenaService.WatchAsync(session, ArenaKind.Talents);
     }
 }

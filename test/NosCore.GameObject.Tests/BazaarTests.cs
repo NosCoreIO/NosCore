@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Bazaar;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.Tests.Shared;
+using NodaTime;
 using SpecLight;
 using System;
 using System.Collections.Concurrent;
@@ -223,6 +224,64 @@ namespace NosCore.GameObject.Tests
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnExpiredListingCannotBeBought()
+        {
+            await new Spec("An expired listing cannot be bought")
+                .GivenAsync(AListingOf_, (short)10)
+                .And(_HoursPass, 25)
+                .WhenAsync(TheBuyerBuys_, (short)3)
+                .Then(TheBuyShouldBeRefused)
+                .And(TheListingShouldHold_, (short)10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnExpiredListingWaitsAWeekForItsSeller()
+        {
+            await new Spec("An expired listing waits a week for its seller")
+                .GivenAsync(AListingOf_, (short)10)
+                .And(_HoursPass, 24 + 7 * 24 - 1)
+                .WhenAsync(UncollectedListingsAreDeleted)
+                .Then(TheSellerShouldHave_Listings, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUncollectedListingIsDeletedAWeekAfterItExpires()
+        {
+            await new Spec("An uncollected listing is deleted a week after it expires")
+                .GivenAsync(AListingOf_, (short)10)
+                .And(_HoursPass, 24 + 7 * 24)
+                .WhenAsync(UncollectedListingsAreDeleted)
+                .Then(TheSellerShouldHave_Listings, 0)
+                .AndAsync(TheListedInstanceShouldBeGone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMedalListingWaitsAMonthForItsSeller()
+        {
+            await new Spec("A medal listing waits a month for its seller")
+                .GivenAsync(AMedalListingOf_, (short)10)
+                .And(_HoursPass, 24 + 7 * 24)
+                .WhenAsync(UncollectedListingsAreDeleted)
+                .Then(TheSellerShouldHave_Listings, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AListingBeingCollectedIsNotDeleted()
+        {
+            await new Spec("A listing being collected is not deleted")
+                .GivenAsync(AListingOf_, (short)10)
+                .And(_HoursPass, 24 + 7 * 24)
+                .AndAsync(TheSellerCollects)
+                .WhenAsync(UncollectedListingsAreDeleted)
+                .Then(TheSellerShouldHave_Listings, 1)
+                .ExecuteAsync();
+        }
+
         private async Task AnInstanceOf_Exists(short amount)
         {
             InstanceId = Guid.NewGuid();
@@ -263,8 +322,23 @@ namespace NosCore.GameObject.Tests
             }
         }
 
-        private async Task AListingOf_(short amount) =>
-            ListingId = await Master.ListAsync(Seller, "seller", 1012, amount, 50);
+        private async Task AListingOf_(short amount)
+        {
+            var instance = new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = amount };
+            InstanceId = instance.Id;
+            ListingId = await Master.ListAsync(instance, Seller, "seller", 50);
+        }
+
+        private async Task AMedalListingOf_(short amount)
+        {
+            var instance = new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = amount };
+            InstanceId = instance.Id;
+            ListingId = await Master.ListAsync(instance, Seller, "seller", 50, medal: true);
+        }
+
+        private void _HoursPass(int hours) => World.Clock.Advance(Duration.FromHours(hours));
+
+        private Task UncollectedListingsAreDeleted() => Master.Service.DeleteUncollectedAsync();
 
         private Guid FirstBuy;
 

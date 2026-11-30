@@ -1,7 +1,14 @@
-# Writing a time-space script
+# Writing an instance script
 
-A time-space is a C# script in `instances/`, compiled when it is first entered. A script
-derives from `TimeSpaceScript` and declares everything in its constructor: the time-space, its
+Every instance the game runs on its own copy of a map, time-spaces, raids, the Act 4 raids, the
+ships and the scheduled events, is a C# script in `instances/`, compiled when it is first entered.
+A script is found by its file name; when the file is missing the content it would run is left out,
+with no error. Time-spaces have their own library, described first; everything else is written
+against `InstanceScript`, described [at the end](#raids-ships-and-events).
+
+## Time-spaces
+
+A time-space script derives from `TimeSpaceScript` and declares everything in its constructor: the time-space, its
 rooms, what each room holds and what happens when something happens to it. It overrides
 nothing and never tests a room, dialog or button id: every event hangs off the object it belongs
 to, and the library runs it for that object only.
@@ -9,7 +16,7 @@ to, and the library runs it for that object only.
 One script object serves every run of its file. Anything a run changes (a room clock, a lever
 pulled, a monster down) lives in the run, so a script holds no fields of its own.
 
-## The shape
+### The shape
 
 From `instances/timespace-09.csx`:
 
@@ -61,7 +68,7 @@ return new TimeSpace9();
 Rooms are numbered by the order they are declared, which is also the order the run sets them up
 in: portals, monsters, NPCs, levers and exits come in as they are declared.
 
-## Declaring the time-space
+### Declaring the time-space
 
 | Call | Meaning |
 |---|---|
@@ -75,7 +82,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnAllCleared(rooms, step)` | Once every one of the rooms has been cleared, as the last of them is |
 | `OnTimeout(step)` | Steps before the run fails for running out of time |
 
-## Rooms and what they hold
+### Rooms and what they hold
 
 | On a room | Meaning |
 |---|---|
@@ -95,7 +102,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `OnClockOut(step)` | When the room's clock runs out; the clock is taken down after the step |
 | `OnItemCollected(vnum, step)` | Each time someone in the room picks up an item of that vnum |
 
-## Monsters
+### Monsters
 
 `Monster(vnum)` is a value: each call returns a new monster, so one can be the base of several.
 
@@ -119,7 +126,7 @@ its room when it falls. `Item(vnum).At(x, y)` lays an item on the floor for anyo
 `Objective(ObjectiveKind.CollectItem, vnum, n)` counts the items of that vnum picked up in the run, in the
 mission window; a time-space won by picking one up says so with `OnItemCollected(vnum, r => r.Succeed())`.
 
-## Steps
+### Steps
 
 A step receives `r`, the event, and chains verbs on it. Steps of a room, its monsters, its lever
 or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r.In(room)`.
@@ -159,8 +166,97 @@ holdout.OnDialogClosed(6097, r => r
         .Say(Game18NConstString.ADoorHasOpened));
 ```
 
-## Testing a script
+### Testing a script
 
 `test/NosCore.Instances.Tests` loads every `timespace-*.csx` against a recording run and walks
 from the first room to the exit, closing each dialog, clearing each room, pulling each lever, picking up
 each item and killing each monster on the way. A script that leaves the exit out of reach fails there.
+
+## Raids, ships and events
+
+The other scripts derive from `InstanceScript`, set `Definition` in their constructor with
+`InstanceDefinitionBuilder`, and override only the triggers they use. They hold no per-run state
+either: a room is the key the builder handed back, and everything a run changes lives on the
+`IInstanceRun` each trigger receives.
+
+From `instances/raid-ginseng.csx`:
+
+```csharp
+public GinsengRaid()
+{
+    Definition = InstanceDefinitionBuilder.Named(1, "raid-ginseng", "raid-ginseng")
+        .ForLevels(40, 59)
+        .ForTeams(5, 15)
+        .Requiring(1128, 1)
+        .StartingAt(23, 179)
+        .WithRoom(2521, out _field, 0, 1)
+        .WithRoom(2522, out _farm, 0, 0)
+        .WithReward(4685, 1)
+        .Build();
+}
+
+public override void OnFirstEnter(IInstanceRun run)
+{
+    run.StartClock(TimeSpan.FromHours(2));
+    run.SpawnPortal(_field, new Spot(31, 13), _farm, new Spot(31, 57));
+    run.SetMonsterLocker(_field, MonsterGoal);
+    // ...
+}
+```
+
+### Who starts a script
+
+| Scripts | Started by |
+|---|---|
+| `timespace-NN` | A time-space stone or a time-space portal on the map, by its id |
+| `raid-*` | A raid gate; `RaidGateScripts` in the parser names the script each gate runs, by the gate's map and cell |
+| `act4-<raid>` | `Act4RaidService`, for each family of the side whose raid opened, through the gate on Glacernon's raid map |
+| `act4-ship`, `act5-ship` | The ship services, on their departure schedule |
+| `instant-combat`, `ice-breaker`, `land-of-death`, `talent-arena`, `rainbow-battle` | Their event service, at the times listed under `Events` in `configuration/world.yml`, or a GM's `$Event` |
+
+The `Events` list is per channel. An event starts at the times of day in `At`, or every `Every`
+from midnight shifted by `Offset`, and announces itself with a countdown first.
+
+### The definition
+
+| Builder call | Meaning |
+|---|---|
+| `Named(id, label, title)` | The instance's id and names |
+| `ForLevels(min, max)`, `ForTeams(min, max)` | Who may enter, and how many together |
+| `Requiring(vnum, n)`, `RequiringCleared(timeSpaceId)` | What entering costs or needs |
+| `StartingAt(x, y)` | Where the players land in the first room |
+| `WithRoom(map, out key, x, y)` | A room on its own copy of the map, at its place on the mission map |
+| `WithMapRoom(map, out key, npcs…)` | A room that keeps the map's own NPCs listed, such as a ship's deck |
+| `WithReward`, `WithDraw`, `WithSpecialReward`, `WithConsolation`, `WithGold`, `WithGoldPerKill`, `WithReputation`, `WithFamilyExperience` | What a won run pays, and what a lost one does |
+| `WithRecordCost(gold)` | The gold a record challenge asks before entry |
+| `WithLives(n)` | Deaths the party can afford |
+| `WithObjective(kind, vnum, n)`, `WithKillAllMonsters()`, `WithNpcToProtect()` | The mission window's goals |
+| `WithSide(entry, bench, ring)` | A side of a bout arena, such as the Talent Arena |
+| `WithBase(from, to)` | A team's base area, such as in Rainbow Battle |
+
+### Triggers
+
+`OnFirstEnter` runs once, when the first player has finished entering, and is where a script
+starts its clock and schedules the rest with `run.At(elapsed, step)`. The others are
+`OnMonsterKilled`, `OnRoomCleared` (when a room's locker opens, or its last monster falls when it
+has none), `OnRoomEntered`, `OnExitReached`, `OnButtonUsed`, `OnDialogClosed`, `OnItemCollected`
+and `OnTimeout`.
+
+### What a run can do
+
+`IInstanceRun` documents each member; in short:
+
+| Members | For |
+|---|---|
+| `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
+| `Throw`, `DropWave`, `PlaceItem` | Loot thrown around a fallen boss, items handed to a room, items on the floor |
+| `SpawnPortal`, `UnlockPortal`, `LockPortal`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
+| `SetMonsterLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
+| `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc` | Levers, switches and fixed NPCs |
+| `StartClock`, `AddClockTime`, `ClockScale`, `StartRoomClock`, `StopRoomClock`, `ShowCountdown` | The run's clock and a room's own |
+| `SetPvp`, `OneSideStanding`, `CallFighters`, `OpenBout`, `FightersStanding`, `EndBout` | Player against player rooms and bouts |
+| `Message`, `Objective`, `Dialog` | What the players read: a `Game18NConstString` first, a `LanguageKey` only when the client has no text |
+| `CompleteKillAll`, `Succeed`, `Fail` | Ending the run |
+
+`CsxInstanceScriptTests` in `test/NosCore.Instances.Tests` loads these scripts against a recording
+run and drives their triggers and clock; a new script gets its tests there.

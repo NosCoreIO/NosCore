@@ -40,6 +40,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short Dragonveil = 2700;
         private const short InvadedWesternMinePlains = 265;
         private const short GrenigasTemple = 2539;
+        private const short CelestialLairDialog = 540;
+        private const short VolunteerDialog = 554;
+        private const short RunePiece = 5919;
 
         private TestWorld World;
         private ClientSession _session;
@@ -53,25 +56,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            World.Inject(new List<ItemDto> { new Item { VNum = GrenigasTempleTeleporterHandler.RunePieceVNum, Type = NoscorePocketType.Main } });
+            World.Inject(new List<ItemDto> { new Item { VNum = RunePiece, Type = NoscorePocketType.Main } });
             World.Inject<IItemCatalog>(World.Create<ItemCatalog>());
             _itemProvider = World.GenerateItemProvider();
             _mapChangeService = new Mock<IMapChangeService>();
             _teleporters = new List<TeleporterDto>
             {
-                new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.MoveToMap, Index = Dragonveil, MapId = Dragonveil, MapX = 80, MapY = 60 },
-                new() { MapNpcId = CelestialLairNpcId, Runner = NrunRunnerType.MoveToMap, Index = Dragonveil, MapId = Dragonveil, MapX = 80, MapY = 60 },
-                new() { MapNpcId = GuardNpcId, Runner = NrunRunnerType.MoveToMap, Index = InvadedWesternMinePlains, MapId = InvadedWesternMinePlains, MapX = 30, MapY = 40 },
+                new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.MoveToMap, Index = Dragonveil, MapId = Dragonveil, MapX = 80, MapY = 60, MinimumHeroLevel = 1 },
+                new() { MapNpcId = CelestialLairNpcId, Runner = NrunRunnerType.MoveToMap, Index = Dragonveil, MapId = Dragonveil, MapX = 80, MapY = 60, MinimumHeroLevel = 1, Fare = 25_000 },
+                new() { MapNpcId = GuardNpcId, Runner = NrunRunnerType.MoveToMap, Index = InvadedWesternMinePlains, MapId = InvadedWesternMinePlains, MapX = 30, MapY = 40, MinimumHeroLevel = 60, Fare = 25_000 },
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.TravelToMap, Index = 279, MapId = 279, MapX = 10, MapY = 20 },
                 new() { MapNpcId = TowerNpcId, Runner = NrunRunnerType.GoToNextDimension, Index = 296, MapId = 296, MapX = 15, MapY = 25 },
-                new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70 },
+                new() { MapNpcId = SerizadNpcId, Runner = NrunRunnerType.GoToGrenigasTemple, Index = 0, MapId = GrenigasTemple, MapX = 50, MapY = 70, FareItemVNum = RunePiece },
             };
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>
                 {
                     Npc(TowerNpcId, TowerDialog),
-                    Npc(CelestialLairNpcId, MoveToMapHandler.CelestialLairJourneyDialog),
-                    Npc(GuardNpcId, MoveToMapHandler.VolunteerDialog),
+                    Npc(CelestialLairNpcId, CelestialLairDialog),
+                    Npc(GuardNpcId, VolunteerDialog),
                     Npc(SerizadNpcId, SerizadDialog),
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
@@ -237,7 +240,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private void TheCharacterHas_RunePieces(short amount) =>
             _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
-                _itemProvider.Create(GrenigasTempleTeleporterHandler.RunePieceVNum, amount), _session.Character.CharacterId));
+                _itemProvider.Create(RunePiece, amount), _session.Character.CharacterId));
 
         private Task Option_IsPickedAtNpc_(short type, int npcId)
         {
@@ -249,7 +252,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 
         private void TheCharacterShouldHave_RunePieces(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(GrenigasTempleTeleporterHandler.RunePieceVNum));
+            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(RunePiece));
 
         private void PlayerShouldBeSentTo_At_(short mapId, short x, short y) =>
             _mapChangeService.Verify(s => s.ChangeMapAsync(_session, mapId, x, y), Times.Once);

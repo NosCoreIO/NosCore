@@ -9,6 +9,7 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Auction;
@@ -61,9 +62,7 @@ namespace NosCore.PacketHandlers.Bazaar
                         Amount = bzlink.ItemInstance.Amount,
                         IsPackage = bzlink.BazaarItem.IsPackage,
                         Price = bzlink.BazaarItem.Price,
-                        MinutesLeft =
-                            (long)(bzlink.BazaarItem.DateStart.Plus(Duration.FromHours(bzlink.BazaarItem.Duration)).Minus(now))
-                            .TotalMinutes,
+                        MinutesLeft = (long)(bzlink.BazaarItem.ExpiresAt() - now).TotalMinutes,
                         Unknown1 = false,
                         Unknown = 2,
                         Rarity = bzlink.ItemInstance.Rare,

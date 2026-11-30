@@ -70,6 +70,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(Refusal_ShouldShow_, SpecialistTransformationOutcome.NoSpecialistCardEquipped, Game18NConstString.NoSpecialistCardEquipped)
                 .AndAsync(Refusal_ShouldShow_, SpecialistTransformationOutcome.InVehicle, Game18NConstString.CantUseInVehicle)
                 .AndAsync(Refusal_ShouldShow_, SpecialistTransformationOutcome.NoPoints, Game18NConstString.ZeroPointsTransformationCancelled)
+                .AndAsync(Refusal_ShouldShow_, SpecialistTransformationOutcome.SkillsCoolingDown, Game18NConstString.CanTransformWithCooldownComplete)
                 .ExecuteAsync();
         }
 

@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private const short SpecialistVnum = 906;
         private const short NecklaceVnum = 907;
         private const short WingSkinVnum = 908;
+        private const short TitleVnum = 9301;
 
         private static readonly List<ItemDto> Catalog = new()
         {
@@ -124,6 +125,13 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             },
             new BCardDto
             {
+                ItemVNum = TitleVnum,
+                Type = BCardEffect.DefenceAllIncreased.Type(),
+                SubType = BCardEffect.DefenceAllIncreased.SubType(),
+                FirstData = 5
+            },
+            new BCardDto
+            {
                 ItemVNum = WingSkinVnum,
                 Type = BCardEffect.DefenceAllIncreased.Type(),
                 SubType = BCardEffect.DefenceAllIncreased.SubType(),
@@ -187,6 +195,24 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         [TestMethod]
         public void NothingWornMeansNoBonus()
         {
+            Assert.AreEqual(EquipmentStats.None, _service.Resolve(_session.Character));
+        }
+
+        [TestMethod]
+        public void TheTitleWhoseEffectIsActiveAddsItsEffects()
+        {
+            _session.Character.Titles.Add(new TitleDto { Id = Guid.NewGuid(), TitleType = TitleVnum, Active = true });
+
+            var bcard = _service.Resolve(_session.Character).BCards.Single();
+
+            Assert.AreEqual(TitleVnum, bcard.ItemVNum);
+        }
+
+        [TestMethod]
+        public void AnOwnedTitleWithoutItsEffectActiveAddsNothing()
+        {
+            _session.Character.Titles.Add(new TitleDto { Id = Guid.NewGuid(), TitleType = TitleVnum, Visible = true });
+
             Assert.AreEqual(EquipmentStats.None, _service.Resolve(_session.Character));
         }
 

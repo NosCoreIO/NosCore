@@ -268,6 +268,8 @@ namespace NosCore.Database.Entities
 
         public byte SpType { get; set; }
 
+        public SpecialistUpgradeMaterial SpecialistUpgradeMaterial { get; set; }
+
         // The name shown above a partner transformed with this card; 0 for none.
         public Game18NConstString PartnerSpecialistName { get; set; }
 

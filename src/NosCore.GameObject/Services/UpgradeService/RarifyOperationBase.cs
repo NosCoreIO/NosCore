@@ -28,6 +28,8 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
 
+using NosCore.Data.StaticEntities;
+
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The reroll picks the first band the roll falls into, walking from the highest rare
@@ -53,13 +55,12 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // level, cannot fail, and the amulet is used up. The champion one only works on champion gear,
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
 public abstract class RarifyOperationBase(IRandomProvider random,
-        IItemCatalog itemCatalog, IRarityPointService rarityPoints, IGambleService gamble)
+        IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
+        IGambleService gamble)
     : UpgradeOperation(random)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
 
-    public const long BaseGoldCost = 500;
-    public const short BaseCellonCost = 5;
     private const double BlessingAmuletChanceFactor = 1.1;
     private const byte IntegerArgument = 4;
 
@@ -126,20 +127,17 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             return null;
         }
 
-        var materials = new List<MaterialCost>
+        if (costs.FirstOrDefault(s => s.Kind == Kind) is not { } cost)
         {
-            new(itemCatalog.GetMaterialVNum(MaterialType.CellaPowder), BaseCellonCost),
-        };
-        if (IsProtected)
-        {
-            materials.Add(new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.EquipmentProtectionScroll), 1));
+            return null;
         }
 
         return new UpgradeContext(
             Source: source,
             Target: null,
-            GoldCost: BaseGoldCost,
-            MaterialCosts: materials,
+            GoldCost: cost.Gold,
+            MaterialCosts: costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId)
+                .Select(s => new MaterialCost(s.ItemVNum, s.Amount)).ToList(),
             ExtraData: new RarifyRollState((sbyte)wearable.Rare, WornBettingAmulet(session),
                 CarriedRisingAmulet(session, wearable)));
     }

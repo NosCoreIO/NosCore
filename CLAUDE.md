@@ -214,6 +214,13 @@ dotnet test NosCore.sln
   it with `PacketAssert`; do not build, split or match a packet's line. A line the end-to-end
   client cannot read arrives as an `UndecodedPacket`: fix the packet class in `NosCore.Packets`
   instead of matching the text.
+- **End-to-end scenarios** start every world with `TestClock: true`; move time with
+  `Harness.Stack.AdvanceClockAsync(channel, by)` instead of waiting. The flag stays off outside
+  tests.
+- **Instances** (time-spaces, raids, Act 4 raids, ships, scheduled events) are C# scripts in
+  `instances/`, described in `documentation/instance-scripts.md`. A raid gate's script is named in
+  `RaidGateScripts`; an event's times are in `configuration/world.yml`. A missing script means the
+  content does not run, with no error.
 - **Source generators** live under `tools/`. They pin their Roslyn version deliberately: a
   generator must target the *oldest* compiler it will run on. Letting them float to the
   central `Microsoft.CodeAnalysis` version produces `CS9057` and breaks every build that
@@ -262,6 +269,10 @@ arithmetic; they do not tell you whether a bar moved or a monster walked.
 **Read `documentation/manual-test-plan.md` whenever a change touches gameplay** — combat,
 stats, movement, equipment, skills, monsters or the character — and quote the relevant
 checks when handing the work over, so there is a concrete list to run.
+
+To run those checks, NosCore.ClientLab plays the real client in a browser against a local stack.
+Its MCP server drives the client through the client's own functions; never build or send packets
+through it, and treat its packet log as read-only.
 
 **Add to that file when you add a gameplay feature.** If something genuinely cannot be
 observed from the client, say so in its "Not verifiable yet" section instead of inventing

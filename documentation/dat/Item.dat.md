@@ -108,6 +108,7 @@
 | RestoresPercent | Byte | SpecialPotions | HP and MP restored on use, in percent of the maximum |
 | Sex | Byte | FLAG[16] + FLAG[17] | Genders allowed, one bit per GenderType: 1=male only, 2=female only, 0=any |
 | ShellType | Nullable`1 | DATA[5] (shell only) | Shell kind, which decides the options it rolls |
+| SpecialistUpgradeMaterial | SpecialistUpgradeMaterial | INDEX[7] (player SP only) | Materials the SP upgrade window takes, by the card's morph |
 | Speed | Byte | DATA[varies] | Movement speed bonus / vehicle speed |
 | SpType | Byte | DATA[varies] (SP only) | SP transformation type |
 | Type | NoscorePocketType | DATA[0] + INDEX[0,1] | Pocket type: DATA[0]==1000 && INDEX[1]==4 -> Mount, else legacy INDEX[0] map |

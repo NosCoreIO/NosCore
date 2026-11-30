@@ -130,6 +130,24 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_SpecialistCardsTakeSoulsDragonPartsOrShardsByTheirMorph()
+        {
+            CreateTestFile(string.Join("\n#========================================================\n",
+                CreateItemData(vnum: 901, indexSubType: 4, look: 1),
+                CreateItemData(vnum: 4485, indexSubType: 4, look: 30),
+                CreateItemData(vnum: 4800, indexSubType: 4, look: 55),
+                CreateItemData(vnum: 1, indexSubType: 1, look: 55)));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(SpecialistUpgradeMaterial.Souls, _savedItems.Single(i => i.VNum == 901).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.DragonParts, _savedItems.Single(i => i.VNum == 4485).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.DragonPartsAndShards, _savedItems.Single(i => i.VNum == 4800).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.None, _savedItems.Single(i => i.VNum == 1).SpecialistUpgradeMaterial);
+        }
+
+        [TestMethod]
         public async Task ItemParser_BothSoundFlowersStartAFlowerQuest()
         {
             CreateTestFile(CreateItemData(vnum: 1086) + "\n#========================================================\n" + CreateItemData(vnum: 1087));

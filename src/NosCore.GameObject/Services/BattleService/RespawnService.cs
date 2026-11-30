@@ -54,26 +54,18 @@ public sealed class RespawnService(
         respawnMapTypeId ??= RespawnType.DefaultAct1;
 
         var saved = character.Respawns.FirstOrDefault(r => r.RespawnMapTypeId == respawnMapTypeId);
-        short mapId, baseX, baseY;
-        if (saved != null)
-        {
-            mapId = saved.MapId;
-            baseX = saved.X;
-            baseY = saved.Y;
-        }
-        else
-        {
-            var catalog = respawnMapTypes.FirstOrDefault(r => r.RespawnMapTypeId == respawnMapTypeId)
-                          ?? respawnMapTypes.FirstOrDefault(r => r.RespawnMapTypeId == RespawnType.DefaultAct1);
-            mapId = catalog?.MapId ?? 1;
-            baseX = catalog?.DefaultX ?? 80;
-            baseY = catalog?.DefaultY ?? 116;
-        }
-
-        var x = (short)(baseX + random.Next(-SpawnJitter, SpawnJitter + 1));
-        var y = (short)(baseY + random.Next(-SpawnJitter, SpawnJitter + 1));
-        return (mapId, x, y);
+        return saved == null ? GetDefaultLocation(respawnMapTypeId.Value) : Jitter(saved.MapId, saved.X, saved.Y);
     }
+
+    public (short MapId, short X, short Y) GetDefaultLocation(RespawnType respawnMapTypeId)
+    {
+        var catalog = respawnMapTypes.FirstOrDefault(r => r.RespawnMapTypeId == respawnMapTypeId)
+                      ?? respawnMapTypes.FirstOrDefault(r => r.RespawnMapTypeId == RespawnType.DefaultAct1);
+        return Jitter(catalog?.MapId ?? 1, catalog?.DefaultX ?? 80, catalog?.DefaultY ?? 116);
+    }
+
+    private (short MapId, short X, short Y) Jitter(short mapId, short baseX, short baseY) =>
+        (mapId, (short)(baseX + random.Next(-SpawnJitter, SpawnJitter + 1)), (short)(baseY + random.Next(-SpawnJitter, SpawnJitter + 1)));
 
     public bool SetRespawnPoint(PlayerComponentBundle character, short mapId, short x, short y)
     {

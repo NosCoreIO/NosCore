@@ -95,6 +95,12 @@ should give the same NPCs.
 - [ ] Port Alveus Market (map 146): Sarakael, Leika Passage, Isalin, Lilith and the other stall
       keepers all stand on the map, and the minimap shows them
 - [ ] The shops, skill shops and teleporters of the NPCs above still open and work
+- [ ] Rerun the parser on a filled database: the town teleporter in NosVille takes no gold for
+      any destination, as its menu's "(Free)" labels say
+- [ ] Priestess Serizad's trip to Grenigas Temple uses one Rune Piece and says so; without one the
+      player stays
+- [ ] The champion area tower does not answer a player without a champion level; the volunteers'
+      guard asks for champion level 60 and 25 000 gold
 - [ ] A teleportation stone that leads across its own map (vnum 856) shows a five-second bar when
       talked to, and the bar running out carries you and your pet to its destination cell
 
@@ -131,6 +137,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
       minute each: the character never snaps back and the log shows no `walk dropped`
 - [ ] Do the same on a vehicle, and with a speed buff active: no snap-back
 - [ ] Let a speed buff run out, or dismount, in the middle of a long walk: the walk carries on
+- [ ] Use a Speed Booster (5119) on foot: "Can only be used if you are mounted." shows and the
+      booster stays in the inventory
 - [ ] Walk with a second client watching: the walker moves smoothly on both screens and stops on
       the same cell on both
 - [ ] Walk along and around walls, through doorways and round corners: nothing is refused
@@ -152,6 +160,9 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] The stat window changes as soon as each piece goes on, and again when it comes off,
       and the numbers include the piece's own values
 - [ ] Level up with the window open: the base attack and defences go up
+- [ ] Naked, compare a swordsman, an archer and a mage of the same level: each has its own hit
+      rate, dodge and three defences, and the ranged defence and ranged dodge differ from the
+      melee ones where the class tables differ
 - [ ] Hit a monster before and after equipping — the damage is visibly different
 - [ ] An upgraded piece (`$CreateItem <vnum> 1 <upgrade>`) contributes more than a +0 of
       the same vnum
@@ -214,6 +225,16 @@ same damage means only one of the two is being read.
       turns on the second at once and hits it
 - [ ] Only the first client hits it, the second stands next to it: when the first logs out, the
       monster leaves the second alone and walks home
+
+### Dying on a normal map
+
+- [ ] Let a monster kill you on a normal map: the revive question opens
+- [ ] Leave the question unanswered: about 30 seconds after the death you wake up at your save
+      point with full HP and MP, and the question closes
+- [ ] Die again and answer within 30 seconds, either way: nothing moves you afterwards
+- [ ] Die in an arena: the paid-revive question stays open, nothing sends you home by itself
+- [ ] Not verifiable yet: what effect 4269, sent at the death as in the packet trace, draws. The
+      client already darkens the screen for a dead character, and nothing more shows with it
 
 ### Attack range cards — BCard type 72 subtype 3
 
@@ -415,6 +436,19 @@ Repeat with Giant Swirl (1108), Mobile Trap (1116), Fog Arrow (1120) and Gravity
       once on a monster about 1.4 s after it appears and then dies by its own hand. A trace of your
       own cast is still needed to tell how long a trap waits, what it uses for its stats, and
       whether the skills aimed at a target drop their trap on the caster or on the target
+
+### Fire mines — BCard type 48 subtype 2
+
+As an Archer wearing Fire Cannoneer (911) at specialist level 16 or more, stand a few cells from a
+group of monsters (`/mnt/project-files/pr-shots/fire-mine/scene.sh` sets this up on Chicken Farm Path
+with Fire Mine on key 2), transform and cast Fire Mine (920).
+
+- [ ] Three Fire Mines (946) appear on or next to you when the cast ends
+- [ ] Each one runs at a monster, explodes on it and collapses; it never goes for you or another player
+- [ ] Target one: its window shows your level
+- [ ] A mine that finds nothing to hit collapses about five seconds after it appeared
+- [ ] Not verifiable yet: what the explosion (skill 516) takes its damage from; here it uses the
+      mine's own data at your level, as the Mini-Infernos do
 
 ### HP and MP leech and transfer — BCard type 21 subtypes 3 to 5, 51/2, 22/3 and 20/5
 
@@ -813,6 +847,13 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 
 - [ ] Kill 20 Baby Danders in NosVille: their item (2004, a 14% row) drops about three times,
       not on every kill
+- [ ] Kill monsters on an Act 1 map such as NosVille's fields for a while: the map's own drops
+      (for example item 1012) show up among the loot of any monster, not only of one kind
+- [ ] In Glacernon, a map-wide drop goes into the bag of everyone who hit the monster, like its own drops
+- [ ] Kill a monster with more than four drops that always fall: four items land, never more
+- [ ] Kill a monster of type Special: no item and no gold land, and the experience still comes
+- [ ] Kill an elite monster with two characters outside Glacernon: both get its items and gold in
+      their bag, and nothing lands on the ground
 
 ### Double-drop and no-drop chances
 
@@ -1330,6 +1371,14 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
 - [ ] At champion level 10, double-click it: "You've learned a new skill", the book is used up,
       no gold is taken and the boost appears under Skill Info > Training
 - [ ] Double-click a second copy: "You've already learned" and the book stays
+- [ ] At the tome's champion level, read a Bear Loa Tome (2468) with Character Info (`p`) open: the
+      maximum HP rises by 7000. An Eagle Loa Tome (2469) raises ranged attack by 120, ranged
+      defence by 60, hit rate by 240 and dodge by 120
+- [ ] Read a Vitality Guide (2721): the maximum HP and MP each rise by 3000
+- [ ] With Aurelius Roshu's Primordial History (1) known, a kill gives 5% more experience than
+      the same kill without it
+- [ ] Run the parser again, then send a Golden Gloopy Cake (709) out without touching the database:
+      the owner gets card 840 and its icon shows in the buff bar
 
 ### Mini pets
 
@@ -1369,6 +1418,15 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
       in the client's language, and the character does not transform
 - [ ] With points, transform: the five-second bar runs and the character transforms when it
       ends, not before
+- [ ] Use a skill with a long cooldown, then press the specialist button before it is ready:
+      the client's "Can be transformed once the cooldown of all skills is complete." appears and
+      no bar runs. Once the skill is ready again the bar runs
+- [ ] Transform, use a card skill with a cooldown longer than thirty seconds, then untransform
+      straight away: the chat says the side effects last until that skill would be ready (not
+      30 seconds), and the button refuses to transform until then
+- [ ] Have a pet or partner cast a buff on you while transformed, then untransform: its icon
+      leaves the buff bar with no "effect ended" line, and a permanent card (specialist wings)
+      stays
 - [ ] Transform beside a second client: on the second screen the character takes the card's
       look with its weapon drawn and plays the same end-of-transformation animation as on your
       own screen
@@ -1933,10 +1991,10 @@ Run the parser's teleporter import first (the full import does it), then stand n
 of teleporter NPC with at least 10 000 gold. A database imported before teleporters recorded their
 menu needs the import run again: until then those destinations take nobody anywhere.
 
-- [ ] NosVille, Western Krem and Port Alveus Square teleporters: the NosVille option is free,
-      Krem costs 1 000 gold and Port Alveus 2 000, and each lands in the town the menu names
-- [ ] Act V teleporters (Mortaz Desert Port and the other two Act V camps): 0, 5 000 and
-      10 000 gold for the first, second and third destination
+- [ ] NosVille, Western Krem and Port Alveus Square teleporters: every option is labelled "(Free)",
+      takes no gold, and lands in the town the menu names
+- [ ] Act V teleporters (Mortaz Desert Port and the other two Act V camps): every option is
+      labelled "(Free)" and takes no gold
 - [ ] Port Alveus butler, "Go to Wedding Gazebo. (500 Gold)": 500 gold and the gazebo
 - [ ] The Water Grotto guide, the ferry to the Forgotten Archipelago and the ship back from
       the Mortaz Desert Port are free and land on their map
@@ -2044,6 +2102,17 @@ The maximum comes from the parser, so re-run it on an existing database first.
       change map: the icon beside your name is that dignity rank's icon instead of the reputation
       icon, for you and for a second player watching;
       restore dignity to 100 and change map again: the reputation icon is back
+
+### Reputation moved by a player kill
+
+Two players on a PvP map (or two opposing factions in Glacernon), both above level 20.
+
+- [ ] Kill a level 50 player who has 60 000 reputation: the victim's chat says
+      "Reputation reduced: -2500" and its reputation window shows 2 500 less; the killer's chat
+      says "Reputation increased: +2500" and its window shows 2 500 more
+- [ ] Kill a player who has under 50 000 reputation: the victim's chat says
+      "Reputation reduced: -0", nothing moves, and the killer gets no reputation line
+- [ ] Die in an arena: no reputation line for either player
 
 ### Getting up after a death
 
@@ -2629,6 +2698,10 @@ Lose some HP first, otherwise there is nothing to watch.
 
 - [ ] Character A wears a visible title and stands on a map; character B enters that map: B sees A's title
       under A's name, not only characters who arrive after B
+- [ ] Use a title item whose effect gives a stat, then turn its effect on in the title window: the
+      stat window shows the bonus at once. Turn the effect off: the bonus goes. Turning only the
+      title's visibility on or off leaves the stats alone
+- [ ] A second client on the map while A uses a title item: B's title window does not change
 - [ ] Transform a partner wearing a partner specialist card (Foxy, card 4807): the name under the partner
       becomes the card's name ("Foxy"); a second player entering the map sees the same; turning the partner
       back shows its own name again
@@ -2844,6 +2917,11 @@ IconVNum = slot puts an inventory slot on it.
       and gone from the inventory, or still in the inventory and not listed, never both
 - [ ] Two characters on different channels buy from the same listing while the seller collects it:
       the seller is paid once for every item a buyer received, and the rest comes back
+- [ ] Let a listing expire unsold: "My listings" shows it as expired with the time left before it is
+      deleted (7 days, 30 with a medal); it can still be collected until then, and is gone from the
+      list and the database a minute after that time passes
+- [ ] Buy a listing from a window opened before it expired: the buyer sees "The offer has been
+      updated" and nothing is charged
 
 ### Production
 
@@ -3062,6 +3140,9 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] A types `$Partylocation` (or the client language's alias) alone: the chat says A is not in
       a party. In a party with B on a map, it names B with the map number; with B in a miniland or
       another instance, it says B is somewhere unknown. `$Partylocation B` names only B.
+- [ ] In Glacernon an angel types `$Party <demon>`: "You cannot make a party with members of the
+      other faction." appears and the demon gets no invite. Two angels there still party, and an
+      angel and a demon outside Glacernon still party.
 
 ### Leaving a party
 
@@ -3387,7 +3468,7 @@ Give a character `$CreateItem 1013 20`, `$CreateItem 1036 5`, `$CreateItem 1037 
 
 ## Arena
 
-### Individual Arena and Arena of Glory
+### Individual Arena and Family Arena
 
 Two characters with at least 1 000 gold each, in different groups, next to the arena NPC
 (Titus Trip, NosVille). Keep one of them low on HP so the fall comes quickly.
@@ -3395,7 +3476,7 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 - [ ] Talk to the NPC: the menu offers the arenas
 - [ ] Individual Arena: 500 gold leaves the gold counter and the player lands on the arena
       floor, never on the central platform where the arena merchants stand
-- [ ] Arena of Glory: 1 000 gold and the player lands in that arena
+- [ ] Family Arena: 1 000 gold and the player lands in that arena
 - [ ] With less than the fee: the client's not-enough-gold message in yellow, the gold stays and
       nobody moves
 - [ ] Asking twice within four seconds: the second request is refused
@@ -3432,6 +3513,18 @@ Same setup as above, with both players inside the arena.
       monster's hit lands straight away
 - [ ] Not verifiable yet: a protection that fails to apply keeps the fighter revived and the fee
       paid, and the failure is counted at the packet boundary; a client cannot make it fail
+
+### Watching the Arena of Talents and the Arena of Masters
+
+One Arena of Talents match and one Arena of Masters match running at the same time, and a third
+player in the arena who is not registered.
+
+- [ ] Victoria > watch the Arena of Masters: the player lands in the stands of the Masters match,
+      and the score window shows its fighters
+- [ ] Victoria > watch the Arena of Talents: the player lands in the stands of the Talents match,
+      never the Masters one
+- [ ] With only a Talents match running, ask to watch the Arena of Masters: "No battle is currently
+      taking place." and the player stays where they are
 
 ---
 
@@ -3698,6 +3791,8 @@ same map.
 - [ ] A plain member's invite, a manager's while the family forbids it, an invite to
       someone in another family or blocking family requests, and an invite into a full
       family each give their own message and send nothing
+- [ ] `%Familyinvite <name>` from the head in Glacernon (the angel citadel, map 130) gives "You cannot
+      invite new family members while you are in Glacernon." and sends nothing
 - [ ] `%Familyleave` from the member says they left and the tag disappears on both
       screens; from the head it says the head cannot leave
 - [ ] `%Familydismiss <name>` from the head or an assistant removes a lower rank and
@@ -4487,6 +4582,8 @@ character so they kill you.
 - [ ] The second death ends the run: the score window says "Failed because all vitality was
       consumed." and you are sent back beside the stone
 - [ ] With `.WithLives(1)`, the first death ends the run the same way
+- [ ] In `timespace-17` (Becoming a Warrior), die once: the run ends at the first death, with no
+      revive question
 - [ ] Let the clock run out instead: the score window says "Failed because time ran out."
 - [ ] Not verifiable yet: giving up a started run. The client has no button that sends `escape`
       inside a time-space (see above), so drive it from a headless player: they lose their level in
@@ -5323,6 +5420,16 @@ and start the world server with `--config <copy>`.
       the creation screen
 - [ ] Log in again: the slot is still empty and the name can still be used
 
+### Where a new character starts
+
+A new character starts around the Act 1 default respawn point (`RespawnMapType` row 1, map 1 at
+80, 116), within 3 cells either way.
+
+- [ ] Create a character and enter the game: it stands in NosVille by the starting spot
+- [ ] Its `MapId` is 1 and its `MapX` / `MapY` are within 77-83 / 113-119 in the `Character` table
+- [ ] Change that row's `MapId`, `DefaultX` and `DefaultY` to another map and cell, restart the world
+      server and create another character: it starts on that map, within 3 cells of the cell
+
 ### Timed bans
 
 A ban is a row in `PenaltyLog` for the account (`Penalty` 1, `DateEnd` in the future). A game
@@ -5759,6 +5866,10 @@ A side needs 100 kills to fill its bar. Both characters need a family and level 
       family member arrives in the same run, a member of another family in a run of their own
 - [ ] Half an hour after Mukraju died, a portal to the boss room opens on the first map; from
       then on "The enemies are getting reinforcements!" comes with six more guards every 90 s
+- [ ] A portal stands on the raid's start cell from the moment the family enters; stepping on it
+      and pressing up sends the player back to map 134
+- [ ] In Calvina and Berios, the boss room portal lands the player on a different cell from one
+      raid to the next, and each wave of guards appears on cells scattered over the room
 - [ ] A player who falls in the raid stands up again where they fell 20 seconds later
 - [ ] Killing the boss: "Congratulations! You defeated the boss!", gold, chicken, cellon and
       potions are thrown around the boss, and everyone inside gets 10000 reputation and the
