@@ -193,7 +193,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             itemInstance.ItemInstance.BoundCharacterId = session.Character.CharacterId;
 
-            if (itemInstance.ItemInstance.Item.ItemValidTime > 0 && itemInstance.ItemInstance.BoundCharacterId != null)
+            if (itemInstance.ItemInstance.Item.ItemValidTime > 0 && itemInstance.ItemInstance.ItemDeleteTime == null)
             {
                 itemInstance.ItemInstance.ItemDeleteTime =
                     clock.GetCurrentInstant().Plus(Duration.FromSeconds(itemInstance.ItemInstance.Item.ItemValidTime));

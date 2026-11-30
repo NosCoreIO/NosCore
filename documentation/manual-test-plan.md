@@ -1357,6 +1357,21 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
 - [ ] Not verifiable yet: the Ice Costume Scrolls (1947, 1948) and the Bushtail Costume Scroll
       (5084). No data file says which monsters they give, so they do nothing yet
 
+### Timed items running out
+
+A character wearing a timed costume (for example a 1-day costume suit) and carrying a second timed
+item already bound in the bag, with the delete time of both set a minute ahead in the database.
+
+- [ ] Within a minute of the time passing, the worn costume is gone from the character, from the
+      equipment window and for a watcher, and the chat says "Item <name> has expired and
+      disappeared."
+- [ ] The bound item in the bag leaves its slot with the same message for its own name
+- [ ] Log out before the time passes and back in after it: the items are gone at login with the
+      same messages
+- [ ] A timed item never worn (no delete time yet) stays in the bag
+- [ ] Wear a timed costume, note its remaining time in the tooltip, take it off and wear it
+      again: the remaining time keeps counting down instead of starting over
+
 ### Class change
 
 - [ ] `$ChangeClass` to another class
