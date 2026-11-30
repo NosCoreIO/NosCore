@@ -211,7 +211,7 @@ public sealed class HitQueue(
                 target.HitList.AddOrUpdate(request.Origin.CreditedHandle(), credited, (_, existing) => existing + credited);
             }
 
-            raidDamage.Landed(request.Origin, target, hpBefore - newHp);
+            raidDamage.Landed(request.Origin, target, hpBefore - newHp + overkill);
 
             // Players get no standing regen until 4s after being hit. Monster damage doesn't need tracking; they don't
             // regen.

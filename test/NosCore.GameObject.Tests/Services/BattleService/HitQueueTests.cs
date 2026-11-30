@@ -252,19 +252,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ALandedBlowIsReportedForTheRaidRankingBeforeTheHitCompletesWithoutItsOverkill()
+        public async Task ALandedBlowIsReportedForTheRaidRankingBeforeTheHitCompletes()
         {
             var target = new FakeBattleEntity { Hp = 50, MaxHp = 1000 };
             var attacker = new FakeBattleEntity();
             var raidDamage = new Mock<IRaidDamageService>();
             var request = Request(attacker, target);
-            raidDamage.Setup(r => r.Landed(attacker, target, 50))
+            raidDamage.Setup(r => r.Landed(attacker, target, 100))
                 .Callback(() => Assert.IsFalse(request.Completion.Task.IsCompleted));
 
             var outcome = await QueueDealing(100, raidDamage: raidDamage.Object).EnqueueAsync(request);
 
             Assert.IsTrue(outcome.Killed);
-            raidDamage.Verify(r => r.Landed(attacker, target, 50), Times.Once);
+            raidDamage.Verify(r => r.Landed(attacker, target, 100), Times.Once);
         }
 
         [TestMethod]
