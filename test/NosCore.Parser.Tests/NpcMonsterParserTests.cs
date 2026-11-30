@@ -341,6 +341,27 @@ namespace NosCore.Parser.Tests
 
         // MODE ends with seven settings after four BCard groups and five empty columns; the last
         // one is negative on a pet that blesses its owner.
+        // A Mokan Warrior's MODE group: an 80% chance (320 decoded) of card 211 (844 / 4).
+        [TestMethod]
+        public async Task NpcMonsterParser_ImportsTheModeGroupsAsModeCards()
+        {
+            var mode = string.Join("\t", new[] { "25", "320", "844", "0", "0" }.Concat(Enumerable.Repeat("0", 22)).Concat(["0", "0", "40", "0", "0", "0", "0"]));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(559, "zts559e", 30, mode: mode));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            var saved = new List<BCardDto>();
+            _bCardDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<BCardDto>>()))
+                .Callback<IEnumerable<BCardDto>>(cards => saved.AddRange(cards))
+                .ReturnsAsync(true);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            var card = saved.Single();
+            Assert.AreEqual(BCardSlots.Mode, card.Slot);
+            Assert.AreEqual(BCardEffect.BuffChanceCausing, card.Effect());
+            Assert.AreEqual(80, card.FirstData);
+            Assert.AreEqual(211, card.SecondData);
+        }
+
         [TestMethod]
         public async Task NpcMonsterParser_ReadsTheModeSettingsFromTheirOwnColumns()
         {

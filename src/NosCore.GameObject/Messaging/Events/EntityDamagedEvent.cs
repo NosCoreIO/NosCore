@@ -11,8 +11,10 @@ namespace NosCore.GameObject.Messaging.Events
 {
     // Raised after every landed hit. Aggro, quest trackers and anything else that
     // wants to react to damage without sitting on the hot path subscribes here.
-    // HpLeft is the target's HP right after this hit; later hits may have landed by the time it is handled.
-    public sealed record EntityDamagedEvent(IAliveEntity Attacker, IAliveEntity Target, int Damage, bool Killed, int HpLeft) : IGameEvent
+    // HpBefore and HpLeft are the target's HP right before and right after this hit; later hits may
+    // have landed by the time it is handled. A mana shield or an extra blow keeps their gap from being Damage.
+    public sealed record EntityDamagedEvent(IAliveEntity Attacker, IAliveEntity Target, int Damage, bool Killed, int HpLeft,
+        int HpBefore) : IGameEvent
     {
         public IAliveEntity? Subject => Target;
 
