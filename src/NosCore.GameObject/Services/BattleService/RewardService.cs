@@ -113,7 +113,7 @@ public sealed class RewardService(
             var (doubleChance, noDropChance) = topDamageDealer is { } hunter ? DropChances(hunter) : (0, 0);
             var dropsLoot = mob.MonsterType != MonsterType.Special
                 && hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !Rolls(noDropChance);
-            if (dropsLoot && SharesLoot(mob, mapInstance))
+            if (dropsLoot && SharesLoot(victim, mob, mapInstance, hitSnapshot))
             {
                 await GiveDropsToAttackersAsync(victim, mob, mapInstance, hitSnapshot);
             }
@@ -234,8 +234,10 @@ public sealed class RewardService(
             .ToList();
 
     // In Glacernon and on elite monsters nothing falls to the ground: loot goes into every attacker's bag.
-    private static bool SharesLoot(NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance) =>
-        mapInstance.IsAct4 || mob.MonsterType == MonsterType.Elite;
+    // A kill only mates fought has no bag to fill, so its loot falls as usual.
+    private static bool SharesLoot(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance,
+        IReadOnlyDictionary<Entity, int> hitSnapshot) =>
+        (mapInstance.IsAct4 || mob.MonsterType == MonsterType.Elite) && Attackers(victim, hitSnapshot).Count > 0;
 
     private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
 
@@ -457,7 +459,7 @@ public sealed class RewardService(
 
         if (goldAmount <= 0 || itemCatalog.GetItemWithEffect(ItemEffectType.Gold) is not { } gold) return;
 
-        if (SharesLoot(mob, mapInstance))
+        if (SharesLoot(victim, mob, mapInstance, hitSnapshot))
         {
             foreach (var attacker in Attackers(victim, hitSnapshot))
             {

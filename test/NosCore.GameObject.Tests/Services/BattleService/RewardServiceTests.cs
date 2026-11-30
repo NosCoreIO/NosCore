@@ -395,6 +395,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnEliteOnlyAMateFoughtDropsItsLootOnTheGround()
+        {
+            var elite = MonsterOfType(MonsterType.Elite);
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5);
+
+            await _service.DistributeAsync(elite, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Handle] = 100 });
+
+            Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
         public async Task InGlacernonEveryAttackerGetsTheDropInTheirBag()
         {
             _map.IsAct4 = true;
