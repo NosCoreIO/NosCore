@@ -50,6 +50,8 @@ namespace NosCore.GameObject.Services.RaidService
         private const byte Leader = 2;
         private const byte HudShown = 4;
         private const byte Inside = 5;
+        // raidfhp and raidfmp keep the number of raid 3, which carries the members' HP and MP in other raids.
+        private const byte MemberStatsType = 3;
         private const int RevivesPerRun = 2;
         private const int RankedPlayers = 3;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
@@ -599,8 +601,8 @@ namespace NosCore.GameObject.Services.RaidService
 
             return
             [
-                new RaidfhpPacket { Type = 3, Members = members.Select(c => Member(c.CharacterId, Percent(c.Hp, c.MaxHp))).ToList() },
-                new RaidfmpPacket { Type = 3, Members = members.Select(c => Member(c.CharacterId, Percent(c.Mp, c.MaxMp))).ToList() }
+                new RaidfhpPacket { Type = MemberStatsType, Members = members.Select(c => Member(c.CharacterId, Percent(c.Hp, c.MaxHp))).ToList() },
+                new RaidfmpPacket { Type = MemberStatsType, Members = members.Select(c => Member(c.CharacterId, Percent(c.Mp, c.MaxMp))).ToList() }
             ];
 
             static RaidfMemberSubPacket? Member(long id, byte percent) => new() { CharacterId = id, Percent = percent };
