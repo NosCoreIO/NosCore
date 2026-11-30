@@ -43,13 +43,13 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
         private static readonly List<SkillDto> Catalog = new()
         {
-            // the Adventurer's real skills, listed one by one from the original game
-            new SkillDto { SkillVNum = 200, Class = 0, LevelMinimum = 0, CastId = 0, SkillType = 1 },
-            new SkillDto { SkillVNum = 201, Class = 0, LevelMinimum = 0, CastId = 1, SkillType = 1 },
-            new SkillDto { SkillVNum = 208, Class = 0, LevelMinimum = 0, CastId = 8, SkillType = 1 },
-            new SkillDto { SkillVNum = 210, Class = 0, LevelMinimum = 0, CastId = 9, SkillType = 1 },
+            // the Adventurer's skills, flagged by the parser
+            new SkillDto { SkillVNum = 200, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 0, SkillType = 1 },
+            new SkillDto { SkillVNum = 201, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 1, SkillType = 1 },
+            new SkillDto { SkillVNum = 208, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 8, SkillType = 1 },
+            new SkillDto { SkillVNum = 210, IsAdventurerSkill = true, Class = 0, LevelMinimum = 0, CastId = 9, SkillType = 1 },
             // 209 is the Adventurer's Capture: class 0, cast id 16, LevelMinimum 1 in Skill.dat.
-            new SkillDto { SkillVNum = 209, Class = 0, LevelMinimum = 1, CastId = 16, SkillType = 1 },
+            new SkillDto { SkillVNum = 209, IsAdventurerSkill = true, Class = 0, LevelMinimum = 1, CastId = 16, SkillType = 1 },
             // A cheat skill, class 0 like the rest of the bucket.
             new SkillDto { SkillVNum = 211, Class = 0, LevelMinimum = 0, CastId = 10, SkillType = 1 },
             // scrap: the same class 0, but they are passives and monster skills

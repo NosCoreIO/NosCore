@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201120815_AddMapSpots";
+    public override string LastMigrationId => "20261201123617_MoveSkillRolesToParser";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -71,6 +71,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "respawn_type", new[] { "default_act1", "return_act1", "default_act5", "return_act5", "default_act6", "default_act62", "default_oasis", "act4angel", "act4demon" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "scripted_instance_type", new[] { "time_space", "raid", "raid_act4" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_kind", new[] { "attack", "debuff", "support", "emote" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "skill_trigger", new[] { "none", "hunting_falcon_attack" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "sp_partner_rank", new[] { "not_identified_yet", "f", "e", "d", "c", "b", "a", "s" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "specialist_upgrade_material", new[] { "none", "souls", "dragon_parts", "dragon_parts_and_shards" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "static_bonus_type", new[] { "bazaar_medal_gold", "bazaar_medal_silver", "back_pack", "pet_basket", "pet_back_pack", "inventory_ticket_upgrade", "cuarry_bank_vip", "medal_of_erenia", "adventurers_medal", "medal_of_friendship", "mimis_medal", "family_experience_booster" });
@@ -3634,6 +3635,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("HitType")
                     .HasColumnType("smallint");
 
+                b.Property<bool>("IsAdventurerSkill")
+                    .HasColumnType("boolean");
+
                 b.Property<short>("ItemVNum")
                     .HasColumnType("smallint");
 
@@ -3682,6 +3686,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<byte>("TargetType")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Trigger")
                     .HasColumnType("smallint");
 
                 b.Property<byte>("Type")

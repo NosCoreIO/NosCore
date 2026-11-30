@@ -37,8 +37,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         private static readonly List<SkillDto> Catalog = new()
         {
             // the adventurer's class skills
-            new SkillDto { SkillVNum = 200, Class = 0, LevelMinimum = 1, CastId = 0 },
-            new SkillDto { SkillVNum = 201, Class = 0, LevelMinimum = 1, CastId = 1 },
+            new SkillDto { SkillVNum = 200, IsAdventurerSkill = true, Class = 0, LevelMinimum = 1, CastId = 0 },
+            new SkillDto { SkillVNum = 201, IsAdventurerSkill = true, Class = 0, LevelMinimum = 1, CastId = 1 },
             // the Flame Druid's skills, spread over two classes as in the file
             new SkillDto { SkillVNum = 900, Class = 70, UpgradeType = MorphOfCard, LevelMinimum = 1, CastId = 0 },
             new SkillDto { SkillVNum = 901, Class = 71, UpgradeType = MorphOfCard, LevelMinimum = 5, CastId = 8 },
