@@ -18,6 +18,7 @@ using NosCore.Algorithm.MagicDefenceService;
 using NosCore.Algorithm.SecondaryDamageService;
 using NosCore.Algorithm.SecondaryHitRateService;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Shared.Enumerations;
 using NosCore.Data.StaticEntities;
@@ -156,8 +157,9 @@ public sealed class BattleStatsProvider(
         RaceType: mob.RaceType,
         IsMapBoss: mob.MonsterType == MonsterType.Boss);
 
-    private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel) =>
-        FromMonster(mate.NpcMonster, level, heroLevel) with
+    private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel)
+    {
+        var stats = FromMonster(mate.NpcMonster, level, heroLevel) with
         {
             MinHit = mate.DamageMinimum,
             MaxHit = mate.DamageMaximum,
@@ -173,6 +175,12 @@ public sealed class BattleStatsProvider(
             DefenceDodge = mate.Dodge,
             DistanceDefenceDodge = mate.Dodge,
         };
+
+        // A pet's upgrades are the attack and defence levels it trained up to.
+        return mate.MateType == MateType.Pet
+            ? stats with { MeleeUpgrade = mate.Attack, RangedUpgrade = mate.Attack, DefenceUpgrade = mate.Defence }
+            : stats;
+    }
 
     private CombatStats FromCharacter(PlayerComponentBundle character)
     {
