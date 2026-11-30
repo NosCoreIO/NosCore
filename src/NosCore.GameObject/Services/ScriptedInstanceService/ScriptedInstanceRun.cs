@@ -73,6 +73,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly List<Func<Task>> _pending = [];
         private readonly Dictionary<int, short> _lockers = [];
         private readonly Dictionary<int, short> _lockerVNums = [];
+        private readonly Dictionary<int, short> _lockerGoals = [];
+        private readonly ConcurrentDictionary<(MapInstance Room, int MonsterId), byte> _bosses = new();
         private readonly HashSet<int> _visited = [];
         private readonly HashSet<int> _cleared = [];
         private readonly Dictionary<int, LanguageKey> _roomObjectives = [];
@@ -266,6 +268,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     }
 
                     _lockers[room.Value] = --remaining;
+                    var lockerRoom = room.Value;
+                    _pending.Add(() => _host.LockerChangedAsync(this, lockerRoom));
                     if (remaining == 0)
                     {
                         await RoomClearedAsync(room.Value);
@@ -559,6 +563,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         }
                     });
                 }
+
+                if (arriving && room is { } reached)
+                {
+                    var reachedRoom = _rooms[reached];
+                    _pending.Add(() => OnRoom(reachedRoom, () => session.SendPacketsAsync(BossBars(reachedRoom))));
+                    _pending.Add(() => _host.ArrivedAsync(this, session, reached));
+                }
             });
         }
 
@@ -613,6 +624,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         _pending.Add(RecruitEscortsAsync);
                     }
+                }
+
+                if (!_bosses.IsEmpty)
+                {
+                    _pending.Add(ShowBossBarsAsync);
                 }
 
                 if (!AwaitsStart && _clockPausedAt is { } pausedAt && now - pausedAt >= TalkPauseLimit)
@@ -703,10 +719,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _pending.Add(() => OnRoom(mapInstance, () => _host.DropWaveAsync(mapInstance, wave)));
         }
 
-        public void Throw(int room, Spot around, params ItemPile[] piles)
+        public void Throw(int room, Spot around, int spread, params ItemPile[] piles)
         {
             var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => _itemThrowService.ThrowAsync(mapInstance, around, piles)));
+            _pending.Add(() => OnRoom(mapInstance, () => _itemThrowService.ThrowAsync(mapInstance, around, spread, piles)));
         }
 
         public int MonstersAlive(int room) => _aliveByRoom.GetValueOrDefault(room);
@@ -778,7 +794,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         Mark(monster);
                     }
 
-                    return mapInstance.SendPacketAsync(monster.GenerateIn());
+                    if (!spawn.IsBoss)
+                    {
+                        return mapInstance.SendPacketAsync(monster.GenerateIn());
+                    }
+
+                    _bosses.TryAdd((mapInstance, (int)monster.VisualId), 0);
+                    return mapInstance.SendPacketsAsync([monster.GenerateIn(), monster.GenerateRboss()]);
                 }));
             }
         }
@@ -1158,17 +1180,66 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void SetMonsterLocker(int room, short count)
         {
+            _lockerGoals[room] = count;
             _lockers[room] = count;
             _lockerVNums.Remove(room);
+            _pending.Add(() => _host.LockerChangedAsync(this, room));
         }
 
         public void SetMonsterLocker(int room, short count, short countedVNum)
         {
+            _lockerGoals[room] = count;
             _lockers[room] = count;
             _lockerVNums[room] = countedVNum;
+            _pending.Add(() => _host.LockerChangedAsync(this, room));
         }
 
         public int LockerLeft(int room) => _lockers.GetValueOrDefault(room);
+
+        // The kills the room's locker was set to wait for, and those it still waits for; both 0 without a locker.
+        public (short Goal, short Left) LockerOf(int room) =>
+            (_lockerGoals.GetValueOrDefault(room), _lockers.GetValueOrDefault(room));
+
+        // The room's levers that an objective counts, and those still to be pulled.
+        public (short Goal, short Left) LeversOf(int room)
+        {
+            var levers = _rooms[room].Buttons.Values.Where(CountsTowardsObjective).ToList();
+            return ((short)levers.Count, (short)levers.Count(b => !b.IsOn));
+        }
+
+        private bool CountsTowardsObjective(MapButton button) =>
+            _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
+
+        private IEnumerable<IPacket> BossBars(MapInstance room) =>
+            _bosses.Keys.Where(b => b.Room == room)
+                .Select(b => room.GetMonsterById(b.MonsterId))
+                .OfType<MonsterComponentBundle>()
+                .Where(m => m.IsAlive)
+                .Select(m => (IPacket)m.GenerateRboss())
+                .ToList();
+
+        // A boss's bar is shown about once a second while it lives, and a last time with no HP left once it falls.
+        private async Task ShowBossBarsAsync()
+        {
+            foreach (var boss in _bosses.Keys.ToList())
+            {
+                await OnRoom(boss.Room, () =>
+                {
+                    if (boss.Room.GetMonsterById(boss.MonsterId) is not { } monster)
+                    {
+                        _bosses.TryRemove(boss, out _);
+                        return Task.CompletedTask;
+                    }
+
+                    if (!monster.IsAlive)
+                    {
+                        _bosses.TryRemove(boss, out _);
+                    }
+
+                    return boss.Room.SendPacketAsync(monster.GenerateRboss());
+                });
+            }
+        }
 
         private const short DoorMargin = 3;
 
@@ -1256,6 +1327,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 mapInstance.Buttons[button] = placed;
                 return mapInstance.SendPacketAsync(placed.GenerateIn());
             }));
+            if (CountsTowardsObjective(placed))
+            {
+                _pending.Add(() => _host.LockerChangedAsync(this, room));
+            }
         }
 
         public void RemoveButton(int room, int button)
@@ -1433,6 +1508,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                     await mapInstance.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.LeverHasBeenPulled });
                 }));
+                if (CountsTowardsObjective(used))
+                {
+                    _pending.Add(() => _host.LockerChangedAsync(this, room.Value));
+                }
+
                 await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
             });
         }
@@ -2099,7 +2179,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             public void DropWave(int room, byte wave) => Do(() => run.DropWave(room, wave));
 
-            public void Throw(int room, Spot around, params ItemPile[] piles) => Do(() => run.Throw(room, around, piles));
+            public void Throw(int room, Spot around, int spread, params ItemPile[] piles) => Do(() => run.Throw(room, around, spread, piles));
 
             public void SummonNpcs(int room, params NpcSpawn[] npcs) => Do(() => run.SummonNpcs(room, npcs));
 

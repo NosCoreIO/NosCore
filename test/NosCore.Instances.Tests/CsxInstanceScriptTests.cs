@@ -35,7 +35,7 @@ namespace NosCore.Instances.Tests
 
         public void DropWave(int room, byte wave) => Calls.Add($"drop({room},{wave})");
 
-        public void Throw(int room, Spot around, params ItemPile[] piles) => Calls.Add($"throw({room},{piles.Length})");
+        public void Throw(int room, Spot around, int spread, params ItemPile[] piles) => Calls.Add($"throw({room},{piles.Length})");
 
         public int MonstersAlive(int room) => Alive;
 
