@@ -1,0 +1,140 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    [TestClass]
+    public class CooldownCardTests
+    {
+        private TestWorld World;
+        private ClientSession Session;
+        private BuffService Buffs;
+        private readonly SkillDto Dto = new() { SkillVNum = 1, CastId = 3, Cooldown = 100 };
+        private readonly CharacterSkill Skill;
+
+        public CooldownCardTests() => Skill = new CharacterSkill { SkillVNum = 1, Skill = Dto };
+        private SkillCastRefusal Refusal;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            World.Freeze<Mock<IEquipmentStatsService>>()
+                .Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            Session = await World.CreateSessionAsync();
+            Session.Character.Level = 50;
+            Buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(Buffs);
+        }
+
+        [TestMethod]
+        public async Task AResetCardLetsTheAttackBeCastAgainAtOnce()
+        {
+            await new Spec("A card resetting attack cooldowns lets the attack be cast again at once")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.AttackSkillCooldownResetChance, 20))
+                .And(TheRollIs_, 19)
+                .And(TheSkillIsA_, SkillKind.Attack)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.None)
+                .And(TheClientShouldBeToldTheSkillIsReady)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedRollKeepsTheCooldown()
+        {
+            await new Spec("A failed roll keeps the attack's cooldown")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.AttackSkillCooldownResetChance, 20))
+                .And(TheRollIs_, 20)
+                .And(TheSkillIsA_, SkillKind.Attack)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheResetOnlyCountsForAttacks()
+        {
+            await new Spec("A support skill keeps its cooldown under the reset card")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.AttackSkillCooldownResetChance, 100))
+                .And(TheRollIs_, 0)
+                .And(TheSkillIsA_, SkillKind.Support)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CooldownDecreaseStopsAtEightyPercent()
+        {
+            await new Spec("Cooldown decrease cards take off at most 80% of a cooldown")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.MoraleSkillCooldownDecreased, 60))
+                .AndAsync(TheCharacterHolds_, Card(BCardEffect.MoraleSkillCooldownDecreased, 50))
+                .When(TheSkillIsA_, SkillKind.Attack)
+                .Then(ATenSecondCooldownShouldLast_Seconds, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CooldownDecreaseBelowTheCapApplies()
+        {
+            await new Spec("A cooldown decrease under 80% applies as it is")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.MoraleSkillCooldownDecreased, 30))
+                .When(TheSkillIsA_, SkillKind.Attack)
+                .Then(ATenSecondCooldownShouldLast_Seconds, 7)
+                .ExecuteAsync();
+        }
+
+        private static BCardDto Card(BCardEffect effect, int value) => new()
+        {
+            Type = effect.Type(), SubType = effect.SubType(), FirstData = value,
+        };
+
+        private Task TheCharacterHolds_(BCardDto bCard) =>
+            Buffs.ApplyAsync(Session.Character, new CardDto { CardId = (short)(10 + (int)bCard.Type * 100 + bCard.SubType + bCard.FirstData), Duration = 600 },
+                [bCard], null);
+
+        private void TheRollIs_(int roll) =>
+            World.Random.Setup(r => r.Next(0, 100)).Returns(roll);
+
+        private void TheSkillIsA_(SkillKind kind)
+        {
+            Dto.Kind = kind;
+            Skill.CharacterId = Session.Character.CharacterId;
+        }
+
+        private async Task CastingTheSkillAndCheckingItAgainAsync()
+        {
+            var casts = World.Create<SkillCastService>();
+            await casts.SpendAsync(Session.Character, Skill, 0);
+            World.Clock.Advance(Duration.FromSeconds(1));
+            Refusal = casts.Check(Session.Character, Skill, out _);
+        }
+
+        private void TheSkillShouldBe_(SkillCastRefusal refusal) => Assert.AreEqual(refusal, Refusal);
+
+        private void TheClientShouldBeToldTheSkillIsReady() =>
+            Assert.IsTrue(Session.Character.PendingResets.TryGetValue(3, out var readyAt)
+                          && readyAt <= World.Clock.GetCurrentInstant());
+
+        private void ATenSecondCooldownShouldLast_Seconds(int seconds) =>
+            Assert.AreEqual(Duration.FromSeconds(seconds), World.Create<SkillCastService>().Cooldown(Session.Character, Dto.Cooldown));
+    }
+}

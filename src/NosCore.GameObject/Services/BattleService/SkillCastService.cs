@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
@@ -18,10 +19,12 @@ using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipmentStatsService, IBuffService buffService)
+public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipmentStatsService, IBuffService buffService,
+    IRandomProvider random)
     : ISkillCastService
 {
     private const int ReagentsPerCast = 1;
+    private const int MaximumCooldownDecrease = 80;
 
     public CharacterSkill? FindLearned(PlayerComponentBundle character, long castId) =>
         SkillResolver.FindLearned(character, castId);
@@ -56,7 +59,14 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
 
     public async Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost)
     {
-        skill.LastUse = clock.GetCurrentInstant();
+        var now = clock.GetCurrentInstant();
+        skill.LastUse = now;
+        if (skill.Skill is { Kind: SkillKind.Attack } attack && RollsCooldownReset(character))
+        {
+            skill.LastUse = null;
+            character.PendingResets[attack.CastId] = now;
+        }
+
         if (skill.Skill is { ItemVNum: > 0 } withReagent)
         {
             await character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(withReagent.ItemVNum, ReagentsPerCast));
@@ -75,7 +85,16 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         var percent = Percent(character, equipmentStatsService.Resolve(character).BCards,
             BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
-        return Duration.FromMilliseconds(cooldown * 100L * Math.Max(0, 100 + percent) / 100);
+        return Duration.FromMilliseconds(cooldown * 100L * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 100);
+    }
+
+    private bool RollsCooldownReset(PlayerComponentBundle character)
+    {
+        var chance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
+            .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
+            .Where(bCard => bCard.Effect() == BCardEffect.AttackSkillCooldownResetChance)
+            .Sum(bCard => BattleStatsProvider.ScaleByLevel(bCard, character.Level));
+        return chance > 0 && random.Next(0, 100) < chance;
     }
 
     private int Percent(PlayerComponentBundle character, IEnumerable<BCardDto>? gear, BCardEffect increase, BCardEffect decrease) =>
