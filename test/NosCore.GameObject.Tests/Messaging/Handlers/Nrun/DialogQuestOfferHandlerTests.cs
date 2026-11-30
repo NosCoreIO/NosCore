@@ -35,6 +35,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short FroxDialog = 9702;
         private const short SantaDialog = 9703;
         private const short GrahamDialog = 9704;
+        private const short RagnarDialog = 9705;
+        private const short FriggDialog = 9706;
         private const short OtherDialog = 1;
 
         private TestWorld World;
@@ -60,6 +62,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 OfferedBy = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
             new() { QuestId = 6077, LevelMin = 88, LevelMax = 99, RequiredQuestId = 6072,
                 OfferedBy = NrunRunnerType.GetQuestMissingScout },
+            new() { QuestId = 6166, LevelMin = 80, LevelMax = 99, OfferedBy = NrunRunnerType.GetQuestFromRagnar },
+            new() { QuestId = 6208, LevelMin = 80, LevelMax = 99, RequiredQuestId = 6207,
+                OfferedBy = NrunRunnerType.GetQuestFromFrigg },
         ];
 
         [TestInitialize]
@@ -80,6 +85,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FroxDialog, Runner = NrunRunnerType.GetDailyQuestReturnOfTheMelonLord },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = SantaDialog, Runner = NrunRunnerType.OldGetQuestChristmasEliminateMonsters },
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = GrahamDialog, Runner = NrunRunnerType.GetQuestMissingScout },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = RagnarDialog, Runner = NrunRunnerType.GetQuestFromRagnar },
+                new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = FriggDialog, Runner = NrunRunnerType.GetQuestFromFrigg },
             });
             World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
             Session.Character.Level = 90;
@@ -263,6 +270,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .HandleAsync(Session, NpcWithDialog(8, GrahamDialog), new NrunPacket { Runner = NrunRunnerType.GetQuestMissingScout });
 
             Offered(6077);
+        }
+
+        [TestMethod]
+        public async Task RagnarHandsOutTheLegendBegins()
+        {
+            var ragnar = NpcWithDialog(9, RagnarDialog);
+
+            await World.Create<RagnarQuestHandler>()
+                .HandleAsync(Session, ragnar, new NrunPacket { Runner = NrunRunnerType.GetQuestFromRagnar });
+
+            Offered(6166);
+        }
+
+        [TestMethod]
+        public async Task FriggWaitsForTheRift()
+        {
+            var frigg = NpcWithDialog(10, FriggDialog);
+
+            await World.Create<FriggQuestHandler>()
+                .HandleAsync(Session, frigg, new NrunPacket { Runner = NrunRunnerType.GetQuestFromFrigg });
+
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(), It.IsAny<short>()), Times.Never);
         }
     }
 }

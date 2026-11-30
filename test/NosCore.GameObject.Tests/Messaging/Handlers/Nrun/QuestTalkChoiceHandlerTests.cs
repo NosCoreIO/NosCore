@@ -30,6 +30,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private const short TheSurvivor = 6133;
         private const short Ouch = 6087;
         private const short NoTimeToLose = 6111;
+        private const short GamblingDebts = 6145;
+        private const short BitingTheBullet = 6146;
+        private const short Negotiations = 6152;
 
         private TestWorld World;
         private ClientSession Session;
@@ -47,6 +50,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                     OfferedBy = NrunRunnerType.QuestMissingScoutOption1 },
                 new() { QuestId = NoTimeToLose, LevelMin = 88, LevelMax = 99, RequiredQuestId = TheSurvivor,
                     OfferedBy = NrunRunnerType.QuestMissingScoutOption2 },
+                new() { QuestId = BitingTheBullet, LevelMin = 50, LevelMax = 99, RequiredQuestId = GamblingDebts,
+                    OfferedBy = NrunRunnerType.QuestGamblingDebtsPayGold },
+                new() { QuestId = Negotiations, LevelMin = 50, LevelMax = 99, RequiredQuestId = GamblingDebts,
+                    OfferedBy = NrunRunnerType.QuestGamblingDebtsAskTeodorTopp },
             });
             Session.Character.Level = 90;
         }
@@ -73,6 +80,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             .HandleAsync(Session, Session.Character, new NrunPacket
             {
                 Runner = NrunRunnerType.QuestMissingScoutOption2, Type = 0,
+                VisualType = VisualType.Player, VisualId = Session.Character.VisualId,
+            });
+
+        private Task PayRagnarsDebtsAsync() => World.Create<PayRagnarsGamblingDebtsHandler>()
+            .HandleAsync(Session, Session.Character, new NrunPacket
+            {
+                Runner = NrunRunnerType.QuestGamblingDebtsPayGold, Type = 0,
+                VisualType = VisualType.Player, VisualId = Session.Character.VisualId,
+            });
+
+        private Task AskTeodorAsync() => World.Create<SettleRagnarsGamblingDebtsWithTeodorHandler>()
+            .HandleAsync(Session, Session.Character, new NrunPacket
+            {
+                Runner = NrunRunnerType.QuestGamblingDebtsAskTeodorTopp, Type = 0,
                 VisualType = VisualType.Player, VisualId = Session.Character.VisualId,
             });
 
@@ -123,6 +144,47 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             Has(Ouch, null, TheSurvivor);
 
             await RushHimAsync();
+
+            NothingHandedOut();
+        }
+
+        [TestMethod]
+        public async Task PayingRagnarsDebtsFinishesGamblingDebtsAndHandsOutBitingTheBullet()
+        {
+            Has(GamblingDebts, null);
+
+            await PayRagnarsDebtsAsync();
+
+            QuestService.Verify(q => q.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(),
+                It.Is<CharacterQuest>(c => c.QuestId == GamblingDebts)), Times.Once);
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, BitingTheBullet), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AskingTeodorHandsOutNegotiations()
+        {
+            Has(GamblingDebts, null);
+
+            await AskTeodorAsync();
+
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), QuestActionType.Achieve, Negotiations), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task RagnarsDebtsNeedGamblingDebts()
+        {
+            await PayRagnarsDebtsAsync();
+
+            NothingHandedOut();
+        }
+
+        [TestMethod]
+        public async Task RagnarsDebtsAreSettledOnlyOnce()
+        {
+            Has(GamblingDebts, World.Clock.GetCurrentInstant());
+            Has(BitingTheBullet, null, GamblingDebts);
+
+            await AskTeodorAsync();
 
             NothingHandedOut();
         }
