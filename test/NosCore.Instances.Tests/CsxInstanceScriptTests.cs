@@ -830,6 +830,18 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task AFullSquareGetsNoMoreJellyWaves()
+        {
+            var script = await LoadAsync("raid-mother-cuby");
+            var run = new RecordingRun { Alive = 100 };
+
+            script.OnRoomEntered(run, 2);
+            run.Scheduled[0].Step(run);
+
+            Assert.AreEqual(0, run.Summoned.Count);
+        }
+
+        [TestMethod]
         public async Task MotherCubyThrowsHerLootAsTheRaidIsWon()
         {
             var script = await LoadAsync("raid-mother-cuby");

@@ -15,6 +15,8 @@ public class MotherCubyRaid : InstanceScript
     private const short TeleportReach = 4;
     private static readonly TimeSpan FirstWave = TimeSpan.FromSeconds(30);
     private static readonly TimeSpan WavesEvery = TimeSpan.FromSeconds(20);
+    // A square left alone would otherwise fill with a wave every 20 seconds for the whole raid.
+    private const int MostMonstersInSquare = 100;
     private static readonly Spot BossAt = new(26, 28);
 
     private static readonly Spot[] Levers = [new(79, 107), new(41, 70), new(26, 162)];
@@ -117,7 +119,13 @@ public class MotherCubyRaid : InstanceScript
 
         for (var at = run.Elapsed + FirstWave; at < TimeSpan.FromMinutes(40); at += WavesEvery)
         {
-            run.At(at, r => r.Summon(_square, Waves));
+            run.At(at, r =>
+            {
+                if (r.MonstersAlive(_square) < MostMonstersInSquare)
+                {
+                    r.Summon(_square, Waves);
+                }
+            });
         }
     }
 
