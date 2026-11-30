@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 Active = false,
                 CharacterId = session.Character.VisualId
             });
-            await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateTitle());
+            await session.SendPacketAsync(session.Character.GenerateTitle());
             await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.TitleChangedOrHidden });
             await session.Character.UseUpOneAsync(inv);
         }
