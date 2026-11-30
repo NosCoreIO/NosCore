@@ -894,6 +894,9 @@
   <data name="TIMESPACE_GOAL_KILL_ALL_ENEMIES" xml:space="preserve">
     <value>Élimine tous les ennemis !</value>
   </data>
+  <data name="TIMESPACE_GOAL_KILL_ALL_OPPONENTS" xml:space="preserve">
+    <value>Élimine tous les opposants.</value>
+  </data>
   <data name="TIMESPACE_GOAL_BUTTON_SUMMONED_ENEMIES" xml:space="preserve">
     <value>C'était un bouton pour invoquer des ennemis !</value>
   </data>

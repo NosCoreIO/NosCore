@@ -12,6 +12,7 @@
     <PackageReference Include="MSTest.TestFramework" />
     <PackageReference Include="SpecLight" />
     <ProjectReference Include="..\..\src\NosCore.Instances.Scripting\NosCore.Instances.Scripting.csproj" />
+    <ProjectReference Include="..\..\test\NosCore.Tests.Shared\NosCore.Tests.Shared.csproj" />
   </ItemGroup>
   <ItemGroup>
     <None Include="..\..\instances\*.csx" Link="instances\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />

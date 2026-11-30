@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 
 namespace NosCore.Instances.Abstractions
@@ -21,11 +22,12 @@ namespace NosCore.Instances.Abstractions
     {
         KillMonster,
         UseObject,
-        CollectItem
+        CollectItem,
+        Conversation
     }
 
-    // An objective counts kills of the monster, uses of the objects drawn with that vnum before use, or
-    // items of that vnum picked up.
+    // An objective counts kills of the monster, uses of the objects drawn with that vnum before use,
+    // items of that vnum picked up, or closings of the talk of that id.
     public record InstanceObjective(ObjectiveKind Kind, short VNum, short Count);
 
     public record InstanceRoom(int Key, short VNum, byte IndexX, byte IndexY, bool KeepsMapMonsters = false)
@@ -68,10 +70,10 @@ namespace NosCore.Instances.Abstractions
 
         public long Gold { get; init; }
 
-        // Gold on top of Gold for each monster the run killed.
-        public int GoldPerKill { get; init; }
+        // Gold on top of Gold for each monster the run killed; it may carry a fraction, and the total is rounded down.
+        public decimal GoldPerKill { get; init; }
 
-        public long GoldFor(int monstersKilled) => Gold + (long)GoldPerKill * monstersKilled;
+        public long GoldFor(int monstersKilled) => Gold + (long)Math.Floor(GoldPerKill * monstersKilled);
 
         // The gold the stone's record button asks for; a stone without one ignores the button.
         public long? RecordCost { get; init; }

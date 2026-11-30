@@ -49,6 +49,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public void GoldPerKillMayCarryAFractionAndTheChestRoundsItsTotalDown()
+        {
+            var definition = InstanceDefinitionBuilder.Named(69, "Treekun", "Treekun")
+                .WithGoldPerKill(241.4m)
+                .Build();
+
+            Assert.AreEqual(15932, definition.GoldFor(66));
+            Assert.AreEqual(16656, definition.GoldFor(69));
+        }
+
+        [TestMethod]
         public void AnInstanceThatGivesNothingIsStillAnInstance()
         {
             var definition = InstanceDefinitionBuilder.Named(1, "Empty", "Empty")
