@@ -65,8 +65,9 @@ namespace NosCore.Instances.Abstractions
         // Puts the items the instance's own data lists for that wave into the bag of each player in the room.
         void DropWave(int room, byte wave);
 
-        // Throws each pile from the spot to a cell around it, the way a boss throws its loot when it falls.
-        void Throw(int room, Spot around, params ItemPile[] piles);
+        // Throws each pile from the spot to a cell up to spread cells away on either axis, the way a boss throws its
+        // loot when it falls.
+        void Throw(int room, Spot around, int spread, params ItemPile[] piles);
 
         void SummonNpcs(int room, params NpcSpawn[] npcs);
 

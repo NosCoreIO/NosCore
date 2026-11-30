@@ -13,8 +13,8 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
 {
     public interface IItemThrowService
     {
-        // Lays each pile on a free cell around the spot, for anyone to pick up.
-        Task ThrowAsync(MapInstance mapInstance, Spot around, IEnumerable<ItemPile> piles);
+        // Lays each pile on a free cell up to spread cells from the spot, for anyone to pick up.
+        Task ThrowAsync(MapInstance mapInstance, Spot around, int spread, IEnumerable<ItemPile> piles);
 
         // Lays one item on exactly that cell.
         Task PlaceAsync(MapInstance mapInstance, Spot at, short vNum);

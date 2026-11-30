@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
             World.Random.Setup(s => s.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(cells);
 
         private Task Throwing_PilesOf_Async(int piles, int amount) =>
-            World.Create<ItemThrowService>().ThrowAsync(_map, Boss, [new ItemPile(Box, (short)piles, amount)]);
+            World.Create<ItemThrowService>().ThrowAsync(_map, Boss, 4, [new ItemPile(Box, (short)piles, amount)]);
 
         private void TwoPilesFlewFromTheSpotTo_(Spot landing)
         {

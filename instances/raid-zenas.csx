@@ -4,6 +4,8 @@ using System.Linq;
 // packet trace of the raid. The whole raid is one map: each test opens a portal that carries the team on.
 public class ZenasRaid : InstanceScript
 {
+    // The trace lands loot up to 10 cells from where it is thrown.
+    private const int LootSpread = 10;
     private const short Zenas = 2504;
     private const short Crusader = 2505;
     private const short GuardianKnight = 2506;
@@ -105,7 +107,7 @@ public class ZenasRaid : InstanceScript
             run.Dismiss(_hall, guard);
         }
 
-        run.Throw(_hall, new Spot(160, 269), new ItemPile(2136, 2, 1), new ItemPile(2035, 2, 1), new ItemPile(1013, 3, 1),
+        run.Throw(_hall, new Spot(160, 269), LootSpread, new ItemPile(2136, 2, 1), new ItemPile(2035, 2, 1), new ItemPile(1013, 3, 1),
             new ItemPile(2048, 1, 1), new ItemPile(2040, 1, 1), new ItemPile(2043, 1, 1), new ItemPile(2044, 2, 1),
             new ItemPile(2036, 1, 1));
         run.Message(Game18NConstString.ZenasSecondTestPassed);
@@ -145,7 +147,7 @@ public class ZenasRaid : InstanceScript
         }
         else if (vNum == Zenas)
         {
-            run.Throw(_hall, new Spot(160, 133), new ItemPile(13270, 1, 1), new ItemPile(2036, 2, 1), new ItemPile(2035, 1, 1),
+            run.Throw(_hall, new Spot(160, 133), LootSpread, new ItemPile(13270, 1, 1), new ItemPile(2036, 2, 1), new ItemPile(2035, 1, 1),
                 new ItemPile(1029, 2, 1), new ItemPile(2170, 1, 1), new ItemPile(2044, 1, 1), new ItemPile(1092, 2, 1),
                 new ItemPile(1013, 1, 1), new ItemPile(2048, 2, 1), new ItemPile(2127, 1, 1), new ItemPile(1046, 30, 5000));
             run.Succeed();

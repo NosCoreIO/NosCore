@@ -719,10 +719,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _pending.Add(() => OnRoom(mapInstance, () => _host.DropWaveAsync(mapInstance, wave)));
         }
 
-        public void Throw(int room, Spot around, params ItemPile[] piles)
+        public void Throw(int room, Spot around, int spread, params ItemPile[] piles)
         {
             var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => _itemThrowService.ThrowAsync(mapInstance, around, piles)));
+            _pending.Add(() => OnRoom(mapInstance, () => _itemThrowService.ThrowAsync(mapInstance, around, spread, piles)));
         }
 
         public int MonstersAlive(int room) => _aliveByRoom.GetValueOrDefault(room);
@@ -2160,7 +2160,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             public void DropWave(int room, byte wave) => Do(() => run.DropWave(room, wave));
 
-            public void Throw(int room, Spot around, params ItemPile[] piles) => Do(() => run.Throw(room, around, piles));
+            public void Throw(int room, Spot around, int spread, params ItemPile[] piles) => Do(() => run.Throw(room, around, spread, piles));
 
             public void SummonNpcs(int room, params NpcSpawn[] npcs) => Do(() => run.SummonNpcs(room, npcs));
 

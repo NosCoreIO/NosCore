@@ -4,6 +4,8 @@
 // confirmed by it.
 public class MotherCubyRaid : InstanceScript
 {
+    // The trace lands loot up to 10 cells from where it is thrown.
+    private const int LootSpread = 10;
     private const short MotherCuby = 282;
     private const short Cuby = 283;
     private const short WeakRedJelly = 167;
@@ -167,7 +169,7 @@ public class MotherCubyRaid : InstanceScript
             return;
         }
 
-        run.Throw(_square, BossAt, Loot);
+        run.Throw(_square, BossAt, LootSpread, Loot);
         run.Succeed();
     }
 
