@@ -49,6 +49,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Cuby = 283;
         private const short BoxesWon = 2;
         private const byte HudValue = 25;
+        private const short LeverOff = 1135;
+        private const short LeverOn = 1136;
+        private const int Lever = 1;
 
         // Mother Cuby's maximum HP.
         private const int BossMaxHp = 1006894;
@@ -64,6 +67,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .StartingAt(1, 1)
                 .AlsoStartingAt(3, 2)
                 .WithRoom(TestWorld.TestMapId, out _room)
+                .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
                 .WithReward(Box, BoxesWon)
                 .WithRaidHudValue(HudValue)
                 .Build();
@@ -74,6 +78,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 run.StartClock(TimeSpan.FromMinutes(40));
                 run.SetMonsterLocker(_room, 1, Boss);
+                run.PlaceButton(_room, Lever, new Spot(2, 2), LeverOff, LeverOn);
                 run.Summon(_room, Spawns);
             }
 
@@ -627,7 +632,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(TheTeamEntersTheRaidAsync)
                 .Then(Player_SawTheBanner_, 0, RaidBannerType.Started)
                 .And(Player_SawTheBanner_, 1, RaidBannerType.Started)
-                .And(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .And(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
                 .ExecuteAsync();
         }
 
@@ -637,9 +642,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await new Spec("Killing the boss brings its counter to zero and shows every member the end banner")
                 .GivenAsync(AStartedRaidOf_Async, 2)
                 .WhenAsync(TheBossDiesAsync)
-                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 0, LivesLeft = 2, Lives = 2, Unknown = HudValue })
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 0, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 2, Unknown = HudValue })
                 .And(Player_SawTheBanner_, 0, RaidBannerType.BossDefeated)
                 .And(Player_SawTheBanner_, 1, RaidBannerType.BossDefeated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PullingALeverTheRaidCountsTakesItOffTheCounter()
+        {
+            await new Spec("Pulling a lever an objective counts shows every member one lever fewer to operate")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_PullsTheLeverAsync, 0)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 0, LivesLeft = 2, Lives = 2, Unknown = HudValue })
                 .ExecuteAsync();
         }
 
@@ -650,7 +665,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .GivenAsync(AStartedRaidOf_Async, 2)
                 .AndAsync(Player_FallsAndStandsUpAsync, 1)
                 .WhenAsync(Player_FallsAsync, 0)
-                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, LivesLeft = 0, Lives = 2, Unknown = HudValue })
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 0, Lives = 2, Unknown = HudValue })
                 .ExecuteAsync();
         }
 
@@ -789,6 +804,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         private ScriptedInstances.ScriptedInstanceRun Run => _run.NotNull();
+
+        private Task Player_PullsTheLeverAsync(int player) =>
+            Run.UseButtonAsync(Run.Rooms.Values.First(), Lever, _players[player].Character.VisualId);
 
         private Task TheBossDiesAsync() => Run.MonsterKilledAsync(Run.Rooms.Values.First(), Boss);
 

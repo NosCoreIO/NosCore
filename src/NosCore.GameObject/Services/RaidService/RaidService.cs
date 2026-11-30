@@ -506,10 +506,13 @@ namespace NosCore.GameObject.Services.RaidService
         private static RaidmbfPacket Counters(RaidHost host, ScriptedInstanceRun run, int room)
         {
             var (goal, left) = run.LockerOf(room);
+            var (levers, leversLeft) = run.LeversOf(room);
             return new RaidmbfPacket
             {
                 MonsterGoal = goal,
                 MonstersLeft = left,
+                SecondGoal = levers,
+                SecondGoalLeft = leversLeft,
                 LivesLeft = (short)Math.Max(0, host.Lives - host.Falls.Values.Sum()),
                 Lives = host.Lives,
                 Unknown = HudValue(host.Raid)

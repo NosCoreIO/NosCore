@@ -1200,6 +1200,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public (short Goal, short Left) LockerOf(int room) =>
             (_lockerGoals.GetValueOrDefault(room), _lockers.GetValueOrDefault(room));
 
+        // The room's levers that an objective counts, and those still to be pulled.
+        public (short Goal, short Left) LeversOf(int room)
+        {
+            var levers = _rooms[room].Buttons.Values.Where(CountsTowardsObjective).ToList();
+            return ((short)levers.Count, (short)levers.Count(b => !b.IsOn));
+        }
+
+        private bool CountsTowardsObjective(MapButton button) =>
+            _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
+
         private IEnumerable<IPacket> BossBars(MapInstance room) =>
             _bosses.Keys.Where(b => b.Room == room)
                 .Select(b => room.GetMonsterById(b.MonsterId))
@@ -1494,6 +1504,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                     await mapInstance.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.LeverHasBeenPulled });
                 }));
+                if (CountsTowardsObjective(used))
+                {
+                    _pending.Add(() => _host.LockerChangedAsync(this, room.Value));
+                }
+
                 await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
             });
         }
