@@ -82,6 +82,9 @@ compute and will mask a regression.
       gets the server list and its character loads where the first one left it
 - [ ] Change channel: the character still arrives on the new channel, and logging in on the
       account from a second client afterwards disconnects the first one there
+- [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
+      open the server list from a second client: that channel's colour has moved off the empty
+      one, and the server's other channels still show empty
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
       dignity, compliment, SP points, hair, faction, biography and a few game options, move on a
       base map, log out and back in: every value comes back as it was, HP and MP included

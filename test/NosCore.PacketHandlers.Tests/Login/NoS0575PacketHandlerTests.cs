@@ -193,6 +193,27 @@ namespace NosCore.PacketHandlers.Tests.Login
         }
 
         [TestMethod]
+        public async Task AHalfFullChannelShowsItsLoadInTheServerList()
+        {
+            await new Spec("A half full channel shows its load in the server list")
+                .Given(Channel_Has_AccountsConnectedOutOf100, 1L, 50)
+                .WhenAsync(LoggingInCorrectlyAsync)
+                .Then(World_ShouldShowColour, 1, 11)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelCountsOnlyTheAccountsConnectedToIt()
+        {
+            await new Spec("A channel counts only the accounts connected to it")
+                .Given(Channel_Has_AccountsConnectedOutOf100, 1L, 100)
+                .WhenAsync(LoggingInCorrectlyAsync)
+                .Then(World_ShouldShowColour, 1, 21)
+                .And(World_ShouldShowColour, 2, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task LoginWithNoServerShouldFail()
         {
             await new Spec("Login with no server should fail")
@@ -274,6 +295,25 @@ namespace NosCore.PacketHandlers.Tests.Login
         {
             var stored = await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == Session.Account.AccountId);
             Assert.AreEqual(gold, stored.NotNull().BankMoney);
+        }
+
+        private void Channel_Has_AccountsConnectedOutOf100(long channelId, int connected)
+        {
+            ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo>
+            {
+                new() { Id = 1, ServerId = 1, Name = "S1", Host = "127.0.0.1", Type = ServerType.WorldServer, ConnectedAccountLimit = 99 },
+                new() { Id = 2, ServerId = 1, Name = "S1", Host = "127.0.0.1", Type = ServerType.WorldServer, ConnectedAccountLimit = 99 },
+            });
+            PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(Enumerable.Range(1, connected)
+                .Select(i => new Subscriber { Id = i, Name = $"player{i}", ChannelId = channelId })
+                .ToList());
+        }
+
+        private void World_ShouldShowColour(int worldId, int colour)
+        {
+            var nstest = (NsTestPacket?)Session.LastPackets.FirstOrDefault(s => s is NsTestPacket);
+            var line = nstest?.SubPacket?.FirstOrDefault(s => s?.WorldCount == 1 && s.WorldId == worldId);
+            Assert.AreEqual(colour, line?.Color);
         }
 
         private void NoServerIsAvailable()
