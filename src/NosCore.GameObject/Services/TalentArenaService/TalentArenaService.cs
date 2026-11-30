@@ -35,7 +35,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using NosCore.Core;
 using NosCore.Core.Observability;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 
 namespace NosCore.GameObject.Services.TalentArenaService
 {
@@ -48,6 +50,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         ISessionRegistry sessionRegistry,
         IItemGenerationService itemGenerationService,
         IRandomProvider random,
+        IChannelHub channelHub, Channel channel,
         ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
@@ -90,7 +93,32 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 _ = Task.Run(RunAsync);
             }
 
+            _ = Task.Run(() => AnnounceOpeningAsync(kind));
             return true;
+        }
+
+        private async Task AnnounceOpeningAsync(ArenaKind kind)
+        {
+            try
+            {
+                var channels = await channelHub.GetCommunicationChannels();
+                if (channels.FirstOrDefault(c => c.Host == channel.Host && c.Port == channel.Port) is not { } here)
+                {
+                    return;
+                }
+
+                await sessionRegistry.BroadcastPacketAsync(new Msgi2Packet
+                {
+                    Type = MessageType.Default,
+                    Message = kind == ArenaKind.Masters ? Game18NConstString.MasterArenaOpening : Game18NConstString.TalentArenaOpening,
+                    ArgumentType = 1,
+                    Game18NArguments = { channels.NumberOf(here).ToString() },
+                });
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, logLanguage[LogLanguageKey.TALENT_ARENA_FAILED]);
+            }
         }
 
         private static TimeSpan OpenLengthOf(ArenaKind kind) => kind == ArenaKind.Masters ? MastersOpenLength : OpenLength;

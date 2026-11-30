@@ -8,12 +8,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Core;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -236,6 +239,16 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task OpeningAnArenaIsAnnouncedWithItsChannel()
+        {
+            await new Spec("Everyone on the channel is told the Arena of Masters opens there")
+                .Given(ThisWorldIsTheSecondChannel)
+                .And(TheArenaOfMastersIsOpen)
+                .ThenAsync(TheDefenderShouldBeToldTheArenaOfMastersOpensOnChannel_Async, "2")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RegisteringForTheArenaOfMastersWhileItIsClosedIsRefused()
         {
             await new Spec("A party cannot register for the Arena of Masters while it is closed")
@@ -338,6 +351,30 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private void OpeningTheArenaShouldSucceed() => Assert.IsTrue(_service.TryStart());
 
         private void OpeningItAgainShouldBeRefused() => Assert.IsFalse(_service.TryStart());
+
+        private void ThisWorldIsTheSecondChannel()
+        {
+            var here = new Channel { ClientName = "world", Host = "127.0.0.1", Port = 1338 };
+            World.ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo>
+            {
+                new() { Id = 1, Host = "127.0.0.1", Port = 1337, Type = ServerType.WorldServer },
+                new() { Id = 2, Host = here.Host, Port = here.Port, Type = ServerType.WorldServer },
+            });
+            World.Inject(here);
+            _service = World.Create<TalentArena>();
+        }
+
+        private async Task TheDefenderShouldBeToldTheArenaOfMastersOpensOnChannel_Async(string number)
+        {
+            for (var i = 0; i < 100 && !_defender.LastPackets.OfType<Msgi2Packet>().Any(); i++)
+            {
+                await Task.Delay(20);
+            }
+
+            var told = _defender.LastPackets.OfType<Msgi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.MasterArenaOpening, told.Message);
+            CollectionAssert.AreEqual(new[] { number }, told.Game18NArguments.ToArray());
+        }
 
         private void TheArenaOfMastersIsOpen() => Assert.IsTrue(_service.TryStartMasters());
 
