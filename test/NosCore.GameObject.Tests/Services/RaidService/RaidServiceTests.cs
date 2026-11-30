@@ -645,15 +645,17 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private Task Player_HitsTheBossFor_Async(int player, int damage) =>
             World.Create<TimeSpaceProgressHandler>().Handle(
-                new EntityDamagedEvent(_players[player].Character, Monster(Boss), damage, false, BossMaxHp - 1));
+                new EntityDamagedEvent(_players[player].Character, Monster(Boss), damage, false, BossMaxHp - 1,
+                    BossMaxHp - 1 + damage));
 
         private Task Player_HitsACubyFor_Async(int player, int damage) =>
             World.Create<TimeSpaceProgressHandler>().Handle(
-                new EntityDamagedEvent(_players[player].Character, Monster(Cuby), damage, false, 1));
+                new EntityDamagedEvent(_players[player].Character, Monster(Cuby), damage, false, 1, 1 + damage));
 
         private Task ACubyHitsTheBossFor_Async(int damage) =>
             World.Create<TimeSpaceProgressHandler>().Handle(
-                new EntityDamagedEvent(Monster(Cuby), Monster(Boss), damage, false, BossMaxHp - 1));
+                new EntityDamagedEvent(Monster(Cuby), Monster(Boss), damage, false, BossMaxHp - 1,
+                    BossMaxHp - 1 + damage));
 
         private Task Player_KillsTheBossAsync(int player) => Player_KillsTheBossWithAHitOf_Async(player, 0);
 
@@ -663,7 +665,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             var boss = Monster(Boss);
             if (damage > 0)
             {
-                await handler.Handle(new EntityDamagedEvent(_players[player].Character, boss, damage, true, 0));
+                await handler.Handle(new EntityDamagedEvent(_players[player].Character, boss, damage, true, 0, damage));
             }
 
             await handler.Handle(new EntityDiedEvent(boss, _players[player].Character));
