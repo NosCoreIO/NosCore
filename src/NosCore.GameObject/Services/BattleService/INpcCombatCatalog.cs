@@ -19,6 +19,9 @@ public interface INpcCombatCatalog
 
     IReadOnlyList<DropDto> GetDrops(short npcMonsterVnum);
 
+    // Drops every monster on the map can leave, from the map's types.
+    IReadOnlyList<DropDto> GetMapDrops(short mapId);
+
     IReadOnlyList<BCardDto> GetNpcBCards(short npcMonsterVnum);
 
     IReadOnlyList<BCardDto> GetDeathBCards(short npcMonsterVnum);

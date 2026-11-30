@@ -22,6 +22,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -65,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _map = World.GetBaseMap(0);
             _experience = new Mock<IExperienceProgressionService>();
             _catalog = new Mock<INpcCombatCatalog>();
+            _catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             World.Inject(_catalog.Object);
             World.Inject(_experience.Object);
@@ -143,6 +145,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1, drops.Count);
             Assert.AreEqual((short)5, drops[0].PositionX);
             Assert.AreEqual((short)4, drops[0].PositionY);
+        }
+
+        [TestMethod]
+        public async Task AMapDropCanFallFromAnyMonsterOfTheMap()
+        {
+            _catalog.Setup(c => c.GetMapDrops(_map.Map.MapId)).Returns(new List<DropDto>
+            {
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MapTypeId = MapTypeType.Act1 },
+            });
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
         }
 
         [TestMethod]
@@ -328,6 +343,68 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
+        }
+
+        private MonsterComponentBundle MonsterOfType(MonsterType type)
+        {
+            _map.LoadMonsters(
+                new List<MapMonsterDto> { new() { MapMonsterId = 201, MapId = 0, MapX = 6, MapY = 4, VNum = 3 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>
+                {
+                    new() { NpcMonsterVNum = 3, Level = 10, MaxHp = 100, MaxMp = 50, MonsterType = type },
+                }));
+            _catalog.Setup(c => c.GetDrops(3)).Returns(new List<DropDto>
+            {
+                new() { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 3 },
+            });
+            return _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == 3);
+        }
+
+        [TestMethod]
+        public async Task AKillLeavesAtMostFourItems()
+        {
+            _catalog.Setup(c => c.GetDrops(1)).Returns(Enumerable.Range(0, 6)
+                .Select(_ => new DropDto { VNum = DroppableVNum, Amount = 1, DropChance = RewardService.DropChanceScale, MonsterVNum = 1 })
+                .ToList());
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(4, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        public async Task ASpecialMonsterLeavesNothing()
+        {
+            var special = MonsterOfType(MonsterType.Special);
+
+            await _service.DistributeAsync(special, _first.Character, Damage(1, 1));
+
+            Assert.AreEqual(0, _map.GetMapItemBundles().Count());
+        }
+
+        [TestMethod]
+        public async Task AnEliteMonsterGivesItsDropToEveryAttackersBag()
+        {
+            var elite = MonsterOfType(MonsterType.Elite);
+
+            await _service.DistributeAsync(elite, _first.Character, Damage(1, 99));
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
+            Assert.AreEqual(1, _first.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+            Assert.AreEqual(1, _second.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        public async Task AnEliteOnlyAMateFoughtDropsItsLootOnTheGround()
+        {
+            var elite = MonsterOfType(MonsterType.Elite);
+            var pet = TestMates.Pet(_first.Character.CharacterId);
+            _first.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_first.Character, _map, 6, 5);
+
+            await _service.DistributeAsync(elite, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Handle] = 100 });
+
+            Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
         }
 
         [TestMethod]

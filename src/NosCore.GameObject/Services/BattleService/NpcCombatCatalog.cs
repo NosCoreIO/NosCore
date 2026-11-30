@@ -23,6 +23,7 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     private readonly IReadOnlyDictionary<short, IReadOnlyList<NpcMonsterSkillDto>> _skillsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<DropDto>> _dropsByMob;
+    private readonly IReadOnlyDictionary<short, IReadOnlyList<DropDto>> _dropsByMap;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _deathBCardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsBySkill;
@@ -30,7 +31,8 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
     public NpcCombatCatalog(
         List<NpcMonsterSkillDto> npcMonsterSkills,
         List<DropDto> drops,
-        List<BCardDto> bCards)
+        List<BCardDto> bCards,
+        List<MapTypeMapDto> mapTypeMaps)
     {
         _skillsByMob = npcMonsterSkills
             .GroupBy(s => s.NpcMonsterVNum)
@@ -40,6 +42,12 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
             .Where(d => d.MonsterVNum.HasValue)
             .GroupBy(d => d.MonsterVNum.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<DropDto>)g.ToArray());
+
+        var mapDrops = drops.Where(d => !d.MonsterVNum.HasValue && d.MapTypeId.HasValue).ToLookup(d => d.MapTypeId);
+        _dropsByMap = mapTypeMaps
+            .GroupBy(m => m.MapId)
+            .ToDictionary(g => g.Key, g => (IReadOnlyList<DropDto>)g.Select(m => m.MapTypeId).Distinct()
+                .SelectMany(type => mapDrops[type]).ToArray());
 
         _bcardsByMob = bCards
             .Where(b => b.NpcMonsterVNum.HasValue)
@@ -62,6 +70,9 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     public IReadOnlyList<DropDto> GetDrops(short npcMonsterVnum)
         => _dropsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyDrops;
+
+    public IReadOnlyList<DropDto> GetMapDrops(short mapId)
+        => _dropsByMap.TryGetValue(mapId, out var list) ? list : EmptyDrops;
 
     public IReadOnlyList<BCardDto> GetNpcBCards(short npcMonsterVnum)
         => _bcardsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyBCards;

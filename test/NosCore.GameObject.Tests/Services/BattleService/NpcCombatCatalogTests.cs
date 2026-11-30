@@ -5,7 +5,9 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
 
@@ -25,7 +27,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     new() { NpcMonsterSkillId = 3, NpcMonsterVNum = 20, SkillVNum = 300 },
                 },
                 new List<DropDto>(),
-                new List<BCardDto>());
+                new List<BCardDto>(),
+                new List<MapTypeMapDto>());
 
             var skills = catalog.GetSkills(10);
             Assert.AreEqual(2, skills.Count);
@@ -39,17 +42,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new List<DropDto>
                 {
                     new() { DropId = 1, VNum = 1, Amount = 1, DropChance = 500, MonsterVNum = 10 },
-                    new() { DropId = 2, VNum = 2, Amount = 1, DropChance = 500, MonsterVNum = null }, // map-wide drop
+                    new() { DropId = 2, VNum = 2, Amount = 1, DropChance = 500, MonsterVNum = null, MapTypeId = MapTypeType.Act1 },
                 },
-                new List<BCardDto>());
+                new List<BCardDto>(),
+                new List<MapTypeMapDto>());
 
             Assert.AreEqual(1, catalog.GetDrops(10).Count, "only mob-specific drops should be indexed");
         }
 
         [TestMethod]
+        public void MapDropsFollowTheMapTypes()
+        {
+            var catalog = new NpcCombatCatalog(
+                new List<NpcMonsterSkillDto>(),
+                new List<DropDto>
+                {
+                    new() { DropId = 1, VNum = 1, Amount = 1, DropChance = 500, MonsterVNum = 10, MapTypeId = MapTypeType.Act1 },
+                    new() { DropId = 2, VNum = 2, Amount = 1, DropChance = 500, MonsterVNum = null, MapTypeId = MapTypeType.Act1 },
+                    new() { DropId = 3, VNum = 3, Amount = 1, DropChance = 500, MonsterVNum = null, MapTypeId = MapTypeType.Act2 },
+                },
+                new List<BCardDto>(),
+                new List<MapTypeMapDto>
+                {
+                    new() { MapId = 1, MapTypeId = MapTypeType.Act1 },
+                    new() { MapId = 145, MapTypeId = MapTypeType.Act2 },
+                });
+
+            CollectionAssert.AreEqual(new short[] { 2 }, catalog.GetMapDrops(1).Select(d => d.VNum).ToArray());
+            CollectionAssert.AreEqual(new short[] { 3 }, catalog.GetMapDrops(145).Select(d => d.VNum).ToArray());
+            Assert.AreEqual(0, catalog.GetMapDrops(999).Count);
+        }
+
+        [TestMethod]
         public void UnknownVnumsReturnEmptyLists()
         {
-            var catalog = new NpcCombatCatalog(new(), new(), new());
+            var catalog = new NpcCombatCatalog(new(), new(), new(), new());
             Assert.AreEqual(0, catalog.GetSkills(999).Count);
             Assert.AreEqual(0, catalog.GetDrops(999).Count);
             Assert.AreEqual(0, catalog.GetNpcBCards(999).Count);
