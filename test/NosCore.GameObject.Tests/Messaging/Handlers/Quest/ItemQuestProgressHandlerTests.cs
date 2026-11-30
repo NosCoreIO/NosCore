@@ -65,6 +65,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 {
                     World.Create<GoToQuestHandler>(),
                     World.Create<CollectQuestHandler>(),
+                    World.Create<SpecialCollectQuestHandler>(),
                     World.Create<CollectInRaidQuestHandler>(),
                     World.Create<CollectInTsQuestHandler>(),
                     World.Create<NeededQuestHandler>(),
@@ -236,6 +237,30 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                 .WhenAsync(TheCharacterReceives_, OtherItem)
                 .Then(TheObjectiveShouldRead_, 0)
                 .And(TheQuestShouldNotBeCompleted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASpecialCollectQuestCountsTheCarriedItems()
+        {
+            await new Spec("A special collect quest names the item first and counts how many the bag holds")
+                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.SpecialCollect, 3, QuestItem)
+                .And(TheCharacterCarries_Of_, 1, QuestItem)
+                .WhenAsync(TheCharacterReceives_, QuestItem)
+                .Then(TheQuestWindowShouldRead_Of_, 1, 3)
+                .And(TheChatShouldSay_Collected_, QuestItem, "1/3")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLastSpecialCollectItemCompletesTheQuest()
+        {
+            await new Spec("Picking up the last item a special collect quest asks for completes it")
+                .Given(TheCharacterHasA_QuestFor_Of_, QuestType.SpecialCollect, 1, QuestItem)
+                .And(TheCharacterCarries_Of_, 1, QuestItem)
+                .WhenAsync(TheCharacterReceives_, QuestItem)
+                .Then(TheQuestShouldBeCompleted)
+                .And(TheCharacterShouldStillCarry_Of_, 1, QuestItem)
                 .ExecuteAsync();
         }
 
