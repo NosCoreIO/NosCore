@@ -79,6 +79,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `GoldPerKill(n)`, `Reputation(n)` | The chest's gold for each monster the run killed, also shown on the score, and the reputation it pays |
 | `Room(map, x, y)` | A room, at its place on the mission map |
 | `After(elapsed, step)` | A step that long after the run started |
+| `OnStart(step)` | Steps as the first player enters, before the run's clock is shown |
 | `OnAllCleared(rooms, step)` | Once every one of the rooms has been cleared, as the last of them is |
 | `OnTimeout(step)` | Steps before the run fails for running out of time |
 

@@ -19,6 +19,7 @@ namespace NosCore.Instances.Abstractions
         private readonly List<Action<IInstanceRun>> _setup = [];
         private readonly List<(TimeSpan At, Action<RunEvent> Step)> _timers = [];
         private Action<RunEvent>? _timeout;
+        private Action<RunEvent>? _start;
         private TimeSpan? _clock;
         private ScriptedInstanceDefinition? _definition;
 
@@ -94,6 +95,9 @@ namespace NosCore.Instances.Abstractions
             }
         }
 
+        // As the first player enters, before the run's clock is shown.
+        protected void OnStart(Action<RunEvent> step) => _start += step;
+
         // Before the run fails for running out of time; a step that ends the run another way stands.
         protected void OnTimeout(Action<RunEvent> step) => _timeout += step;
 
@@ -101,6 +105,7 @@ namespace NosCore.Instances.Abstractions
 
         void IInstanceScript.OnFirstEnter(IInstanceRun run)
         {
+            _start?.Invoke(new RunEvent(run));
             if (_clock is { } limit)
             {
                 run.StartClock(limit);

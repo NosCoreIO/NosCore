@@ -4254,6 +4254,9 @@ Run `timespace-sample`, the sample shipped in `instances/`. Its monsters are 58,
 dropping their `MaxHp` makes the run quick.
 
 - [ ] On entry no clock is drawn in the first room until a player confirms the start
+- [ ] Enter the Time-Space Tutorial (time-space 0): the chat line "This is the lobby." shows
+      as you arrive, before the waiting clock, and the mission window and the time-space window
+      open before the "mission starts on entering the first room" message and the first talk
 - [ ] On entry the mission window shows the time-space's lives as hearts: two for time-space 1,
       four for time-space 9. Time-space 1 also shows the exit as its goal; time-space 9 shows
       "0/1" against its boss and no exit
