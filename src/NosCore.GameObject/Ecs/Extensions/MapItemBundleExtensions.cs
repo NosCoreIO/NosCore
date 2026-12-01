@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Items;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -39,7 +40,11 @@ public static class MapItemBundleExtensions
             PositionX = item.PositionX,
             PositionY = item.PositionY,
             Amount = item.Amount,
+            IsQuest = item.IsQuestItem(),
             OwnerId = item.OwnerId
         };
     }
+
+    private static bool IsQuestItem(this MapItemComponentBundle item) =>
+        item.ItemInstance?.Item.ItemType is ItemType.Quest1 or ItemType.Quest2;
 }

@@ -57,7 +57,7 @@ public abstract class KillQuestHandlerBase : IQuestTypeHandler
         {
             await character.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, Game18NConstString.Hunting, 6, mobVNum, $"{current}/{required}"));
         }
-
+        // The finishing kill skips the progress window and goes straight to the finished one.
         if (!quest.AreObjectivesComplete())
         {
             await character.SendPacketAsync(quest.GenerateQstiPacket(false));

@@ -311,6 +311,7 @@ namespace NosCore.Tests.Shared
             new Item { Type = NoscorePocketType.Main, VNum = 1013 },
             new Item { Type = NoscorePocketType.Main, VNum = 1014, ItemType = ItemType.Production, Effect = ItemEffectType.OpenProduction },
             new Item { Type = NoscorePocketType.Etc, VNum = 1015 },
+            new Item { Type = NoscorePocketType.Main, VNum = 1258, ItemType = ItemType.Quest1 },
             new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon },
             new Item { Type = NoscorePocketType.Equipment, VNum = 2, EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Water },
             new Item { Type = NoscorePocketType.Equipment, VNum = 912, ItemType = ItemType.Specialist, ReputationMinimum = 2, Element = ElementType.Fire },

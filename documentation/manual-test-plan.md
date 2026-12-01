@@ -5539,6 +5539,31 @@ A level 70+ character on chapter 17 of the main story (`script 17`).
 - [ ] After step 1110 the quest NPC button points at NPC 300 in NosVille (level 70); its "Get
       quest" list offers chapter 18, which starts at step 10 with quest 3245
 
+### Main story chapters 18 to 21 (quests 3253–3331)
+
+A level 90 character on chapter 18 of the main story (`script 18`).
+
+- [ ] Every story quest shows in the story slot of the quest window (slot 5), and the Rewards button
+      of a finished one claims it; a side quest taken meanwhile (for example 6060) shows in slot 6
+- [ ] Quest 3257 (hunt 5 of monster 470): each kill says "Hunting 470 n/5"; the fifth goes straight
+      to "Quest complete" without a 4/5-style window refresh first
+- [ ] Quest 3260 (time-space 70): the quest window shows 0/1; clearing the time-space says time-space
+      72 is completed (1/1) before "Quest complete" and the window shows 1/1. Quest 3252 (time-space
+      69) says "Time-Space Stone completed 1/1" instead
+- [ ] Quest 3271 (collect 5 of item 1258 from monster 177): the drops show the quest marker;
+      picking one up says "Collected 1258 n/5" and the item never appears in the bag
+- [ ] Quest 3281 (item 1295 in time-space 71): picking it up says it was collected from the
+      time-space and completes the quest, without the item in the bag
+- [ ] Quest 3280 (pay 100 000 gold to NPC 328): the gold goes, the chat says "Talked to" the NPC, no
+      gold chat line, and the quest window shows 0/0 before and after
+- [ ] Quest 3315 (harvest object 941 seven times): some harvests fail with "Attempt failed"; each
+      success says "Collected 1265 n/7", the window counts n/7 and item 1265 stays out of the bag
+- [ ] Quest 3317 (produce item 1244 at NPC 3092): producing it says "Produced 1244 1/1", completes
+      the quest, takes the materials and gives no item
+- [ ] Chapter 19, 20 and 21 offers: after the last step of a chapter the quest NPC button points at
+      NPC 455 (map 108), 463 (map 47) and 459 (map 107); their "Get quest" lists open dialogs 55, 56
+      and 57
+
 ### Quests offered in NPC dialogs
 
 Many NPC dialogs have a button that hands out a quest (`n_run 3006 <quest>`). Put a level 90

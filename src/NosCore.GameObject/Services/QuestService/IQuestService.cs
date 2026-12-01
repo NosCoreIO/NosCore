@@ -51,5 +51,14 @@ namespace NosCore.GameObject.Services.QuestService
         Task AchieveQuestAsync(PlayerComponentBundle character, short questId);
 
         Task GiveUpQuestAsync(PlayerComponentBundle character, int questId);
+
+        // Whether an open quest takes this item straight into its counter rather than the bag. For a harvest,
+        // fromVNum is the map object the item came from.
+        bool TakesQuestItem(PlayerComponentBundle character, short vNum, QuestItemSource source, short? fromVNum = null);
+
+        // Counts the item for the first open quest that takes it, prints the quest's "<item> n/m" line, then refreshes
+        // or completes the quest. False when no quest took it, so it belongs in the bag.
+        Task<bool> CountQuestItemAsync(PlayerComponentBundle character, short vNum, short amount, QuestItemSource source,
+            short? fromVNum = null);
     }
 }

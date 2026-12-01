@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CollectService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
@@ -40,6 +41,8 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private const short ItemVNum = 1012;
         private ClientSession _session;
         private Mock<IGameEventDispatcher> _gameEvents;
+        private Mock<IQuestService> _quests;
+        private Mock<IRandomProvider> _random;
         private GameObject.Services.CollectService.CollectService _service;
         private bool _started;
         private readonly DropDto _drop = new() { VNum = ItemVNum, Amount = 1, MonsterVNum = ObjectVNum, DropChance = 100000 };
@@ -54,7 +57,8 @@ namespace NosCore.GameObject.Tests.Services.CollectService
             catalog.Setup(c => c.GetDrops(It.Is<short>(v => v != ObjectVNum))).Returns(new List<DropDto>());
             _gameEvents = new Mock<IGameEventDispatcher>();
             _service = new GameObject.Services.CollectService.CollectService(catalog.Object,
-                World.GenerateItemProvider(), World.Clock, _gameEvents.Object);
+                World.GenerateItemProvider(), World.Clock, _gameEvents.Object, (_quests = new Mock<IQuestService>()).Object,
+                (_random = new Mock<IRandomProvider>()).Object);
         }
 
         [TestMethod]
@@ -166,6 +170,68 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 .Then(TheOpeningShouldBeRefused)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AHarvestCanFail()
+        {
+            await new Spec("A harvest of map object 941 (80 000 chance) that misses its drop chance "
+                    + "says the attempt failed, gives nothing and leaves the object standing")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectGivesItsItemAtAChanceOf_, 80000)
+                .And(TheRollIs_, 80000)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(TheAttemptShouldBeSaidToHaveFailed)
+                .And(ThePlayerShouldHave_OfTheItem, 0)
+                .And(TheObjectShouldStillStand)
+                .And(NoCollectShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHarvestWithinItsChanceSucceeds()
+        {
+            await new Spec("A roll under the drop chance harvests the item")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectGivesItsItemAtAChanceOf_, 80000)
+                .And(TheRollIs_, 79999)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheItem, 1)
+                .And(TheCollectShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemAQuestHarvestsStaysOutOfTheBag()
+        {
+            await new Spec("What a quest is harvesting (quest 3315, item 1265) goes to the quest's "
+                    + "count and not the bag")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(AQuestHarvestsTheItem)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheItem, 0)
+                .And(TheCollectShouldBeRaised)
+                .ExecuteAsync();
+        }
+
+        private void TheObjectGivesItsItemAtAChanceOf_(int chance) => _drop.DropChance = chance;
+
+        private void TheRollIs_(int roll) => _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(roll);
+
+        private void AQuestHarvestsTheItem() =>
+            _quests.Setup(q => q.TakesQuestItem(It.IsAny<GameObject.Ecs.PlayerComponentBundle>(), ItemVNum, QuestItemSource.Harvest,
+                ObjectVNum)).Returns(true);
+
+        private void TheAttemptShouldBeSaidToHaveFailed() =>
+            Assert.AreEqual(Game18NConstString.AttemptFailed, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+
+        private void NoCollectShouldBeRaised() =>
+            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MapEntityCollectedEvent>()), Times.Never);
 
         private void AMapObjectWhoseCollectFlagIs_(bool canCollect) =>
             _session.Character.MapInstance.LoadNpcs(
