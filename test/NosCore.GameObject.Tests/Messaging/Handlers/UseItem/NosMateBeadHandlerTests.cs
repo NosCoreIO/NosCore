@@ -41,6 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
     {
         private const short BeadVNum = 335;
         private const short MonsterVNum = 417;
+        private const byte KindRating = 2;
 
         private TestWorld World;
         private ClientSession _session;
@@ -54,7 +55,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _minilands = World.Freeze<Mock<IMinilandService>>();
-            var monsters = new List<NpcMonsterDto> { new() { NpcMonsterVNum = MonsterVNum, MaxHp = 500, MaxMp = 200 } };
+            var monsters = new List<NpcMonsterDto> { new() { NpcMonsterVNum = MonsterVNum, MaxHp = 500, MaxMp = 200, BaseStarRating = KindRating } };
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
@@ -197,6 +198,37 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(5, mate.Defence);
             Assert.AreEqual(0, Remaining());
             Assert.AreEqual(Game18NConstString.PetOutOfBead, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
+        }
+
+        [TestMethod]
+        public async Task APetKeepsItsStarRatingThroughTheBead()
+        {
+            var pet = await OwnedAsync(TestMates.Pet(_session.Character.CharacterId, isTeamMember: false, vnum: MonsterVNum));
+            pet.StarRating = 4;
+            var bead = HoldingAnEmptyBead(subType: 0);
+
+            await UseOnAsync(pet, 1);
+
+            Assert.AreEqual(4, bead.HoldingStarRating);
+
+            InOwnMiniland();
+            await UseAsync(1);
+
+            var released = _session.Character.Mates.Values.Single();
+            Assert.AreEqual(4, released.StarRating);
+            Assert.AreEqual(4, World.MateDao.LoadAll().Single().StarRating);
+        }
+
+        [TestMethod]
+        public async Task ABeadFilledBeforeRatingsWereKeptReleasesThePetAtItsKindsRating()
+        {
+            var bead = HoldingAnEmptyBead(subType: 0);
+            bead.HoldingVNum = MonsterVNum;
+            InOwnMiniland();
+
+            await UseAsync(1);
+
+            Assert.AreEqual(KindRating, _session.Character.Mates.Values.Single().StarRating);
         }
 
         [TestMethod]

@@ -2529,6 +2529,10 @@ under half health first.
 - [ ] On a rated pet's page, Training Level reads `0/40 (0%)`, never a negative percentage
 - [ ] A pet owned before ratings were kept shows its kind's rating after logging in again, and a
       second client on the map sees the same rating in the pet's `in` line
+- [ ] Set a pet's `"StarRating"` to 5 in the `"Mate"` table, log in, put it in an empty Pet Bead
+      and take it out again in your Miniland: the pet window still rates it 5 stars. While the pet
+      is inside, the bead's `"ItemInstance"` row has `"HoldingStarRating"` 5
+- [ ] Open a Pet Bead that was filled before this change: the pet comes out at its kind's rating
 
 Managing NosMates. Double-click one of your own NosMates to get Company / Stay / Send back
 under its target bar. `/mnt/project-files/pets-partners/reset-mates.sh` sets up a pet and a

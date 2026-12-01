@@ -53,11 +53,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             switch ((BoxItemEffectType)item.Effect)
             {
                 case BoxItemEffectType.NosMateBead:
-                    await ReleaseAsync(evt, mateType, (short)item.EffectValue, (byte)System.Math.Max(1, (int)item.LevelMinimum), 0, 0);
+                    await ReleaseAsync(evt, mateType, (short)item.EffectValue, (byte)System.Math.Max(1, (int)item.LevelMinimum), 0, 0, 0);
                     break;
                 case BoxItemEffectType.NosMateHolder when evt.InventoryItem.ItemInstance is BoxInstance { HoldingVNum: > 0 } holder:
                     await ReleaseAsync(evt, mateType, holder.HoldingVNum.Value, System.Math.Max((byte)1, holder.SpLevel),
-                        holder.SpDamage, holder.SpDefence);
+                        holder.SpDamage, holder.SpDefence, holder.HoldingStarRating);
                     break;
                 case BoxItemEffectType.NosMateHolder when evt.InventoryItem.ItemInstance is BoxInstance holder:
                     await StoreAsync(evt, mateType, holder);
@@ -104,7 +104,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var (vnum, level, attack, defence) = ((short)mate.VNum, mate.Level, mate.Attack, mate.Defence);
+            var (vnum, level, attack, defence, starRating) = ((short)mate.VNum, mate.Level, mate.Attack, mate.Defence, mate.StarRating);
             if (!await mateService.ReleaseAsync(owner, mate))
             {
                 return;
@@ -114,6 +114,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             holder.SpLevel = level;
             holder.SpDamage = attack;
             holder.SpDefence = defence;
+            holder.HoldingStarRating = starRating;
 
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
@@ -121,7 +122,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await SendAsync(owner, mateType == MateType.Partner ? Game18NConstString.PartnerIsNowInBead : Game18NConstString.PetIsNowInBead);
         }
 
-        private async Task ReleaseAsync(ItemUsedEvent evt, MateType mateType, short monsterVNum, byte level, byte attack, byte defence)
+        private async Task ReleaseAsync(ItemUsedEvent evt, MateType mateType, short monsterVNum, byte level, byte attack, byte defence,
+            byte starRating)
         {
             var source = evt.InventoryItem;
             var session = evt.ClientSession;
@@ -158,6 +160,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Level = level,
                 Attack = attack,
                 Defence = defence,
+                StarRating = starRating,
                 Loyalty = NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
