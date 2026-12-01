@@ -31,6 +31,7 @@ using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Map;
+using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -367,6 +368,14 @@ namespace NosCore.GameObject.Services.MapChangeService
                 foreach (var (mate, x, y) in MatePlacement.Arrange(character.PositionX, character.PositionY,
                     newMapInstance.Map, character.IsVehicled ? [] : teamMates))
                 {
+                    if (!wasOnMap)
+                    {
+                        await session.SendPacketAsync(new CtlPacket
+                        {
+                            Type = VisualType.Npc, PetId = mate.MateTransportId, Action = 3, Unknown = 0
+                        });
+                    }
+
                     await mate.SpawnAsync(character, newMapInstance, x, y);
                 }
 

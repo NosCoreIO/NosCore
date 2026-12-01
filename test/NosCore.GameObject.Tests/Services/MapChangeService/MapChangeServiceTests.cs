@@ -10,6 +10,9 @@ using NosCore.Packets.ServerPackets.Map;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Entities;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -276,6 +279,56 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var pinit = Session.LastPackets.OfType<PinitPacket>().Last();
             Assert.IsTrue(pinit.PinitSubPackets.NotNull().Any(s => s.NotNull().VisualId == pet.MateTransportId));
             Assert.IsNotNull(pet.Entity, "the pet must be on the new map before the panel names it");
+        }
+
+        [TestMethod]
+        public async Task EnteringTheGameHandsEachTeamMateToItsOwnerBeforeDrawingIt()
+        {
+            var pet = TestMates.Pet(Session.Character.CharacterId);
+            Session.Character.Mates[pet.MateTransportId] = pet;
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var sent = Session.LastPackets.ToList();
+            PacketAssert.AreEqual(new CtlPacket { Type = VisualType.Npc, PetId = pet.MateTransportId, Action = 3, Unknown = 0 },
+                sent.OfType<CtlPacket>().Single());
+            Assert.IsTrue(sent.FindIndex(p => p is CtlPacket) < sent.FindIndex(p => p is PinitPacket),
+                "the ctl goes out before the panel that follows the mate's arrival");
+            Assert.IsTrue(World.GetBaseMap(1).LastPackets.OfType<InPacket>()
+                .Any(p => p.VisualType == VisualType.Npc && p.VisualId == pet.MateTransportId));
+        }
+
+        [TestMethod]
+        public async Task ChangingMapInGameDrawsTheTeamMateWithoutACtl()
+        {
+            var pet = TestMates.Pet(Session.Character.CharacterId);
+            Session.Character.Mates[pet.MateTransportId] = pet;
+            var sessions = new Mock<ISessionGroup>();
+            sessions.Setup(s => s.Remove(It.IsAny<IChannel>())).Returns(true);
+            World.GetBaseMap(0).Sessions = sessions.Object;
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsNotNull(pet.Entity);
+            Assert.IsFalse(Session.LastPackets.OfType<CtlPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task NosMatesAtHomeAreNotHandedToTheirOwnerOnEnteringTheGame()
+        {
+            var ownerId = Session.Character.CharacterId;
+            MinilandService.Setup(s => s.GetMinilandFromMapInstanceId(World.MinilandId))
+                .Returns(new Miniland { OwnerId = ownerId });
+            var home = TestMates.Pet(ownerId, false);
+            Session.Character.Mates[home.MateTransportId] = home;
+            Session.LastPackets.Clear();
+
+            await ChangingToMinilandInstance();
+
+            Assert.IsNotNull(home.Entity);
+            Assert.IsFalse(Session.LastPackets.OfType<CtlPacket>().Any());
         }
 
         [TestMethod]
