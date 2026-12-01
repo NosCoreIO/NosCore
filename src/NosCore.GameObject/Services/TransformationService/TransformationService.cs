@@ -71,33 +71,32 @@ namespace NosCore.GameObject.Services.TransformationService
                     : 0)
                 .Append(30)
                 .Max();
+            var spCooldown = character.SpCooldown;
 
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
+            await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
             await buffService.ClearAsync(character);
-            await skillService.UnloadSpecialistSkillsAsync(character);
             await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
 
-            var characterId = character.CharacterId;
-            var spCooldown = character.SpCooldown;
             var mapInstance = character.MapInstance;
-            var condPacket = session.Character.GenerateCond();
-            var levPacket = session.Character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService);
-            var cModePacket = session.Character.GenerateCMode();
-            var statPacket = session.Character.GenerateStat();
-            var scPacket = session.Character.GenerateSc(battleStatsProvider);
-
-            await session.SendPacketAsync(condPacket);
-            await session.SendPacketAsync(levPacket);
-            await session.SendPacketAsync(scPacket);
-            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
-            await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
-            await mapInstance.SendPacketAsync(cModePacket);
-            await mapInstance.SendPacketAsync(new GuriDancePacket
+            await session.SendPacketAsync(character.GenerateCond());
+            await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
+            await mapInstance.SendPacketAsync(character.GenerateCMode());
+            await mapInstance.SendPacketAsync(new GuriPacket
             {
-                VisualType = VisualType.Player,
-                VisualId = characterId
+                Type = GuriPacketType.CharacterAnimation,
+                Argument = (uint)VisualType.Player,
+                EntityId = character.CharacterId,
+                Value = 0,
+                SecondValue = 0
             });
-            await session.SendPacketAsync(statPacket);
+            await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
+            await skillService.UnloadSpecialistSkillsAsync(character);
+            await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+            await session.SendPacketAsync(character.GenerateEq());
+            await session.SendPacketAsync(character.GenerateStat());
 
             var sideEffectGone = character.GenerateSayi(SayColorType.Red, Game18NConstString.TransformationSideEffectGone);
 
@@ -155,12 +154,12 @@ namespace NosCore.GameObject.Services.TransformationService
             var mapInstance = character.MapInstance;
             await session.SendPacketAsync(character.GenerateCond());
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
-            await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateCMode());
             await skillService.LoadSpecialistSkillsAsync(character, sp.Item.Morph, sp.SpLevel);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
-            await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
+            await mapInstance.SendPacketAsync(character.GenerateEq());
+            await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateEff(196));
             await mapInstance.SendPacketAsync(new GuriPacket
             {

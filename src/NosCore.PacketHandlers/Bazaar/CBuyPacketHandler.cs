@@ -133,23 +133,21 @@ namespace NosCore.PacketHandlers.Bazaar
                             clientSession.Character.Gold -= price;
 
                             await bazaarHttpClient.SettleAsync(saveService, clientSession, operationId, logger, logLanguage);
-                            await clientSession.SendPacketAsync(clientSession.Character.GenerateGold());
+                            // The client asks for the list again by itself.
                             await clientSession.SendPacketAsync(newInv.GeneratePocketChange());
-
-                            await clientSession.HandlePacketsAsync(new[] { new CBListPacket { Index = 0, ItemVNumFilter = new List<short>() } });
+                            await clientSession.SendPacketAsync(clientSession.Character.GenerateGold());
+                            await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.BoughtItem,
+                                2, bz.ItemInstance.ItemVNum.ToString(), packet.Amount));
                             await clientSession.SendPacketAsync(new RCBuyPacket(bz.SellerName ?? string.Empty)
                             {
                                 Type = VisualType.Player,
                                 VNum = bz.ItemInstance.ItemVNum,
                                 Amount = packet.Amount,
                                 Price = packet.Price,
-                                Slot = 0, //TODO: Add slot
+                                Slot = newInv[0].Slot,
                                 Upgrade = bz.ItemInstance.Upgrade,
                                 Rarity = (byte)bz.ItemInstance.Rare
                             });
-
-                            await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.BoughtItem,
-                                2, bz.ItemInstance.ItemVNum.ToString(), packet.Amount));
 
                             return;
                         }

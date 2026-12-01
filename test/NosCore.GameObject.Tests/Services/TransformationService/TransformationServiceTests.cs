@@ -186,14 +186,43 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
-        public async Task TheTransformingPlayerIsNotSentTheirOwnGear()
+        public async Task TheTransformingPlayerIsSentTheirOwnGear()
         {
-            await new Spec("Only the others on the map are sent the transformed player's gear")
+            await new Spec("The transforming player is sent their own gear along with the map")
                 .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
                 .And(ThePlayerSeesWhatTheMapIsSent)
                 .WhenAsync(Transforming)
                 .Then(TheMapIsSentTheCharactersGear)
-                .And(ThePlayerIsSentNoGear)
+                .And(ThePlayerIsSentTheirGear)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheUntransformingPlayerGetsTheirLinesInTheGamesOrder()
+        {
+            await new Spec("Taking the card off sends the cooldown, the cards' end, the look, the finish, the skills, the points, the level, the gear and the stats")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .And(TheCardIsInUse)
+                .And(ThePlayerIsAtLevel_, 90)
+                .AndAsync(ThePlayerIsUnderACardFromAMateAtLevel_, 85)
+                .And(ThePlayerSeesWhatTheMapIsSent)
+                .WhenAsync(RemovingSp)
+                .Then(ThePlayerIsSentTheUntransformationLinesInOrder)
+                .And(ThePlayerIsNoLongerUnderTheCard)
+                .And(TheEndOfTheCardIsNotAnnouncedAsLost)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlookersSeeTheUntransformationFinish()
+        {
+            await new Spec("The map sees the look, the finish animation and the gear when a player takes the card off")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .And(TheCardIsInUse)
+                .WhenAsync(RemovingSp)
+                .Then(TheMapIsSentTheMorph_, 0)
+                .And(TheMapIsSentTheTransformationFinish)
+                .And(TheMapIsSentTheCharactersGear)
                 .ExecuteAsync();
         }
 
@@ -421,8 +450,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         {
             CollectionAssert.AreEqual(new[]
             {
-                typeof(CondPacket), typeof(ScPacket), typeof(StatPacket), typeof(CModePacket), typeof(SkiPacket),
-                typeof(SpPacket), typeof(LevPacket), typeof(EffectPacket), typeof(GuriPacket)
+                typeof(CondPacket), typeof(ScPacket), typeof(CModePacket), typeof(SkiPacket),
+                typeof(SpPacket), typeof(LevPacket), typeof(EqPacket), typeof(StatPacket), typeof(EffectPacket), typeof(GuriPacket)
             }, TransformationLinesReceived());
             PacketAssert.AreEqual(Session.Character.GenerateEff(196), Session.LastPackets.OfType<EffectPacket>().Single());
         }
@@ -434,7 +463,32 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             .Select(p => p.GetType())
             .ToList();
 
-        private void ThePlayerIsSentNoGear() => Assert.IsFalse(Session.LastPackets.OfType<EqPacket>().Any());
+        private void ThePlayerIsSentTheirGear() =>
+            PacketAssert.AreEqual(Session.Character.GenerateEq(), Session.LastPackets.OfType<EqPacket>().Single());
+
+        private void TheCardIsInUse()
+        {
+            Session.Character.UseSp = true;
+            Session.Character.Morph = MasterchefLook;
+            SkillBar.Setup(s => s.UnloadSpecialistSkillsAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()))
+                .Returns(() => Session.Character.SendPacketAsync(Session.Character.GenerateSki(false)));
+        }
+
+        private void ThePlayerIsSentTheUntransformationLinesInOrder()
+        {
+            CollectionAssert.AreEqual(new[]
+            {
+                typeof(SayiPacket), typeof(SdPacket), typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(CModePacket),
+                typeof(GuriPacket), typeof(SkiPacket), typeof(SpPacket), typeof(LevPacket), typeof(EqPacket), typeof(StatPacket)
+            }, Session.LastPackets.OfType<IPacket>()
+                .Where(p => p is SayiPacket or SdPacket or BfPacket or CondPacket or ScPacket or CModePacket or GuriPacket
+                    or SkiPacket or SpPacket or LevPacket or EqPacket or StatPacket)
+                .Select(p => p.GetType()).ToList());
+            PacketAssert.AreEqual(new SdPacket { Cooldown = 30 }, Session.LastPackets.OfType<SdPacket>().Single());
+        }
+
+        private void TheEndOfTheCardIsNotAnnouncedAsLost() =>
+            Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.LostSideEffect));
 
         private const short MateBlessingCardId = 840;
 
@@ -453,8 +507,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         {
             CollectionAssert.AreEqual(new[]
             {
-                typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(StatPacket), typeof(CModePacket), typeof(SkiPacket),
-                typeof(SpPacket), typeof(LevPacket), typeof(EffectPacket), typeof(GuriPacket)
+                typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(CModePacket), typeof(SkiPacket),
+                typeof(SpPacket), typeof(LevPacket), typeof(EqPacket), typeof(StatPacket), typeof(EffectPacket), typeof(GuriPacket)
             }, TransformationLinesReceived());
             PacketAssert.AreEqual(new BfPacket
             {

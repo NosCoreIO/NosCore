@@ -181,8 +181,8 @@ namespace NosCore.PacketHandlers.Exchange
                         return;
                     }
 
-                    await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.CancelledTrade, 1, target.Name));
-                    await target.SendPacketAsync(target.GenerateSayi(SayColorType.Yellow, Game18NConstString.TradeCancelled2));
+                    await target.SendPacketAsync(target.GenerateSayi2(SayColorType.Yellow, Game18NConstString.CancelledTrade, 1, clientSession.Character.Name ?? ""));
+                    await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TradeCancelled2));
                     return;
 
                 case RequestExchangeType.Confirmed:

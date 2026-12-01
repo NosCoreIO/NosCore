@@ -189,13 +189,16 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Success, null);
             }
 
-            dictionary.Add(session.Character.CharacterId, new InfoiPacket
+            // The trade closes for both sides, including the one that had room.
+            dictionary.Add(session.Character.CharacterId, new MsgiPacket
             {
-                Message = Game18NConstString.FullInventory
+                Type = MessageType.Default,
+                Message = Game18NConstString.NotEnoughSpaceForTrade
             });
-            dictionary.Add(targetSession.VisualId, new InfoiPacket
+            dictionary.Add(targetSession.VisualId, new MsgiPacket
             {
-                Message = Game18NConstString.FullInventory
+                Type = MessageType.Default,
+                Message = Game18NConstString.NotEnoughSpaceForTrade
             });
             return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                 dictionary);

@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -69,8 +70,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectAsync<Dlgi2Packet>();
             await bob.SendAsync(Request(RequestExchangeType.Declined, alice));
 
-            await alice.ExpectAsync<SayiPacket>(p => p.VisualId == alice.CharacterId && p.Type == SayColorType.Yellow
-                && p.Message == Game18NConstString.TradeCancelled2, "the cancelled trade");
+            await alice.ExpectAsync<Sayi2Packet>(p => p.VisualId == alice.CharacterId && p.Type == SayColorType.Yellow
+                && p.Message == Game18NConstString.CancelledTrade && p.Game18NArguments.Any(a => $"{a}".StartsWith("Bob", StringComparison.Ordinal)), "the cancelled trade");
             Assert.IsTrue(await alice.NoneSinceAsync<ServerExcListPacket>(asked, null, TimeSpan.FromSeconds(1)), "no trade window opens");
             Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(asked, null, TimeSpan.Zero), "no gold moves");
         }

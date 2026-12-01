@@ -185,6 +185,16 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         }
 
         [TestMethod]
+        public async Task TheRequesterReadsWhoDeclined()
+        {
+            await new Spec("A declined trade tells the one who asked who declined it")
+                .GivenAsync(RequesterAsksForATrade)
+                .WhenAsync(TargetDeclines)
+                .Then(RequesterReadsThatTheTargetCancelled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task DecliningWithoutARequestSendsNothing()
         {
             await new Spec("Declining a trade nobody requested tells nobody")
@@ -657,8 +667,16 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         private void TargetConfirmationIsCleared() =>
             Assert.IsFalse(Target.Character.Exchange?.ExchangeConfirmed ?? false);
 
+        private void RequesterReadsThatTheTargetCancelled()
+        {
+            var line = Requester.LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.CancelledTrade);
+            Assert.AreEqual(SayColorType.Yellow, line.Type);
+            Assert.AreEqual(Requester.Character.CharacterId, line.VisualId);
+            CollectionAssert.AreEqual(new object[] { Target.Character.Name.NotNull() }, line.Game18NArguments.ToList());
+        }
+
         private void RequesterReceivedNoCancellation() =>
-            Assert.IsFalse(Requester.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.TradeCancelled2));
+            Assert.IsFalse(Requester.LastPackets.OfType<Sayi2Packet>().Any(p => p.Message == Game18NConstString.CancelledTrade));
 
         private void TargetWasAskedTimes_(int times) =>
             Assert.AreEqual(times, Target.LastPackets.OfType<Dlgi2Packet>().Count(p => p.Question == Game18NConstString.WantAcceptTrade));
