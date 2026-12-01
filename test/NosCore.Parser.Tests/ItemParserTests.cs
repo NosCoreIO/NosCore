@@ -217,6 +217,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)13319, "18\t0", BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)]
+        [DataRow((short)13527, "40\t1", BCardEffect.ElementResistanceWaterIncreased, 2)]
+        [DataRow((short)13568, "42\t2", BCardEffect.DodgeAndDefencePercentDefenceIncreased, 12)]
+        public async Task ItemParser_AFamilyBonusPrizeDoesWhatItsDescriptionSays(short vnum, string lineAndLevel, BCardEffect effect, int value)
+        {
+            CreateTestFile(CreateItemData(vnum: vnum, data: $"0\t0\t{lineAndLevel}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            var card = _savedBCards.Single(b => b.ItemVNum == vnum);
+            Assert.AreEqual(effect, card.Effect());
+            Assert.AreEqual(value, card.FirstData);
+        }
+
+        [TestMethod]
+        [DataRow("28\t0")]
+        [DataRow("43\t3")]
+        public async Task ItemParser_AFamilyBonusWithNothingToApplyHasNoCard(string lineAndLevel)
+        {
+            CreateTestFile(CreateItemData(vnum: 13400, data: $"0\t0\t{lineAndLevel}\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.IsFalse(_savedBCards.Any(b => b.ItemVNum == 13400));
+        }
+
+        [TestMethod]
         public async Task ItemParser_AncelloansBlessingGrantsItsCard()
         {
             CreateTestFile(CreateItemData(vnum: 1286, indexType: 1, indexSubType: 4, data: "208\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));

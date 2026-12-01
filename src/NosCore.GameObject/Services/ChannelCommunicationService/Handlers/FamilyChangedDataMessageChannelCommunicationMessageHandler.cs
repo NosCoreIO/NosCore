@@ -8,7 +8,9 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.Data.Enumerations.Family;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.UI;
@@ -20,7 +22,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
 {
     public class FamilyChangedDataMessageChannelCommunicationMessageHandler(ISessionRegistry sessionRegistry,
             IFamilyService familyService,
-            IFamilyManagementService familyManagementService)
+            IFamilyManagementService familyManagementService, IVitalityService vitalityService)
         : ChannelCommunicationMessageHandler<FamilyChangedData>
     {
         public override async Task Handle(FamilyChangedData data)
@@ -31,7 +33,14 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             foreach (var session in sessions)
             {
                 var character = session.Character;
+                var bonuses = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
                 character.Family = await familyService.GetFamilyAsync(character.CharacterId);
+                var won = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
+                if (bonuses.Count != won.Count || bonuses.Except(won).Any())
+                {
+                    // A won or lost bonus can change the maximum HP and MP.
+                    await vitalityService.RefreshAndNotifyAsync(character);
+                }
                 await familyManagementService.SendMemberListAsync(session);
                 await character.FollowFamilyFactionAsync(data.CharacterIds.Contains(character.CharacterId));
 

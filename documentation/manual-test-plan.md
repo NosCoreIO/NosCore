@@ -4109,6 +4109,21 @@ Open the family window's Missions button and pick "Daily Challenges" in the filt
 - [ ] Not verifiable yet: Rainbow Battle missions, and the hardcore raid missions and
       achievements, which have no hardcore raid to count them yet
 
+### Family bonuses
+
+Run the parser's item import (it writes each bonus prize item's BCards) and quest import (it links
+each family quest to its bonus prize item) first. Completing 5000
+heroic raids is not practical, so mark achievement 9116 ("Defeat [Hardcore] Ginseng 5000x", prize
+"Dodge Boost (Level 1)") and 9125 ("Defeat [Hardcore] Glacerus 5000x", prize "Gold Boost (Level 1)")
+completed for the family by giving their `FamilyQuestProgress` rows a `CompletedAt` date, then log in
+a member.
+
+- [ ] The member's dodge is 50 higher than outside the family, and monster gold is 2% higher
+- [ ] With 9123 ("Max HP Boost (Level 1)") marked too, the member's maximum HP is 2500 higher
+- [ ] Leaving the family takes the bonuses away
+- [ ] Not verifiable yet: damage to demons, angels and high-level dragons, champion XP, NosMate and
+      Celestial Spire Catacombs bonuses, which NosCore has nothing to apply to
+
 ---
 
 ## Instances

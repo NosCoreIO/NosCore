@@ -1,0 +1,217 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Family;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Tests.Services.BattleService;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Services.FamilyService
+{
+    // quest.dat's PRIZE items for family quests 9115-9135 and 9147-9170 are family bonuses (Item.dat
+    // DATA line 17-51 and a level), such as 13319 "Dodge Boost (Level 1)" for 9116 or 13532-13536
+    // "Ancient Light Resistance Boost (Level 1-5)" for 9147-9151. What a bonus does is its prize item's
+    // BCards.
+    [TestClass]
+    public class FamilyBonusesTests
+    {
+        private readonly List<FamilyQuestStatus> Quests = new();
+        private bool InFamily = true;
+        private CombatStats Stats;
+        private readonly List<BCardDto> ItemCards = new();
+
+        [TestMethod]
+        public void ACompletedQuestGrantsItsBonus()
+        {
+            new Spec("A family that completed a quest whose prize is a family bonus has that bonus")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.Dodge, (byte)0, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheFamilyShouldHave_AtLevel_, FamilyBonus.Dodge, (byte)0)
+                .And(TheBonusCardsShouldBe_Of_, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void AQuestInProgressGrantsNothing()
+        {
+            new Spec("A quest not completed yet gives no bonus")
+                .Given(AFamilyStillOn_, FamilyBonus.Dodge)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheFamilyShouldHaveNoBonus)
+                .And(ThereShouldBeNoBonusCard)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ABonusIsWorkedOutOnceWhenTheFamilyLoads()
+        {
+            new Spec("The family's bonus cards are kept from its load, not rebuilt from the quests on each read")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.Dodge, (byte)0, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .When(ReadingTheFamilysBonuses)
+                .And(TheFamilysQuestsAreClearedWithoutALoad)
+                .Then(TheBonusCardsShouldBe_Of_, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void AQuestInProgressAfterAReloadGrantsNothing()
+        {
+            new Spec("Loading the family again after a bonus's quest is no longer completed takes the bonus away")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.Dodge, (byte)0, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .And(TheQuestIsNoLongerCompleted)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheFamilyShouldHaveNoBonus)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void TheHighestLevelOfALineCounts()
+        {
+            new Spec("Ancient Fire Resistance Boost Levels 1 and 3 give the Level 3 bonus, +3, not both")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.AncientFireResistance, (byte)0, BCardEffect.ElementResistanceFireIncreased, 1)
+                .And(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.AncientFireResistance, (byte)2, BCardEffect.ElementResistanceFireIncreased, 3)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheFamilyShouldHave_AtLevel_, FamilyBonus.AncientFireResistance, (byte)2)
+                .And(TheBonusCardsShouldBe_Of_, BCardEffect.ElementResistanceFireIncreased, 3)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ABonusNosCoreCannotExpressGivesNoCard()
+        {
+            new Spec("Increased Damage to Demons has no BCard on its prize item, so it is won but adds no card")
+                .Given(AFamilyThatCompleted_AtLevel_, FamilyBonus.DamageToDemons, (byte)0)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheFamilyShouldHave_AtLevel_, FamilyBonus.DamageToDemons, (byte)0)
+                .And(ThereShouldBeNoBonusCard)
+                .Execute();
+        }
+
+        [TestMethod]
+        public async Task AMemberFightsWithTheFamilysBonuses()
+        {
+            await new Spec("Dodge Boost and Ancient Water Resistance Boost Level 2 raise a member's dodge by 50 and water resistance by 2")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.Dodge, (byte)0, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .And(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.AncientWaterResistance, (byte)1, BCardEffect.ElementResistanceWaterIncreased, 2)
+                .WhenAsync(ResolvingAMembersStatsAsync)
+                .Then(TheDodgeShouldBeRaisedBy_, 50)
+                .And(TheWaterResistanceShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterWithoutAFamilyHasNoBonus()
+        {
+            await new Spec("A character outside any family gets none of the bonuses")
+                .Given(AFamilyThatCompleted_AtLevel_Giving_Of_, FamilyBonus.Dodge, (byte)0, BCardEffect.DodgeAndDefencePercentDodgeIncreased, 50)
+                .And(TheCharacterLeftTheFamily)
+                .WhenAsync(ResolvingAMembersStatsAsync)
+                .Then(TheDodgeShouldBeRaisedBy_, 0)
+                .ExecuteAsync();
+        }
+
+        private void AFamilyThatCompleted_AtLevel_(FamilyBonus bonus, byte level) => Quests.Add(Quest(bonus, level, completed: true));
+
+        private void AFamilyThatCompleted_AtLevel_Giving_Of_(FamilyBonus bonus, byte level, BCardEffect effect, int value)
+        {
+            var quest = Quest(bonus, level, completed: true);
+            ItemCards.Add(new BCardDto { ItemVNum = quest.Quest.BonusItemVNum, Type = effect.Type(), SubType = effect.SubType(), FirstData = value });
+            Quests.Add(quest);
+        }
+
+        private void TheQuestIsNoLongerCompleted() => Quests[0] = Quests[0] with { Progress = new FamilyQuestProgressDto { FamilyId = 1, QuestId = Quests[0].Quest.QuestId } };
+
+        private void TheFamilysQuestsAreClearedWithoutALoad() => _family.Quests = [];
+
+        private void AFamilyStillOn_(FamilyBonus bonus) => Quests.Add(Quest(bonus, 0, completed: false));
+
+        private void TheCharacterLeftTheFamily() => InFamily = false;
+
+        private FamilyQuestStatus Quest(FamilyBonus bonus, byte level, bool completed) => new(
+            new FamilyQuestDto
+            {
+                QuestId = (short)(9100 + Quests.Count), Kind = FamilyQuestKind.Achievement, Bonus = bonus, BonusLevel = level,
+                BonusItemVNum = (short)(13300 + Quests.Count),
+            },
+            new FamilyQuestProgressDto { FamilyId = 1, QuestId = (short)(9100 + Quests.Count), CompletedAt = completed ? Instant.FromUnixTimeSeconds(0) : null });
+
+        private Family _family = new();
+
+        private Family Family()
+        {
+            var family = new Family { FamilyId = 1, Name = "Testers", Quests = Quests.ToList() };
+            family.LoadBonuses(new CardCatalog([], ItemCards, []));
+            return family;
+        }
+
+        private void ReadingTheFamilysBonuses() => _family = Family();
+
+        private IReadOnlyDictionary<FamilyBonus, byte> Won => _family.Bonuses;
+
+        private IReadOnlyList<BCardDto> Cards => _family.BonusBCards;
+
+        private async Task ResolvingAMembersStatsAsync()
+        {
+            var world = await TestWorld.CreateAsync();
+            var character = (await world.CreateSessionAsync()).Character;
+            character.Level = 50;
+            character.Class = CharacterClassType.Swordsman;
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
+            var equipment = new Mock<IEquipmentStatsService>();
+            equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            world.Inject(buffs.Object);
+            world.Inject(equipment.Object);
+            world.Inject<IPassiveSkillService>(world.Create<PassiveSkillService>());
+            var provider = world.Create<BattleStatsProvider>();
+
+            character.Family = null;
+            Baseline = provider.GetStats(character);
+            character.Family = InFamily ? Family() : null;
+            Stats = provider.GetStats(character);
+        }
+
+        private CombatStats Baseline;
+
+        private void TheFamilyShouldHave_AtLevel_(FamilyBonus bonus, byte level) => Assert.AreEqual(level, Won[bonus]);
+
+        private void TheFamilyShouldHaveNoBonus() => Assert.AreEqual(0, Won.Count);
+
+        private void TheBonusCardsShouldBe_Of_(BCardEffect effect, int value)
+        {
+            var card = Cards.Single();
+            Assert.AreEqual(effect, card.Effect());
+            Assert.AreEqual(value, card.FirstData);
+        }
+
+        private void ThereShouldBeNoBonusCard() => Assert.AreEqual(0, Cards.Count);
+
+        private void TheDodgeShouldBeRaisedBy_(int value)
+        {
+            Assert.AreEqual(Baseline.DefenceDodge + value, Stats.DefenceDodge);
+            Assert.AreEqual(Baseline.DistanceDefenceDodge + value, Stats.DistanceDefenceDodge);
+        }
+
+        private void TheWaterResistanceShouldBe_(int value) => Assert.AreEqual(Baseline.WaterResistance + value, Stats.WaterResistance);
+    }
+}

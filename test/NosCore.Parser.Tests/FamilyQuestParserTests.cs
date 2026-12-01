@@ -159,6 +159,51 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(0, quest.Experience);
         }
 
+        // Item.dat as the client writes it: a tab before each tag.
+        private void WriteItems(params (short VNum, string Data)[] items) =>
+            File.WriteAllText(Path.Combine(_folder, "Item.dat"), string.Join("\r", items.Select(item =>
+                $"\tVNUM\t{item.VNum}\t0\r\tNAME\tzts1e\r\tINDEX\t1\t4\t0\t0\t7250\t-1\r\tDATA\t{item.Data}\r\tEND\r#=====")));
+
+        [TestMethod]
+        public async Task APrizeItemOnABonusLineGrantsThatBonus()
+        {
+            // 9116 Defeat [Hardcore] Ginseng 5000x: 750,000 FXP (13344) and Dodge Boost (Level 1) (13319).
+            WriteItems((13319, "0\t0\t18\t0\t0"), (13533, "0\t0\t41\t1\t0"));
+            await ParseAsync(
+                Quest(9116, "13350\t1\t3\t0\t-1", prize: "13344\t13319\t-1\t-1"),
+                Quest(9148, "13554\t1\t4\t1\t-1", prize: "13533\t-1\t-1\t-1"));
+
+            var dodge = _saved.Single(q => q.QuestId == 9116);
+            Assert.AreEqual(FamilyBonus.Dodge, dodge.Bonus);
+            Assert.AreEqual((byte)0, dodge.BonusLevel);
+            Assert.AreEqual((short)13319, dodge.BonusItemVNum);
+            Assert.AreEqual(750000, dodge.Experience);
+            var light = _saved.Single(q => q.QuestId == 9148);
+            Assert.AreEqual(FamilyBonus.AncientLightResistance, light.Bonus);
+            Assert.AreEqual((byte)1, light.BonusLevel);
+        }
+
+        [TestMethod]
+        public async Task ShopUnlocksAndSoldUpgradesAreNoBonus()
+        {
+            // 9018 Family Level 2 Unlocked: "Family Warehouse (Level 1) - Available" (9713) has an empty DATA
+            // line; a sold upgrade such as 13394 names a family level first and is not a quest prize anyway.
+            WriteItems((9713, "0\t0\t0\t0\t0"), (13394, "22\t0\t11\t0\t0"));
+            await ParseAsync(
+                Quest(9018, "9618\t1\t0\t0\t0", prize: "9713\t-1\t-1\t-1"),
+                Quest(9019, "9619\t1\t0\t0\t0", prize: "13394\t-1\t-1\t-1"));
+
+            Assert.IsTrue(_saved.All(q => q.Bonus == null && q.BonusLevel == 0 && q.BonusItemVNum == null));
+        }
+
+        [TestMethod]
+        public async Task WithoutItemDataNoQuestHasABonus()
+        {
+            await ParseAsync(Quest(9116, "13350\t1\t3\t0\t-1", prize: "13344\t13319\t-1\t-1"));
+
+            Assert.IsNull(_saved.Single().Bonus);
+        }
+
         [TestMethod]
         [DataRow((short)8999, false)]
         [DataRow((short)9000, true)]

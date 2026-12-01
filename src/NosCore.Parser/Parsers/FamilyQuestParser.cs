@@ -28,11 +28,13 @@ namespace NosCore.Parser.Parsers
     {
         private readonly ILogger<FamilyQuestParser> _logger = loggerFactory.CreateLogger<FamilyQuestParser>();
         private readonly string _fileQuestDat = $"{Path.DirectorySeparatorChar}quest.dat";
+        private readonly string _fileItemDat = $"{Path.DirectorySeparatorChar}Item.dat";
 
         public static bool IsFamilyQuest(short questId) => questId is >= 9000 and <= 9199 or >= 9400 and <= 9499;
 
         public FluentParserBuilder<FamilyQuestDto> BuildParser(string folder)
         {
+            var bonuses = FamilyBonusItems.Read(folder + _fileItemDat);
             return FluentParserBuilder<FamilyQuestDto>.Create(folder + _fileQuestDat, "END", 0)
                 .Field(x => x.QuestId, chunk => Convert.ToInt16(chunk["VNUM"][0][1]), [("VNUM", 0, 1)], description: "Quest id")
                 .Field(x => x.NameItemVNum, chunk => Number(chunk["VNUM"][0][2]) is { } item ? (short)item : (short)0,
@@ -53,6 +55,17 @@ namespace NosCore.Parser.Parsers
                         .Sum(prize => prize is { } vnum ? FamilyExperiencePrizes.All.GetValueOrDefault((short)vnum) : 0),
                     [("PRIZE", 0, 1), ("PRIZE", 0, 2), ("PRIZE", 0, 3), ("PRIZE", 0, 4)],
                     description: "Family experience from the reward items")
+                .Field(x => x.Bonus, chunk => BonusPrize(chunk, bonuses)?.Bonus,
+                    [("PRIZE", 0, 1), ("PRIZE", 0, 2), ("PRIZE", 0, 3), ("PRIZE", 0, 4)],
+                    source: "Item.dat DATA[3] of the prize item",
+                    description: "Family bonus a reward item grants")
+                .Field(x => x.BonusLevel, chunk => BonusPrize(chunk, bonuses)?.Level ?? 0,
+                    [("PRIZE", 0, 1), ("PRIZE", 0, 2), ("PRIZE", 0, 3), ("PRIZE", 0, 4)],
+                    source: "Item.dat DATA[4] of the prize item",
+                    description: "Level of that bonus, 0 for Level 1")
+                .Field(x => x.BonusItemVNum, chunk => BonusPrize(chunk, bonuses)?.VNum,
+                    [("PRIZE", 0, 1), ("PRIZE", 0, 2), ("PRIZE", 0, 3), ("PRIZE", 0, 4)],
+                    description: "Prize item whose BCards are what the bonus does")
                 .Field(x => x.ResetsDaily, chunk => (Kind(chunk), Number(chunk["VNUM"][0][4])) is (FamilyQuestKind.Mission, 1),
                     [("VNUM", 0, 3), ("VNUM", 0, 4)], description: "Category 1 missions are daily")
                 .Field(x => x.OncePerMemberPerDay, chunk => FamilyMissionLimits.OncePerMemberPerDay.Contains(Convert.ToInt16(chunk["VNUM"][0][1])),
@@ -66,6 +79,14 @@ namespace NosCore.Parser.Parsers
             await familyQuestDao.TryInsertOrUpdateAsync(quests).OrThrowAsync();
             _logger.LogInformation(logLanguage[LogLanguageKey.FAMILY_QUESTS_PARSED], quests.Count);
         }
+
+        private static (short VNum, FamilyBonus Bonus, byte Level)? BonusPrize(Dictionary<string, string[][]> chunk,
+            IReadOnlyDictionary<short, (FamilyBonus Bonus, byte Level)> bonuses) =>
+            Enumerable.Range(1, 4)
+                .Select(i => Number(chunk["PRIZE"][0][i]))
+                .Select(prize => prize is { } vnum && bonuses.TryGetValue((short)vnum, out var bonus)
+                    ? ((short)vnum, bonus.Bonus, bonus.Level) : ((short, FamilyBonus, byte)?)null)
+                .FirstOrDefault(bonus => bonus != null);
 
         private static FamilyQuestObjective? Objective(Dictionary<string, string[][]> chunk) =>
             (Kind(chunk), Number(chunk["VNUM"][0][4]), Number(chunk["VNUM"][0][5])) switch

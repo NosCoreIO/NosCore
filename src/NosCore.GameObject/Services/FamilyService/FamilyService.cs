@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
+using NosCore.GameObject.Services.BattleService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,7 +23,7 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao,
         IDao<CharacterDto, long> characterDao, IDao<FamilyQuestProgressDto, long> familyQuestProgressDao,
-        List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock) : IFamilyService
+        List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock, ICardCatalog cardCatalog) : IFamilyService
     {
         public async Task<Family?> GetFamilyAsync(long characterId)
         {
@@ -49,6 +50,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 .Where(s => quests.ContainsKey(s.QuestId))
                 .Select(s => new FamilyQuestStatus(quests[s.QuestId], FamilyQuestPeriod.Current(quests[s.QuestId], s, now)))
                 .ToList();
+            family.LoadBonuses(cardCatalog);
 
             var head = family.Members.FirstOrDefault(s => s.Authority == FamilyAuthority.Head);
             if (head != null)

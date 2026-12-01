@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
@@ -64,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object);
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService.Object,
-                management);
+                management, new Mock<IVitalityService>().Object);
             foreach (var session in sessions)
             {
                 session.LastPackets.Clear();
