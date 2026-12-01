@@ -1,4 +1,4 @@
-Rebased onto master (`246764c6d`). The only conflict was `RemoveSpAsync`: master now works the side-effect cooldown out from the card's skills, so the branch keeps that and sends its own order after it. `TransformationServiceTests` needed one cast for master's `int` morph. Build 0 errors; `TransformationServiceTests`, `ExchangeServiceTests`, `ExchangeTradeFlowTests` 81/81, `CBuyPacketHandlerTests`, `PJoinPacketHandlerTests`, `SpTransformPacketHandlerTests` 40/40.
+Rebased onto master (`246764c6d`). The only conflict was `RemoveSpAsync`: master now works the side-effect cooldown out from the card's skills, so the branch keeps that and sends its own order after it. `TransformationServiceTests` needed one cast for master's `int` morph. Build 0 errors; `TransformationServiceTests`, `ExchangeServiceTests`, `ExchangeTradeFlowTests` 81/81, `CBuyPacketHandlerTests` and `PJoinPacketHandlerTests` 40/40.
 
 **Client check** (cloud client, master `6ebd76c14` against this branch)
 
