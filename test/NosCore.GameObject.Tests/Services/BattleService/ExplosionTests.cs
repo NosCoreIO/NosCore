@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -38,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private ClientSession _nearby;
         private ClientSession _farAway;
         private Mock<IGameEventDispatcher> _gameEvents;
+        private Mock<ISkillResolver> _skills;
         private readonly List<HitRequest> _hits = new();
 
         [TestInitialize]
@@ -50,10 +52,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _farAway = await PlayerAtAsync(10, 14);
 
             World.UseReal<ITargetResolver, TargetResolver>();
-            World.Freeze<Mock<ISkillResolver>>()
-                .Setup(r => r.ResolveBasic(It.IsAny<IAliveEntity>()))
-                .Returns(new SkillInfo(0, 0, 12, 11, -1, 0, 0, Data.Enumerations.Battle.TargetHitType.SingleTargetHit,
-                    1, 0, 0, 0, 0, 0, []));
+            _skills = World.Freeze<Mock<ISkillResolver>>();
+            CastsASkillCarrying();
             World.Freeze<Mock<IHitQueue>>()
                 .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .Callback<HitRequest>(_hits.Add)
@@ -77,6 +77,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 NpcMonsterVNum = SmallWiggler, MaxHp = 100, BasicRange = 1, BasicCooldown = 12,
                 DisappearAfterHitting = disappearsAfterHitting,
             }, x, y, false);
+
+        private void CastsASkillCarrying(params BCardDto[] cards) =>
+            _skills.Setup(r => r.ResolveBasic(It.IsAny<IAliveEntity>()))
+                .Returns(new SkillInfo(0, 0, 12, 11, -1, 0, 0, Data.Enumerations.Battle.TargetHitType.SingleTargetHit,
+                    1, 0, 0, 0, 0, 0, cards));
+
+        private static BCardDto SkillExplosion(short radius, short damage) => new()
+        {
+            Type = BCardEffect.SpecialDamageAndExplosionsExplosionCauses.Type(),
+            SubType = BCardEffect.SpecialDamageAndExplosionsExplosionCauses.SubType(),
+            FirstData = radius,
+            SecondData = damage,
+        };
 
         private void Explodes(MonsterComponentBundle monster) =>
             World.Freeze<Mock<IBattleStatsProvider>>()
@@ -141,6 +154,35 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await SwingsAtTheTargetAsync(monster);
 
             Assert.AreEqual(_target.Character.VisualId, _hits.Single().Target.VisualId);
+        }
+
+        [TestMethod]
+        public async Task ASkillCarryingAnExplosionHitsEveryPlayerWithinItsRadiusForItsDamage()
+        {
+            var monster = Spawn(10, 11);
+            CastsASkillCarrying(SkillExplosion(Radius, ExplosionDamage));
+
+            await SwingsAtTheTargetAsync(monster);
+
+            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
+            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
+                blasts.Select(su => su.TargetId).ToArray());
+            Assert.IsTrue(blasts.All(su => su.Damage == ExplosionDamage));
+        }
+
+        [TestMethod]
+        public async Task ASkillExplosionAddsItsDamageToTheAttackersOwnAndKeepsTheWiderRadius()
+        {
+            var wiggler = Spawn(10, 11);
+            Explodes(wiggler);
+            CastsASkillCarrying(SkillExplosion(1, 200));
+
+            await SwingsAtTheTargetAsync(wiggler);
+
+            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
+            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
+                blasts.Select(su => su.TargetId).ToArray());
+            Assert.IsTrue(blasts.All(su => su.Damage == ExplosionDamage + 200));
         }
 
         [TestMethod]

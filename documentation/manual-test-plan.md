@@ -423,7 +423,7 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] A monster further away than the effect's range takes nothing
 - [ ] A skill that already hits several targets does not hit them a second time
 
-### Explosions — BCard type 29 subtype 21, and monsters that disappear after hitting
+### Explosions — BCard type 29 subtype 21 on a monster or its skill, and monsters that disappear after hitting
 
 - [ ] Kill a Wiggy Wiggler (226) or a Wiggler (227) on a map that has them: a Small Wiggler (229)
       appears. Hit it so it fights back, with a second character two cells from it and a third four
@@ -436,6 +436,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Not verifiable yet: whether the explosion goes off when the Small Wiggler strikes or when it
       comes into reach, and whether its own blow lands as well as the explosion; no trace shows
       one
+- [ ] Find a monster that casts skill 958 or 1215 (Gigantic Lava Eruption), with a second
+      character inside the radius the skill's type 29 subtype 21 card gives and a third outside
+      it: when the skill lands, everyone inside takes the card's damage as an area hit, the one
+      outside takes nothing, and no monster around the caster is hurt by the blast
+- [ ] Not verifiable yet: whether 1215's radius and damage are meant as they are in the data or
+      scaled by the caster's level; no trace of the skill shows its numbers
 
 ### Monsters on the player's side — BCard type 77 subtypes 1 and 2
 
