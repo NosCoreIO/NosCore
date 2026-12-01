@@ -2528,6 +2528,57 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AddedTimeThatStaysUnderTheLimitKeepsTheLimitAsync()
+        {
+            // Traced: 14 s left of a 180 s clock, a room clear adds 60 s, and the clock shows 74 s left of 180.
+            await PlayerInFirstRoomAsync();
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    r.StartClock(TimeSpan.FromSeconds(180));
+                    r.PlaceButton(1, 1, new Spot(2, 2), 1055, 1056);
+                },
+                Button = r => r.AddClockTime(TimeSpan.FromSeconds(60))
+            });
+            await run.StartAsync();
+            World.Clock.AdvanceSeconds(166);
+
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+
+            var clock = _first.LastPackets.OfType<EventPacket>().Last(s => s.Type == EventPacketType.TSTimer);
+            Assert.AreEqual(740, clock.Parameter);
+            Assert.AreEqual(1800, clock.SecondParameter);
+        }
+
+        [TestMethod]
+        public async Task TheRunKeepsTheWholePercentOfItsClockLeftWhenItEndsAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.StartClock(TimeSpan.FromSeconds(200)),
+                Exit = (r, _) => r.Succeed()
+            });
+            await run.StartAsync();
+            World.Clock.AdvanceSeconds(101);
+
+            await run.ExitReachedAsync(_first.MapInstanceId);
+
+            Assert.AreEqual(49, run.PercentOfClockLeft);
+        }
+
+        [TestMethod]
+        public async Task ARunWithoutAClockEndsWithNoneOfItLeftAsync()
+        {
+            var run = Run(new Script { Exit = (r, _) => r.Succeed() });
+            await run.StartAsync();
+
+            await run.ExitReachedAsync(_first.MapInstanceId);
+
+            Assert.AreEqual(0, run.PercentOfClockLeft);
+        }
+
+        [TestMethod]
         public async Task TheRoomClockStartsAndStopsAsync()
         {
             var run = Run(new Script

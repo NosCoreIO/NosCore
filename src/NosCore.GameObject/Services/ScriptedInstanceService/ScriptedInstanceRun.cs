@@ -178,6 +178,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The players' hits on the monster whose death won the run, for a host that ranks them.
         public MonsterDamage? WinningKillDamage { get; private set; }
 
+        // The whole percent of the clock that was left when the run ended, 0 for a run without a clock.
+        public int PercentOfClockLeft { get; private set; }
+
         public TimeSpan Elapsed => _scriptStartedAt is { } startedAt
             ? (_clock.GetCurrentInstant() - startedAt).ToTimeSpan()
             : TimeSpan.Zero;
@@ -1622,9 +1625,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            // The traces raise the limit only when the time left goes past it: 14 s left of 180 became 74 s
+            // left of 180, 95 s left of 180 became 195 s left of 195.
             var added = Duration.FromTimeSpan(extra * ClockScale);
-            _clockLimit += added;
             _clockEndsAt = endsAt.Plus(added);
+            var left = _clockEndsAt.Value - (_clockPausedAt ?? _clock.GetCurrentInstant());
+            if (left > _clockLimit)
+            {
+                _clockLimit = left;
+            }
             BroadcastClock();
             if (HeldForTalk)
             {
@@ -1876,6 +1885,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 WinningKillDamage = _dying;
             }
 
+            PercentOfClockLeft = PercentOfClockLeftNow();
             _clockEndsAt = null;
             _clockPausedAt = null;
             _scheduled.Clear();
@@ -1971,6 +1981,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private Task BroadcastMissionInfoAsync() =>
             EndState == null && GenerateMissionInfo() is { } missionInfo ? BroadcastAsync(missionInfo) : Task.CompletedTask;
+
+        private int PercentOfClockLeftNow()
+        {
+            if (_clockEndsAt is not { } endsAt || _clockLimit <= Duration.Zero)
+            {
+                return 0;
+            }
+
+            var left = endsAt - (_clockPausedAt ?? _clock.GetCurrentInstant());
+            return (int)Math.Clamp(Math.Floor(100 * left.TotalMilliseconds / _clockLimit.TotalMilliseconds), 0, 100);
+        }
 
         private EventPacket GenerateClock()
         {

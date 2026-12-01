@@ -114,7 +114,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     Game18NConstString.PointsReducedLevelPenalty, 4, penalty));
             }
 
-            var points = run.Score * (100 - penalty) / 100;
+            var total = TimeSpaceClearPoints.Total(run.Score, Perfect(run), run.PercentOfClockLeft);
+            var points = TimeSpaceClearPoints.AfterPenalty(total, penalty);
             await character.SendPacketAsync(Score(run, character, points, experience, jobExperience));
             if (entrance.Definition is { } definition
                 && await timeSpaceRecordService.TryBreakAsync(definition.Id, character.CharacterId, points))
@@ -126,6 +127,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 });
             }
         }
+
+        // A category the run had none of is not marked perfect.
+        private static List<bool> Perfect(ScriptedInstanceRun run) =>
+        [
+            run.MonstersSummoned > 0 && run.MonstersKilled >= run.MonstersSummoned,
+            run.RoomsVisited >= run.Rooms.Count,
+            run.NpcsSummoned > 0 && run.NpcsLost == 0
+        ];
 
         private Task TakeStoneAsync(PlayerComponentBundle character) =>
             entrance.Definition != null && entrance.StoneVNum is { } stone
@@ -149,13 +158,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             MonstersKilled = (short)run.MonstersKilled,
             RoomsExplored = (short)run.RoomsVisited,
             NpcsLeft = (short)(run.NpcsSummoned - run.NpcsLost),
-            // A category the run had none of is not marked perfect.
-            Perfect =
-            [
-                run.MonstersSummoned > 0 && run.MonstersKilled >= run.MonstersSummoned,
-                run.RoomsVisited >= run.Rooms.Count,
-                run.NpcsSummoned > 0 && run.NpcsLost == 0
-            ],
+            Perfect = Perfect(run),
             ClearType = run.IsLoserMode ? TimeSpaceClearType.LoserMode
                 : entrance.Definition is { } definition && character.CompletedTimeSpaces?.Contains(definition.Id) == true
                     ? TimeSpaceClearType.ClearedBefore

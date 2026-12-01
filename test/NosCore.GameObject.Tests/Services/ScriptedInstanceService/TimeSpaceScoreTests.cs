@@ -59,6 +59,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         // Each kill is of a monster one level above its killer; killing every monster of the room clears it.
         private const int KillPoints = 4;
         private const int RoomClearedPoints = 50;
+        private const int RunningScore = 2 * KillPoints + RoomClearedPoints;
+
+        // No clock, so only the Perfect stamps add to the running score: 30% for the monsters, 10% for the rooms
+        // and 30% for the NPCs, each rounded down.
+        private const int MonstersPerfectPoints = RunningScore * 30 / 100;
+        private const int RoomsPerfectPoints = RunningScore * 10 / 100;
+        private const int NpcsPerfectPoints = RunningScore * 30 / 100;
+        private const int PerfectClearPoints = RunningScore + MonstersPerfectPoints + RoomsPerfectPoints + NpcsPerfectPoints;
 
         private TestWorld World;
         private ClientSession _session;
@@ -90,8 +98,15 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 };
             }
 
+            public TimeSpan? Clock { get; init; }
+
             public override void OnFirstEnter(IInstanceRun run)
             {
+                if (Clock is { } clock)
+                {
+                    run.StartClock(clock);
+                }
+
                 run.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1)), new MonsterSpawn(Grunt, new Spot(2, 1)));
                 run.SummonNpcs(1, new NpcSpawn(Villager, new Spot(1, 2)), new NpcSpawn(Villager, new Spot(2, 2)));
                 if (_hunts)
@@ -142,7 +157,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(TheExitIsReached)
                 .Then(TheScoreShouldBe, new ScorePacket
                 {
-                    Points = 2 * KillPoints + RoomClearedPoints,
+                    Points = PerfectClearPoints,
                     Experience = 60,
                     JobExperience = 10,
                     Gold = (int)Gold,
@@ -159,6 +174,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task EachWholePercentOfTheClockLeftAddsFivePoints()
+        {
+            await new Spec("A perfect clear ending with 121 of its 200 s left, 60%, scores 300 more than the same clear without a clock")
+                .GivenAsync(ATimeSpaceWithA_SecondClockThatSucceeds, 200)
+                .AndAsync(_MonstersAreKilled, 2)
+                .And(_SecondsPass, 79)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheScorePointsShouldBe, PerfectClearPoints + 5 * 60)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARepeatedClearIsMarkedClearedBefore()
         {
             await new Spec("A time-space the character cleared before scores as a repeat")
@@ -168,7 +195,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(TheExitIsReached)
                 .Then(TheScoreShouldBe, new ScorePacket
                 {
-                    Points = 2 * KillPoints + RoomClearedPoints,
+                    Points = PerfectClearPoints,
                     Experience = 60,
                     JobExperience = 10,
                     Gold = (int)Gold,
@@ -193,7 +220,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(TheExitIsReached)
                 .Then(TheScoreShouldBe, new ScorePacket
                 {
-                    Points = 2 * KillPoints + RoomClearedPoints,
+                    Points = PerfectClearPoints,
                     Experience = 60,
                     JobExperience = 10,
                     Gold = (int)Gold,
@@ -214,8 +241,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await new Spec("When clearing the last room ends the run, its points are shown and counted before the Mission Clear")
                 .GivenAsync(ATimeSpaceThatSucceedsWhenItsRoomIsCleared)
                 .WhenAsync(_MonstersAreKilled, 2)
-                .Then(TheRunningScoreShownWhenTheRunEndedShouldBe, 2 * KillPoints + RoomClearedPoints)
-                .And(TheScorePointsShouldBe, 2 * KillPoints + RoomClearedPoints)
+                .Then(TheRunningScoreShownWhenTheRunEndedShouldBe, RunningScore)
+                .And(TheScorePointsShouldBe, PerfectClearPoints)
                 .ExecuteAsync();
         }
 
@@ -253,7 +280,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(TheExitIsReached)
                 .Then(TheScoreShouldBe, new ScorePacket
                 {
-                    Points = 2 * KillPoints + RoomClearedPoints,
+                    Points = RunningScore + RoomsPerfectPoints + NpcsPerfectPoints,
                     Experience = 60,
                     JobExperience = 10,
                     Gold = (int)Gold,
@@ -389,21 +416,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         [TestMethod]
         public async Task AClearAboveTheRecordBreaksIt()
         {
-            await new Spec("A clear scoring 58 on a stone whose record is 57 becomes the record and tells the player")
-                .GivenAsync(TheRecordIs_, 2 * KillPoints + RoomClearedPoints - 1)
+            await new Spec("A clear scoring 97 on a stone whose record is 96 becomes the record and tells the player")
+                .GivenAsync(TheRecordIs_, PerfectClearPoints - 1)
                 .AndAsync(ATimeSpaceThatSucceeds)
                 .AndAsync(_MonstersAreKilled, 2)
                 .WhenAsync(TheExitIsReached)
                 .Then(ThePlayerShouldBeToldTheRecordIsBroken_, true)
-                .And(TheRecordShouldBe_ByThePlayer, 2 * KillPoints + RoomClearedPoints)
+                .And(TheRecordShouldBe_ByThePlayer, PerfectClearPoints)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task AClearBelowTheRecordKeepsIt()
         {
-            await new Spec("A clear scoring 58 on a stone whose record is 59 leaves the record alone")
-                .GivenAsync(TheRecordIs_, 2 * KillPoints + RoomClearedPoints + 1)
+            await new Spec("A clear scoring 97 on a stone whose record is 98 leaves the record alone")
+                .GivenAsync(TheRecordIs_, PerfectClearPoints + 1)
                 .AndAsync(ATimeSpaceThatSucceeds)
                 .AndAsync(_MonstersAreKilled, 2)
                 .WhenAsync(TheExitIsReached)
@@ -568,7 +595,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private Task ATimeSpaceThatSucceedsWhenItsRoomIsCleared() => ATimeSpaceAsync(false, succeedsOnClear: true);
 
-        private async Task ATimeSpaceAsync(bool succeeds, bool hunts = false, short? stone = null, bool succeedsOnClear = false)
+        private Task ATimeSpaceWithA_SecondClockThatSucceeds(int seconds) =>
+            ATimeSpaceAsync(true, clock: TimeSpan.FromSeconds(seconds));
+
+        private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private async Task ATimeSpaceAsync(bool succeeds, bool hunts = false, short? stone = null, bool succeedsOnClear = false,
+            TimeSpan? clock = null)
         {
             _room = World.MapInstanceGeneratorService.CreateMapInstance(
                 new GameObject.Map.Map
@@ -577,7 +610,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     NameI18NKey = "instanceRoom",
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.TimeSpaceInstance);
-            var script = new Script(succeeds, hunts, succeedsOnClear);
+            var script = new Script(succeeds, hunts, succeedsOnClear) { Clock = clock };
             var timeSpace = World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance
                 {
                     ScriptedInstanceId = 1, MapId = 1, LevelMinimum = LevelMinimum, Logic = script, StoneVNum = stone

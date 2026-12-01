@@ -4765,8 +4765,8 @@ Run `timespace-sample` (minimum level 1) with a level 10 character, killing a fe
 the way, then again with a level 60 character.
 
 - [ ] At level 10, Mission Clear is preceded by the yellow chat line "18% of points reduced
-      because of level penalty." and the points on the score window are 82% of the running score
-      shown at the top of the screen when the run ended
+      because of level penalty." and the points on the score window are the clear's points (see
+      "Time-space running score") less 18% of them, the 18% rounded down
 - [ ] At level 60 the line says 100% and the score window shows 0 points
 - [ ] At level 1 no such line appears and the points are unchanged
 - [ ] Let the clock run out with the level 10 character: no penalty line appears
@@ -4841,16 +4841,16 @@ marked monster) while it is the one to kill.
       first and wait for another to start flashing. Then kill one that is not flashing: it adds only
       1 to 4. The one now flashing then adds 6 to 9, not 11 to 14, so the run of marked kills started
       over
-- [ ] The Mission Clear window counts up to the running score shown when the run ended, less the
-      level penalty
+- [ ] The Mission Clear window counts up to the clear's points: the running score shown when the
+      run ended, plus 30% of it (rounded down) for the "Perfect" stamp on monsters, 10% for the one on
+      rooms and 30% for the one on NPCs, plus 5 for each whole percent of the clock left when the run
+      ended, less the level penalty. For example a running score of 134 with all three stamps and 61%
+      of the clock left shows 134 + 40 + 13 + 40 + 305 = 532
 - [ ] In a time-space whose last room ends the run as soon as its monsters are dead, the running
       score adds that room's 50 before the Mission Clear window opens, and the window counts up to
       the score including it
-- [ ] Not verifiable yet: the bonus the official server adds to the running score at the clear.
-      Traced clears always show more points than the running score (about 15 to 1 350 more before the
-      level penalty), and
-      no formula over the time left, the Perfect stamps and the deaths reproduces it, so NosCore
-      shows the running score alone
+- [ ] Time added to the clock (a room that adds time when cleared) raises the total shown next to
+      the clock only when the time left goes past it
 - [ ] Not verifiable yet: a kill by a partner. NosCore scores it at the partner's own level, which
       the traces do not settle
 
