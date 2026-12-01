@@ -26,6 +26,7 @@ using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
+using NodaTime;
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
@@ -44,7 +45,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IHpService hpService, IMpService mpService,
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IItemCatalog itemCatalog, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock)
         : PacketHandler<CharNewPacket>, IWorldPacketHandler
     {
         private readonly ILogger<CharNewPacketHandler> logger = loggerFactory.CreateLogger<CharNewPacketHandler>();
@@ -173,6 +174,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                         Mp = (int)mpService.GetMp(@class, level),
                         MaxMateCount = 10,
                         SpPoint = 10000,
+                        MasterArenaResetAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,
                         Name = characterName,
                         Slot = slot,

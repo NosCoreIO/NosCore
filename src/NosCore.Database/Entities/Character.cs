@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NodaTime;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Database.Entities.Base;
 using NosCore.Packets.Enumerations;
@@ -146,6 +147,8 @@ namespace NosCore.Database.Entities
         public int MasterPoints { get; set; }
 
         public int MasterTicket { get; set; }
+
+        public Instant MasterArenaResetAt { get; set; }
 
         public virtual ICollection<CharacterQuest> CharacterQuest { get; set; }
 

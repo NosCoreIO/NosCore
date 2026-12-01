@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Metadata;
 using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Database;
@@ -72,7 +73,7 @@ namespace NosCore.Persistence.Tests
         private async Task AQuestImportedThreeTimesWithProgressOnTwoCopies()
         {
             await using var context = _database.CreateContext();
-            // Quests, character quests and maps are written by hand: the model has columns that later migrations add.
+            // Quests, maps, characters and character quests are written by hand: the model has columns that later migrations add.
             await context.Database.ExecuteSqlAsync($"""
                 INSERT INTO "Quest" ("QuestId", "Title", "Desc", "AutoFinish", "IsDaily", "IsSecondary", "LevelMin", "LevelMax", "QuestLineId", "QuestType")
                 VALUES ({QuestId}, 'title', 'desc', false, false, false, 0, 0, 0, 0)
@@ -82,7 +83,8 @@ namespace NosCore.Persistence.Tests
                 VALUES (1, 0, '', 0, 'map', false, 1)
                 """);
             context.Add(new Account { AccountId = 1, Name = "account", Password = "password" });
-            context.Add(new Character { CharacterId = 1, AccountId = 1, MapId = 1, Name = "character" });
+            await context.SaveChangesAsync();
+            await InsertExistingColumnsAsync(context, new Character { CharacterId = 1, AccountId = 1, MapId = 1, Name = "character" });
             context.Add(new QuestReward { QuestRewardId = 4 });
             foreach (var id in new[] { SecondCopy, Kept, FirstCopy })
             {
@@ -101,6 +103,27 @@ namespace NosCore.Persistence.Tests
         }
 
         private Task Migrating() => _migrator.MigrateAsync();
+
+        private static async Task InsertExistingColumnsAsync<T>(NosCoreContext context, T row) where T : class
+        {
+            var entity = context.Model.FindEntityType(typeof(T)).NotNull();
+            var table = entity.GetTableName().NotNull();
+            var existing = await context.Database
+                .SqlQuery<string>($"SELECT column_name AS \"Value\" FROM information_schema.columns WHERE table_name = {table}")
+                .ToListAsync();
+            var columns = entity.GetProperties()
+                .Where(p => existing.Contains(p.GetColumnName()))
+                .Select(p => (Name: p.GetColumnName(), Value: ToProvider(p, p.PropertyInfo?.GetValue(row))))
+                .Where(c => c.Value != null)
+                .ToList();
+            var names = string.Join(", ", columns.Select(c => $"\"{c.Name}\""));
+            var values = string.Join(", ", columns.Select((_, i) => $"{{{i}}}"));
+            var insert = "INSERT INTO \"" + table + "\" (" + names + ") VALUES (" + values + ")";
+            await context.Database.ExecuteSqlRawAsync(insert, columns.Select(c => c.Value).OfType<object>());
+        }
+
+        private static object? ToProvider(IProperty property, object? value) =>
+            property.GetTypeMapping().Converter is { } converter ? converter.ConvertToProvider(value) : value;
 
         private async Task OneObjectiveAndOnePrizeRemain()
         {

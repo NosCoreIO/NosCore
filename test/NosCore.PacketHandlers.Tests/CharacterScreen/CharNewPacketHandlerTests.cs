@@ -144,6 +144,15 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         }
 
         [TestMethod]
+        public async Task ACreatedCharacterStartsTheMasterArenaSeasonAlreadyReset()
+        {
+            await new Spec("A created character records the current time as its last Arena of Masters reset")
+                .WhenAsync(CreatingCharacter)
+                .ThenAsync(TheCharacterWasLastResetNow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACreatedCharacterHasItsSkillsAndQuickSlots()
         {
             await new Spec("A created character has its skills and quick slots")
@@ -214,6 +223,12 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             {
                 [StarterOrigin.CreateAndUpgrade] = [new BasicEquipment { VNum = 31999, Amount = 1 }]
             };
+        }
+
+        private async Task TheCharacterWasLastResetNow()
+        {
+            var character = (await World.CharacterDao.FirstOrDefaultAsync(s => s.Name == TestCharacterName)).NotNull();
+            Assert.AreEqual(World.Clock.GetCurrentInstant(), character.MasterArenaResetAt);
         }
 
         private async Task TheCharacterHasItsSkillsAndQuickSlots()

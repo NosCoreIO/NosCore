@@ -3685,6 +3685,23 @@ player in the arena who is not registered.
 - [ ] With only a Talents match running, ask to watch the Arena of Masters: "No battle is currently
       taking place." and the player stays where they are
 
+### Arena of Masters monthly reset
+
+Master points and Arena of Masters entries are cleared once per month, from midnight UTC on the
+first. `Character.MasterArenaResetAt` records the last clear; set it to a date in the previous
+month to make one due without waiting.
+
+- [ ] Use an Arena of Masters Ticket so the character has an entry, and win a Masters match so it
+      has a master point. Open the Arena of Masters rankings: the character is listed
+- [ ] With the character logged in, set its `MasterArenaResetAt` to last month in the database.
+      Within a minute, registering a party with it for the Arena of Masters is refused with the
+      client's "number of entries is too low" line, and the rankings no longer list it
+- [ ] Log out, set `MasterArenaResetAt` of another character with points to last month, and open
+      the rankings with a third character: that offline character is not listed
+- [ ] Use a ticket again: one entry is added and stays after the next minute passes
+- [ ] Not verifiable yet: the client's own notice of the monthly reset, the "Last winner of the
+      month" places and the monthly prizes, which no trace shows
+
 ---
 
 ## Chat

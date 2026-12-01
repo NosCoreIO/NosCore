@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
+using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Networking.ClientSession;
@@ -219,6 +220,17 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public void AWinBeforeTheMonthlyResetRunsIsKept()
+        {
+            new Spec("A win on the first of the month, before the reset job reaches the character, survives that job")
+                .Given(TheLastResetWasLastMonthWith_Points, 7)
+                .When(TheCharacterWinsAMastersMatchAt, Instant.FromUtc(2026, 12, 1, 0, 0, 20))
+                .And(TheResetRunsAt, Instant.FromUtc(2026, 12, 1, 0, 1))
+                .Then(TheCharacterShouldHave_MasterPoints, 1)
+                .Execute();
+        }
+
+        [TestMethod]
         public async Task OnlyAWinEarnsMasterPoints()
         {
             await new Spec("A win in the Arena of Masters earns a master point, while a loss or a draw earns none")
@@ -299,10 +311,26 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.AreEqual(record, $"{dto.TalentWin}/{dto.TalentLose}");
         }
 
+        private readonly CharacterDto _masters = new();
+
+        private void TheLastResetWasLastMonthWith_Points(int points)
+        {
+            _masters.MasterArenaResetAt = Instant.FromUtc(2026, 11, 3, 12, 0);
+            _masters.MasterPoints = points;
+        }
+
+        private void TheCharacterWinsAMastersMatchAt(Instant now) =>
+            TalentArena.RecordMasters(_masters, ArenaTeamType.Zenas, ArenaResultType.ZenasWon, now);
+
+        private void TheResetRunsAt(Instant now) => _masters.ResetMasterArenaIfDue(now);
+
+        private void TheCharacterShouldHave_MasterPoints(int points) => Assert.AreEqual(points, _masters.MasterPoints);
+
         private static void Zenas_MasterPointsAfter_Are_(ArenaResultType result, int points)
         {
-            var dto = new CharacterDto { MasterPoints = 5 };
-            Assert.AreEqual(points, TalentArena.RecordMasters(dto, ArenaTeamType.Zenas, result));
+            var now = Instant.FromUtc(2026, 11, 15, 18, 0);
+            var dto = new CharacterDto { MasterPoints = 5, MasterArenaResetAt = now };
+            Assert.AreEqual(points, TalentArena.RecordMasters(dto, ArenaTeamType.Zenas, result, now));
             Assert.AreEqual(5 + points, dto.MasterPoints);
         }
 
