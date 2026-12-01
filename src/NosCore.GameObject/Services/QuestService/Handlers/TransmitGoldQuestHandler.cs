@@ -49,8 +49,9 @@ public sealed class TransmitGoldQuestHandler : IQuestTypeHandler
             }
 
             await character.RemoveGoldAsync(gold);
+            await character.SendPacketAsync(character.TalkedToLine(npc.NpcMonsterVNum));
         }
 
-        return quest.AreObjectivesComplete();
+        return NpcObjectiveProgress.AllReached(quest, o => o.SecondData ?? 0);
     }
 }
