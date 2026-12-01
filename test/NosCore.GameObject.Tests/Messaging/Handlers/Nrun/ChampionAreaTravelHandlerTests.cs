@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .WhenAsync(Option_IsPickedAtNpc_, InvadedWesternMinePlains, GuardNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
                 .And(CharacterGoldShouldBe_, 30_000L)
-                .And(PlayerShouldBeTold_, Game18NConstString.ChampionLevelRequirement)
+                .And(PlayerShouldBeToldTheChampionLevel_, 60)
                 .ExecuteAsync();
         }
 
@@ -261,7 +261,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(TheMenuIs_<LandOfLifeEntryHandler>)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
-                .And(PlayerShouldBeTold_, Game18NConstString.ChampionLevelRequirement)
+                .And(PlayerShouldBeToldTheChampionLevel_, 30)
                 .ExecuteAsync();
         }
 
@@ -284,7 +284,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(TheMenuIs_<AdvancedLandOfLifeEntryHandler>)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
-                .And(PlayerShouldBeTold_, Game18NConstString.ChampionLevelRequirement)
+                .And(PlayerShouldBeToldTheChampionLevel_, 60)
                 .ExecuteAsync();
         }
 
@@ -307,7 +307,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(TheMenuIs_<ExpertLandOfLifeEntryHandler>)
                 .WhenAsync(Option_IsPickedAtNpc_, (short)0, LandOfLifeNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
-                .And(PlayerShouldBeTold_, Game18NConstString.ChampionLevelRequirement)
+                .And(PlayerShouldBeToldTheChampionLevel_, 80)
                 .ExecuteAsync();
         }
 
@@ -353,5 +353,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private void PlayerShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void PlayerShouldBeToldTheChampionLevel_(int level) =>
+            PacketAssert.AreEqual(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.YouMustBeChampionLevelOr,
+                ArgumentType = 4,
+                Game18NArguments = { level },
+            }, _session.LastPackets.OfType<MsgiPacket>().Single());
     }
 }

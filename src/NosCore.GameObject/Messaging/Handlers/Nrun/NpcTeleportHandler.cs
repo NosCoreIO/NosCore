@@ -58,7 +58,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     await session.SendPacketAsync(new MsgiPacket
                     {
                         Type = MessageType.Default,
-                        Message = Game18NConstString.ChampionLevelRequirement,
+                        Message = Game18NConstString.YouMustBeChampionLevelOr,
+                        ArgumentType = 4,
+                        Game18NArguments = { destination.MinimumHeroLevel },
                     });
                 }
 
