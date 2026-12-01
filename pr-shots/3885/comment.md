@@ -8,7 +8,6 @@ Tester has two open quests: the tutorial quest Rookie Training, and story quest 
 
 - **On master,** the story quest takes the first free slot. Both quests then end up in the General quest list, and Main quest stays empty.
 - **On this branch,** the story quest sits in slot 5, as in the traces. Rookie Training moves back into Main quest.
-- **Gold quest window:** both builds show the gold quest as 0/0.
 
 **Not shot here:** the time-space stone line, the collect, harvest and production quest counts, and the hunt's finishing kill. Unit tests cover them in `StoryChapters18To21Tests`.
 
