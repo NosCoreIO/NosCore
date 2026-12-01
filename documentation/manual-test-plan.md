@@ -929,6 +929,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       (card 222)
 - [ ] Hit a Commander (1356) down from full HP: once it passes below 20%, it takes Commander's Rage
       (card 234)
+- [ ] Walk up to a Holy Totem (2349) at full HP: card 4026 already shows under its bars, before
+      anyone hits it. Kill it and wait for the respawn: it comes back with the card again
+- [ ] A Frost Deflector (3224) shows card 974 from the moment it is on screen
 
 ### Drop chances
 
