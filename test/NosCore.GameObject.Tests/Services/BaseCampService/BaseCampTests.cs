@@ -210,6 +210,137 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AFlagOnlyWorksOnTheGlacernonBaseMap()
+        {
+            await new Spec("A flag used in an Act 4 instance builds nothing")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .And(GlacernonIsAnInstance)
+                .WhenAsync(TheAngelUsesIt)
+                .Then(TheAngelShouldBeTold_, Game18NConstString.OnlyGlacernon2)
+                .And(NoCampShouldStand)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFlagIsNotPlantedFromAShop()
+        {
+            await new Spec("A character running a shop cannot plant a flag")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .And(TheAngelIsInAShop)
+                .WhenAsync(TheAngelUsesIt)
+                .Then(NoCampShouldStand)
+                .And(TheItemShouldBeKept)
+                .And(TheAngelShouldBeToldNothing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADeadCharacterCannotPlantAFlag()
+        {
+            await new Spec("A dead character's flag builds nothing")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .And(TheAngelIsDead)
+                .WhenAsync(TheAngelUsesIt)
+                .Then(NoCampShouldStand)
+                .And(TheItemShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFlagNoLongerInTheBagIsNotPlanted()
+        {
+            await new Spec("A flag that has left its slot builds nothing")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .And(TheItemLeavesTheBag)
+                .WhenAsync(TheAngelUsesIt)
+                .Then(NoCampShouldStand)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheScrollOnlyWorksInGlacernon()
+        {
+            await new Spec("The teleport scroll used outside Glacernon takes nobody anywhere")
+                .Given(TheAngelHasA_, ScrollVNum)
+                .And(TheAngelIsOutsideGlacernon)
+                .WhenAsync(TheAngelUsesIt)
+                .Then(TheAngelShouldBeTold_, Game18NConstString.OnlyGlacernon2)
+                .And(TheAngelShouldNotHaveMoved)
+                .And(TheItemShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheScrollStartsABarFirst()
+        {
+            await new Spec("Using the scroll towards a finished camp starts a five second bar and keeps the scroll")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .AndAsync(TheAngelUsesIt)
+                .And(TheAngelHasA_, ScrollVNum)
+                .And(_MinutesPass, 30)
+                .WhenAsync(TheAngelUsesIt)
+                .Then(AFiveSecondBarShouldStart)
+                .And(TheAngelShouldNotHaveMoved)
+                .And(TheItemShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheScrollCannotSkipItsBar()
+        {
+            await new Spec("Confirming the scroll before its bar has run takes nobody anywhere")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .AndAsync(TheAngelUsesIt)
+                .And(TheAngelHasA_, ScrollVNum)
+                .And(_MinutesPass, 30)
+                .AndAsync(TheAngelUsesIt)
+                .And(_SecondsPass, 2)
+                .WhenAsync(TheAngelConfirms)
+                .Then(TheAngelShouldNotHaveMoved)
+                .And(TheItemShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheScrollCannotBeConfirmedWithoutABar()
+        {
+            await new Spec("Confirming the scroll without having started its bar takes nobody anywhere")
+                .Given(TheAngelHasA_, AngelFlagVNum)
+                .AndAsync(TheAngelUsesIt)
+                .And(TheAngelHasA_, ScrollVNum)
+                .And(_MinutesPass, 30)
+                .WhenAsync(TheAngelConfirms)
+                .Then(TheAngelShouldNotHaveMoved)
+                .And(TheItemShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        private void GlacernonIsAnInstance() => _glacernon.MapInstanceType = MapInstanceType.NormalInstance;
+
+        private void TheAngelIsInAShop() => _angel.Character.InShop = true;
+
+        private void TheAngelIsDead() => _angel.Character.Hp = 0;
+
+        private void TheItemLeavesTheBag() => _angel.Character.InventoryService.Remove(_item.ItemInstanceId);
+
+        private void TheItemShouldBeKept() =>
+            Assert.AreEqual(_item.ItemInstanceId, _angel.Character.InventoryService.LoadBySlotAndType(0, _item.Type)?.ItemInstanceId);
+
+        private void TheAngelShouldBeToldNothing() =>
+            Assert.IsFalse(_angel.LastPackets.OfType<MsgiPacket>().Any() || _angel.LastPackets.OfType<QnaiPacket>().Any());
+
+        private void TheAngelShouldNotHaveMoved() =>
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), It.IsAny<System.Guid>(),
+                It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+
+        private void AFiveSecondBarShouldStart()
+        {
+            var bar = _angel.LastPackets.OfType<DelayPacket>().Single();
+            Assert.AreEqual(5000, bar.Delay);
+            Assert.AreEqual(DelayPacketType.ItemInUse, bar.Type);
+        }
+
         private async Task BothSidesCallAPet()
         {
             foreach (var session in new[] { _angel, _demon })

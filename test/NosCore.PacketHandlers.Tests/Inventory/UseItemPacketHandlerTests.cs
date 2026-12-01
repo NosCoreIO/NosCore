@@ -5,7 +5,9 @@
 //
 
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -43,6 +45,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private UseItemPacketHandler Handler;
         private InlineGameEvents<ItemUsedEvent> GameEvents;
         private Mock<IBuffService> Buffs;
+        private readonly ConcurrentQueue<ItemUsedEvent> _raised = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -64,7 +67,11 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 });
             World.Inject(rollDao.Object);
             var boxHandler = World.Create<BoxEffectHandler>();
-            GameEvents = new InlineGameEvents<ItemUsedEvent>(evt => boxHandler.Handle(evt));
+            GameEvents = new InlineGameEvents<ItemUsedEvent>(evt =>
+            {
+                _raised.Enqueue(evt);
+                return boxHandler.Handle(evt);
+            });
             Buffs = new Mock<IBuffService>();
             Handler = new UseItemPacketHandler(GameEvents.Object, Buffs.Object);
         }
@@ -90,6 +97,53 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(TheCharacterHolds__, RewardVNum, 0)
                 .And(TheCharacterHolds__, BoxVNum, 1)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UsingAnEmptySlotRaisesNothing()
+        {
+            await new Spec("A use aimed at an empty slot reaches no item handler")
+                .WhenAsync(TheBoxIsUsed)
+                .Then(NoItemShouldHaveBeenUsed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheUseLooksInThePocketItNames()
+        {
+            await new Spec("A use of the equipment pocket's slot leaves the box in the main pocket closed")
+                .Given(TheCharacterHoldsOneBox)
+                .WhenAsync(TheEquipmentSlotZeroIsUsed)
+                .Then(NoItemShouldHaveBeenUsed)
+                .And(TheCharacterHolds__, BoxVNum, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheUseCarriesThePacketToTheItemHandler()
+        {
+            await new Spec("The item handler receives the bag entry and the packet that was sent")
+                .Given(TheCharacterHoldsOneBox)
+                .WhenAsync(TheBoxIsUsed)
+                .Then(TheBoxShouldHaveBeenUsedWithTheSentPacket)
+                .ExecuteAsync();
+        }
+
+        private void NoItemShouldHaveBeenUsed() => Assert.AreEqual(0, _raised.Count);
+
+        private void TheBoxShouldHaveBeenUsedWithTheSentPacket()
+        {
+            var raised = _raised.Single();
+            Assert.AreSame(Session, raised.ClientSession);
+            Assert.AreEqual(BoxVNum, raised.InventoryItem.ItemInstance.ItemVNum);
+            PacketAssert.AreEqual(UseOfSlotZero(), raised.Packet);
+        }
+
+        private Task TheEquipmentSlotZeroIsUsed()
+        {
+            var packet = UseOfSlotZero();
+            packet.Type = PocketType.Equipment;
+            return Handler.ExecuteAsync(packet, Session);
         }
 
         private void TheCharacterCarriesAnEffectThatForbidsItems() =>

@@ -8,18 +8,18 @@ using NosCore.Core.Dao;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -45,6 +45,8 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             _session = await World.CreateSessionAsync();
             _bench = new ShellTestBench();
             _bench.Random.Setup(r => r.NextDouble()).Returns(0d);
+            World.Inject<IShellOptionService>(_bench.Service);
+            World.Inject(_bench.Random.Object);
         }
 
         [TestMethod]
@@ -245,6 +247,180 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnotherEffectDoesNotOpenTheShellPicker()
+        {
+            await new Spec("An item that does not identify shells leaves the client as it was")
+                .Given(AMagicEraser)
+                .WhenAsync(UsingThePearl)
+                .Then(NoShellPickerShouldOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DroppingAShellOverOptionsWarnsTheyWillBeReplaced()
+        {
+            await new Spec("Dropping a shell on a weapon that has options warns that they will be removed")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentHasTwoOptions)
+                .WhenAsync(DroppingTheShellWithMode_, (short)0)
+                .Then(TheQuestion_ShouldBeAsked, Game18NConstString.ExistingOptionsWillBeRemoved)
+                .And(TheEquipmentShouldHave_Options, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASuccessfulReplacementSwapsTheOptions()
+        {
+            await new Spec("Over existing options a successful half-chance replaces them with the shell's")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentHasTwoOptions)
+                .And(EveryRollIs_, 0.4d)
+                .WhenAsync(DroppingTheShellWithMode_, (short)1)
+                .Then(TheEquipmentShouldHave_Options, 1)
+                .And(TheShellShouldBeGone)
+                .And(Message_ShouldBeSent, Game18NConstString.OptionChanged)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EquipmentBoundToAnotherPlayerIsRefused()
+        {
+            await new Spec("A shell cannot go on equipment bound to someone else")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentIsBoundToCharacter_, 999L)
+                .WhenAsync(DroppingTheShellWithMode_, (short)1)
+                .Then(Message_ShouldBeSent, Game18NConstString.ItemBoundToAnotherPlayer)
+                .And(TheEquipmentShouldHave_Options, 0)
+                .And(TheShellShouldStillBeInTheBag)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EquipmentBoundToItsOwnerAcceptsTheShell()
+        {
+            await new Spec("Equipment already bound to the character takes the shell")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentIsBoundToItsOwner)
+                .WhenAsync(DroppingTheShellWithMode_, (short)1)
+                .Then(TheEquipmentShouldHave_Options, 1)
+                .And(Message_ShouldBeSent, Game18NConstString.OptionHasBeenAdded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AShellDroppedOnItselfIsIgnored()
+        {
+            await new Spec("A shell dropped on its own slot does nothing")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .WhenAsync(DroppingTheShellOnItself)
+                .Then(TheShellShouldHave_Options, 1)
+                .And(TheShellShouldStillBeInTheBag)
+                .And(NoMessageShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AShellOnTheWornWeaponRefreshesTheStats()
+        {
+            await new Spec("Changing the worn weapon's options sends the character's stats again")
+                .Given(AWeaponShellOfRarity_, (short)5)
+                .And(TheShellIsIdentified)
+                .And(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentIsWorn)
+                .WhenAsync(DroppingTheShellWithMode_, (short)1)
+                .Then(TheStatsShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMagicEraserOnlyWorksOnWeaponsAndArmour()
+        {
+            await new Spec("The Magic Eraser is refused by jewellery and kept")
+                .Given(A_OfRarity_AndLevel_, ItemType.Jewelery, (short)5, (byte)70)
+                .And(TheEquipmentHasTwoOptions)
+                .And(AMagicEraser)
+                .WhenAsync(DroppingTheEraser)
+                .Then(TheEquipmentShouldHave_Options, 2)
+                .And(ErasersLeftShouldBe_, 1)
+                .And(Message_ShouldBeSent, Game18NConstString.YouCanOnlyRemoveArmorAndWeaponOption)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMagicEraserWorksOnArmour()
+        {
+            await new Spec("The Magic Eraser clears an armour's options and resets its shell rarity")
+                .Given(A_OfRarity_AndLevel_, ItemType.Armor, (short)5, (byte)70)
+                .And(TheEquipmentHasTwoOptions)
+                .And(TheEquipmentHasShellRarity_, (byte)5)
+                .And(AMagicEraser)
+                .WhenAsync(DroppingTheEraser)
+                .Then(TheEquipmentShouldHave_Options, 0)
+                .And(TheEquipmentShouldHaveNoShellRarity)
+                .And(ErasersLeftShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMagicEraserOnTheWornWeaponRefreshesTheStats()
+        {
+            await new Spec("Erasing the worn weapon's options sends the character's stats again")
+                .Given(A_OfRarity_AndLevel_, ItemType.Weapon, (short)5, (byte)70)
+                .And(TheEquipmentHasTwoOptions)
+                .And(TheEquipmentIsWorn)
+                .And(AMagicEraser)
+                .WhenAsync(DroppingTheEraser)
+                .Then(TheEquipmentShouldHave_Options, 0)
+                .And(TheStatsShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMagicEraserNeedsATarget()
+        {
+            await new Spec("The Magic Eraser used without a target does nothing")
+                .Given(AMagicEraser)
+                .WhenAsync(UsingTheEraserWithoutATarget)
+                .Then(ErasersLeftShouldBe_, 1)
+                .And(NoMessageShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        private void TheEquipmentIsBoundToCharacter_(long characterId) =>
+            ((WearableInstance)_equipment.ItemInstance).BoundCharacterId = characterId;
+
+        private void TheEquipmentIsBoundToItsOwner() => TheEquipmentIsBoundToCharacter_(_session.Character.CharacterId);
+
+        private void TheEquipmentHasShellRarity_(byte rarity) => ((WearableInstance)_equipment.ItemInstance).ShellRarity = rarity;
+
+        private void TheEquipmentShouldHaveNoShellRarity() =>
+            Assert.IsNull(((WearableInstance)_equipment.ItemInstance).ShellRarity);
+
+        private Task DroppingTheShellOnItself() =>
+            World.Create<ShellHandler>()
+                .Handle(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, 1, _shell)));
+
+        private Task UsingTheEraserWithoutATarget() =>
+            World.Create<MagicEraserHandler>()
+                .Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
+
+        private void NoShellPickerShouldOpen() =>
+            Assert.IsFalse(_session.LastPackets.OfType<ServerGuriPacket>().Any());
+
+        private void NoMessageShouldBeSent() => Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
+
+        private void TheStatsShouldBeSent() => Assert.IsTrue(_session.LastPackets.OfType<ScPacket>().Any());
+
         private void AWeaponShellOfRarity_(short rare) =>
             _shell = ShellTestBench.Shell(_session, 2, 0, ShellType.Full, rare, 60);
 
@@ -269,7 +445,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             World.Create<RainbowPearlHandler>().Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
 
         private Task PickingTheShellToIdentify() =>
-            new ShellIdentificationHandler(_bench.Service, new Algorithm.ShellService.ShellService())
+            World.Create<ShellIdentificationHandler>()
                 .Handle(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
                     Type = GuriPacketType.ShellIdentification,
@@ -278,11 +454,11 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                 }));
 
         private Task DroppingTheShellWithMode_(short mode) =>
-            new ShellHandler(_bench.Service, _bench.Random.Object, new Mock<IBattleStatsProvider>().Object)
+            World.Create<ShellHandler>()
                 .Handle(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, mode, _equipment)));
 
         private Task DroppingTheEraser() =>
-            new MagicEraserHandler(_bench.Service, new Mock<IBattleStatsProvider>().Object)
+            World.Create<MagicEraserHandler>()
                 .Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0, _equipment)));
 
         private UseItemPacket Use(PocketType type, short slot, short mode, InventoryItemInstance? target = null) => new()
