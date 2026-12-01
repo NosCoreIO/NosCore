@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Services.MateService
                     && members.Count > 0 && members.All(owned.Contains);
                 if (!earned)
                 {
+                    // Only the character keeps its card across maps; mates get a new entity on every map change.
                     if (buffService.HasBuff(character, blessing.CardId))
                     {
                         await buffService.RemoveAsync(character, blessing.CardId);
