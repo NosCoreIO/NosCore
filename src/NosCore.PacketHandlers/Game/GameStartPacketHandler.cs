@@ -199,6 +199,7 @@ namespace NosCore.PacketHandlers.Game
             await session.GenerateMailAsync(mails);
 
             await session.SendPacketAsync(session.Character.GenerateTitle());
+            await session.SendPacketAsync(session.Character.GenerateFishLog());
             int giftcount = mails.Select(s => s.MailDto).Count(mail => !mail.IsSenderCopy && mail.ReceiverId == session.Character.CharacterId && mail.ItemInstanceId != null && !mail.IsOpened);
             int mailcount = mails.Select(s => s.MailDto).Count(mail => !mail.IsSenderCopy && mail.ReceiverId == session.Character.CharacterId && mail.ItemInstanceId == null && !mail.IsOpened);
 

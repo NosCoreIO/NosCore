@@ -260,6 +260,24 @@ namespace NosCore.PacketHandlers.Tests.Game
             BuffService.Verify(s => s.ShowStaticAsync(It.IsAny<PlayerComponentBundle>()), Times.Once);
 
         [TestMethod]
+        public async Task GameStartFillsTheFishLogRightAfterTheTitles()
+        {
+            await new Spec("Game start fills the fish log right after the title list")
+                .Given(CharacterIsReadyToStart)
+                .WhenAsync(ExecutingGameStart)
+                .Then(TheFishLogShouldFollowTheTitleList)
+                .ExecuteAsync();
+        }
+
+        private void TheFishLogShouldFollowTheTitleList()
+        {
+            var packets = Session.LastPackets.ToList();
+            var fishLog = packets.OfType<FishPacket>().Single();
+            Assert.AreEqual((byte)NosCore.Packets.Enumerations.FishPacketType.Login, fishLog.Type);
+            Assert.IsInstanceOfType(packets[packets.IndexOf(fishLog) - 1], typeof(TitlePacket));
+        }
+
+        [TestMethod]
         public async Task GameStartShouldLoadSkills()
         {
             await new Spec("Game start should load skills")

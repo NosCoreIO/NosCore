@@ -186,9 +186,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             CharacterId = (await ExpectAsync<CInfoPacket>()).CharacterId;
             await ExpectAsync<CMapPacket>();
             Speed = (await ExpectAsync<CondPacket>()).Speed;
-            // The map's packets come first and game_start carries on after them; title is the last
-            // packet it always sends, so nothing of the login is left to arrive once it is here.
-            await ExpectAsync<TitlePacket>();
+            // The map's packets come first and game_start carries on after them; the fish log right
+            // after the title list is the last packet it always sends, so nothing of the login is
+            // left to arrive once it is here.
+            await ExpectAsync<FishPacket>();
         }
 
         // One step, as the client sends it: the cell, its checksum and the speed the server gave.
