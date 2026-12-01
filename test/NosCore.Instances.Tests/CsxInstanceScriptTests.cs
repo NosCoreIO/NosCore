@@ -220,6 +220,9 @@ namespace NosCore.Instances.Tests
         public void Teleport(int room, Spot from, short radius, Spot to) =>
             Calls.Add($"teleport({room},{from.X},{from.Y},{radius}->{to.X},{to.Y})");
 
+        public void TeleportRandomPlayers(int room, short count, Spot to) =>
+            Calls.Add($"teleportRandom({room},{count}->{to.X},{to.Y})");
+
         public void StartClock(TimeSpan limit) => Calls.Add($"clock({limit.TotalMinutes}m)");
 
         public void ShowCountdown(int room, TimeSpan length) => Calls.Add($"countdown({room},{length.TotalSeconds}s)");
@@ -858,6 +861,7 @@ namespace NosCore.Instances.Tests
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
         [DataRow("raid-zenas", 23, 5883, 85, 99, 9844)]
+        [DataRow("raid-erenia", 24, 5882, 85, 99, 9845)]
         public async Task EachRaidIsOpenedByItsOwnSeal(string name, int raid, int seal, int minimum, int maximum, int box)
         {
             var definition = (await LoadAsync(name)).Definition;
@@ -1050,6 +1054,186 @@ namespace NosCore.Instances.Tests
             (await LoadAsync("raid-zenas")).OnMonsterKilled(run, 1, 2504);
 
             CollectionAssert.AreEqual(new[] { "throw(1,11)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheEreniaTeamStartsTogetherWithTheOrdinaryTeamPackets()
+        {
+            var definition = (await LoadAsync("raid-erenia")).Definition;
+
+            CollectionAssert.AreEqual(new[] { new Spot(81, 107), new Spot(81, 107) },
+                Enumerable.Range(0, 2).Select(definition.StartOf).ToList());
+            Assert.IsTrue(definition.IsAct6);
+            Assert.IsFalse(definition.UsesRaidfPackets);
+            Assert.AreEqual(25, definition.RaidHudValue);
+            Assert.AreEqual(2605, definition.Rooms.Single().VNum);
+        }
+
+        [TestMethod]
+        public async Task TheEreniaHallHoldsHerGuardsAndTheAmbushComesThirtySecondsIn()
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-erenia")).OnFirstEnter(run);
+
+            CollectionAssert.AreEqual(new[] { "clock(60m)", "roomClock(1,1200s)", "monsterLocker(1,1,2514)" }, run.Calls.Take(3).ToList());
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 2514).IsBoss);
+            Assert.AreEqual(5, run.Summoned.Count(m => m.VNum == 2555));
+            Assert.AreEqual(72, run.Summoned.Count(m => m.VNum is >= 2516 and <= 2519));
+            Assert.IsTrue(run.SummonedNpcs.Single(n => n.VNum == 2535).IsAlly);
+            CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(30) }, run.Scheduled.Select(s => s.At).ToList());
+
+            run.Scheduled[0].Step(run);
+            run.Scheduled[1].Step(run);
+
+            Assert.AreEqual("message(EreniasfirsttestWillStartShortly)", run.Calls[^2]);
+            Assert.AreEqual(72 + 24, run.Summoned.Count(m => m.VNum is >= 2516 and <= 2519));
+        }
+
+        [TestMethod]
+        public async Task TheWholeAmbushFallingOpensTheWayToTheSeals()
+        {
+            var run = new RecordingRun();
+            (await LoadAsync("raid-erenia")).OnFirstEnter(run);
+            run.Scheduled[1].Step(run);
+            var ambush = run.Summoned.Where(m => m.VNum != 2555 && m.OnDeath != null).ToList();
+            Assert.AreEqual(24, ambush.Count);
+            run.Calls.Clear();
+
+            foreach (var angel in ambush.Take(23))
+            {
+                angel.OnDeath!(run);
+            }
+
+            Assert.AreEqual(0, run.Calls.Count);
+
+            run.Elapsed = TimeSpan.FromSeconds(36);
+            ambush[23].OnDeath!(run);
+
+            CollectionAssert.AreEqual(new[] { "message(YouvepassedEreniasFirstTestTheSecondWillSoonBegin)" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromSeconds(41), run.Scheduled.Last().At);
+            run.Scheduled.Last().Step(run);
+            Assert.AreEqual("teamPortal(1,90,153->85,170)", run.Calls.Last());
+        }
+
+        [TestMethod]
+        public async Task TheFiveSealsBrokenRaiseTheGuardianStone()
+        {
+            var run = new RecordingRun();
+            (await LoadAsync("raid-erenia")).OnFirstEnter(run);
+            var seals = run.Summoned.Where(m => m.VNum == 2555).ToList();
+            run.Calls.Clear();
+            run.Scheduled.Clear();
+
+            foreach (var seal in seals.Take(4))
+            {
+                seal.OnDeath!(run);
+            }
+
+            Assert.AreEqual(0, run.Calls.Count);
+
+            run.Elapsed = TimeSpan.FromSeconds(96);
+            seals[4].OnDeath!(run);
+
+            CollectionAssert.AreEqual(new[] { "message(EreniasFirstTestWillStart)" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromSeconds(106), run.Scheduled.Single().At);
+            run.Scheduled.Single().Step(run);
+            Assert.AreEqual("summon(1,2556)", run.Calls.Last());
+        }
+
+        [TestMethod]
+        public async Task TheGuardianStoneFallingOpensThePortalAndCallsAmonAndHisGuards()
+        {
+            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(116) };
+
+            (await LoadAsync("raid-erenia")).OnMonsterKilled(run, 1, 2556);
+
+            CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(119), TimeSpan.FromSeconds(122) }, run.Scheduled.Select(s => s.At).ToList());
+            run.Scheduled[0].Step(run);
+            run.Elapsed = TimeSpan.FromSeconds(122);
+            run.Scheduled[1].Step(run);
+            Assert.AreEqual(TimeSpan.FromSeconds(128), run.Scheduled[2].At);
+            run.Scheduled[2].Step(run);
+
+            CollectionAssert.AreEqual(new[] { "teamPortal(1,236,169->220,128)", "summon(1,2552)", "summon(1,2516,2517,2518)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task AmonFallingClearsTheGuardsStopsTheRedClockAndLeadsToErenia()
+        {
+            var run = new RecordingRun { Elapsed = TimeSpan.FromSeconds(143) };
+
+            (await LoadAsync("raid-erenia")).OnMonsterKilled(run, 1, 2552);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "dismiss(1,2516)", "dismiss(1,2517)", "dismiss(1,2518)", "dismiss(1,2519)", "throw(1,8)", "stopRoomClock(1)"
+            }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromSeconds(149), run.Scheduled.Single().At);
+            run.Scheduled.Single().Step(run);
+            Assert.AreEqual("teamPortal(1,247,101->159,167)", run.Calls.Last());
+        }
+
+        [TestMethod]
+        public async Task EreniasKissSendsTwoPlayersToHerCommandersUntilTheyFall()
+        {
+            var run = new RecordingRun();
+            (await LoadAsync("raid-erenia")).OnFirstEnter(run);
+            var erenia = run.Summoned.Single(m => m.VNum == 2514);
+            run.Scheduled.Clear();
+            run.Elapsed = TimeSpan.FromSeconds(155);
+
+            erenia.OnHit!(run);
+            erenia.OnHit!(run);
+
+            Assert.AreEqual(TimeSpan.FromSeconds(157), run.Scheduled.Single().At);
+            run.Calls.Clear();
+            run.Elapsed = TimeSpan.FromSeconds(157);
+            run.Scheduled.Single().Step(run);
+
+            CollectionAssert.AreEqual(new[] { "teleportRandom(1,2->160,217)", "summon(1,2517,2517)" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(157), TimeSpan.FromSeconds(172), TimeSpan.FromSeconds(174) },
+                run.Scheduled.Select(s => s.At).ToList());
+            var commanders = run.Summoned.TakeLast(2).ToList();
+            commanders[0].OnDeath!(run);
+            Assert.AreEqual("summon(1,2517,2517)", run.Calls.Last());
+            commanders[1].OnDeath!(run);
+            Assert.AreEqual("teleport(1,160,217,12->160,165)", run.Calls.Last());
+
+            run.Scheduled[1].Step(run);
+            CollectionAssert.AreEqual(new[] { "teleport(1,160,217,12->160,165)", "dismiss(1,2517)" }, run.Calls.TakeLast(2).ToList());
+        }
+
+        [TestMethod]
+        public async Task EreniasThirdKissBringsFourCommanders()
+        {
+            var run = new RecordingRun();
+            (await LoadAsync("raid-erenia")).OnFirstEnter(run);
+            run.Scheduled.Clear();
+            run.Calls.Clear();
+            run.Summoned.Single(m => m.VNum == 2514).OnHit!(run);
+
+            for (var kiss = 0; kiss < 3; kiss++)
+            {
+                var next = run.Scheduled.Last();
+                run.Elapsed = next.At;
+                run.Scheduled.Clear();
+                next.Step(run);
+            }
+
+            CollectionAssert.AreEqual(new[] { "summon(1,2517,2517)", "summon(1,2517,2517)", "summon(1,2517,2517,2517,2517)" },
+                run.Calls.Where(c => c.StartsWith("summon(1,2517")).ToList());
+            Assert.AreEqual(3, run.Calls.Count(c => c == "teleportRandom(1,2->160,217)"));
+        }
+
+        [TestMethod]
+        public async Task KillingEreniaClearsTheHallThrowsTheLootAndWinsTheRaid()
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-erenia")).OnMonsterKilled(run, 1, 2514);
+
+            CollectionAssert.AreEqual(new[] { "dismiss(1)", "throw(1,12)", "succeed" }, run.Calls);
         }
 
         [TestMethod]

@@ -206,12 +206,16 @@ namespace NosCore.GameObject.Services.RaidService
 
         public async Task LeaveAsync(ClientSession member)
         {
-            if (member.Character.Group.Raid == null)
+            var team = member.Character.Group;
+            if (team.Raid == null)
             {
                 return;
             }
 
-            await RemoveAsync(member, member.Character.Group, Game18NConstString.PlayerHasLeftTeam, true);
+            if (await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, true))
+            {
+                await LeftRunAsync(team);
+            }
         }
 
         public async Task KickAsync(ClientSession leader, long characterId)
@@ -385,10 +389,33 @@ namespace NosCore.GameObject.Services.RaidService
                 : null;
         }
 
-        public Task DisconnectAsync(ClientSession member) =>
-            member.Character.Group.Raid != null
-                ? RemoveAsync(member, member.Character.Group, Game18NConstString.PlayerHasLeftTeam, false)
-                : Task.CompletedTask;
+        public async Task DisconnectAsync(ClientSession member)
+        {
+            var team = member.Character.Group;
+            if (team.Raid != null && await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, false))
+            {
+                await LeftRunAsync(team);
+            }
+        }
+
+        // A member who leaves a raid under way takes one of the team's lives with them, as a fall does: in
+        // Erenia's trace the lives went from 10 to 9 when a member who had never fallen left.
+        private async Task LeftRunAsync(Group team)
+        {
+            if (team.RaidRun is not { EndState: null, Host: RaidHost host } run)
+            {
+                return;
+            }
+
+            host.Departures++;
+            foreach (var teammate in run.Players().Where(s => s.HasPlayerEntity))
+            {
+                if (RoomOf(run, teammate) is { } room)
+                {
+                    await teammate.SendPacketAsync(Counters(host, run, room));
+                }
+            }
+        }
 
         private async Task EndedAsync(ScriptedInstanceRun run, Group team, ScriptedInstance raid, EndStateType state)
         {
@@ -587,7 +614,7 @@ namespace NosCore.GameObject.Services.RaidService
         private IEnumerable<IPacket> MemberStats(Group team)
         {
             var members = Sessions(team).Select(s => s.Character).ToList();
-            if (team.Raid?.Definition?.IsAct6 != true)
+            if (team.Raid?.Definition?.UsesRaidfPackets != true)
             {
                 return
                 [
@@ -624,7 +651,7 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
-        // The lives are the team's size when the raid started, less one for each fall since.
+        // The lives are the team's size when the raid started, less one for each fall and each member gone since.
         private static RaidmbfPacket Counters(RaidHost host, ScriptedInstanceRun run, int room)
         {
             var (goal, left) = run.LockerOf(room);
@@ -635,7 +662,7 @@ namespace NosCore.GameObject.Services.RaidService
                 MonstersLeft = left,
                 SecondGoal = levers,
                 SecondGoalLeft = leversLeft,
-                LivesLeft = (short)Math.Max(0, host.Lives - host.Falls.Values.Sum()),
+                LivesLeft = (short)Math.Max(0, host.Lives - host.Falls.Values.Sum() - host.Departures),
                 Lives = host.Lives,
                 Unknown = HudValue(host.Raid)
             };
@@ -890,7 +917,7 @@ namespace NosCore.GameObject.Services.RaidService
                 CharacterId = s.Character.CharacterId,
                 HeroLevel = s.Character.HeroLevel
             }).ToList();
-            return team.Raid?.Definition?.IsAct6 == true
+            return team.Raid?.Definition?.UsesRaidfPackets == true
                 ? new RdlstfPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = members }
                 : new RdlstPacket { LevelMinimum = levelMinimum, LevelMaximum = levelMaximum, RaidId = raidId, Members = members };
         }
@@ -937,9 +964,9 @@ namespace NosCore.GameObject.Services.RaidService
             TeamState(raid, Leader, null)
         ];
 
-        // An Act 6 raid sends raidf where the others send raid.
+        // Zenas sends raidf where the others send raid.
         private static IPacket TeamState(ScriptedInstance? raid, byte type, long? value) =>
-            raid?.Definition?.IsAct6 == true
+            raid?.Definition?.UsesRaidfPackets == true
                 ? new RaidfPacket { Type = type, Value = value }
                 : new RaidPacket { Type = type, Value = value };
 
@@ -979,6 +1006,8 @@ namespace NosCore.GameObject.Services.RaidService
             public HashSet<long> Arrived { get; } = [];
 
             public Dictionary<long, int> Falls { get; } = [];
+
+            public int Departures { get; set; }
 
             public Dictionary<long, Instant> RevivesAt { get; } = [];
 

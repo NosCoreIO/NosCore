@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             private readonly int _room;
 
-            public Raid(bool inAct6 = false)
+            public Raid(bool inAct6 = false, bool raidfPackets = true)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
                     .WithReward(Box, BoxesWon)
                     .WithRaidHudValue(HudValue);
-                Definition = (inAct6 ? builder.InAct6() : builder).Build();
+                Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
             }
 
             public MonsterSpawn[] Spawns { get; set; } = [new MonsterSpawn(Boss, new Spot(3, 3), IsBoss: true)];
@@ -729,6 +729,27 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AMemberLeavingARaidUnderWayCostsTheTeamALife()
+        {
+            await new Spec("A member who leaves the raid while it runs takes one of the team's lives with them")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .WhenAsync(Player_LeavesAsync, 2)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 2, Lives = 3, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberDisconnectingFromARaidUnderWayCostsTheTeamALife()
+        {
+            await new Spec("A member who disconnects while the raid runs takes one of the team's lives with them")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .WhenAsync(Player_DisconnectsAsync, 2)
+                .Then(Player_LastSawTheCounters_, 1, new RaidmbfPacket { MonsterGoal = 1, MonstersLeft = 1, SecondGoal = 1, SecondGoalLeft = 1, LivesLeft = 1, Lives = 3, Unknown = HudValue })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ArrivingShowsTheBossBar()
         {
             await new Spec("A member arriving in the boss's room is shown its HP bar")
@@ -859,6 +880,23 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AnAct6RaidCanKeepTheOrdinaryTeamPackets()
+        {
+            await new Spec("Erenia closes the team window before the move like Zenas, but with raid, rdlst and raid 3")
+                .Given(TheRaidIsInAct6WithTheOrdinaryTeamPackets)
+                .AndAsync(ATeamOf_Async, 2)
+                .And(Player_ForgetsWhatTheySaw, 1)
+                .WhenAsync(TheTeamEntersTheRaidAsync)
+                .Then(Player_FirstSaw_, 1, new RaidPacket { Type = 1, Value = 0 })
+                .And(Player_LastSaw_, 1, new IPacket[]
+                {
+                    new RdlstPacket(), new RaidPacket { Type = 5, Value = 0 }, new RaidPacket { Type = 4 }, new RaidMemberStatsPacket()
+                })
+                .And(Player_SawNoRaidfPacket, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheEndOfAnAct6RaidClearsItsTeamWithRaidf()
         {
             await new Spec("When an Act 6 raid's members are sent back, the team is closed with raidf")
@@ -878,6 +916,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         };
 
         private void TheRaidIsInAct6() => _raid = new Raid(inAct6: true);
+
+        private void TheRaidIsInAct6WithTheOrdinaryTeamPackets() => _raid = new Raid(inAct6: true, raidfPackets: false);
+
+        private void Player_SawNoRaidfPacket(int player) =>
+            Assert.IsFalse(RaidPackets(player).Any(p => p is RaidfPacket or RdlstfPacket or RaidfhpPacket or RaidfmpPacket));
 
         private void Player_ForgetsWhatTheySaw(int player) => _players[player].LastPackets.Clear();
 
