@@ -30,8 +30,6 @@ using SpecLight;
 using System.Linq;
 using System.Threading.Tasks;
 
-#pragma warning disable 618
-
 namespace NosCore.GameObject.Tests.Services.TransformationService
 {
     [TestClass]

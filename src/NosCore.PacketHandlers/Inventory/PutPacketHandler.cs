@@ -20,10 +20,6 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
 
-
-//TODO stop using obsolete
-#pragma warning disable 618
-
 namespace NosCore.PacketHandlers.Inventory
 {
     public class PutPacketHandler(IOptions<WorldConfiguration> worldConfiguration,
@@ -58,20 +54,24 @@ namespace NosCore.PacketHandlers.Inventory
                     }
                     else
                     {
+#pragma warning disable CS0618
                         await clientSession.SendPacketAsync(new MsgPacket
                         {
                             Type = MessageType.Default,
                             Message = gameLanguageLocalizer[LanguageKey.DROP_MAP_FULL, clientSession.Account.Language],
                         });
+#pragma warning restore CS0618
                     }
                 }
                 else
                 {
+#pragma warning disable CS0618
                     await clientSession.SendPacketAsync(new MsgPacket
                     {
                         Type = MessageType.Default,
                         Message = gameLanguageLocalizer[LanguageKey.BAD_DROP_AMOUNT, clientSession.Account.Language],
                     });
+#pragma warning restore CS0618
                 }
             }
             else
