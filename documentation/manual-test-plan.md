@@ -2289,6 +2289,12 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       card is gone; with a stack of two, two rapid double-clicks give two rewards and empty the stack
 - [ ] With the bag full, double-click a box: the not-enough-space message appears and the box
       stays in its slot
+- [ ] `$CreateItem 1112 5` (Simple Raid Box of Pollutus) and double-click the stack: the client asks
+      how many to open; enter 3 and confirm: three rewards arrive, one "received" line each, and
+      the stack shows 2
+- [ ] Enter more than the stack holds: the whole stack opens and the slot empties
+- [ ] With room for only one reward, open three: one box opens, the not-enough-space message
+      appears and the other two stay
 - [ ] `$CreateItem 1042` (Regular Box), drop it and press pick-up on it: instead of going into the
       bag it starts a two-second "opening" bar over the character, and the box stays on the ground
 - [ ] Let the bar run out: a ground effect plays where the box lay, the box disappears for everyone
