@@ -1,0 +1,1 @@
+[["client_open",{"headed":true}],["enter_world",{}],["sleep",{"ms":10000}],["interact",{"id":990601}],["sleep",{"ms":4000}],["click",{"x":696,"y":522}],["sleep",{"ms":4000}],["click",{"x":600,"y":961}],["sleep",{"ms":2000}],["screenshot",{},"PFX-1"],["sleep",{"ms":15000}],["screenshot",{},"PFX-2"],["client_state",{}]]
