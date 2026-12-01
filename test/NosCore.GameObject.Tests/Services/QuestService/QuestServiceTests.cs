@@ -705,7 +705,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await new Spec("Reaching a go-to quest's place completes it and moves to the step after its q_complete")
                 .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
                 .And(CharacterIsAtTargetLocation)
-                .WhenAsync(TheClientAchievesQuest_, (short)1)
+                .WhenAsync(TheClientReachesTheGoToQuestsPlaceThenConfirmsItsStep)
                 .Then(Quest_ShouldBeDone_, (short)1, true)
                 .And(TheCompletionShouldBeSentInOrder)
                 .And(CharacterShouldBeOnStep_OfScript_, (short)900, (byte)17)
@@ -719,6 +719,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
                 .And(CharacterIsAtTargetLocation)
                 .AndAsync(MeetingTheObjectivesOf_, (short)1)
+                .AndAsync(TheClientAcknowledgesStep_OfScript_, (short)880, (byte)17)
                 .And(NoPacketWasSentYet)
                 .WhenAsync(TheClientAchievesQuest_, (short)1)
                 .Then(CharacterShouldBeOnStep_OfScript_, (short)900, (byte)17)
@@ -754,10 +755,98 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await new Spec("A quest ending on its q_complete step closes before the next story step is sent")
                 .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
                 .And(TheCompletionIsWatched)
-                .WhenAsync(MeetingTheObjectivesOf_, (short)1)
+                .AndAsync(MeetingTheObjectivesOf_, (short)1)
+                .WhenAsync(TheClientAcknowledgesStep_OfScript_, (short)880, (byte)17)
                 .Then(TheQuestShouldHaveClosedBeforeTheNextStep)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task CompletingAQuestWaitsForTheClientBeforeTheNextStoryStep()
+        {
+            await new Spec("A quest ending on its q_complete step leaves the next story step to the client's script 0")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .WhenAsync(MeetingTheObjectivesOf_, (short)1)
+                .Then(Quest_ShouldBeDone_, (short)1, true)
+                .And(NoScriptPacketShouldBeSent)
+                .And(CharacterShouldBeOnStep_OfScript_, (short)880, (byte)17)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheClientsScriptZeroMovesACompletedQuestsStoryOn()
+        {
+            await new Spec("The client's script 0 on a completed quest's q_complete step is answered with the next step")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .AndAsync(MeetingTheObjectivesOf_, (short)1)
+                .And(NoPacketWasSentYet)
+                .WhenAsync(TheClientAcknowledgesStep_OfScript_, (short)880, (byte)17)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)900, (byte)17)
+                .And(CharacterShouldBeOnStep_OfScript_, (short)900, (byte)17)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheClientsScriptZeroOnAnUnfinishedQuestLeavesTheStory()
+        {
+            await new Spec("A script 0 on the q_complete step of a quest still open does not move the story")
+                .Given(CharacterIsOnTheQCompleteStepOfAGoToQuest)
+                .And(CharacterIsNotAtTargetLocation)
+                .WhenAsync(TheClientAcknowledgesStep_OfScript_, (short)880, (byte)17)
+                .Then(NoScriptPacketShouldBeSent)
+                .And(CharacterShouldBeOnStep_OfScript_, (short)880, (byte)17)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClaimingAQPayQuestLeavesTheNextStoryStepToTheClient()
+        {
+            await new Spec("The Rewards button pays a q_pay quest and leaves the next story step to the client's script 0")
+                .GivenAsync(CharacterIsOnTheQPayStepOfQuest_, (short)2)
+                .AndAsync(MeetingTheObjectivesOf_, (short)2)
+                .WhenAsync(ClaimingTheSlotOf_, (short)2)
+                .Then(Quest_ShouldBeDone_, (short)2, true)
+                .And(TheRewardOf_ShouldBeGivenOnce, (short)2)
+                .And(NoScriptPacketShouldBeSent)
+                .And(CharacterShouldBeOnStep_OfScript_, (short)545, (byte)3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheClientsScriptZeroAfterAClaimMovesTheStoryOn()
+        {
+            await new Spec("The client's script 0 on the q_pay step of a claimed quest is answered with the next step")
+                .GivenAsync(CharacterIsOnTheQPayStepOfQuest_, (short)2)
+                .AndAsync(MeetingTheObjectivesOf_, (short)2)
+                .AndAsync(ClaimingTheSlotOf_, (short)2)
+                .WhenAsync(TheClientAcknowledgesStep_OfScript_, (short)545, (byte)3)
+                .Then(TheNextStepShouldBeSent_OfScript_, (short)550, (byte)3)
+                .And(TheRewardOf_ShouldBeGivenOnce, (short)2)
+                .ExecuteAsync();
+        }
+
+        private async Task CharacterIsOnTheQPayStepOfQuest_(short questId)
+        {
+            Quest_PaysAReward(questId);
+            await TakingQuest_(questId);
+            var current = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 3, ScriptStepId = 545, StepType = "q_pay", Argument1 = questId };
+            Scripts.Add(current);
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 3, ScriptStepId = 550, StepType = "talk", Argument1 = 6844 });
+            Session.Character.Script = current;
+            Session.LastPackets.Clear();
+        }
+
+        private async Task TheClientReachesTheGoToQuestsPlaceThenConfirmsItsStep()
+        {
+            await Service.AchieveQuestAsync(Session.Character, 1);
+            await TheClientAcknowledgesStep_OfScript_(880, 17);
+        }
+
+        private void NoScriptPacketShouldBeSent() => Assert.IsFalse(Session.LastPackets.OfType<ScriptPacket>().Any());
+
+        private void TheNextStepShouldBeSent_OfScript_(short stepId, byte scriptId) =>
+            PacketAssert.AreEqual(new ScriptPacket { ScriptId = scriptId, ScriptStepId = stepId },
+                Session.LastPackets.OfType<ScriptPacket>().Single());
 
         private bool _stepSentBeforeTheQuestClosed = true;
 

@@ -321,14 +321,15 @@ namespace NosCore.GameObject.Services.QuestService
 
         private async Task<bool> QPayAsync(PlayerComponentBundle character, short questId)
         {
-            var charQuest = character.Quests.Values.FirstOrDefault(q => q.QuestId == questId && q.CompletedOn == null);
-            return charQuest != null && await PayAsync(character, charQuest);
+            var charQuest = character.Quests.Values.Where(q => q.QuestId == questId)
+                .OrderBy(q => q.CompletedOn != null).FirstOrDefault();
+            return charQuest != null && (charQuest.CompletedOn != null || await PayAsync(character, charQuest));
         }
 
         public async Task ClaimQuestAsync(PlayerComponentBundle character, int slot)
         {
             var claimed = character.Quests.Values.FirstOrDefault(q => q.Slot == slot && q.CompletedOn == null
-                && q.ObjectivesCompletedOn != null && !HasQPayStep(q.QuestId));
+                && q.ObjectivesCompletedOn != null);
             if (claimed == null)
             {
                 await RunCurrentScriptStepAsync(character, QuestActionType.Validate);
@@ -501,6 +502,11 @@ namespace NosCore.GameObject.Services.QuestService
                 return Task.FromResult(false);
             }
 
+            if (characterQuest.ObjectivesCompletedOn != null)
+            {
+                return Task.FromResult(true);
+            }
+
             var handler = questTypeHandlers.FirstOrDefault(h => h.QuestType == characterQuest.Quest.QuestType);
             return handler?.ValidateAsync(character, characterQuest) ?? Task.FromResult(false);
         }
@@ -563,7 +569,6 @@ namespace NosCore.GameObject.Services.QuestService
                 quest.CompletedOn ??= clock.GetCurrentInstant();
             }
 
-            // The target marker and the quest window are updated before the next story step is sent.
             await character.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
@@ -579,14 +584,6 @@ namespace NosCore.GameObject.Services.QuestService
             {
                 await questRewardService.GiveAsync(character, quest);
                 await gameEvents.RaiseAsync(new QuestCompletedEvent(character, quest));
-            }
-
-            var currentStep = character.Script;
-            if (currentStep != null
-                && string.Equals(currentStep.StepType, "q_complete", System.StringComparison.OrdinalIgnoreCase)
-                && currentStep.Argument1 == quest.QuestId)
-            {
-                await RunScriptAsync(character);
             }
         }
     }

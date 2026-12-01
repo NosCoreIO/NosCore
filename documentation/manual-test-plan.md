@@ -5754,6 +5754,23 @@ A level 80 character has quests 2100 and 2101 done, and both 2102 (main line 210
 - [ ] With 2102 open, Harbour Guard Tom still hands out "Level 80 - Attack on the Harbour" (a main quest no
   longer blocks other quests; only five open main or five open secondary quests do)
 
+### Main story steps wait for the client
+
+A new character on chapter 3 of the main story ("Suspicious Guard", quests 1597–1610, Captain Lance on
+Sunny Meadows). Watch the packet log.
+
+- [ ] Finishing 1599's objective sends "Quest complete" and the quest window, and no `script` yet; the
+      client's own `script 0 3 510` is answered with `script 3 520`, and the chain carries on to 530,
+      where the client accepts 1600 itself (`script 4 1600 3 530`)
+- [ ] A quest whose reward waits in the quest window ("Mission complete. Click on Rewards"): the Rewards
+      button (`qt 4 5`) pays it (`qr …`, `lev`, the quest window) without a `script`; the client's
+      `script 0 3 545` that follows is answered with `script 3 550`
+- [ ] Logging out between a quest completing and the next step, then back in: the story resumes on the
+      quest's step and moves on when the client confirms it, without the quest being handed out or paid
+      twice
+- [ ] Quest 3238 (go to map 46, 172,60): reaching the spot completes it, and the talk at step 900 opens
+      only after the client's `script 0 17 880`, not skipped
+
 ### Raid collect quests
 
 A level 80 character has quest 2001 ("Give Pyjama a pillow!": 50 Chicken Feathers from Angry Chickens) open,
