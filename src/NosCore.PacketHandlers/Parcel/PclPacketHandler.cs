@@ -37,12 +37,13 @@ namespace NosCore.PacketHandlers.Parcel
     {
         public override async Task ExecuteAsync(PclPacket getGiftPacket, ClientSession clientSession)
         {
-            if (getGiftPacket.GiftId < 0)
+            // One click sends 4 then 2 for the same parcel, and the client expects one answer.
+            if (getGiftPacket.GiftId < 0 || getGiftPacket.Type is not (4 or 5))
             {
                 return;
             }
 
-            var isCopy = getGiftPacket.Type == 2;
+            const bool isCopy = false;
             var characterId = clientSession.Character.VisualId;
             var mails = await mailHttpClient.GetMails(getGiftPacket.GiftId, characterId, isCopy);
             var mail = mails.FirstOrDefault(s => s.MailId == getGiftPacket.GiftId);

@@ -15,8 +15,11 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.PacketHandlers.Parcel;
 using NosCore.Packets.ClientPackets.Parcel;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -76,6 +79,16 @@ namespace NosCore.PacketHandlers.Tests.Parcel
                 .Given(GiftExists)
                 .WhenAsync(ReceivingGift)
                 .Then(ReceiveParcelPacketShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OneClickOnAParcelAnswersTheBagTheChatLineAndTheParcelOnce()
+        {
+            await new Spec("One click on a parcel answers the bag, the chat line and the parcel once")
+                .Given(GiftExists)
+                .WhenAsync(ClickingTakeOnTheParcel)
+                .Then(TheBagTheChatLineAndTheParcelShouldBeSentInThatOrder)
                 .ExecuteAsync();
         }
 
@@ -247,6 +260,34 @@ namespace NosCore.PacketHandlers.Tests.Parcel
                 Type = 4,
                 GiftId = 1
             }, Session);
+        }
+
+        private async Task ClickingTakeOnTheParcel()
+        {
+            Session.LastPackets.Clear();
+            await PclPacketHandler.ExecuteAsync(new PclPacket { Type = 4, GiftId = 1 }, Session);
+            await PclPacketHandler.ExecuteAsync(new PclPacket { Type = 2, GiftId = 1 }, Session);
+        }
+
+        private void TheBagTheChatLineAndTheParcelShouldBeSentInThatOrder()
+        {
+            var sent = Session.LastPackets.ToList();
+            Assert.AreEqual(3, sent.Count);
+            var bag = sent[0] as IvnPacket;
+            Assert.AreEqual((short)1, bag?.IvnSubPackets?.Single().VNum);
+            var expectedLine = new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = Session.Character.VisualId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.ParcelReceived,
+                ArgumentType = 2,
+            };
+            expectedLine.Game18NArguments.Add("1");
+            expectedLine.Game18NArguments.Add(Mail.ItemInstance?.Amount ?? 0);
+            PacketAssert.AreEqual(expectedLine, sent[1] as SayiPacket);
+            PacketAssert.AreEqual(new ParcelPacket { Type = ParcelPacketType.Received, Box = MailBoxType.Received, Id = 1 },
+                sent[2] as ParcelPacket);
         }
 
         private void NoParcelPacketShouldBeSent()
