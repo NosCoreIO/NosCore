@@ -56,8 +56,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual((GuriPacket)Wire.Deserialize(Wire.Serialize(finish)),
                 await bob.ExpectSinceAsync<GuriPacket>(seen, p => p.Type == GuriPacketType.CharacterAnimation, "the end of Alice's transformation"));
             await alice.ExpectSinceAsync<GuriPacket>(mine, p => p.Type == GuriPacketType.CharacterAnimation, "the end of her own transformation");
-            Assert.IsTrue(await alice.NoneSinceAsync<EqPacket>(mine, p => p.VisualId == alice.CharacterId, TimeSpan.FromMilliseconds(500)),
-                "Alice is not sent her own gear");
+            await alice.ExpectSinceAsync<EqPacket>(mine, p => p.VisualId == alice.CharacterId, "her own gear on her new look");
         }
     }
 }
