@@ -16,6 +16,8 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -23,6 +25,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ClientPackets.Event;
@@ -43,7 +46,8 @@ namespace NosCore.GameObject.Services.RaidService
     public class RaidService(IScriptedInstanceService scriptedInstanceService, IMapChangeService mapChangeService,
             ISessionRegistry sessionRegistry, ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService,
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
+            IRandomProvider random)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -670,6 +674,19 @@ namespace NosCore.GameObject.Services.RaidService
         }
 
         private async Task RewardAsync(ClientSession member, ScriptedInstance raid)
+        {
+            await GiveRaidBoxAsync(member, raid);
+            var extraBoxChance = buffService.GetActiveBuffs(member.Character).SelectMany(b => b.BCards)
+                .Concat(passiveSkillService.GetBCards(member.Character))
+                .Where(b => b.Effect() == BCardEffect.ExtraRaidBoxChance)
+                .Sum(b => b.FirstData);
+            if (extraBoxChance > 0 && random.Next(0, 100) < extraBoxChance)
+            {
+                await GiveRaidBoxAsync(member, raid);
+            }
+        }
+
+        private async Task GiveRaidBoxAsync(ClientSession member, ScriptedInstance raid)
         {
             var character = member.Character;
             foreach (var gift in raid.Definition?.GiftItems ?? [])

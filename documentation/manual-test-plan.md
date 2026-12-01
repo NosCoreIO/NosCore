@@ -5045,6 +5045,8 @@ confirms "Do you want to create the raid map?".
       map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
+- [ ] A member who knows the Collector's Guide (skill 136) sometimes gets a second Raid Box of
+      Mother Cuby, with a second "received" line; a member without it never gets two
 - [ ] A, B, C and D all hit Mother Cuby, D the least, and A lands the killing blow: after the reward
       lines the damage ranking window opens for every member still inside and lists A, B and C,
       highest damage first, each with their class, name, damage and share of the boss's HP. D is
