@@ -92,6 +92,15 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // The same, for a map the client knows by another id than the grid it is drawn on, such as the
+        // Mortaz Desert ship: c_map names shownMapId while the room is built on mapVNum's grid.
+        public InstanceDefinitionBuilder WithMapRoom(short mapVNum, short shownMapId, out int key, params short[] npcVNums)
+        {
+            key = _rooms.Count + 1;
+            _rooms.Add(new InstanceRoom(key, mapVNum, 0, 0, KeepsMapMonsters: true) { MapNpcs = npcVNums, ShownMapId = shownMapId });
+            return this;
+        }
+
         public InstanceDefinitionBuilder Requiring(short vNum, short amount)
         {
             _required.Add(new InstanceGift(vNum, amount));

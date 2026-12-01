@@ -83,10 +83,33 @@ public sealed class RespawnService(
         return saved == null ? null : (saved.MapId, saved.X, saved.Y);
     }
 
+    public bool HasReturnPoint(PlayerComponentBundle character) =>
+        character.Respawns.Any(r => IsReturnType(r.RespawnMapTypeId));
+
+    // A character holds one point of return: saving one, or taking one a team mate shares, replaces the
+    // last even when it lay in another group.
     public void SetReturnPoint(PlayerComponentBundle character, short mapId, short x, short y)
     {
-        Upsert(character, ResolveReturnMapTypeId(mapId), mapId, x, y);
+        var returnMapTypeId = ResolveReturnMapTypeId(mapId);
+        var held = character.Respawns.Where(r => IsReturnType(r.RespawnMapTypeId)).ToList();
+        if (held.Count == 0)
+        {
+            Upsert(character, returnMapTypeId, mapId, x, y);
+            return;
+        }
+
+        // Rows are only ever upserted, so an older point of another group is overwritten, not removed.
+        foreach (var row in held)
+        {
+            row.RespawnMapTypeId = returnMapTypeId;
+            row.MapId = mapId;
+            row.X = x;
+            row.Y = y;
+        }
     }
+
+    private bool IsReturnType(RespawnType respawnMapTypeId) =>
+        respawnMapTypeId == RespawnType.ReturnAct1 || mapTypes.Any(t => t.ReturnMapTypeId == respawnMapTypeId);
 
     // Same fallback as the place of revival: a map without a return group counts as Act 1.
     private RespawnType ResolveReturnMapTypeId(short mapId)

@@ -155,6 +155,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task AmuletWithAPointInAnotherGroupIsRefused()
+        {
+            await new Spec("Amulet of Return whose point lies in another region cannot be used here")
+                .Given(ItemInInventory_, TeleportEffectValue.AmuletOfReturn)
+                .And(AReturnPointIsSavedInAnotherGroup)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(SayMessageShouldBe_, Game18NConstString.CanNotBeUsedHere)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AmuletMarksTheReturnPoint()
         {
             await new Spec("Amulet of Return with a saved point marks it on the map before leaving")
@@ -274,6 +286,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             _respawnService.Setup(x => x.GetReturnPoint(It.IsAny<PlayerComponentBundle>(), It.IsAny<short>()))
                 .Returns(((short)2550, (short)20, (short)33));
+        }
+
+        private void AReturnPointIsSavedInAnotherGroup()
+        {
+            _respawnService.Setup(x => x.HasReturnPoint(It.IsAny<PlayerComponentBundle>())).Returns(true);
         }
 
         private async Task UsingItemWithMode_(byte mode)

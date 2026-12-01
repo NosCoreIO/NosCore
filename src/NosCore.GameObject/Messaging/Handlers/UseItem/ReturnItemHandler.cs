@@ -116,7 +116,10 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var returnPoint = respawnService.GetReturnPoint(session.Character, session.Character.MapInstance.Map.MapId);
             if (returnPoint == null)
             {
-                await SayAsync(session, Game18NConstString.NoReturnPoint);
+                // A point held in another group cannot be reached from here.
+                await SayAsync(session, respawnService.HasReturnPoint(session.Character)
+                    ? Game18NConstString.CanNotBeUsedHere
+                    : Game18NConstString.NoReturnPoint);
                 return;
             }
 

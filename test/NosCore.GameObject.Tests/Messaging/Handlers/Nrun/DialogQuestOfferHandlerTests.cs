@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -19,6 +20,7 @@ using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -143,7 +145,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             await AskAsync();
 
-            Offered(5905);
+            QuestService.Verify(q => q.AddQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<QuestActionType>(),
+                It.IsAny<short>()), Times.Never);
+            var said = Session.LastPackets.OfType<SayiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.DailyQuestAlredyCompleted, said.Message);
+            Assert.AreEqual(SayColorType.Yellow, said.Type);
         }
 
         [TestMethod]

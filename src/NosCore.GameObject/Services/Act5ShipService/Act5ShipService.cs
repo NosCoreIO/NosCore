@@ -16,6 +16,7 @@ using NosCore.GameObject.Services.MapSpotService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Concurrent;
@@ -26,8 +27,11 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.Act5ShipService
 {
-    // The free ship to the Mortaz Desert sails every two minutes. Passengers wait on board until
-    // the next departure; what happens aboard is the act5-ship script.
+    // The free ship to the Mortaz Desert takes passengers for the two minutes before it sails and
+    // refuses them otherwise. Passengers wait on board until it sails; what happens aboard is the
+    // act5-ship script.
+    // The two-minute window and the five-minute period are the simplest values that fit; neither is
+    // pinned yet.
     public class Act5ShipService(
         IScriptedInstanceService scriptedInstanceService,
         IMapChangeService mapChangeService,
@@ -38,9 +42,12 @@ namespace NosCore.GameObject.Services.Act5ShipService
     {
         public const string Script = "act5-ship";
 
-        public static readonly Duration SailsEvery = Duration.FromMinutes(2);
+        public static readonly Duration SailsEvery = Duration.FromMinutes(5);
 
-        private static readonly (short X, short Y, short Width, short Height) DeckArea = (30, 22, 6, 10);
+        // Also the length of the act5-ship script.
+        public static readonly Duration BoardingOpensFor = Duration.FromMinutes(2);
+
+        private static readonly (short X, short Y, short Width, short Height) DeckArea = (22, 34, 3, 1);
 
         private const short LandingSize = 3;
 
@@ -56,7 +63,19 @@ namespace NosCore.GameObject.Services.Act5ShipService
                 return;
             }
 
-            if (await GetOrCreateDeckAsync(NextDeparture()) is not { } deck
+            var departure = NextDeparture();
+            var left = departure - clock.GetCurrentInstant();
+            if (left > BoardingOpensFor)
+            {
+                await character.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.ShipHasNotReturnedYet
+                });
+                return;
+            }
+
+            if (await GetOrCreateDeckAsync(departure) is not { } deck
                 || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship)
             {
                 return;
@@ -64,6 +83,19 @@ namespace NosCore.GameObject.Services.Act5ShipService
 
             var (x, y) = FreeSpot(ship, DeckArea);
             await mapChangeService.ChangeMapInstanceAsync(session, deck, x, y);
+
+            // Only the boarder is told the whole minutes left.
+            var minutes = (long)left.TotalMinutes;
+            if (minutes > 0)
+            {
+                await character.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.ShipLeaveInMinutes,
+                    ArgumentType = 4,
+                    Game18NArguments = { minutes }
+                });
+            }
         }
 
         public Task DisembarkAsync(ClientSession session)
@@ -139,7 +171,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
                 }
 
                 var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.NormalInstance,
-                    new ShipHost(this, clock, departure - SailsEvery));
+                    new ShipHost(this, clock, departure - BoardingOpensFor));
                 if (run == null)
                 {
                     return null;

@@ -601,6 +601,7 @@ namespace NosCore.Instances.Tests
             var room = (await LoadAsync("act5-ship")).Definition.Rooms.Single();
 
             Assert.AreEqual(148, room.VNum);
+            Assert.AreEqual((short)155, room.ShownMapId);
             CollectionAssert.AreEquivalent(new short[] { 1350 }, room.MapNpcs.ToArray());
         }
 

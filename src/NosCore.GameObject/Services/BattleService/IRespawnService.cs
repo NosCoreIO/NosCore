@@ -32,9 +32,13 @@ public interface IRespawnService
     // Returns false, and saves nothing, when the map has no RespawnMapTypeId.
     bool SetRespawnPoint(PlayerComponentBundle character, short mapId, short x, short y);
 
-    // The point of return saved on a map of the same MapType group, or null if none was saved.
+    // The point of return, when it lies in the given map's MapType group; null when there is none or
+    // it lies in another group.
     (short MapId, short X, short Y)? GetReturnPoint(PlayerComponentBundle character, short mapId);
 
-    // Upserts the character's point of return for the map's MapType group (Act 1 when it has none).
+    // Whether the character holds a point of return at all, in any group.
+    bool HasReturnPoint(PlayerComponentBundle character);
+
+    // Replaces the character's one point of return, whatever group it was in, with (mapId, x, y).
     void SetReturnPoint(PlayerComponentBundle character, short mapId, short x, short y);
 }

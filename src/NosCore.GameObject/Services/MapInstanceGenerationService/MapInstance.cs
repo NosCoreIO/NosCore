@@ -255,6 +255,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public byte MapIndexY { get; set; }
 
+        // The id c_map names when the client knows this map by another id than its grid's.
+        public short? ShownMapId { get; set; }
+
         public IEnumerable<MonsterComponentBundle> EnumerateMonsters() => _monsters.EnumerateValues();
 
         public IEnumerable<NpcComponentBundle> EnumerateNpcs() => _npcs.EnumerateValues();
@@ -558,7 +561,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             return new CMapPacket
             {
                 Type = 0,
-                Id = Map.MapId,
+                Id = ShownMapId ?? Map.MapId,
                 IsEntering = enter
             };
         }

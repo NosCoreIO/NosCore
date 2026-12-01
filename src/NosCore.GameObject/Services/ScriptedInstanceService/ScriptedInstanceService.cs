@@ -241,6 +241,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     map.Adapt<Map.Map>(), id, false, instanceType);
                 mapInstance.MapIndexX = room.IndexX;
                 mapInstance.MapIndexY = room.IndexY;
+                mapInstance.ShownMapId = room.ShownMapId;
                 if (room.KeepsMapMonsters)
                 {
                     mapInstance.LoadMonsters(_mapMonsters.Where(m => m.MapId == room.VNum)?.ToList() ?? [], _npcMonsters);

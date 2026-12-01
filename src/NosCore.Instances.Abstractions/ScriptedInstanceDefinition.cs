@@ -33,6 +33,9 @@ namespace NosCore.Instances.Abstractions
     public record InstanceRoom(int Key, short VNum, byte IndexX, byte IndexY, bool KeepsMapMonsters = false)
     {
         public IReadOnlyList<short> MapNpcs { get; init; } = [];
+
+        // The map id c_map names, when the client knows the room by another id than its grid's.
+        public short? ShownMapId { get; init; }
     }
 
     public record ScriptedInstanceDefinition
