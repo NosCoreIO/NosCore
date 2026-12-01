@@ -4751,7 +4751,7 @@ TS 80, level 80). Point a test stone at each (74's is on map 116) and use a leve
       slot. START takes exactly that many seeds and nothing else, and enters the first room
 - [ ] The clock starts at 35:00, 30:00, 25:00, 20:00 and 20:00, and the run has 2, 3, 2, 2 and 3
       lives
-- [ ] A clear pays 258, 262, 265, 269 and 288 gold per monster killed and 760, 770, 1170, 790 and
+- [ ] A clear pays 258.4, 261.8, 265.2, 268.6 and 288 gold per monster killed and 760, 770, 1170, 790 and
       2000 reputation; 76, 77 and 78 also give their special item on top of the drawn one
 - [ ] In `timespace-74`, the four talk rooms (7143-7146) bring their monsters as the talk closes, and
       the three kill-all rooms are cleared as soon as they are entered

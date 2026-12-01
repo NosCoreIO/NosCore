@@ -18,8 +18,7 @@ public class TimeSpace77 : TimeSpaceScript
         Draw(1013, 3);
         Draw(2261, 2);
         Special(1314, 1);
-        // The trace pays 268.6 a kill (3.4 per level); GoldPerKill takes whole gold.
-        GoldPerKill(269);
+        GoldPerKill(268.6m);
         Reputation(790);
 
         var entrance = Room(4653, 5, 11);
