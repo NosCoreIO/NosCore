@@ -138,6 +138,17 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
+        public async Task AnEscortOrderedTooFarStaysPut()
+        {
+            await new Spec("An escort ordered further than one step stays put")
+                .Given(AnEscortLedBy_At_, _session, (short)5, (short)5)
+                .WhenAsync(OrderingTheEscortTo_, (short)0, (short)0)
+                .Then(TheEscortShouldStandAt_, (short)5, (short)5)
+                .And(TheMapShouldReceiveNoPacket)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnEscortLedByAnotherPlayerIsIgnored()
         {
             await new Spec("A ptctl naming an escort that follows another player leaves it where it is")
@@ -175,6 +186,8 @@ namespace NosCore.PacketHandlers.Tests.Mates
         {
             Assert.AreEqual((x, y), (_escort.PositionX, _escort.PositionY));
         }
+
+        private void TheMapShouldReceiveNoPacket() => Assert.AreEqual(0, _map.LastPackets.Count);
 
         private void TheMapShouldSeeTheEscortMove()
         {

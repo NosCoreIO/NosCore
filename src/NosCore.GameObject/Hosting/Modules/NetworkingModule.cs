@@ -32,7 +32,6 @@ public sealed class NetworkingModule : Module
         builder.RegisterType<ClientSession>().AsSelf().AsImplementedInterfaces();
         builder.RegisterType<SessionRefHolder>().AsImplementedInterfaces().SingleInstance();
         builder.RegisterType<SessionRegistry>().As<ISessionRegistry>().SingleInstance();
-        builder.RegisterType<PacketBroadcaster>().As<IPacketBroadcaster>().SingleInstance();
         builder.RegisterType<PacketHandlerRegistry>().As<IPacketHandlerRegistry>().SingleInstance();
         builder.RegisterType<CharacterInitializationService>().As<ICharacterInitializationService>().SingleInstance();
 
