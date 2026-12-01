@@ -4634,6 +4634,29 @@ and "Le cœur de Fernon" (44, level 54). Point a test stone at each and use a ch
 - [ ] Not verifiable yet: whether the time room of 34 really adds the two minutes it announces (the
       log's clock did not move)
 
+### Time-space 68
+
+"Des incidents suspects" (68, level 70 to 99, the stone on map 112). Use a level 70+ character with
+six Seeds of Power (1012).
+
+- [ ] The stone's panel shows level 70-99, asks for 6 Seeds of Power, draws 1016 x1, 1012 x5 and
+      1013 x3 and has 1313 x1 as its special reward; START takes the six seeds, the run starts with
+      3 lives and its 2100 second clock starts as the second room is entered
+- [ ] The mission window reads "Escape to Exit" and "Conversation 0/1" from the first room
+- [ ] The holdout north of the second room (map 4630) shows a red 200 second clock; two 175s come
+      every 30 seconds with "The enemies are getting reinforcements!", two 177s join from 60 seconds
+      and a 476 from 120 seconds. When the clock ends its door opens with "A door has opened." and
+      the Quick Mission line, the monsters still standing vanish and a new goal is announced
+- [ ] The second holdout (map 4630, near the top) shows a red 270 second clock with two 177s every
+      30 seconds, and ends the same way
+- [ ] The battle room whose captain is a 467 opens both doors as soon as the 467 falls, with a 484
+      and a 476 still standing, and those vanish
+- [ ] Each of the three levers opens the way on, and the door back of the two later lever rooms
+      stays shut
+- [ ] The last room (map 4674) shows a red three second clock and then talk 7119; closing it moves
+      the mission window to "Conversation 1/1", and only then does the exit portal end the run with
+      Mission Clear
+
 ### Time-spaces 69 to 73
 
 Time-spaces "Le combat contre Treekun" (69), "Un ver bizarre" (70), "Le chien noir" (71),
