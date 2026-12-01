@@ -1642,6 +1642,36 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARandomTeleportMovesOnlyAsManyStandingPlayersAsAskedAsync()
+        {
+            _first = World.GetBaseMap(TestWorld.TestMapId);
+            var run = Run(new Script());
+            var players = new List<ClientSession>();
+            for (var i = 0; i < 3; i++)
+            {
+                var session = await World.CreateSessionAsync();
+                session.Character.PositionX = 1;
+                session.Character.PositionY = 1;
+                await run.EnteredAsync(session, _first.MapInstanceId);
+                players.Add(session);
+            }
+
+            players[2].Character.IsAlive = false;
+
+            run.TeleportRandomPlayers(1, 1, new Spot(3, 3));
+            await run.TickAsync();
+
+            Assert.AreEqual(1, players.Count(p => p.Character.PositionX == 3 && p.Character.PositionY == 3));
+            Assert.AreEqual(((short)1, (short)1), (players[2].Character.PositionX, players[2].Character.PositionY));
+
+            run.TeleportRandomPlayers(1, 5, new Spot(3, 3));
+            await run.TickAsync();
+
+            Assert.AreEqual(2, players.Count(p => p.Character.PositionX == 3 && p.Character.PositionY == 3));
+            Assert.AreEqual(((short)1, (short)1), (players[2].Character.PositionX, players[2].Character.PositionY));
+        }
+
+        [TestMethod]
         public async Task AnEscortJoinsThePlayerWhoComesNearAsync()
         {
             var run = Run(new Script

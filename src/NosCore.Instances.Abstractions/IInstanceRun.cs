@@ -159,6 +159,10 @@ namespace NosCore.Instances.Abstractions
         // Moves the players standing within radius of the spot, with their pets and partners, to a cell of the same room.
         void Teleport(int room, Spot from, short radius, Spot to);
 
+        // Moves that many of the room's players still on their feet, picked at random, to a cell of the same room,
+        // alone: their pets and partners stay where they are. Fewer move when fewer are standing.
+        void TeleportRandomPlayers(int room, short count, Spot to);
+
         void StartClock(TimeSpan limit);
 
         // Gives the run's clock more time, raising its limit by as much times ClockScale.

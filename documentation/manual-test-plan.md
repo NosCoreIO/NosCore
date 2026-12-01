@@ -5165,8 +5165,8 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Glacerus, Grenigas and Zenas gates show
-      without touching the `Script` column
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Glacerus, Grenigas, Zenas and Erenia gates
+      show without touching the `Script` column
 
 #### Ginseng
 
@@ -5236,6 +5236,35 @@ Dropping `MaxHp` of Archangel Lucifer (2553) and of Zenas (2504) makes it quick.
 - [ ] Not verifiable yet: Zenas' talks to the team at the start and after the tests, the guards'
       shout when they appear, Kelly's plea when the prayer starts, the Second Squad moving before
       Zenas, and where the portal at 233,129 that opens when Lucifer falls leads
+
+#### Erenia
+
+Seal 5882, levels 85 to 99, gate on Hell's Gate 4 (236) at 130,117. Raise A to E to levels 85 to 99
+first. Dropping `MaxHp` of the Broken Seals (2555), the Guardian Stone (2556), Overseer Amon (2552) and
+Erenia (2514) makes it quick.
+
+- [ ] A starts at the gate: the whole team lands at 81,107 of map 2605 with a one-hour clock and a
+      twenty-minute red clock, Erenia at 160,129 among her guards, five Broken Seals and a Crusader
+      Commander at 242,106. The team window is the ordinary one (rdlst, raid), not the Act 6 one
+- [ ] After ten seconds "Erenia's first test will start shortly" shows, and twenty seconds later 24
+      angels (Knights, Commanders and Mages) ambush the team around 90,103
+- [ ] Killing all 24 shows "first test passed"; five seconds later a raid portal at 90,153 carries the
+      team to 85,170
+- [ ] Breaking the five Broken Seals shows message 2214; ten seconds later the Guardian Stone appears
+      at 235,166
+- [ ] Breaking the stone opens a raid portal at 236,169 (to 220,128) three seconds later, and Overseer
+      Amon appears at 240,104 three seconds after that; a Knight, a Commander and a Mage join him
+      six seconds later, and the Crusader Commander fights him
+- [ ] Killing Amon takes every guard off the map, drops his loot around 241,105 and stops the red
+      clock; six seconds later a raid portal at 247,101 carries the team to 159,167, before Erenia
+- [ ] Two seconds after Erenia is first hit, and every 17 seconds after, two players standing are sent
+      to 160,217 and Guardian Commanders appear at 159,227 and 169,216 (four from the third time on).
+      They come back to 160,165 once both Commanders fall or 15 seconds later, and those Commanders go
+- [ ] A member who leaves or disconnects inside costs the team one life, as a fall does
+- [ ] Killing Erenia clears the hall, drops her loot and gold around 167,149, and every member still
+      inside gets a Simple Raid Box of Erenia (9845); about 30 s later they are back on Hell's Gate 4
+- [ ] Not verifiable yet: Erenia's "kiss of death" line and the kissed players' answer, what ends the
+      run when the red clock runs out
 
 ### Instant Combat
 

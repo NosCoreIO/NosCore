@@ -1438,6 +1438,21 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
+        public void TeleportRandomPlayers(int room, short count, Spot to)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, async () =>
+            {
+                var standing = PlayersOf(mapInstance).Where(p => p.IsAlive).ToList();
+                for (var picked = 0; picked < count && standing.Count > 0; picked++)
+                {
+                    var player = standing[_random.Next(0, standing.Count)];
+                    standing.Remove(player);
+                    await player.TeleportAsync(to.X, to.Y);
+                }
+            }));
+        }
+
         public Task DialogClosedAsync(long characterId) => RunAsync(() => CloseDialogAsync(characterId));
 
         private async Task CloseDialogAsync(long characterId)
@@ -2323,6 +2338,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             public void PlaceItem(int room, short vNum, Spot at) => Do(() => run.PlaceItem(room, vNum, at));
 
             public void Teleport(int room, Spot from, short radius, Spot to) => Do(() => run.Teleport(room, from, radius, to));
+
+            public void TeleportRandomPlayers(int room, short count, Spot to) => Do(() => run.TeleportRandomPlayers(room, count, to));
 
             public void StartClock(TimeSpan limit) => Do(() => run.StartClock(limit));
 

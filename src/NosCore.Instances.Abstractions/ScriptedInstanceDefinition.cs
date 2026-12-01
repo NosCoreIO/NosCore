@@ -98,9 +98,14 @@ namespace NosCore.Instances.Abstractions
         // 20 for Zenas. What the client uses it for is not known.
         public byte RaidHudValue { get; init; }
 
-        // An Act 6 raid (Zenas, Erenia) shows its team with rdlstf and raidf, and its members' HP and MP with
-        // raidfhp and raidfmp, where the other raids use rdlst and raid.
+        // An Act 6 raid (Zenas, Erenia) closes its members' team window before moving them in, where the other
+        // raids close it once they have arrived.
         public bool IsAct6 { get; init; }
+
+        // Zenas shows its team with rdlstf and raidf, and its members' HP and MP with raidfhp and raidfmp, where
+        // the other raids use rdlst, raid and raid 3. Erenia's trace, Act 6 as well, uses the ordinary ones; whether
+        // the raid or the players' faction decides it is not known.
+        public bool UsesRaidfPackets { get; init; }
 
         public IReadOnlyList<BoutSide> Sides { get; init; } = [];
 

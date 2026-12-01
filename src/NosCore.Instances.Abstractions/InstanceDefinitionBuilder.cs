@@ -42,6 +42,7 @@ namespace NosCore.Instances.Abstractions
         private byte _raidHudValue;
         private bool _isAct6;
         private bool _announcesProtectedNpcFall;
+        private bool _usesRaidfPackets;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -164,9 +165,11 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        public InstanceDefinitionBuilder InAct6()
+        // raidfPackets: false keeps the ordinary team packets, as Erenia's trace shows.
+        public InstanceDefinitionBuilder InAct6(bool raidfPackets = true)
         {
             _isAct6 = true;
+            _usesRaidfPackets = raidfPackets;
             return this;
         }
 
@@ -251,6 +254,7 @@ namespace NosCore.Instances.Abstractions
                 Lives = _lives,
                 RaidHudValue = _raidHudValue,
                 IsAct6 = _isAct6,
+                UsesRaidfPackets = _usesRaidfPackets,
                 Sides = [.. _sides],
                 Bases = [.. _bases],
                 Rooms = [.. _rooms],
