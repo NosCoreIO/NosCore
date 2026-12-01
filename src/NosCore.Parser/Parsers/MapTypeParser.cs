@@ -204,6 +204,12 @@ namespace NosCore.Parser.Parsers
                 },
                 new()
                 {
+                    MapTypeId = MapTypeType.CelestialSpire,
+                    MapTypeName = "CelestialSpire",
+                    PotionDelay = 300
+                },
+                new()
+                {
                     MapTypeId = MapTypeType.Act42,
                     MapTypeName = "Act42",
                     PotionDelay = 5000

@@ -155,6 +155,12 @@ namespace NosCore.Parser.Parsers
                     mapTypeId = MapTypeType.CleftOfDarkness;
                     objectset = true;
                 }
+                else if ((i > 2643) && (i < 2649))
+                {
+                    // "Celestial Spire" floors 1-5
+                    mapTypeId = MapTypeType.CelestialSpire;
+                    objectset = true;
+                }
 
                 // add "act6.1a" and "act6.1d" when ids found
                 if (objectset)

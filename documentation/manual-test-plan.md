@@ -2775,6 +2775,21 @@ Lose some HP first, otherwise there is nothing to watch.
 - [ ] Relog with a filled bead, enter your Miniland and use it: "Remove the pet from the bead?",
       then the pet comes out at the level it was stored with and the bead is gone
 
+### NosMate team blessings
+
+The Celestial Spire floors are maps 2644 to 2648. Owning a team means having its four NosMates in
+the pet window, out or not; no command adds them, so insert the missing ones in the `Mate` table
+while logged out. Bushtail Blessing (card 1000, for the NosMates) asks for 156, 769, 1384 and 844;
+Blessing of Water (card 1004, for the character) asks for 176, 581, 1446 and 2618.
+
+- [ ] Own the four Bushtail NosMates with a pet and a partner out, `$Teleport 2644 <x> <y>`: the
+      pet's and the partner's buff bars show Bushtail Blessing, yours does not
+- [ ] Own the four Water NosMates and enter a Spire floor: Blessing of Water shows in your buff bar
+- [ ] Release one of the four and enter a floor again: no blessing appears
+- [ ] Leave the Spire for any other map while Blessing of Water still runs: its icon goes away
+- [ ] Not verifiable yet: whether a blessing is renewed while you stay on a floor.
+      The cards run 20 to 60 seconds and NosCore grants them each time a floor is entered
+
 ### Specialist Partner Card Holder
 
 `$CreateItem 4801` gives the holder; have a partner in the team wearing a partner specialist card.

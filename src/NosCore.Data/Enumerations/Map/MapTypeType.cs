@@ -33,6 +33,7 @@ namespace NosCore.Data.Enumerations.Map
         CleftOfDarkness = 22,
         CitadelAngel = 23,
         CitadelDemon = 24,
-        Oasis = 25
+        Oasis = 25,
+        CelestialSpire = 26
     }
 }

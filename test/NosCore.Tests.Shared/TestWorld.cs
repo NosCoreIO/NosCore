@@ -163,6 +163,8 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<ItemSummonDto>());
             Fixture.Inject(new List<CostumeMorphDto>());
             Fixture.Inject(new List<ItemTargetMonsterDto>());
+            Fixture.Inject(new List<TeamBlessingDto>());
+            Fixture.Inject(new List<TeamBlessingMemberDto>());
             Fixture.Inject(ShopTypeServices);
             Fixture.Inject<INpcServiceCatalog>(NpcServiceCatalog);
             Fixture.UseReal<IItemGenerationService, ItemGenerationService>();
