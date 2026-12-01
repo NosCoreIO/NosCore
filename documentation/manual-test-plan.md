@@ -354,6 +354,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
       key 1 casts): an Onyx Dragon appears two cells right and down of you, strikes the target
       for half of your hit a moment later and vanishes; the monster's HP drops by both numbers
 - [ ] The dragon never attacks you and cannot be targeted, and a monster or a pet never calls it
+- [ ] Once it has vanished, nothing is left where it stood: clicking that cell selects no monster,
+      and leaving and re-entering the map does not show it again
 - [ ] Against another player the same happens, with the PvP-reduced damage halved
 
 ### Knock-back — BCard type 75 subtypes 11/12 and 21/22, resistance 81/21

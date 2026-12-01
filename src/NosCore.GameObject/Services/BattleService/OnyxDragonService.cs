@@ -28,7 +28,7 @@ public interface IOnyxDragonService
     Task StrikeAsync(IAliveEntity attacker, IAliveEntity target, SkillInfo skill, int damage);
 }
 
-public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters) : IOnyxDragonService, ISingletonService
+public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters, TimeProvider time) : IOnyxDragonService, ISingletonService
 {
     private const short Offset = 2;
     private static readonly TimeSpan StrikeDelay = TimeSpan.FromMilliseconds(350);
@@ -61,12 +61,12 @@ public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters) : IOnyxDra
         });
     }
 
-    private static async Task StrikeLaterAsync(MapInstance map, MonsterComponentBundle dragon, IAliveEntity target,
+    private async Task StrikeLaterAsync(MapInstance map, MonsterComponentBundle dragon, IAliveEntity target,
         SkillInfo skill, int damage)
     {
         try
         {
-            await Task.Delay(StrikeDelay);
+            await Task.Delay(StrikeDelay, time);
             await map.Executor.RunAsync(async () =>
             {
                 await map.SendPacketAsync(new SuPacket
@@ -87,8 +87,9 @@ public sealed class OnyxDragonService(INpcMonsterCatalog npcMonsters) : IOnyxDra
                     TargetCurrentHp = target.Hp,
                     TargetMaxHp = target.MaxHp,
                 });
+                var leave = dragon.GenerateOut();
                 map.RemoveMonster(dragon);
-                await map.SendPacketAsync(dragon.GenerateOut());
+                await map.SendPacketAsync(leave);
             });
         }
         catch (ObjectDisposedException)
