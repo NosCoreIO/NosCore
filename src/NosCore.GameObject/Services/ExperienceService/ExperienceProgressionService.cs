@@ -28,7 +28,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.ExperienceService
 {
     // Cascades level / job / hero / SP / fairy XP when a player gains experience, emits the
-    // level-up packet sequence from the official trace (quest.txt ~line 2075):
+    // level-up packet sequence:
     //   levelup <cid> / stat / msgi 510 / eff 6 / eff 198 / (msgi 514 / eff 8) / lev
     // msgi is the i18n variant the current client expects; `msg` predates the i18n redesign.
     // Overflow XP carries across level boundaries so big grants (quest rewards, GM edicts)

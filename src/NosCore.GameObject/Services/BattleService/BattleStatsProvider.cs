@@ -618,8 +618,8 @@ public sealed class BattleStatsProvider(
             [BCardEffect.ElementResistancePercentageDecreaseDarkRes] = (t, v) => t.ResistDark -= v,
         }.ToFrozenDictionary();
 
-    // Worn pieces fold in the same pass as the buffs, the way GetBuff sums both in the sibling
-    // codebase. Two passes would apply each percentage to a different base.
+    // Worn pieces fold in the same pass as the buffs: two passes would apply each percentage to a
+    // different base.
     private static IEnumerable<IReadOnlyList<BCardDto>> CardSources(
         IReadOnlyCollection<BuffInstance> buffs, IReadOnlyList<BCardDto> equipment, IReadOnlyList<BCardDto> passives)
     {

@@ -14,7 +14,7 @@ namespace NosCore.GameObject.Services.GroupService;
 
 public static class GroupPackets
 {
-    // Alone, the official server lists nobody; in a group the players come first. Either way
+    // Alone, nobody is listed; in a group the players come first. Either way
     // the recipient's own pets that are out follow.
     public static PinitPacket GeneratePinit(this PlayerComponentBundle character)
     {
