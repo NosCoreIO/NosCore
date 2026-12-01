@@ -90,16 +90,17 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public void AMonsterFormIsShownToNewcomersAndInTheOwnMapEntry()
+        public void AMonsterFormIsShownToNewcomersAndInTheCModeAfterTheOwnMapEntry()
         {
-            _session.Character.InMonsterForm = true;
-            _session.Character.Morph = 1446;
+            _session.Character.MonsterMorph = 1000446;
 
             var sub = _session.Character.GenerateIn(string.Empty).InCharacterSubPacket.NotNull();
             var cInfo = _session.Character.GenerateCInfo(World.GameLanguageLocalizer);
+            var cMode = _session.Character.GenerateCMode();
 
-            Assert.AreEqual((short)1446, sub.Morph);
-            Assert.AreEqual((short)1446, cInfo.Morph);
+            Assert.AreEqual(1000446, sub.Morph);
+            Assert.AreEqual(1000446, cMode.Morph);
+            Assert.AreEqual((short)0, cInfo.Morph);
         }
 
         [TestMethod]

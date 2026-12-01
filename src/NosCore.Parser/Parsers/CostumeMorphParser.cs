@@ -18,8 +18,9 @@ namespace NosCore.Parser.Parsers
     public class CostumeMorphParser(IDao<ItemDto, short> itemDao, IDao<NpcMonsterDto, short> npcMonsterDao,
         IDao<CostumeMorphDto, int> costumeMorphDao, ILogger<CostumeMorphParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
-        // The client draws a player morph of 1000 + a monster vnum as that monster.
-        private const short MonsterMorphOffset = 1000;
+        // The client draws a player morph of 1000000 + a monster vnum as that monster: packet traces show
+        // Halloween scroll users as c_mode/in morphs 1000404, 1000405, 1000446 and 1000249.
+        private const int MonsterMorphOffset = 1_000_000;
 
         public async Task InsertCostumeMorphsAsync()
         {
@@ -32,7 +33,7 @@ namespace NosCore.Parser.Parsers
                 {
                     CostumeMorphId = id++,
                     ItemVNum = s.Key,
-                    Morph = (short)(MonsterMorphOffset + monster),
+                    Morph = MonsterMorphOffset + monster,
                 }))
                 .ToList();
 

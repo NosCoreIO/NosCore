@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             await new Spec("Transforming with a card that wears a skin shows the skin's look, not the card's")
                 .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
                 .WhenAsync(Transforming)
-                .Then(TheMapIsSentTheMorph_, MasterchefLook)
+                .Then(TheMapIsSentTheMorph_, (int)MasterchefLook)
                 .And(CharacterMorphShouldBe_, MasterchefLook)
                 .ExecuteAsync();
         }
@@ -315,7 +315,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Session.Character.Speed);
         }
 
-        private const short YakWarriorLook = 1446;
+        private const int YakWarriorLook = 1000446;
 
         [TestMethod]
         public async Task TheMapSeesThePlayerTakeAMonsterForm()
@@ -324,8 +324,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
             await Service.ChangeMonsterFormAsync(Session, YakWarriorLook);
 
-            Assert.IsTrue(Session.Character.InMonsterForm);
-            CharacterMorphShouldBe_(YakWarriorLook);
+            Assert.AreEqual(YakWarriorLook, Session.Character.MonsterMorph);
             TheMapIsSentTheMorph_(YakWarriorLook);
         }
 
@@ -338,7 +337,6 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             await Service.RemoveMonsterFormAsync(Session);
 
             Assert.IsFalse(Session.Character.InMonsterForm);
-            CharacterMorphShouldBe_(0);
             TheMapIsSentTheMorph_(0);
         }
 
@@ -346,7 +344,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         public async Task TransformingIntoASpecialistEndsTheMonsterForm()
         {
             TheChefCardWearingTheMasterchefSkinIsWorn();
-            Session.Character.InMonsterForm = true;
+            Session.Character.MonsterMorph = YakWarriorLook;
 
             await Transforming();
 
@@ -373,7 +371,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterMorphShouldBe_(short morph) => Assert.AreEqual(morph, Session.Character.Morph);
 
-        private void TheMapIsSentTheMorph_(short morph) =>
+        private void TheMapIsSentTheMorph_(int morph) =>
             Assert.AreEqual(morph, Onlookers.Invocations.SelectMany(i => i.Arguments)
                 .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : [])
                 .OfType<CModePacket>().Last().Morph);

@@ -31,8 +31,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem;
 public class CostumeScrollHandlerTests
 {
     private const short HalloweenScroll = 1913;
-    private const short YakWarriorLook = 1446;
-    private const short DustKingLook = 1276;
+    private const int YakWarriorLook = 1000446;
+    private const int DustKingLook = 1000276;
 
     private TestWorld World;
     private ClientSession _session;
@@ -50,8 +50,8 @@ public class CostumeScrollHandlerTests
             new() { CostumeMorphId = 2, ItemVNum = HalloweenScroll, Morph = DustKingLook },
         });
         _transformations = World.Freeze<Mock<ITransformationService>>();
-        _transformations.Setup(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<short>()))
-            .Callback<ClientSession, short>((s, _) => s.Character.InMonsterForm = true)
+        _transformations.Setup(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()))
+            .Callback<ClientSession, int>((s, morph) => s.Character.MonsterMorph = morph)
             .Returns(Task.CompletedTask);
         _handler = World.Create<CostumeScrollHandler>();
         _session = await World.CreateSessionAsync();
@@ -81,7 +81,7 @@ public class CostumeScrollHandlerTests
         await UseAsync();
 
         _transformations.Verify(t => t.RemoveMonsterFormAsync(_session), Times.Once);
-        _transformations.Verify(t => t.ChangeMonsterFormAsync(_session, It.IsAny<short>()), Times.Once);
+        _transformations.Verify(t => t.ChangeMonsterFormAsync(_session, It.IsAny<int>()), Times.Once);
         Assert.AreEqual((short)1, _scroll.ItemInstance.Amount);
     }
 
@@ -112,7 +112,7 @@ public class CostumeScrollHandlerTests
 
         await UseAsync();
 
-        _transformations.Verify(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
+        _transformations.Verify(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()), Times.Never);
         Assert.AreEqual((short)2, _scroll.ItemInstance.Amount);
     }
 
@@ -123,7 +123,7 @@ public class CostumeScrollHandlerTests
 
         await UseAsync();
 
-        _transformations.Verify(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
+        _transformations.Verify(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()), Times.Never);
         Assert.AreEqual((short)2, _scroll.ItemInstance.Amount);
     }
 
@@ -131,7 +131,7 @@ public class CostumeScrollHandlerTests
     {
         PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = message },
             _session.LastPackets.OfType<MsgiPacket>().Single());
-        _transformations.Verify(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
+        _transformations.Verify(t => t.ChangeMonsterFormAsync(It.IsAny<ClientSession>(), It.IsAny<int>()), Times.Never);
         Assert.AreEqual((short)2, _scroll.ItemInstance.Amount);
     }
 

@@ -21,6 +21,6 @@ namespace NosCore.Database.Entities
 
         public virtual Item Item { get; set; }
 
-        public short Morph { get; set; }
+        public int Morph { get; set; }
     }
 }

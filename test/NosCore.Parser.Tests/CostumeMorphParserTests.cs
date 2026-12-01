@@ -57,8 +57,8 @@ namespace NosCore.Parser.Tests
 
             var looks = _saved.Where(r => r.ItemVNum == HalloweenCostumeScroll).Select(r => r.Morph).ToList();
             Assert.AreEqual(10, looks.Count);
-            CollectionAssert.Contains(looks, (short)(1000 + YakWarrior));
-            CollectionAssert.Contains(looks, (short)(1000 + StrongWhitewitch));
+            CollectionAssert.Contains(looks, 1_000_000 + YakWarrior);
+            CollectionAssert.Contains(looks, 1_000_000 + StrongWhitewitch);
         }
 
         [TestMethod]
@@ -69,7 +69,7 @@ namespace NosCore.Parser.Tests
             await _parser.InsertCostumeMorphsAsync();
 
             Assert.AreEqual(5, _saved.Count);
-            CollectionAssert.DoesNotContain(_saved.Select(r => r.Morph).ToList(), (short)(1000 + StrongWhitewitch));
+            CollectionAssert.DoesNotContain(_saved.Select(r => r.Morph).ToList(), 1_000_000 + StrongWhitewitch);
         }
 
         [TestMethod]
@@ -92,7 +92,7 @@ namespace NosCore.Parser.Tests
 
             await _parser.InsertCostumeMorphsAsync();
 
-            Assert.AreEqual((short)(1000 + YakWarrior), _saved.Single().Morph);
+            Assert.AreEqual(1_000_000 + YakWarrior, _saved.Single().Morph);
         }
     }
 }

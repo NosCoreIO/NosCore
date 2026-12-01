@@ -25,5 +25,5 @@ public record struct PlayerFlagsComponent(
     bool IsVehicled,
     bool Invisible,
     bool Camouflage,
-    // Wearing a costume scroll's monster look.
-    bool InMonsterForm = false);
+    // The c_mode morph of the costume scroll's monster look being worn, 0 when none.
+    int MonsterMorph = 0);

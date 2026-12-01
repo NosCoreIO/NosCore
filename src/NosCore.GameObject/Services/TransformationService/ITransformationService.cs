@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Services.TransformationService
 
         Task RemoveVehicleAsync(ClientSession session);
 
-        Task ChangeMonsterFormAsync(ClientSession session, short morph);
+        Task ChangeMonsterFormAsync(ClientSession session, int morph);
 
         Task RemoveMonsterFormAsync(ClientSession session);
     }
