@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Y = entity.PositionY,
                 Unknown6 = unknown6,
                 Unknown8 = unknown8,
-                Unknown9 = entity.VisualType == VisualType.Player ? (byte)1 : (byte)0,
+                IsPlayer = entity.VisualType == VisualType.Player,
             }, map.LastPackets.OfType<GuriForcedMovePacket>().Single());
             Assert.IsFalse(map.LastPackets.OfType<TpPacket>().Any(), "a forced move slides rather than snaps");
         }

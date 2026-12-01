@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             var wanted = expected.Split(' ', StringSplitOptions.RemoveEmptyEntries)
                 .Select(room => room.Split('.').Select(int.Parse).ToArray())
-                .Select(v => new RsfnPacket { MapIndexX = v[0], MapIndexY = v[1], Status = v[2] })
+                .Select(v => new RsfnPacket { MapIndexX = v[0], MapIndexY = v[1], IsUnvisited = v[2] == 1 })
                 .ToList();
             var sent = packets.OfType<RsfnPacket>().ToList();
             Assert.AreEqual(wanted.Count, sent.Count);

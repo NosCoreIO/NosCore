@@ -75,6 +75,7 @@ namespace NosCore.PacketHandlers.Bazaar
             await clientSession.SendPacketAsync(new RcsListPacket
             {
                 PageNumber = packet.Index,
+                Filter = packet.Filter,
                 Items = list
             });
         }

@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 {
                     Sayi2(Game18NConstString.Hunting, 6, 470, "5/5"),
                     QuestComplete(),
-                    Qsti(3257, QuestType.Hunt, 5, 5, 1),
+                    Qsti(3257, QuestType.Hunt, 5, 5, true),
                 })
                 .ExecuteAsync();
         }
@@ -123,7 +123,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 {
                     Sayi2(Game18NConstString.TimeSpaceCompleted, 8, 72, "1/1"),
                     QuestComplete(),
-                    Qsti(3260, QuestType.TimesSpace, 1, 1, 1),
+                    Qsti(3260, QuestType.TimesSpace, 1, 1, true),
                 })
                 .ExecuteAsync();
         }
@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     new GoldPacket { Gold = 6296152 },
                     Sayi2(Game18NConstString.TalkedTo, 6, 328),
                     QuestComplete(),
-                    Qsti(3280, QuestType.TransmitGold, 0, 0, 1),
+                    Qsti(3280, QuestType.TransmitGold, 0, 0, true),
                 })
                 .ExecuteAsync();
         }
@@ -165,7 +165,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .Then(TheLinesShouldBe_, new IPacket[]
                 {
                     Sayi2(Game18NConstString.Collected, 7, 1265, "1/7"),
-                    Qsti(3315, QuestType.CollectMapEntity, 1, 7, 0),
+                    Qsti(3315, QuestType.CollectMapEntity, 1, 7, false),
                 })
                 .ExecuteAsync();
         }
@@ -182,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     Sayi2(Game18NConstString.Collected, 7, 1265, "7/7"),
                     QuestComplete(),
                     TargetOff(168, 146, 122, 3315),
-                    Qsti(3315, QuestType.CollectMapEntity, 7, 7, 1),
+                    Qsti(3315, QuestType.CollectMapEntity, 7, 7, true),
                 })
                 .ExecuteAsync();
         }
@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .Then(TheLinesShouldBe_, new IPacket[]
                 {
                     Sayi2(Game18NConstString.Collected, 7, 1258, "1/5"),
-                    Qsti(3271, QuestType.Collect, 1, 5, 0),
+                    Qsti(3271, QuestType.Collect, 1, 5, false),
                 })
                 .ExecuteAsync();
         }
@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 {
                     Sayi2(Game18NConstString.Collected, 7, 1258, "5/5"),
                     QuestComplete(),
-                    Qsti(3271, QuestType.Collect, 5, 5, 1),
+                    Qsti(3271, QuestType.Collect, 5, 5, true),
                 })
                 .ExecuteAsync();
         }
@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     Sayi2(Game18NConstString.CollectedFromTimeSpace, 7, 1295, "1/1"),
                     QuestComplete(),
                     TargetOff(162, 13, 46, 3281),
-                    Qsti(3281, QuestType.CollectInTs, 1, 1, 1),
+                    Qsti(3281, QuestType.CollectInTs, 1, 1, true),
                 })
                 .ExecuteAsync();
         }
@@ -243,7 +243,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 {
                     Sayi2(Game18NConstString.Produced, 7, 1244, "1/1"),
                     QuestComplete(),
-                    Qsti(3317, QuestType.Product, 1, 1, 1),
+                    Qsti(3317, QuestType.Product, 1, 1, true),
                 })
                 .ExecuteAsync();
         }
@@ -392,14 +392,14 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private static TargetOffPacket TargetOff(short x, short y, short map, short questId) =>
             new() { TargetX = x, TargetY = y, TargetMap = map, QuestId = questId };
 
-        private QstiPacket Qsti(short questId, QuestType type, short current, short required, byte status) =>
+        private QstiPacket Qsti(short questId, QuestType type, short current, short required, bool completed) =>
             new(new QuestSubPacket
             {
                 QuestSlot = CharacterQuest.StorySlot,
                 QuestId = questId,
                 QuestLineId = questId,
                 QuestType = type,
-                Status = status,
+                ObjectivesCompleted = completed,
                 Objective1Current = current,
                 Objective1Required = required,
                 QuestToShowInfo = false,
