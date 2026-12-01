@@ -1,0 +1,1 @@
+[["client_open",{"headed":true}],["enter_world",{}],["sleep",{"ms":8000}],["close_talk",{}],["sleep",{"ms":2000}],["close_talk",{}],["sleep",{"ms":2000}],["walk",{"x":27,"y":30,"timeout":40}],["sleep",{"ms":6000}],["screenshot",{},"PFX"],["packets",{"contains":"ctl","last":5}],["pets",{}]]
