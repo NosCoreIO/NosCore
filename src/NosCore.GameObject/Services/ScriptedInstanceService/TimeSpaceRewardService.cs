@@ -21,13 +21,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceRewardService(IScriptedInstanceService scriptedInstanceService,
             IItemGenerationService itemGenerationService, IItemDeliveryService itemDeliveryService,
             IFamilyContributionService familyContributionService,
-            IOptions<WorldConfiguration> worldConfiguration, IRandomProvider random)
+            IOptions<WorldConfiguration> worldConfiguration, IRandomProvider random, IPenaltyService penaltyService)
         : ITimeSpaceRewardService
     {
         public async Task<bool> OpenChestAsync(ClientSession session)
@@ -44,7 +45,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await GiveGoldAsync(character, definition.GoldFor(run.MonstersKilled));
             if (definition.Reputation > 0)
             {
-                await character.SetReputationAsync(character.Reputation + definition.Reputation);
+                await character.GainReputationAsync(penaltyService, definition.Reputation);
             }
 
             if (definition.FamilyExperience > 0 && character.Family is { } family)

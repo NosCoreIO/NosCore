@@ -287,9 +287,10 @@ public sealed class RewardService(
         return percent;
     }
 
-    private static async Task AwardReputationAsync(PlayerComponentBundle player, NpcMonsterDto mob, ExperienceBonus bonus)
+    private async Task AwardReputationAsync(PlayerComponentBundle player, NpcMonsterDto mob, ExperienceBonus bonus)
     {
-        if (player.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance || mob.Level < 3)
+        if (player.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance || mob.Level < 3
+            || !await player.MayGainReputationAsync(penaltyService))
         {
             return;
         }

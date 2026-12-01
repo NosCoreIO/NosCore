@@ -39,6 +39,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
+using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.InstantCombatService
 {
@@ -52,7 +53,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
         IInstantCombatRewardService rewardService,
         IFamilyContributionService familyContributionService,
         IOptions<WorldConfiguration> worldConfiguration,
-        ILogger<InstantCombatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : IInstantCombatService, ISingletonService
+        ILogger<InstantCombatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        IPenaltyService penaltyService) : IInstantCombatService, ISingletonService
     {
         public const int PlayersPerRoom = 50;
         public const string Script = "instant-combat";
@@ -304,7 +306,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
             await character.SendPacketAsync(character.GenerateGold());
             var reputation = rewardService.GetReputation(character.Level);
-            await character.SetReputationAsync(character.Reputation + reputation);
+            await character.GainReputationAsync(penaltyService, reputation);
             if (character.Family is { } family)
             {
                 await familyContributionService.InstantCombatWonAsync(family.FamilyId, character.CharacterId);

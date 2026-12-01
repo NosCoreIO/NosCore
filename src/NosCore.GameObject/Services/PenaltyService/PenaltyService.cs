@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
@@ -12,15 +14,21 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Infastructure;
 
 namespace NosCore.GameObject.Services.PenaltyService
 {
-    // Read from the table on every question: a penalty is given to an account, from any channel,
-    // while its character may already be in the world.
+    // An account's running penalties are read in one query and kept for a few seconds, so a
+    // reward handed out on every kill does not query the table each time. A penalty given or
+    // lifted on another channel is seen once that snapshot expires.
     public sealed class PenaltyService(IDao<PenaltyLogDto, int> penaltyLogDao, IDao<CharacterDto, long> characterDao,
-        IDao<AccountDto, long> accountDao, IClock clock) : IPenaltyService
+        IDao<AccountDto, long> accountDao, IClock clock) : IPenaltyService, ISingletonService
     {
         public static readonly Instant Forever = Instant.FromUtc(9999, 1, 1, 0, 0);
+
+        public static readonly Duration SnapshotLifetime = Duration.FromSeconds(10);
+
+        private readonly ConcurrentDictionary<long, Snapshot> _snapshots = new();
 
         public Task<Duration?> GetMuteLeftAsync(long accountId)
         {
@@ -54,8 +62,9 @@ namespace NosCore.GameObject.Services.PenaltyService
         public bool MayPunish(AccountDto moderator, AccountDto target) =>
             target.AccountId != moderator.AccountId && target.Authority < moderator.Authority;
 
-        public Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName) =>
-            penaltyLogDao.TryInsertOrUpdateAsync(new PenaltyLogDto
+        public async Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName)
+        {
+            await penaltyLogDao.TryInsertOrUpdateAsync(new PenaltyLogDto
             {
                 AccountId = accountId,
                 Penalty = penalty,
@@ -64,6 +73,8 @@ namespace NosCore.GameObject.Services.PenaltyService
                 Reason = reason,
                 AdminName = adminName,
             }).OrThrowAsync();
+            _snapshots.TryRemove(accountId, out _);
+        }
 
         public async Task<bool> LiftAsync(long accountId, PenaltyType penalty)
         {
@@ -82,17 +93,32 @@ namespace NosCore.GameObject.Services.PenaltyService
             }
 
             await penaltyLogDao.TryInsertOrUpdateAsync(running).OrThrowAsync();
+            _snapshots.TryRemove(accountId, out _);
             return true;
         }
 
         private Instant? LatestEnd(long accountId, PenaltyType penalty)
         {
             var now = clock.GetCurrentInstant();
-            var running = penaltyLogDao
-                .Where(s => s.AccountId == accountId && s.Penalty == penalty && s.DateEnd > now)?
-                .Select(s => s.DateEnd)
-                .ToList();
-            return running == null || running.Count == 0 ? null : running.Max();
+            if (!_snapshots.TryGetValue(accountId, out var snapshot) || now >= snapshot.ReadAt + SnapshotLifetime)
+            {
+                snapshot = Read(accountId, now);
+                _snapshots[accountId] = snapshot;
+            }
+
+            return snapshot.Ends.TryGetValue(penalty, out var end) && end > now ? end : null;
         }
+
+        private Snapshot Read(long accountId, Instant now)
+        {
+            var ends = penaltyLogDao
+                .Where(s => s.AccountId == accountId && s.DateEnd > now)?
+                .GroupBy(s => s.Penalty)
+                .ToDictionary(g => g.Key, g => g.Max(s => s.DateEnd))
+                ?? new Dictionary<PenaltyType, Instant>();
+            return new Snapshot(now, ends);
+        }
+
+        private sealed record Snapshot(Instant ReadAt, IReadOnlyDictionary<PenaltyType, Instant> Ends);
     }
 }

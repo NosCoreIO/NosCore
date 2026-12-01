@@ -176,7 +176,8 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
-            Fixture.UseReal<GameObject.Services.PenaltyService.IPenaltyService, GameObject.Services.PenaltyService.PenaltyService>();
+            // One instance, as on a channel, so a penalty given by a command is seen by the next reward.
+            Fixture.Inject<GameObject.Services.PenaltyService.IPenaltyService>(Fixture.Create<GameObject.Services.PenaltyService.PenaltyService>());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterLoadService, GameObject.Services.CharacterService.CharacterLoadService>();
             Fixture.UseReal<GameObject.Services.MateService.IPartnerSkillCatalog, GameObject.Services.MateService.PartnerSkillCatalog>();
             Fixture.Freeze<Mock<IMinilandService>>()
