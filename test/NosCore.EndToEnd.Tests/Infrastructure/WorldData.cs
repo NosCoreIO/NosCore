@@ -535,17 +535,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { ItemVNum = Booster, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = BoostCard });
             context.Add(new Skill
             {
-                SkillVNum = WoundSkill, Name = "skill206", CastId = WoundSkillCastId, SkillType = 1, TargetType = 1, Cooldown = 6,
+                SkillVNum = WoundSkill, IsAdventurerSkill = true, Name = "skill206", CastId = WoundSkillCastId, SkillType = 1, TargetType = 1, Cooldown = 6,
                 Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
             context.Add(new Skill
             {
-                SkillVNum = StopBleedingSkill, Name = "skill207", CastId = StopBleedingSkillCastId, SkillType = 1, TargetType = 1, Cooldown = 6,
+                SkillVNum = StopBleedingSkill, IsAdventurerSkill = true, Name = "skill207", CastId = StopBleedingSkillCastId, SkillType = 1, TargetType = 1, Cooldown = 6,
                 Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
             context.Add(new Skill
             {
-                SkillVNum = WingsSkill, Name = "skill208", CastId = WingsSkillCastId, SkillType = 1, TargetType = 1, Cooldown = 6,
+                SkillVNum = WingsSkill, IsAdventurerSkill = true, Name = "skill208", CastId = WingsSkillCastId, SkillType = 1, TargetType = 1, Cooldown = 6,
                 Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
             context.Add(new Card { CardId = WingsCard, Name = "wings", Level = 1, Duration = WingsCardTime, BuffType = BuffType.Good, HasLastingEffect = true });
@@ -586,23 +586,23 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             // As the client data has them: skill type 1 is an active skill.
             context.Add(new Skill
             {
-                SkillVNum = 200, Name = "skill200", CastId = 0, SkillType = 1, Type = 0, Range = 1, CastTime = 2, Cooldown = 6,
+                SkillVNum = 200, Name = "skill200", IsAdventurerSkill = true, CastId = 0, SkillType = 1, Type = 0, Range = 1, CastTime = 2, Cooldown = 6,
                 Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
             context.Add(new Skill
             {
-                SkillVNum = 201, Name = "skill201", CastId = 1, SkillType = 1, Type = 1, Range = 7, CastTime = 6, Cooldown = 6,
+                SkillVNum = 201, Name = "skill201", IsAdventurerSkill = true, CastId = 1, SkillType = 1, Type = 1, Range = 7, CastTime = 6, Cooldown = 6,
                 Effect = 201, AttackAnimation = 23, CastAnimation = 26, CastEffect = -1
             });
             context.Add(new Skill
             {
-                SkillVNum = 209, Name = "skill209", CastId = 16, SkillType = 1, CastTime = 6, Cooldown = 150, MpCost = 10,
+                SkillVNum = 209, Name = "skill209", IsAdventurerSkill = true, CastId = 16, SkillType = 1, CastTime = 6, Cooldown = 150, MpCost = 10,
                 UpgradeSkill = 3, LevelMinimum = 1, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
             // As the client data has them: skill type 2 is an upgrade of the skill its UpgradeSkill names.
             context.Add(new Skill
             {
-                SkillVNum = WeakeningUpgrade, Name = "skill202", CastId = 0, SkillType = 2, UpgradeSkill = 200, Effect = -1,
+                SkillVNum = WeakeningUpgrade, IsAdventurerSkill = true, Name = "skill202", CastId = 0, SkillType = 2, UpgradeSkill = 200, Effect = -1,
                 AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
             context.Add(new Card { CardId = WeakeningCard, Name = "weakening", Duration = 300, BuffType = BuffType.Bad });
@@ -610,7 +610,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { SkillVNum = WeakeningUpgrade, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = WeakeningCard });
             context.Add(new Skill
             {
-                SkillVNum = SlowSkill, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = 2,
+                SkillVNum = SlowSkill, IsAdventurerSkill = true, Name = "skill210", CastId = SlowSkillCastId, SkillType = 1, Type = 0, Range = 1, CastTime = 2,
                 Cooldown = 300, MpCost = SlowSkillMp, Effect = 200, AttackAnimation = 11, CastAnimation = -1, CastEffect = -1
             });
 

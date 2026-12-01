@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -26,14 +27,11 @@ public interface IFalconService
 public sealed class FalconService(IBattleService battleService, ISkillCatalog skills, ISkillCastService skillCastService,
     ISessionRegistry sessionRegistry, IClock clock) : IFalconService, ISingletonService
 {
-    // The Hunting Falcon's own attack.
-    private const short HuntingFalconAttackVNum = 1249;
-
     public async Task<bool> StrikeAsync(PlayerComponentBundle player)
     {
         if (player.FalconTargetId == 0 || !player.CanFight || player.MapInstance is not { } map
             || clock.GetCurrentInstant() < player.FalconReadyAt
-            || skills.GetSkill(HuntingFalconAttackVNum) is not { } attack)
+            || skills.GetTriggeredSkill(SkillTrigger.HuntingFalconAttack) is not { } attack)
         {
             return false;
         }

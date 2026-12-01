@@ -75,6 +75,11 @@ namespace NosCore.Database.Entities
 
         public SkillKind Kind { get; set; }
 
+        public SkillTrigger Trigger { get; set; }
+
+        // Skill.dat files the Adventurer's skills under class 0 together with emotes, courses and passives.
+        public bool IsAdventurerSkill { get; set; }
+
         public short MpCost { get; set; }
 
         [Required]

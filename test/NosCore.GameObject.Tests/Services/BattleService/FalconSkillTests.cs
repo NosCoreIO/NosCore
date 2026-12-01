@@ -70,8 +70,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Freeze<Mock<IBuffService>>();
 
             World.Freeze<Mock<ISkillCatalog>>()
-                .Setup(s => s.GetSkill(HuntingFalconAttackVNum))
-                .Returns(new SkillDto { SkillVNum = HuntingFalconAttackVNum, Cooldown = 600 });
+                .Setup(s => s.GetTriggeredSkill(SkillTrigger.HuntingFalconAttack))
+                .Returns(new SkillDto { SkillVNum = HuntingFalconAttackVNum, Cooldown = 600, Trigger = SkillTrigger.HuntingFalconAttack });
             World.Freeze<Mock<ISkillCastService>>()
                 .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), 600))
                 .Returns(Duration.FromSeconds(60));

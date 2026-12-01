@@ -89,35 +89,10 @@ namespace NosCore.GameObject.Services.SkillService
         private static Task SendSkillListAsync(PlayerComponentBundle character, bool useSpecialist)
             => character.SendPacketAsync(character.GenerateSki(useSpecialist));
 
-        /// <summary>
-        /// The Adventurer's skills, listed one by one.
-        ///
-        /// <b>They cannot be selected by class like every other one</b>, and that is this table's
-        /// trap: class 0 does not mean "Adventurer", it is the scrap container where 193 entries
-        /// end up - the emotes, the stat courses, the shop and rest actions, passives. Filtering
-        /// by class 0 gave an Adventurer <i>all</i> of them, and the bar filled with icons the
-        /// client will not cast.
-        ///
-        /// The range is 200 to 210 inclusive. 209 is in it: Skill.dat gives it class 0, cast id
-        /// 16, LevelMinimum 1 and the name Capture - it is the Adventurer's pet catcher, which is
-        /// why CharNewPacketHandler grants it to every new character and why its comment there
-        /// talks about <c>u_s 16</c>. Left out, an Adventurer cannot catch anything.
-        ///
-        /// 211 and 212 are excluded on purpose: the file calls them "Ultra Super Cheating Skill"
-        /// and "Admin Cheating Skill".
-        ///
-        /// Open, and deliberately not guessed at: 300 to 306 are also class 0, with LevelMinimum
-        /// 10 to 18 and names like "Strengthen Swing". They look like the upgraded forms of
-        /// 200-206 and they carry the SAME cast ids, so they cannot simply be added alongside.
-        /// Nothing in the files says how one replaces the other, so they stay out until it does.
-        /// </summary>
-        private static readonly short[] AdventurerSkills =
-            { 200, 201, 202, 203, 204, 205, 206, 207, 208, 209, 210 };
-
         /// <summary>The skills this class can hold.</summary>
         private IEnumerable<SkillDto> Learnable(PlayerComponentBundle character) =>
             character.Class == CharacterClassType.Adventurer
-                ? skills.Where(s => AdventurerSkills.Contains(s.SkillVNum))
+                ? skills.Where(s => s.IsAdventurerSkill)
                 : skills.Where(s => s.Class == (byte)character.Class);
 
         /// <summary>
