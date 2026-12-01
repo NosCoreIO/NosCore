@@ -295,6 +295,11 @@ namespace NosCore.PacketHandlers.Miniland.MinilandObjects
         {
             if (!mg.Miniland.CanPayMinigameReward())
             {
+                await mg.Session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.NotEnoughProductionPoints
+                });
                 return;
             }
 

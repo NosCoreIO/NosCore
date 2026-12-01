@@ -282,6 +282,21 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         [TestMethod]
+        public async Task SelectingAGiftWithoutProductionPointsSaysSo()
+        {
+            await new Spec("Selecting a gift without production points says so")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasZeroPoints)
+                .AndAsync(ConfirmingTheQuestion)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 5000)
+                .WhenAsync(SelectingGift_, 1)
+                .Then(RewardsShouldBeGranted_, 0)
+                .And(ShouldReceiveNotEnoughProductionPointsMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RefillWithANegativeAmountIsIgnored()
         {
             await new Spec("Refill with a negative amount is ignored")
@@ -734,6 +749,10 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         {
             Assert.AreEqual(0, _session.LastPackets.Count);
         }
+
+        private void ShouldReceiveNotEnoughProductionPointsMessage() =>
+            Assert.AreEqual(Game18NConstString.NotEnoughProductionPoints,
+                _session.LastPackets.OfType<MsgiPacket>().LastOrDefault()?.Message);
 
         private void ShouldReceiveRestoreDurabilityMessage()
         {
