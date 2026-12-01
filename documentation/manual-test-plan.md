@@ -2116,6 +2116,8 @@ menu needs the import run again: until then those destinations take nobody anywh
 - [ ] Port Alveus butler, "Go to Wedding Gazebo. (500 Gold)": 500 gold and the gazebo
 - [ ] The Water Grotto guide, the ferry to the Forgotten Archipelago and the ship back from
       the Mortaz Desert Port are free and land on their map
+- [ ] Run the parser's teleporter import first. The guide to Tart Hapendam takes you there for
+      free, and the guide there takes you back for free, each landing on its map
 - [ ] Below the fare: the client's not-enough-gold message in yellow, the gold stays and
       nobody moves
 - [ ] After re-running the import on an existing database, every teleporter above still works

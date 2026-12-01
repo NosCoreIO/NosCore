@@ -68,6 +68,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 .And(HandlerOf_ShouldAnswer_, typeof(GlacerusCaveTeleporterHandler), NrunRunnerType.GoToGlacerusCave)
                 .And(HandlerOf_ShouldAnswer_, typeof(ForgottenArchipelagoTeleporterHandler), NrunRunnerType.GoToForgottenArchipelago)
                 .And(HandlerOf_ShouldAnswer_, typeof(MortazDesertReturnHandler), NrunRunnerType.ReturnFromMortazDesert)
+                .And(HandlerOf_ShouldAnswer_, typeof(TartHapendamTeleporterHandler), NrunRunnerType.GoToTartHapendam)
+                .And(HandlerOf_ShouldAnswer_, typeof(TartHapendamReturnHandler), NrunRunnerType.ReturnFromTartHapendam)
                 .ExecuteAsync();
         }
 
