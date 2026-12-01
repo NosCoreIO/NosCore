@@ -17,6 +17,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.AuthService;
 using NosCore.Shared.Configuration;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.WebApi.Controllers;
 using SpecLight;
@@ -346,6 +347,93 @@ namespace NosCore.WebApi.Tests.ApiTests
         private void ShouldReturnFalseValue()
         {
             Assert.AreEqual(false, ((OkObjectResult)Result).Value);
+        }
+
+        [TestMethod]
+        public async Task HasMfaEnabledShouldReturnFalseForAnUnknownAccount()
+        {
+            await new Spec("Has MFA enabled should return false for an unknown account")
+                .WhenAsync(CheckingIfMfaEnabledFor_, "nobody")
+                .Then(ShouldReturnFalseValue)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ConnectUserWithASaltedPasswordShouldSucceed()
+        {
+            await new Spec("Connect user with a salted password should succeed")
+                .GivenAsync(TheAccountOnlyHasASaltedPassword)
+                .WhenAsync(UserConnectsWithLanguage_, "EN")
+                .Then(ShouldReturnAToken)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ConnectUserStoresTheChosenLanguage()
+        {
+            await new Spec("Connect user stores the chosen language")
+                .WhenAsync(UserConnectsWithLanguage_, "fr")
+                .ThenAsync(TheAccountLanguageShouldBe_, RegionType.FR)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ConnectUserWithAnUnknownLanguageIsRefused()
+        {
+            await new Spec("Connect user with an unknown language is refused")
+                .WhenAsync(UserConnectsWithLanguage_, "XX")
+                .Then(ShouldReturnAuthError)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ConnectUserWithANumericLanguageOutsideTheListIsRefused()
+        {
+            await new Spec("Connect user with a numeric language outside the list is refused")
+                .WhenAsync(UserConnectsWithLanguage_, "999")
+                .Then(ShouldReturnAuthError)
+                .ExecuteAsync();
+        }
+
+        private async Task CheckingIfMfaEnabledFor_(string name)
+        {
+            Result = await Controller.HasMfaEnabled(name);
+        }
+
+        private async Task TheAccountOnlyHasASaltedPassword()
+        {
+            var hasher = new Sha512Hasher();
+            Session.Account.Password = null;
+            Session.Account.NewAuthSalt = "salt";
+            Session.Account.NewAuthPassword = hasher.Hash("test", "salt");
+            await World.AccountDao.TryInsertOrUpdateAsync(Session.Account).OrThrowAsync();
+        }
+
+        private async Task UserConnectsWithLanguage_(string language)
+        {
+            Result = await Controller.ConnectUserAsync(new ApiSession
+            {
+                Identity = Session.Account.Name,
+                GfLang = language,
+                Locale = "en-GB",
+                Password = "test"
+            });
+        }
+
+        private void ShouldReturnAToken()
+        {
+            Assert.IsInstanceOfType<OkObjectResult>(Result);
+        }
+
+        private async Task TheAccountLanguageShouldBe_(RegionType language)
+        {
+            var account = await World.AccountDao.FirstOrDefaultAsync(a => a.Name == Session.Account.Name);
+            Assert.AreEqual(language, account.NotNull().Language);
+        }
+
+        private void ShouldReturnAuthError()
+        {
+            Assert.AreEqual(World.LogLanguageLocalizer[LogLanguageKey.AUTH_ERROR].ToString(), ((BadRequestObjectResult)Result).Value?.ToString());
         }
     }
 }

@@ -23,13 +23,18 @@ public class ChannelPresenceMonitor(MasterClientList masterClientList, Hubs.Chan
         using var timer = new PeriodicTimer(SweepInterval, time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            var now = clock.GetCurrentInstant();
-            foreach (var (channelKey, lastSeen) in masterClientList.LastSeen)
+            Sweep();
+        }
+    }
+
+    public void Sweep()
+    {
+        var now = clock.GetCurrentInstant();
+        foreach (var (channelKey, lastSeen) in masterClientList.LastSeen)
+        {
+            if (now - lastSeen > Expiry)
             {
-                if (now - lastSeen > Expiry)
-                {
-                    channelHub.RemoveChannel(channelKey);
-                }
+                channelHub.RemoveChannel(channelKey);
             }
         }
     }

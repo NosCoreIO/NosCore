@@ -1,0 +1,186 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Services.AuthService;
+using NosCore.Tests.Shared;
+using SpecLight;
+using System;
+using System.Threading;
+using System.Threading.Tasks;
+using Wolverine;
+
+namespace NosCore.GameObject.Tests.InterChannelCommunication
+{
+    [TestClass]
+    public class HubClientTests
+    {
+        private readonly InterChannelNode Node = InterChannelNode.For("NosCore.WorldServer", "world", "127.0.0.1", 1337);
+        private TestWorld World;
+        private Mock<IMessageBus> Bus;
+        private object? Sent;
+        private object? Answer;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Bus = World.Freeze<Mock<IMessageBus>>();
+            World.Inject(Node);
+        }
+
+        [TestMethod]
+        public async Task SubscribingNamesTheChannelQueue()
+        {
+            await new Spec("Subscribing names the channel queue")
+                .Given(TheMasterReplies_, (object)true)
+                .WhenAsync(TheChannelSubscribesSession_, 7L)
+                .Then(TheRequestShouldBe_, (object)new SubscribeRequest(Node.QueueName, new Subscriber { Id = 7 }))
+                .And(TheAnswerShouldBe_, (object)true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UnsubscribingNamesTheChannelQueue()
+        {
+            await new Spec("Unsubscribing names the channel queue")
+                .Given(TheMasterReplies_, (object)false)
+                .WhenAsync(TheChannelUnsubscribesSession_, 7L)
+                .Then(TheRequestShouldBe_, (object)new UnsubscribeRequest(Node.QueueName, 7))
+                .And(TheAnswerShouldBe_, (object)false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RedeemingAChannelChangeNamesTheChannelQueue()
+        {
+            await new Spec("Redeeming a channel change names the channel queue")
+                .Given(TheMasterReplies_, (object?)null)
+                .WhenAsync(TheChannelRedeemsAChangeFor_, "account")
+                .Then(TheRequestShouldBe_, (object)new RedeemChannelChangeRequest(Node.QueueName, "account"))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task StoringAnAuthCodeIsSentToTheMaster()
+        {
+            await new Spec("Storing an auth code is sent to the master")
+                .Given(TheMasterAcceptsCommands)
+                .WhenAsync(TheLoginServerStoresCode_For_, "code", "account")
+                .Then(TheRequestShouldBe_, (object)new StoreAuthCodeRequest("code", "account"))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelPingReportsWhetherItIsRegistered()
+        {
+            await new Spec("A channel ping reports whether it is registered")
+                .Given(TheMasterAnswersThePingWith_, true)
+                .WhenAsync(TheChannelPings)
+                .Then(TheRequestShouldBe_, (object)new PingChannelRequest(Node.QueueName))
+                .And(TheAnswerShouldBe_, (object)true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelAsksAboutItsOwnMaintenance()
+        {
+            await new Spec("A channel asks about its own maintenance")
+                .Given(TheMasterReplies_, (object)true)
+                .WhenAsync(TheChannelAsksWhetherItIsInMaintenance)
+                .Then(TheRequestShouldBe_, (object)new IsInMaintenanceRequest(Node.QueueName))
+                .And(TheAnswerShouldBe_, (object)true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChannelRequestsGlobalMaintenance()
+        {
+            await new Spec("A channel requests global maintenance")
+                .Given(TheMasterAcceptsCommands)
+                .WhenAsync(TheChannelSetsGlobalMaintenance)
+                .Then(TheRequestShouldBe_, (object)new SetMaintenanceRequest(Node.QueueName, true, true))
+                .ExecuteAsync();
+        }
+
+        private void MasterRepliesWith<T>(T value)
+        {
+            Bus.Setup(b => b.InvokeAsync<Reply<T>>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
+                .ReturnsAsync(new Reply<T>(value));
+        }
+
+        private void TheMasterReplies_(object? value)
+        {
+            switch (value)
+            {
+                case bool flag:
+                    MasterRepliesWith(flag);
+                    break;
+                default:
+                    MasterRepliesWith<WorldEntryGrant?>(null);
+                    break;
+            }
+        }
+
+        private void TheMasterAnswersThePingWith_(bool registered)
+        {
+            Bus.Setup(b => b.InvokeAsync<PingChannelReply>(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
+                .ReturnsAsync(new PingChannelReply(registered));
+        }
+
+        private void TheMasterAcceptsCommands()
+        {
+            Bus.Setup(b => b.InvokeAsync(It.IsAny<object>(), It.IsAny<CancellationToken>(), It.IsAny<TimeSpan?>()))
+                .Callback<object, CancellationToken, TimeSpan?>((m, _, _) => Sent = m)
+                .Returns(Task.CompletedTask);
+        }
+
+        private PubSubHubClient PubSub() => World.Create<PubSubHubClient>();
+
+        private AuthHubClient Auth() => World.Create<AuthHubClient>();
+
+        private ChannelHubClient Channel() => World.Create<ChannelHubClient>();
+
+        private async Task TheChannelSubscribesSession_(long id) =>
+            Answer = await PubSub().SubscribeAsync(new Subscriber { Id = id });
+
+        private async Task TheChannelUnsubscribesSession_(long id) => Answer = await PubSub().UnsubscribeAsync(id);
+
+        private async Task TheChannelRedeemsAChangeFor_(string account) =>
+            Answer = await Auth().RedeemChannelChangeAsync(account);
+
+        private Task TheLoginServerStoresCode_For_(string code, string account) => Auth().StoreAuthCodeAsync(code, account);
+
+        private async Task TheChannelPings() => Answer = await Channel().Ping();
+
+        private async Task TheChannelAsksWhetherItIsInMaintenance() => Answer = await Channel().IsInMaintenanceAsync();
+
+        private Task TheChannelSetsGlobalMaintenance() => Channel().SetMaintenance(true, true);
+
+        private void TheRequestShouldBe_(object expected)
+        {
+            if (expected is SubscribeRequest subscribe)
+            {
+                var sent = Sent as SubscribeRequest;
+                Assert.AreEqual(subscribe.ChannelKey, sent?.ChannelKey);
+                Assert.AreEqual(subscribe.Subscriber.Id, sent?.Subscriber.Id);
+                return;
+            }
+
+            Assert.AreEqual(expected, Sent);
+        }
+
+        private void TheAnswerShouldBe_(object expected) => Assert.AreEqual(expected, Answer);
+    }
+}

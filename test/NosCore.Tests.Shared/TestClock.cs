@@ -50,6 +50,17 @@ namespace NosCore.Tests.Shared
             return timer;
         }
 
+        public int ArmedTimers
+        {
+            get
+            {
+                lock (_sync)
+                {
+                    return _timers.Count;
+                }
+            }
+        }
+
         public void Advance(Duration duration) => Reset(GetCurrentInstant() + duration);
 
         public void AdvanceMilliseconds(long milliseconds) => Advance(Duration.FromMilliseconds(milliseconds));
