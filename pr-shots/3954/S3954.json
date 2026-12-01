@@ -1,0 +1,1 @@
+[["client_open",{"headed":true}],["enter_world",{}],["sleep",{"ms":10000}],["walk",{"x":168,"y":61,"timeout":60}],["sleep",{"ms":8000}],["screenshot",{},"PFX-1"],["packets",{"contains":"script","last":10}],["packets",{"header":"qsti","last":5}],["packets",{"header":"msgi","last":5}]]
