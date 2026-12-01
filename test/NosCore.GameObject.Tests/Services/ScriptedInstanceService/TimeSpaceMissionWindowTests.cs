@@ -197,14 +197,27 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        // The window sent on the next room change still reads the time-space's lives.
         [TestMethod]
-        public async Task ALostLifeTakesAHeartAway()
+        public async Task ALostLifeLeavesTheWindowAlone()
         {
-            await new Spec("A death that uses one of the party's lives shows one life fewer")
+            await new Spec("A death that uses one of the party's lives sends no new window")
                 .Given(ATimeSpaceWith_LivesAndAnExit, (byte)3)
                 .AndAsync(ThePlayerEnters)
                 .WhenAsync(ThePlayerDies)
-                .Then(TheRunShouldBeShown_, new MinfoPacket { GoToExit = true, MaxLives = 2 })
+                .Then(TheRunShouldBeShownNoWindow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWindowKeepsTheTimeSpacesLivesAfterADeath()
+        {
+            await new Spec("A player entering after a death is shown the time-space's lives, not what is left")
+                .Given(ATimeSpaceWith_LivesAndAnExit, (byte)3)
+                .AndAsync(ThePlayerEnters)
+                .AndAsync(ThePlayerDies)
+                .WhenAsync(ThePlayerEntersAgain)
+                .Then(ThePlayerShouldLastBeShown_, new MinfoPacket { GoToExit = true, MaxLives = 3 })
                 .ExecuteAsync();
         }
 
@@ -269,14 +282,40 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task TheProtectedNpcFallingFailsTheRun()
+        public async Task TheProtectedNpcFallingFailsTheRunAMomentLater()
         {
-            await new Spec("The protected NPC falling fails the run with the failed-mission line before the failed score")
-                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2)
+            await new Spec("The protected NPC falling leaves the run going for a second, then fails it")
+                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2, false)
                 .AndAsync(ThePlayerEnters)
-                .WhenAsync(BobFalls)
+                .AndAsync(BobFalls)
+                .AndAsync(_SecondsPass, 1)
+                .Then(TheRunShouldStillBeGoing)
+                .AndAsync(_SecondsPass, 1)
                 .Then(TheRunShouldHaveEnded_, EndStateType.Fail)
-                .And(TheRunShouldBeToldTheMissionFailedBeforeItsScore)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheProtectedNpcFallingShowsTheFailedScoreAlone()
+        {
+            await new Spec("A time-space like 76 fails on the protected NPC's fall with the failed score alone")
+                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2, false)
+                .AndAsync(ThePlayerEnters)
+                .AndAsync(BobFalls)
+                .WhenAsync(_SecondsPass, 2)
+                .Then(TheRunShouldNotBeToldTheMissionFailed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheProtectedNpcFallingCanBeAnnounced()
+        {
+            await new Spec("A time-space like 13 shows the failed-mission line before the failed score")
+                .Given(ATimeSpaceWith_LivesAndBobToProtect, (byte)2, true)
+                .AndAsync(ThePlayerEnters)
+                .AndAsync(BobFalls)
+                .WhenAsync(_SecondsPass, 2)
+                .Then(TheRunShouldBeToldTheMissionFailedBeforeItsScore)
                 .ExecuteAsync();
         }
 
@@ -323,10 +362,34 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WithKillAllMonsters()
                 .Build(), true, killsAllInTheFirstRoom: true);
 
-        private void ATimeSpaceWith_LivesAndBobToProtect(byte lives) =>
+        private void ATimeSpaceWith_LivesAndBobToProtect(byte lives, bool announcesFall) =>
             ATimeSpace(InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(lives)
-                .WithNpcToProtect()
+                .WithNpcToProtect(announcesFall)
                 .Build(), false, summonsBob: true);
+
+        private void ATimeSpaceWith_LivesAndBobToProtect(byte lives) => ATimeSpaceWith_LivesAndBobToProtect(lives, false);
+
+        private async Task _SecondsPass(int seconds)
+        {
+            World.Clock.Advance(NodaTime.Duration.FromSeconds(seconds));
+            await _run.TickAsync();
+        }
+
+        private void TheRunShouldNotBeToldTheMissionFailed()
+        {
+            var shown = PacketsShownToTheRun().ToList();
+            Assert.IsTrue(shown.OfType<ScoreFailedPacket>().Any());
+            Assert.IsFalse(shown.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.QuickMissionFailed));
+        }
+
+        private Task ThePlayerEntersAgain()
+        {
+            _session.LastPackets.Clear();
+            return _run.EnteredAsync(_session, _room.MapInstanceId);
+        }
+
+        private void ThePlayerShouldLastBeShown_(MinfoPacket expected) =>
+            PacketAssert.AreEqual(expected, _session.LastPackets.OfType<MinfoPacket>().Last());
 
         private Task TheExitIsReached() => _run.ExitReachedAsync(_room.MapInstanceId);
 

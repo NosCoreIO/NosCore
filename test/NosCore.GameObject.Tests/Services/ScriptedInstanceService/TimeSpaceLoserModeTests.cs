@@ -7,8 +7,11 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
@@ -73,6 +76,22 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerFails_, TimeSpaceId)
                 .Then(ThePlayerShouldBeToldLoserModeIsAvailableAfter_Failures, 2)
                 .AndAsync(TheStoneShould_OfferLoserMode, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailureShowsTheWaitingTimeThenLoserModeThenTheDignityAsync()
+        {
+            await new Spec("A second failure puts the mission waiting time on the player, then offers Loser Mode, then takes the dignity")
+                .Given(TheMissionWaitingTimeIsACard)
+                .And(ThePlayerIsLevel_, (byte)90)
+                .AndAsync(ThePlayerFailed_Times, TimeSpaceId, 1)
+                .And(ThePlayerHas_Dignity, (short)50)
+                .WhenAsync(ThePlayerFails_, TimeSpaceId)
+                .Then(TheWaitingTimeShouldComeFirst)
+                .And(LoserModeShouldBeOfferedBeforeTheDignityIsTaken)
+                .And(ThePlayerShouldHave_Dignity, (short)0)
+                .And(ThePlayerShouldBeToldTheDignityChangedBy_, -50)
                 .ExecuteAsync();
         }
 
@@ -210,6 +229,33 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private void ThePlayerHas_Dignity(short dignity) => _session.Character.Dignity = dignity;
+
+        private void ThePlayerIsLevel_(byte level) => _session.Character.Level = level;
+
+        private static readonly CardDto WaitingTime = new() { CardId = 61, Duration = 10, Trigger = CardTrigger.MissionEnded };
+
+        private readonly List<int> _packetsSentBeforeTheWaitingTime = [];
+
+        private void TheMissionWaitingTimeIsACard()
+        {
+            World.Freeze<Mock<ICardCatalog>>().Setup(c => c.GetTriggeredCard(CardTrigger.MissionEnded)).Returns(WaitingTime);
+            World.Freeze<Mock<IBuffService>>()
+                .Setup(b => b.ApplyAsync(It.IsAny<IAliveEntity>(), WaitingTime, It.IsAny<IReadOnlyList<BCardDto>>(),
+                    It.IsAny<IAliveEntity?>(), It.IsAny<int>()))
+                .Callback(() => _packetsSentBeforeTheWaitingTime.Add(_session.LastPackets.Count))
+                .Returns(Task.CompletedTask);
+        }
+
+        // Each failure puts it on, before anything else that failure sends.
+        private void TheWaitingTimeShouldComeFirst() =>
+            CollectionAssert.AreEqual(new[] { 0, 0 }, _packetsSentBeforeTheWaitingTime);
+
+        private void LoserModeShouldBeOfferedBeforeTheDignityIsTaken()
+        {
+            var said = _session.LastPackets.OfType<SayiPacket>().Select(p => p.Message).ToList();
+            Assert.IsTrue(said.IndexOf(Game18NConstString.LoserModeAvailable) is >= 0 and var offered
+                && offered < said.IndexOf(Game18NConstString.DignityReduced));
+        }
 
         private void ThePlayerShouldHave_Dignity(short dignity) => Assert.AreEqual(dignity, _session.Character.Dignity);
 

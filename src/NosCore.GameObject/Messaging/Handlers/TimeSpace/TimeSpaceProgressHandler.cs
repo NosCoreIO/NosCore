@@ -11,6 +11,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
@@ -40,8 +41,18 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             return run == null
                 ? Task.CompletedTask
                 : run.MonsterKilledAsync(mapInstance.MapInstanceId, monster.VNum, monster.IsBonus, monster.DeathStep,
-                    evt.Killer is MonsterComponentBundle killer && !killer.FightsForPlayers() ? null : evt.KillerLevel, monster.VisualId);
+                    evt.Killer is MonsterComponentBundle killer && !killer.FightsForPlayers() ? null : evt.KillerLevel, monster.VisualId,
+                    ScorerOf(evt.Killer));
         }
+
+        // The player a kill scores for: the killer, or the owner of the pet, partner or summon that made it.
+        private static long? ScorerOf(IAliveEntity? killer) => killer switch
+        {
+            PlayerComponentBundle player => player.CharacterId,
+            MateComponentBundle mate => mate.OwnerId,
+            MonsterComponentBundle summon when summon.IsSummoned() => ScorerOf(summon.Summoner()),
+            _ => null,
+        };
 
         // Every NPC that falls counts as lost. An escort's or a protected NPC's fall fails the run, which takes the
         // place of its death step; any other NPC runs its own.

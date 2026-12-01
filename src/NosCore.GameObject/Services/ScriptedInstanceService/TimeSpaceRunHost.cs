@@ -23,6 +23,7 @@ using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
@@ -45,13 +46,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // level 76 one; the level where one gives way to the other is not shown, so it follows the map's 20.
         private const byte HighestLevelForTheLowLevelRevival = 20;
 
+        private const int DeathEffect = 4269;
+
+        // Checked on the one-second tick, so the question comes 2 to 3 s after the death.
+        private static readonly TimeSpan RevivalQuestionDelay = TimeSpan.FromSeconds(2);
+
         private int _livesLost;
 
         public ScriptedInstance Entrance => entrance;
 
         public string Name => $"scripted instance {entrance.ScriptedInstanceId}";
 
-        public int? LivesLeft => Math.Max(0, (entrance.Definition?.Lives ?? 0) - _livesLost);
+        // The window keeps the time-space's lives after a death; what is left is told to the fallen player.
+        public int? MissionLives => entrance.Definition?.Lives ?? 0;
 
         public bool DrawsRoomMap => true;
 
@@ -114,7 +121,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     Game18NConstString.PointsReducedLevelPenalty, 4, penalty));
             }
 
-            var total = TimeSpaceClearPoints.Total(run.Score, Perfect(run), run.PercentOfClockLeft);
+            var total = TimeSpaceClearPoints.Total(run.ScoreOf(character.CharacterId), Perfect(run), run.PercentOfClockLeft);
             var points = TimeSpaceClearPoints.AfterPenalty(total, penalty);
             await character.SendPacketAsync(Score(run, character, points, experience, jobExperience));
             if (entrance.Definition is { } definition
@@ -244,6 +251,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return false;
         }
 
+        // A death goes: the emptied bars, the player's running score back to 0 for the room, the revivals left,
+        // the death effect, and the revival question once the body has lain for a couple of seconds.
         public async Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             if (!LoseLife(run))
@@ -251,6 +260,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
+            await player.SendPacketAsync(player.GenerateStat());
+            await run.ResetScoreAsync(player);
             await player.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
@@ -258,17 +269,22 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 ArgumentType = 4,
                 Game18NArguments = { (entrance.Definition?.Lives ?? 0) - _livesLost }
             });
-            await player.SendPacketAsync(player.GenerateStat());
-            // Both answers carry the same revival: the run brings the player back where they fell.
-            await player.SendPacketAsync(new DlgiPacket
-            {
-                YesPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
-                NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
-                Question = player.Level <= HighestLevelForTheLowLevelRevival
-                    ? Game18NConstString.MissionContinueLessThanLevel10
-                    : Game18NConstString.MissionContinueHalfHpMp,
-            });
+            await player.SendPacketAsync(new EffObPacket { IsVisible = false, EffectId = DeathEffect });
+            run.SendLater(RevivalQuestionDelay, () => AskToContinueAsync(run, player));
         }
+
+        // Both answers carry the same revival: the run brings the player back where they fell.
+        private static Task AskToContinueAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
+            !run.IsDown(player.CharacterId)
+                ? Task.CompletedTask
+                : player.SendPacketAsync(new DlgiPacket
+                {
+                    YesPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
+                    NoPacket = new RevivalPacket { Type = RevivalType.AtSavePoint },
+                    Question = player.Level <= HighestLevelForTheLowLevelRevival
+                        ? Game18NConstString.MissionContinueLessThanLevel10
+                        : Game18NConstString.MissionContinueHalfHpMp,
+                });
 
         public async Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
         {

@@ -41,6 +41,7 @@ namespace NosCore.Instances.Abstractions
         private bool _protectsNpc;
         private byte _raidHudValue;
         private bool _isAct6;
+        private bool _announcesProtectedNpcFall;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -198,9 +199,11 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
-        public InstanceDefinitionBuilder WithNpcToProtect()
+        // With announcesFall, the protected NPC's fall shows the failed-mission line before the failed score.
+        public InstanceDefinitionBuilder WithNpcToProtect(bool announcesFall = false)
         {
             _protectsNpc = true;
+            _announcesProtectedNpcFall = announcesFall;
             return this;
         }
 
@@ -244,7 +247,8 @@ namespace NosCore.Instances.Abstractions
                 Rooms = [.. _rooms],
                 Objectives = [.. _objectives],
                 KillsAllMonsters = _killsAllMonsters,
-                ProtectsNpc = _protectsNpc
+                ProtectsNpc = _protectsNpc,
+                AnnouncesProtectedNpcFall = _announcesProtectedNpcFall
             };
         }
     }

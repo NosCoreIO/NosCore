@@ -101,6 +101,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        // The full bag is not refused: the parcel arrives instead.
+        [TestMethod]
+        public async Task AFullBagStillShowsTheChestAndSendsTheItemsOn()
+        {
+            await new Spec("A player whose bag is full still opens the chest, sees what was won, and gets the items by parcel")
+                .Given(TheBagIsFull)
+                .AndAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheChestShouldOpen)
+                .And(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
+                .And(TheChestShouldShowWhatWasWon)
+                .And(NoRewardShouldBeRefused)
+                .ExecuteAsync();
+        }
+
         [TestMethod]
         public async Task AFamilyMemberEarnsTheFamilyItsExperience()
         {
@@ -222,6 +237,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _families.Verify(f => f.ExperienceEarnedAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(),
                 It.IsAny<int>(), It.IsAny<bool>()), Times.Never);
         }
+
+        // The delivery service sends what does not fit to the parcel box and says it did not fit.
+        private void TheBagIsFull() =>
+            World.Freeze<Mock<IItemDeliveryService>>()
+                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
+                .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
+                .ReturnsAsync(false);
+
+        private void NoRewardShouldBeRefused() =>
+            Assert.IsFalse(_session.LastPackets.OfType<NosCore.Packets.ServerPackets.UI.InfoiPacket>().Any());
 
         private void ThePlayerHolds_Gold(long gold)
         {

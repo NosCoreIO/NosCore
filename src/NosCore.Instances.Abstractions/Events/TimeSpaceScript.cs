@@ -48,7 +48,7 @@ namespace NosCore.Instances.Abstractions
 
         protected void KillAllMonsters() => _builder.WithKillAllMonsters();
 
-        protected void ProtectNpc() => _builder.WithNpcToProtect();
+        protected void ProtectNpc(bool announcesFall = false) => _builder.WithNpcToProtect(announcesFall);
 
         protected void Reward(short vNum, short amount) => _builder.WithReward(vNum, amount);
 

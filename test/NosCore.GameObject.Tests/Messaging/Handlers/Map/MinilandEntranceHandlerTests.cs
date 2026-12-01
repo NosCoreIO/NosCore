@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
         [TestMethod]
         public async Task AVisitorOfAMinilandWithTheDefaultMessageIsNotShownItsId()
         {
-            await new Spec("The default message is the client's Welcome line by id, and the visitor's msg stays empty as on the official server")
+            await new Spec("The default message is the client's Welcome line by id, and the visitor's msg stays empty")
                 .Given(MinilandIsRegisteredWithOwner_, false)
                 .And(TheMessageIs_, ((short)Game18NConstString.Welcome).ToString())
                 .WhenAsync(HandlingEnterEvent)

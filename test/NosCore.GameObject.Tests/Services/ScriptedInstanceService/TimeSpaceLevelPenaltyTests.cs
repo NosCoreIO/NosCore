@@ -180,7 +180,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             for (var i = 0; i < count; i++)
             {
-                await _run.MonsterKilledAsync(_room.MapInstanceId, Grunt, killerLevel: LevelMinimum);
+                await _run.MonsterKilledAsync(_room.MapInstanceId, Grunt, killerLevel: LevelMinimum,
+                    scorer: _session.Character.CharacterId);
             }
         }
 

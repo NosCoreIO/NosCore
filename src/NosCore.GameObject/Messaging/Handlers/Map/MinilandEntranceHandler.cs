@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
             if (miniland.OwnerId != session.Character.CharacterId)
             {
                 // A miniland nobody wrote a message for holds the client's own Welcome line by its id, which
-                // mlinfobr carries; the official server then leaves the visitor's msg empty instead of
+                // mlinfobr carries; the visitor's msg is then left empty instead of
                 // showing the id as text.
                 await session.SendPacketAsync(new MsgPacket
                 {

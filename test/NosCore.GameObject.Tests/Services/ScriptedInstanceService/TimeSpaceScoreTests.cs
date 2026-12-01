@@ -615,7 +615,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 {
                     ScriptedInstanceId = 1, MapId = 1, LevelMinimum = LevelMinimum, Logic = script, StoneVNum = stone
                 });
-            _watcher = new EndingWatcher(timeSpace, _room);
+            _watcher = new EndingWatcher(timeSpace, _session);
             _run = new ScriptedInstanceRun(
                 succeedsOnClear ? _watcher : timeSpace,
                 script,
@@ -638,7 +638,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             for (var i = 0; i < count; i++)
             {
-                await _run.MonsterKilledAsync(_room.MapInstanceId, Grunt, killerLevel: LevelMinimum);
+                await _run.MonsterKilledAsync(_room.MapInstanceId, Grunt, killerLevel: LevelMinimum,
+                    scorer: _session.Character.CharacterId);
             }
         }
 
@@ -726,14 +727,14 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private void TheClearShouldBeRecorded() =>
             Assert.IsTrue(_session.Character.CompletedTimeSpaces?.Contains(TimeSpaceId));
 
-        // The time-space host, noting the last running score its room had been sent when the run's ending reached it.
-        private sealed class EndingWatcher(TimeSpaceRunHost host, MapInstance room) : IInstanceRunHost
+        // The time-space host, noting the last running score its player had been sent when the run's ending reached it.
+        private sealed class EndingWatcher(TimeSpaceRunHost host, ClientSession player) : IInstanceRunHost
         {
             public RnscPacket? ScoreShownAtTheEnd { get; private set; }
 
             public string Name => host.Name;
 
-            public int? LivesLeft => host.LivesLeft;
+            public int? MissionLives => host.MissionLives;
 
             public bool DrawsRoomMap => host.DrawsRoomMap;
 
@@ -752,7 +753,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
-                ScoreShownAtTheEnd = room.LastPackets.OfType<RnscPacket>().LastOrDefault();
+                ScoreShownAtTheEnd = player.LastPackets.OfType<RnscPacket>().LastOrDefault();
                 return host.EndedAsync(run, state);
             }
 

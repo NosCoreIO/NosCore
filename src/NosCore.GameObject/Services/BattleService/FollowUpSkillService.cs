@@ -28,11 +28,10 @@ public interface IFollowUpSkillService
     Task OfferAsync(PlayerComponentBundle player, SkillInfo skill);
 }
 
-// An official EU trace (2026-11-29) of Volcanic Roar (1085, whose 68/1 names Aftershocks 1932 at
-// 100 %) shows the exchange: after the cast's hits the server sends `mslot 1932 -1` and turns the
-// quicklist icon of Volcanic Roar into Aftershocks (`qset 1 1 1.1.12.0`). Casting Aftershocks, or
-// any other skill but the basic attack, first gets `ms_c 0` and the quicklist back; so does doing
-// nothing for about five seconds. Casting Aftershocks without the chance is refused (`cancel 0 12 -1`).
+// A skill whose BCard 68/1 names a follow-up offers it after the cast's hits: the follow-up takes the
+// skill's quicklist slot. Casting it, or any other skill but the basic attack, takes the offer back and
+// restores the quicklist; so does doing nothing for about five seconds. Casting the follow-up without
+// the offer is refused.
 public sealed class FollowUpSkillService(INpcCombatCatalog catalog, IRandomProvider random, IClock clock)
     : IFollowUpSkillService, ISingletonService
 {

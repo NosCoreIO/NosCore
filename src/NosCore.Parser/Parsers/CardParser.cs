@@ -104,6 +104,10 @@ namespace NosCore.Parser.Parsers
                 case 684:
                     card.Trigger = CardTrigger.LowLevelCharacter;
                     break;
+                // "Waiting Time for Mission" goes on every player as a time-space ends.
+                case 61:
+                    card.Trigger = CardTrigger.MissionEnded;
+                    break;
             }
         }
 
