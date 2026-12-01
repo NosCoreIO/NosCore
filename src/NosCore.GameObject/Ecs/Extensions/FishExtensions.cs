@@ -10,23 +10,22 @@ using System.Linq;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
-// The fish log (the client's encyclopedia of fish) filled at game start. Each row is
-// "<fish index>.<a>.<b>": the fish index is the fish item's first DATA value in Item.dat (Red
-// Sunfish 10403 is 3, Giant Catfish 10433 is 33); a and b are the two values the log keeps per fish,
-// which no trace of a fishing session has pinned down yet. All 100 rows are sent, then
-// "2 -1.<shown title>.<title in effect>", the same two title vnums titinfo carries.
+// The fish log (the client's encyclopedia of fish) filled at game start: one row per fish, by the
+// fish item's first DATA value, then the shown title and the title in effect, as titinfo has them.
 public static class FishExtensions
 {
     public const int FishLogRows = 100;
+    private const byte TitleEntryType = 2;
 
     public static FishPacket GenerateFishLog(this PlayerComponentBundle player)
     {
         var titles = player.GenerateTitInfo();
-        var rows = Enumerable.Range(0, FishLogRows).Select(index => $"{index}.0.0");
         return new FishPacket
         {
             Type = (byte)FishPacketType.Login,
-            Body = $"{string.Join(' ', rows)} 2 -1.{titles.VisibleTitle}.{titles.EffectiveTitle}"
+            Rows = Enumerable.Range(0, FishLogRows).Select(index => new FishLogRowSubPacket { Index = (short)index }).ToList(),
+            TitleEntryType = TitleEntryType,
+            Title = new FishTitleSubPacket { ShownTitleVNum = titles.VisibleTitle, EffectiveTitleVNum = titles.EffectiveTitle }
         };
     }
 }

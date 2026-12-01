@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -20,9 +21,6 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
     [TestClass]
     public class FishExtensionsTests
     {
-        private static readonly string EmptyLog =
-            string.Join(' ', Enumerable.Range(0, 100).Select(index => $"{index}.0.0"));
-
         private TestWorld World;
         private ClientSession Session;
         private FishPacket FishLog;
@@ -40,7 +38,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             await new Spec("A character without titles gets the 100 empty fish log rows")
                 .When(WritingTheFishLog)
-                .Then(TheFishLogShouldEndWith_, "2 -1.0.0")
+                .Then(TheFishLogShouldEndWithTitles_And_, (short)0, (short)0)
                 .ExecuteAsync();
         }
 
@@ -50,7 +48,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             await new Spec("The fish log ends with the shown title then the title in effect, as titinfo has them")
                 .Given(TheCharacterShowsTitle_AndUsesTheEffectOf_, (short)9373, (short)9356)
                 .When(WritingTheFishLog)
-                .Then(TheFishLogShouldEndWith_, "2 -1.9373.9356")
+                .Then(TheFishLogShouldEndWithTitles_And_, (short)9373, (short)9356)
                 .ExecuteAsync();
         }
 
@@ -63,7 +61,13 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
         private void WritingTheFishLog() => FishLog = Session.Character.GenerateFishLog();
 
-        private void TheFishLogShouldEndWith_(string tail) =>
-            PacketAssert.AreEqual(new FishPacket { Type = 0, Body = $"{EmptyLog} {tail}" }, FishLog);
+        private void TheFishLogShouldEndWithTitles_And_(short shown, short inEffect) =>
+            PacketAssert.AreEqual(new FishPacket
+            {
+                Type = (byte)FishPacketType.Login,
+                Rows = Enumerable.Range(0, 100).Select(index => new FishLogRowSubPacket { Index = (short)index }).ToList(),
+                TitleEntryType = 2,
+                Title = new FishTitleSubPacket { ShownTitleVNum = shown, EffectiveTitleVNum = inEffect }
+            }, FishLog);
     }
 }
