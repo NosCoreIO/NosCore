@@ -17,6 +17,8 @@ using NosCore.GameObject.Services.ChannelService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapSpotService;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
@@ -41,6 +43,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
         IChannelService channelService,
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
+        IMapSpotCatalog mapSpots,
         IClock clock, TimeProvider time) : IAct4ShipService, ISingletonService
     {
         public const string Script = "act4-ship";
@@ -52,12 +55,6 @@ namespace NosCore.GameObject.Services.Act4ShipService
         public static readonly TimeSpan CountdownLength = TimeSpan.FromMinutes(25);
 
         private static readonly (short X, short Y, short Width, short Height) DeckArea = (28, 22, 7, 13);
-
-        private static readonly Dictionary<FactionType, (short MapId, short X, short Y)> Landing = new()
-        {
-            [FactionType.Angel] = (130, 10, 36),
-            [FactionType.Demon] = (131, 10, 36),
-        };
 
         private const short LandingSize = 5;
 
@@ -96,7 +93,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            if (!Landing.ContainsKey(character.Faction))
+            if (character.Faction is not (FactionType.Angel or FactionType.Demon))
             {
                 await character.SendPacketAsync(Message(Game18NConstString.FactionRequired));
                 return;
@@ -139,7 +136,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
         private async Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
-            if (end != EndStateType.Success || !Landing.TryGetValue(character.Faction, out var landing) || character.Gold < Fare)
+            if (end != EndStateType.Success || Landing(character.Faction) is not { } landing || character.Gold < Fare)
             {
                 if (end == EndStateType.Success && character.Gold < Fare)
                 {
@@ -153,8 +150,8 @@ namespace NosCore.GameObject.Services.Act4ShipService
             character.RemoveGold(Fare);
             await character.SendPacketAsync(character.GenerateGold());
             var (x, y) = mapInstanceAccessorService.GetBaseMapById(landing.MapId) is { } citadel
-                ? FreeSpot(citadel, (landing.X, landing.Y, LandingSize, LandingSize))
-                : (landing.X, landing.Y);
+                ? FreeSpot(citadel, (landing.MapX, landing.MapY, LandingSize, LandingSize))
+                : (landing.MapX, landing.MapY);
             if (await channelService.GetChannelHostingAsync(true) is { } act4Channel
                 && await channelService.MoveToMapAsync(session, act4Channel, ItModeType.ShipToAct4, landing.MapId, x, y))
             {
@@ -163,6 +160,13 @@ namespace NosCore.GameObject.Services.Act4ShipService
 
             await mapChangeService.ChangeMapAsync(session, landing.MapId, x, y);
         }
+
+        private MapSpotDto? Landing(FactionType faction) => faction switch
+        {
+            FactionType.Angel => mapSpots.Find(MapSpotType.Act4ShipLandingAngel),
+            FactionType.Demon => mapSpots.Find(MapSpotType.Act4ShipLandingDemon),
+            _ => null,
+        };
 
         private (short X, short Y) FreeSpot(MapInstance map, (short X, short Y, short Width, short Height) area)
         {

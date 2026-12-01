@@ -29,6 +29,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ShopService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Data.WebApi;
 using NosCore.Database;
 using NosCore.Database.Entities;
@@ -165,6 +166,8 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<ItemTargetMonsterDto>());
             Fixture.Inject(new List<TeamBlessingDto>());
             Fixture.Inject(new List<TeamBlessingMemberDto>());
+            Fixture.Inject(MapSpots);
+            Fixture.UseReal<IMapSpotCatalog, MapSpotCatalog>();
             Fixture.Inject(ShopTypeServices);
             Fixture.Inject<INpcServiceCatalog>(NpcServiceCatalog);
             Fixture.UseReal<IItemGenerationService, ItemGenerationService>();
@@ -361,6 +364,19 @@ namespace NosCore.Tests.Shared
         ];
 
         public NpcServiceCatalog NpcServiceCatalog => new(ShopTypeServices);
+
+        public List<MapSpotDto> MapSpots { get; } =
+        [
+            new() { MapSpotType = MapSpotType.Act4ShipLandingAngel, MapId = 130, MapX = 10, MapY = 36 },
+            new() { MapSpotType = MapSpotType.Act4ShipLandingDemon, MapId = 131, MapX = 10, MapY = 36 },
+            new() { MapSpotType = MapSpotType.Act4RaidGate, MapId = 134, MapX = 139, MapY = 99 },
+            new() { MapSpotType = MapSpotType.Act4RaidReturn, MapId = 134, MapX = 139, MapY = 100 },
+            new() { MapSpotType = MapSpotType.Act4GuardianAngel, MapId = 132, MapX = 114, MapY = 92 },
+            new() { MapSpotType = MapSpotType.Act4GuardianDemon, MapId = 133, MapX = 20, MapY = 95 },
+            new() { MapSpotType = MapSpotType.Act5ShipLanding, MapId = 170, MapX = 127, MapY = 47 },
+        ];
+
+        public MapSpotDto Spot(MapSpotType type) => MapSpots.Single(s => s.MapSpotType == type);
 
         public GroupLootService GroupLootService => Create<GroupLootService>();
 

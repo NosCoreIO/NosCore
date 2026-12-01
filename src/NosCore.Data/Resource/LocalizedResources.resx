@@ -714,6 +714,9 @@
   <data name="TEAM_BLESSINGS_PARSED" xml:space="preserve">
     <value>{Rows} NosMate team blessings imported</value>
   </data>
+  <data name="MAP_SPOTS_PARSED" xml:space="preserve">
+    <value>{Spots} event spots imported</value>
+  </data>
   <data name="SHOP_TYPE_SERVICES_PARSED" xml:space="preserve">
     <value>{Services} NPC services imported for {ShopTypes} shop types</value>
   </data>

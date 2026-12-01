@@ -28,7 +28,6 @@ using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using FactionWar = NosCore.GameObject.Services.FactionWarService.FactionWarService;
 using Act4RaidType = NosCore.Packets.Enumerations.Act4RaidType;
 
 namespace NosCore.GameObject.Tests.Services.Act4RaidService
@@ -40,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         private const short StartY = 9;
 
         private TestWorld World;
+        private MapSpotDto Gate => World.Spot(MapSpotType.Act4RaidGate);
         private ClientSession _session;
         private Mock<IFactionWarService> _factionWar;
         private Mock<IScriptedInstanceService> _instances;
@@ -56,13 +56,13 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             var gateMap = World.MapInstanceGeneratorService.CreateMapInstance(
                 new GameObject.Map.Map
                 {
-                    MapId = FactionWar.RaidGateMapId,
+                    MapId = Gate.MapId,
                     NameI18NKey = "gate",
                     Data = [4, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
                 }, Guid.NewGuid(), false, MapInstanceType.BaseMapInstance);
             _session.Character.MapInstance = gateMap;
-            _session.Character.PositionX = FactionWar.RaidGateX;
-            _session.Character.PositionY = FactionWar.RaidGateY;
+            _session.Character.PositionX = Gate.MapX;
+            _session.Character.PositionY = Gate.MapY;
             _session.Character.Faction = FactionType.Angel;
             _session.Character.Level = 70;
             _session.Character.Family = new Family { FamilyId = 3 };
@@ -116,8 +116,8 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             var other = await World.CreateSessionAsync();
             other.Character.MapInstance = _session.Character.MapInstance;
-            other.Character.PositionX = FactionWar.RaidGateX;
-            other.Character.PositionY = FactionWar.RaidGateY;
+            other.Character.PositionX = Gate.MapX;
+            other.Character.PositionY = Gate.MapY;
             other.Character.Faction = FactionType.Angel;
             other.Character.Level = 70;
             other.Character.Family = new Family { FamilyId = 3 };
@@ -134,8 +134,8 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             var other = await World.CreateSessionAsync();
             other.Character.MapInstance = _session.Character.MapInstance;
-            other.Character.PositionX = FactionWar.RaidGateX;
-            other.Character.PositionY = FactionWar.RaidGateY;
+            other.Character.PositionX = Gate.MapX;
+            other.Character.PositionY = Gate.MapY;
             other.Character.Faction = FactionType.Angel;
             other.Character.Level = 70;
             other.Character.Family = new Family { FamilyId = 4 };
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         [TestMethod]
         public async Task TheGateIsOutOfReachFromAfar()
         {
-            _session.Character.PositionX = FactionWar.RaidGateX + 3;
+            _session.Character.PositionX = (short)(Gate.MapX + 3);
 
             Assert.IsFalse(await _service.UseGateAsync(_session));
 

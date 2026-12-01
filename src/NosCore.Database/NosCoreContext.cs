@@ -108,6 +108,7 @@ namespace NosCore.Database
         public virtual DbSet<TeamBlessing>? TeamBlessing { get; set; }
 
         public virtual DbSet<TeamBlessingMember>? TeamBlessingMember { get; set; }
+        public virtual DbSet<MapSpot>? MapSpot { get; set; }
 
         public virtual DbSet<ShopTypeService>? ShopTypeService { get; set; }
 
@@ -653,6 +654,12 @@ namespace NosCore.Database
                 .HasOne(e => e.Item)
                 .WithMany()
                 .HasForeignKey(e => e.ItemVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<MapSpot>()
+                .HasOne(e => e.Map)
+                .WithMany()
+                .HasForeignKey(e => e.MapId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<ItemTargetMonster>()

@@ -1,0 +1,68 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
+using NosCore.Parser.Parsers;
+using NosCore.Shared.I18N;
+
+namespace NosCore.Parser.Tests
+{
+    [TestClass]
+    public class MapSpotParserTests
+    {
+        private readonly List<MapDto> _maps = new();
+        private readonly List<MapSpotDto> _saved = new();
+        private MapSpotParser _parser;
+
+        [TestInitialize]
+        public void Setup()
+        {
+            var maps = new Mock<IDao<MapDto, short>>();
+            maps.Setup(s => s.LoadAll()).Returns(_maps);
+            var rows = new Mock<IDao<MapSpotDto, MapSpotType>>();
+            rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapSpotDto>>()))
+                .Callback<IEnumerable<MapSpotDto>>(r => _saved.AddRange(r))
+                .ReturnsAsync(true);
+            _parser = new MapSpotParser(maps.Object, rows.Object,
+                NullLogger<MapSpotParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+        }
+
+        [TestMethod]
+        public async Task EveryAct4SpotIsWrittenOnItsMap()
+        {
+            _maps.AddRange(new short[] { 130, 131, 132, 133, 134, 170 }.Select(id => new MapDto { MapId = id }));
+
+            await _parser.InsertMapSpotsAsync();
+
+            Assert.AreEqual(System.Enum.GetValues<MapSpotType>().Length, _saved.Count);
+            var gate = _saved.Single(s => s.MapSpotType == MapSpotType.Act4RaidGate);
+            Assert.AreEqual((short)134, gate.MapId);
+            Assert.AreEqual((short)139, gate.MapX);
+            Assert.AreEqual((short)99, gate.MapY);
+            var landing = _saved.Single(s => s.MapSpotType == MapSpotType.Act4ShipLandingDemon);
+            Assert.AreEqual((short)131, landing.MapId);
+        }
+
+        [TestMethod]
+        public async Task SpotsOnMapsMissingFromTheDataAreSkipped()
+        {
+            _maps.Add(new MapDto { MapId = 134 });
+
+            await _parser.InsertMapSpotsAsync();
+
+            CollectionAssert.AreEquivalent(new[] { MapSpotType.Act4RaidGate, MapSpotType.Act4RaidReturn },
+                _saved.Select(s => s.MapSpotType).ToArray());
+        }
+    }
+}

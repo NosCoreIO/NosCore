@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MapSpotService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
@@ -47,12 +48,11 @@ namespace NosCore.GameObject.Services.Act4RaidService
         IItemGenerationService itemProvider,
         IClock clock,
         IRandomProvider random,
+        IMapSpotCatalog mapSpots,
         Wolverine.IMessageBus messageBus,
         ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IAct4RaidService, ISingletonService
     {
         public const int Reputation = 10000;
-        public const short ReturnX = 139;
-        public const short ReturnY = 100;
         private const int GateReach = 2;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
         private static readonly Duration UrgentFrom = Duration.FromMinutes(30);
@@ -70,9 +70,10 @@ namespace NosCore.GameObject.Services.Act4RaidService
         {
             var character = session.Character;
             if (character.MapInstance is not { MapInstanceType: MapInstanceType.BaseMapInstance } map
-                || map.Map.MapId != FactionWarService.FactionWarService.RaidGateMapId
-                || Math.Abs(character.PositionX - FactionWarService.FactionWarService.RaidGateX) > GateReach
-                || Math.Abs(character.PositionY - FactionWarService.FactionWarService.RaidGateY) > GateReach
+                || mapSpots.Find(MapSpotType.Act4RaidGate) is not { } gate
+                || map.Map.MapId != gate.MapId
+                || Math.Abs(character.PositionX - gate.MapX) > GateReach
+                || Math.Abs(character.PositionY - gate.MapY) > GateReach
                 || factionWarService.OpenRaid(character.Faction) is not { } raid
                 || factionWarService.RaidClosesAt(character.Faction) is not { } closesAt)
             {
@@ -226,7 +227,13 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 await player.ReviveAsync(fully: false);
             }
 
-            await mapChangeService.ChangeMapAsync(session, FactionWarService.FactionWarService.RaidGateMapId, ReturnX, ReturnY);
+            if (mapSpots.Find(MapSpotType.Act4RaidReturn) is { } spot)
+            {
+                await mapChangeService.ChangeMapAsync(session, spot.MapId, spot.MapX, spot.MapY);
+                return;
+            }
+
+            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
         private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
