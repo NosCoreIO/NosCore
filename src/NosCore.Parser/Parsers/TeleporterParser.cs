@@ -42,6 +42,9 @@ namespace NosCore.Parser.Parsers
             NrunRunnerType.TravelToMap,
             NrunRunnerType.MoveToMap,
             NrunRunnerType.GoToNextDimension,
+            NrunRunnerType.EnterLandOfLife,
+            NrunRunnerType.EnterAdvancedLandOfLife,
+            NrunRunnerType.EnterExpertLandOfLife,
         };
 
         // Menus whose option is the destination map id: a landing elsewhere answered another request.
