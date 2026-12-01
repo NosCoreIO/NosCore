@@ -46,6 +46,8 @@ namespace NosCore.Database.Entities
 
         public short ItemVNum { get; set; }
 
+        public bool IsLimited { get; set; }
+
         public virtual ICollection<InventoryItemInstance> InventoryItemInstance { get; set; }
 
         public byte Upgrade { get; set; }
