@@ -4738,6 +4738,44 @@ Time-spaces "Le combat contre Treekun" (69), "Un ver bizarre" (70), "Le chien no
 - [ ] The mission window shows an NPC to protect in 72 and 73 and none in 69 to 71
 - [ ] Not verifiable yet: the four unknown rooms of 72
 
+### Time-spaces 74 to 78
+
+"Qui est l'ennemi ?" (74, TS 76, level 76), "L'explosion" (75, TS 77, level 77), "La destruction de
+Chrysos" (76, TS 78, level 78), "Seli-Lusha" (77, TS 79, level 79) and "La résurrection du roi" (78,
+TS 80, level 80). Point a test stone at each (74's is on map 116) and use a level 90 character with
+30 Seeds of Power (1012); the texts below are the French ones the scripts use.
+
+- [ ] Each stone's panel shows its level range up to 99, its seeds (9 for 74 to 76, 10 for 77 and
+      78) and its draws (74 and 77: 1012 x5, 1013 x3, 2261 x2; 75: 1012 x5, 1013 x3, 2231 x2; 76:
+      1012 x5, 1013 x3, 2226 x2; 78: none), and 76, 77 and 78 show 1312, 1314 and 1316 in the special
+      slot. START takes exactly that many seeds and nothing else, and enters the first room
+- [ ] The clock starts at 35:00, 30:00, 25:00, 20:00 and 20:00, and the run has 2, 3, 2, 2 and 3
+      lives
+- [ ] A clear pays 258.4, 261.8, 265.2, 268.6 and 288 gold per monster killed and 760, 770, 1170, 790 and
+      2000 reputation; 76, 77 and 78 also give their special item on top of the drawn one
+- [ ] In `timespace-74`, the four talk rooms (7143-7146) bring their monsters as the talk closes, and
+      the three kill-all rooms are cleared as soon as they are entered
+- [ ] In `timespace-74`, the 200-second holdout room sends two 473s every 30 seconds, adds a 473 from
+      120 s and a 472 at 180 s; when its clock ends the door opens and the monsters left vanish
+- [ ] In `timespace-74`, pulling the lever room's lever brings its fight; clearing it opens the way
+      back and the door from the room at (4, 1) to the last room. In the last room, the end of the
+      fight opens the exit and shows talk 7147
+- [ ] In `timespace-75`, the room at (5, 9) talks (7148) a second after it is entered; each of the
+      five fight rooms (7149-7153) brings its monsters as its talk closes while the 460 (and the 464
+      in the last two) fight beside the party; the fifth fight shows "Élimine tous les opposants."
+      and talk 7154, (5, 3) talks on entry (7155) and reaching the exit shows talk 7158
+- [ ] In `timespace-76`, the last room (map 2105) holds four Koarens fighting beside the party; its
+      talk (7159) brings the first monsters, then a 480/481/480 wave, the 445 and two 472s come on
+      their own. Killing the 445 wins the run; letting the Koaren 314 die fails it at once
+- [ ] In `timespace-77`, the three talk-and-fight rooms (7160-7162) bring their monsters as the talk
+      closes, and the last fight (7163) opens the exit and shows talk 7164
+- [ ] In `timespace-78`, the camp talks (7165), each opponents room shows "Élimine tous les
+      opposants.", opens both its doors once cleared and talks (7168, 7170-7174), the crossing talks
+      on entry (7169), and the last room talks (7175), fights, opens the exit and talks again (7176)
+- [ ] Not verifiable yet: the mission window (`minfo`), which this client does not draw
+      (NosCoreIO/NosCore.ClientLab#34): the protect-an-NPC flag of 75 to 78, 76's single 445 goal
+      and 78's talk counter
+
 ### Time-space reward chest
 
 Copy `timespace-sample.csx` to `timespace-chest.csx`, point the row's `Script` at it, and add to its

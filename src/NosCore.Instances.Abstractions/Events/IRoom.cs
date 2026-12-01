@@ -127,6 +127,9 @@ namespace NosCore.Instances.Abstractions
         // Fights the monsters around it beside the players, whatever its kind would do.
         INpc Ally();
 
+        // Stays where it is put, but the run fails if it falls, as with an escort.
+        INpc Protected();
+
         INpc OnDeath(Action<RoomEvent> step);
     }
 

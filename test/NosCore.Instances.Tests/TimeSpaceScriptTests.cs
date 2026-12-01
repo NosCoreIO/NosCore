@@ -610,6 +610,16 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void AProtectedNpcIsMarkedAsOne()
+        {
+            new Spec("A protected NPC comes in as one, a guide does not")
+                .Given(TheFirstRoomHoldsAGuideAndAProtectedNpc)
+                .When(TheRunStarts)
+                .Then(TheProtectedNpcsShouldBe_, new[] { false, true })
+                .Execute();
+        }
+
+        [TestMethod]
         public void NpcsStandWhereTheyArePut()
         {
             _first.Spawn(Declared.Guide(311).At(16, 12), Declared.Guide(318).At(14, 14));
@@ -789,6 +799,12 @@ namespace NosCore.Instances.Tests
 
         private void TheFirstRoomHoldsAGuideAndAnEscort() =>
             _first.Spawn(Declared.Guide(311).At(1, 1), Declared.Guide(318).At(2, 2).Escort());
+
+        private void TheFirstRoomHoldsAGuideAndAProtectedNpc() =>
+            _first.Spawn(Declared.Guide(311).At(1, 1), Declared.Guide(314).At(2, 2).Ally().Protected());
+
+        private void TheProtectedNpcsShouldBe_(bool[] protectedNpcs) =>
+            CollectionAssert.AreEqual(protectedNpcs, _run.SummonedNpcs.Select(n => n.IsProtected).ToArray());
 
         private void TheEscortsShouldBe_(bool[] escorts) => CollectionAssert.AreEqual(escorts, _run.SummonedNpcs.Select(n => n.IsEscort).ToArray());
 
