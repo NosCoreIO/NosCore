@@ -270,6 +270,14 @@ same damage means only one of the two is being read.
 - [ ] Without the card, the same shot from 11 cells is refused
 - [ ] Under Floundering (card 1489, range -2), a melee hit on the next cell still lands
 
+### Skills whose cells lie around the target
+
+- [ ] Cast Full Bloom (1620) on a monster 6 cells away with two more monsters standing next to it:
+      all three take damage, while a monster standing next to you does not
+- [ ] Cast Crossfire (1592) the same way: the monsters on the X around the target are hit
+- [ ] A skill whose cells lie around the caster, such as Piercing Shot (244), still hits the line
+      between you and the target
+
 ### Teleport skills — BCard type 30 subtype 2
 
 - [ ] As a Magician, walk east and cast Teleport (277): you land 8 cells further east, on a `tp` line

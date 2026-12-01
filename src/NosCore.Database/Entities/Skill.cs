@@ -45,6 +45,9 @@ namespace NosCore.Database.Entities
         [MaxLength(512)]
         public string? CellPattern { get; set; }
 
+        /// <summary>The cells lie around the target, facing away from the caster, instead of around the caster.</summary>
+        public bool CellsAroundTarget { get; set; }
+
         public byte CpCost { get; set; }
 
         public short Duration { get; set; }

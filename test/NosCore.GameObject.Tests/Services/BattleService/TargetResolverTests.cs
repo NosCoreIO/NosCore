@@ -74,6 +74,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void CellsAroundTheCasterReachTowardsTheTarget()
+        {
+            var monsters = SpawnMonsters((0, 5), (0, 1), (0, 6));
+
+            var targets = _resolver.Resolve(_caster.Character, monsters[0],
+                AreaSkill() with { CellPattern = "0,-1" });
+
+            CollectionAssert.AreEquivalent(
+                new[] { monsters[0].VisualId, monsters[1].VisualId },
+                targets.Select(t => t.VisualId).ToArray());
+        }
+
+        [TestMethod]
+        public void CellsAroundTheTargetReachAwayFromTheCaster()
+        {
+            var monsters = SpawnMonsters((0, 5), (0, 1), (0, 6));
+
+            var targets = _resolver.Resolve(_caster.Character, monsters[0],
+                AreaSkill() with { CellPattern = "0,-1", CellsAroundTarget = true });
+
+            CollectionAssert.AreEquivalent(
+                new[] { monsters[0].VisualId, monsters[2].VisualId },
+                targets.Select(t => t.VisualId).ToArray());
+        }
+
+        [TestMethod]
         public void APlayersAreaSkillNeverHitsAnotherPlayerStandingInTheArea()
         {
             var monsters = SpawnMonsters((5, 5));

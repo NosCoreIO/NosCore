@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201145117_AddMasterArenaReset";
+    public override string LastMigrationId => "20261201160635_AddSkillCellsAroundTarget";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3616,6 +3616,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<string>("CellPattern")
                     .HasMaxLength(512)
                     .HasColumnType("character varying(512)");
+
+                b.Property<bool>("CellsAroundTarget")
+                    .HasColumnType("boolean");
 
                 b.Property<byte>("Class")
                     .HasColumnType("smallint");
