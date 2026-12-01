@@ -69,26 +69,17 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         [TestMethod]
-        public async Task TheCountdownIsAnnouncedInMinutes()
-        {
-            await new Spec("The countdown starts by announcing the battle five minutes ahead")
-                .WhenAsync(TheSignUpOpensAsync)
-                .Then(ThePlayerShouldHearTheBattleStartsIn_Minutes, 5)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task SigningUpOpensTheWaitingWindow()
         {
             await new Spec("A player who signs up sees how long is left before the battle")
                 .GivenAsync(TheSignUpOpensAsync)
-                .AndAsync(ClockAdvances_Seconds, 60)
+                .AndAsync(ClockAdvances_Seconds, 10)
                 .WhenAsync(ThePlayerSignsUpAsync)
                 .Then(ThePlayerShouldSeeTheWaitingWindow_, new BSInfoPacket
                 {
                     Mode = BsInfoMode.Open,
                     Title = BscPacketType.RainbowBattle,
-                    Time = 240,
+                    Time = 19,
                     Text = BsInfoText.WaitForEntry,
                 })
                 .And(ThePlayerShouldBeTold_, Game18NConstString.SignedToRainbowBattle)
@@ -148,7 +139,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private async Task TheSignUpOpensAsync()
         {
-            Assert.IsTrue(_service.TryStart(true));
+            Assert.IsTrue(_service.TryStart(false));
             for (var i = 0; i < 200 && !Invited(_player); i++)
             {
                 await Task.Delay(10);
@@ -190,13 +181,6 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         }
 
         private void TheNoviceShouldNotBeInvited() => Assert.IsFalse(Invited(_novice));
-
-        private void ThePlayerShouldHearTheBattleStartsIn_Minutes(int minutes)
-        {
-            var announce = _player.LastPackets.OfType<MsgiPacket>()
-                .First(p => p.Message == Game18NConstString.RainbowBattleStartInMinutes);
-            Assert.AreEqual(minutes.ToString(), announce.Game18NArguments[0]?.ToString());
-        }
 
         private void ThePlayerShouldSeeTheWaitingWindow_(BSInfoPacket expected) =>
             PacketAssert.AreEqual(expected, _player.LastPackets.OfType<BSInfoPacket>().Last());

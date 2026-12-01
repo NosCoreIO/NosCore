@@ -59,12 +59,12 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         [TestMethod]
-        public async Task TheAnnouncementIsShownInChatAndOnScreen()
+        public async Task TheAnnouncementIsShownOnScreenOnly()
         {
-            await new Spec("Each announcement goes both to the chat and to the middle of the screen")
+            await new Spec("Each announcement goes to the middle of the screen, with no copy in the chat")
                 .WhenAsync(AnIceBreakerStartsAsync)
-                .Then(TheAnnouncementShouldBeSentAs_, MessageType.Default)
-                .And(TheAnnouncementShouldBeSentAs_, MessageType.Notification)
+                .Then(TheAnnouncementShouldBeSentAs_, MessageType.Notification)
+                .And(NoAnnouncementShouldBeSentAs_, MessageType.Default)
                 .ExecuteAsync();
         }
 
@@ -149,6 +149,9 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
 
         private void TheAnnouncementShouldBeSentAs_(MessageType type) =>
             Assert.IsTrue(Announcements().Any(p => p.Type == type));
+
+        private void NoAnnouncementShouldBeSentAs_(MessageType type) =>
+            Assert.IsFalse(Announcements().Any(p => p.Type == type));
 
         private void ThePlayerShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_player.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
