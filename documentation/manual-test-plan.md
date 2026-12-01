@@ -4953,18 +4953,19 @@ thrown away. A level-up or a capped job level leaves `lev` short of the gain and
 
 ### Time-space running score
 
-Run `timespace-03` with a level 10 character. Its monsters come one at a time, each flashing (the
-marked monster) while it is the one to kill.
+Run `timespace-03` with a level 10 character. Its first room summons no monsters. In the second
+room, use the key that opens the west door: the room behind it summons five monsters one at a time,
+each flashing (the marked monster) while it is the one to kill. Kill nothing before that room.
 
 - [ ] On entering the first room the running score at the top of the screen shows 0, and every
       later room shows the same score on entry
-- [ ] Killing the first room's five monsters in order, the score reads 6, 17, 34, 56 and 84: five
+- [ ] Killing the west room's five monsters in order, the score reads 6, 17, 34, 56 and 84: five
       more for each marked monster in a row, plus 1 to 3 by how close the monster is to your level
-- [ ] Clearing a room adds 50 at once (84 becomes 134)
-- [ ] In the room where three monsters stand at once, one of them flashing, kill the flashing one
-      first and wait for another to start flashing. Then kill one that is not flashing: it adds only
-      1 to 4. The one now flashing then adds 6 to 9, not 11 to 14, so the run of marked kills started
-      over
+- [ ] Clearing that room adds 50 at once (84 becomes 134)
+- [ ] In another run, use the second room's other key, which opens the east door. In the room where
+      three monsters stand at once, one of them flashing, kill the flashing one first and wait for
+      another to start flashing. Then kill one that is not flashing: it adds only 1 to 4. The one now
+      flashing then adds 6 to 9, not 11 to 14, so the run of marked kills started over
 - [ ] The Mission Clear window counts up to the clear's points: the running score shown when the
       run ended, plus 30% of it (rounded down) for the "Perfect" stamp on monsters, 10% for the one on
       rooms and 30% for the one on NPCs, plus 5 for each whole percent of the clock left when the run
