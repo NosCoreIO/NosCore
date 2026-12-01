@@ -1,0 +1,827 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Family;
+using NosCore.Data.Enumerations.Group;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Families;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+using SpecLight;
+using Family = NosCore.GameObject.Services.FamilyService.Family;
+using Game18NConstString = NosCore.Packets.Enumerations.Game18NConstString;
+using GenderType = NosCore.Packets.Enumerations.GenderType;
+
+namespace NosCore.GameObject.Tests.Services.FamilyService
+{
+    [TestClass]
+    public class FamilyManagementServiceTests
+    {
+        private const long FamilyId = 9;
+        private const long DeputyId = 1001;
+        private const long MemberId = 1002;
+        private const string DeputyName = "Deputy";
+        private const long CreationPrice = 200000;
+
+        private readonly List<IMessage> _published = new();
+        private readonly List<(FamilyLogType Type, object[] Arguments)> _logs = new();
+        private TestWorld World;
+        private ClientSession _session;
+        private ClientSession _secondFounder;
+        private ClientSession _thirdFounder;
+        private long _sessionId;
+        private long _secondFounderId;
+        private long _thirdFounderId;
+        private Mock<IFamilyService> _familyService;
+        private Mock<IFamilyLogService> _familyLog;
+        private Mock<IFamilyContributionService> _contribution;
+        private FamilyManagementService _service;
+        private Family _family;
+        private FamilyAuthorityChange _result;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _session = await World.CreateSessionAsync();
+            _secondFounder = await World.CreateSessionAsync();
+            _thirdFounder = await World.CreateSessionAsync();
+            _sessionId = _session.Character.CharacterId;
+            _secondFounderId = _secondFounder.Character.CharacterId;
+            _thirdFounderId = _thirdFounder.Character.CharacterId;
+            _family = new Family
+            {
+                FamilyId = FamilyId,
+                Name = "Testers",
+                MaxSize = 50,
+                FamilyMessage = "old notice",
+                Members = new List<FamilyCharacterDto>
+                {
+                    new() { CharacterId = _sessionId, Authority = FamilyAuthority.Head, Rank = FamilyMemberRank.OldUncle },
+                    new() { CharacterId = DeputyId, Authority = FamilyAuthority.Assistant, Rank = FamilyMemberRank.OldUncle },
+                    new() { CharacterId = MemberId, Authority = FamilyAuthority.Member }
+                }
+            };
+            _familyService = World.Freeze<Mock<IFamilyService>>();
+            _familyService.Setup(s => s.GetMemberCharactersAsync(_family)).ReturnsAsync(new List<CharacterDto>
+            {
+                new() { CharacterId = _sessionId, Name = _session.Character.Name },
+                new() { CharacterId = DeputyId, Name = DeputyName },
+                new() { CharacterId = MemberId, Name = "Member" }
+            });
+            _familyService.Setup(s => s.FindCharacterAsync(DeputyName))
+                .ReturnsAsync(new CharacterDto { CharacterId = DeputyId, Name = DeputyName });
+            _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
+                .ReturnsAsync(true);
+            _familyLog = World.Freeze<Mock<IFamilyLogService>>();
+            _familyLog.Setup(s => s.AddAsync(FamilyId, It.IsAny<FamilyLogType>(), It.IsAny<object[]>()))
+                .Callback<long, FamilyLogType, object[]>((_, type, arguments) => _logs.Add((type, arguments)))
+                .Returns(Task.CompletedTask);
+            _contribution = World.Freeze<Mock<IFamilyContributionService>>();
+            World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
+            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
+            _service = World.Create<FamilyManagementService>();
+            _session.Character.Family = _family;
+            foreach (var session in new[] { _session, _secondFounder, _thirdFounder })
+            {
+                session.LastPackets.Clear();
+            }
+        }
+
+        [TestMethod]
+        public async Task TheHeadAppointsADeputy()
+        {
+            await new Spec("The head appointing a deputy is told, logged and shared")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Assistant)
+                .Then(TheResultShouldBe_, FamilyAuthorityChange.Changed)
+                .And(TheSessionShouldBeTold_, Game18NConstString.NewFamilyDeputyAppointed)
+                .And(TheAuthorityChangeShouldBeLoggedAs_, FamilyAuthority.Assistant)
+                .And(TheFamilyShouldBeRefreshedFor_, new[] { DeputyId })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PassingTheHeadshipRefreshesBothHeads()
+        {
+            await new Spec("Handing the family over refreshes the new head and the old one")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Head)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.FamilyHeadChanged)
+                .And(TheFamilyShouldBeRefreshedForTheDeputyAndTheSession)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AppointingAKeeperIsAnnounced()
+        {
+            await new Spec("Appointing a keeper tells the actor a keeper was appointed")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Manager)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.NewFamilyKeeperAppointed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DemotingToMemberIsSharedWithoutAMessage()
+        {
+            await new Spec("Making someone a plain member is shared but announces nothing")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Member)
+                .Then(TheSessionShouldBeToldNothing)
+                .And(TheFamilyShouldBeRefreshedFor_, new[] { DeputyId })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(FamilyAuthorityChange.NotAuthorized, Game18NConstString.NotAuthorized)]
+        [DataRow(FamilyAuthorityChange.OnlyAssistantCanBecomeHead, Game18NConstString.OnlyFamilyDeputyCanBecomeHEad)]
+        [DataRow(FamilyAuthorityChange.TooManyAssistants, Game18NConstString.CanNotAppointMoreDeputy)]
+        public async Task ARefusedChangeIsExplained(FamilyAuthorityChange refusal, Game18NConstString message)
+        {
+            await new Spec("A change the rules refuse is explained and neither logged nor shared")
+                .Given(TheMasterAnswers_, refusal)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Assistant)
+                .Then(TheResultShouldBe_, refusal)
+                .And(TheSessionShouldBeTold_, message)
+                .And(NothingShouldBeLogged)
+                .And(NothingShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AChangeTheMasterDoesNotKnowReloadsTheFamily()
+        {
+            await new Spec("A change the master cannot place reloads the session's family")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.NotInFamily)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Assistant)
+                .Then(TheResultShouldBe_, FamilyAuthorityChange.NotInFamily)
+                .And(TheSessionShouldBeToldNothing)
+                .And(TheFamilyShouldBeReloadedForTheSession)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWithoutAFamilyChangesNoAuthority()
+        {
+            await new Spec("Someone without a family cannot change an authority")
+                .Given(TheSessionHasNoFamily)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Assistant)
+                .Then(TheResultShouldBe_, FamilyAuthorityChange.NotInFamily)
+                .And(TheMasterShouldNotBeAskedToChangeAnAuthority)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAuthorityIsChangedByName()
+        {
+            await new Spec("Naming a member changes that member's authority")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.Changed)
+                .WhenAsync(TheSessionChangesTheAuthorityOf_To_, DeputyName, FamilyAuthority.Manager)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.NewFamilyKeeperAppointed)
+                .And(NoOneShouldBeReportedMissing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUnknownNameIsNotFound()
+        {
+            await new Spec("A name no character has is reported as not found")
+                .WhenAsync(TheSessionChangesTheAuthorityOf_To_, "Nobody", FamilyAuthority.Manager)
+                .Then(_ShouldBeReportedMissing, "Nobody")
+                .And(TheMasterShouldNotBeAskedToChangeAnAuthority)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANameOutsideTheFamilyIsNotFound()
+        {
+            await new Spec("A character the master finds outside the family is reported as not found")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.NotInFamily)
+                .WhenAsync(TheSessionChangesTheAuthorityOf_To_, DeputyName, FamilyAuthority.Manager)
+                .Then(_ShouldBeReportedMissing, DeputyName)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABlankNameChangesNothing()
+        {
+            await new Spec("A blank name is ignored")
+                .WhenAsync(TheSessionChangesTheAuthorityOf_To_, " ", FamilyAuthority.Manager)
+                .Then(TheSessionShouldReceiveNothing)
+                .And(TheMasterShouldNotBeAskedToChangeAnAuthority)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMemberListShowsWhoIsConnected()
+        {
+            await new Spec("The member list shows the family and marks the connected members")
+                .Given(TheDeputyIsConnected)
+                .WhenAsync(TheSessionAsksForTheMemberList)
+                .Then(TheMemberListShouldMarkOnlyTheSessionAndTheDeputyConnected)
+                .And(TheFamilyWindowShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWithoutAFamilyGetsNoMemberList()
+        {
+            await new Spec("Someone without a family is sent no member list")
+                .Given(TheSessionHasNoFamily)
+                .WhenAsync(TheSessionAsksForTheMemberList)
+                .Then(TheSessionShouldReceiveNothing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ThreeFoundersAreAskedForAName()
+        {
+            await new Spec("A party of three eligible founders is asked for the family name")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .WhenAsync(TheSessionOffersToCreateAFamily)
+                .Then(TheSessionShouldBeAskedForAFamilyName)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OneCannotFoundAFamilyAlone()
+        {
+            await new Spec("Founding a family needs three party members")
+                .Given(TheSessionHasNoFamily)
+                .WhenAsync(TheSessionOffersToCreateAFamily)
+                .Then(TheSessionShouldBeToldThreeMembersAreNeeded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFounderAlreadyInAFamilyBlocksTheCreation()
+        {
+            await new Spec("No founder may already have a family")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSecondFounderHasAFamily)
+                .WhenAsync(TheSessionOffersToCreateAFamily)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.OneMemberAlreadyHaveAFamily)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAdventurerFounderBlocksTheCreation()
+        {
+            await new Spec("Every founder must have left the adventurer class")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheThirdFounderIsAnAdventurer)
+                .WhenAsync(TheSessionOffersToCreateAFamily)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.OneOrMoreMemberHaveToChangeClass)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FoundingAFamily()
+        {
+            await new Spec("Founding a family costs the gold, is announced to everyone and shared with the founders")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice + 5)
+                .And(TheMasterCreatesTheFamily)
+                .WhenAsync(TheSessionCreatesTheFamily_, "Testers")
+                .Then(TheFamilyShouldBeCreatedWithTheSessionAsHeadAndTheOthersAsDeputies)
+                .And(TheSessionShouldHave_Gold, 5L)
+                .And(TheSessionShouldBeShown_Gold, 5L)
+                .And(EveryoneShouldHearThat_WasCreated, "Testers")
+                .And(TheNewFamilyShouldBeSharedWithTheFounders)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FoundingAFamilyNeedsTheGold()
+        {
+            await new Spec("Founding a family needs 200 000 gold")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice - 1)
+                .WhenAsync(TheSessionCreatesTheFamily_, "Testers")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.NeedMoneyForFamily)
+                .And(NoFamilyShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow("ab")]
+        [DataRow("abcdefghijklmno")]
+        public async Task AFamilyNameIsThreeToFourteenCharacters(string name)
+        {
+            await new Spec("A family name has between 3 and 14 characters")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice)
+                .WhenAsync(TheSessionCreatesTheFamily_, name)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.FamilyNameTooShortOrTooLong)
+                .And(NoFamilyShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFamilyNameHasNoSpace()
+        {
+            await new Spec("A family name with a character names cannot hold is refused")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice)
+                .WhenAsync(TheSessionCreatesTheFamily_, "Two Words")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.InvalidCharacterInName)
+                .And(NoFamilyShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFamilyNameIsUnique()
+        {
+            await new Spec("A name another family has is refused")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice)
+                .And(TheName_IsTaken, "Testers")
+                .WhenAsync(TheSessionCreatesTheFamily_, "Testers")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.FamilyAlreadyExist)
+                .And(NoFamilyShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedCreationCostsNothing()
+        {
+            await new Spec("A family the master fails to create costs nothing and is shared with no one")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice)
+                .WhenAsync(TheSessionCreatesTheFamily_, "Testers")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.FamilyCreationFailed)
+                .And(TheSessionShouldHave_Gold, CreationPrice)
+                .And(NothingShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheHeadIsAskedToConfirmTheDisband()
+        {
+            await new Spec("The head offering to disband is asked to confirm")
+                .WhenAsync(TheSessionOffersToDisband)
+                .Then(TheSessionShouldBeAskedToConfirmTheDisband)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheHeadCanOfferToDisband()
+        {
+            await new Spec("A deputy offering to disband is told only the head can")
+                .Given(TheSessionIs_, FamilyAuthority.Assistant)
+                .WhenAsync(TheSessionOffersToDisband)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.OnlyHeadCanDisbandFamily)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheHeadDisbandsTheFamily()
+        {
+            await new Spec("A disbanded family is announced to the head and shared with every member")
+                .Given(TheMasterDisbands_, true)
+                .WhenAsync(TheSessionDisbands)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.FamilyDisbanded)
+                .And(TheFamilyShouldBeRefreshedForEveryMember)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADisbandTheMasterRefusesIsReported()
+        {
+            await new Spec("A disband the master refuses is reported and shared with no one")
+                .Given(TheMasterDisbands_, false)
+                .WhenAsync(TheSessionDisbands)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.FailedToDisbandFamily)
+                .And(NothingShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SomeoneWithoutAFamilyCannotDisband()
+        {
+            await new Spec("Someone without a family is told only the head can disband")
+                .Given(TheSessionHasNoFamily)
+                .WhenAsync(TheSessionDisbands)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.OnlyHeadCanDisbandFamily)
+                .And(TheMasterShouldNotBeAskedToDisband)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheHeadSetsTheNotice()
+        {
+            await new Spec("The head's notice is trimmed, stored and shared")
+                .WhenAsync(TheSessionSetsTheNotice_, "  welcome  ")
+                .Then(TheNoticeShouldBeStoredAs_, "welcome")
+                .And(TheNoticeShouldBe_, "welcome")
+                .And(TheFamilyShouldBeRefreshedForEveryone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberCannotSetTheNotice()
+        {
+            await new Spec("A plain member is told they may not change the notice")
+                .Given(TheSessionIs_, FamilyAuthority.Member)
+                .WhenAsync(TheSessionSetsTheNotice_, "welcome")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.NotAuthorizedToChangeNoticed)
+                .And(NothingShouldBeStored)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANoticeOverTheLimitIsIgnored()
+        {
+            await new Spec("A notice over 255 characters is ignored")
+                .WhenAsync(TheSessionSetsTheNotice_, new string('a', 256))
+                .Then(NothingShouldBeStored)
+                .And(TheNoticeShouldBe_, "old notice")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANoticeTheMasterRefusesReloadsTheFamily()
+        {
+            await new Spec("A notice the master refuses is not shown and reloads the family")
+                .Given(TheMasterRefusesEveryUpdate)
+                .WhenAsync(TheSessionSetsTheNotice_, "welcome")
+                .Then(TheNoticeShouldBe_, "old notice")
+                .And(TheFamilyShouldBeReloadedForTheSession)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberWritesTheDailyMessage()
+        {
+            await new Spec("A daily message is stored, logged and rewarded")
+                .Given(TheSessionIs_, FamilyAuthority.Member)
+                .WhenAsync(TheSessionWritesTheDailyMessage_, " hello ")
+                .Then(TheSessionsDailyMessageShouldBe_, "hello")
+                .And(TheDailyMessageShouldBeLoggedAs_, "hello")
+                .And(TheDailyMessageShouldBeRewarded_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheDailyMessageIsWrittenOncePerDay()
+        {
+            await new Spec("A second daily message on the same day is refused")
+                .Given(TheSessionHasWrittenItsDailyMessageToday)
+                .WhenAsync(TheSessionWritesTheDailyMessage_, "hello")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.OnlyOncePerDay)
+                .And(NothingShouldBeStored)
+                .And(TheDailyMessageShouldBeRewarded_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADailyMessageOverTheLimitIsIgnored()
+        {
+            await new Spec("A daily message over 255 characters is ignored")
+                .WhenAsync(TheSessionWritesTheDailyMessage_, new string('a', 256))
+                .Then(NothingShouldBeStored)
+                .And(NothingShouldBeLogged)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADailyMessageTheMasterRefusesReloadsTheFamily()
+        {
+            await new Spec("A daily message the master refuses is neither logged nor rewarded")
+                .Given(TheMasterRefusesEveryUpdate)
+                .WhenAsync(TheSessionWritesTheDailyMessage_, "hello")
+                .Then(NothingShouldBeLogged)
+                .And(TheDailyMessageShouldBeRewarded_Times, 0)
+                .And(TheFamilyShouldBeReloadedForTheSession)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheHeadGivesATitle()
+        {
+            await new Spec("The head's title is stored, shown and shared")
+                .WhenAsync(TheSessionGivesTheTitle_To_, FamilyMemberRank.Brother, DeputyName)
+                .Then(TheDeputysTitleShouldBe_, FamilyMemberRank.Brother)
+                .And(TheFamilyShouldBeRefreshedForEveryone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheHeadGivesTitles()
+        {
+            await new Spec("A deputy cannot give a title")
+                .Given(TheSessionIs_, FamilyAuthority.Assistant)
+                .WhenAsync(TheSessionGivesTheTitle_To_, FamilyMemberRank.Brother, DeputyName)
+                .Then(NothingShouldBeStored)
+                .And(TheSessionShouldReceiveNothing)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATitleForSomeoneUnknownIsNotFound()
+        {
+            await new Spec("A title for a name no member has is reported as not found")
+                .WhenAsync(TheSessionGivesTheTitle_To_, FamilyMemberRank.Brother, "Nobody")
+                .Then(_ShouldBeReportedMissing, "Nobody")
+                .And(NothingShouldBeStored)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATitleTheMasterRefusesReloadsTheFamily()
+        {
+            await new Spec("A title the master refuses is not shown and reloads the family")
+                .Given(TheMasterRefusesEveryUpdate)
+                .WhenAsync(TheSessionGivesTheTitle_To_, FamilyMemberRank.Brother, DeputyName)
+                .Then(TheDeputysTitleShouldBe_, FamilyMemberRank.OldUncle)
+                .And(TheFamilyShouldBeReloadedForTheSession)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheHeadsGenderResetsEveryTitle()
+        {
+            await new Spec("Changing the head's gender stores it and clears every title")
+                .WhenAsync(TheSessionSetsTheHeadGenderTo_, GenderType.Female)
+                .Then(TheHeadGenderShouldBeStoredAs_WithEveryTitleCleared, GenderType.Female)
+                .And(TheHeadGenderShouldBe_, GenderType.Female)
+                .And(EveryTitleShouldBeCleared)
+                .And(TheFamilyShouldBeRefreshedForEveryone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheHeadSetsTheHeadGender()
+        {
+            await new Spec("A deputy cannot change the head's gender")
+                .Given(TheSessionIs_, FamilyAuthority.Assistant)
+                .WhenAsync(TheSessionSetsTheHeadGenderTo_, GenderType.Female)
+                .Then(NothingShouldBeStored)
+                .And(TheHeadGenderShouldBe_, GenderType.Male)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHeadGenderTheMasterRefusesKeepsTheTitles()
+        {
+            await new Spec("A gender change the master refuses keeps the titles and reloads the family")
+                .Given(TheMasterRefusesEveryUpdate)
+                .WhenAsync(TheSessionSetsTheHeadGenderTo_, GenderType.Female)
+                .Then(TheDeputysTitleShouldBe_, FamilyMemberRank.OldUncle)
+                .And(TheHeadGenderShouldBe_, GenderType.Male)
+                .And(TheFamilyShouldBeReloadedForTheSession)
+                .ExecuteAsync();
+        }
+
+        private void TheMasterAnswers_(FamilyAuthorityChange answer) =>
+            _familyService.Setup(s => s.ChangeAuthorityAsync(_family, _sessionId, DeputyId, It.IsAny<FamilyAuthority>()))
+                .ReturnsAsync(answer);
+
+        private void TheSessionHasNoFamily() => _session.Character.Family = null;
+
+        private void TheSessionIs_(FamilyAuthority authority) =>
+            _family.Members.Single(s => s.CharacterId == _sessionId).Authority = authority;
+
+        private void TheMasterRefusesEveryUpdate() =>
+            _familyService.Setup(s => s.UpdateAsync(FamilyId, It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()))
+                .ReturnsAsync(false);
+
+        private void TheDeputyIsConnected() =>
+            World.PubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>
+            {
+                new() { ConnectedCharacter = new Character { Id = _sessionId } },
+                new() { ConnectedCharacter = new Character { Id = DeputyId } },
+                new() { ConnectedCharacter = null }
+            });
+
+        private void TheSessionIsInAPartyOfThreeEligibleFounders()
+        {
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            foreach (var founder in new[] { _session, _secondFounder, _thirdFounder })
+            {
+                founder.Character.Family = null;
+                founder.Character.Class = CharacterClassType.Swordsman;
+                founder.Character.JoinGroup(party);
+            }
+        }
+
+        private void TheSecondFounderHasAFamily() => _secondFounder.Character.Family = new Family { FamilyId = 77 };
+
+        private void TheThirdFounderIsAnAdventurer() => _thirdFounder.Character.Class = CharacterClassType.Adventurer;
+
+        private void TheSessionHas_Gold(long gold) => _session.Character.Gold = gold;
+
+        private void TheMasterCreatesTheFamily() =>
+            _familyService.Setup(s => s.CreateAsync("Testers", 50, _sessionId, It.IsAny<IEnumerable<long>>()))
+                .ReturnsAsync(FamilyId);
+
+        private void TheName_IsTaken(string name) => _familyService.Setup(s => s.IsNameTakenAsync(name)).ReturnsAsync(true);
+
+        private void TheMasterDisbands_(bool disbands) =>
+            _familyService.Setup(s => s.DisbandAsync(_family, _sessionId)).ReturnsAsync(disbands);
+
+        private void TheSessionHasWrittenItsDailyMessageToday()
+        {
+            var name = _session.Character.Name;
+            _familyLog.Setup(s => s.HasWrittenDailyMessageTodayAsync(FamilyId, name)).ReturnsAsync(true);
+        }
+
+        private async Task TheSessionChangesTheAuthorityOfTheDeputyTo_(FamilyAuthority authority) =>
+            _result = await _service.ChangeAuthorityAsync(_session, DeputyId, authority);
+
+        private Task TheSessionChangesTheAuthorityOf_To_(string name, FamilyAuthority authority) =>
+            _service.ChangeAuthorityAsync(_session, name, authority);
+
+        private Task TheSessionAsksForTheMemberList() => _service.SendMemberListAsync(_session);
+
+        private Task TheSessionOffersToCreateAFamily() => _service.OfferCreationAsync(_session);
+
+        private Task TheSessionCreatesTheFamily_(string name) => _service.CreateAsync(_session, name);
+
+        private Task TheSessionOffersToDisband() => _service.OfferDisbandAsync(_session);
+
+        private Task TheSessionDisbands() => _service.DisbandAsync(_session);
+
+        private Task TheSessionSetsTheNotice_(string notice) => _service.SetNoticeAsync(_session, notice);
+
+        private Task TheSessionWritesTheDailyMessage_(string message) => _service.SetDailyMessageAsync(_session, message);
+
+        private Task TheSessionGivesTheTitle_To_(FamilyMemberRank rank, string name) => _service.SetTitleAsync(_session, name, rank);
+
+        private Task TheSessionSetsTheHeadGenderTo_(GenderType gender) => _service.SetHeadGenderAsync(_session, gender);
+
+        private void TheResultShouldBe_(FamilyAuthorityChange expected) => Assert.AreEqual(expected, _result);
+
+        private void TheSessionShouldBeTold_(Game18NConstString message) =>
+            Assert.AreEqual(message, _session.LastPackets.OfType<InfoiPacket>().Single().Message);
+
+        private void TheSessionShouldBeToldNothing() => Assert.IsFalse(_session.LastPackets.OfType<InfoiPacket>().Any());
+
+        private void TheSessionShouldReceiveNothing() => Assert.AreEqual(0, _session.LastPackets.Count);
+
+        private void _ShouldBeReportedMissing(string name)
+        {
+            var missing = _session.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.CanNotFind, missing.Message);
+            Assert.AreEqual(name, missing.Game18NArguments[0]);
+        }
+
+        private void NoOneShouldBeReportedMissing() => Assert.IsFalse(_session.LastPackets.OfType<Infoi2Packet>().Any());
+
+        private void TheAuthorityChangeShouldBeLoggedAs_(FamilyAuthority authority)
+        {
+            var log = _logs.Single();
+            Assert.AreEqual(FamilyLogType.AuthorityChanged, log.Type);
+            CollectionAssert.AreEqual(new object[] { _session.Character.Name, (byte)authority, DeputyName }, log.Arguments);
+        }
+
+        private void NothingShouldBeLogged() => Assert.AreEqual(0, _logs.Count);
+
+        private void NothingShouldBePublished() => Assert.AreEqual(0, _published.Count);
+
+        private FamilyChangedData Published() => _published.OfType<FamilyChangedData>().Single();
+
+        private void TheFamilyShouldBeRefreshedFor_(long[] characterIds)
+        {
+            var changed = Published();
+            Assert.AreEqual(FamilyId, changed.FamilyId);
+            CollectionAssert.AreEquivalent(characterIds, changed.CharacterIds);
+        }
+
+        private void TheFamilyShouldBeRefreshedForTheDeputyAndTheSession() =>
+            TheFamilyShouldBeRefreshedFor_(new[] { DeputyId, _sessionId });
+
+        private void TheFamilyShouldBeReloadedForTheSession() =>
+            TheFamilyShouldBeRefreshedFor_(new[] { _sessionId });
+
+        private void TheFamilyShouldBeRefreshedForEveryMember() =>
+            TheFamilyShouldBeRefreshedFor_(new[] { _sessionId, DeputyId, MemberId });
+
+        private void TheFamilyShouldBeRefreshedForEveryone() => TheFamilyShouldBeRefreshedFor_([]);
+
+        private void TheMasterShouldNotBeAskedToChangeAnAuthority() =>
+            _familyService.Verify(s => s.ChangeAuthorityAsync(It.IsAny<Family>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyAuthority>()), Times.Never);
+
+        private void TheMemberListShouldMarkOnlyTheSessionAndTheDeputyConnected()
+        {
+            var members = _session.LastPackets.OfType<GmbrPacket>().Single().Members.NotNull().Select(s => s.NotNull()).ToList();
+            Assert.AreEqual(3, members.Count);
+            Assert.IsTrue(members.Single(s => s.CharacterId == _sessionId).IsConnected);
+            Assert.IsTrue(members.Single(s => s.CharacterId == DeputyId).IsConnected);
+            Assert.IsFalse(members.Single(s => s.CharacterId == MemberId).IsConnected);
+        }
+
+        private void TheFamilyWindowShouldBeSent()
+        {
+            Assert.AreEqual(1, _session.LastPackets.OfType<GInfoPacket>().Count());
+            Assert.AreEqual(1, _session.LastPackets.OfType<GmsgPacket>().Count());
+            Assert.AreEqual(1, _session.LastPackets.OfType<GexpPacket>().Count());
+        }
+
+        private void TheSessionShouldBeAskedForAFamilyName()
+        {
+            var inbox = _session.LastPackets.OfType<InboxPacket>().Single();
+            Assert.AreEqual(Game18NConstString.EnterFamilyName, inbox.Message);
+            Assert.AreEqual(14, (int)inbox.MaxLength);
+        }
+
+        private void TheSessionShouldBeToldThreeMembersAreNeeded()
+        {
+            var needed = _session.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.NeedThreeMember, needed.Message);
+            Assert.AreEqual(3, needed.Game18NArguments[0]);
+        }
+
+        private void TheFamilyShouldBeCreatedWithTheSessionAsHeadAndTheOthersAsDeputies() =>
+            _familyService.Verify(s => s.CreateAsync("Testers", 50, _sessionId,
+                It.Is<IEnumerable<long>>(deputies => deputies.OrderBy(d => d).SequenceEqual(
+                    new[] { _secondFounderId, _thirdFounderId }.OrderBy(d => d)))), Times.Once);
+
+        private void NoFamilyShouldBeCreated() =>
+            _familyService.Verify(s => s.CreateAsync(It.IsAny<string>(), It.IsAny<byte>(), It.IsAny<long>(), It.IsAny<IEnumerable<long>>()), Times.Never);
+
+        private void TheSessionShouldHave_Gold(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
+
+        private void TheSessionShouldBeShown_Gold(long gold) =>
+            Assert.AreEqual(gold, _session.LastPackets.OfType<GoldPacket>().Single().Gold);
+
+        private void EveryoneShouldHearThat_WasCreated(string name)
+        {
+            foreach (var session in new[] { _session, _secondFounder, _thirdFounder })
+            {
+                var created = session.LastPackets.OfType<Msgi2Packet>().Single();
+                Assert.AreEqual(Game18NConstString.FamilyCreated, created.Message);
+                Assert.AreEqual(name, created.Game18NArguments[0]);
+            }
+        }
+
+        private void TheNewFamilyShouldBeSharedWithTheFounders() =>
+            TheFamilyShouldBeRefreshedFor_(new[]
+            {
+                _sessionId, _secondFounderId, _thirdFounderId
+            });
+
+        private void TheSessionShouldBeAskedToConfirmTheDisband()
+        {
+            var question = _session.LastPackets.OfType<QnaiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.AreYouSureToDisbandFamily, question.Question);
+            Assert.IsInstanceOfType<NosCore.Packets.ClientPackets.Families.FamilyDismissPacket>(question.YesPacket);
+        }
+
+        private void TheMasterShouldNotBeAskedToDisband() =>
+            _familyService.Verify(s => s.DisbandAsync(It.IsAny<Family>(), It.IsAny<long>()), Times.Never);
+
+        private void TheNoticeShouldBeStoredAs_(string notice) =>
+            _familyService.Verify(s => s.UpdateAsync(FamilyId, _sessionId,
+                It.Is<FamilyChange?>(c => c != null && c.FamilyMessage == notice), It.Is<IReadOnlyList<FamilyMemberChange>>(m => m.Count == 0)), Times.Once);
+
+        private void TheNoticeShouldBe_(string notice) => Assert.AreEqual(notice, _family.FamilyMessage);
+
+        private void NothingShouldBeStored() =>
+            _familyService.Verify(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>()), Times.Never);
+
+        private void TheSessionsDailyMessageShouldBe_(string message) =>
+            Assert.AreEqual(message, _family.Members.Single(s => s.CharacterId == _sessionId).DailyMessage);
+
+        private void TheDailyMessageShouldBeLoggedAs_(string message)
+        {
+            var log = _logs.Single();
+            Assert.AreEqual(FamilyLogType.DailyMessage, log.Type);
+            CollectionAssert.AreEqual(new object[] { _session.Character.Name, message }, log.Arguments);
+        }
+
+        private void TheDailyMessageShouldBeRewarded_Times(int times) =>
+            _contribution.Verify(s => s.DailyMessageWrittenAsync(FamilyId), Times.Exactly(times));
+
+        private void TheDeputysTitleShouldBe_(FamilyMemberRank rank) =>
+            Assert.AreEqual(rank, _family.Members.Single(s => s.CharacterId == DeputyId).Rank);
+
+        private void TheHeadGenderShouldBeStoredAs_WithEveryTitleCleared(GenderType gender) =>
+            _familyService.Verify(s => s.UpdateAsync(FamilyId, _sessionId,
+                It.Is<FamilyChange?>(c => c != null && c.FamilyHeadGender == gender),
+                It.Is<IReadOnlyList<FamilyMemberChange>>(m => m.Count == 3 && m.All(c => c.Rank == FamilyMemberRank.Nothing))), Times.Once);
+
+        private void TheHeadGenderShouldBe_(GenderType gender) => Assert.AreEqual(gender, _family.FamilyHeadGender);
+
+        private void EveryTitleShouldBeCleared() =>
+            Assert.IsTrue(_family.Members.All(s => s.Rank == FamilyMemberRank.Nothing));
+    }
+}
