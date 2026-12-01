@@ -23,6 +23,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     {
         private const short Act1Map = 2550;
         private const short UntypedMap = 9999;
+        private const short Act5Map = 2567;
         private List<RespawnDto> _respawns;
         private PlayerComponentBundle _character;
         private RespawnService _service;
@@ -35,7 +36,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _respawns = _character.Respawns;
             _respawns.Clear();
             _service = new RespawnService(
-                new List<MapTypeMapDto> { new() { MapId = Act1Map, MapTypeId = MapTypeType.Act1 } },
+                new List<MapTypeMapDto>
+                {
+                    new() { MapId = Act1Map, MapTypeId = MapTypeType.Act1 },
+                    new() { MapId = Act5Map, MapTypeId = MapTypeType.Act51 },
+                },
                 new List<MapTypeDto>
                 {
                     new()
@@ -43,7 +48,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                         MapTypeId = MapTypeType.Act1,
                         RespawnMapTypeId = RespawnType.DefaultAct1,
                         ReturnMapTypeId = RespawnType.ReturnAct1
-                    }
+                    },
+                    new()
+                    {
+                        MapTypeId = MapTypeType.Act51,
+                        RespawnMapTypeId = RespawnType.DefaultAct5,
+                        ReturnMapTypeId = RespawnType.ReturnAct5
+                    },
                 },
                 new List<RespawnMapTypeDto>(), new NosCore.GameObject.Services.BattleService.RandomProvider());
         }
@@ -72,6 +83,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(2, _respawns.Count);
             Assert.AreEqual(((short)Act1Map, (short)21, (short)34), _service.GetReturnPoint(_character, Act1Map));
             Assert.AreEqual((short)5, _respawns.Find(r => r.RespawnMapTypeId == RespawnType.DefaultAct1).NotNull().X);
+        }
+
+        [TestMethod]
+        public void APointInAnotherGroupReplacesTheLast()
+        {
+            _service.SetRespawnPoint(_character, Act1Map, 5, 5);
+            _service.SetReturnPoint(_character, Act1Map, 76, 59);
+            _service.SetReturnPoint(_character, Act5Map, 16, 4);
+
+            Assert.IsNull(_service.GetReturnPoint(_character, Act1Map));
+            Assert.AreEqual(((short)Act5Map, (short)16, (short)4), _service.GetReturnPoint(_character, Act5Map));
+            Assert.IsTrue(_service.HasReturnPoint(_character));
+            Assert.AreEqual(2, _respawns.Count);
+        }
+
+        [TestMethod]
+        public void NoPointHeldUntilOneIsSaved()
+        {
+            _service.SetRespawnPoint(_character, Act1Map, 5, 5);
+
+            Assert.IsFalse(_service.HasReturnPoint(_character));
         }
 
         [TestMethod]

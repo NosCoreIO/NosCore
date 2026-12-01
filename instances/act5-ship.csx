@@ -1,8 +1,10 @@
-// The ship to the Mortaz Desert. It sails every two minutes; the passengers are warned as the
-// departure nears, and once it sails the service lands them at the desert harbour.
+// The ship to the Mortaz Desert. Boarding opens two minutes before it sails; the passengers are
+// warned as the departure nears, and once it sails the service lands them at the desert harbour.
+// The client knows the deck as map 155, drawn on grid 148.
 public class Act5Ship : InstanceScript
 {
     private const short Sailor = 1350;
+    private const short ShownDeck = 155;
     private static readonly TimeSpan Sails = TimeSpan.FromMinutes(2);
 
     private readonly int _deck;
@@ -10,7 +12,7 @@ public class Act5Ship : InstanceScript
     public Act5Ship()
     {
         Definition = InstanceDefinitionBuilder.Named(0, "act5-ship", "act5-ship")
-            .WithMapRoom(148, out _deck, Sailor)
+            .WithMapRoom(148, ShownDeck, out _deck, Sailor)
             .Build();
     }
 

@@ -2933,6 +2933,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] Use a wing somewhere else and Cancel: you still go to the place of revival and the wing is
       gone, but the amulet brings you back to the old point
 - [ ] Inside a time-space or raid, either item says it cannot be used here
+- [ ] Save a point in Act 5 (or take one a team mate shares there), then use the amulet in NosVille:
+      it says it cannot be used here; from an Act 5 map it brings you to that point
 - [ ] Relog after using a wing: the amulet still knows the point of return
 - [ ] Use a wing, then walk during the bar: the bar stops and you stay where you are, with the
       wing still in the inventory
@@ -3189,12 +3191,15 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
 ### The ship to the Mortaz Desert
 
 - [ ] Talk to the harbour sailor (dialog "Act 5 - The Joys of Sailing") and choose Go to Mortaz Desert
-      Harbour, then "Yes, I want to go on board": you are taken aboard the Ship, with the sailor on deck,
-      and no gold is taken.
-- [ ] Board early: you wait aboard, and the ship warns one minute, 30 seconds and 10 seconds before it
-      leaves, then says it raises the anchor. Ships leave on every even two-minute mark.
+      Harbour, then "Yes, I want to go on board" in the two minutes before a five-minute mark: you are
+      taken aboard the Ship (the map name is the Act 5 ship's), with the sailor on deck, no gold is taken,
+      and you are told the ship leaves in 1 minute (or 2).
+- [ ] Ask earlier than two minutes before a five-minute mark: you are told the ship has not returned yet
+      and stay ashore.
+- [ ] Aboard, the ship warns one minute, 30 seconds and 10 seconds before it leaves, then says it raises
+      the anchor.
 - [ ] Once the anchor is raised you land at the Mortaz Desert Port near (127, 47).
-- [ ] Two players boarding within the same two minutes share one ship and see each other aboard.
+- [ ] Two players boarding for the same departure share one ship and see each other aboard.
 - [ ] Talk to the sailor aboard and choose to leave the ship: you are back on the harbour you boarded from.
 - [ ] A dead player cannot board.
 
@@ -3204,7 +3209,7 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       military engineer or the camp construction NPC and choose "Yes, I understand.": one of that
       NPC's daily quests appears in the quest window.
 - [ ] Ask the same NPC again while the quest is held: nothing new is handed out.
-- [ ] Finish the quest and ask again the same day: "You can only do this quest once a day."
+- [ ] Finish the quest and ask again the same day: a yellow line says the daily quest is already done.
 - [ ] Below level 81 the NPC answers that your level is too low.
 - [ ] Fortune-Teller Nuki's Accept Quest (level 60+) and Malcolm Mix's daily (level 20+) hand out one
       of their quests the same way.
