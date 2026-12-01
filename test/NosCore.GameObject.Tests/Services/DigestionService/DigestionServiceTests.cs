@@ -267,7 +267,7 @@ namespace NosCore.GameObject.Tests.Services.DigestionService
                 _session.Character.PositionX, _session.Character.PositionY);
         }
 
-        private void ThePetShouldHaveHp_(int hp) => Assert.AreEqual(hp, _pet.CurrentHp());
+        private void ThePetShouldHaveHp_(int hp) => Assert.AreEqual(hp, _pet.CurrentHp);
 
         private void TheMapShouldSeeTheEatersThenThePetsHealOf_(int amount)
         {

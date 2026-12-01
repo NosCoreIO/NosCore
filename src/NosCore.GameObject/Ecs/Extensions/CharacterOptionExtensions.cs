@@ -6,7 +6,6 @@
 
 using NosCore.Packets.Enumerations;
 using System;
-using System.Linq;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -58,10 +57,4 @@ public static class CharacterOptionExtensions
             default: throw new ArgumentOutOfRangeException(nameof(option), option, null);
         }
     }
-
-    // One bit per option at (option - 1). The mouse aim bit is set while the lock is off.
-    public static double GenerateStatOption(this PlayerComponentBundle player) =>
-        Enum.GetValues<GopPacketType>()
-            .Where(option => player.GetOption(option) != (option == GopPacketType.MouseAimLock))
-            .Sum(option => 1 << ((int)option - 1));
 }

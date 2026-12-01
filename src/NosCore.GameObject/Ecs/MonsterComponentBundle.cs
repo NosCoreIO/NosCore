@@ -1,6 +1,9 @@
 using NosCore.GameObject.Ecs.Attributes;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Visibility;
 
 namespace NosCore.GameObject.Ecs;
 
@@ -30,4 +33,6 @@ public readonly partial struct MonsterComponentBundle : INonPlayableEntity
     public Arch.Core.Entity Handle => Entity;
     public short MapX => FirstX;
     public short MapY => FirstY;
+
+    public InPacket GenerateIn() => this.GenerateIn(SpawnEffectType.Summon, Dialog ?? 0);
 }

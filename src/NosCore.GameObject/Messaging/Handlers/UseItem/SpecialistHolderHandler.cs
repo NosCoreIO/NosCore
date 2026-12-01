@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (evt.Packet.VisualType != VisualType.Npc
                 || !owner.Mates.TryGetValue(evt.Packet.VisualId, out var partner)
                 || partner.MateType != MateType.Partner
-                || partner.EquipmentPocket() is not { } pocket
+                || partner.EquipmentPocket is not { } pocket
                 || partner.Specialist(owner.InventoryService) is not { } card)
             {
                 await SendAsync(evt, Game18NConstString.NoSpecialistCardEquipped);

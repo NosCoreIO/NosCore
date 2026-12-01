@@ -479,7 +479,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             foreach (var mate in _session.Character.Mates.Values.Where(m => m.MateType == type))
             {
-                Assert.AreEqual(hp, mate.CurrentHp());
+                Assert.AreEqual(hp, mate.CurrentHp);
             }
         }
 

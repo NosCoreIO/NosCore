@@ -20,6 +20,6 @@ namespace NosCore.GameObject.Messaging.Events
 
         public PlayerComponentBundle Character { get => field.Live(); init; } = Character;
 
-        public bool PlayerHasLeft => Character.HasLeft();
+        public bool PlayerHasLeft => Character.HasLeft;
     }
 }

@@ -64,7 +64,18 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     public long CharacterId => PlayerCharacterId;
     public bool InExchange => Exchange != null;
     public bool InExchangeOrShop => InShop || InExchange;
-    public double StatOption => this.GenerateStatOption();
+
+    // One bit per option at (option - 1). The mouse aim bit is set while the lock is off.
+    public double StatOption
+    {
+        get
+        {
+            var player = this;
+            return Enum.GetValues<GopPacketType>()
+                .Where(option => player.GetOption(option) != (option == GopPacketType.MouseAimLock))
+                .Sum(option => 1 << ((int)option - 1));
+        }
+    }
 
     public RegionType AccountLanguage => Account.Language;
 
@@ -78,6 +89,15 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     public byte Slot => CharacterDto.Slot;
 
     public Guid? CurrentScriptId => Script?.Id;
+
+    public bool HasLeft
+    {
+        get
+        {
+            var live = this.Live();
+            return live.World != null && !live.World.IsAlive(live.Entity);
+        }
+    }
 
     public string? Prefix => null;
 

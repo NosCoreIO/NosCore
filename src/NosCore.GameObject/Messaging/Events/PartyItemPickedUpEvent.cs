@@ -19,6 +19,6 @@ namespace NosCore.GameObject.Messaging.Events
         // Read when handled, possibly after a map change replaced a player's entity.
         public PlayerComponentBundle Character { get => field.Live(); init; } = Character;
 
-        public bool PlayerHasLeft => Character.HasLeft();
+        public bool PlayerHasLeft => Character.HasLeft;
     }
 }

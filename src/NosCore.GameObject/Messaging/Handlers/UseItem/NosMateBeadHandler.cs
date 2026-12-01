@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (mate.EquipmentPocket() is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
+            if (mate.EquipmentPocket is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
             {
                 await SendAsync(owner, Game18NConstString.DisarmPetToBeadHim);
                 return;
