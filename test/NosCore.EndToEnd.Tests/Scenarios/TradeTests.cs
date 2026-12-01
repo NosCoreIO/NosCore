@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -24,6 +25,37 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private static ExchangeRequestPacket Request(RequestExchangeType type, TestClient other) =>
             new() { RequestType = type, VisualId = other.CharacterId };
+
+        // Alice and Bob side by side with the trade window open between them.
+        private static async Task OpenTradeAsync(TestClient alice, TestClient bob)
+        {
+            await alice.SendAsync(Request(RequestExchangeType.Requested, bob));
+            await bob.ExpectAsync<Dlgi2Packet>();
+            await bob.SendAsync(Request(RequestExchangeType.List, alice));
+            await alice.ExpectAsync<ServerExcListPacket>();
+            await bob.ExpectAsync<ServerExcListPacket>();
+        }
+
+        private static ExcListPacket Items(PocketType pocket, short slot, short amount) => new()
+        {
+            Gold = 0, BankGold = 0, SubPackets = new List<ExcListSubPacket?> { new() { Slot = slot, PocketType = pocket, Amount = amount } }
+        };
+
+        private static async Task<TestClient> EnterAsync(Player player)
+        {
+            var client = Harness.Client(player);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+
+            return client;
+        }
 
         private static Func<ServerExcListPacket, bool> Offer(TestClient trader, long gold) =>
             packet => packet.VisualType == VisualType.Player && packet.VisualId == trader.CharacterId
@@ -74,6 +106,67 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.Message == Game18NConstString.CancelledTrade && p.Game18NArguments.Any(a => $"{a}".StartsWith("Bob", StringComparison.Ordinal)), "the cancelled trade");
             Assert.IsTrue(await alice.NoneSinceAsync<ServerExcListPacket>(asked, null, TimeSpan.FromSeconds(1)), "no trade window opens");
             Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(asked, null, TimeSpan.Zero), "no gold moves");
+        }
+
+        [TestMethod]
+        public async Task ItemsOfferedInATradeChangeHands()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, WorldData.Seed, 5);
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenTradeAsync(alice, bob);
+
+            await alice.SendAsync(Items(PocketType.Etc, 0, 3));
+            await bob.ExpectAsync<ServerExcListPacket>(p => p.VisualId == alice.CharacterId
+                && p.SubPackets?.Single() is { ExchangeSlot: 0, PocketType: PocketType.Etc, AmountOrRare: 3 } item
+                && item.ItemVnum == WorldData.Seed, "Alice's three seeds on offer");
+            await bob.SendAsync(new ExcListPacket { Gold = 0, BankGold = 0 });
+            await alice.ExpectAsync<ServerExcListPacket>(Offer(bob, 0), "Bob's offer");
+
+            var settled = bob.Mark();
+            await alice.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed });
+            await alice.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.TradeWaitingConfirm, "the wait for the other side");
+            await bob.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed });
+
+            await bob.ExpectSinceAsync<IvnPacket>(settled, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(i => i.VNum == WorldData.Seed && i.RareAmount == 3) == true, "the three seeds in Bob's bag");
+            await alice.ExpectAsync<IvnPacket>(p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(i => i.Slot == 0 && i.VNum == WorldData.Seed && i.RareAmount == 2) == true, "the two seeds Alice kept");
+            await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Success, "the trade closing");
+        }
+
+        [TestMethod]
+        public async Task OfferingSomethingThatCannotBeTradedEndsTheTrade()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, WorldData.Pebble, 2);
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenTradeAsync(alice, bob);
+
+            var offered = bob.Mark();
+            await alice.SendAsync(Items(PocketType.Etc, 0, 2));
+
+            await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
+            Assert.IsTrue(await bob.NoneSinceAsync<ServerExcListPacket>(offered, null, TimeSpan.Zero), "the pebbles were shown on offer");
+        }
+
+        [TestMethod]
+        public async Task OfferingMoreThanIsHeldEndsTheTrade()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, WorldData.Seed, 2);
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenTradeAsync(alice, bob);
+
+            var offered = bob.Mark();
+            await alice.SendAsync(Items(PocketType.Etc, 0, 5));
+
+            await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
         }
     }
 }
