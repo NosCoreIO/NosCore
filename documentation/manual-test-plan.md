@@ -4952,6 +4952,14 @@ confirms "Do you want to create the raid map?".
       shows for every member
 - [ ] Loot thrown by a Glacernon raid boss flies out of the boss's cell and lands up to 10 cells
       away; each piece can be picked up where it lands
+- [ ] With A to E inside Mother Cuby, every member's party panel shows each member's HP and MP
+      bars, and they follow damage and healing within about a second, also after the win until
+      everyone is sent back
+- [ ] After the win, as each member is sent back to Jelly Entrance, their raid HUD (counters, boss
+      bar, team window) is gone and they are no longer in a raid team
+- [ ] In the Zenas raid, an Act 6 raid, the team window lists every member and each member's HP
+      and MP bars follow damage and healing within about a second; as each member is sent back
+      after the win, their team window and bars are gone
 - [ ] On Jelly Entrance the gate shows at the top of the path; Chicken Farm Path, whose raid has
       no script yet, shows none
 - [ ] D, in no raid team, steps on the gate: "A team must first be created for the raid." appears
