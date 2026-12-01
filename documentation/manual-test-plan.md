@@ -2779,6 +2779,16 @@ Lose some HP first, otherwise there is nothing to watch.
 - [ ] Relog with a filled bead, enter your Miniland and use it: "Remove the pet from the bead?",
       then the pet comes out at the level it was stored with and the bead is gone
 
+`$CreateItem 8570` gives an empty Pet Trainer Bead (8581 is the other one). Run the parser on the
+database first so the item carries `"HoldsOnlyTopStarPets"`.
+
+- [ ] Select a pet below 6 stars, double-click the Pet Trainer Bead and confirm: "Cannot put NosMate
+      in the bead." shows, the pet stays and the bead stays empty
+- [ ] Set a pet's `"StarRating"` to 6 in the `"Mate"` table, log in and use the Pet Trainer Bead on
+      it: the pet goes into the bead as with a Pet Bead
+- [ ] Use the plain Pet Bead (285) on that 6-star pet: "Cannot put NosMate in the bead." shows and
+      the pet stays
+
 ### NosMate team blessings
 
 The Celestial Spire floors are maps 2644 to 2648. Owning a team means having its four NosMates in
