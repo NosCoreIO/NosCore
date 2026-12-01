@@ -96,8 +96,10 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
 
     public short VisibleTitle => Titles.FirstOrDefault(s => s.Visible)?.TitleType ?? 0;
 
+    public bool InMonsterForm => MonsterMorph != 0;
+
     // A mount or a costume scroll's monster replaces the sprite just as a specialist card does.
-    public short ShownMorph => UseSp || IsVehicled || InMonsterForm ? Morph : (short)0;
+    public int ShownMorph => InMonsterForm ? MonsterMorph : UseSp || IsVehicled ? Morph : 0;
 
     // A worn wig is drawn in its own colour instead of the hair's.
     public HairColorType ShownHairColor

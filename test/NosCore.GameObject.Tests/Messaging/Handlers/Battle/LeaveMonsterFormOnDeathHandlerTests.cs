@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task APlayerInMonsterFormWhoDiesTransformsBack()
         {
-            _session.Character.InMonsterForm = true;
+            _session.Character.MonsterMorph = 1000446;
 
             await _handler.Handle(new EntityDiedEvent(_session.Character, null));
 

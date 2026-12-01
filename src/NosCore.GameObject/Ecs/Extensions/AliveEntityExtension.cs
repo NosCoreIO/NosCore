@@ -350,7 +350,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                Morph = aliveEntity.Morph,
+                Morph = aliveEntity is PlayerComponentBundle { InMonsterForm: true } player ? player.MonsterMorph : aliveEntity.Morph,
                 MorphUpgrade = aliveEntity.MorphUpgrade,
                 MorphDesign = aliveEntity.MorphDesign,
                 MorphBonus = isPlayer ? aliveEntity.MorphBonus : null,

@@ -585,7 +585,8 @@ public static class PlayerBundleExtensions
             Class = player.Class,
             Icon = GetIcon(player),
             Compliment = (short)(player.Authority == AuthorityType.Moderator ? 500 : player.Compliment),
-            Morph = player.ShownMorph,
+            // c_info's morph is a short, too small for a monster look; the c_mode sent after it shows that.
+            Morph = player.InMonsterForm ? (short)0 : (short)player.ShownMorph,
             Invisible = false,
             FamilyLevel = player.Family?.FamilyLevel ?? 0,
             MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
