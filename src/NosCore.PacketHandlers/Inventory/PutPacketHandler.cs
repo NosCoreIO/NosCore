@@ -50,7 +50,10 @@ namespace NosCore.PacketHandlers.Inventory
                         invitem = clientSession.Character.InventoryService.LoadBySlotAndType(putPacket.Slot,
                             (NoscorePocketType)putPacket.PocketType);
                         await clientSession.SendPacketAsync(invitem.GeneratePocketChange(putPacket.PocketType, putPacket.Slot));
-                        await clientSession.Character.MapInstance.SendPacketAsync(droppedItem.Value.GenerateDrop());
+                        // Anyone may take it, but the client is told 0 for a put-down item where a drop anyone may take gets -1.
+                        var drop = droppedItem.Value.GenerateDrop();
+                        drop.OwnerId = 0;
+                        await clientSession.Character.MapInstance.SendPacketAsync(drop);
                     }
                     else
                     {
