@@ -249,9 +249,9 @@ namespace NosCore.GameObject.Services.QuestService
                         && q.ObjectiveProgress.GetValueOrDefault(o.QuestObjectiveId) < o.RequiredAmount(q.Quest.QuestType))
                     .Select(o => (q, o)));
 
-        public async Task GiveUpQuestAsync(PlayerComponentBundle character, int questId)
+        public async Task GiveUpQuestAsync(PlayerComponentBundle character, int slot)
         {
-            var entry = character.Quests.FirstOrDefault(q => q.Value.QuestId == questId && q.Value.CompletedOn == null);
+            var entry = character.Quests.FirstOrDefault(q => q.Value.Slot == slot && q.Value.CompletedOn == null);
             if (entry.Value == null || !character.Quests.TryRemove(entry.Key, out var questToRemove))
             {
                 return;
