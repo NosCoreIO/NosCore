@@ -629,7 +629,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await new Spec("Giving up a flower quest drops the open one and keeps the one finished earlier")
                 .Given(AFlowerQuestIsFinished)
                 .And(AFlowerQuestIsOpen)
-                .WhenAsync(GivingUpQuest_, (int)FlowerQuestId)
+                .WhenAsync(GivingUpTheQuestInSlot_, 5)
                 .Then(TheCharacterHas_FlowerQuests, 1)
                 .And(TheCharacterHas_OpenFlowerQuests, 0)
                 .ExecuteAsync();
@@ -1177,6 +1177,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             });
         }
 
+        private void QuestFiveIsOpenInSlotTwo()
+        {
+            NonSecondaryQuestAlreadyActive();
+            Session.Character.Quests.Values.Single().Slot = 2;
+        }
+
         private async Task AddingAnotherNonSecondaryQuest()
         {
             AddQuestResult = await Service.AddQuestAsync(Session.Character, QuestActionType.Validate, 10);
@@ -1412,8 +1418,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task GivingUpAQuestRemovesItAndClosesItsWindow()
         {
             await new Spec("Giving up a quest removes it and sends its closed qsti")
-                .Given(NonSecondaryQuestAlreadyActive)
-                .WhenAsync(GivingUpQuest_, 5)
+                .Given(QuestFiveIsOpenInSlotTwo)
+                .WhenAsync(GivingUpTheQuestInSlot_, 2)
                 .Then(CharacterShouldHaveNoQuest)
                 .And(AClosedQstiShouldBeSent)
                 .ExecuteAsync();
@@ -1423,10 +1429,20 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public async Task GivingUpAQuestTheCharacterDoesNotHaveDoesNothing()
         {
             await new Spec("Giving up a quest the character does not have changes nothing")
-                .Given(NonSecondaryQuestAlreadyActive)
-                .WhenAsync(GivingUpQuest_, 999)
+                .Given(QuestFiveIsOpenInSlotTwo)
+                .WhenAsync(GivingUpTheQuestInSlot_, 9)
                 .Then(QuestShouldStillBeOne)
                 .And(NoPacketShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GivingUpGoesByTheQuestWindowSlotNotTheQuestId()
+        {
+            await new Spec("Giving up names the quest window slot, so the quest's own id gives up nothing")
+                .Given(QuestFiveIsOpenInSlotTwo)
+                .WhenAsync(GivingUpTheQuestInSlot_, 5)
+                .Then(QuestShouldStillBeOne)
                 .ExecuteAsync();
         }
 
@@ -1505,10 +1521,10 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .ExecuteAsync();
         }
 
-        private Task GivingUpQuest_(int questId)
+        private Task GivingUpTheQuestInSlot_(int slot)
         {
             Session.LastPackets.Clear();
-            return Service.GiveUpQuestAsync(Session.Character, questId);
+            return Service.GiveUpQuestAsync(Session.Character, slot);
         }
 
         private void CharacterShouldHaveNoQuest()

@@ -50,7 +50,8 @@ namespace NosCore.GameObject.Services.QuestService
         // handler agrees; a quest the character does not hold falls back to the current script step.
         Task AchieveQuestAsync(PlayerComponentBundle character, short questId);
 
-        Task GiveUpQuestAsync(PlayerComponentBundle character, int questId);
+        // qt 3 names the quest window slot, as qt 4 does.
+        Task GiveUpQuestAsync(PlayerComponentBundle character, int slot);
 
         // Whether an open quest takes this item straight into its counter rather than the bag. For a harvest,
         // fromVNum is the map object the item came from.
