@@ -12,6 +12,7 @@ using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -104,6 +105,19 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .And(InventoryShouldNotBeEmpty)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnItemPutDownShowsNoOwner()
+        {
+            await new Spec("An item put down shows no owner")
+                .Given(CharacterHasDroppableItem)
+                .WhenAsync(DroppingOneItem)
+                .Then(TheDropShouldShowOwner_, 0L)
+                .ExecuteAsync();
+        }
+
+        private void TheDropShouldShowOwner_(long owner) =>
+            Assert.AreEqual(owner, Session.Character.MapInstance.LastPackets.OfType<DropPacket>().Single().OwnerId);
 
         private void CharacterHasAPrivateShopOpen() =>
             Session.Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
