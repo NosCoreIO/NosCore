@@ -13,12 +13,14 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.EquipmentService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class DamageLeechService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
-    INpcCombatCatalog npcCombatCatalog, IRandomProvider random)
+    INpcCombatCatalog npcCombatCatalog, IRandomProvider random, IGameEventDispatcher gameEvents)
     : IDamageLeechService
 {
     private const int MaxLossPercentOfMaxHp = 50;
@@ -98,6 +100,11 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             {
                 await player.SendPacketAsync(player.GenerateStat());
             }
+        }
+
+        if (hpBefore.Item4 > 0 && target.Mp == 0)
+        {
+            await gameEvents.RaiseAsync(new MpDepletedEvent(target));
         }
     }
 

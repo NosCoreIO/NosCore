@@ -11,11 +11,14 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.EquipmentService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class ManaShieldService(IBuffService buffService, IEquipmentStatsService equipmentStatsService)
+public sealed class ManaShieldService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
+    IGameEventDispatcher gameEvents)
     : IManaShieldService
 {
     public async Task<int> AbsorbAsync(IAliveEntity target, int damage)
@@ -39,6 +42,11 @@ public sealed class ManaShieldService(IBuffService buffService, IEquipmentStatsS
         if (target is PlayerComponentBundle player)
         {
             await player.SendPacketAsync(player.GenerateStat());
+        }
+
+        if (target.Mp == 0)
+        {
+            await gameEvents.RaiseAsync(new MpDepletedEvent(target));
         }
 
         return damage - absorbed;
