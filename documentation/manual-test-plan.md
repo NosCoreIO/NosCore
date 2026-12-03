@@ -820,6 +820,19 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       (4012) and let a ranged monster hit you: each landed hit does a fifth less than without it
 - [ ] A melee-only reduction (4746) leaves a ranged monster's hits unchanged
 
+### Element, ignored defence and monster-only damage cards — BCard types 84/1-2, 86/3, 93, 98, 114
+
+- [ ] As a level 90 mage under card 1462 ("100% chance to ignore 15% of the target's defence"), hit a
+      Baby Dander whose defences are 300: each hit does 45 more than without the card
+- [ ] Wear an item with "all elements are increased by 10%" (4598) and hit with a skill of your
+      fairy's element: the elemental share of the damage grows by a tenth; a neutral skill is unchanged
+- [ ] Under card 829 ("all elemental damage is reduced by 90%"), an elemental skill hits far softer,
+      while a neutral skill keeps its damage
+- [ ] With an item that raises damage against monsters of your level or above (8717), hit a monster
+      above your level and one below it: only the first sometimes hits harder
+- [ ] Under a "shadow damage taken is reduced" card (114/42), a shadow monster hits softer and a fire
+      monster does not
+
 ### Race specialisation — BCard type 24 subtype 1
 
 - [ ] As a Swordsman who knows "Specialised Damage for Low-level Monsters" (314, an upgrade of skill 221

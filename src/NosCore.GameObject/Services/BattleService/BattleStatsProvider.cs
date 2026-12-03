@@ -154,11 +154,13 @@ public sealed class BattleStatsProvider(
         DarkResistance: mob.DarkResistance,
         Race: (MonsterRace)mob.Race,
         RaceType: mob.RaceType,
-        IsMapBoss: mob.MonsterType == MonsterType.Boss);
+        IsMapBoss: mob.MonsterType == MonsterType.Boss,
+        IsMonster: true);
 
     private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel) =>
         FromMonster(mate.NpcMonster, level, heroLevel) with
         {
+            IsMonster = false,
             MinHit = mate.DamageMinimum,
             MaxHit = mate.DamageMaximum,
             HitRate = mate.Concentrate,
@@ -255,12 +257,18 @@ public sealed class BattleStatsProvider(
             foreach (var card in source)
             {
                 var effect = card.Effect();
-                if (effect is BCardEffect.CriticalDamageIncreasingPropability or BCardEffect.CriticalDamageReducingPropability
-                    or BCardEffect.IncreaseDamageIncreasingPropability or BCardEffect.IncreaseDamageDecreasingPropability)
+                if (DamageChances.TryGetValue(effect, out var chance))
                 {
-                    var percent = effect is BCardEffect.CriticalDamageReducingPropability
-                        or BCardEffect.IncreaseDamageDecreasingPropability ? -card.SecondData : card.SecondData;
-                    (totals.ChanceDamage ??= []).Add(new ChanceDamage(card.FirstData, percent));
+                    var percent = chance.Increased ? card.SecondData : -card.SecondData;
+                    (totals.ChanceDamage ??= []).Add(new ChanceDamage(card.FirstData, percent, chance.Scope, chance.Element));
+                }
+                else if (effect == BCardEffect.StealBuffIgnoreDefenceChance)
+                {
+                    (totals.DefenceIgnoredChance ??= []).Add(new ChanceDamage(card.FirstData, card.SecondData));
+                }
+                else if (effect == BCardEffect.StealBuffReduceCriticalReceivedChance)
+                {
+                    (totals.CriticalDamageReceivedChance ??= []).Add(new ChanceDamage(card.FirstData, -card.SecondData));
                 }
                 else if (effect == BCardEffect.SpecialDamageAndExplosionsSurroundingDamage)
                 {
@@ -279,7 +287,7 @@ public sealed class BattleStatsProvider(
                 else if (DamageTakenChances.TryGetValue(effect, out var taken))
                 {
                     var percent = taken.Increased ? card.SecondData : -card.SecondData;
-                    (totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(card.FirstData, percent, taken.Kind));
+                    (totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(card.FirstData, percent, taken.Kind, taken.Element));
                 }
                 else if (CardEffects.TryGetValue(effect, out var apply))
                 {
@@ -302,6 +310,14 @@ public sealed class BattleStatsProvider(
         {
             elementFlatBonus += totals.FairyElement;
         }
+        var elementPercent = totals.ElementPercentAll + stats.Element switch
+        {
+            1 => totals.ElementPercentFire,
+            2 => totals.ElementPercentWater,
+            3 => totals.ElementPercentLight,
+            4 => totals.ElementPercentDark,
+            _ => 0,
+        };
 
         return stats with
         {
@@ -360,6 +376,10 @@ public sealed class BattleStatsProvider(
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
+            ElementPercent = stats.ElementPercent + elementPercent,
+            MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
+            DefenceIgnoredChance = totals.DefenceIgnoredChance ?? stats.DefenceIgnoredChance,
+            CriticalDamageReceivedChance = totals.CriticalDamageReceivedChance ?? stats.CriticalDamageReceivedChance,
         };
     }
 
@@ -394,6 +414,8 @@ public sealed class BattleStatsProvider(
         public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;
         public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
+        public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
+        public int MonsterDamage;
         public int FairyElement;
         public int GuaranteedHit, GuaranteedDodge;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
@@ -401,20 +423,53 @@ public sealed class BattleStatsProvider(
         public int DefencePercent, MaxHpPercentPerHit;
         public List<ChanceDamage>? ChanceDamage;
         public List<ChanceDamageTaken>? ChanceDamageTaken;
+        public List<ChanceDamage>? DefenceIgnoredChance;
+        public List<ChanceDamage>? CriticalDamageReceivedChance;
         public List<RaceAttack>? RaceAttack;
     }
 
-    private static readonly FrozenDictionary<BCardEffect, (AttackKind? Kind, bool Increased)> DamageTakenChances =
-        new Dictionary<BCardEffect, (AttackKind? Kind, bool Increased)>
+    private static readonly FrozenDictionary<BCardEffect, (ChanceDamageScope Scope, byte Element, bool Increased)> DamageChances =
+        new Dictionary<BCardEffect, (ChanceDamageScope Scope, byte Element, bool Increased)>
         {
-            [BCardEffect.DamageTakenChanceAllIncreased] = (null, true),
-            [BCardEffect.DamageTakenChanceAllDecreased] = (null, false),
-            [BCardEffect.DamageTakenChanceMeleeIncreased] = (AttackKind.Melee, true),
-            [BCardEffect.DamageTakenChanceMeleeDecreased] = (AttackKind.Melee, false),
-            [BCardEffect.DamageTakenChanceRangedIncreased] = (AttackKind.Ranged, true),
-            [BCardEffect.DamageTakenChanceRangedDecreased] = (AttackKind.Ranged, false),
-            [BCardEffect.DamageTakenChanceMagicalIncreased] = (AttackKind.Magical, true),
-            [BCardEffect.DamageTakenChanceMagicalDecreased] = (AttackKind.Magical, false),
+            [BCardEffect.CriticalDamageIncreasingPropability] = (ChanceDamageScope.AnyHit, 0, true),
+            [BCardEffect.CriticalDamageReducingPropability] = (ChanceDamageScope.AnyHit, 0, false),
+            [BCardEffect.IncreaseDamageIncreasingPropability] = (ChanceDamageScope.AnyHit, 0, true),
+            [BCardEffect.IncreaseDamageDecreasingPropability] = (ChanceDamageScope.AnyHit, 0, false),
+            [BCardEffect.IncreaseDamageVsHigherLevelMonster] = (ChanceDamageScope.MonsterOfSameOrHigherLevel, 0, true),
+            [BCardEffect.DecreaseDamageVsHigherLevelMonster] = (ChanceDamageScope.MonsterOfHigherLevel, 0, false),
+            [BCardEffect.FireAttackDamageIncreasedChance] = (ChanceDamageScope.ElementalHit, 1, true),
+            [BCardEffect.FireAttackDamageReducedChance] = (ChanceDamageScope.ElementalHit, 1, false),
+            [BCardEffect.AllElementalDamageIncreasedChance] = (ChanceDamageScope.ElementalHit, 0, true),
+            [BCardEffect.AllElementalDamageReducedChance] = (ChanceDamageScope.ElementalHit, 0, false),
+            [BCardEffect.FireDamageIncreasedChance] = (ChanceDamageScope.ElementalHit, 1, true),
+            [BCardEffect.FireDamageReducedChance] = (ChanceDamageScope.ElementalHit, 1, false),
+            [BCardEffect.WaterDamageIncreasedChance] = (ChanceDamageScope.ElementalHit, 2, true),
+            [BCardEffect.WaterDamageReducedChance] = (ChanceDamageScope.ElementalHit, 2, false),
+            [BCardEffect.LightDamageIncreasedChance] = (ChanceDamageScope.ElementalHit, 3, true),
+            [BCardEffect.LightDamageReducedChance] = (ChanceDamageScope.ElementalHit, 3, false),
+            [BCardEffect.ShadowDamageIncreasedChance] = (ChanceDamageScope.ElementalHit, 4, true),
+            [BCardEffect.ShadowDamageReducedChance] = (ChanceDamageScope.ElementalHit, 4, false),
+        }.ToFrozenDictionary();
+
+    private static readonly FrozenDictionary<BCardEffect, (AttackKind? Kind, byte? Element, bool Increased)> DamageTakenChances =
+        new Dictionary<BCardEffect, (AttackKind? Kind, byte? Element, bool Increased)>
+        {
+            [BCardEffect.DamageTakenChanceAllIncreased] = (null, null, true),
+            [BCardEffect.DamageTakenChanceAllDecreased] = (null, null, false),
+            [BCardEffect.DamageTakenChanceMeleeIncreased] = (AttackKind.Melee, null, true),
+            [BCardEffect.DamageTakenChanceMeleeDecreased] = (AttackKind.Melee, null, false),
+            [BCardEffect.DamageTakenChanceRangedIncreased] = (AttackKind.Ranged, null, true),
+            [BCardEffect.DamageTakenChanceRangedDecreased] = (AttackKind.Ranged, null, false),
+            [BCardEffect.DamageTakenChanceMagicalIncreased] = (AttackKind.Magical, null, true),
+            [BCardEffect.DamageTakenChanceMagicalDecreased] = (AttackKind.Magical, null, false),
+            [BCardEffect.FireDamageTakenIncreasedChance] = (null, 1, true),
+            [BCardEffect.FireDamageTakenReducedChance] = (null, 1, false),
+            [BCardEffect.WaterDamageTakenIncreasedChance] = (null, 2, true),
+            [BCardEffect.WaterDamageTakenReducedChance] = (null, 2, false),
+            [BCardEffect.LightDamageTakenIncreasedChance] = (null, 3, true),
+            [BCardEffect.LightDamageTakenReducedChance] = (null, 3, false),
+            [BCardEffect.ShadowDamageTakenIncreasedChance] = (null, 4, true),
+            [BCardEffect.ShadowDamageTakenReducedChance] = (null, 4, false),
         }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<BCardEffect, Action<CardTotals, int>> CardEffects =
@@ -583,6 +638,21 @@ public sealed class BattleStatsProvider(
             [BCardEffect.IncreaseDamageLightDecreased] = (t, v) => t.ElementLight -= v,
             [BCardEffect.IncreaseDamageDarkIncreased] = (t, v) => t.ElementDark += v,
             [BCardEffect.IncreaseDamageDarkDecreased] = (t, v) => t.ElementDark -= v,
+
+            [BCardEffect.ElementPercentageIncreaseAllElements] = (t, v) => t.ElementPercentAll += v,
+            [BCardEffect.ElementPercentageDecreaseAllElements] = (t, v) => t.ElementPercentAll -= v,
+            [BCardEffect.ElementPercentageIncreaseFireElement] = (t, v) => t.ElementPercentFire += v,
+            [BCardEffect.ElementPercentageDecreaseFireElement] = (t, v) => t.ElementPercentFire -= v,
+            [BCardEffect.ElementPercentageIncreaseWaterElement] = (t, v) => t.ElementPercentWater += v,
+            [BCardEffect.ElementPercentageDecreaseWaterElement] = (t, v) => t.ElementPercentWater -= v,
+            [BCardEffect.ElementPercentageIncreaseLightElement] = (t, v) => t.ElementPercentLight += v,
+            [BCardEffect.ElementPercentageDecreaseLightElement] = (t, v) => t.ElementPercentLight -= v,
+            [BCardEffect.ElementPercentageIncreaseShadowElement] = (t, v) => t.ElementPercentDark += v,
+            [BCardEffect.ElementPercentageDecreaseShadowElement] = (t, v) => t.ElementPercentDark -= v,
+
+            [BCardEffect.TargetDamageToMonstersIncreased] = (t, v) => t.MonsterDamage += v,
+            [BCardEffect.IncreaseDamageToMonsters] = (t, v) => t.MonsterDamage += v,
+            [BCardEffect.DecreaseDamageToMonsters] = (t, v) => t.MonsterDamage -= v,
 
             // Type 96, "the equipped fairy's element": the fairy's rate is the character's
             // element rate, so it lands there whatever element the fairy has.

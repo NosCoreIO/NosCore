@@ -118,14 +118,34 @@ public readonly record struct CombatStats(
     // Type 6: the critical chance of this entity's hits, and of hits it takes, replaced outright;
     // 0 is "never" and outweighs the other side's override.
     int? CriticalChanceOverride = null,
-    int? CriticalReceivedChanceOverride = null);
+    int? CriticalReceivedChanceOverride = null,
+    // Type 93: percent added to the elemental damage of this entity's own element.
+    int ElementPercent = 0,
+    // Set on monsters only: unlike Race, a NosMate does not carry it.
+    bool IsMonster = false,
+    // Type 4 subtype 51 and type 96 subtype 3: percent added to hits on monsters.
+    int MonsterDamagePercent = 0,
+    // Type 84 subtype 1: each roll that lands ignores Percent of the target's defence.
+    IReadOnlyList<ChanceDamage>? DefenceIgnoredChance = null,
+    // Type 84 subtype 2: each roll that lands changes the critical damage this entity takes by Percent.
+    IReadOnlyList<ChanceDamage>? CriticalDamageReceivedChance = null);
 
-// Type 5 subtypes 3 and 4: each hit rolls Chance percent to change its damage by Percent.
-public readonly record struct ChanceDamage(int Chance, int Percent);
+// Types 5, 86, 90 and 98: each hit that meets Scope rolls Chance percent to change its damage by
+// Percent. An ElementalHit scope with Element 0 takes any element.
+public readonly record struct ChanceDamage(int Chance, int Percent,
+    ChanceDamageScope Scope = ChanceDamageScope.AnyHit, byte Element = 0);
 
-// Type 11: each hit taken of the given kind, or of any kind when Kind is null, rolls Chance percent
-// to change its damage by Percent.
-public readonly record struct ChanceDamageTaken(int Chance, int Percent, AttackKind? Kind);
+public enum ChanceDamageScope
+{
+    AnyHit,
+    ElementalHit,
+    MonsterOfSameOrHigherLevel,
+    MonsterOfHigherLevel,
+}
+
+// Types 11 and 114: each hit taken of the given kind, or of any kind when Kind is null, and of the
+// given element when Element is set, rolls Chance percent to change its damage by Percent.
+public readonly record struct ChanceDamageTaken(int Chance, int Percent, AttackKind? Kind, byte? Element = null);
 
 // The card names the race as Race * 10 + RaceType.
 public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Value)
