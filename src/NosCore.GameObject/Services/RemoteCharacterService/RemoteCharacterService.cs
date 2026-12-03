@@ -57,7 +57,8 @@ public sealed class RemoteCharacterService(IPubSubHub pubSubHub, IMailHub mailHu
             return false;
         }
 
-        await pubSubHub.UnsubscribeAsync(connected.Id);
+        // The world server holding the character closes its session, which also unsubscribes it.
+        await pubSubHub.SendMessageAsync(new DisconnectData { CharacterId = connected.Id });
         return true;
     }
 
