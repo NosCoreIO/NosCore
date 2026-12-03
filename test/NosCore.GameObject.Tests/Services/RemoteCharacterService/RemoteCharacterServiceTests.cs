@@ -69,23 +69,23 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
         }
 
         [TestMethod]
-        public async Task KickingAConnectedCharacterUnsubscribesThem()
+        public async Task KickingAConnectedCharacterDisconnectsThem()
         {
-            await new Spec("Kicking a connected character unsubscribes them from the master server")
+            await new Spec("Kicking a connected character asks their world server to disconnect them")
                 .Given(TheTargetIsConnected)
                 .WhenAsync(KickingTheTarget)
                 .Then(TheCharacterShouldBeFound_, true)
-                .And(TheTargetShouldBeUnsubscribed_, 1)
+                .And(TheTargetShouldBeDisconnected_, 1)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task KickingAnUnknownCharacterDoesNothing()
         {
-            await new Spec("Kicking a character nobody is connected as unsubscribes nobody")
+            await new Spec("Kicking a character nobody is connected as disconnects nobody")
                 .WhenAsync(KickingTheTarget)
                 .Then(TheCharacterShouldBeFound_, false)
-                .And(TheTargetShouldBeUnsubscribed_, 0)
+                .And(TheTargetShouldBeDisconnected_, 0)
                 .ExecuteAsync();
         }
 
@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
                 .Given(ASubscriberWithoutACharacterIsConnected)
                 .WhenAsync(KickingNobodyByName)
                 .Then(TheCharacterShouldBeFound_, false)
-                .And(TheTargetShouldBeUnsubscribed_, 0)
+                .And(TheTargetShouldBeDisconnected_, 0)
                 .ExecuteAsync();
         }
 
@@ -150,8 +150,8 @@ namespace NosCore.GameObject.Tests.Services.RemoteCharacterService
         private void NothingShouldBePublished() =>
             PubSubHub.Verify(x => x.SendMessageAsync(It.IsAny<StatData>()), Times.Never);
 
-        private void TheTargetShouldBeUnsubscribed_(int times) =>
-            PubSubHub.Verify(x => x.UnsubscribeAsync(TargetId), Times.Exactly(times));
+        private void TheTargetShouldBeDisconnected_(int times) =>
+            PubSubHub.Verify(x => x.SendMessageAsync(It.Is<DisconnectData>(d => d.CharacterId == TargetId)), Times.Exactly(times));
 
         private void TheMailShouldCarryTheItemAndTheSender()
         {
