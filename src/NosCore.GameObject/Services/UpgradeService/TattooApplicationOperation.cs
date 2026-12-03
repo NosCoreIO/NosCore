@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
@@ -28,10 +29,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 // The tattooist inks the pattern placed in the window as one of its loa's tattoos, picked at
 // random, and the pattern is used up with the window's gold and materials. A character wears two
-// tattoos at most, of two loas.
+// tattoos at most, of two loas, and is only inked once every skill is ready again.
 [UsedImplicitly]
 public sealed class TattooApplicationOperation(IRandomProvider random, ISkillService skillService, List<SkillDto> skills,
-        List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
+        List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials, IClock clock)
     : IUpgradeOperation
 {
     private const int MaximumTattoos = 2;
@@ -70,6 +71,12 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
         if (worn.Count >= MaximumTattoos)
         {
             return Refuse(Game18NConstString.CanNotHaveOtherTatoo);
+        }
+
+        var now = clock.GetCurrentInstant();
+        if (character.PendingResets.Values.Any(readyAt => readyAt > now))
+        {
+            return Refuse(Game18NConstString.CantTattooedWhileUseSkill);
         }
 
         var materials = costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId).ToList();

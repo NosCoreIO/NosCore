@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -156,6 +157,35 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task ATattooWaitsForEverySkillToBeReady()
+        {
+            await new Spec("A character whose skill is still cooling down is not inked, and keeps the pattern, gold and materials")
+                .Given(BearPatterns_, (short)1)
+                .And(TheCharacterHas_Gold_Cores_Powders, Gold, GolemCores, LoaRunicPowders)
+                .And(ASkillIsReadyIn_Seconds, 5)
+                .WhenAsync(ApplyingThePattern)
+                .Then(TheMessageShouldBe_, Game18NConstString.CantTattooedWhileUseSkill)
+                .And(TheCharacterShouldNotKnow_, BearStamina.SkillVNum)
+                .And(PatternsLeftShouldBe_, 1)
+                .And(GoldLeftShouldBe_, Gold)
+                .And(CoresAndPowdersLeftShouldBe_, (int)GolemCores, (int)LoaRunicPowders)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACooldownThatHasRunOutDoesNotBlockATattoo()
+        {
+            await new Spec("A skill whose cooldown has run out, even before the client is told, does not stop the tattoo")
+                .Given(BearPatterns_, (short)1)
+                .And(TheCharacterHas_Gold_Cores_Powders, Gold, GolemCores, LoaRunicPowders)
+                .And(ASkillIsReadyIn_Seconds, 0)
+                .WhenAsync(ApplyingThePattern)
+                .Then(TheCharacterShouldKnow_, BearStamina.SkillVNum)
+                .And(PatternsLeftShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnItemThatIsNotAPatternIsIgnored()
         {
             await new Spec("Another item in the slot inks nothing and is kept")
@@ -195,6 +225,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void TheCharacterWears_(SkillDto tattoo) =>
             Session.Character.Skills[tattoo.SkillVNum] = new CharacterSkill { SkillVNum = tattoo.SkillVNum, Skill = tattoo };
+
+        private void ASkillIsReadyIn_Seconds(int seconds) =>
+            Session.Character.PendingResets[1] = World.Clock.GetCurrentInstant() + Duration.FromSeconds(seconds);
 
         private async Task ApplyingThePattern() =>
             _result = await _operation.ExecuteAsync(Session, new UpgradePacket
