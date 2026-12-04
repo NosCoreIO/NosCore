@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                 ? Task.CompletedTask
                 : run.MonsterKilledAsync(mapInstance.MapInstanceId, monster.VNum, monster.IsBonus, monster.DeathStep,
                     evt.Killer is MonsterComponentBundle killer && !killer.FightsForPlayers() ? null : evt.KillerLevel, monster.VisualId,
-                    ScorerOf(evt.Killer));
+                    ScorerOf(evt.Killer), monster.IsTarget);
         }
 
         // The player a kill scores for: the killer, or the owner of the pet, partner or summon that made it.

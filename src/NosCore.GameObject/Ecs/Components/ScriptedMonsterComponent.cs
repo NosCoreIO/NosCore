@@ -11,5 +11,6 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Ecs.Components;
 
 // HpThresholds loses each threshold as it is crossed, so a monster healed above one does not run it again.
+// A target is one of the monsters a raid room's counter waits for.
 public record struct ScriptedMonsterComponent(bool IsBonus, Action<IInstanceRun>? DeathStep, Action<IInstanceRun>? HitStep,
-    IReadOnlyList<HpThreshold> HpThresholds);
+    IReadOnlyList<HpThreshold> HpThresholds, bool IsTarget);

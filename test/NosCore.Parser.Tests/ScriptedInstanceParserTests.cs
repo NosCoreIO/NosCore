@@ -28,6 +28,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<ScriptedInstanceDto, short>> _instanceDao;
         private List<ScriptedInstanceDto> _saved;
         private List<ScriptedInstanceDto> _existing;
+        private List<MapDto> _maps;
         private ScriptedInstanceParser _parser;
 
         [TestInitialize]
@@ -37,11 +38,12 @@ namespace NosCore.Parser.Tests
             _existing = [];
 
             _mapDao = new Mock<IDao<MapDto, short>>();
-            _mapDao.Setup(s => s.LoadAll()).Returns(new List<MapDto>
-            {
+            _maps =
+            [
                 new() { MapId = 1 }, new() { MapId = 2 }, new() { MapId = 132 },
-                new() { MapId = 133 }, new() { MapId = 2500 }, new() { MapId = 2520 }
-            });
+                new() { MapId = 133 }, new() { MapId = UnlistedRaidMap }
+            ];
+            _mapDao.Setup(s => s.LoadAll()).Returns(() => _maps);
 
             _instanceDao = new Mock<IDao<ScriptedInstanceDto, short>>();
             _instanceDao.Setup(s => s.LoadAll()).Returns(() => _existing);
@@ -53,6 +55,8 @@ namespace NosCore.Parser.Tests
                 _mapDao.Object, _instanceDao.Object,
                 new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
         }
+
+        private const short UnlistedRaidMap = 2600;
 
         private static List<IPacket> Capture(params IPacket[] packets) => [.. packets];
 
@@ -113,17 +117,18 @@ namespace NosCore.Parser.Tests
         public async Task ARaidPortalBecomesARaidEntranceAsync()
         {
             await _parser.InsertScriptedInstancesAsync(Capture(
-                Captured.Arrival(2500, 79, 108),
+                Captured.Arrival(UnlistedRaidMap, 79, 108),
                 Captured.Portal(24, 3, 4996, PortalType.Raid)));
 
             Assert.AreEqual(1, _saved.Count);
             Assert.AreEqual(ScriptedInstanceType.Raid, _saved[0].Type);
-            Assert.AreEqual(2500, _saved[0].MapId);
+            Assert.AreEqual(UnlistedRaidMap, _saved[0].MapId);
         }
 
         [TestMethod]
         public async Task AKnownRaidGateIsGivenItsRaidScriptAsync()
         {
+            _maps.Add(new MapDto { MapId = 2520 });
             _existing.Add(new ScriptedInstanceDto
             {
                 ScriptedInstanceId = 7, MapId = 2520, PositionX = 25, PositionY = 1, Type = ScriptedInstanceType.Raid
@@ -139,16 +144,29 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AListedRaidGateIsAnEntranceEvenWhenTheTraceNeverShowsItAsync()
+        {
+            _maps.Add(new MapDto { MapId = 2550 });
+
+            await _parser.InsertScriptedInstancesAsync(Capture());
+
+            var gate = _saved.Single();
+            Assert.AreEqual(ScriptedInstanceType.Raid, gate.Type);
+            Assert.AreEqual((2550, 19, 3), ((int)gate.MapId, (int)gate.PositionX, (int)gate.PositionY));
+            Assert.AreEqual("raid-chicken-king", gate.Script);
+        }
+
+        [TestMethod]
         public async Task AnUnknownRaidGateKeepsTheScriptItHadAsync()
         {
             _existing.Add(new ScriptedInstanceDto
             {
-                ScriptedInstanceId = 7, MapId = 2500, PositionX = 24, PositionY = 3, Type = ScriptedInstanceType.Raid,
+                ScriptedInstanceId = 7, MapId = UnlistedRaidMap, PositionX = 24, PositionY = 3, Type = ScriptedInstanceType.Raid,
                 Script = "my-raid"
             });
 
             await _parser.InsertScriptedInstancesAsync(Capture(
-                Captured.Arrival(2500, 24, 43),
+                Captured.Arrival(UnlistedRaidMap, 24, 43),
                 Captured.Portal(24, 3, 4996, PortalType.Raid)));
 
             Assert.AreEqual("my-raid", _saved.Single().Script);
@@ -271,7 +289,7 @@ namespace NosCore.Parser.Tests
         public async Task ARaidEntranceGetsNoTimeSpaceScriptAsync()
         {
             await _parser.InsertScriptedInstancesAsync(Capture(
-                Captured.Arrival(2500, 79, 108),
+                Captured.Arrival(UnlistedRaidMap, 79, 108),
                 Captured.Portal(24, 3, 4996, PortalType.Raid)));
 
             Assert.IsNull(_saved.Single().Script);

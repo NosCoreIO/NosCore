@@ -453,6 +453,76 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ATargetLockerCountsOnlyTheRoomsTargetsAsync()
+        {
+            var script = new Script { Enter = r => r.SetTargetLocker(1, 1) };
+            var run = Run(script);
+            await run.StartAsync();
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt);
+            Assert.AreEqual(1, run.LockerLeft(1));
+
+            await run.MonsterKilledAsync(_first.MapInstanceId, Grunt, isTarget: true);
+
+            CollectionAssert.Contains(script.Calls, "cleared(1)");
+            Assert.AreEqual(0, run.LockerLeft(1));
+        }
+
+        [TestMethod]
+        public async Task ATargetIsFlaggedInItsInPacketAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), IsTarget: true), new MonsterSpawn(Grunt, new Spot(2, 1)))
+            });
+
+            await run.StartAsync();
+
+            var flags = _first.EnumerateMonsters().OrderBy(s => s.PositionX)
+                .Select(s => s.GenerateIn().InNonPlayerSubPacket.NotNull().Unknow8).ToArray();
+            Assert.AreEqual(1, flags[0]);
+            Assert.AreEqual(0, flags[1]);
+        }
+
+        [TestMethod]
+        public async Task AMonsterLeftAliveHatchesIntoAnotherAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager)))
+            });
+            await run.StartAsync();
+
+            World.Clock.AdvanceSeconds(6);
+            await run.TickAsync();
+            CollectionAssert.AreEqual(new[] { Grunt }, AliveIn(_first));
+
+            World.Clock.AdvanceSeconds(1);
+            await run.TickAsync();
+            CollectionAssert.AreEqual(new[] { Villager }, AliveIn(_first));
+            Assert.AreEqual((short)1, _first.EnumerateMonsters().Single(s => s.IsAlive).PositionX);
+        }
+
+        [TestMethod]
+        public async Task AMonsterKilledInTimeDoesNotHatchAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager)))
+            });
+            await run.StartAsync();
+            _first.EnumerateMonsters().Single().IsAlive = false;
+
+            World.Clock.AdvanceSeconds(7);
+            await run.TickAsync();
+
+            Assert.AreEqual(0, AliveIn(_first).Length);
+        }
+
+        private static short[] AliveIn(MapInstance room) =>
+            room.EnumerateMonsters().Where(s => s.IsAlive).Select(s => s.VNum).ToArray();
+
+        [TestMethod]
         public async Task EachRoomCountsItsOwnKillsBeforeTheScriptHearsOfThemAsync()
         {
             var counted = new List<int>();

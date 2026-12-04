@@ -24,10 +24,14 @@ namespace NosCore.Instances.Abstractions
     // OnDeath runs when this particular monster falls, OnHit on each hit it survives. IsHostile: false keeps a
     // monster that aggroes on sight from noticing anyone until it is attacked; it cannot make a peaceful monster
     // aggressive. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
-    // its HP bar to the players in its room.
+    // its HP bar to the players in its room. A monster that Hatches turns into another once its time is up. A target
+    // is marked for the players as one of those a target locker counts.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
-        IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false);
+        IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, Hatching? Hatches = null, bool IsTarget = false);
+
+    // A monster still alive that long after it came is replaced, on the cell it stands on, by the Into monster.
+    public readonly record struct Hatching(TimeSpan After, short Into);
 
     // An escort joins the first player who comes near it, walks where that player's client sends it and goes
     // with them from room to room. The run fails if it falls, and that failure takes the place of its OnDeath.
@@ -127,6 +131,8 @@ namespace NosCore.Instances.Abstractions
 
         // A locker that only that monster's deaths count towards.
         void SetMonsterLocker(int room, short count, short countedVNum);
+        // A locker that only the deaths of the room's targets count towards.
+        void SetTargetLocker(int room, short count);
 
         // Kills the room's locker still waits for; 0 once it has let go, or when it never had one.
         int LockerLeft(int room);

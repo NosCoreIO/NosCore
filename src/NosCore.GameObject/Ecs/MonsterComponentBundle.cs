@@ -34,5 +34,14 @@ public readonly partial struct MonsterComponentBundle : INonPlayableEntity
     public short MapX => FirstX;
     public short MapY => FirstY;
 
-    public InPacket GenerateIn() => this.GenerateIn(SpawnEffectType.Summon, Dialog ?? 0);
+    public InPacket GenerateIn()
+    {
+        var packet = this.GenerateIn(SpawnEffectType.Summon, Dialog ?? 0);
+        if (IsTarget && packet.InNonPlayerSubPacket is { } nonPlayer)
+        {
+            nonPlayer.Unknow8 = 1;
+        }
+
+        return packet;
+    }
 }

@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Services.RaidService
             ISessionRegistry sessionRegistry, ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService,
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
-            IRandomProvider random)
+            IRandomProvider random, IPenaltyService penaltyService)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -434,6 +435,11 @@ namespace NosCore.GameObject.Services.RaidService
                     .ToList();
                 foreach (var member in winners)
                 {
+                    if (raid.Definition is { Reputation: > 0 } paying)
+                    {
+                        await member.Character.GainReputationAsync(penaltyService, paying.Reputation);
+                    }
+
                     await RewardAsync(member, raid);
                     if (raid.Definition is { } definition)
                     {
@@ -648,6 +654,14 @@ namespace NosCore.GameObject.Services.RaidService
             foreach (var session in run.Players().Where(s => s.HasPlayerEntity && RoomOf(run, s) == room))
             {
                 await session.SendPacketAsync(counters);
+            }
+        }
+
+        private async Task GoalCountedAsync(ScriptedInstanceRun run, int room)
+        {
+            foreach (var session in run.Players().Where(s => s.HasPlayerEntity && RoomOf(run, s) == room))
+            {
+                await MessageAsync(session, Game18NConstString.NewGoal);
             }
         }
 
@@ -1040,6 +1054,10 @@ namespace NosCore.GameObject.Services.RaidService
 
             public Task LockerChangedAsync(ScriptedInstanceRun run, int room) =>
                 service.LockerChangedAsync(this, run, room);
+
+            public Task GoalCountedAsync(ScriptedInstanceRun run, int room) => service.GoalCountedAsync(run, room);
+
+            public bool AnnouncesLeverPulls => false;
         }
     }
 }

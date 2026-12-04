@@ -61,6 +61,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // has been placed or pulled.
         Task LockerChangedAsync(ScriptedInstanceRun run, int room) => Task.CompletedTask;
 
+        // A kill or a lever has just counted towards one of the room's goals, after LockerChangedAsync.
+        Task GoalCountedAsync(ScriptedInstanceRun run, int room) => Task.CompletedTask;
+
+        // Whether pulling a lever tells the room so. A raid says only that the goal moved on.
+        bool AnnouncesLeverPulls => true;
+
         // The lives shown in the mission window. Null for a host with no window.
         int? MissionLives => null;
 

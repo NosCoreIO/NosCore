@@ -84,6 +84,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly HashSet<long> _showingObjective = [];
         private readonly HashSet<long> _shownRoomMap = [];
         private readonly Dictionary<int, int> _aliveByRoom = [];
+        private readonly HashSet<int> _targetLockers = [];
         private readonly Dictionary<int, int> _killedByRoom = [];
         private readonly HashSet<long> _down = [];
         private readonly Dictionary<long, int> _scores = [];
@@ -214,7 +215,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // the run has ended adds nothing either. The points go to the player credited with the kill alone, so a
         // party member's kills never move another player's running score.
         public Task MonsterKilledAsync(Guid mapInstanceId, short vNum, bool isBonus = false,
-            Action<IInstanceRun>? deathStep = null, byte? killerLevel = null, long? monsterId = null, long? scorer = null)
+            Action<IInstanceRun>? deathStep = null, byte? killerLevel = null, long? monsterId = null, long? scorer = null,
+            bool isTarget = false)
         {
             return RunAsync(async () =>
             {
@@ -272,7 +274,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         return;
                     }
 
-                    if (remaining <= 0 || (_lockerVNums.TryGetValue(room.Value, out var counted) && counted != vNum))
+                    if (remaining <= 0 || (_lockerVNums.TryGetValue(room.Value, out var counted) && counted != vNum)
+                        || (_targetLockers.Contains(room.Value) && !isTarget))
                     {
                         return;
                     }
@@ -280,6 +283,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     _lockers[room.Value] = --remaining;
                     var lockerRoom = room.Value;
                     _pending.Add(() => _host.LockerChangedAsync(this, lockerRoom));
+                    _pending.Add(() => _host.GoalCountedAsync(this, lockerRoom));
                     if (remaining == 0)
                     {
                         await RoomClearedAsync(room.Value);
@@ -820,6 +824,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 {
                     var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
                     monster.DeathStep = spawn.OnDeath;
+                    monster.IsTarget = spawn.IsTarget;
                     if (spawn.Dialog != 0)
                     {
                         monster.Dialog = spawn.Dialog;
@@ -829,6 +834,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         monster.HitStep = spawn.OnHit;
                         monster.HpThresholds = spawn.OnHpBelow ?? [];
+                    }
+
+                    if (spawn.Hatches is { } hatching)
+                    {
+                        Hatch(mapInstance, monster, hatching, spawn.IsHostile);
                     }
 
                     var markAwaited = _markAwaited.TryRemove(room, out _);
@@ -846,6 +856,30 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     return mapInstance.SendPacketsAsync([monster.GenerateIn(), monster.GenerateRboss()]);
                 }));
             }
+        }
+
+        private void Hatch(MapInstance mapInstance, MonsterComponentBundle monster, Hatching hatching, bool isHostile)
+        {
+            if (_npcMonsters.GetNpcMonster(hatching.Into) is not { } into)
+            {
+                _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, hatching.Into);
+                return;
+            }
+
+            Later(Duration.FromTimeSpan(hatching.After), () => _pending.Add(() => OnRoom(mapInstance, async () =>
+            {
+                if (!monster.IsAlive)
+                {
+                    return;
+                }
+
+                monster.IsAlive = false;
+                _aggroService.Clear(monster);
+                await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
+                MonstersSummoned++;
+                var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
+                await mapInstance.SendPacketAsync(hatched.GenerateIn());
+            })));
         }
 
         public void SummonNpcs(int room, params NpcSpawn[] npcs)
@@ -1235,6 +1269,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _lockerGoals[room] = count;
             _lockers[room] = count;
             _lockerVNums.Remove(room);
+            _targetLockers.Remove(room);
             _pending.Add(() => _host.LockerChangedAsync(this, room));
         }
 
@@ -1243,6 +1278,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _lockerGoals[room] = count;
             _lockers[room] = count;
             _lockerVNums[room] = countedVNum;
+            _targetLockers.Remove(room);
+            _pending.Add(() => _host.LockerChangedAsync(this, room));
+        }
+
+        public void SetTargetLocker(int room, short count)
+        {
+            _lockerGoals[room] = count;
+            _lockers[room] = count;
+            _lockerVNums.Remove(room);
+            _targetLockers.Add(room);
             _pending.Add(() => _host.LockerChangedAsync(this, room));
         }
 
@@ -1568,7 +1613,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                     await mapInstance.SendPacketAsync(used.GenerateOut());
                     await mapInstance.SendPacketAsync(used.GenerateIn());
-                    if (used.Kind == ButtonKind.Sculpture)
+                    if (used.Kind == ButtonKind.Sculpture || !_host.AnnouncesLeverPulls)
                     {
                         return;
                     }
@@ -1578,6 +1623,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (CountsTowardsObjective(used))
                 {
                     _pending.Add(() => _host.LockerChangedAsync(this, room.Value));
+                    _pending.Add(() => _host.GoalCountedAsync(this, room.Value));
                 }
 
                 await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
@@ -2291,6 +2337,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             public void Hunt(int room, short vNum) => Do(() => run.Hunt(room, vNum));
 
             public void Dismiss(int room, short vNum) => Do(() => run.Dismiss(room, vNum));
+
+            public void SetTargetLocker(int room, short count) => Do(() => run.SetTargetLocker(room, count));
 
             public void Dismiss(int room) => Do(() => run.Dismiss(room));
 

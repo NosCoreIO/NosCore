@@ -1,9 +1,10 @@
-// The rooms, the start point, the boss portal, the levers and the monsters follow a packet trace of
-// the raid. Seven of the field's nineteen levers count; with them pulled and eight monsters down, the
-// way to the farm opens.
+// The rooms, the start point, the boss portal, the levers, the monsters and the loot follow packet traces of
+// the raid. Seven of the field's nineteen levers count; with them pulled and the eight marked Giant Mandras
+// down, the way to the farm opens.
 public class GinsengRaid : InstanceScript
 {
     private const short Ginseng = 284;
+    private const short GiantMandra = 161;
     private const short LeverOff = 1135;
     private const short LeverOn = 1136;
     private const short MonsterGoal = 8;
@@ -14,6 +15,25 @@ public class GinsengRaid : InstanceScript
         new(113, 145), new(24, 158), new(83, 113), new(109, 80), new(126, 14), new(142, 168), new(177, 103),
         new(88, 115), new(61, 49), new(121, 129), new(121, 155), new(155, 115), new(53, 112), new(62, 112),
         new(80, 112), new(81, 116), new(83, 173), new(84, 110), new(85, 118)
+    ];
+
+    // The Giant Mandras the field's counter waits for.
+    private static readonly Spot[] GiantMandras =
+    [
+        new(86, 181), new(59, 74), new(32, 31), new(24, 113), new(160, 38), new(150, 132), new(149, 178), new(122, 123)
+    ];
+
+    private static readonly Spot GinsengAt = new(31, 37);
+
+    private static readonly ItemPile[] Loot =
+    [
+        new(1011, 1, 1), new(1092, 1, 1), new(13260, 2, 1), new(2035, 1, 1), new(2036, 2, 1), new(2044, 1, 1),
+        new(2047, 1, 1), new(2048, 2, 1), new(2135, 1, 1), new(2170, 2, 1),
+        .. Array.ConvertAll(
+        [
+            3181, 3440, 3771, 3589, 3737, 3794, 3489, 3984, 3642, 3197, 3240, 3329, 3798, 3606, 3504,
+            3586, 3584, 3162, 3946, 3890, 3547, 3191, 3355, 3701, 3340, 3452, 3646, 3431, 3864, 3761
+        ], gold => new ItemPile(1046, 1, gold))
     ];
 
     private readonly int _field;
@@ -29,6 +49,7 @@ public class GinsengRaid : InstanceScript
             .WithRoom(2521, out _field, 0, 1)
             .WithRoom(2522, out _farm, 0, 0)
             .WithReward(4685, 1)
+            .WithReputation(1200)
             .Build();
     }
 
@@ -36,7 +57,8 @@ public class GinsengRaid : InstanceScript
     {
         run.StartClock(TimeSpan.FromHours(2));
         run.SpawnPortal(_field, new Spot(31, 13), _farm, new Spot(31, 57));
-        run.SetMonsterLocker(_field, MonsterGoal);
+        run.SetTargetLocker(_field, MonsterGoal);
+        run.SetMonsterLocker(_farm, 1, Ginseng);
         for (var i = 0; i < Levers.Length; i++)
         {
             run.PlaceButton(_field, i + 1, Levers[i], LeverOff, LeverOn);
@@ -59,7 +81,8 @@ public class GinsengRaid : InstanceScript
         run.Summon(_field, Pack(139, (45, 48), (45, 47), (45, 46), (45, 45)));
         run.Summon(_field, Pack(144, (54, 160), (54, 159), (54, 158), (54, 157), (53, 160), (53, 159), (53, 158), (53, 157), (52, 160), (52, 159), (52, 158), (52, 157)));
         run.Summon(_field, Pack(154, (152, 176), (152, 175), (152, 174), (152, 173), (152, 172), (152, 171), (152, 170), (152, 169), (152, 168), (152, 167), (148, 180), (149, 181), (151, 180)));
-        run.Summon(_field, Pack(161, (94, 182), (94, 181), (94, 180), (87, 182), (87, 181), (87, 180), (86, 182), (86, 181), (86, 180), (85, 182), (85, 181), (85, 180), (83, 182), (83, 181), (83, 180), (80, 182), (80, 181), (80, 180), (75, 182), (75, 181), (75, 180), (70, 182), (70, 181), (70, 180), (60, 182), (60, 181), (60, 180), (59, 74), (59, 182), (59, 181), (59, 180), (37, 33), (35, 30), (33, 36), (32, 31), (31, 28), (29, 36), (27, 31), (24, 113), (160, 38), (150, 132), (149, 178), (132, 104), (131, 107), (131, 102), (130, 101), (126, 93), (124, 89), (122, 95), (122, 123), (120, 87), (119, 94), (118, 91), (114, 84), (111, 87), (110, 182), (110, 181), (110, 180), (106, 86), (103, 83), (101, 182), (101, 181), (101, 180), (22, 111), (25, 110), (23, 116), (27, 108)));
+        run.Summon(_field, Pack(GiantMandra, (94, 182), (94, 181), (94, 180), (87, 182), (87, 181), (87, 180), (86, 182), (86, 180), (85, 182), (85, 181), (85, 180), (83, 182), (83, 181), (83, 180), (80, 182), (80, 181), (80, 180), (75, 182), (75, 181), (75, 180), (70, 182), (70, 181), (70, 180), (60, 182), (60, 181), (60, 180), (59, 182), (59, 181), (59, 180), (37, 33), (35, 30), (33, 36), (31, 28), (29, 36), (27, 31), (132, 104), (131, 107), (131, 102), (130, 101), (126, 93), (124, 89), (122, 95), (120, 87), (119, 94), (118, 91), (114, 84), (111, 87), (110, 182), (110, 181), (110, 180), (106, 86), (103, 83), (101, 182), (101, 181), (101, 180), (22, 111), (25, 110), (23, 116), (27, 108)));
+        run.Summon(_field, Array.ConvertAll(GiantMandras, at => new MonsterSpawn(GiantMandra, at, IsTarget: true)));
         run.Summon(_field, Pack(162, (130, 36), (128, 37), (125, 37), (123, 37), (122, 123), (129, 130), (123, 128), (126, 127), (126, 124)));
         run.Summon(_field, Pack(212, (149, 180), (146, 180), (145, 175), (144, 177), (143, 173)));
         run.Summon(_field, Pack(226, (157, 106), (156, 107), (156, 103), (154, 109), (154, 105)));
@@ -67,9 +90,8 @@ public class GinsengRaid : InstanceScript
         run.Summon(_field, Pack(291, (50, 96)));
         run.Summon(_field, Pack(950, (90, 141), (78, 141), (177, 86), (177, 70), (177, 133), (177, 110), (129, 103), (126, 33), (120, 89), (108, 86)));
         run.Summon(_field, Pack(951, (177, 93), (177, 78), (177, 125), (177, 117)));
-        run.Summon(_farm, new MonsterSpawn(Ginseng, new Spot(31, 37)));
-        run.Summon(_farm, Pack(161, (16, 37), (22, 20), (23, 42), (25, 33), (26, 26), (29, 34), (30, 44), (31, 26), (33, 19), (34, 31), (37, 41), (38, 22), (45, 35)));
-        run.Summon(_farm, Pack(290, (14, 30), (14, 34), (15, 27), (16, 41), (19, 22), (19, 45), (23, 46), (25, 19), (27, 16), (28, 47), (31, 18), (34, 47), (36, 18), (39, 20), (39, 46), (42, 23), (43, 26), (43, 32), (44, 36)));
+        run.Summon(_farm, new MonsterSpawn(Ginseng, GinsengAt, IsBoss: true));
+        run.Summon(_farm, Pack(851, (39, 34), (36, 30), (34, 30), (34, 26), (33, 33), (32, 23), (29, 25), (27, 35), (27, 33), (26, 28), (26, 24), (24, 31), (23, 28)));
         run.Summon(_farm, Pack(291, (44, 21), (41, 18), (37, 16), (32, 15), (27, 15), (21, 17), (16, 20)));
     }
 
@@ -79,10 +101,13 @@ public class GinsengRaid : InstanceScript
 
     public override void OnMonsterKilled(IInstanceRun run, int room, short vNum)
     {
-        if (vNum == Ginseng)
+        if (vNum != Ginseng)
         {
-            run.Succeed();
+            return;
         }
+
+        run.Throw(_farm, GinsengAt, 10, Loot);
+        run.Succeed();
     }
 
     public override void OnTimeout(IInstanceRun run) => run.Fail();

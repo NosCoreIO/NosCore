@@ -252,12 +252,23 @@ and `OnTimeout`.
 | `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
 | `Throw`, `DropWave`, `PlaceItem` | Loot thrown around a fallen boss, items handed to a room, items on the floor |
 | `SpawnPortal`, `UnlockPortal`, `LockPortal`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
-| `SetMonsterLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
+| `SetMonsterLocker`, `SetTargetLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
 | `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc` | Levers, switches and fixed NPCs |
 | `StartClock`, `AddClockTime`, `ClockScale`, `StartRoomClock`, `StopRoomClock`, `ShowCountdown` | The run's clock and a room's own |
 | `SetPvp`, `OneSideStanding`, `CallFighters`, `OpenBout`, `FightersStanding`, `EndBout` | Player against player rooms and bouts |
 | `Message`, `Objective`, `Dialog` | What the players read: a `Game18NConstString` first, a `LanguageKey` only when the client has no text |
 | `CompleteKillAll`, `Succeed`, `Fail` | Ending the run |
+
+A `MonsterSpawn` passed to `Summon` can say more about the monster than its place:
+
+| `MonsterSpawn` field | Meaning |
+|---|---|
+| `IsBoss` | Shows its HP bar to the team |
+| `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
+| `Hatches: new Hatching(after, vnum)` | Still alive after that delay, it turns into the other monster on its cell, as a raid's eggs do |
+
+In a raid, every kill or lever the counters take off tells the team there is a new goal, and a
+pulled lever says nothing more; a won raid also pays each member its `WithReputation`.
 
 `CsxInstanceScriptTests` in `test/NosCore.Instances.Tests` loads these scripts against a recording
 run and drives their triggers and clock; a new script gets its tests there.
