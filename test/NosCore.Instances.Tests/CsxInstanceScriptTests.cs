@@ -160,6 +160,8 @@ namespace NosCore.Instances.Tests
         public void SetMonsterLocker(int room, short count, short countedVNum) =>
             Calls.Add($"monsterLocker({room},{count},{countedVNum})");
 
+        public void SetTargetLocker(int room, short count) => Calls.Add($"targetLocker({room},{count})");
+
         public int LockerLeft { get; set; }
 
         int IInstanceRun.LockerLeft(int room) => LockerLeft;
@@ -751,7 +753,9 @@ namespace NosCore.Instances.Tests
             }, script.Definition.Objectives.ToArray());
             CollectionAssert.AreEqual(new[] { (1, 2, true), (2, 1, true) }, run.Portals);
             CollectionAssert.Contains(run.Calls, "clock(40m)");
-            CollectionAssert.Contains(run.Calls, "monsterLocker(1,11,283)");
+            CollectionAssert.Contains(run.Calls, "targetLocker(1,11)");
+            CollectionAssert.Contains(run.Calls, "monsterLocker(2,1,282)");
+            Assert.AreEqual(11, run.Summoned.Count(m => m.VNum == 283 && m.IsTarget));
             CollectionAssert.IsSubsetOf(new[]
             {
                 "button(1,1,79,107,1135,1136,False)", "button(1,2,41,70,1135,1136,False)", "button(1,3,26,162,1135,1136,False)",
@@ -858,7 +862,10 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("raid-mother-cuby", 0, 1127, 30, 49, 4684)]
         [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685)]
+        [DataRow("raid-castra", 2, 1129, 50, 69, 4686)]
+        [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689)]
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
         [DataRow("raid-zenas", 23, 5883, 85, 99, 9844)]
@@ -1252,16 +1259,134 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheGinsengRaidPlacesItsLeversAndWaitsForEightKills()
+        public async Task TheGinsengRaidPlacesItsLeversAndWaitsForItsEightMarkedGiantMandras()
         {
             var script = await LoadAsync("raid-ginseng");
             var run = new RecordingRun();
 
             script.OnFirstEnter(run);
 
-            CollectionAssert.AreEqual(new[] { "clock(120m)", "portal(1->2,locked)", "monsterLocker(1,8)" }, run.Calls.Take(3).ToList());
+            CollectionAssert.AreEqual(new[] { "clock(120m)", "portal(1->2,locked)", "targetLocker(1,8)", "monsterLocker(2,1,284)" },
+                run.Calls.Take(4).ToList());
             Assert.AreEqual(19, run.Calls.Count(c => c.StartsWith("button(1,")));
-            Assert.IsTrue(run.Calls.Contains("summon(2,284)"));
+            Assert.AreEqual(8, run.Summoned.Count(m => m.IsTarget));
+            Assert.IsTrue(run.Summoned.Where(m => m.IsTarget).All(m => m.VNum == 161));
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 284).IsBoss);
+        }
+
+        [TestMethod]
+        public async Task GinsengThrowsItsLootAsTheRaidIsWon()
+        {
+            var script = await LoadAsync("raid-ginseng");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 2, 284);
+
+            CollectionAssert.AreEqual(new[] { "throw(2,40)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheChickenKingRaidWaitsForTenMarkedGamecocksAndSevenLevers()
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(88, script.Definition.StartX);
+            Assert.AreEqual(170, script.Definition.StartY);
+            CollectionAssert.AreEqual(new short[] { 2551, 2552 }, script.Definition.Rooms.Select(r => r.VNum).ToArray());
+            CollectionAssert.AreEqual(new[]
+            {
+                new InstanceObjective(ObjectiveKind.KillMonster, 387, 10),
+                new InstanceObjective(ObjectiveKind.UseObject, 1000, 7)
+            }, script.Definition.Objectives.ToArray());
+            CollectionAssert.IsSubsetOf(new[] { "clock(40m)", "targetLocker(1,10)", "monsterLocker(2,1,388)" }, run.Calls);
+            Assert.AreEqual(7, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1000,1045,False)")));
+            Assert.AreEqual(12, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1137,1138,True)")));
+            Assert.AreEqual(10, run.Summoned.Count(m => m.IsTarget && m.VNum == 387));
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 388).IsBoss);
+        }
+
+        [TestMethod]
+        public async Task TheBreedingGroundsOpenOnceTheGamecocksAreDownAndTheLeversPulled()
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun { LockerLeft = 1 };
+            script.OnFirstEnter(run);
+            run.Calls.Clear();
+            for (var lever = 1; lever <= 7; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+                script.OnButtonUsed(run, 1, lever);
+            }
+
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a Gamecock still standing keeps the grounds shut");
+            run.LockerLeft = 0;
+            script.OnRoomCleared(run, 1);
+
+            Assert.AreEqual(1, run.Calls.Count(c => c == "unlock(1->2)"));
+            Assert.AreEqual("message(ADoorHasOpened)", run.Calls[^1]);
+        }
+
+        [TestMethod]
+        public async Task AChickenKingTeleportLeverMovesWhoeverStandsByIt()
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun { LockerLeft = 10 };
+
+            script.OnButtonUsed(run, 1, 14);
+
+            CollectionAssert.AreEqual(new[] { "teleport(1,76,145,4->68,140)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheChickenKingLaysEggsThatHatchAndCallsReinforcementsEveryTwoMinutes()
+        {
+            var script = await LoadAsync("raid-chicken-king");
+            var run = new RecordingRun { Elapsed = TimeSpan.FromMinutes(5) };
+
+            script.OnRoomEntered(run, 2);
+
+            var times = run.Scheduled.Select(s => s.At).OrderBy(t => t).ToList();
+            Assert.AreEqual(TimeSpan.FromSeconds(306), times[0]);
+            Assert.IsTrue(times[^1] < TimeSpan.FromMinutes(40));
+            run.Scheduled.OrderBy(s => s.At).First().Step(run);
+            Assert.AreEqual(4, run.Summoned.Count(m => m.VNum == 390 && m.Hatches == new Hatching(TimeSpan.FromSeconds(7), 383)));
+            var reinforcement = run.Scheduled.First(s => s.At == TimeSpan.FromMinutes(8));
+            reinforcement.Step(run);
+            CollectionAssert.Contains(run.Calls, "message(2,EnemiesReinforcements)");
+            Assert.AreEqual(12, run.Summoned.Count(m => m.VNum == 384));
+        }
+
+        [TestMethod]
+        public async Task TheCastraRaidWaitsForTwentyTwoMarkedDustDeathsAndSixLevers()
+        {
+            var script = await LoadAsync("raid-castra");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(15, script.Definition.StartX);
+            Assert.AreEqual(172, script.Definition.StartY);
+            CollectionAssert.AreEqual(new short[] { 2501, 2502 }, script.Definition.Rooms.Select(r => r.VNum).ToArray());
+            CollectionAssert.IsSubsetOf(new[] { "clock(120m)", "targetLocker(1,22)", "monsterLocker(2,1,285)" }, run.Calls);
+            Assert.AreEqual(6, run.Calls.Count(c => c.StartsWith("button(1,")));
+            Assert.AreEqual(22, run.Summoned.Count(m => m.IsTarget && m.VNum == 245));
+            Assert.AreEqual(26, run.Summoned.Count(m => m.VNum == 245));
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 285).IsBoss);
+        }
+
+        [TestMethod]
+        public async Task DarkCastraThrowsHerLootAsTheRaidIsWon()
+        {
+            var script = await LoadAsync("raid-castra");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 1, 245);
+            script.OnMonsterKilled(run, 2, 285);
+
+            CollectionAssert.AreEqual(new[] { "throw(2,44)", "succeed" }, run.Calls);
         }
 
         [TestMethod]

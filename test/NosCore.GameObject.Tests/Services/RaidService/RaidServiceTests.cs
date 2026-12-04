@@ -56,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short LeverOff = 1135;
         private const short LeverOn = 1136;
         private const int Lever = 1;
+        private const int ReputationWon = 900;
 
         // Mother Cuby's maximum HP.
         private const int BossMaxHp = 1006894;
@@ -75,9 +76,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .WithRoom(TestWorld.TestMapId, out _room)
                     .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
                     .WithReward(Box, BoxesWon)
+                    .WithReputation(ReputationWon)
                     .WithRaidHudValue(HudValue);
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
             }
+
+            public bool LeverToggles { get; set; }
 
             public MonsterSpawn[] Spawns { get; set; } = [new MonsterSpawn(Boss, new Spot(3, 3), IsBoss: true)];
 
@@ -85,7 +89,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 run.StartClock(TimeSpan.FromMinutes(40));
                 run.SetMonsterLocker(_room, 1, Boss);
-                run.PlaceButton(_room, Lever, new Spot(2, 2), LeverOff, LeverOn);
+                run.PlaceButton(_room, Lever, new Spot(2, 2), LeverOff, LeverOn, LeverToggles);
                 run.Summon(_room, Spawns);
             }
 
@@ -718,6 +722,61 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task PullingACountedLeverAnnouncesTheNextGoal()
+        {
+            await new Spec("Pulling a lever the raid counts tells every member there is a new goal, and nothing about the lever itself")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_PullsTheLeverAsync, 0)
+                .Then(Player_WasTold_, 1, Game18NConstString.NewGoal)
+                .And(Player_WasNotTold_, 1, Game18NConstString.LeverHasBeenPulled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SwitchingACountedLeverBackOffAnnouncesNoGoal()
+        {
+            await new Spec("Switching a counted lever back off announces no new goal")
+                .Given(TheLeverSwitchesBackAndForth)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_PullsTheLeverAsync, 0)
+                .And(Player_ForgetsWhatTheySaw, 1)
+                .WhenAsync(Player_PullsTheLeverAsync, 0)
+                .Then(Player_WasNotTold_, 1, Game18NConstString.NewGoal)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task KillingACountedMonsterAnnouncesTheNextGoal()
+        {
+            await new Spec("A kill the monster counter waits for tells every member there is a new goal")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_WasTold_, 1, Game18NConstString.NewGoal)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WinningTheRaidPaysReputation()
+        {
+            await new Spec("Every member of a team that wins the raid gains its reputation")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_HasReputation_, 0, (long)ReputationWon)
+                .And(Player_HasReputation_, 1, (long)ReputationWon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALostRaidPaysNoReputation()
+        {
+            await new Spec("A team whose clock runs out gains no reputation")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(FortyMinutesPassAsync)
+                .Then(Player_HasReputation_, 0, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EachFallCostsTheTeamALife()
         {
             await new Spec("Each fall takes one of the team's lives, and standing up again gives none back")
@@ -914,6 +973,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Type = EventPacketType.ClearTimeSpaceUI,
             State = EventTimerState.Running
         };
+
+        private void TheLeverSwitchesBackAndForth() => _raid.LeverToggles = true;
 
         private void TheRaidIsInAct6() => _raid = new Raid(inAct6: true);
 
@@ -1306,6 +1367,12 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_WasTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));
+
+        private void Player_WasNotTold_(int player, Game18NConstString message) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));
+
+        private void Player_HasReputation_(int player, long reputation) =>
+            Assert.AreEqual(reputation, _players[player].Character.Reputation);
 
         private void Player_IsOutOfTheRaidAndAlive(int player)
         {

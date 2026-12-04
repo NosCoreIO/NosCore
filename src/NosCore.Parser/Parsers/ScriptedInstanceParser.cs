@@ -73,6 +73,11 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            foreach (var ((mapId, x, y), _) in RaidGateScripts.All)
+            {
+                Collect(new ScriptedInstanceDto { MapId = mapId, PositionX = x, PositionY = y, Type = ScriptedInstanceType.Raid });
+            }
+
             await scriptedInstanceDao.TryInsertOrUpdateAsync(found).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.TIMESPACES_PARSED], found.Count);
             return;

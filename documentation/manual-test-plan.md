@@ -5148,8 +5148,8 @@ confirms "Do you want to create the raid map?".
 - [ ] In the Zenas raid, an Act 6 raid, the team window lists every member and each member's HP
       and MP bars follow damage and healing within about a second; as each member is sent back
       after the win, their team window and bars are gone
-- [ ] On Jelly Entrance the gate shows at the top of the path; Chicken Farm Path, whose raid has
-      no script yet, shows none
+- [ ] On Jelly Entrance the gate shows at the top of the path; Chicken Farm Path shows its gate at
+      19,3 and Castra's Gate its own at 24,3
 - [ ] D, in no raid team, steps on the gate: "A team must first be created for the raid." appears
 - [ ] B steps on the gate: "Team leader must lead the raid." appears. A team opened with another
       raid's seal gets "The raid does not match the seal."
@@ -5165,8 +5165,15 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Glacerus, Grenigas, Zenas and Erenia gates
-      show without touching the `Script` column
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Grenigas,
+      Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
+      went past the Castra or Chicken King gate
+- [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
+      waits for; the Piis and hamsters do not
+- [ ] Each Cuby killed and each counted lever pulled shows "New goal" to every member and takes one
+      off the matching counter; no "lever has been pulled" line appears
+- [ ] Killing Mother Cuby: every member still inside also gets 900 reputation, with the client's
+      "reputation increased" line; a failed run gives none
 
 #### Ginseng
 
@@ -5177,11 +5184,55 @@ levels 40 to 59 first. Dropping `MaxHp` of the Ginseng (284) makes the end quick
       clock, among the field's monsters, with nineteen levers spread over the map
 - [ ] The portal at the top of the field (31,13) stays shut while levers are pulled and monsters
       fall
+- [ ] Eight Giant Mandras carry the raid-target mark, at (86,181), (59,74), (32,31), (24,113),
+      (160,38), (150,132), (149,178) and (122,123); the other Giant Mandras do not
 - [ ] Pulling the levers at (113,145), (24,158), (83,113), (109,80), (126,14), (142,168) and
-      (177,103) and killing eight monsters opens it; the other twelve levers turn but open nothing
+      (177,103) and killing the eight marked Giant Mandras opens it; the other twelve levers turn but
+      open nothing, and killing unmarked monsters leaves the counter alone
 - [ ] Through the portal the team lands at the bottom of the Ginseng Farm (2522) with the Ginseng
-      in the middle, plantlets around it and pots along the top
-- [ ] Killing the Ginseng wins: every member still inside gets a Raid Box of Ginseng (4685)
+      at 31,37, thirteen Falling Rocks around it and pots along the top
+- [ ] Killing the Ginseng wins: its loot and thirty piles of gold scatter around it, every member
+      still inside gets a Raid Box of Ginseng (4685) and 1200 reputation
+
+#### Castra
+
+Seal 1129, levels 50 to 69, gate on Castra's Gate (2500 at 24,3). Raise A to E to levels 50 to 69
+first. Dropping `MaxHp` of Dark Castra (285) makes the end quick.
+
+- [ ] A starts at the gate: the team lands in the south-west of the field (2501) at 15,172 with a
+      two-hour clock, six levers spread over the map and the portal at 173,14 shut
+- [ ] Twenty-two Dust Deaths carry the raid-target mark; the four around 25,50 do not
+- [ ] Pulling the lever at 39,39 brings thirty Dust Deaths, the one at 167,155 fifty Weak Skulls and
+      thirty Sad Dust Deaths, the one at 159,54 ten Dust Kings; the others bring nothing
+- [ ] With the twenty-two marked Dust Deaths down and the six levers pulled, "A door has opened"
+      appears and the portal leads to the hall (2502) at 21,58
+- [ ] Dark Castra waits at 21,12 with five Invisible Dust Kings and two Morning Stars
+- [ ] Killing Dark Castra wins: its loot and thirty piles of gold scatter around it, every member
+      still inside gets a Raid Box of Dark Castra (4686) and 1500 reputation
+
+#### Chicken King
+
+Seal 1195, levels 65 to 99, gate on Chicken Farm Path (2550 at 19,3). Raise A to E to levels 65 to
+99 first. Dropping `MaxHp` of the Chicken King (388) makes the end quick.
+
+- [ ] A starts at the gate: the team lands in the farm (2551) at 88,170 with a 40-minute clock,
+      seven levers to pull and the portal at 84,90 shut
+- [ ] Ten Gamecocks carry the raid-target mark; bringing one of those away from 91,131, 56,145 and
+      142,116 below half its HP calls a pack of Chickies. The levers at 50,139 and 151,72 each bring
+      a pack of Jumpy Chickies
+- [ ] The lever at 76,145 moves whoever stands within 4 cells of it to 68,140; the teleport levers
+      switch back and forth on each pull
+- [ ] With the ten Gamecocks down and the seven levers pulled, "A door has opened" appears and the
+      portal leads to the grounds (2552) at 17,35, where the Chicken King waits at 19,20
+- [ ] Six seconds after the first player enters the grounds, and every twelve seconds after that,
+      Bird's Eggs appear in waves of four, seven and ten; an egg left alive seven seconds hatches
+      into an Eggy, an egg killed in time hatches into nothing
+- [ ] Three minutes in, and every two minutes after that, "Enemy reinforcements" appears and a pack
+      of chickens comes in from the edges
+- [ ] Killing the Chicken King wins: its loot and thirty piles of gold scatter around it, every
+      member still inside gets a Raid Box of Chicken King (4689) and 1950 reputation
+- [ ] Not verifiable yet: where six of the farm's twelve teleport levers lead, which no trace shows;
+      those six are not placed
 
 #### Glacerus
 

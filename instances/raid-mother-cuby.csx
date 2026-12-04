@@ -66,6 +66,7 @@ public class MotherCubyRaid : InstanceScript
             .WithObjective(ObjectiveKind.KillMonster, Cuby, CubyCount)
             .WithObjective(ObjectiveKind.UseObject, LeverOff, (short)Levers.Length)
             .WithReward(4684, 1)
+            .WithReputation(900)
             .WithRaidHudValue(25)
             .Build();
     }
@@ -75,7 +76,8 @@ public class MotherCubyRaid : InstanceScript
         run.StartClock(TimeSpan.FromMinutes(40));
         run.SpawnPortal(_field, new Spot(154, 11), _square, new Spot(26, 40));
         run.SpawnPortal(_square, new Spot(26, 40), _field, new Spot(154, 11));
-        run.SetMonsterLocker(_field, CubyCount, Cuby);
+        run.SetTargetLocker(_field, CubyCount);
+        run.SetMonsterLocker(_square, 1, MotherCuby);
         for (var i = 0; i < Levers.Length; i++)
         {
             run.PlaceButton(_field, i + 1, Levers[i], LeverOff, LeverOn);
@@ -90,10 +92,11 @@ public class MotherCubyRaid : InstanceScript
         run.Summon(_field, Pack(48, (64, 99), (61, 91), (58, 100), (57, 91), (52, 99), (52, 91), (46, 91), (45, 98), (41, 91), (39, 98), (34, 99), (32, 91)));
         run.Summon(_field, Pack(4, (147, 82), (147, 80), (146, 88), (146, 84), (143, 88), (143, 79), (141, 90), (139, 87), (139, 78), (138, 83), (138, 80), (135, 83), (38, 166), (37, 156), (36, 160), (34, 163), (32, 166), (27, 167), (21, 166), (20, 162), (15, 166), (14, 161)));
         run.Summon(_field, Pack(340, (142, 118), (141, 118), (140, 118), (139, 118), (138, 118), (137, 118), (135, 118), (134, 118), (133, 118), (132, 118), (130, 118)));
-        run.Summon(_field, Pack(Cuby, (82, 118), (52, 16), (26, 33), (158, 48), (153, 19), (142, 84), (137, 59), (136, 153)));
+        run.Summon(_field, Array.ConvertAll(Pack(Cuby, (82, 118), (52, 16), (26, 33), (158, 48), (153, 19), (142, 84), (137, 59), (136, 153)),
+            cuby => cuby with { IsTarget = true }));
         run.Summon(_field,
             CubyCalling(new Spot(32, 95), Pack(40, (51, 99), (44, 99), (42, 96), (42, 96), (45, 99), (42, 96), (42, 96), (42, 96), (42, 96), (42, 96), (42, 96), (42, 96), (42, 96))),
-            new MonsterSpawn(Cuby, new Spot(20, 154)),
+            new MonsterSpawn(Cuby, new Spot(20, 154), IsTarget: true),
             CubyCalling(new Spot(108, 6), [
                 .. Pack(45, (117, 13), (122, 12), (118, 13), (115, 9), (119, 15), (115, 9), (122, 11), (115, 9), (119, 10), (115, 17)),
                 .. Pack(36, (118, 13), (117, 12))
@@ -195,7 +198,7 @@ public class MotherCubyRaid : InstanceScript
     }
 
     private MonsterSpawn CubyCalling(Spot at, MonsterSpawn[] called) =>
-        new(Cuby, at, OnHpBelow: [new HpThreshold(50, r => r.Summon(_field, called))]);
+        new(Cuby, at, OnHpBelow: [new HpThreshold(50, r => r.Summon(_field, called))], IsTarget: true);
 
     private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>
         Array.ConvertAll(spots, s => new MonsterSpawn(vNum, new Spot(s.X, s.Y)));

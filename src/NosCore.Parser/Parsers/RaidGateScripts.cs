@@ -8,7 +8,8 @@ using System.Collections.Generic;
 
 namespace NosCore.Parser.Parsers
 {
-    // The instance script each raid gate runs, by the map and cell the gate stands on.
+    // The instance script each raid gate runs, by the map and cell the gate stands on. A gate listed here exists
+    // even when the packet trace never shows it.
     public static class RaidGateScripts
     {
         public static readonly IReadOnlyDictionary<(short MapId, short X, short Y), string> All =
@@ -16,9 +17,11 @@ namespace NosCore.Parser.Parsers
             {
                 [(232, 103, 125)] = "raid-zenas",
                 [(236, 130, 117)] = "raid-erenia",
+                [(2500, 24, 3)] = "raid-castra",
                 [(2510, 20, 5)] = "raid-mother-cuby",
                 [(2520, 25, 1)] = "raid-ginseng",
                 [(2536, 26, 25)] = "raid-grenigas",
+                [(2550, 19, 3)] = "raid-chicken-king",
                 [(2587, 12, 43)] = "raid-glacerus",
             };
     }
