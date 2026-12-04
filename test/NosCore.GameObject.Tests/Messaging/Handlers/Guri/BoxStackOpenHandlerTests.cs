@@ -65,6 +65,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task TheSecondOpenerOpensTheChosenCountToo()
+        {
+            await new Spec("The same window reached from its other opener sends guri 301 and opens the chosen count")
+                .Given(CharacterHas_Boxes, 5)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .Then(BoxesUsedShouldBe_, 3)
+                .And(BoxCountShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACountAboveTheStackStopsWhenItRunsOut()
         {
             await new Spec("Asking for more boxes than the stack holds opens the whole stack and stops")
@@ -125,10 +136,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private Task Opening_Boxes(string count) => Opening_BoxesOfVnum_(count, BoxVNum);
 
-        private Task Opening_BoxesOfVnum_(string count, long vnum) =>
+        private Task Opening_BoxesWithType_(string count, GuriPacketType type) => Open(count, BoxVNum, type);
+
+        private Task Opening_BoxesOfVnum_(string count, long vnum) => Open(count, vnum, GuriPacketType.UseBoxItem);
+
+        private Task Open(string count, long vnum, GuriPacketType type) =>
             _handler.Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
-                Type = GuriPacketType.UseBoxItem,
+                Type = type,
                 Argument = 304,
                 VisualId = BoxSlot,
                 Data = vnum,
