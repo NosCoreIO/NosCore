@@ -519,6 +519,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.AreEqual(0, AliveIn(_first).Length);
         }
 
+        [TestMethod]
+        public async Task AHatchedTargetIsStillATargetAsync()
+        {
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), Hatches: new Hatching(TimeSpan.FromSeconds(7), Villager), IsTarget: true))
+            });
+            await run.StartAsync();
+
+            World.Clock.AdvanceSeconds(7);
+            await run.TickAsync();
+
+            Assert.IsTrue(_first.EnumerateMonsters().Single(s => s.IsAlive).IsTarget);
+        }
+
         private static short[] AliveIn(MapInstance room) =>
             room.EnumerateMonsters().Where(s => s.IsAlive).Select(s => s.VNum).ToArray();
 

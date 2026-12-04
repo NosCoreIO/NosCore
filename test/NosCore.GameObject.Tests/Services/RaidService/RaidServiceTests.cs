@@ -81,13 +81,15 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
             }
 
+            public bool LeverToggles { get; set; }
+
             public MonsterSpawn[] Spawns { get; set; } = [new MonsterSpawn(Boss, new Spot(3, 3), IsBoss: true)];
 
             public override void OnFirstEnter(IInstanceRun run)
             {
                 run.StartClock(TimeSpan.FromMinutes(40));
                 run.SetMonsterLocker(_room, 1, Boss);
-                run.PlaceButton(_room, Lever, new Spot(2, 2), LeverOff, LeverOn);
+                run.PlaceButton(_room, Lever, new Spot(2, 2), LeverOff, LeverOn, LeverToggles);
                 run.Summon(_room, Spawns);
             }
 
@@ -731,6 +733,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task SwitchingACountedLeverBackOffAnnouncesNoGoal()
+        {
+            await new Spec("Switching a counted lever back off announces no new goal")
+                .Given(TheLeverSwitchesBackAndForth)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_PullsTheLeverAsync, 0)
+                .And(Player_ForgetsWhatTheySaw, 1)
+                .WhenAsync(Player_PullsTheLeverAsync, 0)
+                .Then(Player_WasNotTold_, 1, Game18NConstString.NewGoal)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task KillingACountedMonsterAnnouncesTheNextGoal()
         {
             await new Spec("A kill the monster counter waits for tells every member there is a new goal")
@@ -958,6 +973,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Type = EventPacketType.ClearTimeSpaceUI,
             State = EventTimerState.Running
         };
+
+        private void TheLeverSwitchesBackAndForth() => _raid.LeverToggles = true;
 
         private void TheRaidIsInAct6() => _raid = new Raid(inAct6: true);
 

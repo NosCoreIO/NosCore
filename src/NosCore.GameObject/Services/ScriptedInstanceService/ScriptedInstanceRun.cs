@@ -878,6 +878,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
                 MonstersSummoned++;
                 var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
+                hatched.IsTarget = monster.IsTarget;
                 await mapInstance.SendPacketAsync(hatched.GenerateIn());
             })));
         }
@@ -1623,7 +1624,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (CountsTowardsObjective(used))
                 {
                     _pending.Add(() => _host.LockerChangedAsync(this, room.Value));
-                    _pending.Add(() => _host.GoalCountedAsync(this, room.Value));
+                    if (used.IsOn)
+                    {
+                        _pending.Add(() => _host.GoalCountedAsync(this, room.Value));
+                    }
                 }
 
                 await CallScriptAsync(run => _script.OnButtonUsed(run, room.Value, button));
