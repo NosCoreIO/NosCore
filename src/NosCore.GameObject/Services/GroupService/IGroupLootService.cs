@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService
 {
@@ -20,5 +21,11 @@ namespace NosCore.GameObject.Services.GroupService
         bool CanPickUp(PlayerComponentBundle picker, MapItemComponentBundle mapItem);
 
         Task ChangeSharingAsync(PlayerComponentBundle player, bool shareAsGroup);
+
+        Game18NConstString PickUpRefusal(PlayerComponentBundle picker, MapItemComponentBundle mapItem);
+
+        Task AnnounceDropAsync(PlayerComponentBundle hunter, IAliveEntity victim, short vNum);
+
+        Task WelcomeAsync(PlayerComponentBundle joiner, bool formed, PlayerComponentBundle leader);
     }
 }

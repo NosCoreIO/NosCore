@@ -17,6 +17,7 @@ using NosCore.Networking.SessionGroup;
 using NosCore.PacketHandlers.Group;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -56,7 +57,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             }
 
             BlacklistHub = new Mock<IBlacklistHub>();
-            PJoinPacketHandler = new PjoinPacketHandler(Logger, BlacklistHub.Object, World.Clock, idServer, World.LogLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()));
+            PJoinPacketHandler = new PjoinPacketHandler(Logger, BlacklistHub.Object, World.Clock, idServer, World.LogLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()), World.GroupLootService);
         }
 
         [TestMethod]
@@ -76,6 +77,16 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .Given(Session1HasGroupRequestFromSession0)
                 .WhenAsync(Session0AcceptsSession1RequestAsync)
                 .Then(Session1ShouldLeadTheGroup)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOneWhoAcceptsIsToldTheyJoinedAndHowTheGroupLoots()
+        {
+            await new Spec("The one who accepts is told they joined a party and how it shares loot")
+                .Given(Session1HasGroupRequestFromSession0)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(Session0IsToldTheyJoinedAPartyThatLootsInTurn)
                 .ExecuteAsync();
         }
 
@@ -462,9 +473,15 @@ namespace NosCore.PacketHandlers.Tests.Group
 
         private void Session1ShouldLeadTheGroup()
         {
-            Assert.IsTrue(Sessions[1].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.YouAreNowGroupLeader));
+            Assert.IsTrue(Sessions[1].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.YouAreGroupLeader));
             Assert.IsTrue(Sessions[1].Character.Group.IsGroupLeader(Sessions[1].Character.CharacterId));
             Assert.IsFalse(Sessions[0].Character.Group.IsGroupLeader(Sessions[0].Character.CharacterId));
+        }
+
+        private void Session0IsToldTheyJoinedAPartyThatLootsInTurn()
+        {
+            Assert.IsTrue(Sessions[0].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.JoinedParty));
+            Assert.IsTrue(Sessions[0].LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.LootInTurn));
         }
 
         private void BothSessionsShouldBeInSameGroup()

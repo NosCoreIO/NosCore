@@ -66,7 +66,7 @@ namespace NosCore.PacketHandlers.Tests.Group
                 idServer,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
-                new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()));
+                new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()), World.GroupLootService);
         }
 
         [TestMethod]

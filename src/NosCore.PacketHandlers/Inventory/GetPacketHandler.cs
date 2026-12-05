@@ -72,7 +72,8 @@ namespace NosCore.PacketHandlers.Inventory
 
             if (!groupLootService.CanPickUp(clientSession.Character, mapItem))
             {
-                await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.UnableToPickUp));
+                await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow,
+                    groupLootService.PickUpRefusal(clientSession.Character, mapItem)));
                 return;
             }
 
