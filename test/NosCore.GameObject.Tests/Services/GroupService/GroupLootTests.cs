@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
                 ArgumentType = 12,
-                Game18NArguments = { DroppableVNum, (int)Game18NConstString.AllPartyMembers }
+                Game18NArguments = { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers }
             }, Session(member).LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupPriority));
 
         private void Member_ReadsNoDropLine(string member) =>

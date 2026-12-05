@@ -142,6 +142,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var drop = await KillPreyAsync(alice, 0);
 
             Assert.AreEqual(alice.CharacterId, drop.OwnerId, "the killer owns it");
+            var told = await bob.ExpectSinceAsync<Sayi2Packet>(killed, p => p.Message == Game18NConstString.GroupPriority, "the drop told to the party");
             PacketAssert.AreEqual(new Sayi2Packet
             {
                 VisualType = VisualType.Player,
@@ -149,8 +150,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
                 ArgumentType = 12,
-                Game18NArguments = { drop.VNum, (int)Game18NConstString.AllPartyMembers }
-            }, await bob.ExpectSinceAsync<Sayi2Packet>(killed, p => p.Message == Game18NConstString.GroupPriority, "the drop told to the party"));
+                Game18NArguments = { (int)drop.VNum, (int)Game18NConstString.AllPartyMembers }
+            }, told);
+            Assert.AreEqual<object>((long)drop.VNum, told.Game18NArguments[0], "naming the dropped item");
+            Assert.AreEqual<object>((long)Game18NConstString.AllPartyMembers, told.Game18NArguments[1], "for every member");
             var picked = bob.Mark();
             await bob.SendAsync(PickUp(bob, drop));
             await bob.ExpectSinceAsync(picked, InTheBag(WorldData.Pebble, WorldData.PreyDrop), "the pebbles in the other member's bag");
