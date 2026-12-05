@@ -342,7 +342,7 @@ public sealed class RewardService(
                 // Anyone may pick up what falls in the Land of Death.
                 var owner = mapInstance.MapInstanceType == MapInstanceType.LodInstance ? null : NextOwner(victim, topDamageDealer);
                 var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
-                if (topDamageDealer is { } hunter)
+                if (owner != null && topDamageDealer is { } hunter)
                 {
                     await groupLootService.AnnounceDropAsync(hunter, victim, drop.VNum);
                 }

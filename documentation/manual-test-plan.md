@@ -3381,13 +3381,13 @@ looting mode is the master's "party sharing" line of the options window.
       not move
 - [ ] Share as group: every member in the party sees, for each drop of a kill, the yellow chat
       line "(Party) [item name], Priority: All party members"
-- [ ] Loot in turn: B presses pick-up on a drop handed to A: "This item belongs to the current
-      party." and the item stays
 - [ ] Share as group: C presses pick-up on the same kind of drop straight away: "You don't have
       permission to pick that up." and the item stays. After 30 seconds C can take it
 - [ ] A sets "Loot in turn" (both see "Party item looting has been changed to 'Loot in turn'.").
       Kill several monsters with both standing near: their drops alternate between A and B, and
       each drop refuses the other member for 30 seconds
+- [ ] Loot in turn: B presses pick-up on a drop handed to A: "This item belongs to the current
+      party." and the item stays
 - [ ] Loot in turn: B walks far from the fight (over 50 cells) or onto another map; drops from A's
       kills all go to A until B comes back
 - [ ] A leaves the party: drops from A's kills belong to A alone again

@@ -207,6 +207,7 @@ namespace NosCore.PacketHandlers.Group
                 case GroupRequestType.Accepted:
                     var groupWasFull = false;
                     var formedGroup = false;
+                    var joined = false;
                     var joiner = clientSession.Character;
                     // Accepts are taken one at a time across the server: the checks below read two
                     // groups and the joins write them, so two accepts at once could both take the
@@ -271,7 +272,10 @@ namespace NosCore.PacketHandlers.Group
                         return;
                     }
 
-                    await groupLootService.WelcomeAsync(joiner, formedGroup, targetSession);
+                    if (joined || formedGroup)
+                    {
+                        await groupLootService.WelcomeAsync(joiner, formedGroup, targetSession);
+                    }
 
                     var currentGroup = clientSession.Character.Group;
 
