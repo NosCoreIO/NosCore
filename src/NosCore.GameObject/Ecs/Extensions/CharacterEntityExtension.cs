@@ -83,18 +83,24 @@ namespace NosCore.GameObject.Ecs.Extensions
             IPubSubHub pubSubHub, ISerializer packetSerializer, bool isConnected)
         {
             var friendlist = await friendHttpClient.GetFriendsAsync(visualEntity.VisualId);
-            await Task.WhenAll(friendlist.Select(friend =>
-                pubSubHub.SendMessageAsync(new PostedPacket
+            await Task.WhenAll(friendlist.Select(async friend =>
+            {
+                // Each packet is posted on its own: one post carries a single line to the receiver.
+                foreach (var packet in FriendStatusPackets(visualEntity, friend.CharacterId, isConnected))
                 {
-                    Packet = packetSerializer.Serialize(FriendStatusPackets(visualEntity, friend.CharacterId, isConnected)),
-                    ReceiverType = ReceiverType.OnlySomeone,
-                    SenderCharacter = new Data.WebApi.Character { Id = visualEntity.VisualId, Name = visualEntity.Name },
-                    ReceiverCharacter = new Data.WebApi.Character
+                    await pubSubHub.SendMessageAsync(new PostedPacket
                     {
-                        Id = friend.CharacterId,
-                        Name = friend.CharacterName
-                    }
-                })));
+                        Packet = packetSerializer.Serialize(new[] { packet }),
+                        ReceiverType = ReceiverType.OnlySomeone,
+                        SenderCharacter = new Data.WebApi.Character { Id = visualEntity.VisualId, Name = visualEntity.Name },
+                        ReceiverCharacter = new Data.WebApi.Character
+                        {
+                            Id = friend.CharacterId,
+                            Name = friend.CharacterName
+                        }
+                    });
+                }
+            }));
         }
 
         private static IEnumerable<IPacket> FriendStatusPackets(PlayerComponentBundle visualEntity, long friendId, bool isConnected)
