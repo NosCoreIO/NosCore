@@ -235,12 +235,14 @@ namespace NosCore.PacketHandlers.Group
                         {
                             targetSession.JoinGroup(clientSession.Character.Group);
                             joiner = targetSession;
+                            joined = true;
                         }
                         else if (targetSession.Group.Count > 1)
                         {
                             if (targetSession.Group.Type == GroupType.Group)
                             {
                                 clientSession.Character.JoinGroup(targetSession.Group);
+                                joined = true;
                             }
                         }
                         else

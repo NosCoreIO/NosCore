@@ -91,6 +91,17 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task JoiningAnExistingPartyIsWelcomedToo()
+        {
+            await new Spec("Someone who accepts an invitation into a party that already exists is told they joined it")
+                .GivenAsync(Session0And1AreInAPartyAsync)
+                .And(Session2HasGroupRequestFromSession1)
+                .WhenAsync(Session2AcceptsSession1RequestAsync)
+                .Then(Session2IsToldTheyJoinedAParty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AcceptingASharedPointOfReturnTakesTheSharersOne()
         {
             await new Spec("A party member who accepts the shared point of return gets the sharer's")
@@ -476,6 +487,23 @@ namespace NosCore.PacketHandlers.Tests.Group
             Assert.IsTrue(Sessions[1].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.YouAreGroupLeader));
             Assert.IsTrue(Sessions[1].Character.Group.IsGroupLeader(Sessions[1].Character.CharacterId));
             Assert.IsFalse(Sessions[0].Character.Group.IsGroupLeader(Sessions[0].Character.CharacterId));
+        }
+
+        private void Session2HasGroupRequestFromSession1() =>
+            Sessions[1].Character.GroupRequestCharacterIds
+                .TryAdd(Sessions[2].Character.CharacterId, Sessions[2].Character.CharacterId);
+
+        private async Task Session2AcceptsSession1RequestAsync() =>
+            await PJoinPacketHandler.ExecuteAsync(new PjoinPacket
+            {
+                RequestType = GroupRequestType.Accepted,
+                CharacterId = Sessions[1].Character.CharacterId
+            }, Sessions[2]);
+
+        private void Session2IsToldTheyJoinedAParty()
+        {
+            Assert.AreEqual(Sessions[1].Character.Group.GroupId, Sessions[2].Character.Group.GroupId);
+            Assert.IsTrue(Sessions[2].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.JoinedParty));
         }
 
         private void Session0IsToldTheyJoinedAPartyThatLootsInTurn()
