@@ -1290,6 +1290,10 @@ This one is easy to eyeball — before the fix everything came back a hundred ti
 - [ ] A Fox that has not noticed anyone never shouts
 - [ ] Pull several Foxes at once, or watch the NosVille guards fight a monster together: each
       one shouts at its own moments, never all of them on the same instant
+- [ ] After a re-parse, fight the monsters of the Castra raid field (247, 249, 251, 268): over a few
+      minutes their bubbles include "Wow... It's so dirty!", "Raaah! Stupid insect!", "Grrrrr!",
+      "Spirits of Darkness!" and "Hohohoho! Your soul belongs to me!" besides the two older lines; in a
+      French client the dirt and dress lines read as the client's own French
 
 ### Monster stats
 

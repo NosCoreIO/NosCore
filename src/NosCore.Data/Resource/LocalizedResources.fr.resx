@@ -757,10 +757,34 @@
     <value>*Sniff* ..hehehehehe !!!</value>
   </data>
   <data name="CHATTER_LOOK_AT_THE_DIRT" xml:space="preserve">
-    <value>Mon dieu! Regardes la saleté.</value>
+    <value>Ouah... Regarde cette saleté !</value>
   </data>
   <data name="CHATTER_NEW_DRESS" xml:space="preserve">
-    <value>Je suis fâché aujourd'hui. C'est la nouvelle robe.</value>
+    <value>Je suis vraiment en colère aujourd'hui. C'est une nouvelle robe.</value>
+  </data>
+  <data name="CHATTER_SO_DIRTY" xml:space="preserve">
+    <value>Ouah... C'est si sale !</value>
+  </data>
+  <data name="CHATTER_STUPID_INSECT" xml:space="preserve">
+    <value>Raaah ! Stupide insecte !</value>
+  </data>
+  <data name="CHATTER_GRRRRR" xml:space="preserve">
+    <value>Grrrrr !</value>
+  </data>
+  <data name="CHATTER_SPIRITS_OF_DARKNESS" xml:space="preserve">
+    <value>Esprits de l'Obscurité !</value>
+  </data>
+  <data name="CHATTER_YOUR_SOUL_IS_MINE" xml:space="preserve">
+    <value>Hohohoho ! Ton âme m'appartient !</value>
+  </data>
+  <data name="CHATTER_PREPARE_TO_DIE" xml:space="preserve">
+    <value>*grr* Prépare-toi à mourir !</value>
+  </data>
+  <data name="CHATTER_GRRRR_TRAILING" xml:space="preserve">
+    <value>Grrrr...</value>
+  </data>
+  <data name="CHATTER_ATTACK_ATTACK" xml:space="preserve">
+    <value>À l'attaque ! À l'attaque !</value>
   </data>
   <data name="CHATTER_CATCH_IT_FOR_A_BONUS" xml:space="preserve">
     <value>Attrape-le pour gagner un bonus !</value>

@@ -1134,6 +1134,30 @@
   <data name="CHATTER_NEW_DRESS" xml:space="preserve">
     <value>I'm upset today. It's the new dress.</value>
   </data>
+  <data name="CHATTER_SO_DIRTY" xml:space="preserve">
+    <value>Wow... It's so dirty!</value>
+  </data>
+  <data name="CHATTER_STUPID_INSECT" xml:space="preserve">
+    <value>Raaah! Stupid insect!</value>
+  </data>
+  <data name="CHATTER_GRRRRR" xml:space="preserve">
+    <value>Grrrrr!</value>
+  </data>
+  <data name="CHATTER_SPIRITS_OF_DARKNESS" xml:space="preserve">
+    <value>Spirits of Darkness!</value>
+  </data>
+  <data name="CHATTER_YOUR_SOUL_IS_MINE" xml:space="preserve">
+    <value>Hohohoho! Your soul belongs to me!</value>
+  </data>
+  <data name="CHATTER_PREPARE_TO_DIE" xml:space="preserve">
+    <value>*grr* Prepare to die!</value>
+  </data>
+  <data name="CHATTER_GRRRR_TRAILING" xml:space="preserve">
+    <value>Grrrr...</value>
+  </data>
+  <data name="CHATTER_ATTACK_ATTACK" xml:space="preserve">
+    <value>Attack! Attack!</value>
+  </data>
   <data name="CHATTER_CATCH_IT_FOR_A_BONUS" xml:space="preserve">
     <value>Catch it to win a bonus!</value>
   </data>
