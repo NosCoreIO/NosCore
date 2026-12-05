@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Networking;
+using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -118,7 +119,7 @@ namespace NosCore.GameObject.Services.GroupService
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
                 ArgumentType = 12,
-                Game18NArguments = { (int)vNum, (int)Game18NConstString.AllPartyMembers }
+                Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
             };
             foreach (var member in hunter.PartyOn(victim.MapInstance.EcsWorld))
             {

@@ -29,6 +29,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
@@ -147,7 +148,11 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .ExecuteAsync();
         }
 
-        private void Member_ReadsTheDropLine(string member) =>
+        private void Member_ReadsTheDropLine(string member)
+        {
+            var line = Session(member).LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupPriority);
+            CollectionAssert.AreEqual(new object[] { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers },
+                line.Game18NArguments.ToArray(), "the item and the whole party");
             PacketAssert.AreEqual(new Sayi2Packet
             {
                 VisualType = VisualType.Player,
@@ -155,8 +160,9 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
                 ArgumentType = 12,
-                Game18NArguments = { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers }
-            }, Session(member).LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupPriority));
+                Game18NArguments = new Game18NArguments(2) { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers }
+            }, line);
+        }
 
         private void Member_ReadsNoDropLine(string member) =>
             Assert.IsFalse(Session(member).LastPackets.OfType<Sayi2Packet>().Any(p => p.Message == Game18NConstString.GroupPriority));

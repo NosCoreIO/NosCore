@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Tests.Shared;
+using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.UI;
@@ -150,7 +151,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Type = SayColorType.Yellow,
                 Message = Game18NConstString.GroupPriority,
                 ArgumentType = 12,
-                Game18NArguments = { (int)drop.VNum, (int)Game18NConstString.AllPartyMembers }
+                Game18NArguments = new Game18NArguments(2) { (int)drop.VNum, (int)Game18NConstString.AllPartyMembers }
             }, told);
             Assert.AreEqual<object>((long)drop.VNum, told.Game18NArguments[0], "naming the dropped item");
             Assert.AreEqual<object>((long)Game18NConstString.AllPartyMembers, told.Game18NArguments[1], "for every member");
