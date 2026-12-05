@@ -5082,8 +5082,6 @@ confirms "Do you want to create the raid map?".
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
       yellow chat line. A kicks C: C is told they were kicked
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
-- [ ] B leaves the raid while it runs (checked with the in-raid exit further down): the others see
-      "B has left the team." in the middle of the screen
 - [ ] A disbands the team before starting: every member is told the team was disbanded
 - [ ] A leaves while B and C stay: B becomes the leader and everyone is told
 - [ ] With only A and B, A starts: "too few raid members" appears and nobody moves
@@ -5136,8 +5134,9 @@ confirms "Do you want to create the raid map?".
       started from with 1 HP and out of the team, and the raid goes on for the others
 - [ ] Let the clock run out: the raid fails, nobody gets a box, the team is dissolved and
       everyone is sent back
-- [ ] B presses the exit button inside the raid: B is back on the map they started from and out
-      of the team, and the raid goes on for the others
+- [ ] With a new seal, A opens a team with B to E and starts. B presses the exit button inside
+      the raid: B is back on the map they started from and out of the team, the others see
+      "B has left the team." in the middle of the screen, and the raid goes on for them
 - [ ] C disconnects inside the raid: the others see that C left; when the last member
       disconnects, logging back in finds no raid room left
 - [ ] D, not invited, cannot get into the team by any button while the raid runs
