@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         ITimeSpaceExperienceService timeSpaceExperienceService, ITimeSpaceScoreService timeSpaceScoreService,
         ILowLevelBoostService lowLevelBoostService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
-        ITimeSpaceRecordService timeSpaceRecordService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IInstanceRunHost
     {
         // Every time-space revival in the packet traces names 568 for a level 14-19 character and 569 for a
@@ -90,6 +90,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
                 var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
+                await RewardStepAsync(character, c => PayAsync(run, c));
                 await RewardStepAsync(character, c => SendScoreAsync(run, c, experience, jobExperience));
                 await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
                 await RewardStepAsync(character, TakeStoneAsync);
@@ -111,6 +112,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 logger.LogError(exception, logLanguage[LogLanguageKey.TIME_SPACE_CLEAR_REWARD_FAILED], Name, character.CharacterId);
             }
         }
+
+        private Task PayAsync(ScriptedInstanceRun run, PlayerComponentBundle character) =>
+            entrance.Definition is { } definition
+                ? clearRewardService.PayAsync(character, definition, run.MonstersKilled)
+                : Task.CompletedTask;
 
         private async Task SendScoreAsync(ScriptedInstanceRun run, PlayerComponentBundle character, int experience, int jobExperience)
         {
