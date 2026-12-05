@@ -61,7 +61,6 @@ namespace NosCore.GameObject.Services.MinilandService
                     MapY = MapY,
                     Width = Width,
                     Height = Height,
-                    Unknown = 0,
                     DurabilityPoint = DurabilityPoint,
                     Unknown2 = false,
                     IsWarehouse = IsWarehouse
