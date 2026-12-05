@@ -128,15 +128,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(Join(GroupRequestType.Invited, bob));
             await bob.ExpectAsync<Dlgi2Packet>();
             var formed = alice.Mark();
+            var joined = bob.Mark();
             var seen = carol.Mark();
 
             await bob.SendAsync(Join(GroupRequestType.Accepted, alice));
 
             CollectionAssert.AreEqual(Ids(alice, bob), Members(await alice.ExpectSinceAsync(formed, GroupOf(2), "the group of two")));
-            CollectionAssert.AreEqual(Ids(alice, bob), Members(await bob.ExpectAsync(GroupOf(2), "the group of two")));
+            CollectionAssert.AreEqual(Ids(alice, bob), Members(await bob.ExpectSinceAsync(joined, GroupOf(2), "the group of two")));
             await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreGroupLeader), "the inviter told she leads");
-            await bob.ExpectAsync(Told(Game18NConstString.JoinedParty), "the one who accepted told he joined");
-            await bob.ExpectAsync<SayiPacket>(p => p.Message == Game18NConstString.LootInTurn, "the party's looting mode");
+            await bob.ExpectSinceAsync(joined, Told(Game18NConstString.JoinedParty), "the one who accepted told he joined");
+            await bob.ExpectSinceAsync<SayiPacket>(joined, p => p.Message == Game18NConstString.LootInTurn, "the party's looting mode");
             var shown = await carol.ExpectSinceAsync<PidxPacket>(seen, null, "the group shown to the map");
             Assert.IsNotNull(shown.GroupId, "the group has a number");
             CollectionAssert.AreEqual(Ids(alice, bob),
