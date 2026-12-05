@@ -32,6 +32,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.Helpers;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -342,6 +343,68 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AMemberLeavingBeforeTheStartIsNamedInTheChat()
+        {
+            await new Spec("The team reads in the chat who left before the raid started")
+                .GivenAsync(ATeamOf_Async, 3)
+                .WhenAsync(Player_LeavesAsync, 2)
+                .Then(Player_LastSawInTheChat_, 0, new Sayi2Packet
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = _players[0].Character.CharacterId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.PlayerHasLeftTeam,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[2].Character.Name }
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberLeavingARaidUnderWayIsAnnounced()
+        {
+            await new Spec("The team is told who left a raid under way")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .WhenAsync(Player_LeavesAsync, 2)
+                .Then(Player_WasToldThat_, 0, new Msgi2Packet
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.PlayerLeftTeam2,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[2].Character.Name }
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AJoinerIsNamedInTheChat()
+        {
+            await new Spec("The team reads in the chat who joined")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(ATeamGrowsBy_Async, 2)
+                .Then(Player_LastSawInTheChat_, 0, new Sayi2Packet
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = _players[0].Character.CharacterId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.PlayerJoinedToTeam,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[2].Character.Name }
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ListingTheTeamIsConfirmed()
+        {
+            await new Spec("The leader who lists the team is told it is on the board")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheLeaderListsTheTeamAsync)
+                .Then(Player_LastSawInformation_, 0, new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AKickedMemberIsOutOfTheTeam()
         {
             await new Spec("The leader can kick a member before the raid starts")
@@ -376,6 +439,38 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AMemberAboveTheLevelRangeStillStarts()
+        {
+            await new Spec("A member above the raid's level range does not hold the start")
+                .GivenAsync(ATeamOf_Async, 2)
+                .And(Player_IsLevel_, 1, (byte)91)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(EveryMemberIsInTheRaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALeaderAboveTheLevelRangeIsWarnedOfNoBox()
+        {
+            await new Spec("A leader above the raid's level range is warned on opening it that the win gives them no box")
+                .Given(Player_IsLevel_, 0, (byte)91)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_WasWarnedOfNoBox, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AJoinerAboveTheLevelRangeIsWarnedOfNoBox()
+        {
+            await new Spec("A player above the raid's level range is warned on joining that the win gives them no box")
+                .Given(Player_IsLevel_, 1, (byte)91)
+                .WhenAsync(ATeamOf_Async, 2)
+                .Then(Player_WasWarnedOfNoBox, 1)
+                .And(Player_WasNotWarnedOfNoBox, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task StartingTakesTheWholeTeamIn()
         {
             await new Spec("Starting moves every member into the raid's first room")
@@ -405,6 +500,37 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(TheBossDiesAsync)
                 .Then(TheRaidEnded_, EndStateType.Success)
                 .And(EveryMemberHasTheBox)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberAboveTheLevelRangeWinsReputationButNoBox()
+        {
+            await new Spec("A member above the raid's level range wins its reputation but not its box")
+                .GivenAsync(ATeamOf_Async, 2)
+                .And(Player_IsLevel_, 1, (byte)91)
+                .AndAsync(TheLeaderStartsAsync)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Boxes_, 0, BoxesWon)
+                .And(Player_Holds_Boxes_, 1, (short)0)
+                .And(Player_HasReputation_, 1, (long)ReputationWon)
+                .And(Player_WasNotToldOfABox, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBoxComesWithTheRaidBoxLine()
+        {
+            await new Spec("A member given the raid's box is told so in the chat")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_LastSawInTheChat_, 0, new SayiPacket
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = _players[0].Character.CharacterId,
+                    Type = SayColorType.Red,
+                    Message = Game18NConstString.RaidBoxReceived
+                })
                 .ExecuteAsync();
         }
 
@@ -453,8 +579,31 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(Player_FallsAsync, 1)
                 .WhenAsync(TwentySecondsPassAsync)
                 .Then(Player_IsStandingWithFullHp, 1)
-                .And(Player_WasTold_, 1, Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable)
+                .And(Player_WasInformed_, 1, Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable)
                 .And(TheRaidIsStillRunning)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallIsToldToTheWholeTeam()
+        {
+            await new Spec("Every member, the fallen one too, is told which teammate fell")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_FallsAsync, 1)
+                .Then(Player_WasToldThat_, 0, new Msgi2Packet
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.TeammateDied,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[1].Character.Name }
+                })
+                .And(Player_WasToldThat_, 1, new Msgi2Packet
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.TeammateDied,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[1].Character.Name }
+                })
                 .ExecuteAsync();
         }
 
@@ -476,7 +625,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .GivenAsync(AStartedRaidOf_Async, 2)
                 .AndAsync(Player_FallsAndStandsUpAsync, 1)
                 .WhenAsync(Player_FallsAsync, 1)
-                .Then(Player_WasTold_, 1, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable)
+                .Then(Player_WasInformed_, 1, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable)
                 .ExecuteAsync();
         }
 
@@ -1244,7 +1393,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             {
                 var packets = player.LastPackets.ToList();
                 var ranking = packets.FindIndex(s => s is HcscorePacket);
-                var reward = packets.FindLastIndex(s => s is SayiPacket { Message: Game18NConstString.ReceivedThisItem });
+                var reward = packets.FindLastIndex(s => s is SayiPacket { Message: Game18NConstString.RaidBoxReceived });
                 Assert.IsTrue(reward >= 0 && ranking > reward);
             }
         }
@@ -1367,6 +1516,43 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_WasTold_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));
+
+        private void Player_WasInformed_(int player, Game18NConstString message) =>
+            Assert.IsTrue(_players[player].LastPackets.OfType<InfoiPacket>().Any(s => s.Message == message));
+
+        private void Player_LastSawInformation_(int player, InfoiPacket expected) =>
+            PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<InfoiPacket>().Last());
+
+        private void Player_WasToldThat_(int player, Msgi2Packet expected) =>
+            PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<Msgi2Packet>().Last(s => s.Message == expected.Message));
+
+        private void Player_LastSawInTheChat_(int player, SayiPacket expected) =>
+            PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<SayiPacket>().Last());
+
+        private void Player_LastSawInTheChat_(int player, Sayi2Packet expected) =>
+            PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<Sayi2Packet>().Last());
+
+        private void Player_WasWarnedOfNoBox(int player) =>
+            Assert.IsTrue(WarnedOfNoBox(player));
+
+        private void Player_WasNotWarnedOfNoBox(int player) =>
+            Assert.IsFalse(WarnedOfNoBox(player));
+
+        private bool WarnedOfNoBox(int player) =>
+            _players[player].LastPackets.OfType<SayiPacket>()
+                .Any(s => s.Message == Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox);
+
+        private void Player_WasNotToldOfABox(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<SayiPacket>().Any(s => s.Message == Game18NConstString.RaidBoxReceived));
+
+        private void Player_Holds_Boxes_(int player, short amount) =>
+            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));
+
+        private async Task ATeamGrowsBy_Async(int player)
+        {
+            await TheLeaderInvites_Async(player);
+            await Player_AnswersTheLeaderAsync(player);
+        }
 
         private void Player_WasNotTold_(int player, Game18NConstString message) =>
             Assert.IsFalse(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));

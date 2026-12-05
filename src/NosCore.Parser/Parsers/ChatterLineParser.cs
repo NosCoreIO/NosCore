@@ -44,11 +44,14 @@ namespace NosCore.Parser.Parsers
                 LanguageKey.CHATTER_KOARENS_WONT_FORGIVE,
                 LanguageKey.CHATTER_KOVOLTS_ARE_FREE,
                 LanguageKey.CHATTER_SHOW_US,
+                LanguageKey.CHATTER_ATTACK_ATTACK,
             ],
             [4] =
             [
                 LanguageKey.CHATTER_GROWL,
                 LanguageKey.CHATTER_LONG_GROWL,
+                LanguageKey.CHATTER_PREPARE_TO_DIE,
+                LanguageKey.CHATTER_GRRRR_TRAILING,
             ],
             [5] =
             [
@@ -59,6 +62,11 @@ namespace NosCore.Parser.Parsers
             [
                 LanguageKey.CHATTER_LOOK_AT_THE_DIRT,
                 LanguageKey.CHATTER_NEW_DRESS,
+                LanguageKey.CHATTER_SO_DIRTY,
+                LanguageKey.CHATTER_STUPID_INSECT,
+                LanguageKey.CHATTER_GRRRRR,
+                LanguageKey.CHATTER_SPIRITS_OF_DARKNESS,
+                LanguageKey.CHATTER_YOUR_SOUL_IS_MINE,
             ],
             [9] =
             [

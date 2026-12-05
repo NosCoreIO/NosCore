@@ -20,12 +20,14 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -120,6 +122,62 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await leader.SendAsync(new MkRaidPacket());
             await leader.ExpectSinceAsync(started, Told(Game18NConstString.TooFewRaidMember), "the leader told the team is too small");
             Assert.IsTrue(await leader.NoneSinceAsync<AtPacket>(started, null, TimeSpan.FromSeconds(1)), "the team stays at the gate");
+        }
+
+        [TestMethod]
+        public async Task ALeaderAboveTheRangeIsWarnedOfNoBoxAndSeesWhoJoins()
+        {
+            var leaderPlayer = await Harness.AddPlayerAsync("High", WorldData.JellyEntrance, WorldData.RaidGateX,
+                WorldData.RaidGateY + 1, c => c.Level = WorldData.AboveRaidLevel);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            await using var leader = await EnterAsync(leaderPlayer);
+            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+
+            var opened = leader.Mark();
+            await OpenTeamAsync(leader);
+            await leader.ExpectSinceAsync<SayiPacket>(opened,
+                p => p.Message == Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox,
+                "the leader warned that the win gives them no box");
+
+            var joined = leader.Mark();
+            await JoinAsync(leader, bob);
+            await leader.ExpectSinceAsync<Sayi2Packet>(joined, p => p.Message == Game18NConstString.PlayerJoinedToTeam,
+                "the leader reads who joined");
+            Assert.IsTrue(await bob.NoneSinceAsync<SayiPacket>(0,
+                p => p.Message == Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox, TimeSpan.FromSeconds(1)),
+                "a member within the range gets no warning");
+        }
+
+        [TestMethod]
+        public async Task AListedTeamIsConfirmedAndALeaverIsNamedInTheChat()
+        {
+            var leaderPlayer = await AtTheGateAsync("Lister", WorldData.RaidGateX);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            await using var leader = await EnterAsync(leaderPlayer);
+            var leaver = await AtTheGateAsync("Leaver", 22);
+            await using var bob = await EnterAsync(leaver);
+
+            await OpenTeamAsync(leader);
+            await JoinAsync(leader, bob);
+
+            var listed = leader.Mark();
+            await leader.SendAsync(new RlPacket { Type = (short)RlPacketType.WantToRegister });
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 },
+                await leader.ExpectSinceAsync<InfoiPacket>(listed, p => p.Message == Game18NConstString.AlreadyRegistered2,
+                    "the leader told the team is listed"));
+
+            var left = leader.Mark();
+            await bob.SendAsync(new RdPacket { Type = 2, CharacterId = leader.CharacterId });
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                VisualId = leader.CharacterId,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.PlayerHasLeftTeam,
+                ArgumentType = 1,
+                Game18NArguments = { leaver.Name }
+            }, await leader.ExpectSinceAsync<Sayi2Packet>(left, p => p.Message == Game18NConstString.PlayerHasLeftTeam,
+                "the leader reads who left"));
         }
 
         private static async Task<List<TestClient>> StartTeamAsync(List<Player> players, List<TestClient> team)
@@ -229,6 +287,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     await raider.ExpectSinceAsync<IvnPacket>(raider == leader ? won : 0,
                         p => p.Type == PocketType.Etc && p.IvnSubPackets?.Any(s => s.VNum == WorldData.GlacerusReward) == true,
                         "the raid's reward in the bag");
+                    await raider.ExpectSinceAsync<SayiPacket>(raider == leader ? won : 0,
+                        p => p.Message == Game18NConstString.RaidBoxReceived, "the raid box line");
                 }
 
                 Assert.AreEqual(WorldData.RaidTeamMinimum, await MissionProgressAsync(family.FamilyId),

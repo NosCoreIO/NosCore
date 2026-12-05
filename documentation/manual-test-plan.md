@@ -1290,6 +1290,10 @@ This one is easy to eyeball — before the fix everything came back a hundred ti
 - [ ] A Fox that has not noticed anyone never shouts
 - [ ] Pull several Foxes at once, or watch the NosVille guards fight a monster together: each
       one shouts at its own moments, never all of them on the same instant
+- [ ] After a re-parse, fight the monsters of the Castra raid field (247, 249, 251, 268): over a few
+      minutes their bubbles include "Wow... It's so dirty!", "Raaah! Stupid insect!", "Grrrrr!",
+      "Spirits of Darkness!" and "Hohohoho! Your soul belongs to me!" besides the two older lines; in a
+      French client the dirt and dress lines read as the client's own French
 
 ### Monster stats
 
@@ -5075,13 +5079,19 @@ confirms "Do you want to create the raid map?".
 - [ ] A invites B (the client sends `rd 1 <B>`): B is asked to join A's team; accepting puts B in it and
       A sees that B joined
 - [ ] B answers an invitation A never sent (e.g. from an old dialog): nothing happens
-- [ ] B leaves: B is told they are out and A sees that B left. A kicks C: C is told they were
-      kicked
+- [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
+      yellow chat line. A kicks C: C is told they were kicked
+- [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
 - [ ] A disbands the team before starting: every member is told the team was disbanded
 - [ ] A leaves while B and C stay: B becomes the leader and everyone is told
 - [ ] With only A and B, A starts: "too few raid members" appears and nobody moves
 - [ ] With D on another map, A starts: "all raid members should be on" appears
 - [ ] With E at level 20, A starts: "level does not match" appears
+- [ ] With E at level 91, A starts: the raid starts with E in it. E saw, in the chat, on joining
+      (or A on using the seal, when A is the one above 49), that a raid box cannot be issued because
+      the level does not match the raid's
+- [ ] With E at level 91, the team wins: E gets the reputation but no Raid Box of Mother Cuby and no
+      "Received raid box." line; the others get both
 - [ ] With A to E on A's map, A starts: all five land in the field (2511) at 77,167 and a
       40-minute clock appears; eleven Cubies stand around the field, three levers at 79,107,
       41,70 and 26,162, and the portal at 154,11 is shut
@@ -5097,7 +5107,8 @@ confirms "Do you want to create the raid map?".
 - [ ] 30 seconds after the first player enters the square, and every 20 seconds after that,
       32 jellies come in around its corners
 - [ ] Killing Mother Cuby ends the raid: her loot (gold and items) is scattered around her, every
-      member still inside gets one Raid Box of Mother Cuby (4684) and a "received" line, the team
+      member still inside gets one Raid Box of Mother Cuby (4684) and a red "Received raid box." chat
+      line, the team
       is dissolved, and about thirty seconds later everyone is back where they stood on the
       map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
@@ -5113,7 +5124,9 @@ confirms "Do you want to create the raid map?".
 - [ ] A member holding 998 of a reward that comes two at a time: the reward tops that stack up to
       999 and the rest appears in a new slot, both at once and without a relog. The same holds for
       an Arena of Talents medal and a Glacernon raid reward
-- [ ] B dies: "You will be revived in 20 seconds. You can only be revived once." appears, B
+- [ ] B dies: every member, B too, sees "Teammate died: B" in the middle of the screen
+- [ ] B dies: "You will be revived in 20 seconds. You can only be revived once." appears in an
+      information box, B
       stays down for 20 seconds, then stands up with full HP and MP where they fell
 - [ ] B dies a second time: the message now says the next death takes B out of the raid, and B
       stands up again 20 seconds later
@@ -5121,8 +5134,9 @@ confirms "Do you want to create the raid map?".
       started from with 1 HP and out of the team, and the raid goes on for the others
 - [ ] Let the clock run out: the raid fails, nobody gets a box, the team is dissolved and
       everyone is sent back
-- [ ] B presses the exit button inside the raid: B is back on the map they started from and out
-      of the team, and the raid goes on for the others
+- [ ] With a new seal, A opens a team with B to E and starts. B presses the exit button inside
+      the raid: B is back on the map they started from and out of the team, the others see
+      "B has left the team." in the middle of the screen, and the raid goes on for them
 - [ ] C disconnects inside the raid: the others see that C left; when the last member
       disconnects, logging back in finds no raid room left
 - [ ] D, not invited, cannot get into the team by any button while the raid runs
@@ -5158,6 +5172,8 @@ confirms "Do you want to create the raid map?".
 - [ ] Inside the raid, B dies once: B's line in every panel counts one death
 - [ ] The raid board opens on the server's `rl`, and no menu that sends `rl 0` has been found yet,
       so the board checks below are run from a headless character's `rl` packets
+- [ ] A registers the team (`rl 1`): A gets an information box saying the team is registered in the
+      raid list
 - [ ] A registers the team (`rl 1`): D, outside any team, sends `rl 0` and gets A's team with A's
       name, level and class, the raid and the member count
 - [ ] D asks to join from the board (`rl 3 A`): D joins without an invitation and every panel adds D

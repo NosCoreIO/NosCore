@@ -113,6 +113,7 @@ namespace NosCore.GameObject.Services.RaidService
             await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
             await leader.SendPacketsAsync(TeamPackets(raid, character.CharacterId));
             await RefreshAsync(character.Group);
+            await WarnAboveLevelAsync(leader, raid);
         }
 
         public async Task InviteAsync(ClientSession leader, long characterId)
@@ -133,7 +134,7 @@ namespace NosCore.GameObject.Services.RaidService
             var refusal = JoinRefusal(team, target.Character.Group);
             if (refusal != null)
             {
-                await MessageAsync(leader, refusal.Value);
+                await leader.SendPacketAsync(leader.Character.GenerateSayi(SayColorType.Yellow, refusal.Value));
                 return;
             }
 
@@ -201,9 +202,20 @@ namespace NosCore.GameObject.Services.RaidService
 
             await MessageAsync(joiner, Game18NConstString.JoinedToTeam);
             await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.Leader?.VisualId ?? leaderId));
-            await TellTeamAsync(team, character.CharacterId, Game18NConstString.PlayerJoinedToTeam, character.Name);
+            await ChatTeamAsync(team, character.CharacterId, Game18NConstString.PlayerJoinedToTeam, character.Name);
             await RefreshAsync(team);
+            if (team.Raid is { } raid)
+            {
+                await WarnAboveLevelAsync(joiner, raid);
+            }
         }
+
+        // An overlevelled member may still run the raid, but is told up front that the win gives them no box.
+        private static Task WarnAboveLevelAsync(ClientSession member, ScriptedInstance raid) =>
+            member.Character.Level > raid.EffectiveLevelMaximum
+                ? member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
+                    Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox))
+                : Task.CompletedTask;
 
         public async Task LeaveAsync(ClientSession member)
         {
@@ -385,7 +397,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return Game18NConstString.AllRaidMembersShouldBeOn;
             }
 
-            return members.Any(s => s.Character.Level < raid.EffectiveLevelMinimum || s.Character.Level > raid.EffectiveLevelMaximum)
+            return members.Any(s => s.Character.Level < raid.EffectiveLevelMinimum)
                 ? Game18NConstString.LevelDoesNotMatch
                 : null;
         }
@@ -540,6 +552,7 @@ namespace NosCore.GameObject.Services.RaidService
         {
             var falls = host.Falls.GetValueOrDefault(player.CharacterId) + 1;
             host.Falls[player.CharacterId] = falls;
+            await TellTeamAsync(host.Team, null, Game18NConstString.TeammateDied, player.Name);
             await RefreshAsync(host.Team);
             foreach (var teammate in run.Players().Where(s => s.HasPlayerEntity))
             {
@@ -552,9 +565,8 @@ namespace NosCore.GameObject.Services.RaidService
             if (falls <= RevivesPerRun)
             {
                 host.RevivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
-                await player.SendPacketAsync(new MsgiPacket
+                await player.SendPacketAsync(new InfoiPacket
                 {
-                    Type = MessageType.Default,
                     Message = falls < RevivesPerRun
                         ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable
                         : Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable
@@ -716,6 +728,11 @@ namespace NosCore.GameObject.Services.RaidService
 
         private async Task RewardAsync(ClientSession member, ScriptedInstance raid)
         {
+            if (member.Character.Level > raid.EffectiveLevelMaximum)
+            {
+                return;
+            }
+
             await GiveRaidBoxAsync(member, raid);
             var extraBoxChance = buffService.GetActiveBuffs(member.Character).SelectMany(b => b.BCards)
                 .Concat(passiveSkillService.GetBCards(member.Character))
@@ -747,8 +764,7 @@ namespace NosCore.GameObject.Services.RaidService
                     await member.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
                 }
 
-                await member.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                    2, gift.VNum.ToString(), gift.Amount));
+                await member.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
             }
         }
 
@@ -787,7 +803,19 @@ namespace NosCore.GameObject.Services.RaidService
                 await member.SendPacketsAsync(LeftTeamPackets(team.Raid));
             }
 
-            await TellTeamAsync(team, character.CharacterId, told, character.Name);
+            if (told != Game18NConstString.PlayerHasLeftTeam)
+            {
+                await TellTeamAsync(team, character.CharacterId, told, character.Name);
+            }
+            else if (run != null)
+            {
+                await TellTeamAsync(team, character.CharacterId, Game18NConstString.PlayerLeftTeam2, character.Name);
+            }
+            else
+            {
+                await ChatTeamAsync(team, character.CharacterId, told, character.Name);
+            }
+
             if (wasLeader && team.Leader is { } newLeader)
             {
                 await TellTeamAsync(team, null, Game18NConstString.PlayerBecameNewRaidLeader, newLeader.Name);
@@ -860,6 +888,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             team.Listed = true;
             await leader.SendPacketAsync(Board(RlPacketType.WantToRegister));
+            await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 });
         }
 
         public async Task UnlistAsync(ClientSession leader)
@@ -995,6 +1024,14 @@ namespace NosCore.GameObject.Services.RaidService
                     ArgumentType = 1,
                     Game18NArguments = { name ?? string.Empty }
                 });
+            }
+        }
+
+        private async Task ChatTeamAsync(Group team, long? except, Game18NConstString message, string name)
+        {
+            foreach (var member in Sessions(team).Where(s => s.Character.CharacterId != except))
+            {
+                await member.SendPacketAsync(member.Character.GenerateSayi2(SayColorType.Yellow, message, 1, name));
             }
         }
 
