@@ -27,6 +27,7 @@ using NosCore.Packets.ServerPackets.Portals;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -145,6 +146,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await bob.NoneSinceAsync<SayiPacket>(0,
                 p => p.Message == Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox, TimeSpan.FromSeconds(1)),
                 "a member within the range gets no warning");
+        }
+
+        [TestMethod]
+        public async Task AListedTeamIsConfirmedAndALeaverIsNamedInTheChat()
+        {
+            var leaderPlayer = await AtTheGateAsync("Lister", WorldData.RaidGateX);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            await using var leader = await EnterAsync(leaderPlayer);
+            await using var bob = await EnterAsync(await AtTheGateAsync("Leaver", 22));
+
+            await OpenTeamAsync(leader);
+            await JoinAsync(leader, bob);
+
+            var listed = leader.Mark();
+            await leader.SendAsync(new RlPacket { Type = (short)RlPacketType.WantToRegister });
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 },
+                await leader.ExpectSinceAsync<InfoiPacket>(listed, p => p.Message == Game18NConstString.AlreadyRegistered2,
+                    "the leader told the team is listed"));
+
+            var left = leader.Mark();
+            await bob.SendAsync(new RdPacket { Type = 2, CharacterId = leader.CharacterId });
+            await leader.ExpectSinceAsync<Sayi2Packet>(left, p => p.Message == Game18NConstString.PlayerHasLeftTeam,
+                "the leader reads who left");
         }
 
         private static async Task<List<TestClient>> StartTeamAsync(List<Player> players, List<TestClient> team)
