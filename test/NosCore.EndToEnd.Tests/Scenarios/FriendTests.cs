@@ -214,6 +214,15 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var back = await Harness.ComeBackAsync(leaver);
 
             await bob.ExpectSinceAsync(returned, Online(leaver, true), "her coming online");
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                VisualId = bob.CharacterId,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.IsOnline,
+                ArgumentType = 1,
+                Game18NArguments = { leaver.Name }
+            }, await bob.ExpectSinceAsync<Sayi2Packet>(returned, p => p.Message == Game18NConstString.IsOnline, "the chat line naming her"));
             PacketAssert.AreEqual(Friends((bob.CharacterId, NameOf(bob), true)), FriendsIn(await back.ExpectSinceAsync<FinitPacket>(0, null, "her list on coming back")));
         }
 

@@ -86,21 +86,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             await Task.WhenAll(friendlist.Select(friend =>
                 pubSubHub.SendMessageAsync(new PostedPacket
                 {
-                    Packet = packetSerializer.Serialize(new[]
-                    {
-                       new FinfoPacket
-                       {
-                           FriendList = new List<FinfoSubPackets?>
-                           {
-                               new()
-                               {
-                                   CharacterId = visualEntity.VisualId,
-                                   IsConnected = isConnected,
-                                   CharacterName = visualEntity.Name
-                               }
-                           }
-                       }
-                    }),
+                    Packet = packetSerializer.Serialize(FriendStatusPackets(visualEntity, friend.CharacterId, isConnected)),
                     ReceiverType = ReceiverType.OnlySomeone,
                     SenderCharacter = new Data.WebApi.Character { Id = visualEntity.VisualId, Name = visualEntity.Name },
                     ReceiverCharacter = new Data.WebApi.Character
@@ -109,6 +95,35 @@ namespace NosCore.GameObject.Ecs.Extensions
                         Name = friend.CharacterName
                     }
                 })));
+        }
+
+        private static IEnumerable<IPacket> FriendStatusPackets(PlayerComponentBundle visualEntity, long friendId, bool isConnected)
+        {
+            if (isConnected)
+            {
+                yield return new Sayi2Packet
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = friendId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.IsOnline,
+                    ArgumentType = 1,
+                    Game18NArguments = { visualEntity.Name }
+                };
+            }
+
+            yield return new FinfoPacket
+            {
+                FriendList = new List<FinfoSubPackets?>
+                {
+                    new()
+                    {
+                        CharacterId = visualEntity.VisualId,
+                        IsConnected = isConnected,
+                        CharacterName = visualEntity.Name
+                    }
+                }
+            };
         }
 
         public static MinipetPacket GenerateMinipet(this PlayerComponentBundle visualEntity) => new()

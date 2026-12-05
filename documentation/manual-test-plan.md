@@ -3858,6 +3858,8 @@ Two characters, A and B, on the same channel, then on different channels.
 - [ ] B logs out while A has B's conversation window open; A's friend messages from then on,
       including the first ones, each show "Friend is not online"
 - [ ] The blacklist window lists every blocked character by name
+- [ ] A and B are friends and B logs in: A reads "B is online" as a yellow chat line, and B shows
+      as online in A's friend list
 
 ---
 
