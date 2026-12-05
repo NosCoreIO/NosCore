@@ -35,7 +35,8 @@ namespace NosCore.PacketHandlers.Group
     public class PjoinPacketHandler(ILogger<PjoinPacketHandler> logger, IBlacklistHub blacklistHttpCLient, IClock clock,
             IIdService<GameObject.Services.GroupService.Group> groupIdService,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService, IRespawnService respawnService)
+            ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService, IRespawnService respawnService,
+            IGroupLootService groupLootService)
         : PacketHandler<PjoinPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PjoinPacket pjoinPacket, ClientSession clientSession)
@@ -206,6 +207,8 @@ namespace NosCore.PacketHandlers.Group
                 case GroupRequestType.Accepted:
                     var groupWasFull = false;
                     var formedGroup = false;
+                    var joined = false;
+                    var joiner = clientSession.Character;
                     // Accepts are taken one at a time across the server: the checks below read two
                     // groups and the joins write them, so two accepts at once could both take the
                     // last place, or both pull the same leader into a group of their own.
@@ -231,12 +234,15 @@ namespace NosCore.PacketHandlers.Group
                         else if (clientSession.Character.Group.Count > 1)
                         {
                             targetSession.JoinGroup(clientSession.Character.Group);
+                            joiner = targetSession;
+                            joined = true;
                         }
                         else if (targetSession.Group.Count > 1)
                         {
                             if (targetSession.Group.Type == GroupType.Group)
                             {
                                 clientSession.Character.JoinGroup(targetSession.Group);
+                                joined = true;
                             }
                         }
                         else
@@ -263,17 +269,14 @@ namespace NosCore.PacketHandlers.Group
                         return;
                     }
 
-                    if (formedGroup)
-                    {
-                        await targetSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.YouAreNowGroupLeader
-                        });
-                    }
-
                     if (clientSession.Character.Group.Type != GroupType.Group)
                     {
                         return;
+                    }
+
+                    if (joined || formedGroup)
+                    {
+                        await groupLootService.WelcomeAsync(joiner, formedGroup, targetSession);
                     }
 
                     var currentGroup = clientSession.Character.Group;

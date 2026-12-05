@@ -9,10 +9,14 @@ using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Networking;
+using NosCore.Packets;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.PathFinder.Interfaces;
 
 namespace NosCore.GameObject.Services.GroupService
@@ -93,6 +97,48 @@ namespace NosCore.GameObject.Services.GroupService
                 Type = MessageType.Default,
                 Message = shareAsGroup ? Game18NConstString.ShareAsGroupChanged : Game18NConstString.LootInTurnChanged
             });
+        }
+
+        public Game18NConstString PickUpRefusal(PlayerComponentBundle picker, MapItemComponentBundle mapItem) =>
+            mapItem.OwnerId is { } ownerId && IsParty(picker.Group) && picker.Group.IsMember(ownerId)
+                ? Game18NConstString.ItemBelongsToGroup
+                : Game18NConstString.UnableToPickUp;
+
+        // Only the share-as-group holder is known; the loot-in-turn form of the line is not in any trace yet.
+        public async Task AnnounceDropAsync(PlayerComponentBundle hunter, IAliveEntity victim, short vNum)
+        {
+            if (!IsParty(hunter.Group) || GetSharingType(hunter.Group) != GroupSharingType.Everyone)
+            {
+                return;
+            }
+
+            var line = new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                VisualId = null,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.GroupPriority,
+                ArgumentType = 12,
+                Game18NArguments = new Game18NArguments(2) { (int)vNum, (int)Game18NConstString.AllPartyMembers }
+            };
+            foreach (var member in hunter.PartyOn(victim.MapInstance.EcsWorld))
+            {
+                await member.SendPacketAsync(line);
+            }
+        }
+
+        public async Task WelcomeAsync(PlayerComponentBundle joiner, bool formed, PlayerComponentBundle leader)
+        {
+            if (formed)
+            {
+                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.YouAreGroupLeader });
+            }
+
+            await joiner.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.JoinedParty });
+            await joiner.SendPacketAsync(joiner.GenerateSayi(SayColorType.Yellow,
+                GetSharingType(joiner.Group) == GroupSharingType.Everyone
+                    ? Game18NConstString.LootShareInGroup
+                    : Game18NConstString.LootInTurn));
         }
 
         private static bool IsParty(Group group) => group.Type == GroupType.Group && group.Count > 1;

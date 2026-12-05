@@ -342,6 +342,11 @@ public sealed class RewardService(
                 // Anyone may pick up what falls in the Land of Death.
                 var owner = mapInstance.MapInstanceType == MapInstanceType.LodInstance ? null : NextOwner(victim, topDamageDealer);
                 var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
+                if (owner != null && topDamageDealer is { } hunter)
+                {
+                    await groupLootService.AnnounceDropAsync(hunter, victim, drop.VNum);
+                }
+
                 await mapInstance.SendPacketAsync(dropped.GenerateDrop());
 
                 // Only a drop assigned to the hunter, not one shared out to the group, can come twice.
@@ -349,6 +354,11 @@ public sealed class RewardService(
                 {
                     var again = mapItemGenerationService.Create(mapInstance,
                         itemGenerationService.Create(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
+                    if (topDamageDealer is { } twiceHunter)
+                    {
+                        await groupLootService.AnnounceDropAsync(twiceHunter, victim, drop.VNum);
+                    }
+
                     await mapInstance.SendPacketAsync(again.GenerateDrop());
                 }
             }
