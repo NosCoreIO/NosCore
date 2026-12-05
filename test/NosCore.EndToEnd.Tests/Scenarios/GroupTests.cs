@@ -53,7 +53,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Func<PidxPacket, bool> Ungrouped(TestClient player) =>
             packet => packet.GroupId == null && packet.SubPackets?.SingleOrDefault()?.VisualId == player.CharacterId;
 
-        private static readonly GopPacket ShareTheLoot = new() { Option = GopPacketType.GroupSharing, IsActive = true };
+        private static readonly GopPacket ShareTheLoot = new() { Option = GopPacketType.GroupSharing, IsActive = false };
 
         // The newcomer joins whatever group the inviter is in; the group is then of the given size.
         private static async Task InviteAsync(TestClient inviter, TestClient newcomer, int size)

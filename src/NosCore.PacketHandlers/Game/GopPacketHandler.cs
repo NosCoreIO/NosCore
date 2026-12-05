@@ -62,7 +62,8 @@ namespace NosCore.PacketHandlers.Game
             var character = session.Character;
             if (packet.Option == GopPacketType.GroupSharing)
             {
-                await groupLootService.ChangeSharingAsync(character, packet.IsActive);
+                // The party menu's "Loot sharing" button sends 0 and "Loot by order" sends 1.
+                await groupLootService.ChangeSharingAsync(character, !packet.IsActive);
                 await session.SendPacketAsync(character.GenerateStat());
                 return;
             }
