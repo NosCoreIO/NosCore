@@ -90,6 +90,9 @@ namespace NosCore.PacketHandlers.Battle
                     case SkillCastRefusal.MissingItem:
                         await UseAoeSkillPacketHandler.MissingItemAsync(character, itemVNum);
                         break;
+                    case SkillCastRefusal.NoAmmo:
+                        await UseAoeSkillPacketHandler.NoAmmoAsync(character);
+                        break;
                 }
                 await UseAoeSkillPacketHandler.CancelAsync(clientSession, packet.CastId, cancel);
                 return;

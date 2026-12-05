@@ -64,6 +64,7 @@
 
 | DTO property | Type | Source | Description |
 |---|---|---|---|
+| AmmunitionVNum | Int16 | WeaponAmmunition | Box a weapon reloads its ammo from |
 | BasicUpgrade | Byte | DATA[varies] | Base upgrade level |
 | BCards | ICollection`1 | BUFF[0..24] | Up to 5 BCard groups (5 fields each) |
 | Class | Byte | TYPE[1] (fairy override: 15) | Class restriction bitmask |

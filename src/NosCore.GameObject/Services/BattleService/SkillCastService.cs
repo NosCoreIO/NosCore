@@ -16,6 +16,11 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -53,6 +58,12 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             return SkillCastRefusal.NotEnoughMp;
         }
 
+        if (Firing(character, skill.Skill) is { Ammo: null or 0 } empty
+            && character.InventoryService.CountItem(empty.Item.AmmunitionVNum) < 1)
+        {
+            return SkillCastRefusal.NoAmmo;
+        }
+
         return skill.Skill.ItemVNum > 0 && character.InventoryService.CountItem(skill.Skill.ItemVNum) < ReagentsPerCast
             ? SkillCastRefusal.MissingItem
             : SkillCastRefusal.None;
@@ -76,6 +87,11 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             await character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(withReagent.ItemVNum, ReagentsPerCast));
         }
 
+        if (skill.Skill is { } fired && Firing(character, fired) is { } weapon)
+        {
+            await ShootAsync(character, weapon);
+        }
+
         if (mpCost > 0)
         {
             character.Mp = Math.Max(0, character.Mp - mpCost);
@@ -91,6 +107,30 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
         return Duration.FromMilliseconds(cooldown * 100L * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 100);
     }
+
+    // Each cast with a weapon that takes ammunition spends one shot; an empty weapon first opens a box from the bag.
+    private static async Task ShootAsync(PlayerComponentBundle character, WearableInstance weapon)
+    {
+        if (weapon.Ammo is null or 0)
+        {
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,
+                weapon.Item.EquipmentSlot == EquipmentType.MainWeapon
+                    ? Game18NConstString.ArrowsReloaded
+                    : Game18NConstString.AmmoReloaded));
+            await character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(weapon.Item.AmmunitionVNum, 1));
+            weapon.Ammo = weapon.Item.MaximumAmmo;
+        }
+
+        weapon.Ammo--;
+    }
+
+    // The weapon a skill fires, when that weapon takes ammunition.
+    private static WearableInstance? Firing(PlayerComponentBundle character, SkillDto skill) =>
+        character.InventoryService.LoadBySlotAndType(
+                skill.UsesSecondaryWeapon ? EquipmentType.SecondaryWeapon : EquipmentType.MainWeapon, NoscorePocketType.Wear)
+            ?.ItemInstance is WearableInstance { Item.AmmunitionVNum: > 0 } weapon
+            ? weapon
+            : null;
 
     // A skill that grants the uses does not spend one on its own cast.
     private IReadOnlySet<short> GrantedCards(SkillDto skill) =>

@@ -157,6 +157,8 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[varies]", description: "Ranged dodge chance")
                 .Field(x => x.MaximumAmmo, chunk => ImportMaximumAmmo(chunk),
                     source: "DATA[varies]", description: "Max ammo")
+                .Field(x => x.AmmunitionVNum, chunk => ImportAmmunition(chunk),
+                    source: "WeaponAmmunition", description: "Box a weapon reloads its ammo from")
                 .Field(x => x.CriticalRate, chunk => ImportCriticalRate(chunk),
                     source: "DATA[varies]", description: "Critical hit chance")
                 .Field(x => x.CriticalLuckRate, chunk => ImportCriticalLuckRate(chunk),
@@ -460,6 +462,13 @@ namespace NosCore.Parser.Parsers
                 _ => 0
             });
         }
+
+        private short ImportAmmunition(Dictionary<string, string[][]> chunk) =>
+            ImportItemType(chunk) == ItemType.Weapon
+            && WeaponAmmunition.ByWeapon.TryGetValue(
+                (Convert.ToByte(chunk["INDEX"][0][4]), Convert.ToByte(chunk["TYPE"][0][3])), out var box)
+                ? box
+                : (short)0;
 
         private short ImportDistanceDefenceDodge(Dictionary<string, string[][]> chunk)
         {

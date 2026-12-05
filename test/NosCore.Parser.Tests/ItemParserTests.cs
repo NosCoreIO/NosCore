@@ -116,6 +116,27 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_RangedWeaponsReloadFromTheirClassAmmunition()
+        {
+            const string separator = "\n#========================================================\n";
+            CreateTestFile(string.Join(separator,
+                CreateItemData(vnum: 8, indexItemType: 5, equipmentSlot: 5, typeValue: 1, typeClass: 1),
+                CreateItemData(vnum: 68, indexItemType: 5, equipmentSlot: 5, typeValue: 1, typeClass: 2),
+                CreateItemData(vnum: 32, indexItemType: 6, equipmentSlot: 0, typeValue: 1, typeClass: 4),
+                CreateItemData(vnum: 86, indexItemType: 8, equipmentSlot: 5, typeValue: 1, typeClass: 8),
+                CreateItemData(vnum: 2083, indexType: 2, indexSubType: 7)));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual((short)2081, _savedItems.Single(i => i.VNum == 8).AmmunitionVNum);
+            Assert.AreEqual((short)2082, _savedItems.Single(i => i.VNum == 68).AmmunitionVNum);
+            Assert.AreEqual((short)2083, _savedItems.Single(i => i.VNum == 32).AmmunitionVNum);
+            Assert.AreEqual((short)0, _savedItems.Single(i => i.VNum == 86).AmmunitionVNum);
+            Assert.AreEqual((short)0, _savedItems.Single(i => i.VNum == 2083).AmmunitionVNum);
+        }
+
+        [TestMethod]
         public async Task ItemParser_TheSpeedBoosterGrantsItsCardAndAnimation()
         {
             CreateTestFile(CreateItemData(vnum: 5119));

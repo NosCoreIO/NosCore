@@ -15,6 +15,7 @@ using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 
@@ -65,6 +66,10 @@ namespace NosCore.PacketHandlers.Battle
                     await MissingItemAsync(character, skill.Skill.ItemVNum);
                     await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
                     return;
+                case SkillCastRefusal.NoAmmo:
+                    await NoAmmoAsync(character);
+                    await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelAutoAttack);
+                    return;
                 case SkillCastRefusal.OnCooldown:
                     await CancelAsync(clientSession, packet.CastId, CancelPacketType.CancelCast);
                     return;
@@ -85,6 +90,11 @@ namespace NosCore.PacketHandlers.Battle
         {
             return character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissingItemForSkill,
                 ItemNameArgument, itemVNum.ToString()));
+        }
+
+        internal static Task NoAmmoAsync(PlayerComponentBundle character)
+        {
+            return character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoAmmo });
         }
 
         internal static Task CancelAsync(ClientSession session, long castId, CancelPacketType type)
