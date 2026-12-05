@@ -9,6 +9,7 @@ using Moq;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -98,6 +99,28 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .And(Session2HasGroupRequestFromSession1)
                 .WhenAsync(Session2AcceptsSession1RequestAsync)
                 .Then(Session2IsToldTheyJoinedAParty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BeingPulledIntoAnExistingPartyIsWelcomed()
+        {
+            await new Spec("A solo player whose request a party member accepts is told they joined the party")
+                .GivenAsync(Session0And1AreInAPartyAsync)
+                .And(Session2HasGroupRequestFromSession0)
+                .WhenAsync(Session0AcceptsSession2RequestAsync)
+                .Then(Session2IsToldTheyJoinedAParty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AcceptingIntoATeamThatIsNotAPartyWelcomesNobody()
+        {
+            await new Spec("Accepting an invitation from someone in a team that is not a party joins nothing and says nothing")
+                .Given(Session1And2AreInATeam)
+                .And(Session1HasGroupRequestFromSession0)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(Session0IsNotToldTheyJoinedAParty)
                 .ExecuteAsync();
         }
 
@@ -499,6 +522,32 @@ namespace NosCore.PacketHandlers.Tests.Group
                 RequestType = GroupRequestType.Accepted,
                 CharacterId = Sessions[1].Character.CharacterId
             }, Sessions[2]);
+
+        private void Session2HasGroupRequestFromSession0() =>
+            Sessions[2].Character.GroupRequestCharacterIds
+                .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+
+        private async Task Session0AcceptsSession2RequestAsync() =>
+            await PJoinPacketHandler.ExecuteAsync(new PjoinPacket
+            {
+                RequestType = GroupRequestType.Accepted,
+                CharacterId = Sessions[2].Character.CharacterId
+            }, Sessions[0]);
+
+        private void Session1And2AreInATeam()
+        {
+            var sessionGroupFactory = new Mock<ISessionGroupFactory>();
+            sessionGroupFactory.Setup(x => x.Create()).Returns(new Mock<ISessionGroup>().Object);
+            var team = new NosCore.GameObject.Services.GroupService.Group(GroupType.Team, sessionGroupFactory.Object);
+            Sessions[1].Character.JoinGroup(team);
+            Sessions[2].Character.JoinGroup(team);
+        }
+
+        private void Session0IsNotToldTheyJoinedAParty()
+        {
+            Assert.AreEqual(1, Sessions[0].Character.Group.Count);
+            Assert.IsFalse(Sessions[0].LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.JoinedParty));
+        }
 
         private void Session2IsToldTheyJoinedAParty()
         {
