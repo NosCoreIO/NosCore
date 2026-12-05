@@ -274,6 +274,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short RaidSeal = 1127;
         public const short RaidReward = 4684;
         public const byte RaidLevel = 30;
+
+        // Above Mother Cuby's 30-49 range.
+        public const byte AboveRaidLevel = 91;
         public const int RaidTeamMinimum = 5;
 
         // The Glacerus raid, short enough to play through: one lever opens the den, whose boss falls to any hit.

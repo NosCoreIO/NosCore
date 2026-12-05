@@ -5081,9 +5081,9 @@ confirms "Do you want to create the raid map?".
 - [ ] B answers an invitation A never sent (e.g. from an old dialog): nothing happens
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
       yellow chat line. A kicks C: C is told they were kicked
-- [ ] C joins: A and B read "C has joined the team." as a yellow chat line
-- [ ] B leaves the raid while it runs: the others see "B has left the team." in the middle of the
-      screen
+- [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
+- [ ] B leaves the raid while it runs (checked with the in-raid exit further down): the others see
+      "B has left the team." in the middle of the screen
 - [ ] A disbands the team before starting: every member is told the team was disbanded
 - [ ] A leaves while B and C stay: B becomes the leader and everyone is told
 - [ ] With only A and B, A starts: "too few raid members" appears and nobody moves
