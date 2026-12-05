@@ -154,7 +154,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var leaderPlayer = await AtTheGateAsync("Lister", WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
             await using var leader = await EnterAsync(leaderPlayer);
-            await using var bob = await EnterAsync(await AtTheGateAsync("Leaver", 22));
+            var leaver = await AtTheGateAsync("Leaver", 22);
+            await using var bob = await EnterAsync(leaver);
 
             await OpenTeamAsync(leader);
             await JoinAsync(leader, bob);
@@ -167,8 +168,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var left = leader.Mark();
             await bob.SendAsync(new RdPacket { Type = 2, CharacterId = leader.CharacterId });
-            await leader.ExpectSinceAsync<Sayi2Packet>(left, p => p.Message == Game18NConstString.PlayerHasLeftTeam,
-                "the leader reads who left");
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                VisualId = leader.CharacterId,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.PlayerHasLeftTeam,
+                ArgumentType = 1,
+                Game18NArguments = { leaver.Name }
+            }, await leader.ExpectSinceAsync<Sayi2Packet>(left, p => p.Message == Game18NConstString.PlayerHasLeftTeam,
+                "the leader reads who left"));
         }
 
         private static async Task<List<TestClient>> StartTeamAsync(List<Player> players, List<TestClient> team)

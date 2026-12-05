@@ -514,6 +514,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .Then(Player_Holds_Boxes_, 0, BoxesWon)
                 .And(Player_Holds_Boxes_, 1, (short)0)
                 .And(Player_HasReputation_, 1, (long)ReputationWon)
+                .And(Player_WasNotToldOfABox, 1)
                 .ExecuteAsync();
         }
 
@@ -1540,6 +1541,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private bool WarnedOfNoBox(int player) =>
             _players[player].LastPackets.OfType<SayiPacket>()
                 .Any(s => s.Message == Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox);
+
+        private void Player_WasNotToldOfABox(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<SayiPacket>().Any(s => s.Message == Game18NConstString.RaidBoxReceived));
 
         private void Player_Holds_Boxes_(int player, short amount) =>
             Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));
