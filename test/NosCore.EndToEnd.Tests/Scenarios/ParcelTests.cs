@@ -327,5 +327,43 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(await bob.NoneSinceAsync<ParcelPacket>(sent, null, TimeSpan.FromSeconds(1)));
             Assert.AreEqual(0, (await StoredMailAsync(receiver.CharacterId)).Length);
         }
+
+        [TestMethod]
+        public async Task ANoteWithoutATitleIsNotSent()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await EnterAsync(sender);
+            var sent = alice.Mark();
+
+            await alice.SendAsync(Note(receiver.Name, "", "noon"));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<SayiPacket>(sent, null, TimeSpan.FromSeconds(1)), "a notice was given");
+            Assert.AreEqual(0, (await StoredMailAsync(receiver.CharacterId)).Length, "a note was stored");
+        }
+
+        [TestMethod]
+        public async Task SomeoneElsesNoteCanBeNeitherReadNorDeleted()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            var stranger = await Harness.AddPlayerAsync("Carol", x: 83, y: 116);
+            await using var alice = await EnterAsync(sender);
+            await using var bob = await EnterAsync(receiver);
+            await using var carol = await EnterAsync(stranger);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
+            var asked = carol.Mark();
+
+            await carol.SendAsync(new PstClientPacket { ActionType = PostActionType.Read, Type = MailBoxType.Received, Id = note.Id });
+            await carol.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = note.Id });
+
+            Assert.IsTrue(await carol.NoneSinceAsync<PostPacket>(asked, p => p.Type == PostPacketType.Opened, TimeSpan.FromSeconds(1)),
+                "Bob's note was shown to Carol");
+            Assert.IsTrue(await carol.NoneSinceAsync<SayiPacket>(asked, p => p.Message == Game18NConstString.NoteDeleted, TimeSpan.Zero),
+                "Bob's note was deleted by Carol");
+            var stored = (await StoredMailAsync(receiver.CharacterId)).Single(m => !m.IsSenderCopy);
+            Assert.IsFalse(stored.IsOpened, "the note is still unread");
+        }
     }
 }
