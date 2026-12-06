@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public short Slot { get; set; }
 
-        public short DurabilityPoint { get; set; }
+        public short DurabilityPoint => (short)(InventoryItemInstance?.ItemInstance?.DurabilityPoint ?? 0);
 
         public bool IsWarehouse { get; set; }
 

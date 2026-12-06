@@ -203,7 +203,6 @@ namespace NosCore.GameObject.Services.MinilandService
                 (short)(minilandobject.ItemInstance?.Item?.EffectValue ?? minilandobject.ItemInstance?.Design ?? 0);
             mapObject.Width = minilandobject.ItemInstance?.Item?.Width ?? 0;
             mapObject.Height = minilandobject.ItemInstance?.Item?.Height ?? 0;
-            mapObject.DurabilityPoint = (short)(minilandobject.ItemInstance?.DurabilityPoint ?? 0);
             mapObject.IsWarehouse = minilandobject.ItemInstance?.Item?.IsWarehouse ?? false;
             mapObject.InventoryItemInstanceId = minilandobject.Id;
             mapObject.InventoryItemInstance = minilandobject;
