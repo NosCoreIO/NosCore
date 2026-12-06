@@ -151,20 +151,24 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task ItemParser_SpecialistCardsTakeSoulsDragonPartsOrShardsByTheirMorph()
+        public async Task ItemParser_SpecialistCardsTakeTheUpgradeMaterialTheClientShowsForTheirVnum()
         {
             CreateTestFile(string.Join("\n#========================================================\n",
                 CreateItemData(vnum: 901, indexSubType: 4, look: 1),
-                CreateItemData(vnum: 4485, indexSubType: 4, look: 30),
-                CreateItemData(vnum: 4800, indexSubType: 4, look: 55),
+                CreateItemData(vnum: 4437, indexSubType: 4, look: 33),
+                CreateItemData(vnum: 4500, indexSubType: 4, look: 17),
+                CreateItemData(vnum: 4580, indexSubType: 4, look: 42),
+                CreateItemData(vnum: 8889, indexSubType: 4, look: 55),
                 CreateItemData(vnum: 1, indexSubType: 1, look: 55)));
 
             var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ParseAsync(_tempFolder);
 
             Assert.AreEqual(SpecialistUpgradeMaterial.Souls, _savedItems.Single(i => i.VNum == 901).SpecialistUpgradeMaterial);
-            Assert.AreEqual(SpecialistUpgradeMaterial.DragonParts, _savedItems.Single(i => i.VNum == 4485).SpecialistUpgradeMaterial);
-            Assert.AreEqual(SpecialistUpgradeMaterial.DragonPartsAndShards, _savedItems.Single(i => i.VNum == 4800).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.Souls, _savedItems.Single(i => i.VNum == 4437).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.DragonParts, _savedItems.Single(i => i.VNum == 4500).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.HeroSouls, _savedItems.Single(i => i.VNum == 4580).SpecialistUpgradeMaterial);
+            Assert.AreEqual(SpecialistUpgradeMaterial.HeroSoulsAndShards, _savedItems.Single(i => i.VNum == 8889).SpecialistUpgradeMaterial);
             Assert.AreEqual(SpecialistUpgradeMaterial.None, _savedItems.Single(i => i.VNum == 1).SpecialistUpgradeMaterial);
         }
 

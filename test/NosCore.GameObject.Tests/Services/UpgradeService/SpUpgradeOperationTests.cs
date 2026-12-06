@@ -69,6 +69,20 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task AHeroSoulCardSpendsOrcSoulstonesInsteadOfGreenSouls()
+        {
+            PlaceCard(upgrade: 0, spLevel: 30, SpecialistUpgradeMaterial.HeroSouls);
+            AddMaterials();
+            Roll(0.99);
+
+            await UpgradeAsync(_unprotected);
+
+            Assert.AreEqual((byte)1, _card.Upgrade);
+            Assert.AreEqual(100 - 2, Count(UpgradeMaterials.VNum(MaterialType.OrcSoulstone)));
+            Assert.AreEqual(100, Count(UpgradeMaterials.VNum(MaterialType.GreenSoul)));
+        }
+
+        [TestMethod]
         public async Task AFailureKeepsTheLevelAndTheSouls()
         {
             PlaceCard(upgrade: 0, spLevel: 30);
@@ -190,7 +204,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         [TestMethod]
         public async Task FromPlusFifteenACardOfAnotherDimensionAlsoSpendsShards()
         {
-            PlaceCard(upgrade: 15, spLevel: 99, SpecialistUpgradeMaterial.DragonPartsAndShards);
+            PlaceCard(upgrade: 15, spLevel: 99, SpecialistUpgradeMaterial.HeroSoulsAndShards);
             AddMaterials();
             Roll(0.999);
 
@@ -228,7 +242,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                          UpgradeMaterials.VNum(MaterialType.GreenSoul), UpgradeMaterials.VNum(MaterialType.RedSoul),
                          UpgradeMaterials.VNum(MaterialType.BlueSoul), UpgradeMaterials.VNum(MaterialType.LowerSpProtectionScroll),
                          UpgradeMaterials.VNum(MaterialType.HigherSpProtectionScroll), UpgradeMaterials.VNum(MaterialType.DragonGem),
-                         UpgradeMaterials.VNum(MaterialType.DimensiolithShard),
+                         UpgradeMaterials.VNum(MaterialType.DimensiolithShard), UpgradeMaterials.VNum(MaterialType.OrcSoulstone),
                      })
             {
                 var inst = InventoryItemInstance.Create(
