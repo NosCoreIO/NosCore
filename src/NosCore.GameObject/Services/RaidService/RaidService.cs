@@ -826,6 +826,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (run != null && online && scriptedInstanceService.GetRun(character.MapInstance.MapInstanceId) == run)
             {
+                await member.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
                 await ReturnAsync(member);
             }
 

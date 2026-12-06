@@ -171,6 +171,35 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnExplosionCatchesWhoeverStoodInItsRadiusWhenTheCastLanded()
+        {
+            var monster = Spawn(10, 11);
+            CastsASkillCarrying(SkillExplosion(Radius, ExplosionDamage));
+            TheBlowPushesItsTargetTo(10, 30);
+
+            await SwingsAtTheTargetAsync(monster);
+
+            var blasts = _map.LastPackets.OfType<SuPacket>().Where(su => su.HitMode == SuPacketHitMode.AttackedInAoe).ToList();
+            CollectionAssert.AreEquivalent(new[] { _target.Character.VisualId, _nearby.Character.VisualId },
+                blasts.Select(su => su.TargetId).ToArray());
+        }
+
+        private void TheBlowPushesItsTargetTo(short x, short y) =>
+            World.Freeze<Mock<IHitQueue>>()
+                .Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .Callback<HitRequest>(h =>
+                {
+                    _hits.Add(h);
+                    if (h.Skill.FixedDamage == null)
+                    {
+                        h.Target.PositionX = x;
+                        h.Target.PositionY = y;
+                    }
+                })
+                .Returns<HitRequest>(h => Task.FromResult(new HitOutcome(HitStatus.Landed, h.Skill.FixedDamage ?? 10,
+                    SuPacketHitMode.SuccessAttack, false)));
+
+        [TestMethod]
         public async Task ASkillExplosionAddsItsDamageToTheAttackersOwnAndKeepsTheWiderRadius()
         {
             var wiggler = Spawn(10, 11);

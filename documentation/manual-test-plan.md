@@ -5172,7 +5172,8 @@ confirms "Do you want to create the raid map?".
       opened" appears and the portal at 154,11 leads to the square (2512) at 26,40, where Mother
       Cuby waits at 26,28. Its way back stays shut
 - [ ] 30 seconds after the first player enters the square, and every 20 seconds after that,
-      32 jellies come in around its corners
+      32 jellies come in around its corners. A wave is skipped while the square already holds
+      100 monsters; the next one after the count drops below 100 comes in as usual
 - [ ] Killing Mother Cuby ends the raid: her loot (gold and items) is scattered around her, every
       member still inside gets one Raid Box of Mother Cuby (4684) and a red "Received raid box." chat
       line, the team
