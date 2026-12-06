@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System.Collections.Generic;
@@ -125,6 +126,67 @@ namespace NosCore.GameObject.Tests
             Assert.AreEqual(ReputationType.GreenBeginner, ladders.FromReputation(9));
             Assert.AreEqual(ReputationType.BlueBeginner, ladders.FromReputation(10));
             Assert.AreEqual(ReputationType.BlueBeginner, ladders.FromReputation(long.MaxValue));
+        }
+
+        [TestMethod]
+        public void TheReputationRankingDrawsTheRankedBandIcons()
+        {
+            var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
+
+            Assert.AreEqual(RedLegend, ladders.FromReputation(4, 5_000_001));
+            Assert.AreEqual(RedLegend, ladders.FromReputation(20, 5_000_001));
+            Assert.AreEqual(ReputationType.BlueLegend, ladders.FromReputation(21, 5_000_001));
+            Assert.AreEqual(ReputationType.BlueLegend, ladders.FromReputation(50, 5_000_001));
+            Assert.AreEqual(ReputationType.GreenLegend, ladders.FromReputation(51, 5_000_001));
+            Assert.AreEqual(ReputationType.GreenLegend, ladders.FromReputation(100, 5_000_001));
+        }
+
+        [TestMethod]
+        public void TheFirstThreePlacesDrawTheHeroes()
+        {
+            var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
+
+            Assert.AreEqual(LegendaryHero, ladders.FromReputation(1, 5_000_001));
+            Assert.AreEqual(MysteriousHero, ladders.FromReputation(2, 5_000_001));
+            Assert.AreEqual(AncientHero, ladders.FromReputation(3, 5_000_001));
+        }
+
+        [TestMethod]
+        public void ACharacterPastTheLastRankedPlaceKeepsTheHighestBand()
+        {
+            var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(101));
+
+            Assert.AreEqual(ReputationType.RedElite, ladders.FromReputation(101, 5_000_001));
+            Assert.AreEqual(ReputationType.RedElite, ladders.FromReputation(999, 5_000_001));
+        }
+
+        [TestMethod]
+        public void ARankedCharacterBelowTheHighestBandKeepsItsBand()
+        {
+            var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
+
+            Assert.AreEqual(ReputationType.BlueElite, ladders.FromReputation(1, 5_000_000));
+        }
+
+        [TestMethod]
+        public void TheRankedBandsAreNotReachedByAmount()
+        {
+            Assert.AreEqual(ReputationType.RedElite, _ladders.FromReputation(long.MaxValue));
+        }
+
+        // Characters 1 to places hold places 1 to places.
+        // The shared enum still names icons 30 to 32 as the heroes; the client draws them from 31 to 33.
+        private const ReputationType RedLegend = (ReputationType)30;
+        private const ReputationType AncientHero = (ReputationType)31;
+        private const ReputationType MysteriousHero = (ReputationType)32;
+        private const ReputationType LegendaryHero = (ReputationType)33;
+
+        private sealed class FixedRankings(int places) : ICharacterRankingService
+        {
+            public CharacterRankings GetRankings() => new([], [], []);
+
+            public int? GetReputationPlace(long characterId) =>
+                characterId >= 1 && characterId <= places ? (int)characterId : null;
         }
     }
 }

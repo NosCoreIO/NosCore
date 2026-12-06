@@ -22,5 +22,10 @@ namespace NosCore.Database.Entities
         public long MinReputation { get; set; }
 
         public long? MaxReputation { get; set; }
+
+        // The bands past the highest amount are places in the reputation ranking instead.
+        public short? FirstPlace { get; set; }
+
+        public short? LastPlace { get; set; }
     }
 }

@@ -36,7 +36,7 @@ namespace NosCore.Parser.Tests
             "1500001 - 2500000", "2500001 - 3750000", "3750001 - 5000000", "Over 5000000"
         ];
 
-        // 2108..2110, the ranking places the import skips.
+        // 2108..2110, the ranking places of the three bands past the highest amount.
         private static readonly string[] RankBands = ["51st-100th", "21st-50th", "4th-20th"];
 
         // 2111..2116, effects text and all.
@@ -89,14 +89,15 @@ namespace NosCore.Parser.Tests
             }
         }
 
-        private Task ImportAsync(IEnumerable<string>? reputation = null, IEnumerable<string>? dignity = null)
+        private Task ImportAsync(IEnumerable<string>? reputation = null, IEnumerable<string>? dignity = null,
+            IEnumerable<string>? ranks = null)
         {
             // Each group sits at its own base key, so dropping a band leaves a hole rather than
             // shifting every later band onto the wrong key.
             var builder = new StringBuilder();
             builder.Append("2045\vBeginner\r");
             Append(builder, 2081, reputation ?? ReputationBands);
-            Append(builder, 2108, RankBands);
+            Append(builder, 2108, ranks ?? RankBands);
             Append(builder, 2111, dignity ?? DignityBands);
             builder.Append("2117\vReputation / Dignity\r");
             File.WriteAllText(Path.Combine(_tempFolder, "conststring_UK.dat"), builder.ToString(), Encoding.Latin1);
@@ -114,13 +115,57 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task TheClientBandsImportAsTwentySevenReputationLevelsInEnumOrder()
+        public async Task TheClientBandsImportAsThirtyThreeReputationLevelsInIconOrder()
         {
             await ImportAsync();
 
-            Assert.AreEqual(27, _reputationSaved.Count);
+            Assert.AreEqual(33, _reputationSaved.Count);
             Assert.AreEqual((byte)ReputationType.GreenBeginner, _reputationSaved[0].ReputationLevelId);
-            Assert.AreEqual((byte)ReputationType.RedElite, _reputationSaved[^1].ReputationLevelId);
+            Assert.AreEqual((byte)ReputationType.RedElite, _reputationSaved[26].ReputationLevelId);
+            Assert.AreEqual(33, _reputationSaved[^1].ReputationLevelId);
+        }
+
+        [TestMethod]
+        public async Task TheHeroesTakeTheFirstThreePlacesThirdPlaceFirst()
+        {
+            await ImportAsync();
+
+            Assert.AreEqual(31, _reputationSaved[30].ReputationLevelId);
+            Assert.AreEqual((short)3, _reputationSaved[30].FirstPlace);
+            Assert.AreEqual((short)3, _reputationSaved[30].LastPlace);
+            Assert.AreEqual((short)2, _reputationSaved[31].FirstPlace);
+            Assert.AreEqual((short)1, _reputationSaved[32].FirstPlace);
+            Assert.AreEqual((short)1, _reputationSaved[32].LastPlace);
+        }
+
+        [TestMethod]
+        public async Task RankedBandsThatStopShortOfTheHeroesImportNoReputation()
+        {
+            await ImportAsync(ranks: ["51st-100th", "21st-50th", "5th-20th"]);
+
+            Assert.AreEqual(0, _reputationSaved.Count);
+        }
+
+        [TestMethod]
+        public async Task TheRankedBandsCarryTheirRankingPlaces()
+        {
+            await ImportAsync();
+
+            Assert.AreEqual((short)51, _reputationSaved[27].FirstPlace);
+            Assert.AreEqual((short)100, _reputationSaved[27].LastPlace);
+            Assert.AreEqual((short)21, _reputationSaved[28].FirstPlace);
+            Assert.AreEqual((short)50, _reputationSaved[28].LastPlace);
+            Assert.AreEqual((short)4, _reputationSaved[29].FirstPlace);
+            Assert.AreEqual((short)20, _reputationSaved[29].LastPlace);
+            Assert.IsNull(_reputationSaved[26].FirstPlace);
+        }
+
+        [TestMethod]
+        public async Task RankedBandsWithAGapImportNoReputation()
+        {
+            await ImportAsync(ranks: ["51st-100th", "21st-49th", "4th-20th"]);
+
+            Assert.AreEqual(0, _reputationSaved.Count);
         }
 
         [TestMethod]
@@ -141,8 +186,8 @@ namespace NosCore.Parser.Tests
         {
             await ImportAsync();
 
-            Assert.AreEqual(5_000_001, _reputationSaved[^1].MinReputation);
-            Assert.IsNull(_reputationSaved[^1].MaxReputation);
+            Assert.AreEqual(5_000_001, _reputationSaved[26].MinReputation);
+            Assert.IsNull(_reputationSaved[26].MaxReputation);
         }
 
         [TestMethod]
@@ -150,7 +195,7 @@ namespace NosCore.Parser.Tests
         {
             await ImportAsync();
 
-            for (var i = 1; i < _reputationSaved.Count; i++)
+            for (var i = 1; i < 27; i++)
             {
                 Assert.AreEqual(_reputationSaved[i - 1].MaxReputation + 1, _reputationSaved[i].MinReputation,
                     $"band {i} must start one above the ceiling of band {i - 1}");
@@ -338,7 +383,7 @@ namespace NosCore.Parser.Tests
             await ImportAsync(dignity: wrong);
 
             Assert.AreEqual(0, _dignitySaved.Count);
-            Assert.AreEqual(27, _reputationSaved.Count);
+            Assert.AreEqual(33, _reputationSaved.Count);
         }
     }
 }

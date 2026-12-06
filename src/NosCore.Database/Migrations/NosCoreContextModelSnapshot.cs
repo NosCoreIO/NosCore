@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206155821_AddAct4ResetAt";
+    public override string LastMigrationId => "20261206155839_AddReputationRankedPlaces";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3305,6 +3305,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("NosCore.Database.Entities.ReputationLevel", b =>
             {
                 b.Property<byte>("ReputationLevelId")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("FirstPlace")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("LastPlace")
                     .HasColumnType("smallint");
 
                 b.Property<long?>("MaxReputation")

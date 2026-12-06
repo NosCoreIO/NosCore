@@ -112,7 +112,7 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
 
     public string? Prefix => null;
 
-    public ReputationType ReputIcon => Ladders.FromReputation(Reputation);
+    public ReputationType ReputIcon => Ladders.FromReputation(CharacterId, Reputation);
     public DignityType DignityIcon => Ladders.FromDignity(Dignity);
 
     public int ReputIconValue => (int)ReputIcon;

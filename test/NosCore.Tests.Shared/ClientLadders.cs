@@ -46,6 +46,29 @@ namespace NosCore.Tests.Shared
                 MaxReputation = null
             });
 
+            short[][] places = [[51, 100], [21, 50], [4, 20]];
+            foreach (var place in places)
+            {
+                levels.Add(new ReputationLevelDto
+                {
+                    ReputationLevelId = (byte)(levels.Count + 1),
+                    MinReputation = min,
+                    FirstPlace = place[0],
+                    LastPlace = place[1]
+                });
+            }
+
+            for (short place = 3; place >= 1; place--)
+            {
+                levels.Add(new ReputationLevelDto
+                {
+                    ReputationLevelId = (byte)(levels.Count + 1),
+                    MinReputation = min,
+                    FirstPlace = place,
+                    LastPlace = place
+                });
+            }
+
             return levels;
         }
 
