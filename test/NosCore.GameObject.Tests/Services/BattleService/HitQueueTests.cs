@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Arch.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -320,6 +321,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(SuPacketHitMode.NoDamageSuccess, outcome.HitMode);
             Assert.AreEqual(600, target.Hp);
             buffs.Verify(b => b.InflictCardsAsync(target, attacker, skill.BCards), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ADodgeHealsBySharesOfTheMissingHpAndAFlatAmount()
+        {
+            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(target)).Returns(new List<BuffInstance>
+            {
+                new(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, new[]
+                {
+                    new BCardDto { Type = BCardEffect.HpFromMissingHpOnDodge.Type(), SubType = BCardEffect.HpFromMissingHpOnDodge.SubType(), FirstData = 10 },
+                    new BCardDto { Type = BCardEffect.RecoveryHpOnDodge.Type(), SubType = BCardEffect.RecoveryHpOnDodge.SubType(), FirstData = 15 },
+                }),
+            });
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            var calc = new Mock<IDamageCalculator>();
+            calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
+                .Returns(new DamageResult(0, SuPacketHitMode.Miss));
+            var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object,
+                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object,
+                ManaShieldMock.Shieldless(), new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+
+            var outcome = await queue.EnqueueAsync(Request(new FakeBattleEntity(), target));
+
+            Assert.AreEqual(HitStatus.Missed, outcome.Status);
+            Assert.AreEqual(655, target.Hp);
         }
 
         [TestMethod]

@@ -42,7 +42,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 SecondData = second
             };
 
-        private static CombatStats StatsWith(params BCardDto[] bCards)
+        private static CombatStats StatsWith(params BCardDto[] bCards) => StatsAt(100, bCards);
+
+        private static CombatStats StatsAt(int hp, params BCardDto[] bCards)
         {
             var monster = new NpcMonsterDto
             {
@@ -60,6 +62,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             entity.SetupGet(e => e.NpcMonster).Returns(monster);
             entity.SetupGet(e => e.Level).Returns((byte)1);
             entity.SetupGet(e => e.HeroLevel).Returns((byte)0);
+            entity.SetupGet(e => e.MaxHp).Returns(100);
+            entity.SetupGet(e => e.Hp).Returns(hp);
 
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
@@ -172,6 +176,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(75, stats.HitRate);
             Assert.AreEqual(75, stats.DistanceRate);
+        }
+
+        [TestMethod]
+        public void TheNewerDodgeAndHitRatePercentagesScaleLikeTheOlderOnes()
+        {
+            var stats = StatsWith(Card(BCardEffect.DodgeIncreasedPercent, 10), Card(BCardEffect.HitRateIncreasedPercent, 20));
+
+            Assert.AreEqual(110, stats.DefenceDodge);
+            Assert.AreEqual(220, stats.DistanceDefenceDodge);
+            Assert.AreEqual(120, stats.HitRate);
+        }
+
+        [TestMethod]
+        public void TheDodgeChanceGrowsWithTheHpMissing()
+        {
+            Assert.AreEqual(0, StatsAt(100, Card(BCardEffect.IncreaseDodgeByMissingHp, 50)).GuaranteedDodgeChance);
+            Assert.AreEqual(30, StatsAt(40, Card(BCardEffect.IncreaseDodgeByMissingHp, 50)).GuaranteedDodgeChance);
         }
 
         [TestMethod]
