@@ -125,6 +125,28 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task ARaidTeamMemberCannotInviteToAParty()
+        {
+            await new Spec("A raid team member who invites someone to a party is told a team member cannot form one")
+                .Given(Session0And2AreInATeam)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session0ShouldBeTold_, Game18NConstString.CantPartyAsTeamMember)
+                .And(Session1ShouldNotBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidTeamMemberCannotBeInvitedToAParty()
+        {
+            await new Spec("Inviting a raid team member to a party tells the inviter they are in a raid team")
+                .Given(Session1And2AreInATeam)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session0ShouldBeTold_, Game18NConstString.PlayerIsRaidMember)
+                .And(Session1ShouldNotBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AcceptingASharedPointOfReturnTakesTheSharersOne()
         {
             await new Spec("A party member who accepts the shared point of return gets the sharer's")
@@ -533,6 +555,15 @@ namespace NosCore.PacketHandlers.Tests.Group
                 RequestType = GroupRequestType.Accepted,
                 CharacterId = Sessions[2].Character.CharacterId
             }, Sessions[0]);
+
+        private void Session0And2AreInATeam()
+        {
+            var sessionGroupFactory = new Mock<ISessionGroupFactory>();
+            sessionGroupFactory.Setup(x => x.Create()).Returns(new Mock<ISessionGroup>().Object);
+            var team = new NosCore.GameObject.Services.GroupService.Group(GroupType.Team, sessionGroupFactory.Object);
+            Sessions[0].Character.JoinGroup(team);
+            Sessions[2].Character.JoinGroup(team);
+        }
 
         private void Session1And2AreInATeam()
         {
