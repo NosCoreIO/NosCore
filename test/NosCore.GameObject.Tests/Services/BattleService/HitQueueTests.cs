@@ -558,6 +558,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             public short Race => 0;
             public NosCore.GameObject.Services.ShopService.Shop? Shop { get; set; }
             public ConcurrentDictionary<Entity, int> HitList { get; } = new();
+            public long? FirstHitCharacterId { get; set; }
             public VisualType VisualType => VisualType.Player;
             public short VNum => 0;
             public long VisualId { get; set; }

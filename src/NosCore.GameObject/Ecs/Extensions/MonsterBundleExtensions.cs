@@ -25,6 +25,7 @@ public static class MonsterBundleExtensions
         monster.PositionX = monster.FirstX;
         monster.PositionY = monster.FirstY;
         monster.HitList.Clear();
+        monster.FirstHitCharacterId = null;
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         monster.IsAlive = true;
     }

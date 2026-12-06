@@ -55,5 +55,7 @@ namespace NosCore.GameObject.Ecs.Interfaces
         Shop? Shop { get; set; }
 
         ConcurrentDictionary<Entity, int> HitList { get; }
+
+        long? FirstHitCharacterId { get; set; }
     }
 }
