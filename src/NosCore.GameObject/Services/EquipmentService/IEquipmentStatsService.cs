@@ -58,7 +58,9 @@ public readonly record struct EquipmentStats(
     IReadOnlyList<BattleService.Model.RaceDamage>? RaceDamage = null,
     int MapBossDamagePercent = 0,
     BattleService.Model.PvpShellStats PvpShell = default,
-    KillRecovery KillRecovery = default)
+    KillRecovery KillRecovery = default,
+    // Percentage taken off the dignity a death or a failed instance costs.
+    int DignityLossReduction = 0)
 {
     public static EquipmentStats None => new() { BCards = System.Array.Empty<BCardDto>() };
 }

@@ -29,6 +29,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.EquipmentService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     public sealed class PlayerRevivalHandler(ISessionRegistry sessionRegistry,
         IMapChangeService mapChangeService, IScriptedInstanceService scriptedInstanceService,
         ILandOfDeathService landOfDeathService, IFactionWarService factionWarService, IQuestService questService,
-        IRainbowBattleService rainbowBattleService, IDignityService dignityService,
+        IRainbowBattleService rainbowBattleService, IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
         IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService,
         IReputationService reputationService)
     {
@@ -121,7 +122,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             }
             else
             {
-                await player.LoseDignityAsync(dignityService, dignityService.GetDignityLoss(player.Level));
+                await player.LoseDignityAsync(dignityService, player.DignityPenalty(dignityService, equipmentStatsService));
             }
 
             if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)

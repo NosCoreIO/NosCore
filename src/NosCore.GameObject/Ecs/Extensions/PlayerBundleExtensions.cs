@@ -399,6 +399,14 @@ public static class PlayerBundleExtensions
         };
     }
 
+    // The dignity a death or a failed instance costs, less the armour shells' reduction.
+    public static short DignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,
+        IEquipmentStatsService equipmentStatsService)
+    {
+        var reduction = Math.Clamp(equipmentStatsService.Resolve(player).DignityLossReduction, 0, 100);
+        return (short)(dignityService.GetDignityLoss(player.Level) * (100 - reduction) / 100);
+    }
+
     // Dignity never drops below the floor of the lowest band.
     public static async Task LoseDignityAsync(this PlayerComponentBundle player, IDignityService dignityService, short amount)
     {
