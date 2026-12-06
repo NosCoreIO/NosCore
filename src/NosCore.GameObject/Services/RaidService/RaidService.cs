@@ -48,7 +48,8 @@ namespace NosCore.GameObject.Services.RaidService
             ISessionRegistry sessionRegistry, ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService,
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
-            IRandomProvider random, IPenaltyService penaltyService)
+            IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
+            IItemDeliveryService itemDelivery)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -58,6 +59,8 @@ namespace NosCore.GameObject.Services.RaidService
         // raidfhp and raidfmp keep the number of raid 3, which carries the members' HP and MP in other raids.
         private const byte MemberStatsType = 3;
         private static readonly Duration BossRush = Duration.FromMinutes(5);
+        // Raid helpers are only paid when this many winners were of the recommended level.
+        private const int RecommendedWinnersForHelpers = 3;
         private const int RevivesPerRun = 2;
         private const int RankedPlayers = 3;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
@@ -442,8 +445,11 @@ namespace NosCore.GameObject.Services.RaidService
                     await winner.SendPacketAsync(banner);
                 }
 
+                var helped = await HelpersAsync(raid, winners);
                 var familyWinners = winners
-                    .Select(s => s.Character.Family is { } family ? new RaidWinner(family.FamilyId, s.Character.CharacterId) : null)
+                    .Select(s => s.Character.Family is { } family
+                        ? new RaidWinner(family.FamilyId, s.Character.CharacterId, helped.Contains(s.Character.CharacterId))
+                        : null)
                     .OfType<RaidWinner>()
                     .ToList();
                 foreach (var member in winners)
@@ -744,6 +750,39 @@ namespace NosCore.GameObject.Services.RaidService
             {
                 await GiveRaidBoxAsync(member, raid);
             }
+        }
+
+        // The winners above the recommended level who helped in this raid for the first time today.
+        private async Task<HashSet<long>> HelpersAsync(ScriptedInstance raid, IReadOnlyCollection<ClientSession> winners)
+        {
+            var helped = new HashSet<long>();
+            if (raid.Definition is not { } definition)
+            {
+                return helped;
+            }
+
+            var recommended = winners.Count(s => s.Character.Level >= raid.EffectiveLevelMinimum
+                && s.Character.Level <= raid.EffectiveLevelMaximum);
+            foreach (var helper in winners.Where(s => s.Character.Level > raid.EffectiveLevelMaximum))
+            {
+                if (!await raidHelpService.TryRecordAsync(helper.Character.CharacterId, definition.Id))
+                {
+                    continue;
+                }
+
+                helped.Add(helper.Character.CharacterId);
+                if (recommended < RecommendedWinnersForHelpers)
+                {
+                    continue;
+                }
+
+                foreach (var gift in definition.HelperItems)
+                {
+                    await itemDelivery.DeliverAsync(helper.Character, itemProvider.Create(gift.VNum, gift.Amount));
+                }
+            }
+
+            return helped;
         }
 
         private async Task GiveRaidBoxAsync(ClientSession member, ScriptedInstance raid)

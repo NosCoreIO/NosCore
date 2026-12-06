@@ -6713,6 +6713,11 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Felling a heroic raid's boss within five minutes of first stepping into its room completes
       "[Daily/Hardcore] Complete a hardcore raid of your choice within 5 minutes of entering the boss room."
       (9113); a boss that takes longer, or an ordinary raid, leaves it untouched
+- [ ] A winner above the Mother Cuby, Ginseng or Dark Castra raid's level range, with at least three
+      winners inside it, receives "You have received: 1x Raid Certificate" and "[Daily] 10x Raid Helper"
+      (9077) moves by 1; with only two winners in range, neither happens
+- [ ] The same helper winning the same raid again that day gets no second certificate and no
+      second mission step; another of the three raids still counts
 
 ## Fish log at login
 

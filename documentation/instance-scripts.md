@@ -228,7 +228,7 @@ from midnight shifted by `Offset`, and announces itself with a countdown first.
 | `StartingAt(x, y)` | Where the players land in the first room |
 | `WithRoom(map, out key, x, y)` | A room on its own copy of the map, at its place on the mission map |
 | `WithMapRoom(map, out key, npcs…)` | A room that keeps the map's own NPCs listed, such as a ship's deck |
-| `WithReward`, `WithDraw`, `WithSpecialReward`, `WithConsolation`, `WithGold`, `WithGoldPerKill`, `WithReputation`, `WithFamilyExperience` | What a won run pays, and what a lost one does |
+| `WithReward`, `WithDraw`, `WithSpecialReward`, `WithConsolation`, `WithHelperReward`, `WithGold`, `WithGoldPerKill`, `WithReputation`, `WithFamilyExperience` | What a won run pays, and what a lost one does |
 | `WithRecordCost(gold)` | The gold a record challenge asks before entry |
 | `WithLives(n)` | Deaths the party can afford |
 | `WithObjective(kind, vnum, n)`, `WithKillAllMonsters()`, `WithNpcToProtect()` | The mission window's goals |

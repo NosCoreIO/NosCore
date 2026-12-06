@@ -143,6 +143,16 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheRaidHelperMissionCountsRaidHelpers()
+        {
+            await ParseAsync(Quest(9077, "9754\t0\t1\t7\t-1", data: "10\t-1"));
+
+            var quest = _saved.Single();
+            Assert.AreEqual(FamilyQuestObjective.RaidHelper, quest.Objective);
+            Assert.IsFalse(quest.OncePerMemberPerDay);
+        }
+
+        [TestMethod]
         public async Task ALevelAchievementKeepsItsLinkAndParameter()
         {
             await ParseAsync(Quest(9401, "-1\t1\t0\t0\t0", data: "1\t5", link: 9400));

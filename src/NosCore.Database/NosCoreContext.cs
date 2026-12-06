@@ -67,6 +67,8 @@ namespace NosCore.Database
         public virtual DbSet<MallDelivery>? MallDelivery { get; set; }
         public virtual DbSet<TimeSpaceRecord>? TimeSpaceRecord { get; set; }
 
+        public virtual DbSet<RaidHelp>? RaidHelp { get; set; }
+
 
         public virtual DbSet<CharacterSkill>? CharacterSkill { get; set; }
 
@@ -332,6 +334,10 @@ namespace NosCore.Database
                 .HasIndex(e => e.TimeSpaceId)
                 .IsUnique();
 
+            modelBuilder.Entity<RaidHelp>()
+                .HasIndex(e => new { e.CharacterId, e.RaidId })
+                .IsUnique();
+
             modelBuilder.Entity<Map>()
                 .HasMany(e => e.MapTypeMap)
                 .WithOne(e => e.Map)
@@ -406,6 +412,12 @@ namespace NosCore.Database
 
             modelBuilder.Entity<Character>()
                 .HasMany(e => e.Title)
+                .WithOne(e => e.Character)
+                .HasForeignKey(e => e.CharacterId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<Character>()
+                .HasMany(e => e.RaidHelp)
                 .WithOne(e => e.Character)
                 .HasForeignKey(e => e.CharacterId)
                 .OnDelete(DeleteBehavior.Restrict);

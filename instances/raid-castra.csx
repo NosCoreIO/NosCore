@@ -63,6 +63,7 @@ public class CastraRaid : InstanceScript
             .WithObjective(ObjectiveKind.KillMonster, DustDeath, TargetCount)
             .WithObjective(ObjectiveKind.UseObject, LeverOff, (short)Levers.Length)
             .WithReward(4686, 1)
+            .WithHelperReward(2320, 1)
             .WithReputation(1500)
             .WithRaidHudValue(25)
             .Build();

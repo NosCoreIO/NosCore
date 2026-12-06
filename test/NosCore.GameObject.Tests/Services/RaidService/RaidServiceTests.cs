@@ -42,6 +42,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using ScriptedInstances = NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.RaidService;
 using ServiceUnderTest = NosCore.GameObject.Services.RaidService.RaidService;
 
 namespace NosCore.GameObject.Tests.Services.RaidService
@@ -51,6 +52,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
     {
         private const short Seal = 1012;
         private const short Box = 1013;
+        private const short Certificate = 1015;
         private const short Boss = 282;
         private const short Cuby = 283;
         private const short BoxesWon = 2;
@@ -78,6 +80,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .WithRoom(TestWorld.TestMapId, out _room)
                     .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
                     .WithReward(Box, BoxesWon)
+                    .WithHelperReward(Certificate, 1)
                     .WithReputation(ReputationWon)
                     .WithRaidHudValue(HudValue);
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
@@ -153,6 +156,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             _combatCatalog = World.Freeze<Mock<INpcCombatCatalog>>();
             _combatCatalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(Array.Empty<BCardDto>());
             World.UseReal<IPassiveSkillService, PassiveSkillService>();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
+            World.UseReal<IRaidHelpService, RaidHelpService>();
             _random = World.Freeze<Mock<IRandomProvider>>();
             _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => min);
             _raids = World.Create<ServiceUnderTest>();
@@ -527,6 +532,32 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(Player_Holds_Boxes_, 1, (short)0)
                 .And(Player_HasReputation_, 1, (long)ReputationWon)
                 .And(Player_WasNotToldOfABox, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHelperBesideThreeRecommendedWinnersGetsTheCertificate()
+        {
+            await new Spec("A member above the level range who wins beside three members of the recommended level gets the helper reward")
+                .GivenAsync(ATeamOf_Async, 4)
+                .And(Player_IsLevel_, 3, (byte)91)
+                .AndAsync(TheLeaderStartsAsync)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Certificates_, 3, 1)
+                .And(Player_Holds_Certificates_, 0, 0)
+                .And(Player_Holds_Boxes_, 3, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHelperBesideTwoRecommendedWinnersGetsNoCertificate()
+        {
+            await new Spec("A member above the level range gets no helper reward when fewer than three winners were of the recommended level")
+                .GivenAsync(ATeamOf_Async, 3)
+                .And(Player_IsLevel_, 2, (byte)91)
+                .AndAsync(TheLeaderStartsAsync)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_Certificates_, 2, 0)
                 .ExecuteAsync();
         }
 
@@ -1584,6 +1615,9 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_WasNotToldOfABox(int player) =>
             Assert.IsFalse(_players[player].LastPackets.OfType<SayiPacket>().Any(s => s.Message == Game18NConstString.RaidBoxReceived));
+
+        private void Player_Holds_Certificates_(int player, int amount) =>
+            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Certificate));
 
         private void Player_Holds_Boxes_(int player, short amount) =>
             Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));

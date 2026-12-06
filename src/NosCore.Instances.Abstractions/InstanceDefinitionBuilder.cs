@@ -15,6 +15,7 @@ namespace NosCore.Instances.Abstractions
         private readonly List<short> _requiredTimeSpaces = [];
         private readonly List<InstanceGift> _gifts = [];
         private readonly List<InstanceGift> _consolations = [];
+        private readonly List<InstanceGift> _helperGifts = [];
         private readonly List<InstanceGift> _draws = [];
         private readonly List<InstanceGift> _specials = [];
         private readonly List<BoutSide> _sides = [];
@@ -192,6 +193,14 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // What a raid helper, a winner above the recommended level, receives instead of the reward, once a day
+        // per raid and only when at least three winners were of the recommended level.
+        public InstanceDefinitionBuilder WithHelperReward(short vNum, short amount)
+        {
+            _helperGifts.Add(new InstanceGift(vNum, amount));
+            return this;
+        }
+
         // Sides are taken in order: the first is Zenas, the second Erenia.
         public InstanceDefinitionBuilder WithSide(Spot entry, Spot bench, Spot ring)
         {
@@ -244,6 +253,7 @@ namespace NosCore.Instances.Abstractions
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],
                 GiftItems = [.. _gifts],
                 ConsolationItems = [.. _consolations],
+                HelperItems = [.. _helperGifts],
                 DrawItems = [.. _draws],
                 SpecialItems = [.. _specials],
                 Gold = _gold,

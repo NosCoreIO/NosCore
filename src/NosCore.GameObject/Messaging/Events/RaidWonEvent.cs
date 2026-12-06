@@ -14,5 +14,6 @@ namespace NosCore.GameObject.Messaging.Events
     public sealed record RaidWonEvent(IReadOnlyCollection<RaidWinner> Winners, short RaidId, bool IsHeroic, bool WithoutLoss = false,
         bool BossInFiveMinutes = false);
 
-    public sealed record RaidWinner(long FamilyId, long CharacterId);
+    // Helped when the winner was above the raid's recommended level and had not helped in it yet that day.
+    public sealed record RaidWinner(long FamilyId, long CharacterId, bool Helped = false);
 }
