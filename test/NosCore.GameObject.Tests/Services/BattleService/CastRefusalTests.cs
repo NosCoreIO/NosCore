@@ -12,12 +12,14 @@ using Moq;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -89,14 +91,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AMagicAttackUnderAMagicBanStopsTheAutoAttack()
+        public async Task AMagicAttackUnderAMagicBanEndsTheCastWithTheClientLine()
         {
-            await new Spec("A magic skill cast under a card that forbids magic attacks is refused and stops the auto attack")
+            await new Spec("A magic skill cast under a card that forbids magic attacks ends the cast and says the skill cannot be used here")
                 .Given(TheSkillIsOfType_, (byte)2)
                 .And(TheCasterCannotUse_, BCardEffect.SpecialAttackMagicDisabled)
                 .WhenAsync(TheCasterCasts)
                 .Then(TheCastShouldBeRefused)
-                .And(TheCancelShouldBe_, CancelPacketType.CancelAutoAttack)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .And(TheCannotUseSkillHereLineShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -219,6 +222,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void NoAutoAttackCancelShouldBeSent() =>
             Assert.IsFalse(_caster.LastPackets.OfType<CancelPacket>().Any(p => p.Type == CancelPacketType.CancelAutoAttack));
+
+        private void TheCannotUseSkillHereLineShouldBeSent() =>
+            PacketAssert.AreEqual(_caster.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CannotSkillHere),
+                _caster.LastPackets.OfType<SayiPacket>().Single());
 
         private void TheCancelShouldBe_(CancelPacketType type) =>
             PacketAssert.AreEqual(new CancelPacket { Type = type, TargetId = CastId },
