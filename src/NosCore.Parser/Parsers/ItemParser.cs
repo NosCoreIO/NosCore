@@ -139,6 +139,8 @@ namespace NosCore.Parser.Parsers
                     source: "INDEX[7] (player SP only)", description: "Materials the SP upgrade window takes, by the card's morph")
                 .Field(x => x.PartnerSkillSet, chunk => ImportPartnerSkillSet(chunk),
                     source: "DATA[14] (partner SP only)", description: "Partner SP skill set: the UpgradeType shared by its three partner skills, one more than the raw value")
+                .Field(x => x.AttackType, chunk => ImportAttackType(chunk),
+                    source: "TYPE[2], or DATA[19] on partner specialist cards", description: "Attack type of the wearer the equipment is made for; partners only wear their own")
                 .Field(x => x.LevelJobMinimum, chunk => ImportLevelJobMinimum(chunk),
                     source: "DATA[varies]", description: "Minimum job level to use/equip")
                 .Field(x => x.ReputationMinimum, chunk => ImportReputationMinimum(chunk),
@@ -631,6 +633,16 @@ namespace NosCore.Parser.Parsers
             return ImportItemType(chunk) == ItemType.Specialist && chunk["INDEX"][0][4] == "4"
                 ? (byte)(Convert.ToByte(chunk["DATA"][0][14]) + 1)
                 : (byte)0;
+        }
+        private AttackType ImportAttackType(Dictionary<string, string[][]> chunk)
+        {
+            var column = ImportItemType(chunk) switch
+            {
+                ItemType.Specialist when chunk["INDEX"][0][4] == "4" => chunk["DATA"][0][19],
+                ItemType.Weapon or ItemType.Armor or ItemType.Specialist => chunk["TYPE"][0][2],
+                _ => "0"
+            };
+            return Enum.TryParse<AttackType>(column, out var type) && Enum.IsDefined(type) ? type : AttackType.Melee;
         }
         private byte ImportLevelJobMinimum(Dictionary<string, string[][]> chunk)
         {

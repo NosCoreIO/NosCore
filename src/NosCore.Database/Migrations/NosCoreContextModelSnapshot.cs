@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206093534_AddRaidHelp";
+    public override string LastMigrationId => "20261206104738_AddItemAttackType";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "arena_type", new[] { "none", "individual", "family" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "attack_type", new[] { "melee", "ranged", "magical" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "audit_log_type", new[] { "account_creation", "character_creation", "email_update" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "authority_type", new[] { "user", "moderator", "game_master", "administrator", "root", "closed", "banned", "unconfirmed" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "b_card_recipient", new[] { "none", "enemy", "caster" });
@@ -1546,6 +1547,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<short>("AmmunitionVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("AttackType")
                     .HasColumnType("smallint");
 
                 b.Property<byte>("BasicUpgrade")

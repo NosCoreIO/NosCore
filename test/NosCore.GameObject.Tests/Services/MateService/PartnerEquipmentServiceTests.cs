@@ -36,6 +36,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private const short Gloves = 3;
         private const short PlayerWeapon = 1;
         private const short HighLevelGloves = 4;
+        private const short MagicPartnerArmor = 996;
+        private const short RangedPartnerCard = 4802;
 
         private ClientSession _session;
         private ItemGenerationService _items;
@@ -60,6 +62,16 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 {
                     Type = NoscorePocketType.Equipment, VNum = PartnerArmor, ItemType = ItemType.Armor,
                     EquipmentSlot = EquipmentType.Armor, ItemSubType = 4
+                },
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = MagicPartnerArmor, ItemType = ItemType.Armor,
+                    EquipmentSlot = EquipmentType.Armor, ItemSubType = 4, AttackType = AttackType.Magical
+                },
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = RangedPartnerCard, ItemType = ItemType.Specialist,
+                    EquipmentSlot = EquipmentType.Sp, ItemSubType = 4, AttackType = AttackType.Ranged
                 },
                 new Item
                 {
@@ -145,6 +157,41 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsNull(Worn(EquipmentType.Gloves));
             Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
                 _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ArmourMadeForAnotherAttackTypeIsRefused()
+        {
+            InEquipment(MagicPartnerArmor, 0);
+
+            await _service.WearAsync(_session.Character, 0, 1);
+
+            Assert.IsNull(Worn(EquipmentType.Armor));
+            Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
+                _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ASpecialistCardMadeForAnotherAttackTypeIsRefused()
+        {
+            InEquipment(RangedPartnerCard, 0);
+
+            await _service.WearAsync(_session.Character, 0, 1);
+
+            Assert.IsNull(Worn(EquipmentType.Sp));
+            Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
+                _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ASpecialistCardMadeForThePartnersAttackTypeIsWorn()
+        {
+            _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
+            InEquipment(RangedPartnerCard, 0);
+
+            await _service.WearAsync(_session.Character, 0, 1);
+
+            Assert.AreEqual(RangedPartnerCard, Worn(EquipmentType.Sp)?.ItemInstance.ItemVNum);
         }
 
         [TestMethod]
