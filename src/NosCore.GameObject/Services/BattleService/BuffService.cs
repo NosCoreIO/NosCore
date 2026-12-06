@@ -494,6 +494,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var buff in expired)
         {
+            if (buff.Static && target is PlayerComponentBundle bearer)
+            {
+                await bearer.SendPacketAsync(bearer.GenerateSayi(SayColorType.Red, Game18NConstString.EffectTimedOut));
+            }
+
             await SendIconRemovalAsync(target, buff);
             await ApplyTimeoutBuffAsync(target, buff);
             if (target is PlayerComponentBundle player && !buff.FromSkill)
