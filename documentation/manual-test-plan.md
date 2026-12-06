@@ -4297,6 +4297,9 @@ A level 15 character on NosVille Meadows (map 2) sees time-spaces 1 to 4.
       done
 - [ ] Open the panel of a stone the character has cleared and of one it has not: compare how the
       two panels show it
+- [ ] Hit a monster, then step onto a time-space stone within 20 seconds: no panel opens and the
+      yellow chat line "You cannot enter when you're in combat." shows; after 20 seconds without
+      fighting the panel opens
 - [ ] Enter time-space 6 (or any on map 4100) several times: the first room puts you on a
       different cell each time, always within four cells of (11, 11) in both directions, never at
       the room's edges or on a wall
