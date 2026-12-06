@@ -1,0 +1,424 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Instances.Abstractions;
+using NosCore.Networking.SessionGroup;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.RainbowBattle;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Tests.Shared;
+using SpecLight;
+using Wolverine;
+using RainbowBattle = NosCore.GameObject.Services.RainbowBattleService.RainbowBattleService;
+
+namespace NosCore.GameObject.Tests.Services.RainbowBattleService
+{
+    [TestClass]
+    public class RainbowBattleRunTests
+    {
+        private const short GiftVNum = 1012;
+        private const short ConsolationVNum = 1013;
+
+        private TestWorld World;
+        private RainbowBattle _service;
+        private Mock<IMapChangeService> _mapChange;
+        private Mock<IMessageBus> _bus;
+        private readonly Mock<ISessionGroup> _room = new();
+        private MapInstance _map;
+        private ClientSession _red;
+        private ClientSession _blue;
+        private ClientSession _blueMate;
+        private ScriptedInstanceRun? _run;
+        private NpcComponentBundle _crystal;
+
+        private sealed class OneRoomBattle : InstanceScript
+        {
+            public OneRoomBattle()
+            {
+                var built = InstanceDefinitionBuilder.Named(0, RainbowBattle.Script, RainbowBattle.Script)
+                    .WithRoom(TestWorld.TestMapId, out _)
+                    .Build();
+                Definition = built with
+                {
+                    LevelMinimum = 1,
+                    TeamSizeMinimum = 2,
+                    TeamSizeMaximum = 30,
+                    GiftItems = [new InstanceGift(GiftVNum, 3)],
+                    ConsolationItems = [new InstanceGift(ConsolationVNum, 1)],
+                };
+            }
+        }
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _map = World.GetBaseMap(TestWorld.TestMapId);
+            _mapChange = World.Freeze<Mock<IMapChangeService>>();
+            _bus = World.Freeze<Mock<IMessageBus>>();
+            var scripts = World.Freeze<Mock<IScriptedInstanceService>>();
+            var script = new OneRoomBattle();
+            scripts.Setup(s => s.LoadScriptAsync(RainbowBattle.Script)).ReturnsAsync(script);
+            scripts.Setup(s => s.InstantiateAsync(script, MapInstanceType.RainbowBattleInstance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
+                {
+                    _run = new ScriptedInstanceRun(
+                        host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
+                        new GameObject.Services.BattleService.NpcMonsterCatalog([]), new GameObject.Services.BattleService.RandomProvider(), World.Clock,
+                        World.SessionRegistry, World.Create<GameObject.Services.BattleService.AggroService>(),
+                        World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
+                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                    return _run;
+                });
+            scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
+            _service = World.Create<RainbowBattle>();
+
+            _red = await PlayerOfLevelAsync(60);
+            _blue = await PlayerOfLevelAsync(50);
+            _blueMate = await PlayerOfLevelAsync(40);
+            _map.Sessions = _room.Object;
+            _crystal = _map.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = RainbowBattle.LargeCrystal, MaxHp = 10 }, 1, 1);
+        }
+
+        [TestMethod]
+        public async Task TheStrongestGoesRedAndTheOthersBlue()
+        {
+            await new Spec("The battle deals the strongest player to red and the next two to blue, and tells each their team")
+                .WhenAsync(TheBattleStartsAsync)
+                .Then(_Should_BeOnTheTeam_, _red, RainbowBattleTeamType.Red)
+                .And(_Should_BeOnTheTeam_, _blue, RainbowBattleTeamType.Blue)
+                .And(_Should_BeOnTheTeam_, _blueMate, RainbowBattleTeamType.Blue)
+                .And(_ShouldBeTold_, _red, Game18NConstString.InRedTeam)
+                .And(_ShouldBeTold_, _blue, Game18NConstString.InBlueTeam)
+                .And(EveryoneShouldHaveBeenTakenIntoTheBattle)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CapturingACrystalTellsTheEnemyAndCountsIt()
+        {
+            await new Spec("A crystal held long enough goes to the team, the enemy is told, and the scores show it")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .WhenAsync(_CapturesTheCrystalAsync, _red)
+                .ThenAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .And(_ShouldSeeTheTeamHold_LargeCrystals, _red, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RetakingACrystalSaysItWasTakenFromTheEnemy()
+        {
+            await new Spec("Taking back a crystal the other team held tells them it was captured from them")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .AndAsync(_CapturesTheCrystalAsync, _red)
+                .AndAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .WhenAsync(_CapturesTheCrystalAsync, _blue)
+                .ThenAsync(_ShouldEventuallyBeTold_, _red, Game18NConstString.FlagCapturedByEnemies)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACaptureCutShortCountsForNothing()
+        {
+            await new Spec("A capture finished before its bar is full does not take the crystal")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .WhenAsync(_CapturesTheCrystalTooSoonAsync, _red)
+                .ThenAsync(_ShouldNotBeTold_, _blue, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task HeldCrystalsScoreEveryInterval()
+        {
+            await new Spec("Each scoring interval a team earns the points of the crystals it holds")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .AndAsync(_CapturesTheCrystalAsync, _red)
+                .AndAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .WhenAsync(AScoringIntervalPassesAsync)
+                .Then(TheRoomShouldBeTold_With_, Game18NConstString.RedEarnedPoints, RainbowBattle.PointsOf(RainbowCrystalSize.Large))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWinnersGetTheGiftAndTheLosersTheConsolation()
+        {
+            await new Spec("At the end the team with more points wins the gift, the other gets the consolation, and the result is published")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(TheCrystalIsPlacedAsync)
+                .AndAsync(_CapturesTheCrystalAsync, _red)
+                .AndAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.EnemyHasCapturedTheFlagX)
+                .AndAsync(AScoringIntervalPassesAsync)
+                .WhenAsync(TheBattleEnds_Async, EndStateType.Success)
+                .Then(TheRoomShouldBeTold_, Game18NConstString.RedTeamWon)
+                .And(_ShouldBeTold_, _red, Game18NConstString.WonRainbowBattle)
+                .And(_ShouldBeTold_, _blue, Game18NConstString.LostRainbowBattle)
+                .And(_ShouldHold_Of_, _red, (short)3, GiftVNum)
+                .And(_ShouldHold_Of_, _blue, (short)1, ConsolationVNum)
+                .And(TheEndShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AScorelessBattleIsADraw()
+        {
+            await new Spec("A battle where nobody scored is a draw, nobody is told they won or lost")
+                .GivenAsync(TheBattleStartsAsync)
+                .WhenAsync(TheBattleEnds_Async, EndStateType.Success)
+                .Then(TheRoomShouldBeTold_, Game18NConstString.Draw)
+                .And(_ShouldNotHaveBeenTold_, _red, Game18NConstString.WonRainbowBattle)
+                .And(_ShouldNotHaveBeenTold_, _blue, Game18NConstString.LostRainbowBattle)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUnfinishedBattleRewardsNobody()
+        {
+            await new Spec("A battle that does not finish only hides the clock")
+                .GivenAsync(TheBattleStartsAsync)
+                .WhenAsync(TheBattleEnds_Async, EndStateType.Timeout)
+                .Then(TheRoomShouldNotBeTold_, Game18NConstString.Draw)
+                .And(_ShouldHold_Of_, _red, (short)0, ConsolationVNum)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallenPlayerIsFrozenAndTheKillCounted()
+        {
+            await new Spec("A player who falls is frozen with full HP and the enemy who felled them scores a kill")
+                .GivenAsync(TheBattleStartsAsync)
+                .WhenAsync(_Fells_Async, _red, _blue)
+                .ThenAsync(_ShouldEventuallyBeFrozen, _blue)
+                .AndAsync(_ShouldEventuallyBeTold_, _blue, Game18NConstString.IceEffect)
+                .And(_ShouldHave_Kills, _red, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATeammateFreesAFrozenPlayer()
+        {
+            await new Spec("A teammate who finishes the rescue bar frees a frozen player")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .WhenAsync(_Rescues_Async, _blueMate, _blue)
+                .ThenAsync(_ShouldEventuallyBeFree, _blue)
+                .And(TheRoomShouldBeTold2_, Game18NConstString.PlayerFreedPlayerXFromTheIce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEnemyCannotFreeAFrozenPlayer()
+        {
+            await new Spec("A player of the other team cannot start freeing a frozen player")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .WhenAsync(_StartsRescuing_Async, _red, _blue)
+                .Then(_ShouldHaveNoBarRunning, _red)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFrozenPlayerThawsOnTheirOwn()
+        {
+            await new Spec("A frozen player nobody frees thaws once the freeze runs out")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_Fells_Async, _red, _blue)
+                .AndAsync(_ShouldEventuallyBeFrozen, _blue)
+                .WhenAsync(TheFreezeRunsOutAsync)
+                .ThenAsync(_ShouldEventuallyBeFree, _blue)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GoingBackLeavesTheTeam()
+        {
+            await new Spec("A player sent back leaves their team and the battle window closes")
+                .GivenAsync(TheBattleStartsAsync)
+                .WhenAsync(_IsSentBackAsync, _red)
+                .Then(_ShouldHaveNoTeam, _red)
+                .And(_ShouldSeeTheBattleWindowClose, _red)
+                .ExecuteAsync();
+        }
+
+        private async Task<ClientSession> PlayerOfLevelAsync(byte level)
+        {
+            var session = await World.CreateSessionAsync();
+            session.Character.MapInstance = _map;
+            session.Character.Level = level;
+            World.SessionRegistry.UpdateCharacter(session.ConnectedChannel.Id, session.Character.CharacterId, _map.MapInstanceId);
+            return session;
+        }
+
+        private async Task TheBattleStartsAsync()
+        {
+            Assert.IsTrue(_service.TryStart(false));
+            await UntilAsync(() => _red.LastPackets.OfType<QnamliPacket>().Any());
+            foreach (var session in new[] { _red, _blue, _blueMate })
+            {
+                await _service.RegisterAsync(session);
+            }
+
+            World.Clock.AdvanceSeconds((int)RainbowBattle.SignUpTime.TotalSeconds + 1);
+            await UntilAsync(() => _blueMate.LastPackets.OfType<FbtWindowPacket>().Any(p => p.IsInBattle));
+            _map.MapInstanceType = MapInstanceType.RainbowBattleInstance;
+        }
+
+        private Task TheCrystalIsPlacedAsync() => _run.NotNull().Host.NpcPlacedAsync(_run.NotNull(), _map, _crystal);
+
+        private async Task _CapturesTheCrystalAsync(ClientSession player)
+        {
+            await _service.StartCaptureAsync(player.Character, _crystal);
+            World.Clock.AdvanceSeconds((int)RainbowBattle.CaptureTime.TotalSeconds);
+            await _service.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
+        }
+
+        private async Task _CapturesTheCrystalTooSoonAsync(ClientSession player)
+        {
+            await _service.StartCaptureAsync(player.Character, _crystal);
+            World.Clock.AdvanceSeconds(1);
+            await _service.CompleteCaptureAsync(player.Character, (int)_crystal.VisualId);
+            await Task.Delay(100);
+        }
+
+        private async Task AScoringIntervalPassesAsync()
+        {
+            var run = _run.NotNull();
+            await run.Host.TickAsync(run);
+            World.Clock.AdvanceSeconds((int)RainbowBattle.ScoringInterval.TotalSeconds);
+            await run.Host.TickAsync(run);
+        }
+
+        private Task TheBattleEnds_Async(EndStateType state) => _run.NotNull().Host.EndedAsync(_run.NotNull(), state);
+
+        private Task _Fells_Async(ClientSession killer, ClientSession victim)
+        {
+            victim.Character.Hp = 0;
+            victim.Character.IsAlive = false;
+            return _service.PlayerDownAsync(victim.Character, killer.Character);
+        }
+
+        private async Task _Rescues_Async(ClientSession rescuer, ClientSession frozen)
+        {
+            await _service.StartRescueAsync(rescuer.Character, frozen.Character);
+            World.Clock.AdvanceSeconds((int)RainbowBattle.RescueTime.TotalSeconds);
+            await _service.CompleteRescueAsync(rescuer.Character, frozen.Character.CharacterId);
+        }
+
+        private Task _StartsRescuing_Async(ClientSession rescuer, ClientSession frozen) =>
+            _service.StartRescueAsync(rescuer.Character, frozen.Character);
+
+        private Task TheFreezeRunsOutAsync()
+        {
+            World.Clock.AdvanceSeconds((int)RainbowBattle.FrozenTime.TotalSeconds);
+            return _run.NotNull().Host.TickAsync(_run.NotNull());
+        }
+
+        private Task _IsSentBackAsync(ClientSession session) => _run.NotNull().Host.ReturnAsync(session);
+
+        private void _Should_BeOnTheTeam_(ClientSession session, RainbowBattleTeamType team) =>
+            Assert.AreEqual(team, session.Character.RainbowBattleTeam);
+
+        private void _ShouldBeTold_(ClientSession session, Game18NConstString message) =>
+            Assert.IsTrue(session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void _ShouldNotHaveBeenTold_(ClientSession session, Game18NConstString message) =>
+            Assert.IsFalse(session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private async Task _ShouldNotBeTold_(ClientSession session, Game18NConstString message)
+        {
+            await Task.Delay(100);
+            _ShouldNotHaveBeenTold_(session, message);
+        }
+
+        private Task _ShouldEventuallyBeTold_(ClientSession session, Game18NConstString message) =>
+            UntilAsync(() => session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void _ShouldSeeTheTeamHold_LargeCrystals(ClientSession session, int count) =>
+            Assert.AreEqual(count, session.LastPackets.OfType<FbsPacket>().Last().BigFlags);
+
+        private void EveryoneShouldHaveBeenTakenIntoTheBattle() =>
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()),
+                Times.Exactly(3));
+
+        private void TheRoomShouldBeTold_(Game18NConstString message) =>
+            Assert.IsTrue(Broadcast().OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void TheRoomShouldNotBeTold_(Game18NConstString message) =>
+            Assert.IsFalse(Broadcast().OfType<MsgiPacket>().Any(p => p.Message == message));
+
+        private void TheRoomShouldBeTold2_(Game18NConstString message) =>
+            Assert.IsTrue(Broadcast().OfType<Msgi2Packet>().Any(p => p.Message == message));
+
+        private void TheRoomShouldBeTold_With_(Game18NConstString message, int amount)
+        {
+            var told = Broadcast().OfType<MsgiPacket>().Single(p => p.Message == message);
+            Assert.AreEqual(amount.ToString(), told.Game18NArguments[0]?.ToString());
+        }
+
+        private IEnumerable<IPacket> Broadcast() =>
+            _room.Invocations.SelectMany(i => i.Arguments)
+                .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : []);
+
+        private void _ShouldHold_Of_(ClientSession session, short amount, short vNum) =>
+            Assert.AreEqual(amount, (short)session.Character.InventoryService.Values
+                .Where(i => i.ItemInstance.ItemVNum == vNum).Sum(i => i.ItemInstance.Amount));
+
+        private void TheEndShouldBePublished() =>
+            _bus.Verify(b => b.PublishAsync(It.IsAny<RainbowBattleEndedEvent>(), It.IsAny<DeliveryOptions?>()), Times.Once);
+
+        private Task _ShouldEventuallyBeFrozen(ClientSession session) => UntilAsync(() =>
+            session.Character.RainbowBattleThawsAt != null && session.Character.NoMove && session.Character.IsAlive
+            && session.Character.Hp == session.Character.MaxHp);
+
+        private Task _ShouldEventuallyBeFree(ClientSession session) => UntilAsync(() =>
+            session.Character.RainbowBattleThawsAt == null && !session.Character.NoMove && !session.Character.NoAttack);
+
+        private void _ShouldHave_Kills(ClientSession session, int kills) => Assert.AreEqual(kills, session.Character.RainbowBattleKills);
+
+        private void _ShouldHaveNoBarRunning(ClientSession session) =>
+            Assert.IsFalse(session.LastPackets.OfType<DelayPacket>().Any());
+
+        private void _ShouldHaveNoTeam(ClientSession session) => Assert.IsNull(session.Character.RainbowBattleTeam);
+
+        private void _ShouldSeeTheBattleWindowClose(ClientSession session)
+        {
+            Assert.IsFalse(session.LastPackets.OfType<FbtWindowPacket>().Last().IsInBattle);
+            Assert.IsTrue(session.LastPackets.OfType<FbtLeavePacket>().Any());
+        }
+
+        private static async Task UntilAsync(Func<bool> condition)
+        {
+            for (var i = 0; i < 300 && !condition(); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.IsTrue(condition());
+        }
+    }
+}
