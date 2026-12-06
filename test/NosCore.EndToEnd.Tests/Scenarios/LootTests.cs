@@ -130,11 +130,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var shared = bob.Mark();
             var asked = alice.Mark();
             // Whichever of the two leads: the other one is refused, and only one of them asks at a time.
-            await alice.SendAsync(new GopPacket { Option = GopPacketType.GroupSharing, IsActive = true });
+            await alice.SendAsync(new GopPacket { Option = GopPacketType.GroupSharing, IsActive = false });
             var answer = await alice.ExpectSinceAsync<IPacket>(asked, p => IsAnnounced(p) || IsRefused(p), "the answer to the loot mode");
             if (IsRefused(answer))
             {
-                await bob.SendAsync(new GopPacket { Option = GopPacketType.GroupSharing, IsActive = true });
+                await bob.SendAsync(new GopPacket { Option = GopPacketType.GroupSharing, IsActive = false });
             }
 
             await bob.ExpectSinceAsync<MsgiPacket>(shared, IsAnnounced, "the new way of looting announced");
