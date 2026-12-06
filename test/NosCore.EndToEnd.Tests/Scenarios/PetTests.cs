@@ -121,7 +121,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await OrderAsync(alice, pet, WorldData.PetSkill);
 
             var cast = await bob.ExpectSinceAsync<CtPacket>(watched,
-                p => p.VisualType == VisualType.Npc && p.VisualId == pet && p.TargetVisualType == VisualType.Monster
+                p => p.VisualType == VisualType.Npc && p.VisualId == pet && p.SkillId == WorldData.PetSkill && p.TargetVisualType == VisualType.Monster
                     && p.TargetId == WorldData.SturdyMonster, "the pet's cast");
             Assert.AreEqual((long)WorldData.PetSkill, cast.SkillId, "the cast names the skill");
             var hit = await bob.ExpectSinceAsync(watched, HitBy(pet), "the pet's hit");
