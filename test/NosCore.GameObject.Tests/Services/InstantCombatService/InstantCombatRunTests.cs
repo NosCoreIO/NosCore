@@ -1,0 +1,244 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Instances.Abstractions;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Tests.Shared;
+using InstantCombat = NosCore.GameObject.Services.InstantCombatService.InstantCombatService;
+
+namespace NosCore.GameObject.Tests.Services.InstantCombatService
+{
+    [TestClass]
+    public class InstantCombatRunTests
+    {
+        private sealed class OneArena : InstanceScript
+        {
+            public OneArena() => Definition = InstanceDefinitionBuilder.Named(0, InstantCombat.Script, InstantCombat.Script)
+                .WithRoom(TestWorld.TestMapId, out _)
+                .Build();
+        }
+
+        private TestWorld World;
+        private MapInstance _map;
+        private Mock<IScriptedInstanceService> _instances;
+        private Mock<IMapChangeService> _mapChange;
+        private Mock<IFamilyContributionService> _family;
+        private ScriptedInstanceRun? _run;
+        private OneArena _script;
+        private ClientSession _fighter;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _map = World.GetBaseMap(0);
+            _script = new OneArena();
+            _instances = World.Freeze<Mock<IScriptedInstanceService>>();
+            _instances.Setup(s => s.LoadScriptAsync(InstantCombat.Script)).ReturnsAsync(_script);
+            _instances.Setup(s => s.InstantiateAsync(_script, MapInstanceType.InstantCombatInstance, It.IsAny<IInstanceRunHost>()))
+                .ReturnsAsync((IInstanceScript logic, MapInstanceType _, IInstanceRunHost host) =>
+                {
+                    _run = new ScriptedInstanceRun(
+                        host, logic, new Dictionary<int, MapInstance> { [logic.Definition.Rooms[0].Key] = _map },
+                        new GameObject.Services.BattleService.NpcMonsterCatalog([]), new GameObject.Services.BattleService.RandomProvider(), World.Clock,
+                        World.SessionRegistry, World.Create<GameObject.Services.BattleService.AggroService>(),
+                        World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
+                        World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                    return _run;
+                });
+            _mapChange = World.Freeze<Mock<IMapChangeService>>();
+            _family = World.Freeze<Mock<IFamilyContributionService>>();
+            World.Inject(new List<InstantCombatMonsterDto>
+            {
+                new() { LevelMinimum = 1, Wave = 1, NpcMonsterVNum = 333, Amount = 4, IsMoving = true },
+                new() { LevelMinimum = 1, Wave = 2, NpcMonsterVNum = 334, Amount = 2 },
+                new() { LevelMinimum = 40, Wave = 1, NpcMonsterVNum = 335, Amount = 9 },
+            });
+            _fighter = await World.CreateSessionAsync();
+            _fighter.Character.Level = 10;
+        }
+
+        private static async Task UntilAsync(Func<bool> condition)
+        {
+            for (var i = 0; i < 300 && !condition(); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.IsTrue(condition());
+        }
+
+        private async Task RunTheSignUpAsync(InstantCombat service, bool signUp = true)
+        {
+            Assert.IsTrue(service.TryStart(false));
+            await UntilAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
+            if (signUp)
+            {
+                service.SignUp(_fighter);
+            }
+
+            for (var i = 0; i < 200 && service.IsRunning; i++)
+            {
+                World.Clock.AdvanceSeconds(30);
+                await Task.Delay(10);
+            }
+
+            Assert.IsFalse(service.IsRunning);
+        }
+
+        private Task EndAsync(EndStateType state)
+        {
+            var run = _run.NotNull();
+            return run.Host.EndedAsync(run, state);
+        }
+
+        private IEnumerable<string> Announcements() => _fighter.LastPackets.OfType<MsgiPacket>()
+            .Where(p => p is { Type: MessageType.Default, Message: Game18NConstString.InstantCombatWillBegin })
+            .Select(p => string.Join(",", p.Game18NArguments.Take(2)));
+
+        [TestMethod]
+        public async Task TheCountdownIsAnnouncedAtFiveMinutesOneMinuteThirtyAndTenSeconds()
+        {
+            var service = World.Create<InstantCombat>();
+            var armed = World.Clock.ArmedTimers;
+            Assert.IsTrue(service.TryStart(true));
+
+            foreach (var (announced, wait) in new[] { (1, 4 * 60), (2, 30), (3, 20), (4, 10) })
+            {
+                await UntilAsync(() => Announcements().Count() == announced && World.Clock.ArmedTimers > armed);
+                World.Clock.AdvanceSeconds(wait);
+            }
+
+            await UntilAsync(() => _fighter.LastPackets.OfType<QnamliPacket>().Any());
+
+            Assert.AreEqual(string.Join(" | ",
+                    $"{(int)Game18NConstString.InMinutes},5", $"{(int)Game18NConstString.InMinutes},1",
+                    $"{(int)Game18NConstString.InSeconds},30", $"{(int)Game18NConstString.InSeconds},10"),
+                string.Join(" | ", Announcements()));
+            Assert.AreEqual(TimeSpan.FromMinutes(5), InstantCombat.CountdownLength);
+        }
+
+        [TestMethod]
+        public async Task ASignedUpPlayerIsTakenIntoTheArenaAroundItsStart()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(_fighter, _map.MapInstanceId,
+                It.Is<int?>(x => Math.Abs(x.GetValueOrDefault() - _script.Definition.StartX) <= InstantCombat.ArrivalSpread),
+                It.Is<int?>(y => Math.Abs(y.GetValueOrDefault() - _script.Definition.StartY) <= InstantCombat.ArrivalSpread)), Times.Once);
+            Assert.AreEqual("Instant Combat 1+", _run.NotNull().Host.Name);
+        }
+
+        [TestMethod]
+        public async Task NobodyIsTakenInWhenNobodySignedUp()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>(), signUp: false);
+
+            Assert.IsNull(_run);
+        }
+
+        [TestMethod]
+        public void SigningUpBeforeTheStartDoesNothing()
+        {
+            World.Create<InstantCombat>().SignUp(_fighter);
+
+            Assert.IsFalse(_fighter.Character.IsWaitingForEvent);
+        }
+
+        [TestMethod]
+        public async Task EachWaveSendsTheBracketsOwnMonsters()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+
+            Assert.AreEqual("333x4 moving", string.Join(" ", host.WaveMonsters(1).Select(m => $"{m.VNum}x{m.Amount}{(m.IsMoving ? " moving" : "")}")));
+            Assert.AreEqual("334x2", string.Join(" ", host.WaveMonsters(2).Select(m => $"{m.VNum}x{m.Amount}{(m.IsMoving ? " moving" : "")}")));
+            Assert.IsFalse(host.WaveMonsters(3).Any());
+        }
+
+        [TestMethod]
+        public async Task SurvivorsOfAWonCombatAreRewardedAndTheirFamilyCredited()
+        {
+            _fighter.Character.Family = new Family { FamilyId = 8 };
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var gold = _fighter.Character.Gold;
+
+            await EndAsync(EndStateType.Success);
+
+            Assert.IsTrue(_fighter.Character.Gold > gold);
+            var characterId = _fighter.Character.CharacterId;
+            _family.Verify(f => f.InstantCombatWonAsync(8, characterId), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AFallenPlayerOfAWonCombatGetsNothing()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var gold = _fighter.Character.Gold;
+            _fighter.Character.IsAlive = false;
+
+            await EndAsync(EndStateType.Success);
+
+            Assert.AreEqual(gold, _fighter.Character.Gold);
+        }
+
+        [TestMethod]
+        public async Task ATimedOutCombatSendsEveryoneBackWithTheReason()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var (mapId, mapX, mapY) = (_fighter.Character.MapId, _fighter.Character.MapX, _fighter.Character.MapY);
+
+            await EndAsync(EndStateType.Fail);
+
+            _mapChange.Verify(s => s.ChangeMapAsync(_fighter, mapId, mapX, mapY), Times.Once);
+            PacketAssert.AreEqual(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.InstantCombatOver,
+                ArgumentType = 11,
+                Game18NArguments = { (int)Game18NConstString.TimeLimitExceeded },
+            }, _fighter.LastPackets.OfType<MsgiPacket>().Last());
+        }
+
+        [TestMethod]
+        public async Task AnyOtherEndChangesNothing()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var gold = _fighter.Character.Gold;
+
+            await EndAsync(EndStateType.Timeout);
+
+            Assert.AreEqual(gold, _fighter.Character.Gold);
+            _mapChange.Verify(s => s.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task LeavingTheArenaGoesBackHome()
+        {
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var (mapId, mapX, mapY) = (_fighter.Character.MapId, _fighter.Character.MapX, _fighter.Character.MapY);
+
+            await _run.NotNull().Host.ReturnAsync(_fighter);
+
+            _mapChange.Verify(s => s.ChangeMapAsync(_fighter, mapId, mapX, mapY), Times.Once);
+        }
+    }
+}
