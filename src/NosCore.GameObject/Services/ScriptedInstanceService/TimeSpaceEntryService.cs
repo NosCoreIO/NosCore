@@ -6,12 +6,15 @@
 
 using NosCore.Algorithm.DignityService;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.Instances.Abstractions;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.ClientPackets.Event;
@@ -26,7 +29,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class TimeSpaceEntryService(IScriptedInstanceService scriptedInstanceService,
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
-            ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService)
+            ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog)
         : ITimeSpaceEntryService
     {
         private const int LoserModeClockScale = 2;
@@ -119,11 +122,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            var missing = character.MissingRequiredItem(entrance);
-            if (missing != null)
+            if (character.MissingRequiredItem(entrance) is { } missing)
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FollowingItemRequired,
-                    2, missing.VNum.ToString()));
+                await RefuseMissingItemAsync(session, missing);
                 return;
             }
 
@@ -193,11 +194,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            var missing = character.MissingRequiredItem(entrance);
-            if (missing != null)
+            if (character.MissingRequiredItem(entrance) is { } missing)
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FollowingItemRequired,
-                    2, missing.VNum.ToString()));
+                await RefuseMissingItemAsync(session, missing);
                 return;
             }
 
@@ -247,6 +246,22 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 Script = $"timespace-{item.EffectValue:00}",
                 StoneVNum = item.VNum
             });
+        }
+
+        private async Task RefuseMissingItemAsync(ClientSession session, InstanceGift missing)
+        {
+            var character = session.Character;
+            if (missing.VNum != itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower))
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FollowingItemRequired,
+                    2, missing.VNum.ToString()));
+                return;
+            }
+
+            await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSeedOfPower });
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Default, Game18NConstString.SeedsOfPowerNeededForMission,
+                4, (long)missing.Amount));
+            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CouldNotExecuteEnergyField });
         }
 
         private static Task RefuseAsync(ClientSession session, Game18NConstString message)
