@@ -9,6 +9,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
+using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Entities;
@@ -46,14 +47,19 @@ namespace NosCore.GameObject.Services.MateService
             entity.PositionX = x;
             entity.PositionY = y;
 
-            await SendAsync(owner, new MovePacket
+            // The owner's client already walked its mate there, and a hidden owner's mate must stay out of sight.
+            if (!owner.Invisible && owner.Channel is { } channel)
             {
-                VisualType = VisualType.Npc,
-                VisualEntityId = mate.MateTransportId,
-                MapX = x,
-                MapY = y,
-                Speed = mate.NpcMonster.Speed
-            });
+                await owner.MapInstance.SendPacketAsync(new MovePacket
+                {
+                    VisualType = VisualType.Npc,
+                    VisualEntityId = mate.MateTransportId,
+                    MapX = x,
+                    MapY = y,
+                    Speed = mate.NpcMonster.Speed
+                }, new EveryoneBut(channel.Id));
+            }
+
             return true;
         }
 

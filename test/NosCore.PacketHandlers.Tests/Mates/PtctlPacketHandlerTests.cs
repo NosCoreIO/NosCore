@@ -114,15 +114,15 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
-        public async Task AHiddenOwnersPetOnlyMovesOnTheOwnersScreen()
+        public async Task AHiddenOwnersPetMoveIsSentToNobody()
         {
-            await new Spec("An invisible owner's pet move is sent to the owner alone")
+            await new Spec("An invisible owner's pet move is kept from the map, and the owner's client already drew it")
                 .GivenAsync(APetOutAt_, (short)5, (short)5)
                 .And(TheOwnerIsInvisible)
                 .WhenAsync(OrderingTo_, (short)6, (short)4)
                 .Then(ThePetShouldStandAt_, (short)6, (short)4)
                 .And(NothingShouldBeBroadcast)
-                .And(TheOwnerShouldSeeThePetMove)
+                .And(TheOwnerShouldNotBeSentThePetMove)
                 .ExecuteAsync();
         }
 
@@ -280,9 +280,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
             Assert.IsFalse(_map.LastPackets.OfType<MovePacket>().Any());
         }
 
-        private void TheOwnerShouldSeeThePetMove()
+        private void TheOwnerShouldNotBeSentThePetMove()
         {
-            Assert.IsTrue(_session.LastPackets.OfType<MovePacket>().Any(s => s.VisualEntityId == _pet.MateTransportId));
+            Assert.IsFalse(_session.LastPackets.OfType<MovePacket>().Any(s => s.VisualEntityId == _pet.MateTransportId));
         }
     }
 }
