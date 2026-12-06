@@ -828,15 +828,25 @@ namespace NosCore.GameObject.Services.BattleService
         private static bool CanCast(IAliveEntity origin) =>
             origin.IsAlive && !origin.NoAttack && origin is not MateComponentBundle { Mate.Loyalty: <= 0 };
 
-        private bool IsStunned(IAliveEntity origin) => buffService.HasEffect(origin, BCardEffect.SpecialAttackNoAttack);
+        // Type 82 subtypes 51 and 52, "cannot attack for %s sec.", last as long as their card.
+        private bool IsStunned(IAliveEntity origin) => buffService.HasEffect(origin, BCardEffect.SpecialAttackNoAttack)
+            || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttack)
+            || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttackNegated);
 
         private bool IsKindDisabled(IAliveEntity origin, SkillInfo skill) =>
-            DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
+            IsLimitedToBasicAttacks(origin, skill)
+            || DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
             {
                 AttackKind.Melee => buffService.HasEffect(origin, BCardEffect.SpecialAttackMeleeDisabled),
                 AttackKind.Ranged => buffService.HasEffect(origin, BCardEffect.SpecialAttackRangedDisabled),
                 _ => buffService.HasEffect(origin, BCardEffect.SpecialAttackMagicDisabled),
             };
+
+        // Type 82 subtype 41 leaves monsters alone; subtype 42 holds for anyone.
+        private bool IsLimitedToBasicAttacks(IAliveEntity origin, SkillInfo skill) =>
+            skill.CastId != 0
+            && ((origin is not MonsterComponentBundle && buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacks))
+                || buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacksNegated));
 
         // A side's base camp stands in Glacernon for its enemies to tear down, not for its own players.
         private static bool IsOwnSidesBuilding(IAliveEntity origin, IAliveEntity target) =>

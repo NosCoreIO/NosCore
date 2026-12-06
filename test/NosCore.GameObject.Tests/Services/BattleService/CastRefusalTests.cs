@@ -111,6 +111,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASkillUnderAngerStopsTheAutoAttack()
+        {
+            await new Spec("A skill cast under a card that allows only basic attacks is refused and stops the auto attack")
+                .Given(TheCasterCannotUse_, BCardEffect.AngerSkillOnlyNormalAttacks)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelAutoAttack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABasicAttackUnderAngerGoesAhead()
+        {
+            await new Spec("A basic attack under a card that allows only basic attacks goes ahead")
+                .Given(TheCasterCannotUse_, BCardEffect.AngerSkillOnlyNormalAttacks)
+                .And(TheSkillIsTheBasicAttack)
+                .WhenAsync(TheCasterCasts)
+                .Then(NoAutoAttackCancelShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACasterThatCannotAttackOnlyEndsTheCast()
+        {
+            await new Spec("A cast by a caster under a card that forbids attacking is refused with a cast cancel")
+                .Given(TheCasterCannotUse_, BCardEffect.AngerSkillCannotAttack)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnAttackAimedAtTheCasterItselfOnlyEndsTheCast()
         {
             await new Spec("An attack skill aimed at the caster itself is refused with a cast cancel")
@@ -166,6 +199,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheCasterCannotUse_(BCardEffect effect) =>
             _buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), effect)).Returns(true);
+
+        private void TheSkillIsTheBasicAttack() =>
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { CastId = 0 });
 
         private void TheTargetIsTheCaster() => _target = _caster.Character;
 
