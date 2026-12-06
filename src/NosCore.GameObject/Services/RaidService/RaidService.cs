@@ -153,6 +153,12 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
+            {
+                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
+                return;
+            }
+
             if (target.Character.GroupRequestBlocked)
             {
                 await leader.SendPacketAsync(new MsgiPacket
@@ -160,12 +166,6 @@ namespace NosCore.GameObject.Services.RaidService
                     Type = MessageType.Default,
                     Message = Game18NConstString.TargetGroupBlocked
                 });
-                return;
-            }
-
-            if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
-            {
-                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
                 return;
             }
 

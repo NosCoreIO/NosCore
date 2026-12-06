@@ -42,6 +42,7 @@ even when its packets are covered here.
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
+| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join | `RaidTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |

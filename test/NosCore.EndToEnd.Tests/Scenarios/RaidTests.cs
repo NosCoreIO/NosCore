@@ -18,12 +18,14 @@ using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Movement;
+using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Portals;
+using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -178,6 +180,70 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Game18NArguments = { leaver.Name }
             }, await leader.ExpectSinceAsync<Sayi2Packet>(left, p => p.Message == Game18NConstString.PlayerHasLeftTeam,
                 "the leader reads who left"));
+        }
+
+        private static async Task<TestClient> LeaderWithATeamAsync(string name)
+        {
+            var leaderPlayer = await AtTheGateAsync(name, WorldData.RaidGateX);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            var leader = await EnterAsync(leaderPlayer);
+            await OpenTeamAsync(leader);
+            return leader;
+        }
+
+        private static async Task BlacklistAsync(TestClient who, TestClient whom)
+        {
+            var listed = who.Mark();
+            await who.SendAsync(new BlInsPacket { CharacterId = whom.CharacterId });
+            await who.ExpectSinceAsync<BlinitPacket>(listed, p => (p.SubPackets ?? []).Any(b => b?.RelatedCharacterId == whom.CharacterId),
+                "the blacklist with the other in it");
+        }
+
+        private static async Task<InfoiPacket> InviteRefusedAsync(TestClient leader, TestClient target)
+        {
+            var invited = leader.Mark();
+            var asked = target.Mark();
+            await leader.SendAsync(new RdPacket { Type = 1, CharacterId = target.CharacterId });
+            var refusal = await leader.ExpectSinceAsync<InfoiPacket>(invited, p => p.Message == Game18NConstString.AlreadyBlacklisted,
+                "the leader told the invitation is refused");
+            Assert.IsTrue(await target.NoneSinceAsync<Qnai2Packet>(asked, p => p.Question == Game18NConstString.AskJoinToTeam,
+                TimeSpan.FromSeconds(1)), "the target is not asked to join");
+            return refusal;
+        }
+
+        [TestMethod]
+        public async Task APlayerBlockingGroupRequestsIsNotAskedToJoinATeam()
+        {
+            await using var leader = await LeaderWithATeamAsync("Asker");
+            await using var bob = await EnterAsync(await Harness.AddPlayerAsync("Bob", WorldData.JellyEntrance, 22,
+                WorldData.RaidGateY + 1, c => { c.Level = WorldData.RaidLevel; c.GroupRequestBlocked = true; }));
+
+            var invited = leader.Mark();
+            await leader.SendAsync(new RdPacket { Type = 1, CharacterId = bob.CharacterId });
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.TargetGroupBlocked },
+                await leader.ExpectSinceAsync(invited, Told(Game18NConstString.TargetGroupBlocked), "the leader told requests are blocked"));
+            Assert.IsTrue(await bob.NoneSinceAsync<Qnai2Packet>(0, p => p.Question == Game18NConstString.AskJoinToTeam,
+                TimeSpan.FromSeconds(1)), "the target is not asked to join");
+        }
+
+        [TestMethod]
+        public async Task ALeaderCannotInviteSomeoneTheyBlacklisted()
+        {
+            await using var leader = await LeaderWithATeamAsync("Grudge");
+            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+            await BlacklistAsync(leader, bob);
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted }, await InviteRefusedAsync(leader, bob));
+        }
+
+        [TestMethod]
+        public async Task ALeaderCannotInviteSomeoneWhoBlacklistedThem()
+        {
+            await using var leader = await LeaderWithATeamAsync("Shunned");
+            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 22));
+            await BlacklistAsync(bob, leader);
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted }, await InviteRefusedAsync(leader, bob));
         }
 
         private static async Task<List<TestClient>> StartTeamAsync(List<Player> players, List<TestClient> team)
