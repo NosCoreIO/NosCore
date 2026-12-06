@@ -34,12 +34,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
         public async Task EachFamilyIsCreditedOnceWithItsOwnWinners()
         {
             await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent(
-                [new RaidWinner(1, 10), new RaidWinner(2, 20), new RaidWinner(1, 11)], 7, true));
+                [new RaidWinner(1, 10), new RaidWinner(2, 20), new RaidWinner(1, 11, true)], 7, true));
 
             _contributions.Verify(s => s.RaidWonAsync(1, It.Is<IReadOnlyCollection<long>>(ids =>
-                ids.SequenceEqual(new long[] { 10, 11 })), 7, true, false, false), Times.Once);
+                ids.SequenceEqual(new long[] { 10, 11 })), It.Is<IReadOnlyCollection<long>>(ids => ids.SequenceEqual(new long[] { 11 })), 7, true, false, false), Times.Once);
             _contributions.Verify(s => s.RaidWonAsync(2, It.Is<IReadOnlyCollection<long>>(ids =>
-                ids.SequenceEqual(new long[] { 20 })), 7, true, false, false), Times.Once);
+                ids.SequenceEqual(new long[] { 20 })), It.Is<IReadOnlyCollection<long>>(ids => ids.Count == 0), 7, true, false, false), Times.Once);
             _contributions.VerifyNoOtherCalls();
         }
 
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
         {
             await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent([new RaidWinner(1, 10)], 33, true, true));
 
-            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), 33, true, true, false), Times.Once);
+            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), It.IsAny<IReadOnlyCollection<long>>(), 33, true, true, false), Times.Once);
         }
 
         [TestMethod]
@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
         {
             await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent([new RaidWinner(1, 10)], 33, true, false, true));
 
-            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), 33, true, false, true), Times.Once);
+            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), It.IsAny<IReadOnlyCollection<long>>(), 33, true, false, true), Times.Once);
         }
 
         [TestMethod]

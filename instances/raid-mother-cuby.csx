@@ -66,6 +66,7 @@ public class MotherCubyRaid : InstanceScript
             .WithObjective(ObjectiveKind.KillMonster, Cuby, CubyCount)
             .WithObjective(ObjectiveKind.UseObject, LeverOff, (short)Levers.Length)
             .WithReward(4684, 1)
+            .WithHelperReward(2320, 1)
             .WithReputation(900)
             .WithRaidHudValue(25)
             .Build();

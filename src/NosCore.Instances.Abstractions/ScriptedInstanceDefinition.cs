@@ -73,6 +73,8 @@ namespace NosCore.Instances.Abstractions
 
         public IReadOnlyList<InstanceGift> ConsolationItems { get; init; } = [];
 
+        public IReadOnlyList<InstanceGift> HelperItems { get; init; } = [];
+
         public IReadOnlyList<InstanceGift> DrawItems { get; init; } = [];
 
         public IReadOnlyList<InstanceGift> SpecialItems { get; init; } = [];

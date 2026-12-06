@@ -149,6 +149,7 @@ namespace NosCore.Tests.Shared
             QuicklistEntryDao = Dao<QuicklistEntry, QuicklistEntryDto, Guid>();
             CompletedTimeSpaceDao = Dao<CompletedTimeSpace, CompletedTimeSpaceDto, Guid>();
             TimeSpaceRecordDao = Dao<TimeSpaceRecord, TimeSpaceRecordDto, Guid>();
+            RaidHelpDao = Dao<RaidHelp, RaidHelpDto, Guid>();
             EquipmentOptionDao = Dao<EquipmentOption, EquipmentOptionDto, Guid>();
             MailDao = Dao<Mail, MailDto, long>();
             MallDeliveryDao = Dao<MallDelivery, MallDeliveryDto, Guid>();
@@ -304,6 +305,7 @@ namespace NosCore.Tests.Shared
         public IDao<CompletedTimeSpaceDto, Guid> CompletedTimeSpaceDao { get; }
         public IDao<MallDeliveryDto, Guid> MallDeliveryDao { get; }
         public IDao<TimeSpaceRecordDto, Guid> TimeSpaceRecordDao { get; }
+        public IDao<RaidHelpDto, Guid> RaidHelpDao { get; }
         public IDao<EquipmentOptionDto, Guid> EquipmentOptionDao { get; }
         public IDao<MailDto, long> MailDao { get; }
 

@@ -28,6 +28,7 @@ namespace NosCore.Database.Entities
             CompletedTimeSpace = new HashSet<CompletedTimeSpace>();
             MallDelivery = new HashSet<MallDelivery>();
             TimeSpaceRecord = new HashSet<TimeSpaceRecord>();
+            RaidHelp = new HashSet<RaidHelp>();
             StaticBuff = new HashSet<StaticBuff>();
             BazaarItem = new HashSet<BazaarItem>();
             Inventory = new HashSet<InventoryItemInstance>();
@@ -156,6 +157,8 @@ namespace NosCore.Database.Entities
 
         public virtual ICollection<MallDelivery> MallDelivery { get; set; }
         public virtual ICollection<TimeSpaceRecord> TimeSpaceRecord { get; set; }
+
+        public virtual ICollection<RaidHelp> RaidHelp { get; set; }
 
 
         public virtual ICollection<Mate> Mate { get; set; }
