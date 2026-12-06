@@ -111,6 +111,16 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
         if (entity.CastingUntil > clock.GetCurrentInstant()) return true;
 
+        if (entity.MapInstance?.EcsWorld.TryGetComponent<FallingMeteoriteComponent>(entity.Handle) is { } meteorite)
+        {
+            if (meteorite.FallsAt <= clock.GetCurrentInstant())
+            {
+                await battleService.StrikeAroundItselfAsync(entity, new HitArguments { Skill = skillCatalog.GetSkill(meteorite.SkillVNum) });
+            }
+
+            return true;
+        }
+
         var target = CurrentTarget(entity);
         if (target == null && entity.IsHostile)
         {

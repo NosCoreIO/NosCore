@@ -23,6 +23,8 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Map;
+using NosCore.GameObject.Services.SkillService;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -43,6 +45,9 @@ public interface ISummonService
     // Type 48 subtype 2 on a skill: plants that many mines next to the caster, fighting on its side.
     Task PlantMinesAsync(IAliveEntity caster, IEnumerable<BCardDto> cards);
 
+    // Type 83 subtype 4 on a skill: meteorites land around the cell the skill was aimed at, on the caster's side.
+    Task DropMeteoritesAsync(IAliveEntity caster, short skillVNum, IEnumerable<BCardDto> cards, short x, short y);
+
     // Type 77 subtype 2 on a summon's death cards: its summoner gets that share of its maximum HP back.
     Task ReturnHpToSummonerAsync(MonsterComponentBundle summon);
 
@@ -51,7 +56,8 @@ public interface ISummonService
 }
 
 public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvider random, INpcCombatCatalog combatCatalog,
-    IClock clock, IBuffService buffService, IGameEventDispatcher gameEvents, ISessionRegistry sessionRegistry)
+    IClock clock, IBuffService buffService, IGameEventDispatcher gameEvents, ISessionRegistry sessionRegistry,
+    List<SkillSummonDto> skillSummons, ISkillCatalog skills)
     : ISummonService, ISingletonService
 {
     // A packet trace of 56 such attacks shows one, two or three allies about as often each.
@@ -211,13 +217,104 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         });
     }
 
-    private async Task SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y)
+    // The traces show 25 meteorites at level 76 and 29 at level 95: ten plus the card's level share.
+    private const int BaseMeteorites = 10;
+
+    // They land on random cells up to five cells from the aimed cell, never in its row or column.
+    private const int MeteoriteSpread = 5;
+
+    // Each one falls on its own between about one and eight seconds after it lands.
+    private const int EarliestFallMs = 1150;
+    private const int LatestFallMs = 8100;
+
+    private const int MeteoriteCellAttempts = 10;
+
+    public Task DropMeteoritesAsync(IAliveEntity caster, short skillVNum, IEnumerable<BCardDto> cards, short x, short y)
+    {
+        var count = cards
+            .Where(card => card.Effect() == BCardEffect.MeteoriteTeleportCauseMeteoriteFall)
+            .Sum(card => BaseMeteorites + BattleStatsProvider.ScaleByLevel(card, caster.Level));
+        var kinds = skillSummons.Where(s => s.SkillVNum == skillVNum && s.Weight > 0).ToList();
+        if (count <= 0 || kinds.Count == 0 || caster.MapInstance == null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return caster.OnMapAsync(async () =>
+        {
+            if (caster.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            var now = clock.GetCurrentInstant();
+            for (var i = 0; i < count; i++)
+            {
+                if (npcMonsters.GetNpcMonster(DrawByWeight(kinds)) is not { } meteorite
+                    || combatCatalog.GetSkills(meteorite.NpcMonsterVNum).FirstOrDefault() is not { } own
+                    || skills.GetSkill(own.SkillVNum) is not { } strike
+                    || MeteoriteCell(map.Map, x, y) is not { } cell)
+                {
+                    continue;
+                }
+
+                var monster = await SpawnAllyAsync(map, caster, meteorite, cell.X, cell.Y);
+                monster.World.AddComponent(monster.Entity, new FallingMeteoriteComponent(
+                    now.Plus(Duration.FromMilliseconds(random.Next(EarliestFallMs, LatestFallMs + 1))), strike.SkillVNum));
+                await map.SendPacketAsync(new CtPacket
+                {
+                    VisualType = monster.VisualType,
+                    VisualId = monster.VisualId,
+                    TargetVisualType = VisualType.Map,
+                    TargetId = -1,
+                    CastAnimationId = strike.CastAnimation,
+                    CastEffect = strike.CastEffect,
+                    SkillId = strike.SkillVNum,
+                });
+            }
+        });
+    }
+
+    private short DrawByWeight(IReadOnlyList<SkillSummonDto> kinds)
+    {
+        var roll = random.Next(0, kinds.Sum(k => k.Weight));
+        foreach (var kind in kinds)
+        {
+            roll -= kind.Weight;
+            if (roll < 0)
+            {
+                return kind.NpcMonsterVNum;
+            }
+        }
+
+        return kinds[^1].NpcMonsterVNum;
+    }
+
+    private (short X, short Y)? MeteoriteCell(Map.Map map, short x, short y)
+    {
+        for (var attempt = 0; attempt < MeteoriteCellAttempts; attempt++)
+        {
+            var cellX = (short)(x + Offset());
+            var cellY = (short)(y + Offset());
+            if (map.IsWalkable(cellX, cellY))
+            {
+                return (cellX, cellY);
+            }
+        }
+
+        return null;
+    }
+
+    private int Offset() => random.Next(1, MeteoriteSpread + 1) * (random.Next(0, 2) == 0 ? -1 : 1);
+
+    private async Task<MonsterComponentBundle> SpawnAllyAsync(MapInstance map, IAliveEntity summoner, NpcMonsterDto npcMonster, short x, short y)
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
         monster.Level = summoner.Level;
         monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Handle, summoner.FightsForPlayers(),
             npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
         await map.SendPacketAsync(monster.GenerateIn());
+        return monster;
     }
 
     public async Task ReturnHpToSummonerAsync(MonsterComponentBundle summon)

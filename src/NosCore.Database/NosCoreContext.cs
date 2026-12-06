@@ -102,6 +102,8 @@ namespace NosCore.Database
 
         public virtual DbSet<ItemSummon>? ItemSummon { get; set; }
 
+        public virtual DbSet<SkillSummon>? SkillSummon { get; set; }
+
         public virtual DbSet<CostumeMorph>? CostumeMorph { get; set; }
         public virtual DbSet<ItemTargetMonster>? ItemTargetMonster { get; set; }
 
@@ -645,6 +647,18 @@ namespace NosCore.Database
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<ItemSummon>()
+                .HasOne(e => e.NpcMonster)
+                .WithMany()
+                .HasForeignKey(e => e.NpcMonsterVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SkillSummon>()
+                .HasOne(e => e.Skill)
+                .WithMany()
+                .HasForeignKey(e => e.SkillVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<SkillSummon>()
                 .HasOne(e => e.NpcMonster)
                 .WithMany()
                 .HasForeignKey(e => e.NpcMonsterVNum)

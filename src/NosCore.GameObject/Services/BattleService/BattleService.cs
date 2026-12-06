@@ -268,6 +268,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             await RevealAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
+            await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
 
             if (skill.BCards.Any(b => b.Effect() == BCardEffect.FairyXpIncreaseTeleportToLocation)
                 && mapInstance.Map.IsWalkable(mapX, mapY))
@@ -295,6 +296,41 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await ExplodeAsync(origin, explosion);
+            await FinishCastAsync(origin, skill);
+            return true;
+        }
+
+        // A falling meteorite: no cast time, it marks itself, then every enemy around it takes the blow.
+        public async Task<bool> StrikeAroundItselfAsync(IAliveEntity origin, HitArguments arguments)
+        {
+            if (origin.MapInstance is not { } mapInstance || !CanCast(origin) || Resolve(origin, arguments) is not { } skill)
+            {
+                return false;
+            }
+
+            await mapInstance.SendPacketAsync(new SuPacket
+            {
+                VisualType = origin.VisualType,
+                VisualId = origin.VisualId,
+                TargetVisualType = origin.VisualType,
+                TargetId = origin.VisualId,
+                SkillVnum = skill.SkillVnum,
+                SkillCooldown = skill.Cooldown,
+                AttackAnimation = skill.AttackAnimation,
+                SkillEffect = skill.Effect,
+                TargetIsAlive = true,
+                HpPercentage = origin.MaxHp > 0 ? (byte)(origin.Hp * 100 / origin.MaxHp) : (byte)0,
+                Damage = 0,
+                HitMode = SuPacketHitMode.NoDamageFail,
+                TargetCurrentHp = origin.Hp,
+                TargetMaxHp = origin.MaxHp,
+            });
+            var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
+            for (var i = 0; i < targets.Count; i++)
+            {
+                await TryProcessHitAsync(origin, targets[i], skill, i == 0, HitPresentation.Area);
+            }
+
             await FinishCastAsync(origin, skill);
             return true;
         }

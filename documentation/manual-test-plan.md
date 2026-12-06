@@ -539,6 +539,17 @@ Bird's Eggs (797, 798) and Valakus' Eggs (2013, 2016).
       gives, and NosCore does not drain it; until a packet trace of one of them losing MP is
       available, only an MP leech from a player or a partner empties them
 
+### Meteorites — BCard type 83 subtype 4
+
+As a Magician wearing Archmage (SP 4487), stand a few cells from a group of monsters, transform and
+cast Meteor Storm (1331) on a cell among them.
+
+- [ ] Ten meteorites plus one per five character levels (25 at level 76) appear around the aimed
+      cell, up to five cells away and never in its row or column
+- [ ] Each one falls on its own between about one and eight seconds later, hits the monsters
+      around it and disappears; it never hits you or another player
+- [ ] Monsters killed by a meteorite count as yours
+
 ### HP and MP leech and transfer — BCard type 21 subtypes 3 to 5, 51/2, 22/3 and 20/5
 
 - [ ] Hit a monster with a skill that leeches HP (`/mnt/project-files/bcard-effects/reset-leech.sh`

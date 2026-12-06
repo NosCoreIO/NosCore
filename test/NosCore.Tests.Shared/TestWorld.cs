@@ -162,6 +162,7 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<MountMapSpeedDto>());
             Fixture.Inject(new List<HairStyleDyeDto>());
             Fixture.Inject(new List<ItemSummonDto>());
+            Fixture.Inject(new List<SkillSummonDto>());
             Fixture.Inject(new List<CostumeMorphDto>());
             Fixture.Inject(new List<ItemTargetMonsterDto>());
             Fixture.Inject(new List<TeamBlessingDto>());
