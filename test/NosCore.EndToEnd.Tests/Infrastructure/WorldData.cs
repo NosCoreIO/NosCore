@@ -302,6 +302,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const int RefreshPercent = 10;
         public const short FadingCard = 81;
         public const short AftermathCard = 82;
+
+        // Adventurer skills that put a card on their caster, or take one off.
+        public const short DispelSkill = 240;
+        public const short DispelSkillCastId = 18;
+        public const short HasteSkill = 241;
+        public const short HasteSkillCastId = 19;
+        public const short HasteCard = 83;
+        public const short SprintSkill = 242;
+        public const short SprintSkillCastId = 20;
+        public const short SprintCard = 84;
+        public const short BriefSkill = 243;
+        public const short BriefSkillCastId = 21;
+        public const short BriefCard = 85;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -660,8 +673,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 CardId = ManaShieldCard, Type = BCardType.CardType.LightAndShadow, SubType = 11, FirstData = ManaShieldPercent
             });
             context.Add(new BCard { CardId = WardCard, Type = BCardType.CardType.DebuffResistance, SubType = 12, FirstData = 5, SecondData = 100 });
+            context.Add(new BCard { SkillVNum = DispelSkill, Type = BCardType.CardType.Buff, SubType = 12, FirstData = 100, SecondData = WingsCard });
+            context.Add(new BCard { SkillVNum = HasteSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = HasteCard });
+            context.Add(new BCard { SkillVNum = SprintSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = SprintCard });
+            context.Add(new BCard { SkillVNum = BriefSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = BriefCard });
             context.Add(new BCard { CardId = HealBlockCard, Type = BCardType.CardType.TimeCircleSkills, SubType = 22 });
             context.Add(new BCard { CardId = NumbCard, Type = BCardType.CardType.TimeCircleSkills, SubType = 21 });
+            context.Add(new Card { CardId = HasteCard, Name = "haste", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
+            context.Add(new Card { CardId = SprintCard, Name = "sprint", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
+            context.Add(new Card { CardId = BriefCard, Name = "brief", Duration = 20, BuffType = BuffType.Good });
+            context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
+            context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
+            context.Add(SelfSkill(SprintSkill, SprintSkillCastId));
+            context.Add(SelfSkill(BriefSkill, BriefSkillCastId));
             context.Add(new BCard
             {
                 CardId = RefreshCard, Type = BCardType.CardType.RecoveryAndDamagePercent, SubType = 11, FirstData = RefreshPercent, ThirdData = 1
@@ -1385,6 +1409,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
         }
+
+        // As the client data has them: target type 1 centres the skill on its caster.
+        private static Skill SelfSkill(short vnum, short castId) => new()
+        {
+            SkillVNum = vnum, IsAdventurerSkill = true, Name = "skill" + vnum, CastId = castId, SkillType = 1, TargetType = 1, Cooldown = 6,
+            Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+        };
 
         private static Item Worn(short vnum, EquipmentType slot, ItemType type) => new()
         {
