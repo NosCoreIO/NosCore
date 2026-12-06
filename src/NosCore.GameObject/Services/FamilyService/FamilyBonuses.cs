@@ -9,6 +9,7 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BroadcastService;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -28,11 +29,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 .OfType<FamilyQuestDto>()
                 .ToList();
             family.Bonuses = won.ToDictionary(s => s.Bonus.GetValueOrDefault(), s => s.BonusLevel);
+            family.MateBonusBCards = family.BoughtBoost(upgrades, FamilyUpgradeType.AttackAndDefence) is { Percent: > 0 } boost
+                ? AttackAndDefenceBCards(boost.Percent).ToList()
+                : [];
             family.BonusBCards = won
                 .SelectMany(s => s.BonusItemVNum is { } item ? cardCatalog.GetItemBCards(item) : [])
-                .Concat(family.BoughtBoost(upgrades, FamilyUpgradeType.AttackAndDefence) is { Percent: > 0 } boost
-                    ? AttackAndDefenceBCards(boost.Percent)
-                    : [])
+                .Concat(family.MateBonusBCards)
                 .ToList();
             family.TeleportCostReductionPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.TeleportCost)?.Percent ?? 0;
         }
@@ -52,5 +54,11 @@ namespace NosCore.GameObject.Services.FamilyService
 
         public static IReadOnlyList<BCardDto> FamilyBonusBCards(this PlayerComponentBundle player) =>
             player.Family?.BonusBCards ?? [];
+
+        /// <summary>The attack and defence boost bought in the family shop covers the members' NosMates too.</summary>
+        public static IReadOnlyList<BCardDto> FamilyBonusBCards(this MateComponentBundle mate, ISessionRegistry sessions) =>
+            sessions.GetSessionByCharacterId(mate.OwnerId) is { } session && session.TryGetCharacter(out var owner)
+                ? owner.Family?.MateBonusBCards ?? []
+                : [];
     }
 }

@@ -29,6 +29,9 @@ namespace NosCore.GameObject.Services.FamilyService
         /// <summary>How much less teleporters and ships charge members, from the shop's boost line.</summary>
         public short TeleportCostReductionPercent { get; set; }
 
+        /// <summary>What the bonuses do for the members' NosMates.</summary>
+        public IReadOnlyList<BCardDto> MateBonusBCards { get; set; } = [];
+
         /// <summary>The head's name, kept here because the head is usually offline.</summary>
         public string HeadCharacterName { get; set; } = string.Empty;
 

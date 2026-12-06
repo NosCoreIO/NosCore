@@ -26,6 +26,8 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -45,7 +47,8 @@ public sealed class BattleStatsProvider(
     IHitDodgeService hitDodgeService,
     IDistanceDodgeService distanceDodgeService,
     SkillService.IPassiveSkillService passiveSkillService,
-    INpcCombatCatalog npcCombatCatalog) : IBattleStatsProvider
+    INpcCombatCatalog npcCombatCatalog,
+    ISessionRegistry sessionRegistry) : IBattleStatsProvider
 {
     public CombatStats GetStats(IAliveEntity entity)
     {
@@ -59,6 +62,7 @@ public sealed class BattleStatsProvider(
         var passives = entity switch
         {
             PlayerComponentBundle character => passiveSkillService.GetBCards(character),
+            MateComponentBundle mate => mate.FamilyBonusBCards(sessionRegistry),
             INonPlayableEntity { NpcMonster: { } monster } and not MateComponentBundle => MonsterPassives(monster.NpcMonsterVNum),
             _ => Array.Empty<BCardDto>(),
         };
