@@ -63,7 +63,8 @@ public readonly record struct EquipmentStats(
     int DignityLossReduction = 0,
     // Flat points added to each regeneration tick while sitting.
     int RestingHpRecovery = 0,
-    int RestingMpRecovery = 0)
+    int RestingMpRecovery = 0,
+    IReadOnlyList<BattleService.Model.DebuffFamilyResistance>? DebuffFamilyResistances = null)
 {
     public static EquipmentStats None => new() { BCards = System.Array.Empty<BCardDto>() };
 }
