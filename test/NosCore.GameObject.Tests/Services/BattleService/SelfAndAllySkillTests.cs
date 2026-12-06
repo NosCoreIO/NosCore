@@ -450,6 +450,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonstersRandomTeleportDoesNotStrikeItsTarget()
+        {
+            await new Spec("A monster's skill that only teleports it lands on the monster itself and strikes nobody")
+                .Given(AMonsterAt_, (short)10, (short)12)
+                .And(TheMonstersSkillTargets_WithHitType_, TargetHitType.SingleTargetHit, RandomTeleport)
+                .And(TheMapRollsTheCells_, new short[] { 5, 7 })
+                .WhenAsync(TheFirstMonsterCastsItOnTheCasterAsync)
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(NothingShouldBeHit)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMonsterWithoutARandomTeleportStaysWhereItIs()
         {
             await new Spec("A monster's skill without a random teleport leaves it where it stands")
