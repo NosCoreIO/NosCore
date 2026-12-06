@@ -252,10 +252,17 @@ same damage means only one of the two is being read.
       turns on the second at once and hits it
 - [ ] Only the first client hits it, the second stands next to it: when the first logs out, the
       monster leaves the second alone and walks home
+- [ ] Watch a monster, an NPC or a pet fight: before each attack a `ct` line names the attacker
+      and its target, with -1 -1 0 for a basic attack and the skill's own cast animation and effect
+      otherwise, whether or not the skill has a cast time
+- [ ] A monster's basic attacks are never closer together than its basic cooldown counted in fifths
+      of a second: one with a basic cooldown of 10 hits you at most once every 2 seconds
 
 ### Dying on a normal map
 
 - [ ] Let a monster kill you on a normal map: the revive question opens
+- [ ] The dying character's own client gets the `die` line naming its killer before the rest of
+      the death sequence, as the other players on the map do
 - [ ] Leave the question unanswered: about 30 seconds after the death you wake up at your save
       point with full HP and MP, and the question closes
 - [ ] Die again and answer within 30 seconds, either way: nothing moves you afterwards
@@ -383,6 +390,30 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] A card granting subtype 21 causes misses against it
 - [ ] With both in play nothing locks up or throws — the attacker's guarantee is resolved
       first by design
+
+### Absorbed blows — BCard type 70 subtypes 11 and 12
+
+- [ ] Under a card with 70/11 ("a %s%% chance that you receive no damage; %s%% of the damage you
+      should have received is added to your HP"), let a monster hit you: about that share of hits
+      deal no damage and raise your HP by that percent of the blow instead, never past your maximum
+- [ ] Under 70/12 the absorbed blows take that percent of the blow off your HP instead of the whole
+- [ ] An absorbed blow is not reflected or leeched beyond the HP you actually lost
+
+### Dodge and hit-rate cards — BCard types 107, 108 and 110
+
+- [ ] A card with 107/51 or 107/52 raises or lowers dodge and hit rate by its percent, as 101/51
+      and 102/51 do
+- [ ] Under 108/21 or 108/22 the dodge chance grows as the HP bar empties: dodges come more often at
+      a quarter of your HP than at full HP
+- [ ] Under 110/11 every dodge heals a flat amount; under 110/51 every dodge heals that percent of
+      the HP you are missing. At full HP a dodge heals nothing
+
+### Damage bonuses by place — BCard type 131 subtype 11, type 90 subtypes 21 and 41
+
+- [ ] A card with 131/11 raises your damage on monsters inside a raid or a family raid by its value,
+      and does nothing on a normal map
+- [ ] 90/21 adds its second value to your damage only inside the Land of Death, and 90/41 only in
+      Glacernon
 
 ### Defence nullified — BCard type 2 subtype 11
 
@@ -969,6 +1000,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] A weapon shell with "Hit Everytime in PVP" never misses another player
 - [ ] A weapon shell with "% to Damage at 15% in PVP" makes about one hit in seven on another
       player that much stronger. Hits on a monster are unchanged
+- [ ] A weapon shell with an HP, MP or SP point recovery per kill option: landing the killing
+      blow on a monster raises that bar by the option's value, never past its maximum, and the SP
+      point bar refreshes. Killing another player gives nothing
 
 ### Buffs triggered by hits
 
@@ -3760,6 +3794,8 @@ a Flamberge (`$CreateItem 299 5`), Rainbow Pearls (`$CreateItem 1429 20`) and a 
 - [ ] A weapon shell with an SL option (SL damage, defence, element, energy or all) changes
       nothing until you transform; once transformed, the Character window's attack (or defence,
       element, HP/MP) is higher than with the same card and a weapon without the shell
+- [ ] A worn piece whose effects raise or lower SL damage, defence, element or HP does the same
+      once transformed, by the effect's value, on top of any shell
 - [ ] Hit a Baby Dander (a low-level plant) several times with a weapon whose shell carries only
       "Increased Damage to Plants", then with the same weapon after the Magic Eraser: the range
       of damage numbers is higher by that percentage. The same weapon on a Kovolt, an animal or

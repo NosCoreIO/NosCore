@@ -61,9 +61,10 @@ The game's data lives in the database, filled by `NosCore.Parser`, never in tabl
 compile in. Most of it comes from the client's `.dat` and language files, and the positions of
 monsters, NPCs, portals and shops from `packet.txt`. What neither holds, such as what a box
 contains or what a speed booster does on each mount, is a table in `NosCore.Parser/Parsers`
-(`BoxContents`, `MountSpeedBoosts`, `NpcExchanges`, `UpgradeCosts`, `RaidGateScripts` and the
-like) that the parser writes to the database. A value read from an item's description goes into
-such a table; no code reads a description to decide what something does.
+(`BoxContents`, `MountSpeedBoosts`, `NpcExchanges`, `UpgradeCosts`, `RaidGateScripts`,
+`WeaponAmmunition`, `SkillSummons` and the like) that the parser writes to the database. A value
+read from an item's description goes into such a table; no code reads a description to decide what
+something does.
 
 The parser must stay safe to run again: every import updates its rows in place, and the servers
 never ask which parser filled the database.
