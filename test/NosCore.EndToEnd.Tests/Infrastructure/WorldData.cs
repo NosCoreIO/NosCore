@@ -310,6 +310,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
 
+        // A chain of daily-message achievements, the second carrying the first one's count on, and one
+        // more that waits for a higher family level.
+        public const short FirstMessageAchievement = 9037;
+        public const short SecondMessageAchievement = 9038;
+        public const short LevelThreeMessageAchievement = 9039;
+        public const short FirstMessageAchievementName = 5900;
+        public const short SecondMessageAchievementName = 5901;
+        public const short LevelThreeMessageAchievementName = 5902;
+        public const int MessageAchievementExperience = 50;
+        public const byte MessageAchievementFamilyLevel = 3;
+
         // The Instant Combat arena, with one standing monster for each wave of the lowest bracket and a
         // prize of two after the first wave.
         public const short InstantCombatArena = 2004;
@@ -1007,6 +1018,22 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 QuestId = RaidMissionId, Kind = FamilyQuestKind.Mission, Objective = FamilyQuestObjective.Raid, Parameter = GlacerusRaidId,
                 Target = 10, Experience = 100, ResetsDaily = true, OncePerMemberPerDay = true
+            });
+            context.Add(new FamilyQuest
+            {
+                QuestId = FirstMessageAchievement, NameItemVNum = FirstMessageAchievementName, Kind = FamilyQuestKind.Achievement,
+                Objective = FamilyQuestObjective.DailyMessage, Target = 1, Experience = MessageAchievementExperience
+            });
+            context.Add(new FamilyQuest
+            {
+                QuestId = SecondMessageAchievement, NameItemVNum = SecondMessageAchievementName, Kind = FamilyQuestKind.Achievement,
+                Objective = FamilyQuestObjective.DailyMessage, Target = 2, PreviousQuestId = FirstMessageAchievement,
+                Experience = MessageAchievementExperience
+            });
+            context.Add(new FamilyQuest
+            {
+                QuestId = LevelThreeMessageAchievement, NameItemVNum = LevelThreeMessageAchievementName, Kind = FamilyQuestKind.Achievement,
+                Objective = FamilyQuestObjective.DailyMessage, Target = 1, FamilyLevelMinimum = MessageAchievementFamilyLevel
             });
             await context.SaveChangesAsync();
         }
