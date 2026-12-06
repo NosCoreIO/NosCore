@@ -89,11 +89,23 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task MapsWithoutAKnownTypeAreSkipped()
         {
-            GivenMaps(19, 298);
+            GivenMaps(19, 290);
 
             await _parser.InsertMapTypeMapsAsync();
 
             Assert.AreEqual(0, _saved.Count);
+        }
+
+        [TestMethod]
+        public async Task DragonveilTheUndercityAndTheDimensionsAreActsEightToTen()
+        {
+            GivenMaps(2700, 2750, 270, 300);
+
+            await _parser.InsertMapTypeMapsAsync();
+
+            CollectionAssert.AreEquivalent(
+                new[] { MapTypeType.Act8, MapTypeType.Act8, MapTypeType.Act9, MapTypeType.Act10 },
+                _saved.Select(m => m.MapTypeId).ToArray());
         }
 
         [TestMethod]

@@ -117,6 +117,15 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             var mapsdic = maps.ToDictionary(x => x.MapId, x => Guid.NewGuid());
             var act4Maps = mapTypeMaps.Where(m => m.MapTypeId is MapTypeType.Act4 or MapTypeType.Act42)
                 .Select(m => m.MapId).ToHashSet();
+            var expansionActs = mapTypeMaps
+                .Where(m => m.MapTypeId is MapTypeType.Act8 or MapTypeType.Act9 or MapTypeType.Act10)
+                .GroupBy(m => m.MapId)
+                .ToDictionary(g => g.Key, g => g.First().MapTypeId switch
+                {
+                    MapTypeType.Act8 => (byte)8,
+                    MapTypeType.Act9 => (byte)9,
+                    _ => (byte)10,
+                });
             var mapInstances = maps.Adapt<List<Map.Map>>().ToDictionary(
                 map => mapsdic[map.MapId],
                 map =>
@@ -124,6 +133,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     var mapinstance = CreateMapInstance(map, mapsdic[map.MapId], map.ShopAllowed,
                         map.Arena != ArenaType.None ? MapInstanceType.ArenaInstance : MapInstanceType.BaseMapInstance);
                     mapinstance.IsAct4 = act4Maps.Contains(map.MapId);
+                    mapinstance.ExpansionAct = expansionActs.GetValueOrDefault(map.MapId);
 
                     if (monsters.TryGetValue(map.MapId, out var monster))
                     {

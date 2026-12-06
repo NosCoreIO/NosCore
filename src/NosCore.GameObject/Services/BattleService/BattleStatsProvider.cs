@@ -28,6 +28,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -304,6 +305,10 @@ public sealed class BattleStatsProvider(
                         glacernonPvp(totals, card.FirstData);
                     }
                 }
+                else if (ActDamageTakenReduction(effect, card, target) is { } reduction)
+                {
+                    totals.MonsterDamageTakenReduced += reduction;
+                }
                 else if (RaceAttack.FromBCard(card) is { } raceAttack)
                 {
                     (totals.RaceAttack ??= []).Add(raceAttack);
@@ -426,6 +431,7 @@ public sealed class BattleStatsProvider(
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
+            MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,
             DefenceIgnoredChance = totals.DefenceIgnoredChance ?? stats.DefenceIgnoredChance,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
             DamageTakenPercent = stats.DamageTakenPercent + totals.DamageTaken,
@@ -463,8 +469,24 @@ public sealed class BattleStatsProvider(
     private static int MissingHpPercent(IAliveEntity entity) =>
         entity.MaxHp <= 0 ? 0 : (int)((long)(entity.MaxHp - entity.Hp) * 100 / entity.MaxHp);
 
-    // Damage bonuses that only count where the holder is fighting: 131/11 in raids, 127/11 in the raid it names,
-    // the second value of 90/21 in the Land of Death and of 90/41 in Glacernon. Null for any other card.
+    private static int? ActDamageTakenReduction(BCardEffect effect, BCardDto card, IAliveEntity holder)
+    {
+        var map = holder.MapInstance;
+        return effect switch
+        {
+            BCardEffect.DodgeAndDefencePercentAct8MonsterDamageTakenReduced => InAct(map, 8) ? card.FirstData : 0,
+            BCardEffect.Act9MonsterDamageTakenReduced => InAct(map, 9) ? card.FirstData : 0,
+            BCardEffect.Act10MonsterDamageTakenReduced => InAct(map, 10) ? card.FirstData : 0,
+            _ => null,
+        };
+    }
+
+    // Raids are instances of their own, so a base map of the act is the only place these count.
+    private static bool InAct(MapInstance? map, byte act) =>
+        map is { MapInstanceType: MapInstanceType.BaseMapInstance } && map.ExpansionAct == act;
+
+    // Damage bonuses that only count where the holder is fighting: 10/51, 123/51 and 128/31 in Acts 8 to 10, 131/11 in raids,
+    // 127/11 in the raid it names, the second value of 90/21 in the Land of Death and of 90/41 in Glacernon. Null for any other card.
     private static int? LocationDamage(BCardEffect effect, BCardDto card, IAliveEntity holder)
     {
         var map = holder.MapInstance;
@@ -475,6 +497,9 @@ public sealed class BattleStatsProvider(
             BCardEffect.NamedRaidAndHardcoreAttack => map?.RaidNumber == card.FirstData ? card.SecondData : 0,
             BCardEffect.IncreaseDamageVsSealed => map?.MapInstanceType == MapInstanceType.LodInstance ? card.SecondData : 0,
             BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters => map?.IsAct4 == true ? card.SecondData : 0,
+            BCardEffect.DodgeAndDefencePercentAct8MonsterDamageIncreased => InAct(map, 8) ? card.FirstData : 0,
+            BCardEffect.Act9MonsterDamageIncreased => InAct(map, 9) ? card.FirstData : 0,
+            BCardEffect.Act10MonsterDamageIncreased => InAct(map, 10) ? card.FirstData : 0,
             _ => null,
         };
     }
@@ -498,7 +523,7 @@ public sealed class BattleStatsProvider(
         public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
         public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
-        public int MonsterDamage;
+        public int MonsterDamage, MonsterDamageTakenReduced;
         public int FairyElement;
         public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;

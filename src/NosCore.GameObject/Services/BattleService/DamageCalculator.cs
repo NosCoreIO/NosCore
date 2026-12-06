@@ -236,7 +236,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     private static int ApplyRaceDamage(CombatStats attacker, CombatStats defender, int damage)
     {
         var percent = attacker.DamageDealtPercent + (defender.IsMapBoss ? attacker.MapBossDamagePercent : 0)
-            + (defender.IsMonster ? attacker.MonsterDamagePercent : 0);
+            + (defender.IsMonster ? attacker.MonsterDamagePercent : 0)
+            - (attacker.IsMonster ? defender.MonsterDamageTakenReducedPercent : 0);
         if (attacker.RaceDamage != null && defender.Race is { } race)
         {
             foreach (var bonus in attacker.RaceDamage)

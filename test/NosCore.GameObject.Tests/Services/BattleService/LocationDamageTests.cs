@@ -108,5 +108,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(40, StatsWith(BCardEffect.GlacernonPvpAttackIncreased, 40).PvpAttackPercent);
             Assert.AreEqual(10, StatsWith(BCardEffect.GlacernonPvpDamageTakenReduced, 10).PvpDefencePercent);
         }
+
+        [TestMethod]
+        public void TheActBonusesOnlyCountOnTheirOwnAct()
+        {
+            Character.MapInstance.ExpansionAct = 9;
+
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.DodgeAndDefencePercentAct8MonsterDamageIncreased, 10));
+            Assert.AreEqual(10, MonsterDamageWith(BCardEffect.Act9MonsterDamageIncreased, 10));
+            Assert.AreEqual(4, StatsWith(BCardEffect.Act9MonsterDamageTakenReduced, 4).MonsterDamageTakenReducedPercent);
+        }
+
+        [TestMethod]
+        public void TheActBonusesSkipRaids()
+        {
+            Character.MapInstance.ExpansionAct = 10;
+            Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.Act10MonsterDamageIncreased, 10));
+        }
     }
 }
