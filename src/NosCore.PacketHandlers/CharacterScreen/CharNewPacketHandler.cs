@@ -177,6 +177,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                         MaxPartnerCount = MateSlotExtensions.BasePartnerSlots,
                         SpPoint = 10000,
                         MasterArenaResetAt = clock.GetCurrentInstant(),
+                        SpPointsRefilledAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,
                         Name = characterName,
                         Slot = slot,

@@ -300,6 +300,12 @@ namespace NosCore.WorldServer
                         sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
                         sp.GetRequiredService<TimeProvider>(),
                         TimeSpan.FromMinutes(1)));
+                    services.AddHostedService(sp => new RecurringMessagePublisher<RefillSpecialistPointsMessage>(
+                        sp.GetRequiredService<IMessageBus>(),
+                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefillSpecialistPointsMessage>>>(),
+                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
+                        sp.GetRequiredService<TimeProvider>(),
+                        TimeSpan.FromMinutes(1)));
                     services.AddHostedService(sp => new RecurringMessagePublisher<RefreshGroupBarsMessage>(
                         sp.GetRequiredService<IMessageBus>(),
                         sp.GetRequiredService<ILogger<RecurringMessagePublisher<RefreshGroupBarsMessage>>>(),

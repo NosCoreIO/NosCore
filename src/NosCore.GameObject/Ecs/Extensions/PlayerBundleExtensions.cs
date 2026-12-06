@@ -640,6 +640,24 @@ public static class PlayerBundleExtensions
             ? worldConfiguration.Value.MaxSpPoints : newValue;
     }
 
+    // Basic points come back in full each UTC day; additional points are never refilled.
+    public static bool RefillSpPointsIfDue(this PlayerComponentBundle player, Instant now, IOptions<WorldConfiguration> worldConfiguration)
+    {
+        if (player.CharacterDto.SpPointsRefilledAt.InUtc().Date >= now.InUtc().Date)
+        {
+            return false;
+        }
+
+        player.CharacterDto.SpPointsRefilledAt = now;
+        if (player.SpPoint >= worldConfiguration.Value.MaxSpPoints)
+        {
+            return false;
+        }
+
+        player.SpPoint = worldConfiguration.Value.MaxSpPoints;
+        return true;
+    }
+
     public static void AddAdditionalSpPoints(this PlayerComponentBundle player, int spPointToAdd, IOptions<WorldConfiguration> worldConfiguration)
     {
         var newValue = player.SpAdditionPoint + spPointToAdd;

@@ -7,6 +7,7 @@
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Algorithm.SpPerfectionService;
 using NosCore.Algorithm.SpUpgradeService;
@@ -128,6 +129,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 c.SpPoint = 0;
                 c.SpAdditionPoint = 0;
+                // Dated past any day the test clock reaches, so logging in does not refill the points.
+                c.SpPointsRefilledAt = SystemClock.Instance.GetCurrentInstant() + Duration.FromDays(365);
             });
 
             var asked = alice.Mark();

@@ -53,6 +53,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
     : ISpecialistTransformationService
 {
     private static readonly Duration CombatWindow = Duration.FromSeconds(15);
+    private const byte DrainSecondsPerPacket = 5;
 
     public async Task<SpecialistTransformationResult> ToggleAsync(ClientSession session, bool barCompleted)
     {
@@ -152,6 +153,11 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
         {
             character.IsDrainingPoints = draining;
             await session.SendPacketAsync(new ScpIndicatorPacket { IsDraining = draining });
+            if (!draining && character.UnsentDrainSeconds > 0)
+            {
+                character.UnsentDrainSeconds = 0;
+                await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            }
         }
 
         if (specialist is not { Item.SpType: > 0 })
@@ -163,12 +169,20 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
         var fromBasic = Math.Min(cost, character.SpPoint);
         character.SpPoint -= fromBasic;
         character.SpAdditionPoint = Math.Max(0, character.SpAdditionPoint - (cost - fromBasic));
-        if (character.SpPoint == 0 && character.SpAdditionPoint == 0)
+        var emptied = character.SpPoint == 0 && character.SpAdditionPoint == 0;
+        if (emptied)
         {
             character.LastSp = now;
             await transformationService.RemoveSpAsync(session);
         }
 
+        character.UnsentDrainSeconds++;
+        if (!emptied && character.UnsentDrainSeconds < DrainSecondsPerPacket)
+        {
+            return;
+        }
+
+        character.UnsentDrainSeconds = 0;
         await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
     }
 }
