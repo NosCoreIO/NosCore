@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.ReputationService;
 using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -53,7 +54,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         IMapChangeService mapChangeService, IScriptedInstanceService scriptedInstanceService,
         ILandOfDeathService landOfDeathService, IFactionWarService factionWarService, IQuestService questService,
         IRainbowBattleService rainbowBattleService, IDignityService dignityService,
-        IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService)
+        IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService,
+        IReputationService reputationService)
     {
         private const int DeathEffect = 4269;
 
@@ -124,8 +126,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)
             {
-                // Under 50 000 reputation the victim is spared, and is told it lost nothing.
-                var transfer = player.Reputation >= 50000 ? player.Level * 50L : 0;
+                var transfer = reputationService.GetPvpDeathLoss(player.Reputation, player.Level);
                 player.Reputation -= transfer;
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
                 if (transfer > 0 && await killer.MayGainReputationAsync(penaltyService))

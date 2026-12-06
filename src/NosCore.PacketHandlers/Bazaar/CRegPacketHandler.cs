@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.BazaarFeeService;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
@@ -38,7 +39,8 @@ namespace NosCore.PacketHandlers.Bazaar
     public class CRegPacketHandler(IOptions<WorldConfiguration> configuration, IBazaarHub bazaarHttpClient,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, ISaveService saveService, ILogger<CRegPacketHandler> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            INpcDialogService npcDialogService, IShellOptionService shellOptionService)
+            INpcDialogService npcDialogService, IShellOptionService shellOptionService,
+            IBazaarFeeService bazaarFeeService)
         : PacketHandler<CRegPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CRegPacket cRegPacket, ClientSession clientSession)
@@ -61,10 +63,7 @@ namespace NosCore.PacketHandlers.Bazaar
             }
 
             var price = cRegPacket.Price * cRegPacket.Amount;
-            var taxmax = price > 100000 ? price / 200 : 500;
-            var taxmin = price >= 4000 ? 60 + (price - 4000) / 2000 * 30 > 10000 ? 10000
-                : 60 + (price - 4000) / 2000 * 30 : 50;
-            var tax = medal == null ? taxmax : taxmin;
+            var tax = bazaarFeeService.GetListingFee(price, medal != null);
             var maxGold = configuration.Value.MaxGoldAmount;
             if (clientSession.Character.Gold < tax)
             {
@@ -84,7 +83,7 @@ namespace NosCore.PacketHandlers.Bazaar
                 return;
             }
 
-            var maxPrice = medal == null ? 1000000 : maxGold;
+            var maxPrice = medal == null ? bazaarFeeService.GetMaxPriceWithoutMedal() : maxGold;
 
             if (price > maxPrice)
             {

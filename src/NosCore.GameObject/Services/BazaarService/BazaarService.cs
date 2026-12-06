@@ -5,6 +5,7 @@
 //
 
 using Mapster;
+using NosCore.Algorithm.BazaarFeeService;
 using NodaTime;
 using NosCore.Core.Concurrency;
 using System.Collections.Concurrent;
@@ -30,7 +31,8 @@ namespace NosCore.GameObject.Services.BazaarService
     // them, or could not and compensates them; a claim never pays for a pending buy.
     public class BazaarService(IBazaarRegistry bazaarRegistry, IDao<BazaarItemDto, long> bazaarItemDao,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<BazaarOperationDto, Guid> bazaarOperationDao,
-            IDaoTransactionScope transactionScope, IClock clock, IItemCatalog itemCatalog)
+            IDaoTransactionScope transactionScope, IClock clock, IItemCatalog itemCatalog,
+            IBazaarFeeService bazaarFeeService)
         : IBazaarService
     {
         private static readonly ConcurrentDictionary<long, AsyncLock> ListingLocks = new();
@@ -259,7 +261,7 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             var gross = listing.Price * sold;
-            var taxes = listing.MedalUsed ? 0 : (long)(gross * 0.10);
+            var taxes = bazaarFeeService.GetSaleTax(gross, listing.MedalUsed);
             var operation = NewOperation(operationId, BazaarOperationType.Claim, id, sellerId, item.Amount,
                 listing.Price);
             operation.SoldAmount = (short)sold;
