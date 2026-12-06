@@ -8,19 +8,29 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using CharacterExperience = NosCore.Algorithm.ExperienceService.ExperienceService;
+using FairyExperience = NosCore.Algorithm.FairyExperienceService.FairyExperienceService;
 using HeroExperience = NosCore.Algorithm.HeroExperienceService.HeroExperienceService;
 using JobExperience = NosCore.Algorithm.JobExperienceService.JobExperienceService;
+using SpExperience = NosCore.Algorithm.SpExperienceService.SpExperienceService;
 
 namespace NosCore.GameObject.Tests.Services.ExperienceProgression
 {
@@ -30,6 +40,13 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         private readonly CharacterExperience _levels = new();
         private readonly JobExperience _jobLevels = new();
         private readonly HeroExperience _heroLevels = new();
+        private readonly SpExperience _spLevels = new();
+        private readonly FairyExperience _fairyLevels = new();
+        private const short FairyVNum = 274;
+        private const short FairyBaseElement = 20;
+        private const short FairyMaxElement = 70;
+        private SpecialistInstance Specialist;
+        private WearableInstance Fairy;
         private TestWorld World;
         private ClientSession Session;
         private Mock<ISkillService> Skills;
@@ -134,6 +151,213 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .And(TheCharacterShouldNotBeTold_, Game18NConstString.LevelIncreased)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnAdventurerReadyToChangeClassIsToldSo()
+        {
+            await new Spec("An adventurer who reaches the last job level at the class change level is told to change class")
+                .Given(TheCharacterIsLevel_, 15)
+                .And(TheCharacterIsA_AtJobLevel_, CharacterClassType.Adventurer, 19)
+                .WhenAsync(TheCharacterEarns_JobExperience, _jobLevels.GetJobExperience(CharacterClassType.Adventurer, 19))
+                .Then(TheJobLevelShouldBe_With_Experience, 20, 0L)
+                .And(TheCharacterShouldBeTold_Once, Game18NConstString.LevelForClassChangeReached)
+                .And(TheCharacterShouldBeTold_Once, Game18NConstString.MaxJobLevelReached)
+                .And(TheCharacterShouldNotBeTold_, Game18NConstString.JobLevelIncreased)
+                .And(TheCharacterShouldSee_InTheChat, Game18NConstString.LevelForClassChangeReached)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAdventurerUnderTheClassChangeLevelIsOnlyToldOfTheJobLevel()
+        {
+            await new Spec("An adventurer under the class change level is only told the job level went up")
+                .Given(TheCharacterIsLevel_, 14)
+                .And(TheCharacterIsA_AtJobLevel_, CharacterClassType.Adventurer, 19)
+                .WhenAsync(TheCharacterEarns_JobExperience, _jobLevels.GetJobExperience(CharacterClassType.Adventurer, 19))
+                .Then(TheCharacterShouldBeTold_Once, Game18NConstString.JobLevelIncreased)
+                .And(TheCharacterShouldNotBeTold_, Game18NConstString.LevelForClassChangeReached)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheHeroLevelStopsAtSixty()
+        {
+            await new Spec("The hero level stops at 60 and keeps no experience")
+                .Given(TheCharacterIsAHeroOfLevel_, 59)
+                .WhenAsync(TheCharacterEarns_HeroExperience, _heroLevels.GetHeroExperience(59) * 3)
+                .Then(TheHeroLevelShouldBe_, 60)
+                .And(TheHeroExperienceShouldBe_, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATransformedPlayerLevelsTheirSpecialist()
+        {
+            await new Spec("A transformed player levels the specialist card they wear")
+                .Given(TheCharacterWearsASpecialistOfLevel_, 10)
+                .And(TheCharacterIsTransformed)
+                .And(TheCharacterIsHurt)
+                .WhenAsync(TheCharacterEarns_SpecialistExperience, _spLevels.GetSpExperience(10, isSecondarySp: false) + 4)
+                .Then(TheSpecialistShouldBeLevel_With_Experience, 11, 4L)
+                .And(TheCharacterShouldBeTold_Once, Game18NConstString.SpecialistLevelIncreased)
+                .And(TheCharacterShouldNotBeTold_, Game18NConstString.LevelIncreased)
+                .And(TheLevelUpShouldBeAnnounced)
+                .And(TheCharacterShouldBeFullyHealed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUntransformedPlayerDoesNotLevelTheirSpecialist()
+        {
+            await new Spec("A player who is not transformed earns no specialist experience")
+                .Given(TheCharacterWearsASpecialistOfLevel_, 10)
+                .WhenAsync(TheCharacterEarns_SpecialistExperience, _spLevels.GetSpExperience(10, isSecondarySp: false) + 4)
+                .Then(TheSpecialistShouldBeLevel_With_Experience, 10, 0L)
+                .And(OnlyTheExperienceBarShouldBeRefreshed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSpecialistLevelStopsAtNinetyNine()
+        {
+            await new Spec("A specialist stops at level 99 and keeps no experience")
+                .Given(TheCharacterWearsASpecialistOfLevel_, 98)
+                .And(TheCharacterIsTransformed)
+                .WhenAsync(TheCharacterEarns_SpecialistExperience, _spLevels.GetSpExperience(98, isSecondarySp: false) * 3)
+                .Then(TheSpecialistShouldBeLevel_With_Experience, 99, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMaximumLevelSpecialistEarnsNothing()
+        {
+            await new Spec("A specialist already at level 99 earns nothing")
+                .Given(TheCharacterWearsASpecialistOfLevel_, 99)
+                .And(TheCharacterIsTransformed)
+                .WhenAsync(TheCharacterEarns_SpecialistExperience, 1_000L)
+                .Then(TheSpecialistShouldBeLevel_With_Experience, 99, 0L)
+                .And(OnlyTheExperienceBarShouldBeRefreshed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFairyGrowsItsElement()
+        {
+            await new Spec("A worn fairy grows its element without a character level up")
+                .Given(TheCharacterWearsAFairyGrownBy_, 30)
+                .And(TheCharacterIsHurt)
+                .WhenAsync(TheCharacterEarns_FairyExperience, _fairyLevels.GetFairyExperience(FairyBaseElement + 30) + 2)
+                .Then(TheFairyShouldBeGrownBy_With_Experience, 31, 2L)
+                .And(TheCharacterShouldBeTold_Once, Game18NConstString.HasLevelledUp)
+                .And(TheFairyShouldBeRefreshed)
+                .And(NoCharacterLevelUpShouldBeAnnounced)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFairyReachingItsMaximumSaysSo()
+        {
+            await new Spec("A fairy reaching its maximum element says so and keeps no experience")
+                .Given(TheCharacterWearsAFairyGrownBy_, FairyMaxElement - FairyBaseElement - 1)
+                .WhenAsync(TheCharacterEarns_FairyExperience, _fairyLevels.GetFairyExperience(FairyMaxElement - 1) * 3)
+                .Then(TheFairyShouldBeGrownBy_With_Experience, FairyMaxElement - FairyBaseElement, 0L)
+                .And(TheCharacterShouldBeTold_Once, Game18NConstString.ReachedMaxLeve)
+                .And(TheCharacterShouldNotBeTold_, Game18NConstString.HasLevelledUp)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFullyGrownFairyEarnsNothing()
+        {
+            await new Spec("A fairy already at its maximum element earns nothing")
+                .Given(TheCharacterWearsAFairyGrownBy_, FairyMaxElement - FairyBaseElement)
+                .WhenAsync(TheCharacterEarns_FairyExperience, 1_000)
+                .Then(TheFairyShouldBeGrownBy_With_Experience, FairyMaxElement - FairyBaseElement, 0L)
+                .And(OnlyTheExperienceBarShouldBeRefreshed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FairyExperienceWithoutAFairyIsLost()
+        {
+            await new Spec("Fairy experience earned without a fairy is lost")
+                .WhenAsync(TheCharacterEarns_FairyExperience, 1_000)
+                .Then(OnlyTheExperienceBarShouldBeRefreshed)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterWearsASpecialistOfLevel_(int level)
+        {
+            var card = Session.Character.InventoryService
+                .AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), Session.Character.CharacterId)).NotNull()
+                .First();
+            card.Type = NoscorePocketType.Wear;
+            card.Slot = (byte)EquipmentType.Sp;
+            Specialist = (SpecialistInstance)card.ItemInstance;
+            Specialist.SpLevel = (byte)level;
+            Specialist.Xp = 0;
+        }
+
+        private void TheCharacterIsTransformed() => Session.Character.UseSp = true;
+
+        private void TheCharacterWearsAFairyGrownBy_(int grown)
+        {
+            var item = new Item
+            {
+                VNum = FairyVNum,
+                Type = NoscorePocketType.Equipment,
+                ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.Fairy,
+                Element = ElementType.Fire,
+                ElementRate = FairyBaseElement,
+                MaxElementRate = FairyMaxElement,
+            };
+            Fairy = new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
+            {
+                ElementRate = (short)grown,
+                Xp = 0,
+            };
+            var worn = InventoryItemInstance.Create(Fairy, Session.Character.CharacterId);
+            worn.Slot = (short)EquipmentType.Fairy;
+            worn.Type = NoscorePocketType.Wear;
+            Session.Character.InventoryService[worn.ItemInstanceId] = worn;
+        }
+
+        private async Task TheCharacterEarns_SpecialistExperience(long experience)
+        {
+            Session.LastPackets.Clear();
+            await Service.AddExperienceAsync(Session.Character, 0, 0, 0, experience, 0);
+        }
+
+        private async Task TheCharacterEarns_FairyExperience(int experience)
+        {
+            Session.LastPackets.Clear();
+            await Service.AddExperienceAsync(Session.Character, 0, 0, 0, 0, experience);
+        }
+
+        private void TheSpecialistShouldBeLevel_With_Experience(int level, long experience)
+        {
+            Assert.AreEqual((byte)level, Specialist.SpLevel);
+            Assert.AreEqual(experience, Specialist.Xp ?? 0);
+        }
+
+        private void TheFairyShouldBeGrownBy_With_Experience(int grown, long experience)
+        {
+            Assert.AreEqual((short)grown, Fairy.ElementRate);
+            Assert.AreEqual(experience, Fairy.Xp ?? 0);
+        }
+
+        private void TheFairyShouldBeRefreshed() =>
+            Assert.AreEqual(FairyBaseElement + Fairy.ElementRate, Session.LastPackets.OfType<PairyPacket>().Single().ElementRate);
+
+        private void NoCharacterLevelUpShouldBeAnnounced()
+        {
+            Assert.IsFalse(Session.LastPackets.OfType<LevelUpPacket>().Any());
+            Assert.AreEqual(1, Session.Character.Hp);
+        }
+
+        private void TheCharacterShouldSee_InTheChat(Game18NConstString message) =>
+            Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == message));
 
         private void TheCharacterIsLevel_(int level)
         {
