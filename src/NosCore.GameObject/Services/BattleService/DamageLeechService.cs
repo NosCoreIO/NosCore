@@ -32,29 +32,53 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             return;
         }
 
-        var cards = buffService.GetActiveBuffs(attacker).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(attacker).BCards ?? [])
-            .ToList();
-        var gain = (long)damageDealt * Sum(cards, BCardEffect.ReflectionHpIncreased, attacker.Level) / 100;
+        var cards = HeldCards(attacker);
+        var gain = (long)damageDealt * Sum(cards, BCardEffect.ReflectionHpIncreased, attacker.Level) / 100
+            + CappedShare(cards, BCardEffect.QuestRestoreHpFromDamage, damageDealt);
         var loss = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpDecreased, attacker.Level) / 100,
             (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
-        if (gain == 0 && loss == 0)
+        var mpGain = CappedShare(cards, BCardEffect.QuestRestoreMpFromDamage, damageDealt);
+        await RecoverAsync(attacker, gain - loss, mpGain);
+    }
+
+    public async Task ReceiveAsync(IAliveEntity target, int damageTaken)
+    {
+        if (damageTaken <= 0 || !target.IsAlive)
         {
             return;
         }
 
-        var hp = (int)Math.Clamp(attacker.Hp + gain - loss, 1, attacker.MaxHp);
-        if (hp == attacker.Hp)
+        var cards = HeldCards(target);
+        await RecoverAsync(target, CappedShare(cards, BCardEffect.LordHatusRestoreHpFromDamageTaken, damageTaken),
+            CappedShare(cards, BCardEffect.LordHatusRestoreMpFromDamageTaken, damageTaken));
+    }
+
+    private List<BCardDto> HeldCards(IAliveEntity entity) =>
+        buffService.GetActiveBuffs(entity).SelectMany(b => b.BCards)
+            .Concat(equipmentStatsService.Resolve(entity).BCards ?? [])
+            .ToList();
+
+    private static async Task RecoverAsync(IAliveEntity entity, long hpChange, long mpChange)
+    {
+        var hp = hpChange == 0 ? entity.Hp : (int)Math.Clamp(entity.Hp + hpChange, 1, entity.MaxHp);
+        var mp = mpChange == 0 ? entity.Mp : (int)Math.Clamp(entity.Mp + mpChange, 0, entity.MaxMp);
+        if (hp == entity.Hp && mp == entity.Mp)
         {
             return;
         }
 
-        attacker.Hp = hp;
-        if (attacker is PlayerComponentBundle player)
+        entity.Hp = hp;
+        entity.Mp = mp;
+        if (entity is PlayerComponentBundle player)
         {
             await player.SendPacketAsync(player.GenerateStat());
         }
     }
+
+    // FirstData is the share of the damage in percent, SecondData the most one hit can give back.
+    private static long CappedShare(List<BCardDto> cards, BCardEffect effect, int damage) =>
+        cards.Where(c => c.Effect() == effect)
+            .Sum(c => Math.Min((long)damage * c.FirstData / 100, c.SecondData > 0 ? c.SecondData : long.MaxValue));
 
     public async Task DrainAsync(IAliveEntity attacker, IAliveEntity target, IReadOnlyList<BCardDto> skillCards)
     {

@@ -188,5 +188,65 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(attackerBefore + 40, Attacker.Hp);
         }
+
+        private void Holding(BCardDto card) =>
+            Buffs.Add(new BuffInstance(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, new[] { card }));
+
+        [TestMethod]
+        public async Task PowerOfHealingRestoresAShareOfTheDamageDealt()
+        {
+            Attacker.Hp = Attacker.MaxHp / 2;
+            var before = Attacker.Hp;
+            Holding(Card(BCardEffect.QuestRestoreHpFromDamage, 10, 1000));
+
+            await HitFor(200);
+
+            Assert.AreEqual(before + 20, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task TheRestoredHpStopsAtTheCapPerAttack()
+        {
+            Attacker.Hp = 1;
+            Holding(Card(BCardEffect.QuestRestoreHpFromDamage, 50, 30));
+
+            await HitFor(1000);
+
+            Assert.AreEqual(31, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task AnMpShareOfTheDamageDealtRestoresMp()
+        {
+            Attacker.Mp = 0;
+            Holding(Card(BCardEffect.QuestRestoreMpFromDamage, 4, 1000));
+
+            await HitFor(500);
+
+            Assert.AreEqual(20, Attacker.Mp);
+        }
+
+        [TestMethod]
+        public async Task PowerOfConversionRestoresAShareOfTheDamageTaken()
+        {
+            Target.Hp = Target.MaxHp / 2;
+            var before = Target.Hp;
+            Holding(Card(BCardEffect.LordHatusRestoreHpFromDamageTaken, 20, 1000));
+
+            await World.Create<DamageLeechService>().ReceiveAsync(Target, 300);
+
+            Assert.AreEqual(before + 60, Target.Hp);
+        }
+
+        [TestMethod]
+        public async Task DamageTakenRestoresMpUpToTheCap()
+        {
+            Target.Mp = 0;
+            Holding(Card(BCardEffect.LordHatusRestoreMpFromDamageTaken, 50, 25));
+
+            await World.Create<DamageLeechService>().ReceiveAsync(Target, 300);
+
+            Assert.AreEqual(25, Target.Mp);
+        }
     }
 }
