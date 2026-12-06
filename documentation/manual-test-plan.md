@@ -1473,8 +1473,11 @@ A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a s
 - [ ] Die in monster form: the character revives in its own look
 - [ ] Log out in monster form and back in: the character is in its own look
 - [ ] The Book of Halloween Transformation (1914) gives only the first five of those monsters
-- [ ] Not verifiable yet: the Ice Costume Scrolls (1947, 1948) and the Bushtail Costume Scroll
-      (5084). No data file says which monsters they give, so they do nothing yet
+- [ ] The Ice Costume Scroll (1947) turns the character into a Glacernon monster: Enkidu, Cappen,
+      Kangpen, Jackpen, Gnoll Warrior, Giant Yeti, Ice Witch, Fierce Prota or Snow Lion; using it
+      again turns the character back without using a scroll
+- [ ] Not verifiable yet: the Bushtail Costume Scroll (5084). No data file says which monsters it
+      gives, so it does nothing yet
 
 ### Timed items running out
 

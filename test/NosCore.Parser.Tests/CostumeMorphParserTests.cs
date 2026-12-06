@@ -25,6 +25,9 @@ namespace NosCore.Parser.Tests
         private const short BookOfHalloweenTransformation = 1914;
         private const short YakWarrior = 446;
         private const short StrongWhitewitch = 438;
+        private const short IceCostumeScroll = 1947;
+        private const short Kangpen = 544;
+        private const short IceWitch = 552;
 
         private readonly List<ItemDto> _items = new();
         private readonly List<NpcMonsterDto> _monsters = new();
@@ -70,6 +73,20 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(5, _saved.Count);
             CollectionAssert.DoesNotContain(_saved.Select(r => r.Morph).ToList(), 1_000_000 + StrongWhitewitch);
+        }
+
+        [TestMethod]
+        public async Task TheIceCostumeScrollGivesGlacernonMonsterLooks()
+        {
+            _items.Add(new ItemDto { VNum = IceCostumeScroll });
+
+            await _parser.InsertCostumeMorphsAsync();
+
+            var looks = _saved.Select(r => r.Morph).ToList();
+            Assert.AreEqual(9, looks.Count);
+            CollectionAssert.Contains(looks, 1_000_000 + Kangpen);
+            CollectionAssert.Contains(looks, 1_000_000 + IceWitch);
+            CollectionAssert.DoesNotContain(looks, 1_000_000 + YakWarrior);
         }
 
         [TestMethod]
