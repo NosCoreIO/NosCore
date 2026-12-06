@@ -62,8 +62,7 @@ public sealed class LadderCatalog : ISingletonService
     }
 
     // Past the highest band, the icon is the character's place in the reputation ranking rather than
-    // an amount. The client names the places of its three ranked bands only; which icons the first
-    // three places draw is not known yet, so they keep the highest band.
+    // an amount.
     public ReputationType FromReputation(long characterId, long reputation)
     {
         var tier = FromReputation(reputation);

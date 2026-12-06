@@ -115,14 +115,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task TheClientBandsImportAsThirtyReputationLevelsInEnumOrder()
+        public async Task TheClientBandsImportAsThirtyThreeReputationLevelsInIconOrder()
         {
             await ImportAsync();
 
-            Assert.AreEqual(30, _reputationSaved.Count);
+            Assert.AreEqual(33, _reputationSaved.Count);
             Assert.AreEqual((byte)ReputationType.GreenBeginner, _reputationSaved[0].ReputationLevelId);
             Assert.AreEqual((byte)ReputationType.RedElite, _reputationSaved[26].ReputationLevelId);
-            Assert.AreEqual((byte)ReputationType.AncientHero, _reputationSaved[^1].ReputationLevelId);
+            Assert.AreEqual(33, _reputationSaved[^1].ReputationLevelId);
+        }
+
+        [TestMethod]
+        public async Task TheHeroesTakeTheFirstThreePlacesThirdPlaceFirst()
+        {
+            await ImportAsync();
+
+            Assert.AreEqual(31, _reputationSaved[30].ReputationLevelId);
+            Assert.AreEqual((short)3, _reputationSaved[30].FirstPlace);
+            Assert.AreEqual((short)3, _reputationSaved[30].LastPlace);
+            Assert.AreEqual((short)2, _reputationSaved[31].FirstPlace);
+            Assert.AreEqual((short)1, _reputationSaved[32].FirstPlace);
+            Assert.AreEqual((short)1, _reputationSaved[32].LastPlace);
+        }
+
+        [TestMethod]
+        public async Task RankedBandsThatStopShortOfTheHeroesImportNoReputation()
+        {
+            await ImportAsync(ranks: ["51st-100th", "21st-50th", "5th-20th"]);
+
+            Assert.AreEqual(0, _reputationSaved.Count);
         }
 
         [TestMethod]
@@ -362,7 +383,7 @@ namespace NosCore.Parser.Tests
             await ImportAsync(dignity: wrong);
 
             Assert.AreEqual(0, _dignitySaved.Count);
-            Assert.AreEqual(27, _reputationSaved.Count);
+            Assert.AreEqual(33, _reputationSaved.Count);
         }
     }
 }

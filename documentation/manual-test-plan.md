@@ -4242,8 +4242,9 @@ day or after a restart of the world server.
 - [ ] Characters of a game master account are in none of them, however high their values
 - [ ] Above 5 000 000 reputation, the icon next to the name and in the reputation window follows
       the character's place by reputation: 4th to 20th, 21st to 50th and 51st to 100th each draw
-      their ranked icon (icons 30, 29 and 28); the first three places and past 100th keep the
-      highest Elite icon, and a ranked character under 5 000 000 keeps its band's icon
+      their ranked icon (icons 30, 29 and 28); 3rd, 2nd and 1st draw Ancient, Mysterious and
+      Legendary Hero (icons 31, 32 and 33, named in the Character Info tooltip); past 100th keeps
+      the highest Elite icon, and a ranked character under 5 000 000 keeps its band's icon
 
 ### Family chat and shout
 

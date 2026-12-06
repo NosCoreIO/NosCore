@@ -58,6 +58,17 @@ namespace NosCore.Tests.Shared
                 });
             }
 
+            for (short place = 3; place >= 1; place--)
+            {
+                levels.Add(new ReputationLevelDto
+                {
+                    ReputationLevelId = (byte)(levels.Count + 1),
+                    MinReputation = min,
+                    FirstPlace = place,
+                    LastPlace = place
+                });
+            }
+
             return levels;
         }
 

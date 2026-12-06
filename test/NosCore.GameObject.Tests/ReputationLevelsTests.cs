@@ -133,8 +133,8 @@ namespace NosCore.GameObject.Tests
         {
             var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
 
-            Assert.AreEqual(ReputationType.AncientHero, ladders.FromReputation(4, 5_000_001));
-            Assert.AreEqual(ReputationType.AncientHero, ladders.FromReputation(20, 5_000_001));
+            Assert.AreEqual(RedLegend, ladders.FromReputation(4, 5_000_001));
+            Assert.AreEqual(RedLegend, ladders.FromReputation(20, 5_000_001));
             Assert.AreEqual(ReputationType.BlueLegend, ladders.FromReputation(21, 5_000_001));
             Assert.AreEqual(ReputationType.BlueLegend, ladders.FromReputation(50, 5_000_001));
             Assert.AreEqual(ReputationType.GreenLegend, ladders.FromReputation(51, 5_000_001));
@@ -142,12 +142,13 @@ namespace NosCore.GameObject.Tests
         }
 
         [TestMethod]
-        public void TheFirstThreePlacesKeepTheHighestBand()
+        public void TheFirstThreePlacesDrawTheHeroes()
         {
             var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
 
-            Assert.AreEqual(ReputationType.RedElite, ladders.FromReputation(1, 5_000_001));
-            Assert.AreEqual(ReputationType.RedElite, ladders.FromReputation(3, 5_000_001));
+            Assert.AreEqual(LegendaryHero, ladders.FromReputation(1, 5_000_001));
+            Assert.AreEqual(MysteriousHero, ladders.FromReputation(2, 5_000_001));
+            Assert.AreEqual(AncientHero, ladders.FromReputation(3, 5_000_001));
         }
 
         [TestMethod]
@@ -174,6 +175,12 @@ namespace NosCore.GameObject.Tests
         }
 
         // Characters 1 to places hold places 1 to places.
+        // The shared enum still names icons 30 to 32 as the heroes; the client draws them from 31 to 33.
+        private const ReputationType RedLegend = (ReputationType)30;
+        private const ReputationType AncientHero = (ReputationType)31;
+        private const ReputationType MysteriousHero = (ReputationType)32;
+        private const ReputationType LegendaryHero = (ReputationType)33;
+
         private sealed class FixedRankings(int places) : ICharacterRankingService
         {
             public CharacterRankings GetRankings() => new([], [], []);
