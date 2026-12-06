@@ -406,6 +406,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             World.Clock.Advance(Duration.FromMilliseconds(1000));
             await _ai.TickAsync(monster);
+            SwingsAtThePlayer(Times.Once());
+
+            World.Clock.Advance(Duration.FromMilliseconds(1000));
+            await _ai.TickAsync(monster);
             SwingsAtThePlayer(Times.Exactly(2));
         }
 
@@ -418,7 +422,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [AttackTime(BCardEffect.ModeAttackTimeDecreased, 4)], monster);
 
             await _ai.TickAsync(monster);
-            World.Clock.Advance(Duration.FromMilliseconds(700));
+            World.Clock.Advance(Duration.FromMilliseconds(1200));
             await _ai.TickAsync(monster);
 
             SwingsAtThePlayer(Times.Exactly(2));
@@ -433,15 +437,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [AttackTime(BCardEffect.ModeAttackTimeIncreased, 4)], monster);
 
             await _ai.TickAsync(monster);
-            World.Clock.Advance(Duration.FromMilliseconds(1200));
+            World.Clock.Advance(Duration.FromMilliseconds(2000));
             await _ai.TickAsync(monster);
 
             SwingsAtThePlayer(Times.Once());
         }
 
-        private static BCardDto AttackTime(BCardEffect effect, int deciseconds) => new()
+        private static BCardDto AttackTime(BCardEffect effect, int steps) => new()
         {
-            Type = effect.Type(), SubType = effect.SubType(), FirstData = deciseconds,
+            Type = effect.Type(), SubType = effect.SubType(), FirstData = steps,
         };
 
         [TestMethod]
