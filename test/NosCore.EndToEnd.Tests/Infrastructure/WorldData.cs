@@ -413,6 +413,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int ArenaMaster = CellId(Town, ArenaMasterX, ArenaMasterY);
         private const short ArenaMasterDialog = 6;
         public const short IndividualArena = 2006;
+        public const short FamilyArena = 2106;
+
+        // Registers players for the Arena of Talents and the Arena of Masters. The arenas are so small
+        // that wherever the arena master drops a player, the registrar is within reach.
+        private const short ArenaRegistrarVNum = 21;
+        public const short ArenaRegistrarX = 2;
+        public const short ArenaRegistrarY = 2;
+        public static readonly int ArenaRegistrar = CellId(IndividualArena, ArenaRegistrarX, ArenaRegistrarY);
+        private const short ArenaRegistrarDialog = 7;
+        private const short ArenaSize = 5;
+
+        // Adds one entry to the Arena of Masters.
+        public const short MasterArenaTicket = 5934;
 
         // Upgrades weapons and armour, and does nothing else.
         private const short BlacksmithVNum = 18;
@@ -1070,15 +1083,30 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         private static async Task SeedArenaAsync(NosCoreContext context)
         {
-            var arena = OpenMap(IndividualArena, 40, 40);
+            var arena = OpenMap(IndividualArena, ArenaSize, ArenaSize);
             arena.Arena = ArenaType.Individual;
             context.Add(arena);
+            var familyArena = OpenMap(FamilyArena, ArenaSize, ArenaSize);
+            familyArena.Arena = ArenaType.Family;
+            context.Add(familyArena);
             context.Add(new NpcTalk { DialogId = ArenaMasterDialog, Name = "arenamaster" });
             context.Add(new NpcMonster { NpcMonsterVNum = ArenaMasterVNum, Name = "arenamaster", Level = 1, MaxHp = 100 });
+            context.Add(new NpcTalk { DialogId = ArenaRegistrarDialog, Name = "arenaregistrar" });
+            context.Add(new NpcMonster { NpcMonsterVNum = ArenaRegistrarVNum, Name = "arenaregistrar", Level = 1, MaxHp = 100 });
+            context.Add(new Item
+            {
+                VNum = MasterArenaTicket, Name = "masterarenaticket", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.ArenaOfMastersTicket
+            });
             await context.SaveChangesAsync();
             context.Add(new MapNpc
             {
                 MapNpcId = ArenaMaster, MapId = Town, MapX = ArenaMasterX, MapY = ArenaMasterY, VNum = ArenaMasterVNum, Dialog = ArenaMasterDialog
+            });
+            context.Add(new MapNpc
+            {
+                MapNpcId = ArenaRegistrar, MapId = IndividualArena, MapX = ArenaRegistrarX, MapY = ArenaRegistrarY, VNum = ArenaRegistrarVNum,
+                Dialog = ArenaRegistrarDialog
             });
             await context.SaveChangesAsync();
         }
