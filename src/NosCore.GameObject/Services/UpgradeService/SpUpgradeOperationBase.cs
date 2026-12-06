@@ -80,7 +80,7 @@ public abstract class SpUpgradeOperationBase(
         };
         AddIfNeeded(materials, VNum(Soul(card)), spUpgradeService.GetSoulCost(upgrade));
         AddIfNeeded(materials, VNum(MaterialType.DragonGem), spUpgradeService.GetDragonGemCost(upgrade));
-        if (card.Item.SpecialistUpgradeMaterial == SpecialistUpgradeMaterial.DragonPartsAndShards)
+        if (card.Item.SpecialistUpgradeMaterial == SpecialistUpgradeMaterial.HeroSoulsAndShards)
         {
             AddIfNeeded(materials, VNum(MaterialType.DimensiolithShard), spUpgradeService.GetShardCost(upgrade));
         }
@@ -203,12 +203,32 @@ public abstract class SpUpgradeOperationBase(
 
     private static MaterialType Soul(SpecialistInstance card)
     {
-        var dragon = card.Item.SpecialistUpgradeMaterial is SpecialistUpgradeMaterial.DragonParts or SpecialistUpgradeMaterial.DragonPartsAndShards;
-        return card.Upgrade switch
+        var tier = card.Upgrade switch
         {
-            < 5 => dragon ? MaterialType.DragonSkin : MaterialType.GreenSoul,
-            < 10 => dragon ? MaterialType.DragonBlood : MaterialType.RedSoul,
-            _ => dragon ? MaterialType.DragonHeart : MaterialType.BlueSoul,
+            < 5 => 0,
+            < 10 => 1,
+            _ => 2,
+        };
+        return card.Item.SpecialistUpgradeMaterial switch
+        {
+            SpecialistUpgradeMaterial.DragonParts => tier switch
+            {
+                0 => MaterialType.DragonSkin,
+                1 => MaterialType.DragonBlood,
+                _ => MaterialType.DragonHeart,
+            },
+            SpecialistUpgradeMaterial.HeroSouls or SpecialistUpgradeMaterial.HeroSoulsAndShards => tier switch
+            {
+                0 => MaterialType.OrcSoulstone,
+                1 => MaterialType.AncientHerosSoul,
+                _ => MaterialType.GleamingAncientHerosSoul,
+            },
+            _ => tier switch
+            {
+                0 => MaterialType.GreenSoul,
+                1 => MaterialType.RedSoul,
+                _ => MaterialType.BlueSoul,
+            },
         };
     }
 

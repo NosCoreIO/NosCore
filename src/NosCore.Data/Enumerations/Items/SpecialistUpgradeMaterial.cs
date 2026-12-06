@@ -13,7 +13,10 @@ namespace NosCore.Data.Enumerations.Items
         Souls = 1,
         DragonParts = 2,
 
-        // The cards of the other dimensions also take Dimensiolith shards from +15.
-        DragonPartsAndShards = 3,
+        // Orc Soulstones, then Ancient Hero's Souls, plus Dimensiolith shards from +15.
+        HeroSoulsAndShards = 3,
+
+        // Orc Soulstones, then Ancient Hero's Souls.
+        HeroSouls = 4,
     }
 }

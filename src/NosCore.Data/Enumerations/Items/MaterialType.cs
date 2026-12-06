@@ -40,5 +40,8 @@ namespace NosCore.Data.Enumerations.Items
         SeedOfPower = 28,
         Saver = 29,
         GillionStone = 30,
+        OrcSoulstone = 31,
+        AncientHerosSoul = 32,
+        GleamingAncientHerosSoul = 33,
     }
 }

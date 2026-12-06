@@ -612,8 +612,7 @@ namespace NosCore.Parser.Parsers
                 _ => "0"
             });
         }
-        // Cards up to morph 16 take souls, later ones dragon parts; the four cards of the other
-        // dimensions (55-58) take Dimensiolith shards on top.
+        // The client picks a card's upgrade material from its vnum; every card outside these ranges takes souls.
         private SpecialistUpgradeMaterial ImportSpecialistUpgradeMaterial(Dictionary<string, string[][]> chunk)
         {
             if (ImportItemType(chunk) != ItemType.Specialist || chunk["INDEX"][0][4] == "4")
@@ -621,11 +620,12 @@ namespace NosCore.Parser.Parsers
                 return SpecialistUpgradeMaterial.None;
             }
 
-            return Convert.ToInt16(chunk["INDEX"][0][7]) switch
+            return Convert.ToInt16(chunk["VNUM"][0][2]) switch
             {
-                <= 16 => SpecialistUpgradeMaterial.Souls,
-                >= 55 and <= 58 => SpecialistUpgradeMaterial.DragonPartsAndShards,
-                _ => SpecialistUpgradeMaterial.DragonParts,
+                (>= 4487 and <= 4489) or (>= 4491 and <= 4493) or (>= 4497 and <= 4502) => SpecialistUpgradeMaterial.DragonParts,
+                (>= 4580 and <= 4583) or (>= 8521 and <= 8524) or (>= 8712 and <= 8715) => SpecialistUpgradeMaterial.HeroSouls,
+                >= 8889 and <= 8892 => SpecialistUpgradeMaterial.HeroSoulsAndShards,
+                _ => SpecialistUpgradeMaterial.Souls,
             };
         }
         private byte ImportPartnerSkillSet(Dictionary<string, string[][]> chunk)
@@ -892,6 +892,9 @@ namespace NosCore.Parser.Parsers
                 2512 => MaterialType.DragonBlood,
                 2513 => MaterialType.DragonHeart,
                 2630 => MaterialType.DragonGem,
+                2622 => MaterialType.OrcSoulstone,
+                2620 => MaterialType.AncientHerosSoul,
+                2621 => MaterialType.GleamingAncientHerosSoul,
                 1363 => MaterialType.LowerSpProtectionScroll,
                 1364 => MaterialType.HigherSpProtectionScroll,
                 1027 => MaterialType.RiverSand,

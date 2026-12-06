@@ -1691,6 +1691,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       window shows 1.2 % / 70 % / 28.8 %, 1,250,000 gold and the Dragon Gems, and Upgrade
       rolls the attempt instead of saying the maximum was reached
 - [ ] A +20 card cannot be upgraded further
+- [ ] Drag in a +0 Master Wolf (4437) or Demon Warrior (4532) card: the window asks for green
+      souls, and Upgrade with green souls in the bag rolls the attempt; a Gladiator (4500)
+      asks for Dragon Skin, a Flame Druid (4580) and an Achilles (8889) for Orc Soulstones
 
 ### Event specialist card upgrade
 
