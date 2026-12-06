@@ -1845,12 +1845,16 @@ shop type differs from the one its dialog opens.
 - [ ] Give a Teoman copy's `Shop` row a type whose `shoptype.dat` line has no 4 (e.g. 1) and keep
       its dialog: the upgrade tab still shows, but pressing Upgrade and confirming changes nothing
       and takes no gold
-- [ ] Salim's "Purchase Family Extensions" (shop type 48, service 41) still lists the four
-      extensions; another NPC's shop never does. The list comes from the imported `FamilyUpgrade`
+- [ ] Salim's "Purchase Family Extensions" (shop type 48, service 41) lists Attack and Defence
+      Power Boost Level 1-6 before the four extensions; another NPC's shop never does. The list comes from the imported `FamilyUpgrade`
       rows, so with game data that has none it is empty on every build
 - [ ] An accessory shop whose type lists service 10 (e.g. 5) opens the cellon window; the
       Alchemist's tab for the card upgrade (`n_run 12 9`) and SP Perfection (`n_run 12 41`) open there
       and nowhere else
+- [ ] As family head of a level 20 family, buy Attack and Defence Power Boost Level 1 and then the
+      next levels: each takes its price in gold, a level bought twice says it is already purchased, and
+      a level whose previous one is missing asks for it first. The Character Info window's defence
+      rises at once by 1, 2, 4, 6, 8 then 10%, for the buyer and every other member online
 
 ### Upgrading a fixed item with the Amulet of Reinforcement
 
