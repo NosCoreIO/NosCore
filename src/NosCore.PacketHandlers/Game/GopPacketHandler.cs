@@ -26,8 +26,10 @@ namespace NosCore.PacketHandlers.Game
         : PacketHandler<GopPacket>, IWorldPacketHandler
     {
         // The client ticks these to accept, so they are stored inverted as "blocked".
+        // Its "Loot sharing" button sends 0 and "Loot by order" sends 1.
         private static readonly HashSet<GopPacketType> TickedToAccept =
         [
+            GopPacketType.GroupSharing,
             GopPacketType.ExchangeBlocked,
             GopPacketType.FriendRequestBlocked,
             GopPacketType.FamilyRequestBlocked,
@@ -60,14 +62,14 @@ namespace NosCore.PacketHandlers.Game
             }
 
             var character = session.Character;
+            var value = TickedToAccept.Contains(packet.Option) ? !packet.IsActive : packet.IsActive;
             if (packet.Option == GopPacketType.GroupSharing)
             {
-                await groupLootService.ChangeSharingAsync(character, packet.IsActive);
+                await groupLootService.ChangeSharingAsync(character, value);
                 await session.SendPacketAsync(character.GenerateStat());
                 return;
             }
 
-            var value = TickedToAccept.Contains(packet.Option) ? !packet.IsActive : packet.IsActive;
             character.SetOption(packet.Option, value);
 
             // Friend requests and whispers are checked on the master server, so it needs the new state.

@@ -175,9 +175,19 @@ namespace NosCore.PacketHandlers.Tests.Game
         public async Task LootingModeOutsideAPartyIsStored()
         {
             await new Spec("Outside a party the looting option is stored and its mode shown")
-                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, true)
+                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, false)
                 .Then(LootIsSharedAsAGroup_, true)
                 .And(MessageShouldBe_, Game18NConstString.LootShareInGroup)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LootByOrderOutsideAPartyIsStored()
+        {
+            await new Spec("Outside a party the loot by order button stores loot in turn")
+                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, true)
+                .Then(LootIsSharedAsAGroup_, false)
+                .And(MessageShouldBe_, Game18NConstString.LootInTurn)
                 .ExecuteAsync();
         }
 
@@ -186,7 +196,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             await new Spec("A party member who is not the master cannot change the looting mode")
                 .GivenAsync(TheCharacterJoinsAnotherCharactersParty)
-                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, true)
+                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, false)
                 .Then(LootIsSharedAsAGroup_, false)
                 .And(InfoShouldBe_, Game18NConstString.CanNotChangeGroupMode)
                 .ExecuteAsync();
@@ -197,7 +207,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             await new Spec("The party master's looting mode change is announced to the party")
                 .GivenAsync(TheCharacterLeadsAParty)
-                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, true)
+                .WhenAsync(SettingOption_To_, GopPacketType.GroupSharing, false)
                 .Then(LootIsSharedAsAGroup_, true)
                 .And(ThePartyIsTold_, Game18NConstString.ShareAsGroupChanged)
                 .ExecuteAsync();
@@ -248,7 +258,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             var accepted = new[]
             {
                 GopPacketType.ExchangeBlocked, GopPacketType.FriendRequestBlocked, GopPacketType.FamilyRequestBlocked,
-                GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked
+                GopPacketType.WhisperBlocked, GopPacketType.GroupRequestBlocked, GopPacketType.GroupSharing
             };
             foreach (var option in Enum.GetValues<GopPacketType>())
             {
