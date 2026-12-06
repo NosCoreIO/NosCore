@@ -179,7 +179,7 @@ public sealed class HitQueue(
             var absorbed = debuffOnly ? null : damageAbsorptionService.Absorb(target, damage.Damage);
             if (absorbed != null)
             {
-                damage = damage with { Damage = 0, OnyxDragon = false };
+                damage = damage with { Damage = Math.Max(0, absorbed.Value), OnyxDragon = false };
             }
 
             var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
