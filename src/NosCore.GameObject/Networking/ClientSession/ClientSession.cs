@@ -379,7 +379,7 @@ namespace NosCore.GameObject.Networking.ClientSession
 
                 packetLock?.Dispose();
                 _disconnected.TrySetResult();
-                _logger.LogInformation(logLanguage[LogLanguageKey.CLIENT_DISCONNECTED]);
+                _logger.LogInformation(logLanguage[LogLanguageKey.CLIENT_DISCONNECTED], SessionId);
             }
         }
 

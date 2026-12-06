@@ -157,7 +157,7 @@
     <value>Klient podłączony. SessionId: {0}</value>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>Klient rozłączony. ClientId = {0}</value>
+    <value>Klient rozłączony. ClientId = {SessionId}</value>
   </data>
   <data name="CONNECTION_LOST" xml:space="preserve">
     <value>Utracono połączenie</value>
