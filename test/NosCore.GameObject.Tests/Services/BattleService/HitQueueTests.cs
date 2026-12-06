@@ -240,7 +240,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         private HitQueue QueueDealing(int ordinaryDamage, IDamageLeechService? leech = null, IManaShieldService? shield = null,
-            bool onyxDragon = false, IBattleStatsProvider? statsProvider = null, IRaidDamageService? raidDamage = null)
+            bool onyxDragon = false, IBattleStatsProvider? statsProvider = null, IRaidDamageService? raidDamage = null,
+            IDamageAbsorptionService? absorption = null)
         {
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
@@ -250,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             return new HitQueue(calc.Object, statsProvider ?? stats.Object, new Mock<IBuffService>().Object,
                 new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object,
                 leech ?? new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, shield ?? ManaShieldMock.Shieldless(),
-                new Mock<IDamageAbsorptionService>().Object,
+                absorption ?? new Mock<IDamageAbsorptionService>().Object,
                 new Mock<IAggroService>().Object, new RandomProvider(), raidDamage ?? new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
         }
 
@@ -399,6 +400,48 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await QueueDealing(100, shield: shield.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
 
             Assert.AreEqual(525, target.Hp);
+        }
+
+        [TestMethod]
+        public async Task AShareTakenFromHpInsteadOfTheBlowIsWhatTheAttackerDealt()
+        {
+            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var attacker = new FakeBattleEntity();
+            var absorption = new Mock<IDamageAbsorptionService>();
+            absorption.Setup(a => a.Absorb(target, 400)).Returns(120);
+
+            var outcome = await QueueDealing(400, absorption: absorption.Object).EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual(480, target.Hp);
+            Assert.AreEqual(120, outcome.Damage);
+            Assert.AreEqual(120, target.HitList[attacker.Handle]);
+        }
+
+        [TestMethod]
+        public async Task AShareTakenFromHpThatKillsCreditsTheAttacker()
+        {
+            var target = new FakeBattleEntity { Hp = 100, MaxHp = 1000 };
+            var attacker = new FakeBattleEntity();
+            var absorption = new Mock<IDamageAbsorptionService>();
+            absorption.Setup(a => a.Absorb(target, 400)).Returns(120);
+
+            var outcome = await QueueDealing(400, absorption: absorption.Object).EnqueueAsync(Request(attacker, target));
+
+            Assert.IsTrue(outcome.Killed);
+            Assert.AreEqual(100, target.HitList[attacker.Handle]);
+        }
+
+        [TestMethod]
+        public async Task AnAbsorbedBlowThatHealsShowsNoDamage()
+        {
+            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var absorption = new Mock<IDamageAbsorptionService>();
+            absorption.Setup(a => a.Absorb(target, 400)).Returns(-120);
+
+            var outcome = await QueueDealing(400, absorption: absorption.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
+
+            Assert.AreEqual(720, target.Hp);
+            Assert.AreEqual(0, outcome.Damage);
         }
 
         [TestMethod]
