@@ -16,6 +16,7 @@ namespace NosCore.GameObject.Ecs;
 public sealed class LadderCatalog : ISingletonService
 {
     private readonly ReputationBand[] _reputation;
+    private readonly RankedBand[] _ranked;
     private readonly DignityBand[] _dignity;
     private readonly ICharacterRankingService? _rankings;
 
@@ -24,8 +25,15 @@ public sealed class LadderCatalog : ISingletonService
     {
         _rankings = rankings;
         _reputation = reputationLevels
+            .Where(level => level.FirstPlace == null)
             .OrderByDescending(level => level.MinReputation)
             .Select(level => new ReputationBand(level.MinReputation, (ReputationType)level.ReputationLevelId))
+            .ToArray();
+
+        _ranked = reputationLevels
+            .SelectMany(level => level is { FirstPlace: { } first, LastPlace: { } last }
+                ? new[] { new RankedBand(first, last, (ReputationType)level.ReputationLevelId) } : [])
+            .OrderBy(band => band.FirstPlace)
             .ToArray();
 
         MaxDignity = dignityLevels.FirstOrDefault(level => level.DignityLevelId == (byte)DignityType.Default)?.MaxDignity;
@@ -54,29 +62,27 @@ public sealed class LadderCatalog : ISingletonService
     }
 
     // Past the highest band, the icon is the character's place in the reputation ranking rather than
-    // an amount: places 14 to 43 and 4 to 13 draw the two Legend icons, and the first three the heroes.
+    // an amount. The client names the places of its three ranked bands only; the places above the
+    // first of them draw the two hero icons left, the very first the Legendary Hero.
     public ReputationType FromReputation(long characterId, long reputation)
     {
         var tier = FromReputation(reputation);
-        if (_rankings == null || _reputation.Length == 0 || tier != _reputation[0].Tier)
+        if (_rankings == null || _ranked.Length == 0 || _reputation.Length == 0 || tier != _reputation[0].Tier
+            || _rankings.GetReputationPlace(characterId) is not { } place)
         {
             return tier;
         }
 
-        var ranking = _rankings.GetRankings().Reputation;
-        for (var i = 0; i < ranking.Count; i++)
+        if (place < _ranked[0].FirstPlace)
         {
-            if (ranking[i].CharacterId == characterId)
+            return place == 1 ? ReputationType.LegendaryHero : ReputationType.MysteriousHero;
+        }
+
+        foreach (var band in _ranked)
+        {
+            if (place >= band.FirstPlace && place <= band.LastPlace)
             {
-                return (i + 1) switch
-                {
-                    1 => ReputationType.LegendaryHero,
-                    2 => ReputationType.MysteriousHero,
-                    3 => ReputationType.AncientHero,
-                    <= 13 => ReputationType.BlueLegend,
-                    <= CharacterRankingService.ReputationPlaces => ReputationType.GreenLegend,
-                    _ => tier,
-                };
+                return band.Tier;
             }
         }
 
@@ -97,6 +103,8 @@ public sealed class LadderCatalog : ISingletonService
     }
 
     private readonly record struct ReputationBand(long MinReputation, ReputationType Tier);
+
+    private readonly record struct RankedBand(short FirstPlace, short LastPlace, ReputationType Tier);
 
     private readonly record struct DignityBand(short MaxDignity, DignityType Tier);
 }

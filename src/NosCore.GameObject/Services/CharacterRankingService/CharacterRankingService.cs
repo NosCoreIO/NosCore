@@ -35,16 +35,21 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
     private readonly DateTimeZone _zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
     private Built? _built;
 
-    public CharacterRankings GetRankings()
+    public CharacterRankings GetRankings() => Current().Rankings;
+
+    public int? GetReputationPlace(long characterId) =>
+        Current().ReputationPlaces.TryGetValue(characterId, out var place) ? place : null;
+
+    private Built Current()
     {
         var now = clock.GetCurrentInstant();
         var built = _built;
         if (built == null || built.At < LastRefresh(now))
         {
-            _built = built = new Built(Build(now), now);
+            _built = built = Build(now);
         }
 
-        return built.Rankings;
+        return built;
     }
 
     private Instant LastRefresh(Instant now)
@@ -54,17 +59,21 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
         return _zone.AtLeniently(day + RefreshTime).ToInstant();
     }
 
-    private CharacterRankings Build(Instant now)
+    private Built Build(Instant now)
     {
         var unranked = accountDao.Where(a => a.Authority != AuthorityType.User)?
             .Select(a => a.AccountId).ToList() ?? [];
         var serverId = worldConfiguration.Value.ServerId;
         var characters = characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active
                 && !unranked.Contains(c.AccountId))?.ToList() ?? [];
-        return new CharacterRankings(
+        var rankings = new CharacterRankings(
             Top(characters, c => c.Compliment, PopularityPlaces),
             Top(characters, c => c.Reput, ReputationPlaces),
             Top(characters.Where(c => c.IsCurrent(now)), c => c.Act4Points, CombatPointsPlaces));
+        var places = Top(characters, c => c.Reput, int.MaxValue)
+            .Select((c, index) => (c.CharacterId, Place: index + 1))
+            .ToDictionary(c => c.CharacterId, c => c.Place);
+        return new Built(rankings, places, now);
     }
 
     // A character with nothing to show is not ranked: on a young server the lists would
@@ -80,5 +89,5 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
                 c.Score, c.Character.Name))
             .ToList();
 
-    private sealed record Built(CharacterRankings Rankings, Instant At);
+    private sealed record Built(CharacterRankings Rankings, IReadOnlyDictionary<long, int> ReputationPlaces, Instant At);
 }

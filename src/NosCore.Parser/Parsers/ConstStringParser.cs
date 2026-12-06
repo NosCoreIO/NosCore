@@ -29,6 +29,7 @@ namespace NosCore.Parser.Parsers
         private const string FileName = "conststring_UK.dat";
         private const int FirstReputationKey = 2081;
         private const int ReputationBandCount = 27;
+        private const int RankedBandCount = 3;
         private const int FirstDignityKey = 2111;
         private const int DignityBandCount = 6;
 
@@ -88,8 +89,7 @@ namespace NosCore.Parser.Parsers
             return bands;
         }
 
-        // Reputation runs to 2110, but 2108..2110 are ranking places ("51st-100th") needing a
-        // ranking NosCore does not keep, so only the 27 numeric bands are imported.
+        // Reputation runs to 2110: 27 numeric bands, then 2108..2110 are ranking places ("51st-100th").
         private static List<ReputationLevelDto>? BuildReputationLevels(IReadOnlyDictionary<int, string> bands)
         {
             var levels = new List<ReputationLevelDto>(ReputationBandCount);
@@ -137,6 +137,31 @@ namespace NosCore.Parser.Parsers
                 });
 
                 expectedMin = isHighest ? expectedMin : numbers[1] + 1;
+            }
+
+            short? lastFirstPlace = null;
+            for (var offset = ReputationBandCount; offset < ReputationBandCount + RankedBandCount; offset++)
+            {
+                if (!bands.TryGetValue(FirstReputationKey + offset, out var band))
+                {
+                    return null;
+                }
+
+                var places = ReadNumbers(band);
+                if (places?.Count != 2 || places[0] > places[1] || places[1] > short.MaxValue
+                    || (lastFirstPlace is { } above && places[1] != above - 1))
+                {
+                    return null;
+                }
+
+                lastFirstPlace = (short)places[0];
+                levels.Add(new ReputationLevelDto
+                {
+                    ReputationLevelId = (byte)(ReputationType)(offset + 1),
+                    MinReputation = expectedMin,
+                    FirstPlace = (short)places[0],
+                    LastPlace = (short)places[1]
+                });
             }
 
             return levels;

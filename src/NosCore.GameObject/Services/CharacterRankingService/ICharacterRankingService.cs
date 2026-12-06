@@ -11,6 +11,9 @@ namespace NosCore.GameObject.Services.CharacterRankingService;
 public interface ICharacterRankingService
 {
     CharacterRankings GetRankings();
+
+    // The character's place among every ranked character by reputation, 1 for the highest.
+    int? GetReputationPlace(long characterId);
 }
 
 public sealed record RankedCharacter(long CharacterId, byte Level, byte HeroLevel, long Score, string Name);
