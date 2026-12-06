@@ -26,7 +26,6 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
         [UsedImplicitly]
         public async Task Handle(RemindTimedItemsMessage _)
         {
-            var now = clock.GetCurrentInstant();
             foreach (var session in sessionRegistry.GetSessions())
             {
                 using (await session.AcquirePacketLockAsync())
@@ -35,6 +34,8 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                     {
                         continue;
                     }
+
+                    var now = clock.GetCurrentInstant();
 
                     var items = session.Character.StaticBonusList
                         .Where(s => s.DateEnd == null || s.DateEnd > now)
@@ -51,7 +52,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                     }
 
                     foreach (var buff in buffService.GetActiveBuffs(session.Character)
-                                 .Where(b => b.Static && b.ExpiresAt != Instant.MaxValue))
+                                 .Where(b => b.Static && b.ExpiresAt != Instant.MaxValue && b.ExpiresAt > now))
                     {
                         if (buff.ItemVNum is not { } vnum)
                         {

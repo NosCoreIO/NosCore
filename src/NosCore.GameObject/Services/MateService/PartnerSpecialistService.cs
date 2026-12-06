@@ -154,7 +154,8 @@ namespace NosCore.GameObject.Services.MateService
 
         private async Task EndCooldownAsync(PlayerComponentBundle owner, Mate partner, Instant endsAt)
         {
-            await Task.Delay(TimeSpan.FromSeconds(CooldownSeconds), timeProvider);
+            var left = endsAt - clock.GetCurrentInstant();
+            await Task.Delay(left > Duration.Zero ? left.ToTimeSpan() : TimeSpan.Zero, timeProvider);
             if (partner.SpecialistCooldownEndsAt != endsAt)
             {
                 return;
