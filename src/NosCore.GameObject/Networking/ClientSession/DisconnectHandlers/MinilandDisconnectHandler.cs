@@ -14,7 +14,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
 
 public class MinilandDisconnectHandler(IMinilandService minilandService, IMapInstanceGeneratorService mapInstanceGeneratorService,
-    ISessionRegistry sessionRegistry) : ISessionDisconnectHandler
+    ISessionRegistry sessionRegistry, TimeProvider time) : ISessionDisconnectHandler
 {
     // Two players leaving each other's Miniland at once would otherwise wait on each other for good.
     private static readonly TimeSpan VisitorWait = TimeSpan.FromSeconds(5);
@@ -43,7 +43,7 @@ public class MinilandDisconnectHandler(IMinilandService minilandService, IMapIns
             .ToList();
         try
         {
-            await Task.WhenAll(leaving).WaitAsync(VisitorWait);
+            await Task.WhenAll(leaving).WaitAsync(VisitorWait, time);
         }
         catch (TimeoutException)
         {

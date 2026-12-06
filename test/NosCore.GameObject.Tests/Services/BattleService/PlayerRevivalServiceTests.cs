@@ -26,6 +26,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChange;
         private PlayerRevivalService _service;
+        private int _armedBeforeQuestion;
+        private bool _answered;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -69,17 +71,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Hp = 0;
         }
 
-        private void TheReviveQuestionIsAsked() => _service.ReviveAtSavePointUnlessAnswered(_session.Character);
+        private void TheReviveQuestionIsAsked()
+        {
+            _armedBeforeQuestion = World.Clock.ArmedTimers;
+            _service.ReviveAtSavePointUnlessAnswered(_session.Character);
+        }
 
-        private void ThePlayerAnswers() => _session.Character.ReviveAskedAt = default;
+        private void ThePlayerAnswers()
+        {
+            _session.Character.ReviveAskedAt = default;
+            _answered = true;
+        }
 
         private async Task TheQuestionTimesOut()
         {
+            // The timeout is armed from a background task, so it may not exist yet when the clock moves.
             var watch = Stopwatch.StartNew();
-            while (!_session.Character.IsAlive && watch.Elapsed < TimeSpan.FromSeconds(2))
+            while (World.Clock.ArmedTimers <= _armedBeforeQuestion && watch.Elapsed < TimeSpan.FromSeconds(10))
             {
-                World.Clock.AdvanceSeconds((long)PlayerRevivalService.AnswerTimeout.TotalSeconds);
-                await Task.Delay(20);
+                await Task.Delay(10);
+            }
+
+            World.Clock.AdvanceSeconds((long)PlayerRevivalService.AnswerTimeout.TotalSeconds);
+            while (!_answered && _mapChange.Invocations.Count == 0 && watch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(10);
             }
         }
 
