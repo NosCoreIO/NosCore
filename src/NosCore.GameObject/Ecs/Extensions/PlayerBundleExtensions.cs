@@ -365,10 +365,6 @@ public static class PlayerBundleExtensions
         };
     }
 
-    public static bool HasDoneRequiredQuest(this PlayerComponentBundle player, QuestDto quest) =>
-        quest.RequiredQuestId is not { } required
-        || player.Quests.Values.Any(q => q.QuestId == required && q.CompletedOn != null);
-
     public static BankRankType GetBankRank(this PlayerComponentBundle player, IBankService bankService) =>
         player.HasBankVip ? BankRankType.Vip : bankService.GetRank(player.ReputIcon);
 
