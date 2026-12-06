@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
@@ -437,6 +438,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonstersRandomTeleportIsShownBeforeItsSkill()
+        {
+            await new Spec("A monster's random teleport reaches the map before the skill's result, so the skill plays where it landed")
+                .Given(AMonsterAt_, (short)10, (short)12)
+                .And(TheMonstersSkillTargets_WithHitType_, TargetHitType.SingleTargetHit, RandomTeleport)
+                .And(TheMapRollsTheCells_, new short[] { 5, 7 })
+                .WhenAsync(TheFirstMonsterCastsItOnTheCasterAsync)
+                .Then(TheTeleportShouldBeSentBeforeTheSkillResult)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMonsterWithoutARandomTeleportStaysWhereItIs()
         {
             await new Spec("A monster's skill without a random teleport leaves it where it stands")
@@ -547,6 +560,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var rolls = new Queue<short>(coordinates);
             _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(() => rolls.Count > 0 ? rolls.Dequeue() : 1);
+        }
+
+        private void TheTeleportShouldBeSentBeforeTheSkillResult()
+        {
+            var packets = _map.LastPackets.ToList();
+            var teleport = packets.FindIndex(p => p is TpPacket);
+            var result = packets.FindIndex(p => p is SuPacket);
+            Assert.IsTrue(teleport >= 0 && result >= 0 && teleport < result);
         }
 
         private void TheFirstMonsterShouldStandAt_(short x, short y)

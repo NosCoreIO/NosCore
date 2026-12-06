@@ -320,12 +320,12 @@ quick bar.
 
 ### Random teleport — BCard type 46 subtype 1
 
-- [ ] Fight a monster that casts Castra's Teleport (447) or Ice Witch's Teleport (786): after the
-      cast it reappears on another walkable cell of the map, on a `tp` line, and never inside a wall
-- [ ] Not verifiable yet: whether the client expects a `tp` or an `mv` for the jump; no trace keeps
-      the caster in view after its `su`
-- [ ] Not verifiable yet: Devil Lady's Teleport (481) and skill 489 carry the negated subtype with
-      values (7, 20) and (7, 100) whose meaning is unknown, so they do not move the caster
+- [ ] Fight a monster that casts Castra's Teleport (447) or Ice Witch's Teleport (786): as the
+      cast goes off it reappears on another walkable cell of the map, on a `tp` line sent before the
+      skill's `su`, so the skill's effect plays where it landed, never inside a wall
+- [ ] Devil Lady's Teleport (481) and skill 489 carry the negated subtype with values (7, 20) and
+      (7, 100): the caster stays where it is
+- [ ] Not verifiable yet: what the negated subtype's values (7, 20) and (7, 100) do
 
 ### Monster cards on themselves and attack time — BCard type 41 subtypes 31/32
 

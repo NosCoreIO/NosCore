@@ -122,6 +122,8 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            await TeleportRandomlyAsync(origin, skill);
+
             await RevealAsync(origin);
             await summonService.SummonAlliesAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
@@ -360,6 +362,8 @@ namespace NosCore.GameObject.Services.BattleService
                 await CancelAsync(origin, castId, CancelPacketType.CancelAutoAttack);
                 return false;
             }
+
+            await TeleportRandomlyAsync(origin, skill);
 
             await mapInstance.SendPacketAsync(new SuPacket
             {
@@ -768,12 +772,12 @@ namespace NosCore.GameObject.Services.BattleService
                 await followUpSkills.OfferAsync(player, skill);
             }
 
-            await TeleportRandomlyAsync(origin, skill);
             ScheduleCooldownReset(origin, skill);
             await DisappearAfterHittingAsync(origin);
         }
 
-        // Type 46 subtype 1, "Teleport to a random place on the map": the caster lands on any walkable cell.
+        // Type 46 subtype 1, "Teleport to a random place on the map": the caster lands on any walkable cell
+        // as the cast goes off, so its skill already plays where it landed.
         private async Task TeleportRandomlyAsync(IAliveEntity origin, SkillInfo skill)
         {
             if (skill.BCards.All(b => b.Effect() != BCardEffect.SpecialBehaviourTeleportRandom)
