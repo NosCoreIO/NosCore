@@ -45,6 +45,7 @@ public sealed class HitQueue(
     IDamageLeechService damageLeechService,
     IDamageReflectionService damageReflectionService,
     IManaShieldService manaShieldService,
+    IDamageAbsorptionService damageAbsorptionService,
     IAggroService aggroService,
     IRandomProvider random,
     IRaidDamageService raidDamage,
@@ -175,9 +176,19 @@ public sealed class HitQueue(
 
             // Damage proportional to HP rather than to the stats, on top of the blow.
             var hpBefore = target.Hp;
+            var absorbed = debuffOnly ? null : damageAbsorptionService.Absorb(target, damage.Damage);
+            if (absorbed != null)
+            {
+                damage = damage with { Damage = 0, OnyxDragon = false };
+            }
+
             var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
-            var hpDamage = await manaShieldService.AbsorbAsync(target, damage.Damage);
+            var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target, damage.Damage);
             var newHp = target.Hp - hpDamage - onyxDamage - PercentageHpLoss(target, request.Skill.BCards);
+            if (hpDamage < 0)
+            {
+                newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
+            }
             var overkill = 0;
             var killed = false;
             if (newHp <= 0)
@@ -227,10 +238,11 @@ public sealed class HitQueue(
                 }
             }
 
-            raidDamage.Landed(request.Origin, target, hpBefore - newHp + overkill);
+            var dealt = Math.Max(0, hpBefore - newHp);
+            raidDamage.Landed(request.Origin, target, dealt + overkill);
             if (!killed)
             {
-                await damageReflectionService.ReflectAsync(target, request.Origin, hpBefore - newHp);
+                await damageReflectionService.ReflectAsync(target, request.Origin, dealt);
             }
 
             // Players get no standing regen until 4s after being hit. Monster damage doesn't need tracking; they don't
@@ -266,10 +278,10 @@ public sealed class HitQueue(
 
             await onHitBuffService.TriggerAsync(request.Origin, target, killed, request.Skill.BCards,
                 request.Skill.UsesSecondaryWeapon);
-            await damageLeechService.ApplyAsync(request.Origin, hpBefore - newHp);
+            await damageLeechService.ApplyAsync(request.Origin, dealt);
             if (!killed)
             {
-                await damageLeechService.ReceiveAsync(target, hpBefore - newHp);
+                await damageLeechService.ReceiveAsync(target, dealt);
                 await damageLeechService.DrainAsync(request.Origin, target, request.Skill.BCards);
             }
 
