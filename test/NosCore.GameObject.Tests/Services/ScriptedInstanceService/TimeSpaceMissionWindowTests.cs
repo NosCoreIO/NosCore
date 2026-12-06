@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private const short Artifact = 1059;
         private const short Bob = 317;
         private const short Talk = 7119;
+        private const short OtherTalk = 7118;
 
         private TestWorld World;
         private ClientSession _session;
@@ -349,6 +350,27 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 })
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ATalkCountedWithOthersMovesTheSharedCounter()
+        {
+            await new Spec("Closing one of the talks a goal counts with others moves their shared counter")
+                .Given(ATimeSpaceWith_LivesAndTwoTalksToHave, (byte)3)
+                .AndAsync(ThePlayerEnters)
+                .WhenAsync(TheTalkIsClosed)
+                .Then(TheRunShouldBeShown_, new MinfoPacket
+                {
+                    GoToExit = true,
+                    Conversation = new MinfoConversationSubPacket { Had = 1, Total = 2 },
+                    MaxLives = 3
+                })
+                .ExecuteAsync();
+        }
+
+        private void ATimeSpaceWith_LivesAndTwoTalksToHave(byte lives) =>
+            ATimeSpace(InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(lives)
+                .WithObjective(ObjectiveKind.Conversation, [OtherTalk, Talk], 2)
+                .Build(), true, opensTheTalk: true);
 
         private void ATimeSpaceWith_LivesAndATalkToHave(byte lives) =>
             ATimeSpace(InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(lives)

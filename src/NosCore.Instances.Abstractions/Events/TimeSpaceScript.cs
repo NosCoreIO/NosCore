@@ -46,6 +46,9 @@ namespace NosCore.Instances.Abstractions
         // A goal of the mission window: the exit only lets the party out once every one is met.
         protected void Objective(ObjectiveKind kind, short vNum, short count) => _builder.WithObjective(kind, vNum, count);
 
+        // One counter filled by any of these vnums, such as talks of several ids.
+        protected void Objective(ObjectiveKind kind, short[] vNums, short count) => _builder.WithObjective(kind, vNums, count);
+
         protected void KillAllMonsters() => _builder.WithKillAllMonsters();
 
         protected void ProtectNpc(bool announcesFall = false) => _builder.WithNpcToProtect(announcesFall);

@@ -7,6 +7,7 @@ public class TimeSpace38 : TimeSpaceScript
         Requires(1012, 4);
         Lives(2);
         Clock(TimeSpan.FromSeconds(150));
+        Objective(ObjectiveKind.Conversation, [6163, 6164], 6);
         Draw(1085, 2);
         Draw(1010, 3);
         Special(2040, 15);

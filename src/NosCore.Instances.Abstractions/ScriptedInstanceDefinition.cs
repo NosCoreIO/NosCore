@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.Instances.Abstractions
 {
@@ -28,7 +29,13 @@ namespace NosCore.Instances.Abstractions
 
     // An objective counts kills of the monster, uses of the objects drawn with that vnum before use,
     // items of that vnum picked up, or closings of the talk of that id.
-    public record InstanceObjective(ObjectiveKind Kind, short VNum, short Count);
+    public record InstanceObjective(ObjectiveKind Kind, short VNum, short Count)
+    {
+        // Other vnums whose progress fills the same counter.
+        public IReadOnlyList<short> AlsoCounted { get; init; } = [];
+
+        public bool Counts(ObjectiveKind kind, short vNum) => Kind == kind && (VNum == vNum || AlsoCounted.Contains(vNum));
+    }
 
     public record InstanceRoom(int Key, short VNum, byte IndexX, byte IndexY, bool KeepsMapMonsters = false)
     {
