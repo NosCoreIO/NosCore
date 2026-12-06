@@ -214,6 +214,12 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public InstanceDefinitionBuilder WithObjective(ObjectiveKind kind, short[] vNums, short count)
+        {
+            _objectives.Add(new InstanceObjective(kind, vNums[0], count) { AlsoCounted = vNums[1..] });
+            return this;
+        }
+
         public InstanceDefinitionBuilder WithKillAllMonsters()
         {
             _killsAllMonsters = true;

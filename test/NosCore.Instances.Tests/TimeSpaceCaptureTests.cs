@@ -891,6 +891,19 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheKenkoSecretCountsTheHallTalksAndTheSanctumTalkTowardOneGoal()
+        {
+            await LoadAsync("timespace-38");
+
+            var goal = _script.Definition.Objectives.Single(o => o.Kind == ObjectiveKind.Conversation);
+            Assert.AreEqual(6, goal.Count);
+            Assert.IsTrue(goal.Counts(ObjectiveKind.Conversation, 6163));
+            Assert.IsTrue(goal.Counts(ObjectiveKind.Conversation, 6164));
+            Assert.IsFalse(goal.Counts(ObjectiveKind.Conversation, 6161));
+            Assert.IsFalse(goal.Counts(ObjectiveKind.Conversation, 6162));
+        }
+
+        [TestMethod]
         public async Task TheSuspiciousIncidentsLastRoomTalksThreeSecondsInAndTheTalkIsTheGoal()
         {
             await LoadAsync("timespace-68");

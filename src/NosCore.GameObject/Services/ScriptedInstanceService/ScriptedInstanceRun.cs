@@ -371,8 +371,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // shows the last one before the ending.
         private void Advance(ObjectiveKind kind, short vNum, int amount = 1)
         {
+            var objective = _script.Definition.Objectives.FirstOrDefault(o => o.Counts(kind, vNum));
+            vNum = objective?.VNum ?? vNum;
             _objectiveProgress[(kind, vNum)] = _objectiveProgress.GetValueOrDefault((kind, vNum)) + amount;
-            if (_script.Definition.Objectives.Any(o => o.Kind == kind && o.VNum == vNum)
+            if (objective != null
                 && EndState == null && GenerateMissionInfo() is { } missionInfo)
             {
                 _pending.Add(() => BroadcastAsync(missionInfo));
