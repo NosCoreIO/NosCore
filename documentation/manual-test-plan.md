@@ -1928,6 +1928,9 @@ for it with `n_run 12 81`, as the other upgrade tabs do, is not confirmed yet.
 - [ ] With a bear and a lion tattoo, an Eagle Loa pattern (5793) is refused with "You cannot add
       another tattoo." and kept
 - [ ] An NPC whose shop type does not list service 83 never opens the window
+- [ ] Cast a skill, then confirm a Bear Loa pattern in the window before the skill is ready again:
+      the client's "can't be tattooed while using a skill" line shows, and the pattern, gold and
+      materials are kept; once every skill is ready the same pattern is inked
 - [ ] Not verifiable yet: what applying a tattoo costs besides the pattern, whether it can fail,
       upgrading (`wopen 82`) and removing a tattoo; none of them is wired
 
