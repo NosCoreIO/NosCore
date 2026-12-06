@@ -1931,8 +1931,6 @@ for it with `n_run 12 81`, as the other upgrade tabs do, is not confirmed yet.
 - [ ] Cast a skill, then confirm a Bear Loa pattern in the window before the skill is ready again:
       the client's "can't be tattooed while using a skill" line shows, and the pattern, gold and
       materials are kept; once every skill is ready the same pattern is inked
-- [ ] Not verifiable yet: whether the client shows that refusal as `msgi` with the window closed,
-      as the other refusals here are sent, or as `infoi`
 - [ ] Not verifiable yet: what applying a tattoo costs besides the pattern, whether it can fail,
       upgrading (`wopen 82`) and removing a tattoo; none of them is wired
 
