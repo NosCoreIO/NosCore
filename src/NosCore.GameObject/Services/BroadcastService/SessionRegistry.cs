@@ -14,6 +14,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -24,23 +25,73 @@ namespace NosCore.GameObject.Services.BroadcastService
     {
         private readonly ConcurrentDictionary<string, SessionInfo> _sessionsByChannelId = new();
         private readonly ConcurrentDictionary<long, string> _channelIdByCharacterId = new();
+        private readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, SessionInfo>> _sessionsByMapInstanceId = new();
+        private readonly Lock _mapIndex = new();
+
+        // Enumerating the dictionary itself takes no lock; its Values property copies every entry under all of them.
+        private IEnumerable<SessionInfo> AllSessions => _sessionsByChannelId.Select(pair => pair.Value);
 
         public void Register(SessionInfo sessionInfo)
         {
-            if (_sessionsByChannelId.TryAdd(sessionInfo.ChannelId, sessionInfo))
+            lock (_mapIndex)
             {
-                NosCoreMetrics.SessionsOnline.Add(1);
+                if (_sessionsByChannelId.TryAdd(sessionInfo.ChannelId, sessionInfo))
+                {
+                    NosCoreMetrics.SessionsOnline.Add(1);
+                }
+                else
+                {
+                    if (_sessionsByChannelId.TryGetValue(sessionInfo.ChannelId, out var replaced))
+                    {
+                        Unindex(replaced);
+                    }
+
+                    _sessionsByChannelId[sessionInfo.ChannelId] = sessionInfo;
+                }
+
+                Index(sessionInfo);
+            }
+        }
+
+        private void Index(SessionInfo session)
+        {
+            if (session.MapInstanceId is { } mapInstanceId)
+            {
+                _sessionsByMapInstanceId.GetOrAdd(mapInstanceId, static _ => new())[session.ChannelId] = session;
+            }
+        }
+
+        private void Unindex(SessionInfo session)
+        {
+            if (session.MapInstanceId is not { } mapInstanceId
+                || !_sessionsByMapInstanceId.TryGetValue(mapInstanceId, out var onMap))
+            {
                 return;
             }
 
-            _sessionsByChannelId[sessionInfo.ChannelId] = sessionInfo;
+            onMap.TryRemove(new KeyValuePair<string, SessionInfo>(session.ChannelId, session));
+            if (onMap.IsEmpty)
+            {
+                _sessionsByMapInstanceId.TryRemove(new KeyValuePair<Guid, ConcurrentDictionary<string, SessionInfo>>(mapInstanceId, onMap));
+            }
         }
+
+        private IEnumerable<SessionInfo> OnMap(Guid mapInstanceId) =>
+            _sessionsByMapInstanceId.TryGetValue(mapInstanceId, out var onMap)
+                ? onMap.Select(pair => pair.Value).Where(s => s.MapInstanceId == mapInstanceId)
+                : [];
 
         public void Unregister(string channelId)
         {
-            if (!_sessionsByChannelId.TryRemove(channelId, out var session))
+            SessionInfo? session;
+            lock (_mapIndex)
             {
-                return;
+                if (!_sessionsByChannelId.TryRemove(channelId, out session))
+                {
+                    return;
+                }
+
+                Unindex(session);
             }
 
             NosCoreMetrics.SessionsOnline.Add(-1);
@@ -52,16 +103,21 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public void UpdateCharacter(string channelId, long characterId, Guid? mapInstanceId)
         {
-            if (_sessionsByChannelId.TryGetValue(channelId, out var session))
+            lock (_mapIndex)
             {
-                if (session.CharacterId.HasValue && session.CharacterId.Value != characterId)
+                if (_sessionsByChannelId.TryGetValue(channelId, out var session))
                 {
-                    _channelIdByCharacterId.TryRemove(session.CharacterId.Value, out _);
-                }
+                    if (session.CharacterId.HasValue && session.CharacterId.Value != characterId)
+                    {
+                        _channelIdByCharacterId.TryRemove(session.CharacterId.Value, out _);
+                    }
 
-                session.CharacterId = characterId;
-                session.MapInstanceId = mapInstanceId;
-                _channelIdByCharacterId[characterId] = channelId;
+                    Unindex(session);
+                    session.CharacterId = characterId;
+                    session.MapInstanceId = mapInstanceId;
+                    Index(session);
+                    _channelIdByCharacterId[characterId] = channelId;
+                }
             }
         }
 
@@ -91,7 +147,7 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public ClientSession? GetSession(Func<ClientSession, bool> predicate)
         {
-            return _sessionsByChannelId.Values
+            return AllSessions
                 .Select(s => s.Sender as ClientSession)
                 .Where(s => s?.HasSelectedCharacter == true)
                 .FirstOrDefault(s => s != null && predicate(s));
@@ -99,7 +155,7 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null)
         {
-            var sessions = _sessionsByChannelId.Values
+            var sessions = AllSessions
                 .Select(s => s.Sender as ClientSession)
                 .Where(s => s?.HasSelectedCharacter == true)
                 .Cast<ClientSession>();
@@ -109,13 +165,12 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<SessionInfo> GetSessionsByMapInstance(Guid mapInstanceId)
         {
-            return _sessionsByChannelId.Values.Where(s => s.MapInstanceId == mapInstanceId);
+            return OnMap(mapInstanceId);
         }
 
         public IEnumerable<ClientSession> GetClientSessionsByMapInstance(Guid mapInstanceId)
         {
-            return _sessionsByChannelId.Values
-                .Where(s => s.MapInstanceId == mapInstanceId)
+            return OnMap(mapInstanceId)
                 .Select(s => s.Sender as ClientSession)
                 .Where(s => s?.HasPlayerEntity == true)
                 .Cast<ClientSession>();
@@ -132,7 +187,7 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public bool TryGetCharacter(Func<PlayerComponentBundle, bool> predicate, out PlayerComponentBundle character)
         {
-            foreach (var session in _sessionsByChannelId.Values)
+            foreach (var (_, session) in _sessionsByChannelId)
             {
                 if (session.Sender is ClientSession clientSession && clientSession.HasPlayerEntity)
                 {
@@ -150,7 +205,7 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<PlayerComponentBundle> GetCharacters(Func<PlayerComponentBundle, bool>? predicate = null)
         {
-            var characters = _sessionsByChannelId.Values
+            var characters = AllSessions
                 .Select(s => s.Sender)
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity)
@@ -161,18 +216,18 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<SessionInfo> GetSessionsByGroup(long groupId)
         {
-            return _sessionsByChannelId.Values.Where(s => s.GroupId == groupId);
+            return AllSessions.Where(s => s.GroupId == groupId);
         }
 
         public IEnumerable<SessionInfo> GetAllSessions()
         {
-            return _sessionsByChannelId.Values;
+            return AllSessions;
         }
 
-        public Task BroadcastPacketAsync(IPacket packet) => BroadcastAsync(_sessionsByChannelId.Values, packet);
+        public Task BroadcastPacketAsync(IPacket packet) => BroadcastAsync(AllSessions, packet);
 
         public Task BroadcastPacketAsync(IPacket packet, string excludeChannelId) =>
-            BroadcastAsync(_sessionsByChannelId.Values.Where(s => s.ChannelId != excludeChannelId), packet);
+            BroadcastAsync(AllSessions.Where(s => s.ChannelId != excludeChannelId), packet);
 
         private Task BroadcastAsync(IEnumerable<SessionInfo> sessions, IPacket packet) =>
             Task.WhenAll(sessions.Select(async s =>
@@ -199,7 +254,7 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public List<Subscriber> GetConnectedAccounts()
         {
-            return _sessionsByChannelId.Values.Select(s =>
+            return AllSessions.Select(s =>
             {
                 var clientSession = s.Sender as ClientSession;
                 return new Subscriber
