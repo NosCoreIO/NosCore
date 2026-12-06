@@ -8,8 +8,10 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Threading.Tasks;
+using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Miniland;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Commands;
@@ -18,14 +20,17 @@ using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using MapType = NosCore.Packets.Enumerations.MapType;
+using UseObjPacket = NosCore.Packets.ClientPackets.Miniland.UseObjPacket;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Miniland;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Packets.ServerPackets.Warehouse;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -68,9 +73,63 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Task<Player> OwnerAsync() => Harness.AddPlayerAsync("Alice", x: 71, y: 116);
 
-        private static async Task<TestClient> EnterAsync(Player player)
+        // Minigames need a running clock to finish, and that clock is moved on its own channel.
+        private const int ClockedChannel = 1;
+
+        private static readonly TimeSpan LongEnoughToPlay = TimeSpan.FromSeconds(11);
+
+        private static readonly AddobjPacket StandTheQuarry = new() { Slot = 0, PositionX = 10, PositionY = 12 };
+
+        private static MinigamePacket Minigame(MinigamePacketType type, int? point = null) =>
+            new() { Type = type, Id = 0, MinigameVNum = WorldData.Quarry, Point = point };
+
+        // A quarry in the miniland pocket, and production points that no daily refresh tops up mid-scenario.
+        private static async Task<Player> QuarryOwnerAsync(short durability = WorldData.QuarryDurability, Action<Character>? configure = null)
         {
-            var client = Harness.Client(player);
+            var owner = await Harness.AddPlayerAsync("Alice", x: 71, y: 116, configure: configure);
+            await Harness.GiveAsync(owner, new ItemInstance { ItemVNum = WorldData.Quarry, Amount = 1, DurabilityPoint = durability },
+                NoscorePocketType.Miniland);
+            await GiveProductionPointsAsync(owner);
+            return owner;
+        }
+
+        private static async Task GiveProductionPointsAsync(Player player)
+        {
+            await using var context = Harness.Database.CreateContext();
+            context.Add(new Miniland
+            {
+                MinilandId = Guid.NewGuid(), OwnerId = player.CharacterId, State = MinilandState.Open,
+                MinilandPoint = MinilandPoints, MinilandPointRefreshedAt = Instant.FromUtc(2100, 1, 1, 0, 0)
+            });
+            await context.SaveChangesAsync();
+        }
+
+        private const long MinilandPoints = 2000;
+
+        private static async Task StandTheQuarryAsync(TestClient owner)
+        {
+            await SetStateAsync(owner, MinilandState.Lock, Game18NConstString.MinilandLocked);
+            await owner.SendAsync(StandTheQuarry);
+            await owner.ExpectAsync<MlobjPacket>(p => p is { InUse: true, Slot: 0 }, "the quarry where she stood it");
+            await SetStateAsync(owner, MinilandState.Open, Game18NConstString.MinilandPublic);
+        }
+
+        // Starts a game on the quarry, lets it run long enough to count, and hands in the score.
+        private static async Task<int> PlayAsync(TestClient player, int score)
+        {
+            var started = player.Mark();
+            await player.SendAsync(Minigame(MinigamePacketType.Play));
+            PacketAssert.AreEqual(new MloStPacket { Game = (short)MinigameType.Quarry },
+                await player.ExpectSinceAsync<MloStPacket>(started, null, "the game starting"));
+            await Harness.Stack.AdvanceClockAsync(ClockedChannel, LongEnoughToPlay);
+            var finished = player.Mark();
+            await player.SendAsync(Minigame(MinigamePacketType.ShowBoxLevels, score));
+            return finished;
+        }
+
+        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
+        {
+            var client = Harness.Client(player, channel: channel);
             try
             {
                 await client.EnterWorldAsync(player.Slot);
@@ -434,6 +493,192 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync(seedless, Told(Game18NConstString.NotEnoughSeedToInvite), "the refusal without a seed");
             Assert.IsFalse(bob.Since<Dlgi2Packet>(asked).Any(), "nobody is asked");
+        }
+
+        [TestMethod]
+        public async Task UsingAMinigameShowsItsScoreBands()
+        {
+            await using var alice = await EnterAsync(await QuarryOwnerAsync());
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            var used = alice.Mark();
+
+            await alice.SendAsync(new UseObjPacket(NameOf(alice)) { Slot = 0 });
+
+            PacketAssert.AreEqual(new MloInfoPacket
+            {
+                IsOwner = true,
+                ObjectVNum = WorldData.Quarry,
+                Slot = 0,
+                MinilandPoints = MinilandPoints,
+                LawDurability = false,
+                IsFull = false,
+                MinigamePoints =
+                [
+                    new MloInfoPacketSubPacket { MinimumPoints = 0, MaximumPoints = 999 },
+                    new MloInfoPacketSubPacket { MinimumPoints = 1000, MaximumPoints = 1999 },
+                    new MloInfoPacketSubPacket { MinimumPoints = 2000, MaximumPoints = 2999 },
+                ],
+            }, await alice.ExpectSinceAsync<MloInfoPacket>(used, null, "the quarry's score bands"));
+        }
+
+        [TestMethod]
+        public async Task UsingTheChestInTheMinilandOpensTheWarehouse()
+        {
+            var owner = await OwnerAsync();
+            await Harness.GiveAsync(owner, WorldData.Chest, 1, pocket: NoscorePocketType.Miniland);
+            await using var alice = await EnterAsync(owner);
+            await GoHomeAsync(alice);
+            await SetStateAsync(alice, MinilandState.Lock, Game18NConstString.MinilandLocked);
+            await alice.SendAsync(StandTheBench);
+            await alice.ExpectAsync<MlobjPacket>(p => p is { InUse: true, Slot: 0 }, "the chest where she stood it");
+            var used = alice.Mark();
+
+            await alice.SendAsync(new UseObjPacket(NameOf(alice)) { Slot = 0 });
+
+            var warehouse = await alice.ExpectSinceAsync<StashAllPacket>(used, null, "the opened warehouse");
+            Assert.AreEqual(WorldData.ChestSlots, warehouse.WarehouseSize, "as many slots as the chest has points");
+        }
+
+        [TestMethod]
+        public async Task AScoreEarnsItsRewardForProductionPointsAndDurability()
+        {
+            await using var alice = await EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+
+            var finished = await PlayAsync(alice, 2500);
+
+            PacketAssert.AreEqual(new MloLvPacket { Level = 1 }, await alice.ExpectSinceAsync<MloLvPacket>(finished, null, "the reward level reached"));
+            var claimed = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.SelectGift, 1));
+
+            PacketAssert.AreEqual(new MloRwPacket { VNum = WorldData.Pebble, Amount = WorldData.QuarryPebbles },
+                await alice.ExpectSinceAsync<MloRwPacket>(claimed, null, "the reward"));
+            await alice.ExpectSinceAsync<IvnPacket>(claimed, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.SingleOrDefault() is { VNum: WorldData.Pebble, RareAmount: WorldData.QuarryPebbles }, "the pebbles in her bag");
+            var shown = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.ShowManagement));
+
+            PacketAssert.AreEqual(new MloMgPacket
+            {
+                MinigameVNum = WorldData.Quarry,
+                MinilandPoint = MinilandPoints - 100,
+                Unknown1 = 0,
+                Unknown2 = 0,
+                DurabilityPoint = WorldData.QuarryDurability - 15,
+                MinilandObjectPoint = WorldData.QuarryDurability,
+            }, await alice.ExpectSinceAsync<MloMgPacket>(shown, null, "the quarry after one reward"));
+        }
+
+        [TestMethod]
+        public async Task ARewardAboveTheLevelReachedIsRefused()
+        {
+            await using var alice = await EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            var finished = await PlayAsync(alice, 1500);
+            PacketAssert.AreEqual(new MloLvPacket { Level = 0 }, await alice.ExpectSinceAsync<MloLvPacket>(finished, null, "the reward level reached"));
+            var claimed = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.SelectGift, 1));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<MloRwPacket>(claimed, null, TimeSpan.FromSeconds(1)), "no reward above the level reached");
+        }
+
+        [TestMethod]
+        public async Task AWornOutMinigameCannotBePlayedUntilItIsRefilled()
+        {
+            await using var alice = await EnterAsync(await QuarryOwnerAsync(0, c => c.Gold = 1000));
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            var refused = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.Play));
+
+            await alice.ExpectSinceAsync<SayiPacket>(refused, p => p is { Type: SayColorType.Red, Message: Game18NConstString.NeedToRestoreDurability }
+                && p.VisualId == alice.CharacterId, "the refusal");
+            Assert.IsFalse(alice.Since<MloStPacket>(refused).Any(), "no game starts");
+            var refilled = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.Refill, 500));
+
+            await alice.ExpectSinceAsync<InfoiPacket>(refilled, p => p.Message == Game18NConstString.ToppedUpPoints, "the durability topped up");
+            await alice.ExpectSinceAsync<GoldPacket>(refilled, p => p.Gold == 500, "the gold it cost");
+            Assert.AreEqual(5, (await alice.ExpectSinceAsync<MloMgPacket>(refilled, null, "the quarry refilled")).DurabilityPoint);
+            var started = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.Play));
+
+            await alice.ExpectSinceAsync<MloStPacket>(started, null, "the game starting");
+        }
+
+        [TestMethod]
+        public async Task AVisitorsRewardLeavesABoxForTheOwner()
+        {
+            await using var alice = await EnterAsync(await QuarryOwnerAsync(), ClockedChannel);
+            var visitor = await Harness.AddPlayerAsync("Bob", x: 72, y: 116);
+            await GiveProductionPointsAsync(visitor);
+            await using var bob = await EnterAsync(visitor, ClockedChannel);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectAsync(InTheMiniland(bob), "the miniland");
+            var finished = await PlayAsync(bob, 1500);
+            await bob.ExpectSinceAsync<MloLvPacket>(finished, p => p.Level == 0, "the reward level reached");
+            var claimed = bob.Mark();
+            await bob.SendAsync(Minigame(MinigamePacketType.SelectGift, 0));
+            PacketAssert.AreEqual(new MloRwPacket { VNum = WorldData.Seed, Amount = WorldData.QuarrySeeds },
+                await bob.ExpectSinceAsync<MloRwPacket>(claimed, null, "his reward"));
+            var shown = alice.Mark();
+
+            await alice.SendAsync(Minigame(MinigamePacketType.ShowGifts));
+
+            var gifts = await alice.ExpectSinceAsync<MloPmgPacket>(shown, null, "the boxes visitors left");
+            PacketAssert.AreEqual(new MloPmgSubPacket { BoxVNum = WorldData.QuarryBox, BoxAmount = 1 }, gifts.MloPmgSubPackets?.FirstOrDefault());
+            Assert.AreEqual(MinilandPoints, gifts.MinilandPoint, "the visitor spent his own production points");
+        }
+
+        [TestMethod]
+        public async Task OnlyTheOwnerManagesAMinigame()
+        {
+            await using var alice = await EnterAsync(await QuarryOwnerAsync());
+            await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            await StandTheQuarryAsync(alice);
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+            await bob.ExpectAsync(InTheMiniland(bob), "the miniland");
+            var asked = bob.Mark();
+
+            await bob.SendAsync(Minigame(MinigamePacketType.ShowManagement));
+
+            Assert.IsTrue(await bob.NoneSinceAsync<MloMgPacket>(asked, null, TimeSpan.FromSeconds(1)), "a visitor is not shown the management window");
+        }
+
+        [TestMethod]
+        public async Task TheOwnersNewMessageGreetsTheNextVisitor()
+        {
+            await using var alice = await EnterAsync(await OwnerAsync());
+            await using var bob = await Harness.EnterAsync("Bob", x: 72, y: 116);
+            await BefriendAsync(alice, bob);
+            await GoHomeAsync(alice);
+            var edited = alice.Mark();
+
+            await alice.SendAsync(new MLEditPacket { Type = MinilandEditType.Intro, Value = "Greetings" });
+
+            PacketAssert.AreEqual(new MlintroPacket { Intro = "Greetings" }, await alice.ExpectSinceAsync<MlintroPacket>(edited, null, "the new message"));
+            await alice.ExpectSinceAsync(edited, Told(Game18NConstString.MinilandChanged), "the change confirmed");
+            var visited = bob.Mark();
+
+            await bob.SendAsync(Visit(VisualType.Player, alice));
+
+#pragma warning disable CS0618 // The owner's own words have no client text to send instead.
+            await bob.ExpectSinceAsync<MsgPacket>(visited, p => p is { Type: MessageType.Default, Message: "Greetings" }, "the owner's new message");
+#pragma warning restore CS0618
         }
     }
 }

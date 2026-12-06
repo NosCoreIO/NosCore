@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Miniland;
 using NosCore.Database;
 using NosCore.Database.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -75,6 +76,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short GroundBoxPebbles = 2;
         public const short Bench = 3001;
         public const short PowerSeed = 2026;
+        // A quarry: a score above 999 earns a box of seeds, one above 1999 a box of pebbles.
+        public const short Quarry = 3003;
+        public const short QuarryDurability = 1000;
+        public const short QuarryBox = 3004;
+        public const short QuarrySeeds = 2;
+        public const short QuarryPebbles = 3;
 
         // Kept in the etc pocket like the seeds, but food, so a sort puts it after them.
         public const short Kebab = 9200;
@@ -517,6 +524,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = PowerSeed, Name = "powerseed", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Material = MaterialType.SeedOfPower
             });
+            context.Add(new Item
+            {
+                VNum = Quarry, Name = "quarry", Type = NoscorePocketType.Miniland, ItemType = ItemType.Minigame, Width = 1, Height = 1,
+                MinigameType = MinigameType.Quarry, MinilandObjectPoint = QuarryDurability
+            });
+            context.Add(new Item
+            {
+                VNum = QuarryBox, Name = "quarrybox", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Effect = ItemEffectType.MinigameChest, EffectValue = 0
+            });
+            context.Add(new MinigameScore { MinigameScoreId = 1, MinigameType = MinigameType.Quarry, Level = 0, MaximumScore = 999 });
+            context.Add(new MinigameScore { MinigameScoreId = 2, MinigameType = MinigameType.Quarry, Level = 1, MaximumScore = 1999 });
+            context.Add(new MinigameScore { MinigameScoreId = 3, MinigameType = MinigameType.Quarry, Level = 2, MaximumScore = 2999 });
+            context.Add(new MinigameReward { MinigameRewardId = 1, MinigameVNum = Quarry, Level = 0, ItemVNum = Seed, Amount = QuarrySeeds });
+            context.Add(new MinigameReward { MinigameRewardId = 2, MinigameVNum = Quarry, Level = 1, ItemVNum = Pebble, Amount = QuarryPebbles });
             context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
             // A weapon that may change hands, unlike what an adventurer starts with.
             context.Add(new Item
