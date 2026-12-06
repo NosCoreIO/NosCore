@@ -11,28 +11,6 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class CharacterOptionExtensions
 {
-    public static bool GetOption(this PlayerComponentBundle player, GopPacketType option) => option switch
-    {
-        GopPacketType.ExchangeBlocked => player.ExchangeBlocked,
-        GopPacketType.FriendRequestBlocked => player.FriendRequestBlocked,
-        GopPacketType.FamilyRequestBlocked => player.FamilyRequestBlocked,
-        GopPacketType.WhisperBlocked => player.WhisperBlocked,
-        GopPacketType.GroupRequestBlocked => player.GroupRequestBlocked,
-        GopPacketType.PetAutoRelive => player.PetAutoRelive,
-        GopPacketType.PartnerAutoRelive => player.PartnerAutoRelive,
-        GopPacketType.GroupSharing => player.GroupSharing,
-        GopPacketType.MouseAimLock => player.MouseAimLock,
-        GopPacketType.HeroChatBlocked => player.HeroChatBlocked,
-        GopPacketType.QuickGetUp => player.QuickGetUp,
-        GopPacketType.EmoticonsBlocked => player.EmoticonsBlocked,
-        GopPacketType.HpBlocked => player.HpBlocked,
-        GopPacketType.BuffBlocked => player.BuffBlocked,
-        GopPacketType.MinilandInviteBlocked => player.MinilandInviteBlocked,
-        GopPacketType.HatInVisible => player.HatInvisible,
-        GopPacketType.LockInterface => player.LockInterface,
-        _ => throw new ArgumentOutOfRangeException(nameof(option), option, null)
-    };
-
     public static void SetOption(this PlayerComponentBundle player, GopPacketType option, bool value)
     {
         switch (option)

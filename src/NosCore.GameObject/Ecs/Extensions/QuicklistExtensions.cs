@@ -23,7 +23,7 @@ public static class QuicklistExtensions
     public static QsetClientPacket SetQuicklistEntry(this PlayerComponentBundle player, QSetType type,
         short quickListIndex, short slot, short iconType, short iconVNum)
     {
-        var morph = player.QuicklistMorph();
+        var morph = player.QuicklistMorph;
         player.QuicklistEntries.RemoveAll(
             n => (n.QuickListIndex == quickListIndex) && (n.Slot == slot) && (n.Morph == morph));
         player.QuicklistEntries.Add(new QuicklistEntryDto
@@ -44,7 +44,7 @@ public static class QuicklistExtensions
     public static IReadOnlyList<QsetClientPacket> MoveQuicklistEntry(this PlayerComponentBundle player,
         short fromIndex, short fromSlot, short toIndex, short toSlot)
     {
-        var morph = player.QuicklistMorph();
+        var morph = player.QuicklistMorph;
         var qlFrom = player.QuicklistEntries.Find(n =>
             (n.QuickListIndex == fromIndex) && (n.Slot == fromSlot) && (n.Morph == morph));
         if (qlFrom == null)
@@ -72,7 +72,7 @@ public static class QuicklistExtensions
     public static QsetClientPacket RemoveQuicklistEntry(this PlayerComponentBundle player, short quickListIndex,
         short slot)
     {
-        var morph = player.QuicklistMorph();
+        var morph = player.QuicklistMorph;
         player.QuicklistEntries.RemoveAll(
             n => (n.QuickListIndex == quickListIndex) && (n.Slot == slot) && (n.Morph == morph));
         return GenerateReset(quickListIndex, slot);
@@ -83,7 +83,7 @@ public static class QuicklistExtensions
     public static IReadOnlyList<QsetClientPacket> ShowSkillIconsAs(this PlayerComponentBundle player, short castId,
         short shownCastId)
     {
-        var morph = player.QuicklistMorph();
+        var morph = player.QuicklistMorph;
         return player.QuicklistEntries
             .Where(n => (n.Morph == morph) && (n.IconType == SkillIcon) && (n.IconVNum == castId))
             .Select(n => GenerateQset(n.QuickListIndex, n.Slot, (QSetType)n.Type, n.IconType, shownCastId))
@@ -98,12 +98,6 @@ public static class QuicklistExtensions
         await player.SendPacketAsync(new MscPacket());
         await player.SendPacketsAsync(player.GenerateQuicklist());
     }
-
-    // A skin changes the look, not the specialist, so the worn card's own morph keys its quicklist.
-    private static short QuicklistMorph(this PlayerComponentBundle player) =>
-        !player.UseSp ? (short)0
-        : player.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance.Item.Morph
-          ?? player.Morph;
 
     private static QsetClientPacket GenerateQset(QuicklistEntryDto entry) =>
         GenerateQset(entry.QuickListIndex, entry.Slot, (QSetType)entry.Type, entry.IconType, entry.IconVNum);
@@ -124,36 +118,4 @@ public static class QuicklistExtensions
             Data = 0
         }
     };
-
-    public static IEnumerable<QSlotPacket> GenerateQuicklist(this PlayerComponentBundle characterEntity)
-    {
-        var morph = characterEntity.QuicklistMorph();
-        var pktQs = new QSlotPacket[2];
-        for (var i = 0; i < pktQs.Length; i++)
-        {
-            var subpacket = new List<QsetClientSubPacket?>();
-            for (var j = 0; j < 30; j++)
-            {
-                var qi = characterEntity.QuicklistEntries.FirstOrDefault(n =>
-                    (n.QuickListIndex == i) && (n.Slot == j) && (n.Morph == morph));
-
-                subpacket.Add(qi == null
-                    ? new QsetClientSubPacket { Type = QSetType.Reset }
-                    : new QsetClientSubPacket
-                    {
-                        Type = (QSetType)qi.Type,
-                        OriginQuickList = qi.IconType,
-                        OriginQuickListSlot = qi.IconVNum
-                    });
-            }
-
-            pktQs[i] = new QSlotPacket
-            {
-                Slot = i,
-                Data = subpacket
-            };
-        }
-
-        return pktQs;
-    }
 }

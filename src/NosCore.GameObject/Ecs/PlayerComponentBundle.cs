@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Dto;
+using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Buff;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
@@ -17,6 +18,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Quicklist;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
@@ -243,6 +245,73 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
             TitleEntryType = FishTitleEntryType,
             Title = new FishTitleSubPacket { ShownTitleVNum = titles.VisibleTitle, EffectiveTitleVNum = titles.EffectiveTitle }
         };
+    }
+
+    // A skin changes the look, not the specialist, so the worn card's own morph keys its quicklist.
+    public short QuicklistMorph =>
+        !UseSp ? (short)0
+        : Worn(EquipmentType.Sp)?.Item.Morph ?? Morph;
+
+    public bool GetOption(GopPacketType option) => option switch
+    {
+        GopPacketType.ExchangeBlocked => ExchangeBlocked,
+        GopPacketType.FriendRequestBlocked => FriendRequestBlocked,
+        GopPacketType.FamilyRequestBlocked => FamilyRequestBlocked,
+        GopPacketType.WhisperBlocked => WhisperBlocked,
+        GopPacketType.GroupRequestBlocked => GroupRequestBlocked,
+        GopPacketType.PetAutoRelive => PetAutoRelive,
+        GopPacketType.PartnerAutoRelive => PartnerAutoRelive,
+        GopPacketType.GroupSharing => GroupSharing,
+        GopPacketType.MouseAimLock => MouseAimLock,
+        GopPacketType.HeroChatBlocked => HeroChatBlocked,
+        GopPacketType.QuickGetUp => QuickGetUp,
+        GopPacketType.EmoticonsBlocked => EmoticonsBlocked,
+        GopPacketType.HpBlocked => HpBlocked,
+        GopPacketType.BuffBlocked => BuffBlocked,
+        GopPacketType.MinilandInviteBlocked => MinilandInviteBlocked,
+        GopPacketType.HatInVisible => HatInvisible,
+        GopPacketType.LockInterface => LockInterface,
+        _ => throw new ArgumentOutOfRangeException(nameof(option), option, null)
+    };
+
+    public bool HasDoneRequiredQuest(QuestDto quest)
+    {
+        var quests = Quests;
+        return quest.RequiredQuestId is not { } required
+            || quests.Values.Any(q => q.QuestId == required && q.CompletedOn != null);
+    }
+
+    public IEnumerable<QSlotPacket> GenerateQuicklist()
+    {
+        var morph = QuicklistMorph;
+        var entries = QuicklistEntries;
+        var pktQs = new QSlotPacket[2];
+        for (var i = 0; i < pktQs.Length; i++)
+        {
+            var subpacket = new List<QsetClientSubPacket?>();
+            for (var j = 0; j < 30; j++)
+            {
+                var qi = entries.FirstOrDefault(n =>
+                    (n.QuickListIndex == i) && (n.Slot == j) && (n.Morph == morph));
+
+                subpacket.Add(qi == null
+                    ? new QsetClientSubPacket { Type = QSetType.Reset }
+                    : new QsetClientSubPacket
+                    {
+                        Type = (QSetType)qi.Type,
+                        OriginQuickList = qi.IconType,
+                        OriginQuickListSlot = qi.IconVNum
+                    });
+            }
+
+            pktQs[i] = new QSlotPacket
+            {
+                Slot = i,
+                Data = subpacket
+            };
+        }
+
+        return pktQs;
     }
 
     private IItemInstance? Worn(EquipmentType slot) =>
