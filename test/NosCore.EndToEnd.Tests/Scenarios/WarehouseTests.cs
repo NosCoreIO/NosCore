@@ -13,11 +13,13 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.UI;
 using NosCore.Packets.ClientPackets.Warehouse;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Warehouse;
@@ -475,6 +477,126 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync(moved, Stored(3, 5), "the five in their new slot");
             await alice.ExpectSinceAsync(moved, EmptyStorageSlot(0), "the emptied slot");
             CollectionAssert.AreEqual(new[] { ((short)3, (short)5) }, await StoredInWarehouseAsync(player.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task AClosedWarehouseTakesNothing()
+        {
+            var player = await OwnerAsync(5);
+            await using var alice = await EnterWithWarehouseOpenAsync(player);
+            await alice.SendAsync(new StashEndPacket());
+            var asked = alice.Mark();
+
+            await alice.SendAsync(Deposit(0, 5, 0));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, MovesAnything, TimeSpan.FromSeconds(1)));
+            Assert.AreEqual(0, (await StoredInWarehouseAsync(player.CharacterId)).Length);
+            Assert.AreEqual(5, await StoredInBagAsync(player.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task AClosedFamilyWarehouseTakesNothing()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
+            await using var alice = await EnterAsync(head);
+            await OpenFamilyWarehouseAsync(alice);
+            await alice.SendAsync(new FStashEndPacket());
+            var asked = alice.Mark();
+
+            await alice.SendAsync(FamilyDeposit(0, 5, 0));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, MovesAnythingOfTheFamily, TimeSpan.FromSeconds(1)));
+            Assert.AreEqual(0, (await StoredInFamilyWarehouseAsync(family.FamilyId)).Length);
+        }
+
+        [TestMethod]
+        public async Task AStackInTheFamilyWarehouseMovesToAnotherSlot()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
+            await using var alice = await EnterAsync(head);
+            await OpenFamilyWarehouseAsync(alice);
+            await alice.SendAsync(FamilyDeposit(0, 5, 0));
+            await alice.ExpectAsync(FamilyStored(0, 5), "the five in the family warehouse");
+            var moved = alice.Mark();
+
+            await alice.SendAsync(new FReposPacket { OldSlot = 0, Amount = 5, NewSlot = 3 });
+
+            await alice.ExpectSinceAsync(moved, FamilyStored(3, 5), "the five in their new slot");
+            CollectionAssert.AreEqual(new[] { ((short)3, (short)5) }, await StoredInFamilyWarehouseAsync(family.FamilyId));
+        }
+
+        [TestMethod]
+        public async Task AMemberAllowedOnlyToPutCannotRearrangeTheFamilyWarehouse()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            var family = await Harness.AddFamilyAsync(f =>
+            {
+                f.WarehouseSize = 4;
+                f.MemberAuthorityType = FamilyAuthorityType.PUT;
+            }, head, member);
+            await using var alice = await EnterAsync(head);
+            await using var bob = await EnterAsync(member);
+            await OpenFamilyWarehouseAsync(alice);
+            await alice.SendAsync(FamilyDeposit(0, 5, 0));
+            await alice.ExpectAsync(FamilyStored(0, 5), "the five in the family warehouse");
+            await OpenFamilyWarehouseAsync(bob);
+            var asked = bob.Mark();
+
+            await bob.SendAsync(new FReposPacket { OldSlot = 0, Amount = 5, NewSlot = 3 });
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotQualifiedForWarehouse },
+                await bob.ExpectSinceAsync<InfoiPacket>(asked, null, "the refusal"));
+            Assert.IsTrue(await bob.NoneSinceAsync<FStashClientPacket>(asked, null, TimeSpan.FromSeconds(1)));
+            CollectionAssert.AreEqual(new[] { ((short)0, (short)5) }, await StoredInFamilyWarehouseAsync(family.FamilyId));
+        }
+
+        [TestMethod]
+        public async Task TheFamilyWarehouseHistoryTellsWhoPutWhatIn()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
+            await using var alice = await EnterAsync(head);
+            await OpenFamilyWarehouseAsync(alice);
+            await alice.SendAsync(FamilyDeposit(0, 3, 0));
+            await alice.ExpectAsync(FamilyStored(0, 3), "the three in the family warehouse");
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new FslogCtsPacket());
+
+            var history = await alice.ExpectSinceAsync<FslogStcPacket>(asked, null, "the warehouse history");
+            PacketAssert.AreEqual(new FslogStcPacket
+            {
+                Entries =
+                [
+                    new FslogStcSubPacket
+                    {
+                        Type = FamilyWarehouseLogType.Deposit, CharacterName = head.Name, ItemVNum = WorldData.Seed, Amount = 3, HoursAgo = 0
+                    }
+                ]
+            }, history);
+        }
+
+        [TestMethod]
+        public async Task AMemberWithoutTheRightIsNotShownTheFamilyWarehouseHistory()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            await Harness.AddFamilyAsync(f =>
+            {
+                f.WarehouseSize = 4;
+                f.MemberCanGetHistory = false;
+            }, head, member);
+            await using var bob = await EnterAsync(member);
+            var asked = bob.Mark();
+
+            await bob.SendAsync(new FslogCtsPacket());
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotAuthorized },
+                await bob.ExpectSinceAsync<InfoiPacket>(asked, null, "the refusal"));
+            Assert.IsTrue(await bob.NoneSinceAsync<FslogStcPacket>(asked, null, TimeSpan.FromSeconds(1)));
         }
     }
 }

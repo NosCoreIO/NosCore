@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Bazaar;
@@ -553,6 +554,45 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var bought = bob.Mark();
             await bob.SendAsync(Buy(id, 5, 50));
             await bob.ExpectSinceAsync(bought, Gold(750), "Bob's gold after buying five at fifty");
+        }
+
+        [TestMethod]
+        public async Task WithoutAMedalTheBazaarCannotBeOpenedFromAfar()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 40, y: 40);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new CSkillPacket());
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NosMerchantMedaleAllowPlayerToUseNosbazarOnAllGeneralMaps },
+                await alice.ExpectSinceAsync<InfoiPacket>(asked, null, "the medal's explanation"));
+            Assert.IsTrue(await alice.NoneSinceAsync<WopenPacket>(asked, null, TimeSpan.FromSeconds(1)), "the bazaar opened");
+        }
+
+        [TestMethod]
+        public async Task AMedalOpensTheBazaarFromAfarAndItTakesListings()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 40, y: 40, configure: c => c.Gold = 1000);
+            await Harness.GiveAsync(seller, WorldData.Seed, 5);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                context.Add(new StaticBonus { CharacterId = seller.CharacterId, StaticBonusType = StaticBonusType.BazaarMedalGold });
+                await context.SaveChangesAsync();
+            }
+
+            await using var alice = await EnterAsync(seller);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new CSkillPacket());
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.AttackWhileBazar },
+                await alice.ExpectSinceAsync<MsgiPacket>(asked, null, "the warning about fighting"));
+            await alice.ExpectSinceAsync<WopenPacket>(asked, p => p.Type == WindowType.NosBazaar && p.Argument == (byte)MedalType.Gold,
+                "the bazaar window with its gold medal");
+            var listed = alice.Mark();
+            await alice.SendAsync(Register(5, 100));
+            await alice.ExpectSinceAsync(listed, Listed, "the listing confirmed");
+            Assert.AreEqual(5, (await StoredListingsAsync(seller.CharacterId)).Single().ItemInstance.Amount);
         }
     }
 }
