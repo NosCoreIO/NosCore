@@ -129,6 +129,28 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         [TestMethod]
+        public async Task TheInfoWarnsOfDurabilityUsedUpSinceTheObjectWasPlaced()
+        {
+            await new Spec("The info warns of durability used up since the object was placed")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(ItsDurabilityChangesTo_, 900)
+                .WhenAsync(UsingMinigameObject)
+                .Then(TheInfoShouldSayDurabilityIsLow_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheInfoStopsWarningOnceTheDurabilityIsToppedUp()
+        {
+            await new Spec("The info stops warning once the durability is topped up")
+                .Given(MinigameObjectPlacedWithDurability_, 900)
+                .And(ItsDurabilityChangesTo_, 1200)
+                .WhenAsync(UsingMinigameObject)
+                .Then(TheInfoShouldSayDurabilityIsLow_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task UseMinigameObjectShouldShowInfo()
         {
             await new Spec("Use minigame object should show info")
@@ -160,10 +182,12 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 .ExecuteAsync();
         }
 
-        private void MinigameObjectExistsAndPlaced()
+        private void MinigameObjectExistsAndPlaced() => MinigameObjectPlacedWithDurability_(1000);
+
+        private void MinigameObjectPlacedWithDurability_(int durability)
         {
             var item = _itemProvider.Create(3000, 1);
-            item.DurabilityPoint = 1000;
+            item.DurabilityPoint = durability;
             _minilandObject = InventoryItemInstance.Create(item, _session.Character.CharacterId);
             _minilandObject.Type = NoscorePocketType.Miniland;
             _minilandObject.Slot = 0;
@@ -195,6 +219,16 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 Slot = 0
             };
             _minilandProvider.AddMinilandObject(mapObject, _session.Character.CharacterId, _minilandObject);
+        }
+
+        private void ItsDurabilityChangesTo_(int durability)
+        {
+            _minilandObject.ItemInstance.DurabilityPoint = durability;
+        }
+
+        private void TheInfoShouldSayDurabilityIsLow_(bool low)
+        {
+            Assert.AreEqual(low, _session.LastPackets.OfType<MloInfoPacket>().Single().LawDurability);
         }
 
         private void WarehouseHubReturnsEmptyList()
