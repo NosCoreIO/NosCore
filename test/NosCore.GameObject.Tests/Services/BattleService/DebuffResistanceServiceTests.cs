@@ -63,6 +63,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private int Modifier(CardDto card, params BuffInstance[] buffs) =>
             World.Create<DebuffResistanceService>().ChanceModifier(Player, card, buffs);
 
+        private static CardDto Bad(short group, byte level) => new()
+        {
+            CardId = 1, GroupId = group, Level = level, BuffType = BuffType.Bad, Kind = CardKind.General
+        };
+
+        private void WearingShellResistances(params DebuffFamilyResistance[] resistances) =>
+            Equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { DebuffFamilyResistances = resistances });
+
+        [TestMethod]
+        public void AnArmourShellResistanceCoversItsGroupsUpToItsLevel()
+        {
+            WearingShellResistances(new DebuffFamilyResistance([0, 122], 2, 30));
+
+            Assert.AreEqual(-30, Modifier(Bad(0, 1)));
+            Assert.AreEqual(-30, Modifier(Bad(122, 2)));
+            Assert.AreEqual(0, Modifier(Bad(122, 3)));
+            Assert.AreEqual(0, Modifier(Bad(124, 1)));
+        }
+
         [TestMethod]
         public void AHatAgainstEveryBadEffectCoversCardsUpToItsLevel()
         {

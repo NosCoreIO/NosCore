@@ -654,6 +654,26 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornArmoursNegativeEffectShellOptionsNameTheirCardGroups()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.ReducedBleeding, 25);
+            AddOption(armour, ArmorShellOptionType.ReducedAllBlackouts, 20);
+            AddOption(armour, ArmorShellOptionType.ReducedFreeze, 15);
+            AddOption(armour, ArmorShellOptionType.ReducedBind, 10);
+
+            var resistances = (_service.Resolve(_session.Character).DebuffFamilyResistances ?? Array.Empty<DebuffFamilyResistance>())
+                .Select(r => (string.Join(",", r.Groups), r.MaxLevel, r.Percent)).ToList();
+
+            CollectionAssert.AreEquivalent(new[]
+            {
+                ("0,122", (byte)2, 25),
+                ("4,124", byte.MaxValue, 20),
+                ("125", (byte)2, 15),
+            }, resistances);
+        }
+
+        [TestMethod]
         public void AWornWeaponsPvpShellOptionsAreKeptForPlayerHits()
         {
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);

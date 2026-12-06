@@ -56,8 +56,16 @@ public sealed class DebuffResistanceService(
 
         if (target is PlayerComponentBundle character)
         {
-            modifier += Sum(equipmentStatsService.Resolve(character).BCards, card);
+            var gear = equipmentStatsService.Resolve(character);
+            modifier += Sum(gear.BCards, card);
             modifier += Sum(passiveSkillService.GetBCards(character), card);
+            foreach (var resistance in gear.DebuffFamilyResistances ?? [])
+            {
+                if (resistance.Covers(card))
+                {
+                    modifier -= resistance.Percent;
+                }
+            }
         }
 
         return modifier;

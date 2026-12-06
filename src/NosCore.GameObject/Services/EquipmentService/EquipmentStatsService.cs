@@ -58,6 +58,7 @@ public sealed class EquipmentStatsService(
         // subtype already exists in BattleStatsProvider, and a second copy would drift from it.
         var bcards = new List<BCardDto>();
         var raceDamage = new List<RaceDamage>();
+        var debuffResistances = new List<DebuffFamilyResistance>();
 
         var main = Worn(character, EquipmentType.MainWeapon);
         if (main != null)
@@ -164,6 +165,7 @@ public sealed class EquipmentStatsService(
             {
                 var options = Options(piece);
                 bcards.AddRange(options.Select(ArmorShellBCard).OfType<BCardDto>());
+                debuffResistances.AddRange(options.Select(ArmorShellDebuffResistance).OfType<DebuffFamilyResistance>());
                 stats = stats with
                 {
                     PvpShell = AddPvpArmourShell(stats.PvpShell, options),
@@ -214,6 +216,7 @@ public sealed class EquipmentStatsService(
         {
             BCards = bcards.Count == 0 ? System.Array.Empty<BCardDto>() : bcards,
             RaceDamage = raceDamage.Count == 0 ? null : raceDamage,
+            DebuffFamilyResistances = debuffResistances.Count == 0 ? null : debuffResistances,
         };
     }
 
@@ -424,6 +427,29 @@ public sealed class EquipmentStatsService(
                 SecondData = id,
             }
             : null;
+    }
+
+    // Bleeding is card group 0 (monster skills) and 122 (the weapon shells' bleedings), blackout 4
+    // and 124, freeze 125; the group level runs from the slight form to the deadly one. The options
+    // that stop at a named form stop at its level: Minor Bleeding 1, Bleeding 2, Blackout and
+    // Freeze 2.
+    private static readonly short[] BleedingGroups = [0, 122];
+    private static readonly short[] BlackoutGroups = [4, 124];
+    private static readonly short[] FreezeGroups = [125];
+
+    private static DebuffFamilyResistance? ArmorShellDebuffResistance(EquipmentOptionDto option)
+    {
+        (short[] Groups, byte MaxLevel)? family = option.ArmorShell() switch
+        {
+            ArmorShellOptionType.ReducedMinorBleeding => (BleedingGroups, 1),
+            ArmorShellOptionType.ReducedBleeding => (BleedingGroups, 2),
+            ArmorShellOptionType.ReducedAllBleeding => (BleedingGroups, byte.MaxValue),
+            ArmorShellOptionType.ReducedBlackout => (BlackoutGroups, 2),
+            ArmorShellOptionType.ReducedAllBlackouts => (BlackoutGroups, byte.MaxValue),
+            ArmorShellOptionType.ReducedFreeze => (FreezeGroups, 2),
+            _ => null,
+        };
+        return family is { } f ? new DebuffFamilyResistance(f.Groups, f.MaxLevel, option.Value) : null;
     }
 
     private static BCardDto? ArmorShellBCard(EquipmentOptionDto option) => OptionBCard(option, option.ArmorShell() switch
