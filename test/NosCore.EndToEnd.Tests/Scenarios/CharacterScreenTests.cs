@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
@@ -122,6 +123,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.ExpectAsync<ClistStartPacket>();
             await client.ExpectAsync<ClistEndPacket>();
             Assert.IsFalse(client.Since<ClistPacket>(deleted).Any(), "the slot is empty");
+        }
+
+        [TestMethod]
+        public async Task TheCharacterListShowsWhatEachCharacterWears()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Hat, Amount = 1 },
+                NoscorePocketType.Wear, (short)EquipmentType.Hat);
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1 },
+                NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.Fairy, Amount = 1 },
+                NoscorePocketType.Equipment);
+            await using var client = Harness.Client(player);
+
+            await client.ConnectAsync();
+
+            var listed = client.Since<ClistPacket>(0).Single(p => p.Slot == player.Slot);
+            CollectionAssert.AreEqual(new short?[] { WorldData.Hat, null, WorldData.Blade, null, null, null, null, null },
+                listed.Equipments?.ToArray(), "the hat and the blade worn, and not the fairy in the bag");
         }
     }
 }
