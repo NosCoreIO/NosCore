@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206083240_AddLimitedItemInstances";
+    public override string LastMigrationId => "20261206085726_AddSkillSummons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3720,6 +3720,29 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("Skill");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.SkillSummon", b =>
+            {
+                b.Property<int>("SkillSummonId")
+                    .HasColumnType("integer");
+
+                b.Property<short>("NpcMonsterVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("SkillVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Weight")
+                    .HasColumnType("smallint");
+
+                b.HasKey("SkillSummonId");
+
+                b.HasIndex("NpcMonsterVNum");
+
+                b.HasIndex("SkillVNum");
+
+                b.ToTable("SkillSummon");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.StaticBonus", b =>
             {
                 var staticBonusId = b.Property<long>("StaticBonusId")
@@ -5082,6 +5105,25 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .IsRequired();
 
                 b.Navigation("Shop");
+
+                b.Navigation("Skill");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.SkillSummon", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.NpcMonster", "NpcMonster")
+                    .WithMany()
+                    .HasForeignKey("NpcMonsterVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Skill", "Skill")
+                    .WithMany()
+                    .HasForeignKey("SkillVNum")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("NpcMonster");
 
                 b.Navigation("Skill");
             });
