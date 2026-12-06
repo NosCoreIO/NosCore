@@ -82,6 +82,7 @@ namespace NosCore.PacketHandlers.Battle
                 switch (refusal)
                 {
                     case SkillCastRefusal.OnCooldown:
+                        await UseAoeSkillPacketHandler.OnCooldownAsync(character);
                         cancel = CancelPacketType.CancelCast;
                         break;
                     case SkillCastRefusal.NotEnoughMp:

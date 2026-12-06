@@ -714,8 +714,8 @@ A skill's cast time (Skill.dat, tenths of a second) is waited out on the server,
 
 ### Refused casts
 
-A refused cast is cancelled with its cast id. A skill on cooldown, a dead target, a stunned
-caster or an attack aimed at yourself only ends the cast; an attack on an NPC also stops the
+A refused cast is cancelled with its cast id. A skill on cooldown, a card forbidding its attack
+kind, a dead target, a stunned caster or an attack aimed at yourself only ends the cast; an attack on an NPC also stops the
 auto-attack. Refusals no packet trace shows yet (not enough MP, out of reach, a missing item,
 an unknown skill, a ground cast) still stop the auto-attack.
 
@@ -726,9 +726,13 @@ an unknown skill, a ground cast) still stop the auto-attack.
       way it does on the live servers and the client stays responsive
 - [ ] While stunned (a Blackout), press a skill: the cast is refused, and once the stun ends
       the next cast goes through without re-selecting the monster
-- [ ] Under Blind (card 37, ranged attacks not allowed) an archer's skills are refused and the
-      auto-attack stops, while an adventurer's punch still lands; under Flash Freeze (card 2280,
-      magic attacks not allowed) a mage's attack skills are refused the same way
+- [ ] Under Blind (card 37, ranged attacks not allowed) an archer's skills are refused with
+      "You cannot use this skill here." in the chat, while an adventurer's punch still lands;
+      under Flash Freeze (card 2280, magic attacks not allowed) a mage's attack skills are
+      refused the same way
+- [ ] A skill the server still holds on cooldown answers "You cannot use it yet." in the middle
+      of the screen, and a pet's skill pressed again too early says the same line in the chat.
+      The client greys a slot until the server marks it ready, so this only shows on a race
 - [ ] Attack an NPC (a shopkeeper, a time-space ally or your own pet): the cast is refused and
       the red auto-attack arrow turns into the yellow selection arrow
 - [ ] Drop below a skill's mana cost and cast it, then back out of reach and cast: each cast

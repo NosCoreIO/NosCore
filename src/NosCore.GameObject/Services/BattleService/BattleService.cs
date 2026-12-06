@@ -90,9 +90,15 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var skill = Resolve(origin, arguments);
-            if (skill == null || IsKindDisabled(origin, skill))
+            if (skill == null || IsLimitedToBasicAttacks(origin, skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
+                return false;
+            }
+
+            if (IsKindDisabled(origin, skill))
+            {
+                await RefuseDisabledKindAsync(origin, arguments.SkillId);
                 return false;
             }
 
@@ -255,7 +261,13 @@ namespace NosCore.GameObject.Services.BattleService
 
             var mapInstance = origin.MapInstance;
             var skill = CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
-            if (mapInstance == null || skill == null || IsKindDisabled(origin, skill) || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
+            if (skill != null && IsKindDisabled(origin, skill))
+            {
+                await RefuseDisabledKindAsync(origin, arguments.SkillId);
+                return false;
+            }
+
+            if (mapInstance == null || skill == null || IsLimitedToBasicAttacks(origin, skill) || !(skill.HitsSeveral || skill.TargetType == SkillReach.GroundSkill) || captureService.IsCaptureSkill(skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
                 return false;
@@ -873,9 +885,9 @@ namespace NosCore.GameObject.Services.BattleService
             || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttack)
             || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttackNegated);
 
+        // Type 1 subtypes 2 to 4 each forbid one kind of attack.
         private bool IsKindDisabled(IAliveEntity origin, SkillInfo skill) =>
-            IsLimitedToBasicAttacks(origin, skill)
-            || DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
+            DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
             {
                 AttackKind.Melee => buffService.HasEffect(origin, BCardEffect.SpecialAttackMeleeDisabled),
                 AttackKind.Ranged => buffService.HasEffect(origin, BCardEffect.SpecialAttackRangedDisabled),
@@ -918,6 +930,15 @@ namespace NosCore.GameObject.Services.BattleService
 
             await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
             return true;
+        }
+
+        private static async Task RefuseDisabledKindAsync(IAliveEntity origin, long castId)
+        {
+            await CancelAsync(origin, castId, CancelPacketType.CancelCast);
+            if (origin is PlayerComponentBundle character)
+            {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CannotSkillHere));
+            }
         }
 
         private static async Task CancelAsync(IAliveEntity origin, long castId, CancelPacketType type)

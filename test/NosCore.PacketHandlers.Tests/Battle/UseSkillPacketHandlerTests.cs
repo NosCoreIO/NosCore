@@ -18,6 +18,7 @@ using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.GameObject.Services.MovementService;
@@ -178,7 +179,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
         [TestMethod]
         public async Task UsingKnownSkillOnCooldownSendsCancelAndSkipsBattleService()
         {
-            await new Spec("A skill whose cooldown has not elapsed since LastUse sends a cancel and does not call Hit")
+            await new Spec("A skill whose cooldown has not elapsed since LastUse says it cannot be used yet, cancels and does not call Hit")
                 .Given(CharacterIsOnMap)
                 .And(TargetIsOnSameMap)
                 .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)300)
@@ -186,6 +187,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 .And(SkillWasUsedJustNow)
                 .WhenAsync(UsingSkillOnExistingPlayer)
                 .Then(TheCastShouldBeCancelled)
+                .And(TheCannotUseYetLineShouldBeSent)
                 .And(BattleServiceShouldNotBeCalled)
                 .ExecuteAsync();
         }
@@ -234,6 +236,10 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 sent.OfType<CancelPacket>().Single());
             Assert.IsTrue(sent.IndexOf(sayi) < sent.FindIndex(p => p is CancelPacket));
         }
+
+        private void TheCannotUseYetLineShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseIt },
+                Session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void NoSayiShouldBeSent() => Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any());
 

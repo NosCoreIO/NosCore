@@ -13,6 +13,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
+using NosCore.Packets.Enumerations;
 using NosCore.PathFinder.Interfaces;
 
 namespace NosCore.GameObject.Services.MateService
@@ -27,9 +28,18 @@ namespace NosCore.GameObject.Services.MateService
         {
             if (!mate.IsTeamMember
                 || mate.Entity is not { } entity
-                || target.MapInstance != entity.MapInstance
-                || entity.Mp < skill.MpCost
-                || (entity.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt) && readyAt > now))
+                || target.MapInstance != entity.MapInstance)
+            {
+                return false;
+            }
+
+            if (entity.NextUsableAt.TryGetValue(skill.SkillVNum, out var readyAt) && readyAt > now)
+            {
+                await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantUseIt));
+                return false;
+            }
+
+            if (entity.Mp < skill.MpCost)
             {
                 return false;
             }
