@@ -34,6 +34,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     {
         private const int Channel = 0;
         private static readonly TimeSpan SignUp = TimeSpan.FromSeconds(30);
+        private static readonly TimeSpan FirstWave = TimeSpan.FromSeconds(24);
 
         // What the client sends when the question is accepted.
         private static readonly GuriPacket Accept = new() { Type = GuriPacketType.EventInWaiting };
@@ -105,10 +106,17 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 TimeSpan.FromSeconds(20));
             var signedUpAt = await client.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.Town, "where the player signed up");
 
+            // The arena's script starts once the player has finished entering, after the packets the client
+            // sees, so the last second is stepped until the wave lands rather than assumed to be enough.
+            static bool IsFirstWave(InPacket p) => p.VisualType == VisualType.Monster && p.VNum == WorldData.InstantCombatWaveVNum.ToString();
             var beforeFirstWave = client.Mark();
-            await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(24));
-            await client.ExpectSinceAsync<InPacket>(beforeFirstWave,
-                p => p.VisualType == VisualType.Monster && p.VNum == WorldData.InstantCombatWaveVNum.ToString(), "the first wave");
+            await Harness.Stack.AdvanceClockAsync(Channel, FirstWave - TimeSpan.FromSeconds(1));
+            for (var late = 0; late < 30 && await client.NoneSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, TimeSpan.FromMilliseconds(500)); late++)
+            {
+                await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(1));
+            }
+
+            await client.ExpectSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, "the first wave");
             await client.ExpectSinceAsync<MsgiPacket>(beforeFirstWave, p => p.Message == Game18NConstString.MonsterHaveAppeared);
             Assert.AreEqual(2, client.Since<MsgiPacket>(beforeFirstWave).Count(p => p.Message == Game18NConstString.MonstersAreApproaching),
                 "the horde is announced twice before it lands");
