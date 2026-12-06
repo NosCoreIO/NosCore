@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206074024_AddStaticBonusItemVNum";
+    public override string LastMigrationId => "20261206083240_AddLimitedItemInstances";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1897,6 +1897,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<int>("DurabilityPoint")
                     .HasColumnType("integer");
+
+                b.Property<bool>("IsLimited")
+                    .HasColumnType("boolean");
 
                 b.Property<Instant?>("ItemDeleteTime")
                     .HasColumnType("timestamp with time zone");

@@ -27,6 +27,8 @@ namespace NosCore.Data.Dto
 
         short ItemVNum { get; set; }
 
+        bool IsLimited { get; set; }
+
         short Rare { get; set; }
 
         byte Upgrade { get; set; }

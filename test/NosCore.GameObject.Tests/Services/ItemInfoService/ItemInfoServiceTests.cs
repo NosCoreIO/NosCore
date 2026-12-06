@@ -92,6 +92,32 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void ALimitedCostumeHatIsShownAsLimited()
+        {
+            var hat = Wearable(new Item
+            {
+                VNum = 4115, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeHat
+            });
+            hat.IsLimited = true;
+
+            var info = Info<EInfoCostumeHatPacket>(hat);
+
+            Assert.AreEqual((short)4115, info.ItemVNum);
+            Assert.IsTrue(info.IsLimited);
+        }
+
+        [TestMethod]
+        public void AnOrdinaryWeaponIsNotShownAsLimited()
+        {
+            var sword = Wearable(new Item
+            {
+                VNum = 21, ItemType = ItemType.Weapon, EquipmentSlot = EquipmentType.MainWeapon, Class = 2
+            });
+
+            Assert.IsFalse(Info<EInfoWeaponPacket>(sword).IsLimited);
+        }
+
+        [TestMethod]
         public void AWeaponShowsItsPityGaugeLast()
         {
             var sword = Wearable(new Item

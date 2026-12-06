@@ -72,6 +72,7 @@ public static class InventoryPackets
                         {
                             Slot = inv.Slot,
                             VNum = inv.ItemInstance.ItemVNum,
+                            IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = specialistInstance.Rare,
                             UpgradeDesign = specialistInstance.Upgrade,
                             SecondUpgrade = specialistInstance.SpStoneUpgrade
@@ -87,6 +88,7 @@ public static class InventoryPackets
                         {
                             Slot = inv.Slot,
                             VNum = inv.ItemInstance.ItemVNum,
+                            IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = wearableInstance.Rare,
                             UpgradeDesign = inv.ItemInstance.Item.IsColored ? wearableInstance.Design
                                 : wearableInstance.Upgrade
@@ -98,21 +100,21 @@ public static class InventoryPackets
                 case NoscorePocketType.Main:
                     inv1.IvnSubPackets.Add(new IvnSubPacket
                     {
-                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, RareAmount = inv.ItemInstance.Amount
+                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, IsLimited = inv.ItemInstance.IsLimited, RareAmount = inv.ItemInstance.Amount
                     });
                     break;
 
                 case NoscorePocketType.Etc:
                     inv2.IvnSubPackets.Add(new IvnSubPacket
                     {
-                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, RareAmount = inv.ItemInstance.Amount
+                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, IsLimited = inv.ItemInstance.IsLimited, RareAmount = inv.ItemInstance.Amount
                     });
                     break;
 
                 case NoscorePocketType.Miniland:
                     inv3.IvnSubPackets.Add(new IvnSubPacket
                     {
-                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, RareAmount = inv.ItemInstance.Amount
+                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, IsLimited = inv.ItemInstance.IsLimited, RareAmount = inv.ItemInstance.Amount
                     });
                     break;
 
@@ -123,6 +125,7 @@ public static class InventoryPackets
                         {
                             Slot = inv.Slot,
                             VNum = inv.ItemInstance.ItemVNum,
+                            IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = specialist.Rare,
                             UpgradeDesign = specialist.Upgrade,
                             SecondUpgrade = specialist.SpStoneUpgrade
@@ -138,6 +141,7 @@ public static class InventoryPackets
                         {
                             Slot = inv.Slot,
                             VNum = inv.ItemInstance.ItemVNum,
+                            IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = costumeInstance.Rare,
                             UpgradeDesign = costumeInstance.Upgrade
                         });
@@ -148,14 +152,14 @@ public static class InventoryPackets
                 case NoscorePocketType.Mount:
                     inv9.IvnSubPackets.Add(new IvnSubPacket
                     {
-                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, RareAmount = inv.ItemInstance.Amount
+                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, IsLimited = inv.ItemInstance.IsLimited, RareAmount = inv.ItemInstance.Amount
                     });
                     break;
 
                 case NoscorePocketType.Raid:
                     inv10.IvnSubPackets.Add(new IvnSubPacket
                     {
-                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, RareAmount = inv.ItemInstance.Amount
+                        Slot = inv.Slot, VNum = inv.ItemInstance.ItemVNum, IsLimited = inv.ItemInstance.IsLimited, RareAmount = inv.ItemInstance.Amount
                     });
                     break;
 
