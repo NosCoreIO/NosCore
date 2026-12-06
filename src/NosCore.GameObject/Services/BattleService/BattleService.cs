@@ -217,7 +217,8 @@ namespace NosCore.GameObject.Services.BattleService
                 return;
             }
 
-            foreach (var victim in blast.Victims)
+            // The cast's own hits can have changed who may still be hit, though not who stood in the radius.
+            foreach (var victim in blast.Victims.Where(victim => CanAttack(origin, victim)))
             {
                 await TryProcessHitAsync(origin, victim, blast.Skill, false, HitPresentation.Area);
             }
