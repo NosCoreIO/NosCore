@@ -91,6 +91,8 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[varies] per ItemType", description: "ItemEffectType enum")
                 .Field(x => x.EffectValue, chunk => ImportEffectValue(chunk),
                     source: "DATA[varies] per ItemType", description: "Effect numeric argument")
+                .Field(x => x.IsHardcoreRaidSeal, chunk => ImportIsHardcoreRaidSeal(chunk),
+                    source: "DATA[5] on raid seals", description: "1 on the seals that open a raid's hardcore version")
                 .Field(x => x.FireResistance, chunk => ImportResistance(chunk, ElementType.Fire),
                     source: "DATA[7] or DATA[15]", description: "Fire resistance; SP uses DATA[15], others DATA[7]")
                 .Field(x => x.DarkResistance, chunk => ImportResistance(chunk, ElementType.Dark),
@@ -324,6 +326,10 @@ namespace NosCore.Parser.Parsers
                 _ => "0"
             });
         }
+
+        private bool ImportIsHardcoreRaidSeal(Dictionary<string, string[][]> chunk) =>
+            ImportItemType(chunk) == ItemType.Special && ImportEffect(chunk) == ItemEffectType.RaidSeal
+            && chunk["DATA"][0][5] == "1";
 
         private int ImportEffectValue(Dictionary<string, string[][]> chunk)
         {

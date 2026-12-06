@@ -88,6 +88,7 @@
 | Height | Byte | DATA[4] (miniland only) | Miniland object footprint height |
 | HitRate | Int16 | DATA[varies] | Hit rate |
 | Hp | Int16 | DATA[varies] | Hp bonus on equip |
+| IsHardcoreRaidSeal | Boolean | DATA[5] on raid seals | 1 on the seals that open a raid's hardcore version |
 | ItemType | ItemType | INDEX[0,1] | ItemType composite enum, built from the INDEX pocket even for Raid and Mount items |
 | ItemValidTime | Int64 | DATA[13] (amulet, costume, weapon or wing skin, mini pet) or DATA[3] (amulet) | Expiration duration in seconds; DATA[13] is the usage time in hours |
 | LevelJobMinimum | Byte | DATA[varies] | Minimum job level to use/equip |

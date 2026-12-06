@@ -46,6 +46,9 @@ namespace NosCore.GameObject.Services.GroupService
         // The raid a team was opened for, and its run once the leader has started it.
         public ScriptedInstance? Raid { get; set; }
 
+        // Opened with a hardcore seal. What changes inside a hardcore raid is not known yet, so the run is the normal one.
+        public bool IsHardcore { get; set; }
+
         public ScriptedInstanceRun? RaidRun { get; set; }
 
         // Who the raid team's leader has invited and has not answered yet.

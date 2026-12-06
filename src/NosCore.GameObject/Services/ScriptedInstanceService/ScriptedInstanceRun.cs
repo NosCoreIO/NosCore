@@ -184,6 +184,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The players' hits on the monster whose death won the run, for a host that ranks them.
         public MonsterDamage? WinningKillDamage { get; private set; }
 
+        // The first boss the run spawned, which names the raid in its announcements.
+        public short? BossVNum { get; private set; }
+
         // When a player first stood in a room with a living boss.
         public Instant? BossFacedAt { get; private set; }
 
@@ -862,6 +865,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     if (spawn.IsBoss)
                     {
                         _bosses.TryAdd((mapInstance, (int)monster.VisualId), 0);
+                        BossVNum ??= spawn.VNum;
                         appearing.Add(monster.GenerateRboss());
                     }
 
