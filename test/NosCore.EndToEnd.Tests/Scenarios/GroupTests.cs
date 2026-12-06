@@ -87,7 +87,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task ADeclinedInvitationFormsNoGroupAndTheOneWhoDeclinedIsToldSo()
+        public async Task ADeclinedInvitationFormsNoGroupAndTheInviterIsToldSo()
         {
             await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
@@ -97,8 +97,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.SendAsync(Join(GroupRequestType.Declined, alice));
 
-            await bob.ExpectAsync<Sayi2Packet>(p => p.VisualType == VisualType.Player && p.VisualId == bob.CharacterId
-                && p.Message == Game18NConstString.GroupInviteRejected, "the refusal noted");
+            await alice.ExpectAsync<Sayi2Packet>(p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.Message == Game18NConstString.GroupInviteRejected, "the inviter reads the refusal");
             Assert.IsFalse(alice.Since<PinitPacket>(declined).Any(GroupOf(2)), "no group is formed");
 
             // An answer given twice is not an invitation any more.
