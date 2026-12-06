@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Core.Observability;
+using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -50,14 +51,16 @@ namespace NosCore.GameObject.Services.MateService
             await partnerSpecialistService.UntransformAsync(owner, mate);
             await petSkillBarService.RefreshAsync(owner);
 
+            if (!(mate.MateType == MateType.Pet ? owner.PetAutoRelive : owner.PartnerAutoRelive))
+            {
+                await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadMiniland);
+                return;
+            }
+
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
             if (owner.InventoryService.CountItem(seedOfPower) < SeedsRequired)
             {
-                mate.IsTeamMember = false;
-                mate.Refill();
-                await owner.SendPacketAsync(Message(Game18NConstString.NosMateDeadNoMorePowerSeed));
-                await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
-                await owner.SendPacketAsync(owner.GeneratePinit());
+                await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadNoMorePowerSeed);
                 return;
             }
 
@@ -128,6 +131,15 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(mate.GeneratePst());
             await petSkillBarService.RefreshAsync(owner);
             await mateBlessingService.BlessAsync(owner);
+        }
+
+        private async Task SendHomeAsync(PlayerComponentBundle owner, Mate mate, Game18NConstString message)
+        {
+            mate.IsTeamMember = false;
+            mate.Refill();
+            await owner.SendPacketAsync(Message(message));
+            await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
+            await owner.SendPacketAsync(owner.GeneratePinit());
         }
 
         private static MsgiPacket Message(Game18NConstString message) => new()

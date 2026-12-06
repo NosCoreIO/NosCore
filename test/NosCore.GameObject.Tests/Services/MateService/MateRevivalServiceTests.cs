@@ -48,6 +48,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _session = await World.CreateSessionAsync();
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
+            _session.Character.PetAutoRelive = true;
             await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
             World.Inject(UpgradeMaterials.Catalog());
             _specialists = World.Freeze<Mock<IPartnerSpecialistService>>();
@@ -158,6 +159,22 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheNosMateIsNoLongerInTheTeam)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task WithAutomaticRevivalOffTheNosMateGoesHomeAndKeepsTheSeeds()
+        {
+            await new Spec("With automatic revival off the NosMate goes home and the seeds stay")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .And(TheOwnerTurnedPetRevivalOff)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .And(TheOwnerHas_SeedsLeft, 5)
+                .And(TheOwnerWasTold_, Game18NConstString.NosMateDeadMiniland)
+                .And(TheNosMateIsNoLongerInTheTeam)
+                .ExecuteAsync();
+        }
+
+        private void TheOwnerTurnedPetRevivalOff() => _session.Character.PetAutoRelive = false;
 
         private void TheOwnerHas_Seeds(short amount)
         {
