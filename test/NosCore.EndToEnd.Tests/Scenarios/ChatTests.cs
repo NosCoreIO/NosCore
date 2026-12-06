@@ -129,7 +129,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the whisper is sent to nobody");
         }
 
-        private static async Task MuteAsync(long characterId, int minutes)
+        internal static async Task MuteAsync(long characterId, int minutes)
         {
             await using var context = Harness.Database.CreateContext();
             var account = await Harness.StoredAsync(characterId);
@@ -173,6 +173,147 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }, line);
 #pragma warning disable CS0618 // The shout's notice has no client text, so it goes out as msg.
             await alice.ExpectSinceAsync<MsgPacket>(mark, p => p is { Type: MessageType.Shout, Message: "(Administrator) " + text }, "the shout notice");
+#pragma warning restore CS0618
+        }
+
+        [TestMethod]
+        public async Task AWhisperIsShownToWhoSentIt()
+        {
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 22, 20);
+            await using var bob = Harness.Client(bobPlayer);
+            await bob.EnterWorldAsync(bobPlayer.Slot);
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 20, 20);
+            await using var alice = Harness.Client(alicePlayer);
+            await alice.EnterWorldAsync(alicePlayer.Slot);
+            var sent = alice.Mark();
+
+            await alice.SendAsync(new WhisperPacket { Message = $"{bobPlayer.Name} meet me at the gate" });
+
+            PacketAssert.AreEqual(new SpeakPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = alice.CharacterId,
+                SpeakType = SpeakType.Player,
+                EntityName = alicePlayer.Name,
+                Message = "meet me at the gate ",
+            }, await alice.ExpectSinceAsync<SpeakPacket>(sent, null, "her own whisper"));
+            await bob.ExpectAsync<SpeakPacket>(p => p.VisualId == alice.CharacterId, "the whisper");
+        }
+
+        [TestMethod]
+        public async Task AWhisperToSomeoneWhoRefusesWhispersSaysSoAndReachesNobody()
+        {
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 22, 22, c => c.WhisperBlocked = true);
+            await using var bob = Harness.Client(bobPlayer);
+            await bob.EnterWorldAsync(bobPlayer.Slot);
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 20, 22);
+            var sent = alice.Mark();
+            var heard = bob.Mark();
+
+            await alice.SendAsync(new WhisperPacket { Message = $"{bobPlayer.Name} are you busy" });
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ThisPersonRefuseWhisper },
+                await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.ThisPersonRefuseWhisper, "the refusal"));
+            Assert.IsTrue(await bob.NoneSinceAsync<SpeakPacket>(heard, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "he hears nothing");
+        }
+
+        [TestMethod]
+        public async Task AWhisperIsCutAtSixtyCharacters()
+        {
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 22, 24);
+            await using var bob = Harness.Client(bobPlayer);
+            await bob.EnterWorldAsync(bobPlayer.Slot);
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 20, 24);
+            var kept = new string('a', 59);
+
+            await alice.SendAsync(new WhisperPacket { Message = $"{bobPlayer.Name} {kept} beyond" });
+
+            var heard = await bob.ExpectAsync<SpeakPacket>(p => p.VisualId == alice.CharacterId, "the whisper");
+            Assert.AreEqual(kept + " ", heard.Message);
+        }
+
+        [TestMethod]
+        public async Task AGameMastersWhisperIsMarkedAsAGameMasters()
+        {
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", WorldData.Meadow, 22, 26);
+            await using var bob = Harness.Client(bobPlayer);
+            await bob.EnterWorldAsync(bobPlayer.Slot);
+            var master = await Harness.AddPlayerAsync("Gm", WorldData.Meadow, 20, 26, authority: AuthorityType.GameMaster);
+            await using var gm = Harness.Client(master);
+            await gm.EnterWorldAsync(master.Slot);
+
+            await gm.SendAsync(new WhisperPacket { Message = $"{bobPlayer.Name} welcome aboard" });
+
+            PacketAssert.AreEqual(new SpeakPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = gm.CharacterId,
+                SpeakType = SpeakType.GameMaster,
+                EntityName = master.Name,
+                Message = "welcome aboard ",
+            }, await bob.ExpectAsync<SpeakPacket>(p => p.VisualId == gm.CharacterId, "the whisper"));
+        }
+
+        [TestMethod]
+        public async Task APlayersShoutReachesNobody()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 118);
+            await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 118);
+            var mark = bob.Mark();
+            const string text = "Free gold at the fountain";
+
+            await alice.SendAsync(new ShoutPacket { Message = text });
+
+            Assert.IsTrue(await bob.NoneSinceAsync<Sayi2Packet>(mark, p => p.Game18NArguments.Contains(text), TimeSpan.FromSeconds(1)),
+                "only a moderator can shout");
+        }
+
+        [TestMethod]
+        public async Task AHerosLineReachesEveryoneButWhoTurnedHeroChatOff()
+        {
+            var hero = await Harness.AddPlayerAsync("Hero", x: 80, y: 120, configure: c => c.Reput = long.MaxValue / 2);
+            await using var listener = await Harness.EnterAsync("Alice", x: 82, y: 120);
+            await using var deaf = await Harness.EnterAsync("Bob", x: 84, y: 120, configure: c => c.HeroChatBlocked = true);
+            await using var speaker = Harness.Client(hero);
+            await speaker.EnterWorldAsync(hero.Slot);
+            var heard = listener.Mark();
+            var unheard = deaf.Mark();
+
+            await speaker.SendAsync(new HeroPacket { Message = "Follow me to the arena " });
+
+#pragma warning disable CS0618 // A hero's line is the player's own text, which no client text carries.
+            PacketAssert.AreEqual(new MsgPacket { Type = MessageType.Hero, Message = $"[{hero.Name}]:Follow me to the arena" },
+                await listener.ExpectSinceAsync<MsgPacket>(heard, p => p.Type == MessageType.Hero && p.Message?.StartsWith($"[{hero.Name}]", StringComparison.Ordinal) == true,
+                    "the hero line"));
+            Assert.IsTrue(await deaf.NoneSinceAsync<MsgPacket>(unheard, p => p.Type == MessageType.Hero && p.Message?.StartsWith($"[{hero.Name}]", StringComparison.Ordinal) == true,
+                TimeSpan.FromSeconds(1)), "hero chat is off for him");
+#pragma warning restore CS0618
+        }
+
+        [TestMethod]
+        public async Task AGameMasterIsNoHeroAndCannotUseHeroChat()
+        {
+            var master = await Harness.AddPlayerAsync("Gm", x: 80, y: 122, configure: c => c.Reput = long.MaxValue / 2,
+                authority: AuthorityType.GameMaster);
+            await using var listener = await Harness.EnterAsync("Alice", x: 82, y: 122);
+            await using var gm = Harness.Client(master);
+            await gm.EnterWorldAsync(master.Slot);
+            var sent = gm.Mark();
+            var heard = listener.Mark();
+
+            await gm.SendAsync(new HeroPacket { Message = "Follow me" });
+
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = gm.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.OnlyTheTopThreePlayers,
+            }, await gm.ExpectSinceAsync<SayiPacket>(sent, p => p.Message == Game18NConstString.OnlyTheTopThreePlayers, "the refusal"));
+#pragma warning disable CS0618
+            Assert.IsTrue(await listener.NoneSinceAsync<MsgPacket>(heard, p => p.Type == MessageType.Hero && p.Message?.StartsWith($"[{master.Name}]", StringComparison.Ordinal) == true,
+                TimeSpan.FromSeconds(1)), "nobody hears it");
 #pragma warning restore CS0618
         }
     }
