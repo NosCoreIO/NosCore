@@ -1,0 +1,87 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class ExpiredItemTests
+    {
+        // Expired items are swept once a minute; this channel's clock is moved past that.
+        private const int OwnClock = 1;
+
+        private static async Task<TestClient> EnterAsync(Player player, int channel = 0)
+        {
+            var client = Harness.Client(player, channel: channel);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+
+            return client;
+        }
+
+        private static async Task ExpectDisappearedAsync(TestClient client, int since, short vnum) =>
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player, VisualId = client.CharacterId, Type = SayColorType.Yellow,
+                Message = Game18NConstString.ItemDisappeared, ArgumentType = 2, Game18NArguments = { (long)vnum }
+            }, await client.ExpectSinceAsync<SayiPacket>(since, p => p.Message == Game18NConstString.ItemDisappeared, "the item gone"));
+
+        [TestMethod]
+        public async Task AnItemWhoseTimeRanOutWhileAwayIsGoneOnComingBack()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, new WearableInstance
+            {
+                ItemVNum = WorldData.Amulet, Amount = 1, ItemDeleteTime = SystemClock.Instance.GetCurrentInstant() - Duration.FromHours(1)
+            }, NoscorePocketType.Equipment);
+
+            await using var alice = await EnterAsync(player);
+
+            await ExpectDisappearedAsync(alice, 0, WorldData.Amulet);
+            await alice.ExpectSinceAsync<IvnPacket>(0, p => p.Type == PocketType.Equipment
+                && p.IvnSubPackets?.Single() is { Slot: 0, VNum: 0 }, "the amulet's slot emptied");
+        }
+
+        [TestMethod]
+        public async Task AWornItemWhoseTimeRunsOutIsTakenOffWhilePlaying()
+        {
+            var now = await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.Zero);
+            var player = await Harness.AddPlayerAsync("Bob");
+            await Harness.GiveAsync(player, new WearableInstance
+            {
+                ItemVNum = WorldData.Amulet, Amount = 1, ItemDeleteTime = Instant.FromDateTimeOffset(now) + Duration.FromMinutes(2)
+            }, NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+            await using var bob = await EnterAsync(player, OwnClock);
+            Assert.IsFalse(bob.Since<SayiPacket>(0).Any(p => p.Message == Game18NConstString.ItemDisappeared), "the amulet was gone at once");
+            var worn = bob.Mark();
+
+            await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMinutes(3));
+
+            await ExpectDisappearedAsync(bob, worn, WorldData.Amulet);
+            await bob.ExpectSinceAsync<EquipPacket>(worn, null, "the equipment without the amulet");
+        }
+    }
+}
