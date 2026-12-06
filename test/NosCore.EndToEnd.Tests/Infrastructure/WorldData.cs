@@ -221,6 +221,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // A quest item, which the warehouse refuses.
         public const short QuestItem = 9702;
 
+        // Two titles a character learns by using them.
+        public const short Title = 9390;
+        public const short OtherTitle = 9391;
+
         // Teaches one skill nobody starts with, on the market.
         private const short TeacherVNum = 9701;
         public const short TeacherX = 30;
@@ -901,6 +905,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await context.SaveChangesAsync();
 
             context.Add(new Item { VNum = QuestItem, Name = "questitem", Type = NoscorePocketType.Main, ItemType = ItemType.Quest1 });
+            context.Add(new Item { VNum = Title, Name = "title", Type = NoscorePocketType.Main, ItemType = ItemType.Title });
+            context.Add(new Item { VNum = OtherTitle, Name = "othertitle", Type = NoscorePocketType.Main, ItemType = ItemType.Title });
             await context.SaveChangesAsync();
 
             context.Add(new NpcMonster { NpcMonsterVNum = TeacherVNum, Name = "teacher", Level = 1, MaxHp = 100 });
