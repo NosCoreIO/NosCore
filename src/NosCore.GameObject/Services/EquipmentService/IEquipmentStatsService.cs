@@ -57,7 +57,8 @@ public readonly record struct EquipmentStats(
     int SpecialistHpMpPercent = 0,
     IReadOnlyList<BattleService.Model.RaceDamage>? RaceDamage = null,
     int MapBossDamagePercent = 0,
-    BattleService.Model.PvpShellStats PvpShell = default)
+    BattleService.Model.PvpShellStats PvpShell = default,
+    KillRecovery KillRecovery = default)
 {
     public static EquipmentStats None => new() { BCards = System.Array.Empty<BCardDto>() };
 }

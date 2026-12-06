@@ -157,6 +157,7 @@ public sealed class EquipmentStatsService(
                     MapBossDamagePercent = stats.MapBossDamagePercent
                         + options.Where(o => o.WeaponShell() == WeaponShellOptionType.IncreasedDamageToMapBosses).Sum(o => o.Value),
                     PvpShell = AddPvpShell(stats.PvpShell, options),
+                    KillRecovery = AddKillRecovery(stats.KillRecovery, options),
                 };
             }
             else if (piece.Item.EquipmentSlot is EquipmentType.Armor)
@@ -339,6 +340,17 @@ public sealed class EquipmentStatsService(
             IgnoresLightResistance = pvp.IgnoresLightResistance || Has(WeaponShellOptionType.PvpIgnoreLightResistance),
             IgnoresDarkResistance = pvp.IgnoresDarkResistance || Has(WeaponShellOptionType.PvpIgnoreShadowResistance),
             OccasionalDamagePercent = pvp.OccasionalDamagePercent + Sum(WeaponShellOptionType.PvpDamageAtFifteenPercent),
+        };
+    }
+
+    private static KillRecovery AddKillRecovery(KillRecovery recovery, IReadOnlyCollection<EquipmentOptionDto> options)
+    {
+        int Sum(WeaponShellOptionType type) => options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
+        return recovery with
+        {
+            Hp = recovery.Hp + Sum(WeaponShellOptionType.HpRecoveryPerKill),
+            Mp = recovery.Mp + Sum(WeaponShellOptionType.MpRecoveryPerKill),
+            SpPoints = recovery.SpPoints + Sum(WeaponShellOptionType.SpRecoveryPerKill),
         };
     }
 

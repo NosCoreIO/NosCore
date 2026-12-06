@@ -601,6 +601,19 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void BothWeaponsShellRecoveryOptionsAddUpPerKill()
+        {
+            var main = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
+            AddOption(main, WeaponShellOptionType.HpRecoveryPerKill, 120);
+            AddOption(main, WeaponShellOptionType.SpRecoveryPerKill, 30);
+            var secondary = Wear(EquipmentType.SecondaryWeapon, SecondaryWeaponVnum);
+            AddOption(secondary, WeaponShellOptionType.HpRecoveryPerKill, 80);
+            AddOption(secondary, WeaponShellOptionType.MpRecoveryPerKill, 50);
+
+            Assert.AreEqual(new KillRecovery(Hp: 200, Mp: 50, SpPoints: 30), _service.Resolve(_session.Character).KillRecovery);
+        }
+
+        [TestMethod]
         public void AWornWeaponsPvpShellOptionsAreKeptForPlayerHits()
         {
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
