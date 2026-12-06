@@ -346,6 +346,16 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             var guri = _session.LastPackets.OfType<GuriPacket>().Single();
             Assert.AreEqual(GuriPacketType.AfterSumming, guri.Type);
             Assert.AreEqual(1324u, guri.Value);
+            var line = _session.LastPackets.OfType<MsgiPacket>().Single();
+            PacketAssert.AreEqual(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.ItemProduced,
+                ArgumentType = 1,
+                Game18NArguments = { (int)Product }
+            }, line);
+            var sent = _session.LastPackets.ToList();
+            Assert.IsTrue(sent.IndexOf(guri) < sent.IndexOf(line));
         }
 
         private void TheMaterialSlotShouldBeSentEmpty()

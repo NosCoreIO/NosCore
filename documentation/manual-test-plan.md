@@ -3134,7 +3134,8 @@ NosVille alchemist, makes potions.
       10 Herbs and 5 Red Fruits
 - [ ] With those materials, press Produce and confirm: the progress bar fills, then
       "[Small Health Potion] has been produced." pops up, 10 Small Health Potions appear, the
-      materials are gone, and the production effect plays
+      materials are gone, and the production effect plays. The centre of the screen also shows
+      "You have produced: [Small Health Potion]"
 - [ ] With one material short, produce again: "Raw materials missing." appears and nothing is
       taken
 - [ ] Walk away from him and produce with the window still open: nothing happens
