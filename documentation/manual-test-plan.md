@@ -6868,3 +6868,12 @@ get their objective. Two members of the same family, one on each team, take part
       fish caught yet
 - [ ] With a title shown and another title's effect on, log in again: the fish log still opens and
       the title above the character is unchanged
+
+## Daily specialist points
+
+- [ ] Spend some basic SP points, then log in after midnight UTC: the SP bar under the portrait is full
+      again, and the additional points are what they were
+- [ ] Stay logged in across midnight UTC: within a minute the SP bar fills up without relogging
+- [ ] Spend points, relog the same UTC day: the bar keeps what was left
+- [ ] Fight while transformed: the SP bar moves every 5 seconds rather than every second, and once the
+      fight ends it shows what the last seconds used
