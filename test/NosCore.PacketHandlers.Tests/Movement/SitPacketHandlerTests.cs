@@ -13,7 +13,9 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MateService;
 using NosCore.PacketHandlers.Movement;
 using NosCore.Packets.ClientPackets.Movement;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -205,6 +207,28 @@ namespace NosCore.PacketHandlers.Tests.Movement
                 .And(TheMapShouldSeeNoRestPacket)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task SittingDownOnAMountIsRefused()
+        {
+            await new Spec("A rider cannot sit down")
+                .Given(CharacterIsOnMap)
+                .And(CharacterIsStanding)
+                .And(CharacterIsOnAMount)
+                .WhenAsync(SittingWithOwnCharacter)
+                .Then(IsSittingShouldBe_, false)
+                .And(TheMapShouldSeeNoRestPacket)
+                .And(ShouldBeToldItIsNotPossibleWhileMounted)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIsOnAMount()
+        {
+            Session.Character.IsVehicled = true;
+        }
+
+        private void ShouldBeToldItIsNotPossibleWhileMounted() =>
+            Assert.AreEqual(Game18NConstString.CantUseInVehicle, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
 
         private void CharacterIsStanding()
         {
