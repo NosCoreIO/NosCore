@@ -11,8 +11,8 @@ namespace NosCore.Parser.Parsers
     // The regions in which a mount rides faster, as its English description lists them under
     // [Properties]. No client file assigns a map to a region, so a region is the maps of the act it
     // names; Mount Krem is the whole of Act 2. Moritius and Undercity are the maps whose MapIDData
-    // names belong to them, and are the least certain. Left out, for want of a map list: "the
-    // Celestial Lair and the Land of Life" (Royal Rabbit Carriage) and "other dimensions" (Chi Tu).
+    // names belong to them, and are the least certain. The Celestial Lair is Dragonveil, where the item
+    // texts place the Draconian materials; "other dimensions" are the worlds Dimensio's Lab leads to.
     public static class MountMapSpeeds
     {
         private static IEnumerable<short> Maps(int first, int last) =>
@@ -37,6 +37,17 @@ namespace NosCore.Parser.Parsers
 
         // From the Underground Battlefield to Undercity, with the paths to the polluted water and the secret hut.
         private static readonly short[] Undercity = [.. Maps(267, 280), 282, 283];
+
+        // From Dragonveil to the Dragonveil Siege.
+        private static readonly short[] CelestialLair = [.. Maps(2700, 2713), 2715, 2717];
+
+        // Land of Life, Advanced Land of Life and Expert Land of Life.
+        private static readonly short[] LandOfLife = [2750, 2751, 2758];
+
+        // From the Joseon Army Camp to Nezarun's Fortress, without Dimensio's Lab itself.
+        private static readonly short[] Dimensions = [.. Maps(294, 298), .. Maps(300, 307)];
+
+        private static readonly short[] CelestialLairAndLandOfLife = [.. CelestialLair, .. LandOfLife];
 
         private static readonly short[] DesertAndBurningSword = [.. Desert, .. BurningSword];
         private static readonly short[] NosVilleAndPortAlveus = [.. NosVille, .. PortAlveus];
@@ -120,11 +131,12 @@ namespace NosCore.Parser.Parsers
                 [9276] = [(Glacernon, 2), (Moritius, 2)],
                 [9278] = [(NosVille, 2), (PortAlveus, 2)],
                 [9286] = [(Glacernon, 2), (Moritius, 2)],
-                [9443] = [(Moritius, 2)],
-                [9589] = [(Moritius, 2)],
+                [9443] = [(Moritius, 2), (CelestialLairAndLandOfLife, 2)],
+                [9589] = [(Moritius, 2), (CelestialLairAndLandOfLife, 2)],
                 [13414] = [(PortAlveus, 2)],
                 [13415] = [(PortAlveus, 2), (Undercity, 2)],
                 [13468] = [(Glacernon, 2)],
+                [13752] = [(Dimensions, 2)],
             };
     }
 }
