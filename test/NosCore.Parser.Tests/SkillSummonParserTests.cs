@@ -39,8 +39,21 @@ namespace NosCore.Parser.Tests
             monsters.Setup(s => s.LoadAll()).Returns(_monsters);
             var rows = new Mock<IDao<SkillSummonDto, int>>();
             rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<SkillSummonDto>>()))
-                .Callback<IEnumerable<SkillSummonDto>>(r => _saved.AddRange(r))
+                .Callback<IEnumerable<SkillSummonDto>>(r =>
+                {
+                    var written = r.ToList();
+                    _saved.RemoveAll(s => written.Any(w => w.SkillSummonId == s.SkillSummonId));
+                    _saved.AddRange(written);
+                })
                 .ReturnsAsync(true);
+            rows.Setup(s => s.LoadAll()).Returns(_saved);
+            rows.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
+                .ReturnsAsync((IEnumerable<int> ids) =>
+                {
+                    var deleted = _saved.Where(s => ids.Contains(s.SkillSummonId)).ToList();
+                    _saved.RemoveAll(deleted.Contains);
+                    return deleted;
+                });
             _parser = new SkillSummonParser(skills.Object, monsters.Object, rows.Object,
                 NullLogger<SkillSummonParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
             _monsters.Add(new NpcMonsterDto { NpcMonsterVNum = FirstMeteorite });
@@ -69,6 +82,18 @@ namespace NosCore.Parser.Tests
             await _parser.InsertSkillSummonsAsync();
 
             Assert.AreEqual(FirstMeteorite, _saved.Single().NpcMonsterVNum);
+        }
+
+        [TestMethod]
+        public async Task RerunAfterAMonsterLeftTheDataMatchesAFreshImport()
+        {
+            _skills.Add(new SkillDto { SkillVNum = MeteorStorm });
+            await _parser.InsertSkillSummonsAsync();
+            _monsters.RemoveAll(m => m.NpcMonsterVNum == FirstMeteorite);
+
+            await _parser.InsertSkillSummonsAsync();
+
+            Assert.AreEqual(SecondMeteorite, _saved.Single().NpcMonsterVNum);
         }
 
         [TestMethod]
