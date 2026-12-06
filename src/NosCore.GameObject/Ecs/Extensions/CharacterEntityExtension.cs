@@ -56,29 +56,6 @@ namespace NosCore.GameObject.Ecs.Extensions
                    .Where(s => s.Skill != null && !s.Skill.IsPassive() && !s.Skill.IsSpecialist())
                    .Sum(s => s.Skill.CpCost);
 
-        public static NosCore.Packets.ServerPackets.Player.RsfiPacket GenerateRsfi(this PlayerComponentBundle characterEntity)
-        {
-            return new NosCore.Packets.ServerPackets.Player.RsfiPacket
-            {
-                Act = 1,
-                ActPart = 1,
-                Unknown1 = 0,
-                Unknown2 = 9,
-                Ts = 0,
-                TsMax = 9
-            };
-        }
-
-        public static ClPacket GenerateInvisible(this PlayerComponentBundle visualEntity)
-        {
-            return new ClPacket
-            {
-                VisualId = visualEntity.VisualId,
-                Camouflage = visualEntity.Camouflage ? CamouflageType.Hidden : CamouflageType.Shown,
-                Invisible = visualEntity.Invisible
-            };
-        }
-
         public static async Task SendFinfoAsync(this PlayerComponentBundle visualEntity, IFriendHub friendHttpClient,
             IPubSubHub pubSubHub, ISerializer packetSerializer, bool isConnected)
         {
@@ -131,40 +108,6 @@ namespace NosCore.GameObject.Ecs.Extensions
                 }
             };
         }
-
-        public static MinipetPacket GenerateMinipet(this PlayerComponentBundle visualEntity) => new()
-        {
-            VisualType = visualEntity.VisualType,
-            VisualId = visualEntity.VisualId,
-            MiniPetVNum = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.MiniPet, NoscorePocketType.Wear)
-                ?.ItemInstance?.ItemVNum
-        };
-
-        public static InEquipmentSubPacket GetEquipmentSubPacket(this PlayerComponentBundle visualEntity) => new()
-        {
-            Armor = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.Armor, NoscorePocketType.Wear)?.ItemInstance?
-                .ItemVNum,
-            CostumeHat = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.CostumeHat, NoscorePocketType.Wear)
-                ?.ItemInstance?.LookVNum(),
-            CostumeSuit = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.CostumeSuit, NoscorePocketType.Wear)
-                ?.ItemInstance?.LookVNum(),
-            Fairy = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance?
-                .ItemVNum,
-            Hat = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear)?.ItemInstance?.ItemVNum,
-            MainWeapon = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear)
-                ?.ItemInstance?.ItemVNum,
-            Mask = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.Mask, NoscorePocketType.Wear)?.ItemInstance?
-                .ItemVNum,
-            SecondaryWeapon = visualEntity.InventoryService
-                .LoadBySlotAndType(EquipmentType.SecondaryWeapon, NoscorePocketType.Wear)?.ItemInstance?
-                .ItemVNum,
-            WeaponSkin = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.WeaponSkin, NoscorePocketType.Wear)
-                ?.ItemInstance?.ItemVNum,
-            WingSkin = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.WingSkin, NoscorePocketType.Wear)
-                ?.ItemInstance?.ItemVNum,
-            MiniPet = visualEntity.InventoryService.LoadBySlotAndType(EquipmentType.MiniPet, NoscorePocketType.Wear)
-                ?.ItemInstance?.ItemVNum
-        };
 
         public static Task AddGoldAsync(this PlayerComponentBundle characterEntity)
         {

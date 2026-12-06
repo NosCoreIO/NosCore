@@ -63,13 +63,4 @@ public static class MonsterBundleExtensions
             await gameEvents.RaiseAsync(new EntityDiedEvent(monster, monster, new Dictionary<Arch.Core.Entity, int>()));
         }
     }
-
-    public static RbossPacket GenerateRboss(this MonsterComponentBundle monster) => new()
-    {
-        VisualType = VisualType.Monster,
-        VisualId = monster.VisualId,
-        CurrentHp = monster.IsAlive ? monster.Hp : 0,
-        MaxHp = monster.MaxHp,
-        VNum = monster.VNum
-    };
 }

@@ -231,7 +231,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (jobLeveledUp)
                 {
-                    if (player.Class == CharacterClassType.Adventurer && player.HasClassChangeLevels())
+                    if (player.Class == CharacterClassType.Adventurer && player.HasClassChangeLevels)
                     {
                         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelForClassChangeReached));
                         await player.SendPacketAsync(new MsgiPacket
