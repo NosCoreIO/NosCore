@@ -1698,5 +1698,129 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 Assert.IsNull(player.Character.Group.Raid);
             }
         }
+            [TestMethod]
+        public async Task ASecondSealIsRefusedToSomeoneAlreadyInARaidTeam()
+        {
+            await Player_UsesTheSealAsync(0);
+
+            await Player_UsesTheSealAsync(0);
+
+            Player_WasTold_(0, Game18NConstString.AlreadyInRaid);
+            Assert.AreEqual(1, Leader.Character.InventoryService.CountItem(Seal));
+        }
+
+        [TestMethod]
+        public async Task AnItemThatSealsNoRaidOpensNothing()
+        {
+            var character = _players[0].Character;
+            var notASeal = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.GenerateItemProvider().Create(Box, 1), character.CharacterId)).NotNull().First();
+
+            await _raids.OpenAsync(_players[0], notASeal);
+
+            Player_WasTold_(0, Game18NConstString.RaidDoesNotExist);
+            Assert.IsNull(character.Group.Raid);
+        }
+
+        [TestMethod]
+        public async Task JoiningTheBoardTeamOfSomeoneOfflineIsRefused()
+        {
+            await _raids.JoinListedAsync(_players[1], "nobody-by-that-name");
+
+            Player_WasTold_(1, Game18NConstString.RaidDoesNotExist);
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderInvites()
+        {
+            await ATeamOf_Async(2);
+
+            await _raids.InviteAsync(_players[1], _players[2].Character.CharacterId);
+            await Player_AnswersTheLeaderAsync(2);
+
+            Player_IsNotInTheTeam(2);
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderKicks()
+        {
+            await ATeamOf_Async(3);
+
+            await _raids.KickAsync(_players[1], _players[2].Character.CharacterId);
+
+            Player_IsInTheTeam(2);
+        }
+
+        [TestMethod]
+        public async Task NobodyIsKickedOnceTheRaidHasStarted()
+        {
+            await AStartedRaidOf_Async(2);
+
+            await _raids.KickAsync(Leader, _players[1].Character.CharacterId);
+
+            Player_IsInTheTeam(1);
+        }
+
+        [TestMethod]
+        public async Task KickingSomeoneOutsideTheTeamDoesNothing()
+        {
+            await ATeamOf_Async(2);
+
+            await _raids.KickAsync(Leader, _players[3].Character.CharacterId);
+
+            TheTeamHas_Members(2);
+        }
+
+        [TestMethod]
+        public async Task TheLeaderDisbandingSendsEveryoneOffOnTheirOwn()
+        {
+            await ATeamOf_Async(2);
+            var team = Team;
+
+            await _raids.DisbandAsync(Leader);
+
+            Player_WasTold_(1, Game18NConstString.TeamDisbanded);
+            Assert.AreEqual(0, team.Count);
+            Assert.IsNull(_players[1].Character.Group.Raid);
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderDisbands()
+        {
+            await ATeamOf_Async(2);
+
+            await _raids.DisbandAsync(_players[1]);
+
+            TheTeamHas_Members(2);
+        }
+
+        [TestMethod]
+        public async Task LeavingWithoutARaidTeamDoesNothing()
+        {
+            await _raids.LeaveAsync(_players[3]);
+
+            Assert.IsFalse(_players[3].LastPackets.Any());
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderStartsTheRaid()
+        {
+            await ATeamOf_Async(2);
+
+            await _raids.StartAsync(_players[1]);
+
+            TheRaidHasNotStarted();
+        }
+
+        [TestMethod]
+        public async Task AStartedRaidCannotBeStartedAgain()
+        {
+            await AStartedRaidOf_Async(2);
+            var run = Team.RaidRun;
+
+            await _raids.StartAsync(Leader);
+
+            Assert.AreSame(run, Team.RaidRun);
+        }
     }
 }
