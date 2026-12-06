@@ -2596,6 +2596,9 @@ under half health first.
       character and follow it, and the packet log shows a
       `ctl 2 <mate> 3 0` for each just before its `in 2`; a map change afterwards sends no `ctl`
 - [ ] Change map: the pet comes along and stays in the party panel
+- [ ] Click the floor a few cells away with a pet out: the pet walks after you, and the packet log shows
+      your client sending `ptctl` for it but no `mv 2` for it coming back. A second player on the map
+      sees it walk once per step, not twice
 - [ ] Log out and back in: every pet, its level and loyalty are still there
 - [ ] Sit down with a pet or partner out: it sits beside you; sit again to stand up and it stands too
 - [ ] Cast a buff that reaches everyone around (Wild Keeper's Wolf Spirit) with a pet out: the pet gets the buff too and its icon shows next to the pet's bars
