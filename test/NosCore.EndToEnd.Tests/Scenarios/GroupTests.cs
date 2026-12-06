@@ -128,13 +128,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(Join(GroupRequestType.Invited, bob));
             await bob.ExpectAsync<Dlgi2Packet>();
             var formed = alice.Mark();
+            var joined = bob.Mark();
             var seen = carol.Mark();
 
             await bob.SendAsync(Join(GroupRequestType.Accepted, alice));
 
             CollectionAssert.AreEqual(Ids(alice, bob), Members(await alice.ExpectSinceAsync(formed, GroupOf(2), "the group of two")));
-            CollectionAssert.AreEqual(Ids(alice, bob), Members(await bob.ExpectAsync(GroupOf(2), "the group of two")));
-            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreNowGroupLeader), "the inviter told she leads");
+            CollectionAssert.AreEqual(Ids(alice, bob), Members(await bob.ExpectSinceAsync(joined, GroupOf(2), "the group of two")));
+            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreGroupLeader), "the inviter told she leads");
+            await bob.ExpectSinceAsync(joined, Told(Game18NConstString.JoinedParty), "the one who accepted told he joined");
+            await bob.ExpectSinceAsync<SayiPacket>(joined, p => p.Message == Game18NConstString.LootInTurn, "the party's looting mode");
             var shown = await carol.ExpectSinceAsync<PidxPacket>(seen, null, "the group shown to the map");
             Assert.IsNotNull(shown.GroupId, "the group has a number");
             CollectionAssert.AreEqual(Ids(alice, bob),
@@ -202,7 +205,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
             var formed = alice.Mark();
             await InviteAsync(alice, bob, 2);
-            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreNowGroupLeader), "the inviter told she leads");
+            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreGroupLeader), "the inviter told she leads");
             var refused = bob.Mark();
 
             await bob.SendAsync(ShareTheLoot);
@@ -309,7 +312,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
             var formed = alice.Mark();
             await InviteAsync(alice, bob, 2);
-            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreNowGroupLeader), "the inviter told she leads");
+            await alice.ExpectSinceAsync(formed, Told(Game18NConstString.YouAreGroupLeader), "the inviter told she leads");
             await InviteAsync(bob, carol, 3);
             var promoted = bob.Mark();
             var kept = carol.Mark();

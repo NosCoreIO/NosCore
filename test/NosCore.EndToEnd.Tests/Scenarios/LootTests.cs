@@ -10,6 +10,8 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Tests.Shared;
+using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.UI;
@@ -50,9 +52,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Func<ServerGetPacket, bool> PickedUpBy(TestClient picker) =>
             packet => packet.VisualType == VisualType.Player && packet.VisualId == picker.CharacterId;
 
-        private static Func<SayiPacket, bool> Refused(TestClient picker) =>
+        private static Func<SayiPacket, bool> Refused(TestClient picker, Game18NConstString why = Game18NConstString.UnableToPickUp) =>
             packet => packet.VisualType == VisualType.Player && packet.VisualId == picker.CharacterId
-                && packet.Message == Game18NConstString.UnableToPickUp;
+                && packet.Message == why;
 
         private static bool IsAnnounced(IPacket packet) => packet is MsgiPacket { Message: Game18NConstString.ShareAsGroupChanged };
 
@@ -113,7 +115,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var other = owner == bob ? alice : bob;
             var refused = other.Mark();
             await other.SendAsync(PickUp(other, second));
-            await other.ExpectSinceAsync(refused, Refused(other), "the member whose turn it is not, refused");
+            await other.ExpectSinceAsync(refused, Refused(other, Game18NConstString.ItemBelongsToGroup), "the member whose turn it is not, told it is the party's");
             var picked = owner.Mark();
             await owner.SendAsync(PickUp(owner, second));
             await owner.ExpectSinceAsync(picked, InTheBag(WorldData.Pebble, WorldData.PreyDrop), "the pebbles in the bag of the member whose turn it is");
@@ -137,9 +139,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectSinceAsync<MsgiPacket>(shared, IsAnnounced, "the new way of looting announced");
 
+            var killed = bob.Mark();
             var drop = await KillPreyAsync(alice, 0);
 
             Assert.AreEqual(alice.CharacterId, drop.OwnerId, "the killer owns it");
+            var told = await bob.ExpectSinceAsync<Sayi2Packet>(killed, p => p.Message == Game18NConstString.GroupPriority, "the drop told to the party");
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                VisualId = null,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.GroupPriority,
+                ArgumentType = 12,
+                Game18NArguments = new Game18NArguments(2) { (int)drop.VNum, (int)Game18NConstString.AllPartyMembers }
+            }, told);
+            Assert.AreEqual<object>((long)drop.VNum, told.Game18NArguments[0], "naming the dropped item");
+            Assert.AreEqual<object>((long)Game18NConstString.AllPartyMembers, told.Game18NArguments[1], "for every member");
             var picked = bob.Mark();
             await bob.SendAsync(PickUp(bob, drop));
             await bob.ExpectSinceAsync(picked, InTheBag(WorldData.Pebble, WorldData.PreyDrop), "the pebbles in the other member's bag");

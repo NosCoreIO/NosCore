@@ -29,6 +29,10 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -121,6 +125,49 @@ namespace NosCore.GameObject.Tests.Services.GroupService
                 .Then(EveryDropBelongsTo_, "first")
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ASharingPartyIsToldOfEachDrop()
+        {
+            await new Spec("Every member of a party that shares loot reads each drop in the party chat, held by all members")
+                .Given(BothAreInAParty)
+                .And(TheMasterSharesLootAsAGroup)
+                .WhenAsync(TheFirstDeals_AndTheSecondDeals_, 30, 70)
+                .Then(Member_ReadsTheDropLine, "first")
+                .And(Member_ReadsTheDropLine, "second")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APartyLootingInTurnHasNoDropLine()
+        {
+            await new Spec("A party looting in turn reads no drop line")
+                .Given(BothAreInAParty)
+                .WhenAsync(TheFirstDeals_AndTheSecondDeals_, 30, 70)
+                .Then(Member_ReadsNoDropLine, "first")
+                .ExecuteAsync();
+        }
+
+        private void Member_ReadsTheDropLine(string member)
+        {
+            var line = Session(member).LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupPriority);
+            CollectionAssert.AreEqual(new object[] { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers },
+                line.Game18NArguments.ToArray(), "the item and the whole party");
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                VisualId = null,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.GroupPriority,
+                ArgumentType = 12,
+                Game18NArguments = new Game18NArguments(2) { (int)DroppableVNum, (int)Game18NConstString.AllPartyMembers }
+            }, line);
+        }
+
+        private void Member_ReadsNoDropLine(string member) =>
+            Assert.IsFalse(Session(member).LastPackets.OfType<Sayi2Packet>().Any(p => p.Message == Game18NConstString.GroupPriority));
+
+        private ClientSession Session(string member) => member == "first" ? _first : _second;
 
         private void BothAreInAParty()
         {

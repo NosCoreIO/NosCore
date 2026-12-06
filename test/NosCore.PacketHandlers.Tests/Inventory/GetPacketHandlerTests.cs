@@ -111,7 +111,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .And(AnItemOwnedByTheOtherMemberLiesNextToTheCharacter)
                 .WhenAsync(TheCharacterPicksItUp)
                 .Then(TheCharacterHolds_Items, 0)
-                .And(TheCharacterIsToldItCannotPickThatUp)
+                .And(TheCharacterIsToldTheItemBelongsToTheParty)
                 .ExecuteAsync();
         }
 
@@ -267,11 +267,15 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             await Handler.ExecuteAsync(new GetPacket { PickerType = VisualType.Player, VisualId = MapItemVisualId }, Session);
         }
 
-        private void TheCharacterIsToldItCannotPickThatUp()
+        private void TheCharacterIsToldItCannotPickThatUp() => TheCharacterIsTold_(Game18NConstString.UnableToPickUp);
+
+        private void TheCharacterIsToldTheItemBelongsToTheParty() => TheCharacterIsTold_(Game18NConstString.ItemBelongsToGroup);
+
+        private void TheCharacterIsTold_(Game18NConstString message)
         {
             var packet = Session.LastPackets.OfType<SayiPacket>().LastOrDefault();
             Assert.IsNotNull(packet);
-            Assert.AreEqual(Game18NConstString.UnableToPickUp, packet.Message);
+            Assert.AreEqual(message, packet.Message);
             Assert.IsNotNull(Session.Character.MapInstance.TryGetMapItem(MapItemVisualId));
         }
 

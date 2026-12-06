@@ -3323,7 +3323,9 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 ### Forming a party
 
 - [ ] A invites B and B confirms: both see the other in the party panel and "In party" under
-      both names, and A is told "You are now the group leader"
+      both names. A gets "You are the party master." in an information box; B gets "Joined a
+      party." in an information box and the party's looting mode ("Party looting: Loot in turn")
+      as a yellow chat line
 - [ ] B toggles the party sharing line: B is told only the leader can do that; A toggles it and
       both see the new looting mode
 - [ ] A third joins and A leaves: B is told they lead now
@@ -3377,11 +3379,15 @@ looting mode is the master's "party sharing" line of the options window.
 - [ ] Share as group: A deals most of the damage to a monster. B picks up its item and its gold
       straight away; B receives them, B's gold counter rises by the whole stack and A's gold does
       not move
+- [ ] Share as group: every member in the party sees, for each drop of a kill, the yellow chat
+      line "(Party) [item name], Priority: All party members"
 - [ ] Share as group: C presses pick-up on the same kind of drop straight away: "You don't have
       permission to pick that up." and the item stays. After 30 seconds C can take it
 - [ ] A sets "Loot in turn" (both see "Party item looting has been changed to 'Loot in turn'.").
       Kill several monsters with both standing near: their drops alternate between A and B, and
       each drop refuses the other member for 30 seconds
+- [ ] Loot in turn: B presses pick-up on a drop handed to A: "This item belongs to the current
+      party." and the item stays
 - [ ] Loot in turn: B walks far from the fight (over 50 cells) or onto another map; drops from A's
       kills all go to A until B comes back
 - [ ] A leaves the party: drops from A's kills belong to A alone again
