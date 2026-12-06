@@ -24,6 +24,8 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -154,7 +156,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(1100, pet.Loyalty);
             Assert.AreEqual(50, pet.Experience);
             Assert.AreEqual(0, Remaining());
-            Assert.AreEqual(Game18NConstString.PetHappyWithFood, LastMessage());
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PetEatenEverything),
+                _session.LastPackets.OfType<SayiPacket>().Last());
         }
 
         [TestMethod]

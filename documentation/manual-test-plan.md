@@ -2735,7 +2735,8 @@ and the items in the Etc bag.
       your teammate." shows, and one tag is used up. Cancelling the window, or using the tag on a
       partner, keeps the tag
 - [ ] Pet Food (2077) on the pet: its loyalty in the pet window goes up by 100, it gains some
-      experience, "The pet is happy with the food." shows, and the food is used up. A pet at 3000
+      experience, the pet plays its eating effect, the yellow chat line "Your pet has eaten
+      everything." shows, and the food is used up. A pet at 3000
       loyalty does not eat it; a partner does not either
 - [ ] Fight with the pet following you: now and then a monster's hit lowers its loyalty by a
       few points (reopen the pet window to see it). When the pet is knocked out its loyalty drops

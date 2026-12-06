@@ -142,7 +142,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             mate.Loyalty = (short)Math.Min(mate.Loyalty + FoodLoyalty, MaxLoyalty);
             // The food's value is taken as the experience it gives; the description only says "to the appropriate level".
             await mateProgressionService.AddExperienceAsync(owner, mate, experience);
-            await owner.SendPacketAsync(Message(Game18NConstString.PetHappyWithFood));
+            if (mate.Entity is { } entity)
+            {
+                await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpEffect));
+                await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpAura));
+            }
+
+            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.PetEatenEverything));
             return true;
         }
 
