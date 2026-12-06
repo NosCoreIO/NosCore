@@ -327,6 +327,18 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void AMiniPetShowsItsRemainingHours()
+        {
+            var miniPet = Wearable(new Item
+            {
+                VNum = 8589, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.MiniPet, ItemValidTime = 7 * 24 * 3600, Price = 500
+            });
+
+            PacketAssert.AreEqual(new EInfoAmuletPacket { ItemVNum = 8589, RemainingHours = 168, Price = 500 },
+                Info<EInfoAmuletPacket>(miniPet));
+        }
+
+        [TestMethod]
         public void AnEmptyHolderOnlySaysItIsEmpty()
         {
             var holder = new BoxInstance(new Item { VNum = 287, ItemType = ItemType.Box });
