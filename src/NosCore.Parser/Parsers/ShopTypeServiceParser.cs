@@ -29,7 +29,7 @@ namespace NosCore.Parser.Parsers
         public async Task InsertShopTypeServicesAsync(string folder)
         {
             var rows = Parse(await File.ReadAllTextAsync(Path.Combine(folder, FileName)));
-            await shopTypeServiceDao.TryInsertOrUpdateAsync(rows).OrThrowAsync();
+            await NumberedRows.ReplaceAsync(shopTypeServiceDao, rows, r => r.ShopTypeServiceId);
             logger.LogInformation(logLanguage[LogLanguageKey.SHOP_TYPE_SERVICES_PARSED], rows.Count,
                 rows.Select(r => r.ShopType).Distinct().Count());
         }

@@ -34,7 +34,7 @@ namespace NosCore.Parser.Parsers
                 }))
                 .ToList();
 
-            await skillSummonDao.TryInsertOrUpdateAsync(rows).OrThrowAsync();
+            await NumberedRows.ReplaceAsync(skillSummonDao, rows, r => r.SkillSummonId);
             logger.LogInformation(logLanguage[LogLanguageKey.SKILL_SUMMONS_PARSED], rows.Count, rows.Select(r => r.SkillVNum).Distinct().Count());
         }
     }

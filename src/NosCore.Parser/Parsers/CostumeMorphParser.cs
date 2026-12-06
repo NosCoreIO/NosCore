@@ -37,7 +37,7 @@ namespace NosCore.Parser.Parsers
                 }))
                 .ToList();
 
-            await costumeMorphDao.TryInsertOrUpdateAsync(rows).OrThrowAsync();
+            await NumberedRows.ReplaceAsync(costumeMorphDao, rows, r => r.CostumeMorphId);
             logger.LogInformation(logLanguage[LogLanguageKey.COSTUME_MORPHS_PARSED], rows.Count, rows.Select(r => r.ItemVNum).Distinct().Count());
         }
     }

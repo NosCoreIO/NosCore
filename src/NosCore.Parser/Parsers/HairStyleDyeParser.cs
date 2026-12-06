@@ -33,7 +33,7 @@ namespace NosCore.Parser.Parsers
                 }))
                 .ToList();
 
-            await hairStyleDyeDao.TryInsertOrUpdateAsync(rows).OrThrowAsync();
+            await NumberedRows.ReplaceAsync(hairStyleDyeDao, rows, r => r.HairStyleDyeId);
             logger.LogInformation(logLanguage[LogLanguageKey.HAIR_STYLE_DYES_PARSED], rows.Count, rows.Select(r => r.ItemVNum).Distinct().Count());
         }
     }

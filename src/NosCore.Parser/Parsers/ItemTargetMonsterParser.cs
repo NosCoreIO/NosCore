@@ -33,7 +33,7 @@ namespace NosCore.Parser.Parsers
                 }))
                 .ToList();
 
-            await itemTargetMonsterDao.TryInsertOrUpdateAsync(rows).OrThrowAsync();
+            await NumberedRows.ReplaceAsync(itemTargetMonsterDao, rows, r => r.ItemTargetMonsterId);
             logger.LogInformation(logLanguage[LogLanguageKey.ITEM_TARGET_MONSTERS_PARSED], rows.Count, rows.Select(r => r.ItemVNum).Distinct().Count());
         }
     }

@@ -38,7 +38,7 @@ namespace NosCore.Parser.Parsers
                 })
                 .ToList();
 
-            await mountMapSpeedDao.TryInsertOrUpdateAsync(rows).OrThrowAsync();
+            await NumberedRows.ReplaceAsync(mountMapSpeedDao, rows, r => r.MountMapSpeedId);
             logger.LogInformation(logLanguage[LogLanguageKey.MOUNT_MAP_SPEEDS_PARSED], rows.Count, mounts.Count);
         }
     }
