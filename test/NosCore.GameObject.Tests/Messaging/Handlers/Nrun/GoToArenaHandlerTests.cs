@@ -21,6 +21,7 @@ using NosCore.GameObject.Tests.Services.ArenaService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -66,9 +67,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("The individual arena takes 500 gold and drops the player on its floor")
                 .Given(CharacterGoldIs_, 10_000L)
-                .WhenAsync(TheNpcIsAskedForArenaType_, (short)0)
+                .WhenAsync(ThePlayerConfirmsArenaType_, (short)0)
                 .Then(CharacterGoldShouldBe_, 9_500L)
                 .And(ThePlayerShouldBeSentToTheArena)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheNpcAsksForTheFeeBeforeTakingIt()
+        {
+            await new Spec("Talking to the NPC asks whether to pay the 500 gold fee and charges nothing yet")
+                .Given(CharacterGoldIs_, 10_000L)
+                .WhenAsync(TheNpcIsAskedForArenaType_, (short)0)
+                .Then(CharacterGoldShouldBe_, 10_000L)
+                .And(NoMapChangeShouldHaveBeenInvoked)
+                .And(TheyShouldBeAskedToPay_, 500L)
                 .ExecuteAsync();
         }
 
@@ -89,10 +102,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             await new Spec("Without 500 gold the player is told so and stays where they are")
                 .Given(CharacterGoldIs_, 499L)
-                .WhenAsync(TheNpcIsAskedForArenaType_, (short)0)
+                .WhenAsync(ThePlayerConfirmsArenaType_, (short)0)
                 .Then(CharacterGoldShouldBe_, 499L)
                 .And(NoMapChangeShouldHaveBeenInvoked)
-                .And(TheyShouldBeTold_, Game18NConstString.NotEnoughGold)
+                .And(TheyShouldBeTold_, Game18NConstString.NotEnoughGoldForReward)
                 .ExecuteAsync();
         }
 
@@ -143,6 +156,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
         private Task TheNpcIsAskedForArenaType_(short type) =>
             _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(100), Packet(type));
+
+        private Task ThePlayerConfirmsArenaType_(short type)
+        {
+            var packet = Packet(type);
+            packet.Unknown4 = 1;
+            return _handler.HandleAsync(_session, _session.Character.MapInstance.GetNpcById(100), packet);
+        }
+
+        private void TheyShouldBeAskedToPay_(long fee)
+        {
+            var question = _session.LastPackets.OfType<QnaiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.GoldRequiredToEnterQuestion, question.Question);
+            Assert.AreEqual<object>(fee, question.Game18NArguments.Single());
+            Assert.AreEqual((short?)1, (question.YesPacket as NrunPacket)?.Unknown4);
+        }
 
         private Task ArenaTypeZeroIsAskedOfANonNpc() =>
             _handler.HandleAsync(_session, new Mock<IAliveEntity>().Object, Packet(0));
