@@ -423,6 +423,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const byte BlacksmithShop = 1;
         public const short SoulGem = 1015;
 
+        // Upgrades and perfects specialist cards, through the same upgrade window as the blacksmith.
+        private const short AlchemistVNum = 21;
+        public const short AlchemistX = 104;
+        public const short AlchemistY = 104;
+        public static readonly int Alchemist = CellId(Town, AlchemistX, AlchemistY);
+        private const short AlchemistDialog = 7;
+        private const byte AlchemistShop = 7;
+
         // Hands out the second of two story chapters from level 19, once the first is played to its
         // end. The first is offered too, so a character with no story is not started on it. Story
         // chapter ids are bytes.
@@ -843,6 +851,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedArchaeologistAsync(context);
             await SeedGamblerAsync(context);
             await SeedBlacksmithAsync(context);
+            await SeedAlchemistAsync(context);
             await SeedArenaAsync(context);
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
@@ -1155,6 +1164,26 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 ShopTypeServiceId = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId), ShopType = BlacksmithShop, Service = NpcService.EquipmentUpgrade
             });
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedAlchemistAsync(NosCoreContext context)
+        {
+            context.Add(new NpcTalk { DialogId = AlchemistDialog, Name = "alchemist" });
+            context.Add(new NpcMonster { NpcMonsterVNum = AlchemistVNum, Name = "alchemist", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapNpc
+            {
+                MapNpcId = Alchemist, MapId = Town, MapX = AlchemistX, MapY = AlchemistY, VNum = AlchemistVNum, Dialog = AlchemistDialog
+            });
+            context.Add(new Shop { MapNpcId = Alchemist, MenuType = 0, ShopType = AlchemistShop });
+            var service = NextId<ShopTypeService>(context, s => s.ShopTypeServiceId);
+            foreach (var (offset, offered) in new[] { NpcService.EquipmentUpgrade, NpcService.SpecialistCardUpgrade, NpcService.SpecialistCardPerfection }
+                         .Select((offered, i) => (i, offered)))
+            {
+                context.Add(new ShopTypeService { ShopTypeServiceId = (short)(service + offset), ShopType = AlchemistShop, Service = offered });
+            }
+
             await context.SaveChangesAsync();
         }
 
