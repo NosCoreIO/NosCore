@@ -56,6 +56,6 @@ namespace NosCore.GameObject.Ecs.Interfaces
 
         ConcurrentDictionary<Entity, int> HitList { get; }
 
-        Entity? FirstPlayerHit { get; set; }
+        long? FirstHitCharacterId { get; set; }
     }
 }

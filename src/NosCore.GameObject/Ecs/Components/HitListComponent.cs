@@ -11,4 +11,4 @@ namespace NosCore.GameObject.Ecs.Components;
 
 // Damage each attacker has landed, shared out as rewards when the entity dies, and the first
 // player credited with a blow, whose side gets the full experience.
-public record struct HitListComponent(ConcurrentDictionary<Entity, int> HitList, Entity? FirstPlayerHit = null);
+public record struct HitListComponent(ConcurrentDictionary<Entity, int> HitList, long? FirstHitCharacterId = null);

@@ -212,10 +212,11 @@ public sealed class HitQueue(
             {
                 var creditedHandle = request.Origin.CreditedHandle();
                 target.HitList.AddOrUpdate(creditedHandle, credited, (_, existing) => existing + credited);
-                if (target.FirstPlayerHit == null
-                    && target.MapInstance?.EcsWorld.TryGetComponent<EntityIdentityComponent>(creditedHandle) is { VisualType: VisualType.Player })
+                if (target.FirstHitCharacterId == null
+                    && target.MapInstance?.EcsWorld.TryGetComponent<EntityIdentityComponent>(creditedHandle) is
+                        { VisualType: VisualType.Player } firstHitter)
                 {
-                    target.FirstPlayerHit = creditedHandle;
+                    target.FirstHitCharacterId = firstHitter.CharacterId;
                 }
             }
 

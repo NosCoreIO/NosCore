@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 character.JobLevel = 25;
             }
 
-            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.Handle);
+            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.CharacterId);
 
             _experience.Verify(e => e.AddExperienceAsync(
                 It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
@@ -156,9 +156,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _first.Character.JoinGroup(party);
             _second.Character.JoinGroup(party);
 
-            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.Handle);
+            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.CharacterId);
 
             Assert.IsFalse(_first.LastPackets.Concat(_second.LastPackets).OfType<SayiPacket>()
+                .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
+        }
+
+        [TestMethod]
+        public async Task APartyKeepsItsFirstBlowWhenTheMemberWhoLandedItHasLeft()
+        {
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            _first.Character.JoinGroup(party);
+            _second.Character.JoinGroup(party);
+
+            await _service.DistributeAsync(_monster, _second.Character,
+                new Dictionary<Entity, int> { [_second.Character.Handle] = 100 }, _first.Character.CharacterId + 1000);
+            Assert.IsTrue(_second.LastPackets.OfType<SayiPacket>()
+                .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
+            _second.LastPackets.Clear();
+
+            await _service.DistributeAsync(_monster, _second.Character,
+                new Dictionary<Entity, int> { [_second.Character.Handle] = 100 }, _first.Character.CharacterId);
+            Assert.IsFalse(_second.LastPackets.OfType<SayiPacket>()
                 .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
         }
 
