@@ -1,0 +1,107 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.ClientPackets.Instance;
+using NosCore.Packets.ClientPackets.Movement;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.TimeSpaces;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class TimeSpaceRunTests
+    {
+        private const short WayOutX = 30;
+        private const short WayOutY = 33;
+        private const short LairX = 20;
+        private const short LairY = 33;
+        private const short LairMonster = 60;
+
+        private static async Task<(TestClient Client, AtPacket Arrived, int Entering)> EnterSampleAsync(string name)
+        {
+            var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                WorldData.SampleTimeSpaceY + 1);
+            var client = Harness.Client(player);
+            await client.EnterWorldAsync(player.Slot);
+            var entering = client.Mark();
+            await client.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+            var arrived = await client.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == client.CharacterId,
+                "the character in the first room");
+            return (client, arrived, entering);
+        }
+
+        [TestMethod]
+        public async Task LeavingBeforeTheClockStartsReturnsToTheStone()
+        {
+            var (client, _, _) = await EnterSampleAsync("Shy");
+            await using var shy = client;
+            var leaving = shy.Mark();
+
+            await shy.SendAsync(new EscapePacket());
+
+            await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
+                "the character back on the meadow");
+        }
+
+        [TestMethod]
+        public async Task ClearingEveryRoomScoresTheRun()
+        {
+            var (client, arrived, entering) = await EnterSampleAsync("Ace");
+            await using var ace = client;
+            var monsters = new List<InPacket>();
+            while (monsters.Count < 3)
+            {
+                var seen = monsters.Select(m => m.VisualId).ToHashSet();
+                monsters.Add(await ace.ExpectSinceAsync<InPacket>(entering,
+                    p => p.VisualType == VisualType.Monster && !seen.Contains(p.VisualId), "a monster of the first room"));
+            }
+
+            var (x, y) = (arrived.PositionX, arrived.PositionY);
+            foreach (var monster in monsters)
+            {
+                var (nextX, nextY) = ((short)(monster.PositionX - 1), monster.PositionY);
+                await Steps.WalkToAsync(ace, x, y, nextX, nextY);
+                (x, y) = (nextX, nextY);
+                await Steps.KillAsync(ace, monster.VisualId);
+            }
+
+            await Steps.WalkToAsync(ace, x, y, WayOutX - 1, WayOutY);
+            var asking = ace.Mark();
+            await ace.SendAsync(new PreqPacket());
+            await ace.ExpectSinceAsync<DlgiPacket>(asking, description: "the question whether to start");
+            var starting = ace.Mark();
+            await ace.SendAsync(new RStartPacket { Type = RStartPacketType.TimeSpaceInstanceEntry });
+            await ace.ExpectSinceAsync<EventPacket>(starting,
+                p => p.Type == EventPacketType.TSTimer && p.State == EventTimerState.Running, "the clock started");
+
+            var crossing = ace.Mark();
+            await ace.SendAsync(new PreqPacket());
+            await ace.ExpectSinceAsync<AtPacket>(crossing, p => p.CharacterId == ace.CharacterId
+                && p.PositionX == LairX && p.PositionY == LairY, "the character in the lair");
+            var boss = await ace.ExpectSinceAsync<InPacket>(crossing,
+                p => p.VisualType == VisualType.Monster && p.VNum == LairMonster.ToString(), "the lair's monster");
+
+            await Steps.WalkToAsync(ace, LairX, LairY, (short)(boss.PositionX - 1), boss.PositionY);
+            var won = ace.Mark();
+            await Steps.KillAsync(ace, boss.VisualId);
+
+            await ace.ExpectSinceAsync<ScorePacket>(won, description: "the run's score");
+            Assert.IsTrue(await ace.NoneSinceAsync<ScoreFailedPacket>(entering, null, TimeSpan.FromSeconds(1)), "the run did not fail");
+        }
+    }
+}

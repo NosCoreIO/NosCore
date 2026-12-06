@@ -31,10 +31,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const int OwnClock = 1;
         private const short WayOutX = 30;
         private const short WayOutY = 33;
-        // A diagonal step of five cells is past what one walk may cover, and a refused walk strands the
-        // character where the server last had it.
-        private const int Stride = 4;
-        private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(1300);
 
         [TestMethod]
         public async Task AClockThatRunsOutFailsTheTimeSpaceAsATimeout()
@@ -70,12 +66,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             foreach (var monster in monsters)
             {
                 var (nextX, nextY) = ((short)(monster.PositionX - 1), monster.PositionY);
-                await WalkToAsync(tim, x, y, nextX, nextY);
+                await Steps.WalkToAsync(tim, x, y, nextX, nextY);
                 (x, y) = (nextX, nextY);
                 await Steps.KillAsync(tim, monster.VisualId);
             }
 
-            await WalkToAsync(tim, x, y, WayOutX - 1, WayOutY);
+            await Steps.WalkToAsync(tim, x, y, WayOutX - 1, WayOutY);
             var asking = tim.Mark();
             await tim.SendAsync(new PreqPacket());
             var question = await tim.ExpectSinceAsync<DlgiPacket>(asking, description: "the question whether to start");
@@ -93,15 +89,5 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new ScoreFailedPacket { EndState = EndStateType.Timeout }, failed);
         }
 
-        private static async Task WalkToAsync(TestClient client, short fromX, short fromY, short x, short y)
-        {
-            while (fromX != x || fromY != y)
-            {
-                fromX = (short)(fromX + Math.Clamp(x - fromX, -Stride, Stride));
-                fromY = (short)(fromY + Math.Clamp(y - fromY, -Stride, Stride));
-                await client.WalkAsync(fromX, fromY);
-                await Task.Delay(StrideTime);
-            }
-        }
     }
 }
