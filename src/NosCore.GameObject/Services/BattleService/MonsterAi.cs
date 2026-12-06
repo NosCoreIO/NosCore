@@ -470,7 +470,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             return new ChosenSkill(
                 SkillVnum: dto.SkillVNum,
                 CastId: dto.CastId,
-                SkillRange: Math.Max(1, (int)dto.Range),
+                SkillRange: Reach(dto),
                 CooldownMs: Math.Max(200, dto.Cooldown * 100),
                 CastTimeMs: dto.CastTime * 100,
                 Skill: dto,
@@ -648,6 +648,12 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         new() { SkillId = skill.CastId, Skill = skill.Skill, BasicAttack = skill.Skill == null };
 
     // A skill that only hands cards to the caster and its side is cast wherever the target is.
+    // A self skill that strikes around the caster reaches as far as its area.
+    private static int Reach(SkillDto skill) =>
+        Math.Max(1, skill.TargetType == SkillReach.SelfSkill && (TargetHitType)skill.HitType != TargetHitType.SingleTargetHit
+            ? (int)skill.TargetRange
+            : (int)skill.Range);
+
     private bool ReachesAroundItself(ChosenSkill skill) =>
         skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType,
             catalog.GetSkillBCards(dto.SkillVNum));
