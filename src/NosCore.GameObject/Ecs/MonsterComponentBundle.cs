@@ -39,7 +39,7 @@ public readonly partial struct MonsterComponentBundle : INonPlayableEntity
         var packet = this.GenerateIn(SpawnEffectType.Summon, Dialog ?? 0);
         if (IsTarget && packet.InNonPlayerSubPacket is { } nonPlayer)
         {
-            nonPlayer.Unknow8 = 1;
+            nonPlayer.IsRaidTarget = true;
         }
 
         return packet;

@@ -46,6 +46,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 character.StaticBonusList.Add(new StaticBonusDto
                 {
                     CharacterId = character.CharacterId,
+                    ItemVNum = item.VNum,
                     DateEnd = clock.GetCurrentInstant().Plus(duration),
                     StaticBonusType = StaticBonusType.FamilyExperienceBooster
                 });

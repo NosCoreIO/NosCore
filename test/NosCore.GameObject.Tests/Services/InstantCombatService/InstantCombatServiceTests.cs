@@ -277,7 +277,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         {
             World.Clock.AdvanceSeconds(30);
             await UntilAsync(() => !_service.IsRunning);
-            PacketAssert.AreEqual(new EsfPacket { Value = 4 }, _absent.LastPackets.OfType<EsfPacket>().Single());
+            PacketAssert.AreEqual(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat }, _absent.LastPackets.OfType<EsfPacket>().Single());
             Assert.IsFalse(_joiner.LastPackets.OfType<EsfPacket>().Any());
         }
 

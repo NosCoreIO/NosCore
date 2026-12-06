@@ -270,6 +270,12 @@ namespace NosCore.WorldServer
                         sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
                         sp.GetRequiredService<TimeProvider>(),
                         TimeSpan.FromMinutes(5)));
+                    services.AddHostedService(sp => new RecurringMessagePublisher<RemindTimedItemsMessage>(
+                        sp.GetRequiredService<IMessageBus>(),
+                        sp.GetRequiredService<ILogger<RecurringMessagePublisher<RemindTimedItemsMessage>>>(),
+                        sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
+                        sp.GetRequiredService<TimeProvider>(),
+                        TimeSpan.FromMinutes(10)));
                     services.AddHostedService(sp => new RecurringMessagePublisher<RemoveTimeoutStaticBonusesMessage>(
                         sp.GetRequiredService<IMessageBus>(),
                         sp.GetRequiredService<ILogger<RecurringMessagePublisher<RemoveTimeoutStaticBonusesMessage>>>(),

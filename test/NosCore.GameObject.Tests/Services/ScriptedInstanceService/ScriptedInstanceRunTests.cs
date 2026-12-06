@@ -479,9 +479,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await run.StartAsync();
 
             var flags = _first.EnumerateMonsters().OrderBy(s => s.PositionX)
-                .Select(s => s.GenerateIn().InNonPlayerSubPacket.NotNull().Unknow8).ToArray();
-            Assert.AreEqual(1, flags[0]);
-            Assert.AreEqual(0, flags[1]);
+                .Select(s => s.GenerateIn().InNonPlayerSubPacket.NotNull().IsRaidTarget).ToArray();
+            CollectionAssert.AreEqual(new[] { true, false }, flags);
         }
 
         [TestMethod]
