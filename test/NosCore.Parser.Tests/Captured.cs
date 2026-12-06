@@ -110,6 +110,17 @@ namespace NosCore.Parser.Tests
                 Materials = materials.Select(m => new MlistMaterialSubPacket { VNum = m.VNum, Amount = m.Amount }).ToList()
             };
 
+        public static MlistExchangePacket Exchanges(params short[] items) => new() { ItemVNums = items.ToList() };
+
+        public static PdtsePacket ShowExchange(short vnum) => new() { Type = PdtsePacketType.ShowExchange, VNum = vnum };
+
+        public static MlistExchangeCostPacket ExchangeCost(short amount, params (short VNum, short Amount)[] materials) =>
+            new()
+            {
+                Amount = amount,
+                Materials = materials.Select(m => new MlistMaterialSubPacket { VNum = m.VNum, Amount = m.Amount }).ToList()
+            };
+
         private static IvnSubPacket Slot((short Slot, short VNum) slot) => new() { Slot = slot.Slot, VNum = slot.VNum };
     }
 }

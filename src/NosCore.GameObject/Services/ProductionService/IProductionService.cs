@@ -18,6 +18,8 @@ namespace NosCore.GameObject.Services.ProductionService
 
         Task ShowRecipeAsync(ClientSession session, short itemVNum);
 
+        Task ShowExchangeAsync(ClientSession session, short itemVNum);
+
         Task ProduceAsync(ClientSession session, short itemVNum);
     }
 }

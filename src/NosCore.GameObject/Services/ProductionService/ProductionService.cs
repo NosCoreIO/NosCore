@@ -40,7 +40,17 @@ namespace NosCore.GameObject.Services.ProductionService
 
         public Task OpenAsync(ClientSession session, NpcComponentBundle npc)
         {
-            return OpenAsync(session, npc.Recipes ?? new List<Recipe>(), WindowType.Production);
+            var recipes = npc.Recipes ?? new List<Recipe>();
+            if (recipes.Count == 0 || !recipes.All(s => s.IsExchange))
+            {
+                return OpenAsync(session, recipes.Where(s => !s.IsExchange), WindowType.Production);
+            }
+
+            return session.SendPacketsAsync(new IPacket[]
+            {
+                new MlistExchangePacket { ItemVNums = Listed(recipes) },
+                new WopenPacket { Type = WindowType.Exchange }
+            });
         }
 
         public Task OpenScrollAsync(ClientSession session, short scrollVNum)
@@ -52,33 +62,40 @@ namespace NosCore.GameObject.Services.ProductionService
         {
             return session.SendPacketsAsync(new IPacket[]
             {
-                new MlistPacket
-                {
-                    ItemVNums = recipes
-                        .Where(s => s.Amount > 0)
-                        .Select(s => s.ItemVNum)
-                        .ToList()
-                },
+                new MlistPacket { ItemVNums = Listed(recipes) },
                 new WopenPacket { Type = window }
             });
         }
 
+        private static List<short> Listed(IEnumerable<Recipe> recipes) =>
+            recipes.Where(s => s.Amount > 0).Select(s => s.ItemVNum).ToList();
+
         public Task ShowRecipeAsync(ClientSession session, short itemVNum)
         {
             var recipe = FindRecipe(session, itemVNum);
-            if (recipe == null)
+            if (recipe == null || recipe.IsExchange)
             {
                 return Task.CompletedTask;
             }
 
-            return session.SendPacketAsync(new MlistMaterialsPacket
-            {
-                Amount = recipe.Amount,
-                Materials = recipe.Items.Where(s => s.Amount > 0)
-                    .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
-                    .ToList()
-            });
+            return session.SendPacketAsync(new MlistMaterialsPacket { Amount = recipe.Amount, Materials = Materials(recipe) });
         }
+
+        public Task ShowExchangeAsync(ClientSession session, short itemVNum)
+        {
+            var recipe = FindRecipe(session, itemVNum);
+            if (recipe is not { IsExchange: true })
+            {
+                return Task.CompletedTask;
+            }
+
+            return session.SendPacketAsync(new MlistExchangeCostPacket { Amount = recipe.Amount, Materials = Materials(recipe) });
+        }
+
+        private static List<MlistMaterialSubPacket> Materials(Recipe recipe) =>
+            recipe.Items.Where(s => s.Amount > 0)
+                .Select(s => new MlistMaterialSubPacket { VNum = s.ItemVNum, Amount = s.Amount })
+                .ToList();
 
         public async Task ProduceAsync(ClientSession session, short itemVNum)
         {

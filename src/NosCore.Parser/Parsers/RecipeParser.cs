@@ -39,12 +39,34 @@ namespace NosCore.Parser.Parsers
                 .Where(s => s.ItemType == ItemType.Production && s.Effect == ItemEffectType.OpenProduction)
                 .Select(s => s.VNum).ToHashSet();
 
-            var listed = new HashSet<(int? MapNpcId, short? ScrollVNum, short ItemVNum)>();
-            var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (byte Amount, List<RecipeItemDto> Items)>();
+            var listed = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), bool>();
+            var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (byte Amount, bool IsExchange, List<RecipeItemDto> Items)>();
             var mainPocket = new Dictionary<short, short>();
             int? mapNpcId = null;
             short? scrollVNum = null;
             short? shownItem = null;
+            var shownExchange = false;
+
+            void List(IEnumerable<short> itemVNums, bool isExchange)
+            {
+                foreach (var itemVNum in itemVNums.Where(s => s > 0))
+                {
+                    listed[(mapNpcId, scrollVNum, itemVNum)] = isExchange;
+                }
+            }
+
+            void Show(short amount, IEnumerable<MlistMaterialSubPacket> materials, bool isExchange)
+            {
+                var key = (mapNpcId, scrollVNum, shownItem ?? 0);
+                if (shownItem != null && shownExchange == isExchange && listed.TryGetValue(key, out var listedExchange)
+                    && listedExchange == isExchange && !recipes.ContainsKey(key) && amount is >= 0 and <= byte.MaxValue)
+                {
+                    recipes[key] = ((byte)amount, isExchange, materials
+                        .Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList());
+                }
+
+                shownItem = null;
+            }
 
             foreach (var packet in packets)
             {
@@ -74,25 +96,24 @@ namespace NosCore.Parser.Parsers
                         break;
 
                     case MlistPacket { Type: MlistType.Recipes } list when mapNpcId != null || scrollVNum != null:
-                        foreach (var itemVNum in list.ItemVNums.Where(s => s > 0))
-                        {
-                            listed.Add((mapNpcId, scrollVNum, itemVNum));
-                        }
+                        List(list.ItemVNums, false);
+                        break;
+
+                    case MlistExchangePacket { Type: MlistType.Exchanges } list when mapNpcId != null:
+                        List(list.ItemVNums, true);
                         break;
 
                     case PdtsePacket pdtse:
-                        shownItem = pdtse.Type == PdtsePacketType.ShowRecipe ? pdtse.VNum : null;
+                        shownItem = pdtse.Type is PdtsePacketType.ShowRecipe or PdtsePacketType.ShowExchange ? pdtse.VNum : null;
+                        shownExchange = pdtse.Type == PdtsePacketType.ShowExchange;
                         break;
 
                     case MlistMaterialsPacket { Type: MlistType.Materials } recipe:
-                        var key = (mapNpcId, scrollVNum, shownItem ?? 0);
-                        if (shownItem != null && listed.Contains(key) && !recipes.ContainsKey(key) && recipe.Amount is >= 0 and <= byte.MaxValue)
-                        {
-                            recipes[key] = ((byte)recipe.Amount, recipe.Materials
-                                .Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList());
-                        }
+                        Show(recipe.Amount, recipe.Materials, false);
+                        break;
 
-                        shownItem = null;
+                    case MlistExchangeCostPacket { Type: MlistType.ExchangeCost } exchange:
+                        Show(exchange.Amount, exchange.Materials, true);
                         break;
                 }
             }
@@ -113,19 +134,20 @@ namespace NosCore.Parser.Parsers
 
             var count = 0;
             var recipeItems = new List<RecipeItemDto>();
-            foreach (var (key, (amount, materials)) in desired)
+            foreach (var (key, (amount, isExchange, materials)) in desired)
             {
                 RecipeDto? recipe;
                 if (storedByKey.TryGetValue(key, out var row))
                 {
                     var current = storedItems[row.RecipeId].ToList();
-                    if (row.Amount == amount && Materials(current).SequenceEqual(Materials(materials)))
+                    if (row.Amount == amount && row.IsExchange == isExchange && Materials(current).SequenceEqual(Materials(materials)))
                     {
                         continue;
                     }
 
                     await recipeItemDao.TryDeleteAsync(current.Select(s => s.RecipeItemId).ToList()).OrThrowAsync();
                     row.Amount = amount;
+                    row.IsExchange = isExchange;
                     recipe = await recipeDao.TryInsertOrUpdateAsync(row);
                 }
                 else
@@ -135,7 +157,8 @@ namespace NosCore.Parser.Parsers
                         MapNpcId = key.MapNpcId,
                         ScrollVNum = key.ScrollVNum,
                         ItemVNum = key.ItemVNum,
-                        Amount = amount
+                        Amount = amount,
+                        IsExchange = isExchange
                     });
                 }
 

@@ -21,6 +21,7 @@ namespace NosCore.PacketHandlers.Shops
             {
                 PdtsePacketType.Produce => productionService.ProduceAsync(session, packet.VNum),
                 PdtsePacketType.ShowRecipe => productionService.ShowRecipeAsync(session, packet.VNum),
+                PdtsePacketType.ShowExchange => productionService.ShowExchangeAsync(session, packet.VNum),
                 _ => Task.CompletedTask
             };
         }
