@@ -40,6 +40,7 @@ using NosCore.Tests.Shared;
 using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.Packets.ServerPackets.Chats;
 using SpecLight;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -124,6 +125,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
             _experience.Verify(e => e.AddExperienceAsync(
                 It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 1400, 210, 0, 0, It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task APlayerWhoDidNotLandTheFirstBlowGetsAThirdOfTheExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            var secondId = _second.Character.VisualId;
+            foreach (var character in new[] { _first.Character, _second.Character })
+            {
+                character.Level = 10;
+                character.JobLevel = 25;
+            }
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.Handle);
+
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == firstId), 600, 90, 0, 0, It.IsAny<int>()), Times.Once);
+            _experience.Verify(e => e.AddExperienceAsync(
+                It.Is<PlayerComponentBundle>(p => p.VisualId == secondId), 466, 210, 0, 0, It.IsAny<int>()), Times.Once);
+            PacketAssert.AreEqual(_second.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced),
+                _second.LastPackets.OfType<SayiPacket>().Single());
+            Assert.IsFalse(_first.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task TheFirstBlowOfAPartyMemberCountsForTheWholeParty()
+        {
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            _first.Character.JoinGroup(party);
+            _second.Character.JoinGroup(party);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(30, 70), _first.Character.Handle);
+
+            Assert.IsFalse(_first.LastPackets.Concat(_second.LastPackets).OfType<SayiPacket>()
+                .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
         }
 
         [TestMethod]

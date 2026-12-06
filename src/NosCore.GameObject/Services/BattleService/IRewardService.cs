@@ -13,5 +13,7 @@ namespace NosCore.GameObject.Services.BattleService;
 
 public interface IRewardService
 {
-    Task DistributeAsync(IAliveEntity victim, IAliveEntity? killer, IReadOnlyDictionary<Entity, int> hitSnapshot);
+    // A side other than the first player's to land a blow gets a third of the level experience.
+    Task DistributeAsync(IAliveEntity victim, IAliveEntity? killer, IReadOnlyDictionary<Entity, int> hitSnapshot,
+        Entity? firstPlayerHit = null);
 }

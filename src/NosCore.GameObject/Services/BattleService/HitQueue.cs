@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.Data.Enumerations.Battle;
 using System;
 using System.Collections.Generic;
@@ -208,7 +210,13 @@ public sealed class HitQueue(
             var credited = damage.Damage + onyxDamage - overkill;
             if (credited > 0)
             {
-                target.HitList.AddOrUpdate(request.Origin.CreditedHandle(), credited, (_, existing) => existing + credited);
+                var creditedHandle = request.Origin.CreditedHandle();
+                target.HitList.AddOrUpdate(creditedHandle, credited, (_, existing) => existing + credited);
+                if (target.FirstPlayerHit == null
+                    && target.MapInstance?.EcsWorld.TryGetComponent<EntityIdentityComponent>(creditedHandle) is { VisualType: VisualType.Player })
+                {
+                    target.FirstPlayerHit = creditedHandle;
+                }
             }
 
             raidDamage.Landed(request.Origin, target, hpBefore - newHp + overkill);

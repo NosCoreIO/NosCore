@@ -77,8 +77,10 @@ public sealed class RewardService(
 {
     // Flat fairy XP granted per qualifying kill.
     private const int FairyXpRate = 1;
+    private const int NotFirstBlowExperienceDivisor = 3;
 
-    public async Task DistributeAsync(IAliveEntity victim, IAliveEntity? killer, IReadOnlyDictionary<Entity, int> hitSnapshot)
+    public async Task DistributeAsync(IAliveEntity victim, IAliveEntity? killer, IReadOnlyDictionary<Entity, int> hitSnapshot,
+        Entity? firstPlayerHit = null)
     {
         try
         {
@@ -108,7 +110,7 @@ public sealed class RewardService(
 
             // Kills are rewarded in parallel; each one's experience goes in on the map, so two
             // kills credited to one player at once neither lose experience nor level up twice.
-            await mapInstance.Executor.RunAsync(() => AwardExperienceAsync(victim, mob, totalDamage, hitSnapshot));
+            await mapInstance.Executor.RunAsync(() => AwardExperienceAsync(victim, mob, totalDamage, hitSnapshot, firstPlayerHit));
             var topDamageDealer = FindTopDamageDealer(victim, hitSnapshot);
             var (doubleChance, noDropChance) = topDamageDealer is { } hunter ? DropChances(hunter) : (0, 0);
             var dropsLoot = mob.MonsterType != MonsterType.Special
@@ -132,12 +134,14 @@ public sealed class RewardService(
         finally
         {
             victim.HitList.Clear();
+            victim.FirstPlayerHit = null;
         }
     }
 
     // A group splits the kill by its members' summed damage. Each member on the map receives
     // the group's part times their share of it, whether they hit the monster or not.
-    private async Task AwardExperienceAsync(IAliveEntity victim, NpcMonsterDto mob, int totalDamage, IReadOnlyDictionary<Entity, int> hitSnapshot)
+    private async Task AwardExperienceAsync(IAliveEntity victim, NpcMonsterDto mob, int totalDamage,
+        IReadOnlyDictionary<Entity, int> hitSnapshot, Entity? firstPlayerHit)
     {
         var parties = new Dictionary<long, (List<PlayerComponentBundle> Members, int Damage)>();
         foreach (var (handle, damage) in hitSnapshot)
@@ -147,7 +151,7 @@ public sealed class RewardService(
                 continue;
             }
 
-            var key = player.Group.Count > 1 ? player.Group.GroupId : -player.CharacterId - 1;
+            var key = PartyKey(player);
             if (parties.TryGetValue(key, out var party))
             {
                 parties[key] = (party.Members, party.Damage + damage);
@@ -157,26 +161,40 @@ public sealed class RewardService(
             parties[key] = (player.PartyOn(victim.MapInstance.EcsWorld), damage);
         }
 
-        foreach (var (members, damage) in parties.Values.Where(p => p.Members.Count > 0))
+        long? firstParty = firstPlayerHit is not { } first ? null
+            : TryFindPlayer(victim, first, out var firstPlayer) ? PartyKey(firstPlayer) : long.MinValue;
+        foreach (var (key, (members, damage)) in parties.Where(p => p.Value.Members.Count > 0))
         {
             var share = damage / (double)totalDamage;
             var groupSize = (byte)Math.Max(1, members[0].Group.Count);
+            var landedFirst = firstParty == null || firstParty == key;
             foreach (var member in members)
             {
                 await AwardMemberExperienceAsync(member, mob,
                     share * experienceShareService.GetExperienceShare(groupSize),
-                    share * experienceShareService.GetJobExperienceShare(groupSize));
+                    share * experienceShareService.GetJobExperienceShare(groupSize), landedFirst);
             }
         }
     }
 
-    private async Task AwardMemberExperienceAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share, double jobShare)
+    private static long PartyKey(PlayerComponentBundle player) =>
+        player.Group.Count > 1 ? player.Group.GroupId : -player.CharacterId - 1;
+
+    private async Task AwardMemberExperienceAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share, double jobShare,
+        bool landedFirst)
     {
         var bonus = experienceBonusService.GetBonus(player);
         var rate = player.MapInstance?.XpRate ?? 1;
-        var levelXp = bonus.ApplyToExperience((long)(mob.Xp * share
+        var baseLevelXp = (long)(mob.Xp * share
             * levelPenaltyService.GetExperiencePenalty(player.Level, mob.Level)
-            * lowLevelBoostService.GetExperienceBoost(player.Level) * rate));
+            * lowLevelBoostService.GetExperienceBoost(player.Level) * rate);
+        if (!landedFirst)
+        {
+            baseLevelXp /= NotFirstBlowExperienceDivisor;
+            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotFirstAttaquantExperienceReduced));
+        }
+
+        var levelXp = bonus.ApplyToExperience(baseLevelXp);
         var jobXp = bonus.ApplyToJobExperience((long)(mob.JobXp * jobShare * lowLevelBoostService.GetJobExperienceBoost(player.Level) * rate));
         var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share));
 

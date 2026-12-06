@@ -1246,6 +1246,11 @@ with Volcanic Roar on the quicklist:
       level 9: "You've learned a new skill" is written in yellow in the chat and across the screen,
       Taunting Shot (230) appears under Skill Info and the quick bar is redrawn
 - [ ] A job level that teaches nothing new says nothing about skills
+- [ ] Two characters not grouped hit the same Baby Dander, the first one first: the second one
+      sees the yellow "Because you did not land the first blow, you only receive a fraction of the
+      experience points." and gets a third of its level experience share (job experience unchanged);
+      the first one gets its full share and no line
+- [ ] Grouped, the same kill gives both their full share and no line, whichever of them hit first
 
 ### Gold from kills
 

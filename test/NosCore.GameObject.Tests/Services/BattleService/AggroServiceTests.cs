@@ -63,6 +63,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             public short Race => 0;
             public Shop? Shop { get; set; }
             public ConcurrentDictionary<Entity, int> HitList { get; } = new();
+            public Entity? FirstPlayerHit { get; set; }
             public VisualType VisualType => VisualType.Monster;
             public short VNum => 0;
             public long VisualId => 1;
