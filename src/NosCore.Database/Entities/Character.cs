@@ -165,6 +165,8 @@ namespace NosCore.Database.Entities
 
         public byte MaxMateCount { get; set; }
 
+        public byte MaxPartnerCount { get; set; }
+
         public bool MinilandInviteBlocked { get; set; }
 
         public bool MouseAimLock { get; set; }

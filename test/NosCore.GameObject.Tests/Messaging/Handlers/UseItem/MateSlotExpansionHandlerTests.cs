@@ -27,12 +27,12 @@ using SpecLight;
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 {
     [TestClass]
-    public class PetSlotExpansionHandlerTests
+    public class MateSlotExpansionHandlerTests
     {
         private TestWorld World;
         private const short ExpansionVNum = 5130;
         private ClientSession _session;
-        private PetSlotExpansionHandler _handler;
+        private MateSlotExpansionHandler _handler;
         private InventoryItemInstance _item;
 
         [TestInitialize]
@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _session.Character.CharacterDto.MaxMateCount = 10;
-            _handler = World.Create<PetSlotExpansionHandler>();
+            _handler = World.Create<MateSlotExpansionHandler>();
         }
 
         [TestMethod]
@@ -81,6 +81,45 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(Message_ShouldBeSent, Game18NConstString.MaxPetSlots)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ConfirmedPartnerExpansionAddsOnePartnerSlot()
+        {
+            await new Spec("A Partner Slot Expansion adds one partner slot and sends it in the page count")
+                .Given(APartnerExpansionInTheBag)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(PartnerSlotsShouldBe_, 4)
+                .And(Message_ShouldBeSent, Game18NConstString.PartnerSlotsIncreased)
+                .And(TheExtraPartnerSlotsShouldBeSent_, (byte)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PartnerExpansionPastTwelveIsRefused()
+        {
+            await new Spec("A character with twelve partner slots keeps the item")
+                .Given(APartnerExpansionInTheBag)
+                .And(PartnerSlotsAre_, 12)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(PartnerSlotsShouldBe_, 12)
+                .And(Message_ShouldBeSent, Game18NConstString.MaximumPartnerSlots)
+                .ExecuteAsync();
+        }
+
+        private void APartnerExpansionInTheBag()
+        {
+            AnExpansionInTheBag();
+            _item.ItemInstance.Item.Effect = ItemEffectType.PartnerSlotExpansion;
+            _item.ItemInstance.Item.EffectValue = 1;
+        }
+
+        private void PartnerSlotsAre_(int slots) => _session.Character.CharacterDto.MaxPartnerCount = (byte)slots;
+
+        private void PartnerSlotsShouldBe_(int expected) =>
+            Assert.AreEqual(expected, (int)_session.Character.CharacterDto.MaxPartnerCount);
+
+        private void TheExtraPartnerSlotsShouldBeSent_(byte extra) =>
+            Assert.AreEqual(extra, _session.LastPackets.OfType<ScPStcPacket>().Single().Unknown);
 
         private void AnExpansionInTheBag()
         {

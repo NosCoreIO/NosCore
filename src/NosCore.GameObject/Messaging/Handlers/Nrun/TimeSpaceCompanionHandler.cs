@@ -65,6 +65,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return false;
             }
 
+            if (!player.HasFreePartnerSlot())
+            {
+                await player.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MaximumPartnerSlots });
+                return false;
+            }
+
             if (npcMonsters.GetNpcMonster(companion.VNum) is not { } monster)
             {
                 return false;

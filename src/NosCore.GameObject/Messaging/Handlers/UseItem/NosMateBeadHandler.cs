@@ -153,9 +153,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (mateType == MateType.Pet && !owner.HasFreePetSlot())
+            if (mateType == MateType.Pet ? !owner.HasFreePetSlot() : !owner.HasFreePartnerSlot())
             {
-                await SendAsync(owner, Game18NConstString.MaxPets);
+                await SendAsync(owner, mateType == MateType.Pet ? Game18NConstString.MaxPets : Game18NConstString.MaximumPartnerSlots);
                 return;
             }
 
