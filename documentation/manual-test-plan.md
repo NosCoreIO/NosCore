@@ -3100,6 +3100,8 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] List 50 of a 99 stack: the listing shows 50 and the seller keeps 49 in the same slot
 - [ ] Buy 3 of a 10 listing from another character: the buyer gets exactly 3, pays 3 x the price,
       and the seller's "My listings" shows 3 sold
+- [ ] Buy from a listing while its seller is online anywhere, even on another channel: the seller's
+      chat shows the green line "You have sold 3x [item] in the NosBazaar"
 - [ ] Buy an item into a bag with free slots: the item lands in the first free slot, the gold drops,
       the "bought" line names the item and amount, and the result window names that slot; the
       listing refreshes on its own
@@ -3134,7 +3136,8 @@ NosVille alchemist, makes potions.
       10 Herbs and 5 Red Fruits
 - [ ] With those materials, press Produce and confirm: the progress bar fills, then
       "[Small Health Potion] has been produced." pops up, 10 Small Health Potions appear, the
-      materials are gone, and the production effect plays
+      materials are gone, and the production effect plays. The centre of the screen also shows
+      "You have produced: [Small Health Potion]"
 - [ ] With one material short, produce again: "Raw materials missing." appears and nothing is
       taken
 - [ ] Walk away from him and produce with the window still open: nothing happens
@@ -5559,8 +5562,9 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 
 - [ ] Opening it shows "The Arena of Talents is opening now on channel 1." to every player on the
       channel, wherever they stand
-- [ ] Tei Ken offers "Register for Arena of Talents"; before the event it refuses, outside the arena
-      it says to register at the arena, and a character in a group is refused
+- [ ] Tei Ken offers "Register for Arena of Talents"; before the event Tei Ken answers in a speech
+      bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
+      the arena, and a character in a group is refused
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
       clock; three characters within five levels become a team ("Found registered team")
 - [ ] Cancel alone closes the window; Cancel with teammates asks whether to leave first, and the

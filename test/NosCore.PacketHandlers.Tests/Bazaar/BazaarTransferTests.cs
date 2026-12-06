@@ -339,7 +339,8 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private CBuyPacketHandler NewCBuy() =>
             new(_hub, World.GenerateItemProvider(), NullLogger<CBuyPacketHandler>.Instance,
                 World.LogLanguageLocalizer, _saveService.Object, _master.ItemInstanceDao,
-                World.NpcDialogService, _failingOptions ?? _options);
+                World.NpcDialogService, _failingOptions ?? _options, World.PubSubHub.Object,
+                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object);
 
         private CScalcPacketHandler NewCScalc() =>
             new(World.WorldConfiguration, _hub, World.GenerateItemProvider(),

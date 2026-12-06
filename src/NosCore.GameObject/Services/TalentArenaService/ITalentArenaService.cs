@@ -5,6 +5,7 @@
 //
 
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 
 namespace NosCore.GameObject.Services.TalentArenaService
@@ -16,7 +17,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         // False when the Arena of Talents is already open on this channel.
         bool TryStart();
 
-        Task RegisterAsync(ClientSession session);
+        // Outside the arena's hours the NPC answers with them.
+        Task RegisterAsync(ClientSession session, IAliveEntity? npc);
 
         bool IsMastersOpen { get; }
 

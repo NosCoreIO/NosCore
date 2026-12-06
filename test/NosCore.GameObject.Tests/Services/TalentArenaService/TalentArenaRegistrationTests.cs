@@ -9,7 +9,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Core.Configuration;
+using NosCore.Data.StaticEntities;
+using NosCore.Packets;
+using NosCore.Data.Enumerations.Event;
 using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Ecs;
+using NosCore.Shared.Enumerations;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -37,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private ClientSession _first;
         private ClientSession _second;
         private ClientSession _third;
+        private NpcComponentBundle _npc;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -50,6 +57,9 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             _second = await World.CreateSessionAsync();
             _third = await World.CreateSessionAsync();
             _arena = World.GetBaseMap(0);
+            _npc = new NpcComponentBundle(_arena.EcsWorld.CreateNpc(301,
+                new NpcMonsterDto { NpcMonsterVNum = 24, MaxHp = 200, Level = 5 }, _arena, 12, 14, 2, 12, 14,
+                false, false, 0, 0, 0, null), _arena.EcsWorld);
             _arena.MapInstanceType = MapInstanceType.ArenaInstance;
             foreach (var session in new[] { _first, _second, _third })
             {
@@ -66,6 +76,16 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             await new Spec("A player cannot register while the Arena of Talents is closed")
                 .WhenAsync(_RegistersAsync, 0)
                 .Then(_ShouldBeTold_, 0, Game18NConstString.NotAuthorised)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheArenaNpcGivesItsHoursWhileClosed()
+        {
+            await new Spec("Asked while the Arena of Talents is closed, its NPC says when it opens")
+                .Given(TheArenaOfTalentsOpensAt_, 18)
+                .WhenAsync(_RegistersAsync, 0)
+                .Then(TheNpcShouldSayTheArenaIsOpenFrom_To_, "18:00", "22:00")
                 .ExecuteAsync();
         }
 
@@ -274,7 +294,25 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             }
         }
 
-        private Task _RegistersAsync(int player) => _service.RegisterAsync(Player(player));
+        private Task _RegistersAsync(int player) => _service.RegisterAsync(Player(player), _npc);
+
+        private void TheArenaOfTalentsOpensAt_(int hour) =>
+            World.WorldConfiguration.Value.Events.Add(new ScheduledEventConfiguration
+            {
+                Type = EventType.TalentArena,
+                At = { TimeSpan.FromHours(hour) },
+            });
+
+        private void TheNpcShouldSayTheArenaIsOpenFrom_To_(string from, string to) =>
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Npc,
+                VisualId = _npc.VisualId,
+                Type = SayColorType.BubbleOnly,
+                Message = Game18NConstString.TalentArenaOpen,
+                ArgumentType = 2,
+                Game18NArguments = new Game18NArguments(2) { from, to }
+            }, _first.LastPackets.OfType<Sayi2Packet>().Single());
 
         private Task _RegistersForTheArenaOfMastersAsync(int player) => _service.RegisterMastersAsync(Player(player));
 

@@ -11,6 +11,10 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Packets.Interfaces;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -44,6 +48,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private Mock<IItemGenerationService> ItemProvider;
         private ClientSession Session;
         private readonly Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao = new();
+        private readonly Mock<IPubSubHub> PubSubHub = new();
+        private readonly Mock<ISerializer> Serializer = new();
+        private readonly List<IPacket> Serialized = new();
+        private readonly List<PostedPacket> Posted = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -57,7 +65,14 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             CbuyPacketHandler = new CBuyPacketHandler(BazaarHttpClient.Object, ItemProvider.Object, Logger,
                 World.LogLanguageLocalizer, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
                 ItemInstanceDao.Object, World.NpcDialogService,
-                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object);
+                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
+                PubSubHub.Object, Serializer.Object);
+            Serializer.Setup(x => x.Serialize(It.IsAny<IEnumerable<IPacket>>()))
+                .Callback<IEnumerable<IPacket>>(packets => Serialized.AddRange(packets))
+                .Returns("serialized");
+            PubSubHub.Setup(x => x.SendMessageAsync(It.IsAny<IMessage>()))
+                .Callback<IMessage>(message => Posted.Add((PostedPacket)message))
+                .ReturnsAsync(true);
             ItemInstanceDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync(new ItemInstanceDto { ItemVNum = 1012, Amount = 99 });
 
@@ -65,7 +80,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 new List<BazaarLink> { new BazaarLink
                 {
                     SellerName = "test",
-                    BazaarItem = new BazaarItemDto { Price = 50, Amount = 1 },
+                    BazaarItem = new BazaarItemDto { Price = 50, Amount = 1, SellerId = SellerId },
                     ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 1 }
                 }});
             BazaarHttpClient.Setup(b => b.GetBazaar(2, null, null, null, null, null, null, null, null)).ReturnsAsync(
@@ -194,6 +209,26 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .And(ItemProviderIsConfigured)
                 .WhenAsync(BuyingItemFromBazaar)
                 .Then(ShouldReceiveBoughtItemMessage)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSellerIsToldWhatSold()
+        {
+            await new Spec("The seller, wherever they play, reads which item sold and how many")
+                .Given(CharacterHasGold_, 5000L)
+                .And(ItemProviderIsConfigured)
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(TheSellerIsToldOfTheSale)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedBuyTellsTheSellerNothing()
+        {
+            await new Spec("A buy without enough gold tells the seller nothing")
+                .WhenAsync(BuyingItemFromBazaar)
+                .Then(TheSellerIsToldNothing)
                 .ExecuteAsync();
         }
 
@@ -328,6 +363,26 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 BazaarId = 3, Price = 50, Amount = 1, VNum = 1012
             }, Session);
         }
+
+        private const long SellerId = 4242;
+
+        private void TheSellerIsToldOfTheSale()
+        {
+            var post = Posted.Single();
+            Assert.AreEqual(ReceiverType.OnlySomeone, post.ReceiverType);
+            Assert.AreEqual(SellerId, post.ReceiverCharacter?.Id);
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = SellerId,
+                Type = SayColorType.Green,
+                Message = Game18NConstString.SoldItemBazar,
+                ArgumentType = 2,
+                Game18NArguments = { "1012", (short)1 }
+            }, Serialized.Single());
+        }
+
+        private void TheSellerIsToldNothing() => Assert.AreEqual(0, Posted.Count);
 
         private void ItemProviderIsConfigured()
         {

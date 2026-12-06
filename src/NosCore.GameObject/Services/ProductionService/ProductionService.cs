@@ -134,6 +134,13 @@ namespace NosCore.GameObject.Services.ProductionService
                 EntityId = character.CharacterId,
                 Value = ProducedEffect
             });
+            packets.Add(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.ItemProduced,
+                ArgumentType = 1,
+                Game18NArguments = { (int)item.ItemVNum }
+            });
             await session.SendPacketsAsync(packets);
             await gameEvents.RaiseAsync(new ItemProducedEvent(character, item.ItemVNum, recipe.Amount));
         }
