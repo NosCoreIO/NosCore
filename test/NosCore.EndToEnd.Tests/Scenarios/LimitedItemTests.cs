@@ -59,14 +59,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsTrue(bag.Single(i => i?.Slot == 0)?.IsLimited, "the limited seeds carry the mark");
             Assert.IsFalse(bag.Single(i => i?.Slot == 1)?.IsLimited, "the plain seeds do not");
             var equipment = await alice.ExpectSinceAsync<EquipPacket>(0, null, "the worn equipment");
-            // equip is read back by position rather than by slot type (NosCore.Packets#717), so the hat is found by its number.
-            var hat = new[]
-            {
-                equipment.MainWeapon, equipment.Armor, equipment.Hat, equipment.Gloves, equipment.Boots, equipment.SecondaryWeapon,
-                equipment.Necklace, equipment.Ring, equipment.Bracelet, equipment.Mask, equipment.Fairy, equipment.Amulet, equipment.Sp,
-                equipment.CostumeSuit, equipment.CostumeHat, equipment.WeaponSkin, equipment.WingSkin
-            }.Single(e => e?.VNum == WorldData.Hat);
-            Assert.IsTrue(hat?.IsLimited, "the worn hat carries the mark");
+            Assert.AreEqual(WorldData.Hat, equipment.Hat?.VNum, "the hat in its slot");
+            Assert.IsTrue(equipment.Hat?.IsLimited, "the worn hat carries the mark");
         }
 
         [TestMethod]
