@@ -23,7 +23,8 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao,
         IDao<CharacterDto, long> characterDao, IDao<FamilyQuestProgressDto, long> familyQuestProgressDao,
-        List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock, ICardCatalog cardCatalog) : IFamilyService
+        List<FamilyQuestDto> familyQuests, IFamilyHub familyHub, IClock clock, ICardCatalog cardCatalog,
+        List<FamilyUpgradeDto> familyUpgrades) : IFamilyService
     {
         public async Task<Family?> GetFamilyAsync(long characterId)
         {
@@ -50,7 +51,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 .Where(s => quests.ContainsKey(s.QuestId))
                 .Select(s => new FamilyQuestStatus(quests[s.QuestId], FamilyQuestPeriod.Current(quests[s.QuestId], s, now)))
                 .ToList();
-            family.LoadBonuses(cardCatalog);
+            family.LoadBonuses(cardCatalog, familyUpgrades);
 
             var head = family.Members.FirstOrDefault(s => s.Authority == FamilyAuthority.Head);
             if (head != null)

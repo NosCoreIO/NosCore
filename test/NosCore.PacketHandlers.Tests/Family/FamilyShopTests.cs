@@ -119,7 +119,8 @@ namespace NosCore.PacketHandlers.Tests.Family
             var master = new FamilyExtensionService(_familyDao, _familyCharacterDao, familyUpgradeDao, new FamilyUpgradeService());
             var familyHub = new Mock<IFamilyHub>();
             _familyService = new FamilyService(_familyDao, _familyCharacterDao, World.CharacterDao,
-                new Mock<IDao<FamilyQuestProgressDto, long>>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object);
+                new Mock<IDao<FamilyQuestProgressDto, long>>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object,
+                Upgrades.ToList());
             familyHub.Setup(s => s.PurchaseExtensionAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<short>()))
                 .Returns((long familyId, long characterId, short vnum) => master.PurchaseAsync(familyId, characterId, vnum));
             var pubSubHub = new Mock<IPubSubHub>();
@@ -134,7 +135,8 @@ namespace NosCore.PacketHandlers.Tests.Family
                 .ReturnsAsync(true);
             pubSubHub.Setup(s => s.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
 
-            var shop = new FamilyShopService(Upgrades, new ItemCatalog(Items), new FamilyUpgradeService(), familyHub.Object, pubSubHub.Object, _familyService);
+            var shop = new FamilyShopService(Upgrades, new ItemCatalog(Items), new FamilyUpgradeService(), familyHub.Object, pubSubHub.Object, _familyService,
+                World.Create<BattleStatsProvider>());
             var dignity = new Mock<IDignityService>();
             dignity.Setup(s => s.GetLevelFromDignity(It.IsAny<short>())).Returns(DignityType.Default);
             _shopping = new ShoppingPacketHandler(NullLogger<ShoppingPacketHandler>.Instance, dignity.Object,
@@ -155,7 +157,7 @@ namespace NosCore.PacketHandlers.Tests.Family
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object);
             _familyChanged = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService,
-                management, new Mock<IVitalityService>().Object);
+                management, new Mock<IVitalityService>().Object, World.Create<BattleStatsProvider>());
 
             _head.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>

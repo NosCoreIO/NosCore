@@ -9,6 +9,7 @@ namespace NosCore.Data.Enumerations.Family
     /// <summary>The upgrade line a family upgrade item belongs to, from the third DATA column of Item.dat.</summary>
     public enum FamilyUpgradeType : byte
     {
+        AttackAndDefence = 0,
         Warehouse = 4,
         MemberLimit = 5
     }

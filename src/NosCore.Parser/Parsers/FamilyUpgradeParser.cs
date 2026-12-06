@@ -58,6 +58,11 @@ namespace NosCore.Parser.Parsers
                 .GroupBy(s => s.ItemVNum)
                 .Select(s => s.First())
                 .ToList();
+            foreach (var upgrade in upgrades)
+            {
+                upgrade.Percent = FamilyUpgradePercents.Of(upgrade.UpgradeType, upgrade.UpgradeLevel);
+            }
+
             await familyUpgradeDao.TryInsertOrUpdateAsync(upgrades).OrThrowAsync();
             _logger.LogInformation(logLanguage[LogLanguageKey.FAMILY_UPGRADES_PARSED], upgrades.Count);
         }

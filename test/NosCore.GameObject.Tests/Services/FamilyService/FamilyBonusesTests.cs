@@ -130,6 +130,50 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public void TheHighestAttackAndDefenceBoostBoughtCounts()
+        {
+            new Spec("A family that bought Attack and Defence Power Boost Levels 1 and 2 gives +2% attack and +2% defence")
+                .Given(AFamilyThatBought_AttackAndDefenceBoostLevels, (byte)2)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheBonusCardsShouldBe_Of_, BCardEffect.ItemAttackIncreased, 2)
+                .And(TheBonusCardsShouldBe_Of_, BCardEffect.DodgeAndDefencePercentDefenceIncreased, 2)
+                .Execute();
+        }
+
+        [TestMethod]
+        public void NoBoostBoughtGivesNoCard()
+        {
+            new Spec("A family that bought no attack and defence boost gets no card from it")
+                .Given(AFamilyThatBought_AttackAndDefenceBoostLevels, (byte)0)
+                .When(ReadingTheFamilysBonuses)
+                .Then(ThereShouldBeNoBonusCard)
+                .Execute();
+        }
+
+        [TestMethod]
+        public async Task AMemberDefendsWithTheBoughtBoost()
+        {
+            await new Spec("Attack and Defence Power Boost Level 6 raises a member's defence by 10%")
+                .Given(AFamilyThatBought_AttackAndDefenceBoostLevels, (byte)6)
+                .WhenAsync(ResolvingAMembersStatsAsync)
+                .Then(TheDefenceShouldBeRaisedByTenPercent)
+                .ExecuteAsync();
+        }
+
+        private byte _boostLevels;
+
+        private static readonly short[] BoostPercents = [1, 2, 4, 6, 8, 10];
+
+        private void AFamilyThatBought_AttackAndDefenceBoostLevels(byte levels) => _boostLevels = levels;
+
+        private IEnumerable<FamilyUpgradeDto> Upgrades => BoostPercents.Select((percent, level) => new FamilyUpgradeDto
+        {
+            ItemVNum = (short)(9679 + level), UpgradeType = FamilyUpgradeType.AttackAndDefence, UpgradeLevel = (byte)level, Percent = percent,
+        });
+
+        private void TheDefenceShouldBeRaisedByTenPercent() => Assert.AreEqual(Baseline.Defence * 110 / 100, Stats.Defence);
+
         private void AFamilyThatCompleted_AtLevel_(FamilyBonus bonus, byte level) => Quests.Add(Quest(bonus, level, completed: true));
 
         private void AFamilyThatCompleted_AtLevel_Giving_Of_(FamilyBonus bonus, byte level, BCardEffect effect, int value)
@@ -159,8 +203,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private Family Family()
         {
-            var family = new Family { FamilyId = 1, Name = "Testers", Quests = Quests.ToList() };
-            family.LoadBonuses(new CardCatalog([], ItemCards, []));
+            var family = new Family { FamilyId = 1, Name = "Testers", Quests = Quests.ToList(), AttackAndDefenceBoost = _boostLevels };
+            family.LoadBonuses(new CardCatalog([], ItemCards, []), Upgrades);
             return family;
         }
 
@@ -199,8 +243,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void TheBonusCardsShouldBe_Of_(BCardEffect effect, int value)
         {
-            var card = Cards.Single();
-            Assert.AreEqual(effect, card.Effect());
+            var card = Cards.Single(s => s.Effect() == effect);
             Assert.AreEqual(value, card.FirstData);
         }
 

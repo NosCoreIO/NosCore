@@ -28,5 +28,8 @@ namespace NosCore.Database.Entities
 
         /// <summary>0 for the first purchase of a line, 1 for the one that requires it.</summary>
         public byte UpgradeLevel { get; set; }
+
+        /// <summary>The percentage a boost line gives at this level; 0 for the lines that grow a capacity.</summary>
+        public short Percent { get; set; }
     }
 }

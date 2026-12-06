@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -17,8 +18,8 @@ namespace NosCore.GameObject.Services.FamilyService
     {
         /// <summary>Works out the family's bonuses from its quests: each line once, at the highest level its
         /// completed quests gave, doing what the prize item's BCards say. Called when the family is loaded,
-        /// which happens again whenever a quest is completed or its period starts over.</summary>
-        public static void LoadBonuses(this Family family, ICardCatalog cardCatalog)
+        /// which happens again whenever a quest is completed, its period starts over or an upgrade is bought.</summary>
+        public static void LoadBonuses(this Family family, ICardCatalog cardCatalog, IEnumerable<FamilyUpgradeDto> upgrades)
         {
             var won = family.Quests
                 .Where(s => s.Progress.CompletedAt != null && s.Quest.Bonus != null)
@@ -29,8 +30,20 @@ namespace NosCore.GameObject.Services.FamilyService
             family.Bonuses = won.ToDictionary(s => s.Bonus.GetValueOrDefault(), s => s.BonusLevel);
             family.BonusBCards = won
                 .SelectMany(s => s.BonusItemVNum is { } item ? cardCatalog.GetItemBCards(item) : [])
+                .Concat(family.BoughtBoost(upgrades, FamilyUpgradeType.AttackAndDefence) is { Percent: > 0 } boost
+                    ? AttackAndDefenceBCards(boost.Percent)
+                    : [])
                 .ToList();
         }
+
+        private static IEnumerable<BCardDto> AttackAndDefenceBCards(short percent) =>
+        [
+            Card(BCardEffect.ItemAttackIncreased, percent),
+            Card(BCardEffect.DodgeAndDefencePercentDefenceIncreased, percent),
+        ];
+
+        private static BCardDto Card(BCardEffect effect, int value) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = value };
 
         public static IReadOnlyList<BCardDto> FamilyBonusBCards(this PlayerComponentBundle player) =>
             player.Family?.BonusBCards ?? [];

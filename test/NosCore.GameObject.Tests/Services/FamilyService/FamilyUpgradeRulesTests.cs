@@ -91,5 +91,30 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.AreEqual(_capacities.GetMemberLimit(1), family.MaxSize);
             Assert.AreEqual(0, family.WarehouseSize);
         }
+
+        private static FamilyUpgradeDto Boost(byte level, byte minimum) =>
+            new() { UpgradeType = FamilyUpgradeType.AttackAndDefence, UpgradeLevel = level, FamilyLevelMinimum = minimum };
+
+        [TestMethod]
+        public void TheAttackAndDefenceLineIsReadFromTheLevelsBought()
+        {
+            var family = Family(10);
+            family.AttackAndDefenceBoost = 1;
+
+            Assert.AreEqual(FamilyUpgradeState.Purchased, family.StateOf(Boost(0, 3), _capacities));
+            Assert.AreEqual(FamilyUpgradeState.Purchasable, family.StateOf(Boost(1, 6), _capacities));
+            Assert.AreEqual(FamilyUpgradeState.Unavailable, family.StateOf(Boost(2, 10), _capacities));
+        }
+
+        [TestMethod]
+        public void ApplyingABoostRecordsTheLevelBought()
+        {
+            var family = Family(10);
+
+            family.Apply(Boost(0, 3), _capacities);
+
+            Assert.AreEqual(1, family.AttackAndDefenceBoost);
+            Assert.AreEqual(0, family.WarehouseSize);
+        }
     }
 }
