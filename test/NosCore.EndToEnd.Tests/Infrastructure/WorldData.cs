@@ -351,6 +351,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short FishermanY = 140;
         public static readonly int Fisherman = CellId(Town, FishermanX, FishermanY);
         public const short FishermanQuest = 1200;
+        // The fisherman also hands out a daily quest from a button that picks one of its quests.
+        public const short FishermanDailyQuest = 1201;
 
         // Glacernon: the angels' citadel the ship lands on, the demons' beside it, and the deck the
         // act4-ship script opens. The shipmaster in town takes passengers.
@@ -1214,7 +1216,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 QuestId = FishermanQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
                 QuestLineId = FishermanQuest, Title = "fishermanquest", Desc = "fishermanquest"
             });
+            context.Add(new Quest
+            {
+                QuestId = FishermanDailyQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99, IsDaily = true,
+                OfferedBy = NrunRunnerType.GetQuestFromRagnar, Title = "fishermandaily", Desc = "fishermandaily"
+            });
             await context.SaveChangesAsync();
+            context.Add(new NpcTalkButton
+            {
+                NpcTalkButtonId = Guid.NewGuid(), DialogId = FishermanDialog, Runner = NrunRunnerType.GetQuestFromRagnar
+            });
             context.Add(new NpcTalkButton
             {
                 NpcTalkButtonId = Guid.NewGuid(), DialogId = FishermanDialog,
