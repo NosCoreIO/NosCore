@@ -2870,6 +2870,20 @@ and the items in the Etc bag.
       on the map, and keeps it after changing map; on another partner "You cannot receive
       costumes that do not fit you."
 
+#### Pet slots
+
+`/mnt/project-files/pr-shots/pet-slots/scene.sh` puts a Pet Slot Expansion (5130) in the Main bag
+of a character with ten pet slots.
+
+- [ ] Double-click the Pet Slot Expansion: after the client's own "Use the item." box, "Do you want
+      to permanently increase your pet slots by 10?" shows. Cancel keeps the item
+- [ ] Confirm: "Pet slots permanently increased by 10 slots." shows, the item is used up, no Pet
+      Basket icon appears, and the pet window lists a second page. The slots are still there after
+      logging out and back in
+- [ ] At 200 pet slots: "You have reached the maximum number of pet slots." and the item stays
+- [ ] With as many pets as pet slots, catch another monster: "You cannot acquire any more pets."
+      and the cast ends; taking a pet out of a Pet Bead in your Miniland is refused the same way
+
 #### Pet skills
 
 A pet whose creature has skills of its own casts them from its skill bar: an Otter (683) has

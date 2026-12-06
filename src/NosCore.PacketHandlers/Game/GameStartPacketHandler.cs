@@ -171,7 +171,7 @@ namespace NosCore.PacketHandlers.Game
             // p_clear wipes one panel holding both the party and the mate list, so both bursts
             // have to follow it rather than straddle it.
             await session.SendPacketsAsync(session.Character.GenerateMateRoster(partnerSkillCatalog));
-            await session.SendPacketAsync(new ScPStcPacket { MaxMateCountTenths = 0 });
+            await session.SendPacketAsync(session.Character.GenerateScPStc());
 
             await session.SendPacketAsync(session.Character.GeneratePinit());
             await session.SendPacketsAsync(session.Character.Group.GeneratePst());

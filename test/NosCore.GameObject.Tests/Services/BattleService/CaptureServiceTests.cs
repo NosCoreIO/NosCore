@@ -334,6 +334,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACaptureWithEveryPetSlotTakenIsRefused()
+        {
+            _session.Character.CharacterDto.MaxMateCount = 1;
+            var alreadyOwned = TestMates.Pet(_session.Character.CharacterId, vnum: 200);
+            _session.Character.Mates[alreadyOwned.MateTransportId] = alreadyOwned;
+
+            await Catching();
+
+            Assert.IsNull(Caught);
+            Assert.AreEqual(Game18NConstString.MaxPets, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.IsTrue(_session.LastPackets.OfType<CancelPacket>().Any(), "a refused cast must release the client");
+        }
+
+        [TestMethod]
         public async Task AFailedRollSaysSoAndCatchesNothing()
         {
             _random.Setup(r => r.Next(0, 100)).Returns(95);

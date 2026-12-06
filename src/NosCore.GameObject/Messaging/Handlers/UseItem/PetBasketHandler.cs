@@ -33,7 +33,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var effect = itemInstance.ItemInstance.Item.Effect;
             var bonus = effect switch
             {
-                ItemEffectType.PetSpaceUpgrade => StaticBonusType.PetBasket,
                 ItemEffectType.PetBasketUpgrade => StaticBonusType.PetBasket,
                 ItemEffectType.PermanentPetBasket => StaticBonusType.PetBasket,
                 ItemEffectType.PetBackpackUpgrade => StaticBonusType.PetBackPack,
