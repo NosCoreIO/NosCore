@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.BankService;
 using NosCore.Algorithm.RarityPointService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -93,7 +94,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
 
             RequestHandler = new ExchangeRequestPackettHandler(Exchange, NullLogger<ExchangeRequestPackettHandler>.Instance,
                 Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry,
-                CreateTransferService(), Clock);
+                CreateTransferService(), Clock, World.Create<IBankService>());
             ListHandler = new ExcListPacketHandler(Exchange, NullLogger<ExcListPacketHandler>.Instance,
                 World.LogLanguageLocalizer, World.SessionRegistry);
 
@@ -161,6 +162,27 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         {
             Assert.AreEqual(Target.Character.VisualId, Requester.LastPackets.OfType<ServerExcListPacket>().Single().VisualId);
             Assert.AreEqual(Requester.Character.VisualId, Target.LastPackets.OfType<ServerExcListPacket>().Single().VisualId);
+        }
+
+        [TestMethod]
+        public async Task EachTradeWindowIsToldItsOwnersGoldAndBank()
+        {
+            await new Spec("Each player's trade window gets their own gold and bank balance")
+                .GivenAsync(RequesterAsksForATrade)
+                .And(RequesterBankGoldIs_, 5_000L)
+                .WhenAsync(TargetAccepts)
+                .Then(EachWindowGetsItsOwnersBalance)
+                .ExecuteAsync();
+        }
+
+        private void EachWindowGetsItsOwnersBalance()
+        {
+            var requesterBank = Requester.LastPackets.OfType<GbexPacket>().Single();
+            var targetBank = Target.LastPackets.OfType<GbexPacket>().Single();
+            Assert.AreEqual(5L, requesterBank.Unknown1);
+            Assert.AreEqual(Requester.Character.Gold, requesterBank.Gold);
+            Assert.AreEqual(0L, targetBank.Unknown1);
+            Assert.AreEqual(Target.Character.Gold, targetBank.Gold);
         }
 
         [TestMethod]
@@ -497,7 +519,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 .Returns(_heldTransfer.Task);
             _heldHandler = new ExchangeRequestPackettHandler(Exchange, NullLogger<ExchangeRequestPackettHandler>.Instance,
                 Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry,
-                transfer.Object, Clock);
+                transfer.Object, Clock, World.Create<IBankService>());
         }
 
         private void RequesterConfirmsWhileTheTransferIsHeld()
@@ -543,7 +565,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                     It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
                 .ThrowsAsync(new InvalidOperationException());
             RequestHandler = new ExchangeRequestPackettHandler(Exchange, NullLogger<ExchangeRequestPackettHandler>.Instance,
-                Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry, transfer.Object, Clock);
+                Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry, transfer.Object, Clock, World.Create<IBankService>());
         }
 
         private async Task BothConfirmAndTheBugSurfaces()

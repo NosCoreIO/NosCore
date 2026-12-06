@@ -9,6 +9,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bank;
+using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Shop;
 
 namespace NosCore.GameObject.Services.BankService;
@@ -26,6 +27,15 @@ public static class BankPackets
             BankTax = (int)player.GetBankWithdrawalFee(bankService)
         };
     }
+
+    // The trade window's bank field reads the same four values as gb: bank gold in thousands, gold, rank and tax.
+    public static GbexPacket GenerateGbex(this PlayerComponentBundle player, IBankService bankService) => new()
+    {
+        Unknown1 = player.BankGold / 1000,
+        Gold = player.Gold,
+        Unknown2 = (long)player.GetBankRank(bankService),
+        Unknown3 = player.GetBankWithdrawalFee(bankService)
+    };
 
     public static SMemoi2Packet GenerateBankBalance(this PlayerComponentBundle player) => new()
     {
