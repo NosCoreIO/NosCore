@@ -88,6 +88,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short WeakVNum = 2;
         private const short SturdyVNum = 3;
 
+        // Takes several hits to fall, so two players can both hit it before it does.
+        public static readonly int ContestedMonster = CellId(Meadow, 20, 50);
+        private const short ContestedVNum = 20;
+
+        // Stands beside the sample time-space's stone, to be hit from it.
+        public static readonly int StoneGuard = CellId(Meadow, (short)(SampleTimeSpaceX - 1), SampleTimeSpaceY);
+
         // Falls to any hit and takes ten minutes to come back: only one scenario may kill it.
         public static readonly int SlowMonster = CellId(Meadow, 45, 45);
         private const short SlowVNum = 4;
@@ -727,6 +734,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(MonsterOn(WeakMonster, WeakVNum));
             context.Add(MonsterOn(SturdyMonster, SturdyVNum));
             context.Add(MonsterOn(SlowMonster, SlowVNum));
+            context.Add(MonsterOn(StoneGuard, SturdyVNum));
+            context.Add(new NpcMonster { NpcMonsterVNum = ContestedVNum, Name = "contested", Level = 1, MaxHp = 150, Xp = 90, JobXp = 10 });
+            await context.SaveChangesAsync();
+            context.Add(MonsterOn(ContestedMonster, ContestedVNum));
 
             context.Add(new NpcMonster { NpcMonsterVNum = PreyVNum, Name = "prey", Level = 1, MaxHp = 1, Xp = 40, JobXp = 10 });
             await context.SaveChangesAsync();

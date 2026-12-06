@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.MiniMap;
 
@@ -55,6 +56,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var card = await carol.ExpectSinceAsync<RbrPacket>(stepping, description: "the time-space card");
             Assert.IsFalse(card.LoserMode);
+        }
+
+        [TestMethod]
+        public async Task AStoneRefusesSomeoneWhoJustFought()
+        {
+            await using var dave = await Harness.EnterAsync("Dave", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                (short)(WorldData.SampleTimeSpaceY + 1));
+            await dave.WalkAsync(WorldData.SampleTimeSpaceX, WorldData.SampleTimeSpaceY);
+            await Steps.HitUntilAsync(dave, dave, WorldData.StoneGuard, _ => true);
+            var stepping = dave.Mark();
+
+            await dave.SendAsync(new WreqPacket());
+
+            await dave.ExpectSinceAsync<SayiPacket>(stepping, p => p.VisualId == dave.CharacterId
+                && p.Message == Game18NConstString.CantEnterInCombat, "the refusal");
+            Assert.IsTrue(await dave.NoneSinceAsync<RbrPacket>(stepping, null, TimeSpan.FromSeconds(1)), "the time-space card opened");
         }
     }
 }
