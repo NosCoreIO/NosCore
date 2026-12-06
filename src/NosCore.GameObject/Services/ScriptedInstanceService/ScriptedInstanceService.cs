@@ -245,6 +245,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 mapInstance.MapIndexX = room.IndexX;
                 mapInstance.MapIndexY = room.IndexY;
                 mapInstance.ShownMapId = room.ShownMapId;
+                if (instanceType == MapInstanceType.RaidInstance)
+                {
+                    mapInstance.RaidNumber = logic.Definition.Id;
+                }
                 if (room.KeepsMapMonsters)
                 {
                     mapInstance.LoadMonsters(_mapMonsters.Where(m => m.MapId == room.VNum)?.ToList() ?? [], _npcMonsters);
