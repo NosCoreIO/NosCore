@@ -213,7 +213,7 @@ namespace NosCore.Parser.Parsers
                     source: "base rate + WEAPON[8]", description: "Critical hit damage multiplier")
                 .Field(x => x.NpcMonsterSkill, chunk => ImportNpcMonsterSkill(chunk),
                     reads: Enumerable.Range(2, 15).Select(c => ("SKILL", 0, c)).Append(("VNUM", 0, 2)).ToArray(),
-                    source: "VNUM[2] + SKILL[2..16]", description: "Up to 5 NpcMonsterSkill entries (vnum/chance/force triples)")
+                    source: "VNUM[2] + SKILL[2..16]", description: "Up to 5 NpcMonsterSkill entries (vnum / cast chance in percent / 2 for the skill used as the basic attack)")
                 .Field(x => x.BCards, chunk => ImportBCards(chunk),
                     reads: Enumerable.Range(2, 50).Select(c => ("BASIC", 0, c))
                         .Concat(Enumerable.Range(2, 20).Select(c => ("CARD", 0, c)))
@@ -335,11 +335,15 @@ namespace NosCore.Parser.Parsers
             Convert.ToInt16(curve(Race(chunk), Level(chunk), Convert.ToByte(chunk["WEAPON"][0][2]), (MonsterAttackClass)Convert.ToByte(chunk["ZSKILL"][0][2]))
                 + Convert.ToInt16(chunk["WEAPON"][0][modifierColumn]));
 
+        // The third column of a SKILL triple: 2 marks the skill the monster attacks with in place of a
+        // plain blow, 0 one cast on its own chance (the second column, in percent).
+        private const string BasicAttackSkillMarker = "2";
+
         private List<NpcMonsterSkillDto> ImportNpcMonsterSkill(Dictionary<string, string[][]> chunk)
         {
             var monstervnum = Convert.ToInt16(chunk["VNUM"][0][2]);
             var skills = new List<NpcMonsterSkillDto>();
-            for (var i = 2; i < chunk["SKILL"][0].Length - 3; i += 3)
+            for (var i = 2; i + 2 < chunk["SKILL"][0].Length; i += 3)
             {
                 var vnum = short.Parse(chunk["SKILL"][0][i]);
                 if ((vnum == -1) || (vnum == 0))
@@ -357,6 +361,7 @@ namespace NosCore.Parser.Parsers
                     SkillVNum = vnum,
                     Rate = Convert.ToInt16(chunk["SKILL"][0][i + 1]),
                     Force = Convert.ToByte(chunk["SKILL"][0][i + 2]),
+                    IsBasicAttack = chunk["SKILL"][0][i + 2] == BasicAttackSkillMarker,
                     NpcMonsterVNum = monstervnum
                 });
             }

@@ -41,9 +41,11 @@ namespace NosCore.GameObject.Services.BattleService;
 //      group member (GroupAttack) without one takes the target of a fighting member.
 //      Two-faction rule — NPCs and players are same-side, monsters the other: NPCs
 //      target monsters only, monsters target whichever of player/NPC is closer.
-//   2. 20% chance to pick a random cooldown-ready NpcMonsterSkill, else the basic
-//      attack; if the target is within its range, enqueue a Hit via IBattleService and
-//      stamp the cooldown once the hit was accepted.
+//   2. Once the basic attack is ready, each cooldown-ready skill is rolled against its own cast
+//      chance, in random order, and the first that comes up replaces that attack; otherwise the
+//      entity attacks with its basic attack skill, or a plain blow when it has none. If the
+//      target is within range, enqueue a Hit via IBattleService and stamp the cooldown once the
+//      hit was accepted.
 //   3. Otherwise step toward the target along a cached JPS path, stopping beside it.
 //      Stationary entities (CanWalk=false) never chase but still attack.
 // An entity under a Run Away buff (type 40 subtype 41) neither attacks nor chases while it
@@ -162,14 +164,15 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             await chatter.ShoutAsync(entity);
         }
 
-        var skill = PickSkill(entity) ?? BasicAttack(entity);
+        var basic = BasicAttack(entity);
+        var skill = (IsReady(entity, basic) ? PickSkill(entity) : null) ?? basic;
         var distance = (int)distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
 
         if (distance <= skill.SkillRange || ReachesAroundItself(skill))
         {
-            await AttackAsync(entity, target, skill);
+            await AttackAsync(entity, target, skill, basic);
         }
         else if (entity.NpcMonster.CanWalk)
         {
@@ -249,16 +252,37 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     // The basic cooldown counts fifths of a second, unlike a skill's cooldown.
     private const int BasicCooldownStepMs = 200;
 
+    // Paced by the monster's basic cooldown whether it strikes with a skill or a plain blow.
     private ChosenSkill BasicAttack(INonPlayableEntity entity)
     {
         var npcMonster = entity.NpcMonster;
-        var cooldown = npcMonster.BasicCooldown + AttackTimeChange(entity);
+        var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * BasicCooldownStepMs);
+        if (catalog.GetSkills(npcMonster.NpcMonsterVNum).FirstOrDefault(s => s.IsBasicAttack) is { } basic
+            && skillCatalog.GetSkill(basic.SkillVNum) is { } dto)
+        {
+            return new ChosenSkill(
+                SkillVnum: BasicAttackKey,
+                CastId: dto.CastId,
+                SkillRange: Math.Max(1, (int)dto.Range),
+                CooldownMs: cooldownMs,
+                CastTimeMs: dto.CastTime * 100,
+                Skill: dto);
+        }
+
         return new ChosenSkill(
-            SkillVnum: 0,
+            SkillVnum: BasicAttackKey,
             CastId: 0,
             SkillRange: Math.Max(1, (int)npcMonster.BasicRange),
-            CooldownMs: Math.Max(BasicCooldownStepMs, cooldown * BasicCooldownStepMs));
+            CooldownMs: cooldownMs);
     }
+
+    // The cooldown slot the basic attack is stamped under; no skill has vnum 0.
+    private const short BasicAttackKey = 0;
+
+    private bool IsReady(INonPlayableEntity entity, ChosenSkill skill) =>
+        entity.MapInstance?.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Handle) is not { } cooldowns
+        || !cooldowns.NextUsableAt.TryGetValue(skill.SkillVnum, out var readyAt)
+        || readyAt <= clock.GetCurrentInstant();
 
     // Steps added to or taken off the time between basic attacks, as the basic cooldown counts them.
     private int AttackTimeChange(INonPlayableEntity entity)
@@ -429,12 +453,11 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         }
     }
 
-    // 20% chance per tick to roll one of the entity's cooldown-ready skills it has the mana for. When a
-    // skill is selected it's only used if in range; otherwise the AI falls through to
-    // either basic attack or pursuit.
+    // Each cooldown-ready skill the entity has the mana for is rolled against its own cast chance,
+    // in random order; the first that comes up is cast. A selected skill is only used if in range;
+    // otherwise the AI pursues.
     private ChosenSkill? PickSkill(INonPlayableEntity entity)
     {
-        if (random.Next(0, 10) < 8) return null;
         var map = entity.MapInstance;
         if (map == null) return null;
 
@@ -445,13 +468,17 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         if (cooldowns == null) return null;
 
         var now = clock.GetCurrentInstant();
-        foreach (var sk in skills.OrderBy(_ => random.Next(0, 100)))
+        foreach (var sk in skills.Where(s => !s.IsBasicAttack && s.Rate > 0).OrderBy(_ => random.Next(0, 100)))
         {
             if (cooldowns.Value.NextUsableAt.TryGetValue(sk.SkillVNum, out var readyAt) && readyAt > now)
             {
                 continue;
             }
             if (skillCatalog.GetSkill(sk.SkillVNum) is not { } dto || dto.MpCost > entity.Mp)
+            {
+                continue;
+            }
+            if (random.Next(0, 100) >= sk.Rate)
             {
                 continue;
             }
@@ -467,7 +494,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         return null;
     }
 
-    private async Task AttackAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
+    private async Task AttackAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill, ChosenSkill basic)
     {
         var map = entity.MapInstance;
         if (map == null) return;
@@ -487,7 +514,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             // has resolved on its own.
             if (cooldowns != null)
             {
-                cooldowns.Value.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
+                Stamp(cooldowns.Value, skill, basic, now);
             }
 
             entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
@@ -506,8 +533,15 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
         if (cooldowns != null)
         {
-            cooldowns.Value.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
+            Stamp(cooldowns.Value, skill, basic, now);
         }
+    }
+
+    // A skill takes the place of a basic attack, so the next one waits out the basic cooldown too.
+    private static void Stamp(SkillCooldownComponent cooldowns, ChosenSkill skill, ChosenSkill basic, Instant now)
+    {
+        cooldowns.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
+        cooldowns.NextUsableAt[basic.SkillVnum] = now.Plus(Duration.FromMilliseconds(basic.CooldownMs));
     }
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
