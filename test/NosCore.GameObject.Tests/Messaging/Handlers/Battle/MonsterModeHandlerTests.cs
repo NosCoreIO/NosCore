@@ -19,6 +19,8 @@ using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -30,6 +32,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         // monster.dat: a Mokan Warrior (559) takes card 211 (defence up) when its HP falls below 40%.
         private const short MokanWarriorVnum = 559;
         private const short DefenceCard = 211;
+
+        // monster.dat: a Wiggler (228) switches to look 482 below 50% HP.
+        private const short WigglerVnum = 228;
+        private const short WigglerLook = 482;
 
         private TestWorld World;
         private ClientSession _session;
@@ -44,10 +50,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _session = await World.CreateSessionAsync();
             _map = _session.Character.MapInstance;
             _map.LoadMonsters(
-                new List<MapMonsterDto> { new() { MapMonsterId = 200, MapId = _map.Map.MapId, MapX = 1, MapY = 1, VNum = MokanWarriorVnum } },
+                new List<MapMonsterDto>
+                {
+                    new() { MapMonsterId = 200, MapId = _map.Map.MapId, MapX = 1, MapY = 1, VNum = MokanWarriorVnum },
+                    new() { MapMonsterId = 201, MapId = _map.Map.MapId, MapX = 2, MapY = 2, VNum = WigglerVnum },
+                },
                 new NpcMonsterCatalog(new List<NpcMonsterDto>
                 {
                     new() { NpcMonsterVNum = MokanWarriorVnum, MaxHp = 1000, Level = 30, IsHostile = true, HpThreshold = 40 },
+                    new() { NpcMonsterVNum = WigglerVnum, MaxHp = 1000, Level = 20, IsHostile = true, HpThreshold = 50, CModeVNum = WigglerLook },
                 }));
             var catalog = World.Freeze<Mock<INpcCombatCatalog>>();
             catalog.Setup(c => c.GetModeBCards(MokanWarriorVnum)).Returns(new[]
@@ -99,7 +110,70 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .ExecuteAsync();
         }
 
-        private MonsterComponentBundle Monster => _map.EnumerateMonsters().Single();
+        [TestMethod]
+        public async Task AWigglerBelowHalfHpSwitchesToItsLook()
+        {
+            await new Spec("A Wiggler hit from 60% to 40% HP shows its look 482")
+                .WhenAsync(TheWigglerIsHitFrom_To_, 600, 400)
+                .Then(TheMapShouldSeeTheWigglerLook_, (int)WigglerLook)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWigglerAboveHalfHpKeepsItsLook()
+        {
+            await new Spec("A Wiggler hit from 90% to 60% HP shows no look")
+                .WhenAsync(TheWigglerIsHitFrom_To_, 900, 600)
+                .Then(TheMapShouldSeeNoLookChange)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWigglerKilledInItsLookDropsIt()
+        {
+            await new Spec("A Wiggler killed from 40% HP drops its look")
+                .WhenAsync(TheWigglerIsKilledFrom_, 400)
+                .Then(TheMapShouldSeeTheWigglerLook_, -1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWigglerKilledInOneBlowFromFullHpShowsNoLook()
+        {
+            await new Spec("A Wiggler killed outright from full HP never had its look")
+                .WhenAsync(TheWigglerIsKilledFrom_, 1000)
+                .Then(TheMapShouldSeeNoLookChange)
+                .ExecuteAsync();
+        }
+
+        private MonsterComponentBundle Monster => _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == MokanWarriorVnum);
+
+        private MonsterComponentBundle Wiggler => _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == WigglerVnum);
+
+        private Task TheWigglerIsHitFrom_To_(int before, int after)
+        {
+            var wiggler = Wiggler;
+            wiggler.Hp = after;
+            _map.LastPackets.Clear();
+            return _handler.Handle(new EntityDamagedEvent(_session.Character, wiggler, before - after, false, after, before));
+        }
+
+        private Task TheWigglerIsKilledFrom_(int before)
+        {
+            var wiggler = Wiggler;
+            _map.LastPackets.Clear();
+            return _handler.Handle(new EntityDamagedEvent(_session.Character, wiggler, before, true, 0, before));
+        }
+
+        private void TheMapShouldSeeTheWigglerLook_(int look)
+        {
+            var packet = _map.LastPackets.OfType<CModePacket>().Single();
+            Assert.AreEqual(VisualType.Monster, packet.VisualType);
+            Assert.AreEqual(Wiggler.VisualId, packet.VisualId);
+            Assert.AreEqual(look, packet.Morph);
+        }
+
+        private void TheMapShouldSeeNoLookChange() => Assert.IsFalse(_map.LastPackets.OfType<CModePacket>().Any());
 
         private Task TheMonsterIsHitFrom_To_(int before, int after)
         {
