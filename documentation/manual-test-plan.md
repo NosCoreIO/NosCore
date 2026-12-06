@@ -3374,6 +3374,19 @@ and 5 Apples.
 - [ ] Press Produce and confirm: after the bar, "[Attack Potion] has been produced." pops up,
       the potion appears, the materials are gone and one scroll is used up
 
+### NPC exchanges
+
+The supply officers of Desert Eagle City trade Robber Gang coins for gear: Jamal takes Gold
+Coins (1872), Ulman Silver Coins (1873) and Aaron Copper Coins (1874).
+
+- [ ] Talk to Supply Officer Jamal and pick Exchange Coins: the Exchange window opens with the
+      Desert Robbers' gear he trades for
+- [ ] Click Robber Gang's Golden Tunic: Required shows 25 Gold Coins
+- [ ] With 25 or more Gold Coins, press Exchange and Confirm: "[Robber Gang's Golden Tunic] has
+      been produced." pops up, the tunic is in the Equip pocket and 25 coins are gone
+- [ ] With fewer than 25 coins, press Exchange: the client answers "Too few coins." itself and
+      sends nothing
+
 ### Campfires and the Ice Machine
 
 - [ ] `$CreateItem 1375` (Wood for a Small Campfire) and double-click it: one is used up and a

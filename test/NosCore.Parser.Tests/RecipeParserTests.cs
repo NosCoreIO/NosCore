@@ -88,6 +88,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task AnExchangeListedByAnNpcTakesTheItemsShownForIt()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 30, 1897),
+                Captured.Exchanges(1002, 1003),
+                Captured.ShowExchange(1003),
+                Captured.ExchangeCost(1, (2029, 25))));
+
+            var recipe = _savedRecipes.Single();
+            Assert.IsTrue(recipe.IsExchange);
+            Assert.AreEqual(1003, recipe.ItemVNum);
+            Assert.AreEqual(1, recipe.Amount);
+            Assert.AreEqual(2029, _savedItems.Single().ItemVNum);
+            Assert.AreEqual(25, _savedItems.Single().Amount);
+        }
+
+        [TestMethod]
+        public async Task AProductionRecipeIsNotAnExchange()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10))));
+
+            Assert.IsFalse(_savedRecipes.Single().IsExchange);
+        }
+
+        [TestMethod]
         public async Task ARecipeWithoutMaterialsIsSkipped()
         {
             await _parser.InsertRecipesAsync(Packets(
@@ -120,7 +149,7 @@ namespace NosCore.Parser.Tests
                 Captured.Makes(1002, 1003),
                 Captured.ShowRecipe(1002),
                 Captured.Materials(10, (2029, 10)),
-                new PdtsePacket { Type = (PdtsePacketType)2, VNum = 1003 },
+                Captured.ShowExchange(1003),
                 Captured.Materials(1, (2097, 5))));
 
             Assert.AreEqual(1002, _savedRecipes.Single().ItemVNum);

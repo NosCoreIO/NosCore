@@ -22,6 +22,9 @@ namespace NosCore.Database.Entities
 
         public byte Amount { get; set; }
 
+        // Traded in the NPC's exchange window rather than made in its production window.
+        public bool IsExchange { get; set; }
+
         public virtual Item Item { get; set; }
 
         public short ItemVNum { get; set; }

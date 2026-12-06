@@ -179,6 +179,52 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         }
 
         [TestMethod]
+        public async Task AnNpcThatOnlyExchangesOpensTheExchangeWindow()
+        {
+            await new Spec("An NPC whose recipes are all exchanges lists them for the exchange window, then opens it")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheNpcsRecipesAreExchanges)
+                .WhenAsync(TheProductionWindowIsOpened)
+                .Then(TheExchangeListShouldBeSentBeforeTheExchangeWindow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ShowingAnExchangeSendsWhatItTakes()
+        {
+            await new Spec("Asking about an exchange is answered with the amount given and the items it takes")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheNpcsRecipesAreExchanges)
+                .WhenAsync(TheExchangeIsShown)
+                .Then(TheExchangeCostShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnExchangeIsNotShownAsARecipe()
+        {
+            await new Spec("An exchange is not answered as a production recipe")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheNpcsRecipesAreExchanges)
+                .WhenAsync(TheRecipeIsShown)
+                .Then(NothingShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ExchangingTakesTheItemsAndGivesTheProduct()
+        {
+            await new Spec("Confirming an exchange takes its items and gives what it trades for")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheNpcsRecipesAreExchanges)
+                .And(TheCharacterHas_Materials, (short)7)
+                .WhenAsync(TheItemIsProduced)
+                .Then(TheCharacterShouldHave_Materials, 2)
+                .And(TheCharacterShouldHave_Products, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ShowingARecipeSendsItsMaterials()
         {
             await new Spec("Asking about a recipe is answered with the amount made and the materials needed")
@@ -305,6 +351,31 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
 
         private void TheCharacterShouldStillHoldTheScroll() =>
             Assert.AreEqual(1, _session.Character.InventoryService.CountItem(Scroll));
+
+        private void TheNpcsRecipesAreExchanges() =>
+            _session.Character.MapInstance.GetNpcById(NpcId).NotNull().Recipes.NotNull().ToList().ForEach(s => s.IsExchange = true);
+
+        private Task TheExchangeIsShown() => _service.ShowExchangeAsync(_session, Product);
+
+        private void TheExchangeListShouldBeSentBeforeTheExchangeWindow()
+        {
+            var list = _session.LastPackets.OfType<MlistExchangePacket>().Single();
+            CollectionAssert.AreEqual(new List<short> { Product }, list.ItemVNums);
+            var wopen = _session.LastPackets.OfType<WopenPacket>().Single();
+            Assert.AreEqual(WindowType.Exchange, wopen.Type);
+            var packets = _session.LastPackets.ToList();
+            Assert.IsTrue(packets.IndexOf(list) < packets.IndexOf(wopen));
+        }
+
+        private void TheExchangeCostShouldBeSent()
+        {
+            var cost = _session.LastPackets.OfType<MlistExchangeCostPacket>().Single();
+            Assert.AreEqual(2, cost.Amount);
+            Assert.AreEqual(Material, cost.Materials.Single().VNum);
+            Assert.AreEqual(5, cost.Materials.Single().Amount);
+        }
+
+        private void NothingShouldBeSent() => Assert.AreEqual(0, _session.LastPackets.Count);
 
         private Task TheProductionWindowIsOpened() =>
             _service.OpenAsync(_session, _session.Character.MapInstance.GetNpcById(NpcId).NotNull());
