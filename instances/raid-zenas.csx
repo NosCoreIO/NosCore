@@ -79,13 +79,15 @@ public class ZenasRaid : InstanceScript
         };
 
         var west = Pack(GuardianKnight, (102, 116), (103, 102), (93, 102), (75, 98), (74, 89), (85, 113), (92, 112))
+            .Select(m => m with { Says = Game18NConstString.StopPunishEvilForces })
             .Concat(Pack(GuardianCommander, (87, 108), (99, 119), (99, 91), (73, 120), (99, 100), (79, 109), (72, 92)))
             .Concat(Pack(GuardianMage, (103, 116), (91, 106), (80, 115), (106, 93), (103, 95), (86, 88), (93, 113)))
             .Select(m => m with { OnDeath = westFell })
             .ToArray();
         westLeft[0] = west.Length;
         run.Summon(_hall, west);
-        run.Summon(_hall, Pack(GuardianKnight, (231, 80), (215, 122), (218, 93), (238, 80), (246, 106), (221, 106), (239, 76)));
+        run.Summon(_hall, Pack(GuardianKnight, (231, 80), (215, 122), (218, 93), (238, 80), (246, 106), (221, 106), (239, 76))
+            .Select(m => m with { Says = Game18NConstString.StopPunishEvilForces }).ToArray());
         run.Summon(_hall, Pack(GuardianCommander, (216, 78), (239, 123), (252, 90), (216, 116), (253, 108), (217, 113), (234, 81)));
         run.Summon(_hall, Pack(GuardianMage, (245, 102), (230, 122), (233, 111), (253, 118), (219, 115), (231, 95), (231, 84)));
     }
@@ -120,7 +122,7 @@ public class ZenasRaid : InstanceScript
     private void ThirdTest(IInstanceRun run)
     {
         var start = run.Elapsed;
-        run.SummonNpcs(_hall, new NpcSpawn(PriestessKelly, new Spot(160, 217)), new NpcSpawn(PriestessMolly, new Spot(160, 214)),
+        run.SummonNpcs(_hall, new NpcSpawn(PriestessKelly, new Spot(160, 217), Says: Game18NConstString.ProtectMeDuringPrayer), new NpcSpawn(PriestessMolly, new Spot(160, 214)),
             new NpcSpawn(Initiate, new Spot(160, 204), IsAlly: true));
         run.SummonNpcs(_hall, Array.ConvertAll(CrusaderSpots, s => new NpcSpawn(Crusader, s, IsAlly: true)));
         run.StartRoomClock(_hall, PrayerLength);

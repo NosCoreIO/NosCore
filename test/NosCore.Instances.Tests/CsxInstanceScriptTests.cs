@@ -222,8 +222,12 @@ namespace NosCore.Instances.Tests
         public void Teleport(int room, Spot from, short radius, Spot to) =>
             Calls.Add($"teleport({room},{from.X},{from.Y},{radius}->{to.X},{to.Y})");
 
-        public void TeleportRandomPlayers(int room, short count, Spot to) =>
-            Calls.Add($"teleportRandom({room},{count}->{to.X},{to.Y})");
+        public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null) =>
+            Calls.Add(says is { } line
+                ? $"teleportRandom({room},{count}->{to.X},{to.Y},{line})"
+                : $"teleportRandom({room},{count}->{to.X},{to.Y})");
+
+        public void Say(int room, short vNum, Game18NConstString line) => Calls.Add($"say({room},{vNum},{line})");
 
         public void StartClock(TimeSpan limit) => Calls.Add($"clock({limit.TotalMinutes}m)");
 
@@ -980,6 +984,9 @@ namespace NosCore.Instances.Tests
 
             Assert.AreEqual("message(ZenasFirstTestWillStart)", run.Calls[6]);
             Assert.AreEqual(92 + 42, run.Summoned.Count(m => m.VNum is >= 2506 and <= 2508 || m.VNum == 2509));
+            var firstTest = run.Summoned.Skip(run.Summoned.Count - 42).ToList();
+            Assert.AreEqual(14, firstTest.Count(m => m.VNum == 2506 && m.Says == Game18NConstString.StopPunishEvilForces));
+            Assert.IsTrue(firstTest.Where(m => m.VNum != 2506).All(m => m.Says == null));
         }
 
         [TestMethod]
@@ -1040,6 +1047,7 @@ namespace NosCore.Instances.Tests
             CollectionAssert.IsSubsetOf(new[] { "npcs(1,2550,2551,2549)", "npcs(1,2505,2505,2505,2505,2505,2505,2505)", "roomClock(1,60s)" }, run.Calls);
             Assert.IsTrue(run.SummonedNpcs.Where(n => n.VNum is 2505 or 2549).All(n => n.IsAlly));
             Assert.IsFalse(run.SummonedNpcs.Single(n => n.VNum == 2550).IsAlly);
+            Assert.AreEqual(Game18NConstString.ProtectMeDuringPrayer, run.SummonedNpcs.Single(n => n.VNum == 2550).Says);
             CollectionAssert.AreEqual(new[] { 126, 134, 142, 150, 158, 166, 174, 180, 186 },
                 run.Scheduled.Select(s => (int)s.At.TotalSeconds).ToList());
 
@@ -1096,6 +1104,9 @@ namespace NosCore.Instances.Tests
 
             Assert.AreEqual("message(EreniasfirsttestWillStartShortly)", run.Calls[^2]);
             Assert.AreEqual(72 + 24, run.Summoned.Count(m => m.VNum is >= 2516 and <= 2519));
+            var ambush = run.Summoned.Skip(run.Summoned.Count - 24).ToList();
+            Assert.IsTrue(ambush.Where(m => m.VNum == 2516).All(m => m.Says == Game18NConstString.ItsAnAmbushSneekyAngels));
+            Assert.IsTrue(ambush.Where(m => m.VNum != 2516).All(m => m.Says == null));
         }
 
         [TestMethod]
@@ -1199,7 +1210,10 @@ namespace NosCore.Instances.Tests
             run.Elapsed = TimeSpan.FromSeconds(157);
             run.Scheduled.Single().Step(run);
 
-            CollectionAssert.AreEqual(new[] { "teleportRandom(1,2->160,217)", "summon(1,2517,2517)" }, run.Calls);
+            CollectionAssert.AreEqual(new[]
+            {
+                "say(1,2514,HeytakethiskissofdeathMuah)", "teleportRandom(1,2->160,217,TheKissOfAGoddessWow)", "summon(1,2517,2517)"
+            }, run.Calls);
             CollectionAssert.AreEqual(new[] { TimeSpan.FromSeconds(157), TimeSpan.FromSeconds(172), TimeSpan.FromSeconds(174) },
                 run.Scheduled.Select(s => s.At).ToList());
             var commanders = run.Summoned.TakeLast(2).ToList();
@@ -1231,7 +1245,7 @@ namespace NosCore.Instances.Tests
 
             CollectionAssert.AreEqual(new[] { "summon(1,2517,2517)", "summon(1,2517,2517)", "summon(1,2517,2517,2517,2517)" },
                 run.Calls.Where(c => c.StartsWith("summon(1,2517")).ToList());
-            Assert.AreEqual(3, run.Calls.Count(c => c == "teleportRandom(1,2->160,217)"));
+            Assert.AreEqual(3, run.Calls.Count(c => c == "teleportRandom(1,2->160,217,TheKissOfAGoddessWow)"));
         }
 
         [TestMethod]

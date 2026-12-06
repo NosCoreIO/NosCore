@@ -5329,7 +5329,8 @@ Dropping `MaxHp` of Archangel Lucifer (2553) and of Zenas (2504) makes it quick.
 - [ ] A starts at the gate: A, C and E land at 90,103 and B and D at 245,102 of map 2602, with a
       one-hour clock and Zenas at 160,128 among her guards
 - [ ] After ten seconds "Zenas' first test will start" shows, and twenty seconds later seven
-      Guardian Knights, Commanders and Mages close in on each start cell
+      Guardian Knights, Commanders and Mages close in on each start cell; each Knight shouts
+      "We have to stop them! Punish these evil forces!" in a bubble as it appears
 - [ ] Killing the 21 guards of the west pack (around 90,103) opens a raid portal at 91,149 and
       shows "first test passed"; the east pack does not count
 - [ ] One player stepping on it brings every member, with their partners, to 88,175
@@ -5339,13 +5340,13 @@ Dropping `MaxHp` of Archangel Lucifer (2553) and of Zenas (2504) makes it quick.
 - [ ] Thirty seconds after Lucifer fell, Priestess Kelly, Priestess Molly, an Initiate and seven
       Crusaders of the Second Squad appear around 160,217, a one-minute red clock starts and a
       Knight, a Commander and a Mage come every eight seconds from the Crusaders' cells
+- [ ] Kelly says "I'm weakening Zenas' power. Please protect me until I've finished my prayer." in a bubble as she appears
 - [ ] The Initiate and the Crusaders fight the guards; Kelly and Molly do not
 - [ ] When the red clock ends it stops, "all tests passed" shows, and six seconds later a raid
       portal at 160,203 carries the team to 159,170, before Zenas
 - [ ] Killing Zenas drops her loot and gold around 160,133 and every member still inside gets a
       Simple Raid Box of Zenas (9844)
-- [ ] Not verifiable yet: Zenas' talks to the team at the start and after the tests, the guards'
-      shout when they appear, Kelly's plea when the prayer starts, the Second Squad moving before
+- [ ] Not verifiable yet: Zenas' talks to the team at the start and after the tests, the Second Squad moving before
       Zenas, and where the portal at 233,129 that opens when Lucifer falls leads
 
 #### Erenia
@@ -5358,7 +5359,8 @@ Erenia (2514) makes it quick.
       twenty-minute red clock, Erenia at 160,129 among her guards, five Broken Seals and a Crusader
       Commander at 242,106. The team window is the ordinary one (rdlst, raid), not the Act 6 one
 - [ ] After ten seconds "Erenia's first test will start shortly" shows, and twenty seconds later 24
-      angels (Knights, Commanders and Mages) ambush the team around 90,103
+      angels (Knights, Commanders and Mages) ambush the team around 90,103; each of the eight Knights
+      says "It's an ambush! Sneeky angels!" in a bubble as it appears
 - [ ] Killing all 24 shows "first test passed"; five seconds later a raid portal at 90,153 carries the
       team to 85,170
 - [ ] Breaking the five Broken Seals shows message 2214; ten seconds later the Guardian Stone appears
@@ -5371,11 +5373,12 @@ Erenia (2514) makes it quick.
 - [ ] Two seconds after Erenia is first hit, and every 17 seconds after, two players standing are sent
       to 160,217 and Guardian Commanders appear at 159,227 and 169,216 (four from the third time on).
       They come back to 160,165 once both Commanders fall or 15 seconds later, and those Commanders go
+- [ ] Each time, Erenia's bubble says "Hey, take this kiss of death. *Muah*" and each player sent says
+      "The kiss of a goddess! Wow!" over their own head
 - [ ] A member who leaves or disconnects inside costs the team one life, as a fall does
 - [ ] Killing Erenia clears the hall, drops her loot and gold around 167,149, and every member still
       inside gets a Simple Raid Box of Erenia (9845); about 30 s later they are back on Hell's Gate 4
-- [ ] Not verifiable yet: Erenia's "kiss of death" line and the kissed players' answer, what ends the
-      run when the red clock runs out
+- [ ] Not verifiable yet: what ends the run when the red clock runs out
 
 ### Instant Combat
 

@@ -25,10 +25,11 @@ namespace NosCore.Instances.Abstractions
     // monster that aggroes on sight from noticing anyone until it is attacked; it cannot make a peaceful monster
     // aggressive. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
     // its HP bar to the players in its room. A monster that Hatches turns into another once its time is up. A target
-    // is marked for the players as one of those a target locker counts.
+    // is marked for the players as one of those a target locker counts. A monster that Says a line speaks it as it appears.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,
         Action<IInstanceRun>? OnDeath = null, short Dialog = 0, Action<IInstanceRun>? OnHit = null,
-        IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, Hatching? Hatches = null, bool IsTarget = false);
+        IReadOnlyList<HpThreshold>? OnHpBelow = null, bool IsBoss = false, Hatching? Hatches = null, bool IsTarget = false,
+        Game18NConstString? Says = null);
 
     // A monster still alive that long after it came is replaced, on the cell it stands on, by the Into monster.
     public readonly record struct Hatching(TimeSpan After, short Into);
@@ -36,9 +37,9 @@ namespace NosCore.Instances.Abstractions
     // An escort joins the first player who comes near it, walks where that player's client sends it and goes
     // with them from room to room. The run fails if it falls, and that failure takes the place of its OnDeath.
     // A protected NPC stays where it is put, but its fall fails the run just as an escort's does.
-    // An ally fights the monsters around it.
+    // An ally fights the monsters around it. An NPC that Says a line speaks it as it appears.
     public readonly record struct NpcSpawn(short VNum, Spot At, bool IsEscort = false, bool IsAlly = false,
-        Action<IInstanceRun>? OnDeath = null, bool IsProtected = false);
+        Action<IInstanceRun>? OnDeath = null, bool IsProtected = false, Game18NConstString? Says = null);
 
     // A lever says it has been pulled, a sculpture is moved without a word, and a key is taken
     // off the map by whoever uses it.
@@ -166,8 +167,12 @@ namespace NosCore.Instances.Abstractions
         void Teleport(int room, Spot from, short radius, Spot to);
 
         // Moves that many of the room's players still on their feet, picked at random, to a cell of the same room,
-        // alone: their pets and partners stay where they are. Fewer move when fewer are standing.
-        void TeleportRandomPlayers(int room, short count, Spot to);
+        // alone: their pets and partners stay where they are. Fewer move when fewer are standing. Each player moved
+        // says the line, when one is given.
+        void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null);
+
+        // Every living monster of that kind in the room speaks the line.
+        void Say(int room, short vNum, Game18NConstString line);
 
         void StartClock(TimeSpan limit);
 

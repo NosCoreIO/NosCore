@@ -266,6 +266,10 @@ A `MonsterSpawn` passed to `Summon` can say more about the monster than its plac
 | `IsBoss` | Shows its HP bar to the team |
 | `IsTarget` | Marks it for the client as a monster the counter waits for; `SetTargetLocker(room, n)` opens the room after `n` of them fall, whatever else dies there |
 | `Hatches: new Hatching(after, vnum)` | Still alive after that delay, it turns into the other monster on its cell, as a raid's eggs do |
+| `Says` | A `Game18NConstString` the monster speaks in a bubble as it appears; an `NpcSpawn` takes the same field |
+
+`Say(room, vnum, line)` has every living monster of that vnum in the room speak a line, and
+`TeleportRandomPlayers` takes a line each player it moves says over their own head.
 
 In a raid, every kill or lever the counters take off tells the team there is a new goal, and a
 pulled lever says nothing more; a won raid also pays each member its `WithReputation`.
