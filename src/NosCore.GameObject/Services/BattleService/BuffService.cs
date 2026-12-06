@@ -32,7 +32,8 @@ namespace NosCore.GameObject.Services.BattleService;
 // Expiration is pull-based: the map's life loop asks BuffSystem which entities are due and
 // calls TickAsync on those, so the service needs no timers or background tasks.
 public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
-    IRandomProvider randomProvider, IDebuffResistanceService debuffResistanceService, IGameEventDispatcher gameEvents) : IBuffService
+    IRandomProvider randomProvider, IDebuffResistanceService debuffResistanceService, IGameEventDispatcher gameEvents,
+    ITargetResolver targetResolver) : IBuffService
 {
     private static readonly IReadOnlyCollection<BuffInstance> EmptyBuffs = Array.Empty<BuffInstance>();
     private static readonly IReadOnlyList<BuffInstance> EmptyExpired = Array.Empty<BuffInstance>();
@@ -110,7 +111,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     // A card applied again while it still runs keeps pulsing on the rhythm it started with.
     private static BuffInstance Refresh(BuffInstance current, BuffInstance applied, Instant now) =>
         current.ExpiresAt > now && !current.FromSkill && !current.Static
-            ? applied with { StartedAt = current.StartedAt, PulsedUntil = current.PulsedUntil }
+            ? applied with { StartedAt = current.StartedAt, PulsedUntil = current.PulsedUntil, AuraPulsedUntil = current.AuraPulsedUntil }
             : applied;
 
     public async Task ApplySkillBuffAsync(IAliveEntity target, short skillVnum, short skillDuration, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster)
@@ -508,8 +509,51 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         await PulseAsync(target, buffs, now);
+        await PulseAurasAsync(target, buffs, now);
 
         return expired;
+    }
+
+    // Area damage follows the rule of periodic damage: it never takes the last hit point.
+    private async Task PulseAurasAsync(IAliveEntity bearer, ConcurrentDictionary<short, BuffInstance> buffs, Instant now)
+    {
+        foreach (var (cardId, buff) in buffs)
+        {
+            if (buff.FromSkill || buff.ExpiresAt <= now || !buff.BCards.Any(BuffInstance.IsAura) || !buff.AuraDue(now)
+                || !buffs.TryUpdate(cardId, buff with { AuraPulsedUntil = now }, buff)
+                || !bearer.IsAlive || bearer.MapInstance is not { } map)
+            {
+                continue;
+            }
+
+            foreach (var bCard in buff.BCards)
+            {
+                var effect = bCard.Effect();
+                if (effect == BCardEffect.AreaDamageEachSecond)
+                {
+                    foreach (var target in targetResolver.ResolveAround(bearer, map, bCard.FirstData))
+                    {
+                        var hp = Math.Max(Math.Min(1, target.Hp), target.Hp - bCard.SecondData);
+                        if (hp != target.Hp)
+                        {
+                            var hpChange = hp - target.Hp;
+                            target.Hp = hp;
+                            await ShowVitalsAsync(target, hpChange);
+                        }
+                    }
+                }
+                else if (effect == BCardEffect.AreaBuffEachSecond && cardCatalog.GetCard((short)bCard.SecondData) is { } card)
+                {
+                    foreach (var target in targetResolver.ResolveAround(bearer, map, bCard.FirstData))
+                    {
+                        if (!Resists(target, card))
+                        {
+                            await ApplyAsync(target, card, cardCatalog.GetCardBCards(card.CardId), bearer);
+                        }
+                    }
+                }
+            }
+        }
     }
 
     // Periodic damage never takes the last hit point, so it never kills and never awards a kill.

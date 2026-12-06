@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             _resistance = new Mock<IDebuffResistanceService>();
             _service = new BuffService(clock,
-                _catalog.Object, _random.Object, _resistance.Object, new Mock<IGameEventDispatcher>().Object);
+                _catalog.Object, _random.Object, _resistance.Object, new Mock<IGameEventDispatcher>().Object, new Mock<ITargetResolver>().Object);
         }
 
         // A bundle carrying only the three components the buff path reads. MapInstance comes off
