@@ -1371,14 +1371,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await context.SaveChangesAsync();
         }
 
-        // A pet has to be owned before the character is selected, like what it carries. It comes into the
-        // world in the team, at its owner's side, and as full as it can be.
-        public static async Task GivePetAsync(NosCoreContext context, long characterId, short vnum)
+        // A pet has to be owned before the character is selected, like what it carries. A team pet comes into
+        // the world at its owner's side, and as full as it can be.
+        public static async Task GivePetAsync(NosCoreContext context, long characterId, short vnum, bool inTeam = true, byte level = 1,
+            short loyalty = 1000)
         {
             context.Add(new Mate
             {
-                CharacterId = characterId, VNum = vnum, MateType = MateType.Pet, Level = 1, Loyalty = 1000, Hp = short.MaxValue,
-                Mp = short.MaxValue, IsTeamMember = true, IsSummonable = true
+                CharacterId = characterId, VNum = vnum, MateType = MateType.Pet, Level = level, Loyalty = loyalty, Hp = short.MaxValue,
+                Mp = short.MaxValue, IsTeamMember = inTeam, IsSummonable = true
             });
             await context.SaveChangesAsync();
         }

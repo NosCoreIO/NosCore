@@ -133,11 +133,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await WorldData.GiveBuffAsync(context, player.CharacterId, cardId, seconds);
         }
 
-        // Gives a character a pet that is in its team. Call it before the character enters the world.
-        public static async Task GivePetAsync(Player player, short vnum = WorldData.PetVNum)
+        // Gives a character a pet, in its team unless told otherwise. Call it before the character enters the world.
+        public static async Task GivePetAsync(Player player, short vnum = WorldData.PetVNum, bool inTeam = true, byte level = 1,
+            short loyalty = 1000)
         {
             await using var context = Database.CreateContext();
-            await WorldData.GivePetAsync(context, player.CharacterId, vnum);
+            await WorldData.GivePetAsync(context, player.CharacterId, vnum, inTeam, level, loyalty);
         }
 
         // Records a time-space as cleared by a character. Call it before the character enters the world.
