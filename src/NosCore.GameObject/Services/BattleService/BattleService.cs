@@ -125,6 +125,7 @@ namespace NosCore.GameObject.Services.BattleService
             await summonService.SummonAlliesAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
             var targets = targetResolver.Resolve(origin, target, skill);
+            var explosion = PrepareExplosion(origin, skill);
             if (skill.HitsSeveral && arguments.ListedTargets is { Count: > 0 } listed)
             {
                 targets = targets
@@ -153,7 +154,7 @@ namespace NosCore.GameObject.Services.BattleService
                 caster.SendFalconAfter(target);
             }
 
-            await ExplodeAsync(origin, skill);
+            await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill);
             return true;
         }
@@ -179,8 +180,9 @@ namespace NosCore.GameObject.Services.BattleService
         }
 
         // Type 29 subtype 2, on the attacker or on the skill it casts: the attacker blows up, and
-        // every enemy within the radius takes the card's damage as it is.
-        private async Task ExplodeAsync(IAliveEntity origin, SkillInfo skill)
+        // every enemy within the radius takes the card's damage as it is. Who is caught is settled
+        // when the cast lands, before its hits push anyone out of the radius.
+        private Explosion? PrepareExplosion(IAliveEntity origin, SkillInfo skill)
         {
             var stats = statsProvider.GetStats(origin);
             var skillCards = skill.BCards
@@ -190,7 +192,7 @@ namespace NosCore.GameObject.Services.BattleService
             var damage = stats.ExplosionDamage + skillCards.Sum(card => card.SecondData);
             if (radius <= 0 || damage <= 0 || origin.MapInstance is not { } map)
             {
-                return;
+                return null;
             }
 
             var blast = skill with
@@ -205,11 +207,23 @@ namespace NosCore.GameObject.Services.BattleService
                 .Where(victim => !(victim.VisualType == origin.VisualType && victim.VisualId == origin.VisualId))
                 .Where(victim => !(origin is MonsterComponentBundle && victim is MonsterComponentBundle))
                 .ToList();
-            foreach (var victim in victims)
+            return new Explosion(blast, victims);
+        }
+
+        private async Task ExplodeAsync(IAliveEntity origin, Explosion? explosion)
+        {
+            if (explosion is not { } blast)
             {
-                await TryProcessHitAsync(origin, victim, blast, false, HitPresentation.Area);
+                return;
+            }
+
+            foreach (var victim in blast.Victims)
+            {
+                await TryProcessHitAsync(origin, victim, blast.Skill, false, HitPresentation.Area);
             }
         }
+
+        private sealed record Explosion(SkillInfo Skill, IReadOnlyList<IAliveEntity> Victims);
 
         // Type 29 subtype 3: a lucky single-target hit also lands on everyone around the target.
         private IReadOnlyList<IAliveEntity> SurroundingTargets(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
@@ -272,12 +286,13 @@ namespace NosCore.GameObject.Services.BattleService
             });
             var presentation = new HitPresentation(mapX, mapY, true);
             var targets = targetResolver.ResolveArea(origin, mapInstance, mapX, mapY, skill);
+            var explosion = PrepareExplosion(origin, skill);
             for (var i = 0; i < targets.Count; i++)
             {
                 await TryProcessHitAsync(origin, targets[i], skill, i == 0, presentation);
             }
 
-            await ExplodeAsync(origin, skill);
+            await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill);
             return true;
         }
