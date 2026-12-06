@@ -32,6 +32,8 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
+using NosCore.GameObject.Services.FamilyService;
+
 namespace NosCore.GameObject.Services.Act4ShipService
 {
     // The ship takes passengers for twenty minutes, sails five minutes after boarding closes and
@@ -105,7 +107,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            if (character.Gold < Fare)
+            if (character.Gold < character.FamilyFare(Fare))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
@@ -136,9 +138,9 @@ namespace NosCore.GameObject.Services.Act4ShipService
         private async Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
-            if (end != EndStateType.Success || Landing(character.Faction) is not { } landing || character.Gold < Fare)
+            if (end != EndStateType.Success || Landing(character.Faction) is not { } landing || character.Gold < character.FamilyFare(Fare))
             {
-                if (end == EndStateType.Success && character.Gold < Fare)
+                if (end == EndStateType.Success && character.Gold < character.FamilyFare(Fare))
                 {
                     await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 }
@@ -147,7 +149,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            character.RemoveGold(Fare);
+            character.RemoveGold(character.FamilyFare(Fare));
             await character.SendPacketAsync(character.GenerateGold());
             var (x, y) = mapInstanceAccessorService.GetBaseMapById(landing.MapId) is { } citadel
                 ? FreeSpot(citadel, (landing.MapX, landing.MapY, LandingSize, LandingSize))
