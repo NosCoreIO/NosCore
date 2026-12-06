@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
@@ -173,6 +174,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                         MapY = start.Y,
                         Mp = (int)mpService.GetMp(@class, level),
                         MaxMateCount = 10,
+                        MaxPartnerCount = MateSlotExtensions.BasePartnerSlots,
                         SpPoint = 10000,
                         MasterArenaResetAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,

@@ -170,6 +170,7 @@ namespace NosCore.Data.Enumerations.Items
         // second, and refills the card's agility.
         PartnerSkillTicket = 1030,
         PartnerSkillTicketAll = 1031,
+        PartnerSlotExpansion = 1032,
 
         BuffPotions = 6600,
         MarriageSeparation = 6969

@@ -7,6 +7,7 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
@@ -17,25 +18,43 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
-    public sealed class PetSlotExpansionHandler
+    public sealed class MateSlotExpansionHandler
     {
+        private sealed record Expansion(
+            Game18NConstString Full, Game18NConstString Question, Game18NConstString Done, int Max,
+            System.Func<PlayerComponentBundle, int> Slots, System.Action<PlayerComponentBundle, int> Set);
+
+        private static readonly Expansion Pets = new(Game18NConstString.MaxPetSlots, Game18NConstString.AskIncreasePetSlots,
+            Game18NConstString.PetSlotsIncreased, MateSlotExtensions.MaxPetSlots,
+            c => c.PetSlots(), (c, slots) => c.CharacterDto.MaxMateCount = (byte)slots);
+
+        private static readonly Expansion Partners = new(Game18NConstString.MaximumPartnerSlots, Game18NConstString.AskMorePartnerSlots,
+            Game18NConstString.PartnerSlotsIncreased, MateSlotExtensions.MaxPartnerSlots,
+            c => c.PartnerSlots(), (c, slots) => c.CharacterDto.MaxPartnerCount = (byte)slots);
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.Effect != ItemEffectType.PetSpaceUpgrade)
+            var expansion = item.Effect switch
+            {
+                ItemEffectType.PetSpaceUpgrade => Pets,
+                ItemEffectType.PartnerSlotExpansion => Partners,
+                _ => null
+            };
+            if (expansion == null)
             {
                 return;
             }
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (character.PetSlots() + item.EffectValue > MateSlotExtensions.MaxPetSlots)
+            if (expansion.Slots(character) + item.EffectValue > expansion.Max)
             {
                 await session.SendPacketAsync(new MsgiPacket
                 {
                     Type = MessageType.Default,
-                    Message = Game18NConstString.MaxPetSlots
+                    Message = expansion.Full
                 });
                 return;
             }
@@ -45,19 +64,19 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await session.SendPacketAsync(new QnaiPacket
                 {
                     YesPacket = character.GenerateUseItem(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot, 1, 0),
-                    Question = Game18NConstString.AskIncreasePetSlots,
+                    Question = expansion.Question,
                     ArgumentType = 4,
                     Game18NArguments = { item.EffectValue }
                 });
                 return;
             }
 
-            character.CharacterDto.MaxMateCount = (byte)(character.PetSlots() + item.EffectValue);
+            expansion.Set(character, expansion.Slots(character) + item.EffectValue);
             await character.UseUpOneAsync(evt.InventoryItem);
             await session.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
-                Message = Game18NConstString.PetSlotsIncreased,
+                Message = expansion.Done,
                 ArgumentType = 4,
                 Game18NArguments = { item.EffectValue }
             });

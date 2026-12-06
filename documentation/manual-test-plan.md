@@ -2932,6 +2932,14 @@ of a character with ten pet slots.
 - [ ] At 200 pet slots: "You have reached the maximum number of pet slots." and the item stays
 - [ ] With as many pets as pet slots, catch another monster: "You cannot acquire any more pets."
       and the cast ends; taking a pet out of a Pet Bead in your Miniland is refused the same way
+- [ ] `/mnt/project-files/pr-shots/partner-slots/scene.sh` puts a Partner Slot Expansion (5856) in the
+      Main bag. Use it and confirm "Do you want to permanently increase your partner slots by 1?":
+      "Partner slots will be permanently increased by 1." shows, and in Character Info the partner
+      column has four open slots instead of three. At twelve partner slots: "You have reached the
+      maximum number of partner slots." and the item stays
+- [ ] With as many partners as partner slots, taking a partner out of a Partner Bead, or a rescued
+      time-space partner joining you, is refused with "You have reached the maximum number of
+      partner slots."
 
 #### Pet skills
 

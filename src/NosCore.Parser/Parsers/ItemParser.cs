@@ -760,6 +760,7 @@ namespace NosCore.Parser.Parsers
                 var x when x >= 392 && x <= 396 => x - 392,
                 var x when x == 5838 || x == 9118 => 10,
                 5130 or 9072 => 10,
+                5856 or 9113 => 1,
                 var x when x == 5839 || x == 9119 => 30,
                 var x when x == 9031 || x == 1332 => 5108,
                 var x when x == 9032 || x == 1333 => 5109,
@@ -876,6 +877,7 @@ namespace NosCore.Parser.Parsers
                 1447 => ItemEffectType.DemonBaseFlag,
                 5931 or 9109 => ItemEffectType.PartnerSkillTicket,
                 5932 or 9110 => ItemEffectType.PartnerSkillTicketAll,
+                5856 or 9113 => ItemEffectType.PartnerSlotExpansion,
                 _ when item.ItemType == ItemType.Event && item.EffectValue > 1 => ItemEffectType.PlayEffect,
                 _ => item.Effect,
             };
