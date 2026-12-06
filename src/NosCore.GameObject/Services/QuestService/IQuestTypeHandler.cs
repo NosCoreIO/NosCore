@@ -35,7 +35,8 @@ public interface IQuestTypeHandler
 
     Task<bool> OnEnemyPlayerDefeatedAsync(PlayerComponentBundle character, CharacterQuest quest) => Task.FromResult(false);
 
-    // Returns true once every objective is met; instanceId is the client's time-space or raid id.
+    // Returns true once every objective is met; instanceId is the client's time-space or raid id, points the
+    // time-space score of the run.
     Task<bool> OnScriptedInstanceSucceededAsync(PlayerComponentBundle character, ScriptedInstanceType type, short instanceId,
-        CharacterQuest quest) => Task.FromResult(false);
+        int points, CharacterQuest quest) => Task.FromResult(false);
 }

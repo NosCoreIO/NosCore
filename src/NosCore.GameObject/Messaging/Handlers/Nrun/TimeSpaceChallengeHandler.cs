@@ -32,7 +32,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             if (packet.Type is not { } timeSpaceId
                 || character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
                 || !character.Quests.Values.Any(q => q.CompletedOn == null && q.ObjectivesCompletedOn == null
-                    && q.Quest.QuestType == QuestType.TimesSpace && q.Quest.QuestObjectives.Any(o => o.FirstData == timeSpaceId)))
+                    && q.Quest.QuestType is QuestType.TimesSpace or QuestType.TsPoint
+                    && q.Quest.QuestObjectives.Any(o => o.FirstData == timeSpaceId)))
             {
                 return Task.CompletedTask;
             }

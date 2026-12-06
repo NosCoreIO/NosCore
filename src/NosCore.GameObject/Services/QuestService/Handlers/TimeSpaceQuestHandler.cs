@@ -22,7 +22,7 @@ public sealed class TimeSpaceQuestHandler : IQuestTypeHandler
     public QuestType QuestType => QuestType.TimesSpace;
 
     public async Task<bool> OnScriptedInstanceSucceededAsync(PlayerComponentBundle character, ScriptedInstanceType type, short instanceId,
-        CharacterQuest quest)
+        int points, CharacterQuest quest)
     {
         if (type != ScriptedInstanceType.TimeSpace)
         {
