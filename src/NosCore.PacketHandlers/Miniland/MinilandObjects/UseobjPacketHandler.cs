@@ -42,7 +42,7 @@ namespace NosCore.PacketHandlers.Miniland.MinilandObjects
                     ObjectVNum = instance.ItemVNum,
                     Slot = (byte)useobjPacket.Slot,
                     MinilandPoints = miniland.MinilandPoint,
-                    LawDurability = minilandObject.DurabilityPoint < 1000,
+                    LawDurability = instance.DurabilityPoint < 1000,
                     IsFull = full,
                     MinigamePoints = maximums.Select((max, level) => new MloInfoPacketSubPacket
                     {
