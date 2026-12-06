@@ -110,6 +110,20 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task AnEventCardUsesItsOwnSuccessTable()
+        {
+            // From +3 an event card succeeds 65% of the time against 60% for a regular card.
+            await new Spec("A roll that would fail a regular card from +3 raises the Chicken card")
+                .Given(ACard_At_, ChickenCard, (byte)3)
+                .And(Scrolls_, ChickenScroll, (short)1)
+                .And(TheRollIs_, 0.37)
+                .WhenAsync(UpgradingIn_, UpgradePacketType.UpgradeSpChiken)
+                .Then(TheCardShouldBeAt_, (byte)4)
+                .And(ScrollsLeftShouldBe_, ChickenScroll, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheEventPirateCardIsUpgradedToo()
         {
             await new Spec("The event copy of the Pirate card is upgraded with the Pirate scroll")

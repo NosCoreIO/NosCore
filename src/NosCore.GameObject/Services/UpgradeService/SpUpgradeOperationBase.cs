@@ -68,6 +68,10 @@ public abstract class SpUpgradeOperationBase(
     // Whether this window takes the card at all.
     protected virtual bool Accepts(SpecialistInstance card) => true;
 
+    protected ISpUpgradeService Rates => spUpgradeService;
+
+    protected virtual double SuccessRate(byte upgrade) => spUpgradeService.GetSuccessRate(upgrade);
+
     protected virtual long GoldCost(SpecialistInstance card) => spUpgradeService.GetGoldCost(card.Upgrade);
 
     protected virtual IReadOnlyList<MaterialCost> MaterialCosts(SpecialistInstance card)
@@ -101,7 +105,7 @@ public abstract class SpUpgradeOperationBase(
             return IsProtected ? UpgradeOutcome.ProtectedSave : UpgradeOutcome.Destroyed;
         }
 
-        return percent < 100 - spUpgradeService.GetSuccessRate(upgrade)
+        return percent < 100 - SuccessRate(upgrade)
             ? UpgradeOutcome.Failure
             : UpgradeOutcome.Success;
     }
