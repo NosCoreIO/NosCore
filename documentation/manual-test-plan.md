@@ -3435,6 +3435,11 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] Talk to the Mysterious Soulstone on Fir Forest (map 46) and take the way in: you land in a room
       drawn on 2107's grid that holds only the Grey Soulstone (954), and clicking it opens its dialog
 - [ ] Walk onto that room's portal (11, 5): you are back on map 46 at (11, 43)
+- [ ] A level 36+ swordsman holding quest 2013 talks to the Red Soulstone (933): the quest completes and
+      its closing talk opens ("Thank you, little warrior."). Pressing End Dialogue on its last page puts the
+      Warrior Specialist Card in the EQUIP bag with "Received Specialist Card." and the Quest Clear window;
+      an archer gets the Ranger card and a mage the Red Magician card. Quest 2020's closing talk pays the
+      class's second card (Ninja, Assassin, Holy Mage) the same way, and pressing it again pays nothing.
 - [ ] Any quest that pays a reward now waits in the quest window once done, and pays out when clicked
       there; log out between the two and the quest is still done and claimable after logging back in.
 - [ ] Not verifiable yet: talking to the Yellow Soulstone on map 2107, and so its quest line
