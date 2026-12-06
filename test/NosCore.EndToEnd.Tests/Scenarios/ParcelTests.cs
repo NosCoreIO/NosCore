@@ -365,5 +365,172 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var stored = (await StoredMailAsync(receiver.CharacterId)).Single(m => !m.IsSenderCopy);
             Assert.IsFalse(stored.IsOpened, "the note is still unread");
         }
+
+        [TestMethod]
+        public async Task TheSenderCanReadTheirCopyOfANote()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await EnterAsync(sender);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "the sender's copy");
+            var read = alice.Mark();
+
+            await alice.SendAsync(new PstClientPacket { ActionType = PostActionType.Read, Type = MailBoxType.Sent, Id = copy.Id });
+
+            var opened = await alice.ExpectSinceAsync<PostPacket>(read, p => p.Type == PostPacketType.Opened && p.Id == copy.Id, "the opened copy");
+            Assert.AreEqual((MailBoxType.Sent, "Lunch", "noon"), (opened.PostType, opened.Title, opened.Message));
+        }
+
+        [TestMethod]
+        public async Task DeletingTheSendersCopyLeavesTheReceiversNote()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await EnterAsync(sender);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "the sender's copy");
+            var deleted = alice.Mark();
+
+            await alice.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Sent, Id = copy.Id });
+
+            await alice.ExpectSinceAsync(deleted, Notice(alice, SayColorType.Red, Game18NConstString.NoteDeleted), "the deleted notice");
+            var stored = await StoredMailAsync(receiver.CharacterId);
+            Assert.IsFalse(stored.Any(m => m.IsSenderCopy), "the copy is no longer stored");
+            Assert.AreEqual("noon", stored.Single(m => !m.IsSenderCopy).Message, "the receiver's note is still stored");
+
+            await using var bob = await EnterAsync(receiver);
+            var note = await bob.ExpectSinceAsync(0, Listed(MailBoxType.Received), "the note");
+            Assert.AreEqual((sender.Name, "Lunch", "noon"), (note.SenderName, note.Title, note.Message));
+        }
+
+        [TestMethod]
+        public async Task DeletingTheReceiversNoteLeavesTheSendersCopy()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await EnterAsync(sender);
+            await using var bob = await EnterAsync(receiver);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            var copy = await alice.ExpectAsync(Listed(MailBoxType.Sent), "the sender's copy");
+            var note = await bob.ExpectAsync(Listed(MailBoxType.Received), "the note");
+            await bob.SendAsync(new PstClientPacket { ActionType = PostActionType.Delete, Type = MailBoxType.Received, Id = note.Id });
+            await bob.ExpectAsync(Notice(bob, SayColorType.Red, Game18NConstString.NoteDeleted), "the deleted notice");
+            var read = alice.Mark();
+
+            await alice.SendAsync(new PstClientPacket { ActionType = PostActionType.Read, Type = MailBoxType.Sent, Id = copy.Id });
+
+            var opened = await alice.ExpectSinceAsync<PostPacket>(read, p => p.Type == PostPacketType.Opened && p.Id == copy.Id, "the opened copy");
+            Assert.AreEqual(("Lunch", "noon"), (opened.Title, opened.Message));
+        }
+
+        [TestMethod]
+        public async Task ANoteThatWasReadIsListedAsReadOnComingBack()
+        {
+            var sender = await Harness.AddPlayerAsync("Alice");
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var alice = await EnterAsync(sender);
+            await alice.SendAsync(Note(receiver.Name, "Lunch", "noon"));
+            await alice.ExpectAsync(Notice(alice, SayColorType.Red, Game18NConstString.NoteSent), "the sent notice");
+            await using (var bob = await EnterAsync(receiver))
+            {
+                var note = await bob.ExpectSinceAsync(0, Listed(MailBoxType.Received), "the note");
+                await bob.SendAsync(new PstClientPacket { ActionType = PostActionType.Read, Type = MailBoxType.Received, Id = note.Id });
+                await bob.ExpectAsync<PostPacket>(p => p.Type == PostPacketType.Opened && p.Id == note.Id, "the opened note");
+            }
+
+            await using var back = await Harness.ComeBackAsync(receiver);
+
+            var listed = await back.ExpectSinceAsync(0, Listed(MailBoxType.Received), "the note");
+            Assert.AreEqual(("Lunch", "noon"), (listed.Title, listed.Message));
+            Assert.IsTrue(listed.IsOpened, "it is listed as read");
+        }
+
+        [TestMethod]
+        public async Task TakingAParcelNamesWhatWasReceived()
+        {
+            var master = await GameMasterAsync();
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var gm = await EnterAsync(master);
+            await using var bob = await EnterAsync(receiver);
+            var id = await GiftAsync(gm, bob, receiver, 3);
+            var taken = bob.Mark();
+
+            await bob.SendAsync(Take(id));
+
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = bob.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.ParcelReceived,
+                ArgumentType = 2,
+                Game18NArguments = { WorldData.Seed, 3 }
+            }, await bob.ExpectSinceAsync<SayiPacket>(taken, p => p.Message == Game18NConstString.ParcelReceived, "the received line"));
+        }
+
+        [TestMethod]
+        public async Task TheGameMasterIsToldAGiftWasDelivered()
+        {
+            var master = await GameMasterAsync();
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var gm = await EnterAsync(master);
+            await using var bob = await EnterAsync(receiver);
+            var sent = gm.Mark();
+
+            await GiftAsync(gm, bob, receiver, 3);
+
+            await gm.ExpectSinceAsync(sent, Notice(gm, SayColorType.Red, Game18NConstString.GiftDelivered), "the delivered notice");
+        }
+
+        [TestMethod]
+        public async Task AGiftToNobodySaysSo()
+        {
+            await using var gm = await EnterAsync(await GameMasterAsync());
+            var sent = gm.Mark();
+
+            await gm.SendAsync(new GiftPacket { VNum = WorldData.Seed, Amount = 3, Rare = 0, Upgrade = 0, CharacterName = "Nobody" });
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.UnknownCharacter },
+                await gm.ExpectSinceAsync<InfoiPacket>(sent, null, "the unknown character window"));
+        }
+
+        [TestMethod]
+        public async Task TwoGiftsAreTwoParcelsTakenOneAtATime()
+        {
+            var master = await GameMasterAsync();
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var gm = await EnterAsync(master);
+            await using var bob = await EnterAsync(receiver);
+            var first = await GiftAsync(gm, bob, receiver, 3);
+            var second = bob.Mark();
+            await gm.SendAsync(new GiftPacket { VNum = WorldData.Seed, Amount = 2, Rare = 0, Upgrade = 0, CharacterName = receiver.Name });
+            var other = await bob.ExpectSinceAsync(second, Listed(), "the second parcel");
+            Assert.AreNotEqual(first, other.Id, "each parcel has its own number");
+
+            await bob.SendAsync(Take(first));
+
+            await bob.ExpectAsync(Parcel(ParcelPacketType.Received, first), "the first parcel taken");
+            var stored = (await StoredMailAsync(receiver.CharacterId)).Where(m => !m.IsSenderCopy).ToArray();
+            Assert.AreEqual(1, stored.Length, "the second parcel is still stored");
+        }
+
+        [TestMethod]
+        public async Task AParcelThrownAwayCannotBeTaken()
+        {
+            var master = await GameMasterAsync();
+            var receiver = await Harness.AddPlayerAsync("Bob", x: 82, y: 116);
+            await using var gm = await EnterAsync(master);
+            await using var bob = await EnterAsync(receiver);
+            var id = await GiftAsync(gm, bob, receiver, 3);
+            await bob.SendAsync(new PclPacket { Type = 5, GiftId = id });
+            await bob.ExpectAsync(Parcel(ParcelPacketType.Deleted, id), "the parcel removed");
+            var again = bob.Mark();
+
+            await bob.SendAsync(Take(id));
+
+            Assert.IsTrue(await bob.NoneSinceAsync<ParcelPacket>(again, null, TimeSpan.FromSeconds(1)));
+            Assert.IsTrue(await bob.NoneSinceAsync<IvnPacket>(again, null, TimeSpan.Zero), "nothing goes to the bag");
+        }
     }
 }
