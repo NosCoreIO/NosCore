@@ -369,7 +369,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private void TheArenaIsOpen() => Assert.IsTrue(_service.TryStart());
 
-        private Task TheAttackerRegistersAsync() => _service.RegisterAsync(_attacker);
+        private Task TheAttackerRegistersAsync() => _service.RegisterAsync(_attacker, null);
 
         private Task TheAttackerWatches_Async(string? name) => _service.WatchAsync(_attacker, name);
 

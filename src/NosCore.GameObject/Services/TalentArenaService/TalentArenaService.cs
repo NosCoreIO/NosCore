@@ -28,6 +28,12 @@ using NosCore.Packets.ServerPackets.Arena;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NodaTime;
+using Microsoft.Extensions.Options;
+using NosCore.Core.Configuration;
+using NosCore.Data.Enumerations.Event;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.EventService;
+using System.Globalization;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -52,7 +58,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IItemGenerationService itemGenerationService,
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
-        ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock) : ITalentArenaService, ISingletonService
+        ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock,
+        IOptions<WorldConfiguration> worldConfiguration) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
 
@@ -126,12 +133,16 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private static TimeSpan OpenLengthOf(ArenaKind kind) => kind == ArenaKind.Masters ? MastersOpenLength : OpenLength;
 
-        public async Task RegisterAsync(ClientSession session)
+        public async Task RegisterAsync(ClientSession session, IAliveEntity? npc)
         {
             var player = session.Character;
             if (!IsOpen)
             {
-                await player.SendPacketAsync(Message(Game18NConstString.NotAuthorised));
+                await player.SendPacketAsync(npc != null && NextOpening() is { } next
+                    ? npc.GenerateSayi2(SayColorType.BubbleOnly, Game18NConstString.TalentArenaOpen, 2,
+                        next.ToString("HH:mm", CultureInfo.InvariantCulture),
+                        next.PlusTicks(OpenLength.Ticks).ToString("HH:mm", CultureInfo.InvariantCulture))
+                    : Message(Game18NConstString.NotAuthorised));
                 return;
             }
 
@@ -703,6 +714,15 @@ namespace NosCore.GameObject.Services.TalentArenaService
             Time = seconds,
             Text = text,
         };
+
+        private LocalDateTime? NextOpening()
+        {
+            var now = clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).LocalDateTime;
+            return worldConfiguration.Value.Events
+                .Where(e => e.Type == EventType.TalentArena)
+                .Select(e => EventSchedule.Start(e, now, TimeSpan.Zero))
+                .Min();
+        }
 
         private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
 

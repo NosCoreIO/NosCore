@@ -5562,8 +5562,9 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
 
 - [ ] Opening it shows "The Arena of Talents is opening now on channel 1." to every player on the
       channel, wherever they stand
-- [ ] Tei Ken offers "Register for Arena of Talents"; before the event it refuses, outside the arena
-      it says to register at the arena, and a character in a group is refused
+- [ ] Tei Ken offers "Register for Arena of Talents"; before the event Tei Ken answers in a speech
+      bubble "The Arena of Talents is open from 18:00-22:00.", outside the arena it says to register at
+      the arena, and a character in a group is refused
 - [ ] Registering opens the Arena of Talents window with "Search for registered team" and a 5:00
       clock; three characters within five levels become a team ("Found registered team")
 - [ ] Cancel alone closes the window; Cancel with teammates asks whether to leave first, and the
