@@ -291,6 +291,41 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // A buff whose main weapon always puts one mark on what it hits, and whose secondary weapon
         // always puts another. The marks do nothing else, so a monster wearing one fights as before.
         public const short WeaponCard = 53;
+
+        // Cards that act on their bearer every pulse of two seconds, or for as long as they are borne.
+        public const short BurnCard = 70;
+        public const int BurnPerPulse = 40;
+        public const short MendCard = 71;
+        public const int MendPerPulse = 30;
+        public const short ManaBurnCard = 72;
+        public const int ManaBurnPerPulse = 10;
+        public const short VigourCard = 73;
+        public const int VigourHp = 100;
+        public const short LeechCard = 74;
+        public const int LeechPercent = 50;
+        public const short FleetingCard = 75;
+        public const short ManaShieldCard = 76;
+        public const int ManaShieldPercent = 50;
+        public const short WardCard = 77;
+        public const short HealBlockCard = 78;
+        public const short NumbCard = 79;
+        public const short RefreshCard = 80;
+        public const int RefreshPercent = 10;
+        public const short FadingCard = 81;
+        public const short AftermathCard = 82;
+
+        // Adventurer skills that put a card on their caster, or take one off.
+        public const short DispelSkill = 240;
+        public const short DispelSkillCastId = 18;
+        public const short HasteSkill = 241;
+        public const short HasteSkillCastId = 19;
+        public const short HasteCard = 83;
+        public const short SprintSkill = 242;
+        public const short SprintSkillCastId = 20;
+        public const short SprintCard = 84;
+        public const short BriefSkill = 243;
+        public const short BriefSkillCastId = 21;
+        public const short BriefCard = 85;
         public const short MainWeaponMark = 54;
         public const short SecondaryWeaponMark = 55;
 
@@ -650,6 +685,59 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard
             {
                 CardId = WeaponCard, Type = BCardType.CardType.SpecialEffects2, SubType = 41, FirstData = 100, SecondData = SecondaryWeaponMark
+            });
+            context.Add(new Card { CardId = BurnCard, Name = "burn", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new Card { CardId = MendCard, Name = "mend", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = ManaBurnCard, Name = "manaburn", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new Card { CardId = VigourCard, Name = "vigour", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = LeechCard, Name = "leech", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = FleetingCard, Name = "fleeting", Duration = 20, BuffType = BuffType.Good });
+            context.Add(new BCard
+            {
+                CardId = BurnCard, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 12, FirstData = BurnPerPulse, ThirdData = 1
+            });
+            context.Add(new BCard
+            {
+                CardId = MendCard, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 11, FirstData = MendPerPulse, ThirdData = 1
+            });
+            context.Add(new BCard
+            {
+                CardId = ManaBurnCard, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 22, FirstData = ManaBurnPerPulse,
+                ThirdData = 1
+            });
+            context.Add(new BCard { CardId = VigourCard, Type = BCardType.CardType.MaxHpmp, SubType = 11, FirstData = VigourHp });
+            context.Add(new BCard { CardId = LeechCard, Type = BCardType.CardType.Reflection, SubType = 11, FirstData = LeechPercent });
+            context.Add(new Card { CardId = ManaShieldCard, Name = "manashield", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = WardCard, Name = "ward", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = HealBlockCard, Name = "healblock", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new Card { CardId = NumbCard, Name = "numb", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card { CardId = RefreshCard, Name = "refresh", Duration = 600, BuffType = BuffType.Good });
+            context.Add(new Card
+            {
+                CardId = FadingCard, Name = "fading", Duration = 20, BuffType = BuffType.Good, TimeoutBuff = AftermathCard, TimeoutBuffChance = 100
+            });
+            context.Add(new Card { CardId = AftermathCard, Name = "aftermath", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new BCard
+            {
+                CardId = ManaShieldCard, Type = BCardType.CardType.LightAndShadow, SubType = 11, FirstData = ManaShieldPercent
+            });
+            context.Add(new BCard { CardId = WardCard, Type = BCardType.CardType.DebuffResistance, SubType = 12, FirstData = 5, SecondData = 100 });
+            context.Add(new BCard { SkillVNum = DispelSkill, Type = BCardType.CardType.Buff, SubType = 12, FirstData = 100, SecondData = WingsCard });
+            context.Add(new BCard { SkillVNum = HasteSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = HasteCard });
+            context.Add(new BCard { SkillVNum = SprintSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = SprintCard });
+            context.Add(new BCard { SkillVNum = BriefSkill, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = BriefCard });
+            context.Add(new BCard { CardId = HealBlockCard, Type = BCardType.CardType.TimeCircleSkills, SubType = 22 });
+            context.Add(new BCard { CardId = NumbCard, Type = BCardType.CardType.TimeCircleSkills, SubType = 21 });
+            context.Add(new Card { CardId = HasteCard, Name = "haste", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
+            context.Add(new Card { CardId = SprintCard, Name = "sprint", Duration = 600, BuffType = BuffType.Good, GroupId = 7 });
+            context.Add(new Card { CardId = BriefCard, Name = "brief", Duration = 20, BuffType = BuffType.Good });
+            context.Add(SelfSkill(DispelSkill, DispelSkillCastId));
+            context.Add(SelfSkill(HasteSkill, HasteSkillCastId));
+            context.Add(SelfSkill(SprintSkill, SprintSkillCastId));
+            context.Add(SelfSkill(BriefSkill, BriefSkillCastId));
+            context.Add(new BCard
+            {
+                CardId = RefreshCard, Type = BCardType.CardType.RecoveryAndDamagePercent, SubType = 11, FirstData = RefreshPercent, ThirdData = 1
             });
             // The card an item gives is the one its buff effect names.
             context.Add(new BCard { ItemVNum = Booster, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = BoostCard });
@@ -1409,6 +1497,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
         }
+
+        // As the client data has them: target type 1 centres the skill on its caster.
+        private static Skill SelfSkill(short vnum, short castId) => new()
+        {
+            SkillVNum = vnum, IsAdventurerSkill = true, Name = "skill" + vnum, CastId = castId, SkillType = 1, TargetType = 1, Cooldown = 6,
+            Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+        };
 
         private static Item Worn(short vnum, EquipmentType slot, ItemType type) => new()
         {
