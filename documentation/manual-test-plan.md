@@ -5227,6 +5227,9 @@ confirms "Do you want to create the raid map?".
 - [ ] A invites B (the client sends `rd 1 <B>`): B is asked to join A's team; accepting puts B in it and
       A sees that B joined
 - [ ] B answers an invitation A never sent (e.g. from an old dialog): nothing happens
+- [ ] A, in the team, types `$Party F` for a player F outside it: A reads "Cannot form a party as a
+      team member." and F is not asked. F types `$Party A`: F reads "The player is a member of a raid
+      team." and A is not asked
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
       yellow chat line. A kicks C: C is told they were kicked
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
