@@ -59,6 +59,24 @@ namespace NosCore.PacketHandlers.Group
                         return;
                     }
 
+                    if (clientSession.Character.Group.Type != GroupType.Group)
+                    {
+                        await clientSession.SendPacketAsync(new InfoiPacket
+                        {
+                            Message = Game18NConstString.CantPartyAsTeamMember
+                        });
+                        return;
+                    }
+
+                    if (hasTargetSession && targetSession.Group.Type != GroupType.Group)
+                    {
+                        await clientSession.SendPacketAsync(new InfoiPacket
+                        {
+                            Message = Game18NConstString.PlayerIsRaidMember
+                        });
+                        return;
+                    }
+
                     if (!hasTargetSession || targetSession.Group.IsGroupFull)
                     {
                         await clientSession.SendPacketAsync(new InfoiPacket
