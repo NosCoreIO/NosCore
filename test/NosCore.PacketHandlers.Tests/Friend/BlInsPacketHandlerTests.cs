@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -14,11 +15,13 @@ using NosCore.GameObject.Services.BlackListService;
 using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
 
@@ -77,6 +80,37 @@ namespace NosCore.PacketHandlers.Tests.Friend
                 .And(TheCachedBlacklistShouldBeDropped)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task BlacklistingAFriendIsRefused()
+        {
+            await new Spec("Blacklisting a friend is refused")
+                .Given(TheBlacklistAnswers_, LanguageKey.CANT_BLOCK_FRIEND)
+                .WhenAsync(BlacklistingDisconnectedCharacter)
+                .Then(TheCharacterIsTold_, Game18NConstString.CannotBlackListFriend)
+                .And(TheCachedBlacklistShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BlacklistingTwiceIsRefused()
+        {
+            await new Spec("Blacklisting twice is refused")
+                .Given(TheBlacklistAnswers_, LanguageKey.ALREADY_BLACKLISTED)
+                .WhenAsync(BlacklistingDisconnectedCharacter)
+                .Then(TheCharacterIsTold_, Game18NConstString.AlreadyBlacklisted)
+                .And(TheCachedBlacklistShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        private void TheBlacklistAnswers_(LanguageKey answer) =>
+            World.BlacklistHub.Setup(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>())).ReturnsAsync(answer);
+
+        private void TheCharacterIsTold_(Game18NConstString message) =>
+            Assert.AreEqual(message, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
+
+        private void TheCachedBlacklistShouldBeKept() =>
+            BlacklistCache.Verify(s => s.Invalidate(It.IsAny<long>()), Times.Never);
 
         private ClientSession TargetSession;
         private Mock<IBlacklistCacheService> BlacklistCache;
