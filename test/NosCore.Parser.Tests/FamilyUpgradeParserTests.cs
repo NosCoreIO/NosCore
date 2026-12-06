@@ -55,6 +55,8 @@ namespace NosCore.Parser.Tests
                 new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
             File.WriteAllText(Path.Combine(_folder, "Item.dat"), string.Join("\r\n#========================================================\r\n",
                 Row(1084, 3000, "0\t0\t0\t0"),
+                Row(9679, 1000000, "3\t0\t0\t0"),
+                Row(9684, 900000000, "20\t9683\t0\t5"),
                 Row(9693, 3000000, "19\t9692\t3\t2"),
                 Row(9694, 500000, "2\t0\t4\t0"),
                 Row(9695, 2000000, "7\t9694\t4\t1"),
@@ -72,7 +74,7 @@ namespace NosCore.Parser.Tests
                 .Given(ThePacketTraceHolds_, FamilyShopTrace)
                 .And(ThePacketTraceHolds_, ItemShopTrace)
                 .WhenAsync(ParsingFamilyUpgrades)
-                .Then(TheUpgradesShouldBe_, "9694:2:Warehouse:0 9695:7:Warehouse:1 9696:5:MemberLimit:0 9697:9:MemberLimit:1")
+                .Then(TheUpgradesShouldBe_, "9679:3:AttackAndDefence:0:1 9684:20:AttackAndDefence:5:10 9694:2:Warehouse:0:0 9695:7:Warehouse:1:0 9696:5:MemberLimit:0:0 9697:9:MemberLimit:1:0")
                 .ExecuteAsync();
         }
 
@@ -104,6 +106,6 @@ namespace NosCore.Parser.Tests
 
         private void TheUpgradesShouldBe_(string expected) =>
             Assert.AreEqual(expected, string.Join(" ", _saved.OrderBy(s => s.ItemVNum)
-                .Select(s => $"{s.ItemVNum}:{s.FamilyLevelMinimum}:{s.UpgradeType}:{s.UpgradeLevel}")));
+                .Select(s => $"{s.ItemVNum}:{s.FamilyLevelMinimum}:{s.UpgradeType}:{s.UpgradeLevel}:{s.Percent}")));
     }
 }

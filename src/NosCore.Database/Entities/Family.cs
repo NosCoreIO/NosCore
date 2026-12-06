@@ -66,6 +66,9 @@ namespace NosCore.Database.Entities
 
         public byte WarehouseSize { get; set; }
 
+        /// <summary>How many levels of the attack and defence power boost the family bought.</summary>
+        public byte AttackAndDefenceBoost { get; set; }
+
         public virtual ICollection<Warehouse> Warehouses { get; set; }
     }
 }
