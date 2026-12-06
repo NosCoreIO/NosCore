@@ -52,12 +52,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return await context.Set<Family>().AsNoTracking().SingleAsync(f => f.FamilyId == familyId);
         }
 
-        private static async Task<GmbrSubPacket> ListedAsync(TestClient client, long characterId)
+        // A list pushed by an earlier change can still be on its way, so the one wanted is waited for.
+        private static async Task ListsAsync(TestClient client, long characterId, FamilyMemberRank rank)
         {
             var asked = client.Mark();
             await client.SendAsync(new GListPacket { Type = GListPacketType.MemberList });
-            var list = await client.ExpectSinceAsync<GmbrPacket>(asked, null, "the member list");
-            return (list.Members ?? []).OfType<GmbrSubPacket>().Single(m => m.CharacterId == characterId);
+            await client.ExpectSinceAsync<GmbrPacket>(asked,
+                p => (p.Members ?? []).OfType<GmbrSubPacket>().Any(m => m.CharacterId == characterId && m.Rank == rank), $"the member list showing {rank}");
         }
 
         [TestMethod]
@@ -70,7 +71,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(new FamilyTitlePacket { CharacterName = member.Name, Rank = FamilyMemberRank.Uncle });
 
-            Assert.AreEqual(FamilyMemberRank.Uncle, (await ListedAsync(alice, member.CharacterId)).Rank);
+            await ListsAsync(alice, member.CharacterId, FamilyMemberRank.Uncle);
             Assert.AreEqual(StoredRank.Uncle, (await StoredMembershipAsync(member.CharacterId)).Rank);
         }
 
@@ -85,7 +86,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.SendAsync(new FamilyTitlePacket { CharacterName = other.Name, Rank = FamilyMemberRank.Aunt });
 
-            Assert.AreEqual(FamilyMemberRank.Nothing, (await ListedAsync(bob, other.CharacterId)).Rank);
+            await ListsAsync(bob, other.CharacterId, FamilyMemberRank.Nothing);
             Assert.AreEqual(StoredRank.Nothing, (await StoredMembershipAsync(other.CharacterId)).Rank);
         }
 
@@ -112,11 +113,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var family = await Harness.AddFamilyAsync(head, member);
             await using var alice = await EnterAsync(head);
             await alice.SendAsync(new FamilyTitlePacket { CharacterName = member.Name, Rank = FamilyMemberRank.Father });
-            Assert.AreEqual(FamilyMemberRank.Father, (await ListedAsync(alice, member.CharacterId)).Rank);
+            await ListsAsync(alice, member.CharacterId, FamilyMemberRank.Father);
 
             await alice.SendAsync(new FamilyGenderPacket { Gender = GenderType.Male });
 
-            Assert.AreEqual(FamilyMemberRank.Nothing, (await ListedAsync(alice, member.CharacterId)).Rank);
+            await ListsAsync(alice, member.CharacterId, FamilyMemberRank.Nothing);
             Assert.AreEqual(StoredRank.Nothing, (await StoredMembershipAsync(member.CharacterId)).Rank);
             Assert.AreEqual(GenderType.Male, (await StoredFamilyAsync(family.FamilyId)).FamilyHeadGender);
         }
@@ -130,7 +131,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var bob = await EnterAsync(member);
 
             await bob.SendAsync(new FamilyGenderPacket { Gender = GenderType.Male });
-            await ListedAsync(bob, member.CharacterId);
+            await ListsAsync(bob, member.CharacterId, FamilyMemberRank.Nothing);
 
             Assert.AreEqual(GenderType.Female, (await StoredFamilyAsync(family.FamilyId)).FamilyHeadGender);
         }
