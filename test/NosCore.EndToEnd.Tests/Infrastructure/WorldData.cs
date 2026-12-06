@@ -494,11 +494,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short SoulGem = 1015;
 
         // Upgrades and perfects specialist cards, through the same upgrade window as the blacksmith.
-        private const short AlchemistVNum = 21;
+        private const short AlchemistVNum = 22;
         public const short AlchemistX = 104;
         public const short AlchemistY = 104;
         public static readonly int Alchemist = CellId(Town, AlchemistX, AlchemistY);
-        private const short AlchemistDialog = 7;
+        private const short AlchemistDialog = 8;
         private const byte AlchemistShop = 7;
 
         // Hands out the second of two story chapters from level 19, once the first is played to its
