@@ -903,6 +903,29 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task WitchLaurenaWaitsAloneInHerHouse()
+        {
+            var script = await LoadAsync("raid-witch-laurena");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(20, script.Definition.Id);
+            Assert.AreEqual(5977, script.Definition.RequiredItems.Single().VNum);
+            CollectionAssert.IsSubsetOf(new[] { "clock(60m)", "monsterLocker(1,1,2326)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task KillingWitchLaurenaWinsTheRaid()
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-witch-laurena")).OnMonsterKilled(run, 1, 2326);
+
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
         public async Task OnlyTheFieryGiantsHoldTheGrenigasLavaFields()
         {
             var run = new RecordingRun();
