@@ -237,7 +237,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short CrafterX = 60;
         public const short CrafterY = 60;
         public static readonly int Crafter = CellId(Market, CrafterX, CrafterY);
-        public const short Charm = 2033;
+        public const short Charm = 2036;
         public const short GemsPerCharm = 2;
 
         // A mount whose booster gives one buff when it is used and another when the boost runs out,
