@@ -114,6 +114,8 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        private static readonly Duration WanderPause = Duration.FromSeconds(1);
+
         public static Task MoveAsync(this INonPlayableEntity nonPlayableEntity, IHeuristic distanceCalculator, IClock clock, IRandomProvider random)
         {
             if (!nonPlayableEntity.IsAlive)
@@ -126,18 +128,23 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return Task.CompletedTask;
             }
 
-            var time = (clock.GetCurrentInstant().Minus(nonPlayableEntity.LastMove)).TotalMilliseconds;
-
-            if (!(time > random.Next(400, 3200)))
+            // An idle walker weighs a step once a second and takes it on a coin flip.
+            var now = clock.GetCurrentInstant();
+            if (now - nonPlayableEntity.LastMove < WanderPause)
             {
                 return Task.CompletedTask;
             }
 
-            var mapX = nonPlayableEntity.MapX;
-            var mapY = nonPlayableEntity.MapY;
-            if (!nonPlayableEntity.MapInstance.Map.GetFreePosition(ref mapX, ref mapY,
-                (byte)random.Next(0, 3),
-                (byte)random.Next(0, 3), random))
+            if (random.Next(0, 2) == 0)
+            {
+                nonPlayableEntity.LastMove = now;
+                return Task.CompletedTask;
+            }
+
+            var mapX = nonPlayableEntity.PositionX;
+            var mapY = nonPlayableEntity.PositionY;
+            if (!nonPlayableEntity.MapInstance.Map.TryWanderStep(ref mapX, ref mapY,
+                nonPlayableEntity.MapX, nonPlayableEntity.MapY, random))
             {
                 return Task.CompletedTask;
             }

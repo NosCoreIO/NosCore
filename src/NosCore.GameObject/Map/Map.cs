@@ -47,35 +47,39 @@ namespace NosCore.GameObject.Map
 
         public byte this[short x, short y] => Data.AsSpan().Slice(4 + y * Width + x, 1)[0];
 
-        internal bool GetFreePosition(ref short firstX, ref short firstY, byte xpoint, byte ypoint, IRandomProvider random)
+        // An idle step is one or two cells from where the walker stands. Once it is WanderReach
+        // cells or more from home it only steps closer, so it drifts around home without leaving.
+        private const int WanderStep = 2;
+        private const int WanderReach = 3;
+
+        public bool TryWanderStep(ref short x, ref short y, short homeX, short homeY, IRandomProvider random)
         {
-            var minX = (short)(-xpoint + firstX);
-            var maxX = (short)(xpoint + firstX);
-
-            var minY = (short)(-ypoint + firstY);
-            var maxY = (short)(ypoint + firstY);
-
+            var fromHome = Math.Max(Math.Abs(x - homeX), Math.Abs(y - homeY));
             var cells = new List<(short X, short Y)>();
-            for (var y = minY; y <= maxY; y++)
+            for (var dy = -WanderStep; dy <= WanderStep; dy++)
             {
-                for (var x = minX; x <= maxX; x++)
+                for (var dx = -WanderStep; dx <= WanderStep; dx++)
                 {
-                    if ((x != firstX) || (y != firstY))
+                    var cell = ((short)(x + dx), (short)(y + dy));
+                    if ((dx == 0 && dy == 0)
+                        || fromHome >= WanderReach && Math.Max(Math.Abs(cell.Item1 - homeX), Math.Abs(cell.Item2 - homeY)) >= fromHome)
                     {
-                        cells.Add((x, y));
+                        continue;
                     }
+
+                    cells.Add(cell);
                 }
             }
 
             foreach (var cell in cells.OrderBy(_ => random.Next(0, int.MaxValue)))
             {
-                if (IsBlockedZone(firstX, firstY, cell.X, cell.Y))
+                if (IsBlockedZone(x, y, cell.X, cell.Y))
                 {
                     continue;
                 }
 
-                firstX = cell.X;
-                firstY = cell.Y;
+                x = cell.X;
+                y = cell.Y;
                 return true;
             }
 
