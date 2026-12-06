@@ -225,6 +225,170 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual<short?>(10, await AmountAtAsync(3));
         }
 
+        [TestMethod]
+        public async Task MovingOntoAnOccupiedSlotSwapsTheTwoItems()
+        {
+            await StoreStackAsync(4, 3);
+            await StoreStackAsync(9, 7);
+            Assert.IsTrue(await Service.MoveItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7));
+            Assert.AreEqual<short?>(9, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(4, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task MovingFromAnEmptySlotChangesNothing()
+        {
+            await StoreStackAsync(4, 3);
+            Assert.IsFalse(await Service.MoveItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 5, 7));
+            Assert.AreEqual<short?>(4, await AmountAtAsync(3));
+            Assert.IsNull(await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task WithdrawingFromASlotHandsBackItsItem()
+        {
+            var id = await StoreStackAsync(4, 3);
+            var withdrawn = await Service.WithdrawItemFromSlotAsync(OwnerId, WarehouseType.FamilyWareHouse, 3);
+            Assert.AreEqual(id, withdrawn.NotNull().Id);
+            Assert.IsNull(await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task WithdrawingFromAnEmptySlotHandsBackNothing()
+        {
+            await StoreStackAsync(4, 3);
+            Assert.IsNull(await Service.WithdrawItemFromSlotAsync(OwnerId, WarehouseType.FamilyWareHouse, 5));
+            Assert.AreEqual<short?>(4, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task WithdrawingTheLastItemDeletesTheEmptyWarehouseAndItsItem()
+        {
+            var id = await StoreStackAsync(4, 3);
+            var stored = (await Service.GetItemBySlotAsync(OwnerId, WarehouseType.FamilyWareHouse, 3)).NotNull();
+            Assert.IsTrue(await Service.WithdrawItemAsync(id));
+            Assert.IsNull(await WarehouseDao.FirstOrDefaultAsync(w => w.Id == stored.WarehouseId));
+            Assert.IsNull(await ItemInstanceDao.FirstOrDefaultAsync(i => i.Id == stored.ItemInstanceId));
+        }
+
+        [TestMethod]
+        public async Task WithdrawingOneOfTwoItemsKeepsTheWarehouse()
+        {
+            var id = await StoreStackAsync(4, 3);
+            await StoreStackAsync(9, 7);
+            var stored = (await Service.GetItemBySlotAsync(OwnerId, WarehouseType.FamilyWareHouse, 3)).NotNull();
+            Assert.IsTrue(await Service.WithdrawItemAsync(id));
+            Assert.IsNotNull(await WarehouseDao.FirstOrDefaultAsync(w => w.Id == stored.WarehouseId));
+            Assert.AreEqual<short?>(9, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task AnItemIsFoundByItsWarehouseRow()
+        {
+            var id = await StoreStackAsync(4, 3);
+            var link = (await Service.GetItemsAsync(id, null, WarehouseType.FamilyWareHouse, null)).Single();
+            Assert.AreEqual(id, link.WarehouseItemId);
+            Assert.AreEqual((short)3, link.Slot);
+            Assert.AreEqual((short)4, link.ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        public async Task AnUnknownWarehouseRowFindsNothing()
+        {
+            await StoreStackAsync(4, 3);
+            Assert.AreEqual(0, (await Service.GetItemsAsync(Guid.NewGuid(), null, WarehouseType.FamilyWareHouse, null)).Count);
+        }
+
+        [TestMethod]
+        public async Task ListingOneSlotOnlyListsThatSlot()
+        {
+            await StoreStackAsync(4, 3);
+            await StoreStackAsync(9, 7);
+            var link = (await Service.GetItemsAsync(null, OwnerId, WarehouseType.FamilyWareHouse, 7)).Single();
+            Assert.AreEqual((short)9, link.ItemInstance.Amount);
+        }
+
+        [TestMethod]
+        public async Task TheFamilyWarehouseAndThePersonalOneAreKeptApart()
+        {
+            await StoreStackAsync(4, 3);
+            Assert.AreEqual(0, (await Service.GetWarehouseItemsAsync(OwnerId, WarehouseType.Warehouse)).Count);
+            Assert.AreEqual(1, (await Service.GetWarehouseItemsAsync(OwnerId, WarehouseType.FamilyWareHouse)).Count);
+        }
+
+        [TestMethod]
+        public async Task ReturningToAnEmptySlotStoresTheItemThere()
+        {
+            Assert.IsTrue(await Service.ReturnItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3,
+                new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = 6 }));
+            Assert.AreEqual<short?>(6, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task ReturningOntoAnotherItemUsesTheFirstFreeSlot()
+        {
+            await StoreStackAsync(4, 0);
+            Assert.IsTrue(await Service.ReturnItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 0,
+                new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1013, Amount = 6 }));
+            Assert.AreEqual<short?>(4, await AmountAtAsync(0));
+            Assert.AreEqual<short?>(6, await AmountAtAsync(1));
+        }
+
+        [TestMethod]
+        public async Task ReturningASavedStackRemovesItsOwnRow()
+        {
+            await StoreStackAsync(4, 3);
+            var returned = await SavedInstanceAsync(6);
+            Assert.IsTrue(await Service.ReturnItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, returned));
+            Assert.AreEqual<short?>(10, await AmountAtAsync(3));
+            Assert.IsNull(await ItemInstanceDao.FirstOrDefaultAsync(i => i.Id == returned.Id));
+        }
+
+        [TestMethod]
+        public async Task SplittingAnotherItemChangesNothing()
+        {
+            await StoreStackAsync(10, 3);
+            var split = new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1013, Amount = 4 };
+            Assert.IsFalse(await Service.SplitItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, split));
+            Assert.AreEqual<short?>(10, await AmountAtAsync(3));
+            Assert.IsNull(await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task SplittingTheWholeStackChangesNothing()
+        {
+            await StoreStackAsync(10, 3);
+            Assert.IsFalse(await Service.SplitItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, await SavedInstanceAsync(10)));
+            Assert.AreEqual<short?>(10, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task SplittingAnEmptySlotChangesNothing()
+        {
+            Assert.IsFalse(await Service.SplitItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, await SavedInstanceAsync(4)));
+            Assert.IsNull(await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task TakingNothingChangesNothing()
+        {
+            var id = await StoreStackAsync(10, 3);
+            Assert.IsFalse(await Service.TakeItemAsync(id, 0));
+            Assert.IsFalse(await Service.TakeItemAsync(Guid.NewGuid(), 1));
+            Assert.AreEqual<short?>(10, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task AFullFamilyWarehouseHasNoFreeSlot()
+        {
+            for (short slot = 0; slot < Service.GetMaxSlots(WarehouseType.FamilyWareHouse); slot++)
+            {
+                await StoreStackAsync(1, slot);
+            }
+
+            Assert.IsNull(await Service.GetFreeSlotAsync(OwnerId, WarehouseType.FamilyWareHouse));
+        }
+
         private async Task<ItemInstanceDto> SavedInstanceAsync(short amount)
         {
             var instance = new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = amount };
