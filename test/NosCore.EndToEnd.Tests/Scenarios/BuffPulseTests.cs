@@ -1,0 +1,120 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Player;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class BuffPulseTests
+    {
+        private const int MostHp = 221;
+        private const int MostMp = 60;
+        private static readonly TimeSpan FewPulses = TimeSpan.FromSeconds(10);
+
+        private static async Task<TestClient> BearingAsync(short card, Action<NosCore.Database.Entities.Character>? configure = null)
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 75, configure);
+            await Harness.GiveBuffAsync(player, card, 600);
+            var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            return alice;
+        }
+
+        [TestMethod]
+        public async Task ABurnTakesHpEveryPulse()
+        {
+            await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = 150);
+
+            var burnt = await alice.ExpectAsync<StatPacket>(p => p.Hp < 150, "the first pulse", FewPulses);
+
+            Assert.AreEqual(150 - WorldData.BurnPerPulse, burnt.Hp);
+            Assert.AreEqual(MostMp, burnt.Mp, "the MP is left alone");
+        }
+
+        [TestMethod]
+        public async Task ABurnNeverTakesTheLastHitPoint()
+        {
+            await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = WorldData.BurnPerPulse + 5);
+            var entered = alice.Mark();
+
+            await alice.ExpectSinceAsync<StatPacket>(entered, p => p.Hp == 1, "one hit point left", FewPulses);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(entered, p => p.Hp == 0, TimeSpan.FromSeconds(3)), "the burn does not kill");
+            Assert.IsFalse(alice.Since<DiePacket>(entered).Any(p => p.VisualId == alice.CharacterId), "nobody sees her die");
+        }
+
+        [TestMethod]
+        public async Task AMendingCardGivesHpBackEveryPulse()
+        {
+            await using var alice = await BearingAsync(WorldData.MendCard, c => c.Hp = 100);
+
+            var mended = await alice.ExpectAsync<StatPacket>(p => p.Hp > 100, "the first pulse", FewPulses);
+
+            Assert.AreEqual(100 + WorldData.MendPerPulse, mended.Hp);
+        }
+
+        [TestMethod]
+        public async Task AMendingCardStopsAtTheMostHp()
+        {
+            await using var alice = await BearingAsync(WorldData.MendCard, c => c.Hp = MostHp - 5);
+
+            var mended = await alice.ExpectAsync<StatPacket>(p => p.Hp > MostHp - 5, "the first pulse", FewPulses);
+
+            Assert.AreEqual(MostHp, mended.Hp, "no more than the bar holds");
+        }
+
+        [TestMethod]
+        public async Task AManaBurnTakesMpEveryPulseAndLeavesTheHp()
+        {
+            await using var alice = await BearingAsync(WorldData.ManaBurnCard);
+
+            var burnt = await alice.ExpectAsync<StatPacket>(p => p.Mp < MostMp, "the first pulse", FewPulses);
+
+            Assert.AreEqual((MostHp, MostMp - WorldData.ManaBurnPerPulse), (burnt.Hp, burnt.Mp));
+        }
+
+        [TestMethod]
+        public async Task ARefreshingCardGivesBackAShareOfTheMostHpEveryPulse()
+        {
+            await using var alice = await BearingAsync(WorldData.RefreshCard, c => c.Hp = 100);
+
+            var refreshed = await alice.ExpectAsync<StatPacket>(p => p.Hp > 100, "the first pulse", FewPulses);
+
+            Assert.AreEqual(100 + MostHp * WorldData.RefreshPercent / 100, refreshed.Hp);
+        }
+
+        [TestMethod]
+        public async Task ACardThatBlocksHealingStopsAMendingCard()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 75, c => c.Hp = 100);
+            await Harness.GiveBuffAsync(player, WorldData.MendCard, 600);
+            await Harness.GiveBuffAsync(player, WorldData.HealBlockCard, 600);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(0, p => p.Hp > 100, TimeSpan.FromSeconds(5)), "no HP comes back");
+        }
+
+        [TestMethod]
+        public async Task ACardThatStopsHpLossShieldsFromABurn()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 75, c => c.Hp = 150);
+            await Harness.GiveBuffAsync(player, WorldData.BurnCard, 600);
+            await Harness.GiveBuffAsync(player, WorldData.NumbCard, 600);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            Assert.IsTrue(await alice.NoneSinceAsync<StatPacket>(0, p => p.Hp < 150, TimeSpan.FromSeconds(5)), "no HP is lost");
+        }
+    }
+}

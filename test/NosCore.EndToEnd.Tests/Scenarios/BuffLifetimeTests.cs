@@ -1,0 +1,137 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Database.Entities;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Battle;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class BuffLifetimeTests
+    {
+        private const int MostHp = 221;
+
+        [TestMethod]
+        public async Task ACardItsBearerCarriesIsShownWithTheTimeItHasLeft()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 76);
+            await Harness.GiveBuffAsync(player, WorldData.VigourCard, 600);
+            await using var alice = Harness.Client(player);
+
+            await alice.EnterWorldAsync(player.Slot);
+
+            var shown = await alice.ExpectAsync<VbPacket>(p => p.CardId == WorldData.VigourCard, "the card on entering");
+            Assert.IsTrue(shown.IsActivated, "it is on");
+            Assert.IsTrue(shown.RemainingTime is > 5900 and <= 6000, $"about ten minutes left, not {shown.RemainingTime} tenths");
+        }
+
+        [TestMethod]
+        public async Task ACardThatRunsOutIsTakenOffAndItsBearerIsTold()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 41, 76);
+            await Harness.GiveBuffAsync(player, WorldData.FleetingCard, 2);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            PacketAssert.AreEqual(new VbPacket { CardId = WorldData.FleetingCard, IsActivated = false },
+                await alice.ExpectAsync<VbPacket>(p => p.CardId == WorldData.FleetingCard && !p.IsActivated, "the card taken off",
+                    TimeSpan.FromSeconds(10)));
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = alice.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.EffectTimedOut,
+            }, alice.Received.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.EffectTimedOut));
+        }
+
+        [TestMethod]
+        public async Task ACardOutlastsALogoutAndComesBackWithTheTimeItHadLeft()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 42, 76);
+            await Harness.GiveBuffAsync(player, WorldData.VigourCard, 600);
+            await using (var alice = Harness.Client(player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                await alice.ExpectAsync<VbPacket>(p => p.CardId == WorldData.VigourCard, "the card on entering");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+
+            var shown = await back.ExpectAsync<VbPacket>(p => p.CardId == WorldData.VigourCard, "the card on coming back");
+            Assert.IsTrue(shown.IsActivated, "it is still on");
+            Assert.IsTrue(shown.RemainingTime is > 5000 and < 6000, $"less than it had, not {shown.RemainingTime} tenths");
+            await using var context = Harness.Database.CreateContext();
+            Assert.AreEqual(1, await context.Set<StaticBuff>().CountAsync(b => b.CharacterId == player.CharacterId && b.CardId == WorldData.VigourCard),
+                "it is stored once");
+        }
+
+        [TestMethod]
+        public async Task ACardThatRaisesTheMostHpRaisesTheBar()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 43, 76);
+            await Harness.GiveBuffAsync(player, WorldData.VigourCard, 600);
+            await using var alice = Harness.Client(player);
+
+            await alice.EnterWorldAsync(player.Slot);
+
+            var bars = await alice.ExpectAsync<StatPacket>(p => p.HpMaximum > MostHp, "the bar raised by the card");
+            Assert.AreEqual(MostHp + WorldData.VigourHp, bars.HpMaximum);
+        }
+
+        [TestMethod]
+        public async Task DyingTakesOffTheCardsASkillGave()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 80, 21, c => c.Hp = 1);
+            await Harness.TeachAsync(player, WorldData.WingsSkill);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            var cast = alice.Mark();
+            await alice.SendAsync(new UseSkillPacket
+            {
+                CastId = WorldData.WingsSkillCastId, TargetVisualType = VisualType.Player, TargetId = alice.CharacterId
+            });
+            await alice.ExpectSinceAsync<BfPacket>(cast, p => p.VisualId == alice.CharacterId && p.Buff is { Duration: > 0 } buff
+                && buff.BuffId == WorldData.WingsCard, "the wings");
+            var provoked = alice.Mark();
+
+            await Steps.HitUntilAsync(alice, alice, WorldData.Biter, hit => hit.Damage != 0);
+
+            await alice.ExpectSinceAsync<DiePacket>(provoked, p => p.VisualId == alice.CharacterId, "her death", TimeSpan.FromSeconds(20));
+            await alice.ExpectSinceAsync<BfPacket>(provoked, p => p.VisualId == alice.CharacterId && p.Buff is { Duration: 0 } buff
+                && buff.BuffId == WorldData.WingsCard, "the wings taken off");
+        }
+
+        [TestMethod]
+        public async Task ACardThatRunsOutLeavesTheCardItIsFollowedBy()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 44, 76);
+            await Harness.GiveBuffAsync(player, WorldData.FadingCard, 2);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 45, 76);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            var watched = bob.Mark();
+
+            await alice.ExpectAsync<VbPacket>(p => p.CardId == WorldData.FadingCard && !p.IsActivated, "the card running out",
+                TimeSpan.FromSeconds(10));
+
+            await bob.ExpectSinceAsync<BfPacket>(watched, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.Buff is { Duration: > 0 } buff && buff.BuffId == WorldData.AftermathCard, "the card that follows, seen by those around");
+        }
+    }
+}
