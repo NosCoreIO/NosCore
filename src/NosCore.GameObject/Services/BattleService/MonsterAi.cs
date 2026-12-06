@@ -236,6 +236,9 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         return await StepAlongPathAsync(entity, entity.MapX, entity.MapY, cellsToLeave: 0);
     }
 
+    // The basic cooldown counts fifths of a second, unlike a skill's cooldown.
+    private const int BasicCooldownStepMs = 200;
+
     private ChosenSkill BasicAttack(INonPlayableEntity entity)
     {
         var npcMonster = entity.NpcMonster;
@@ -244,10 +247,10 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             SkillVnum: 0,
             CastId: 0,
             SkillRange: Math.Max(1, (int)npcMonster.BasicRange),
-            CooldownMs: Math.Max(200, cooldown * 100));
+            CooldownMs: Math.Max(BasicCooldownStepMs, cooldown * BasicCooldownStepMs));
     }
 
-    // Deciseconds added to or taken off the time between basic attacks, as the basic cooldown counts them.
+    // Steps added to or taken off the time between basic attacks, as the basic cooldown counts them.
     private int AttackTimeChange(INonPlayableEntity entity)
     {
         var change = 0;
