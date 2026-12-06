@@ -595,6 +595,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var started in startedSideEffects ?? [])
         {
+            await AnnounceAsync(target, started, Game18NConstString.SideEffectStarted);
             await NotifyMovementAsync(target, started);
         }
 
