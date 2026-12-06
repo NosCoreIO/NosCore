@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await character.UseUpOneAsync(evt.InventoryItem);
 
             var duration = Duration.Min(left + Duration.FromSeconds(item.EffectValue), maximum);
-            await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId), duration);
+            await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId), duration, item.VNum);
             await heatService.RefreshAsync(character);
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await session.SendPacketAsync(new SayiPacket

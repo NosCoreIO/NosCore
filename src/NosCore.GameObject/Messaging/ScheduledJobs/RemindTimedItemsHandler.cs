@@ -9,14 +9,19 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    // Refreshes the timers the client shows on each bonus item in use: the hours left, -1 for a permanent one.
+    // Refreshes the timers the client shows on each bonus item in use (the hours left, -1 for a permanent one),
+    // then tells the player how many minutes each buff started by an item has left.
     [UsedImplicitly]
-    public sealed class RemindTimedItemsHandler(IClock clock, ISessionRegistry sessionRegistry)
+    public sealed class RemindTimedItemsHandler(IClock clock, ISessionRegistry sessionRegistry, IBuffService buffService)
     {
         [UsedImplicitly]
         public async Task Handle(RemindTimedItemsMessage _)
@@ -40,12 +45,29 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         } : null)
                         .Where(i => i != null)
                         .ToList();
-                    if (items.Count == 0)
+                    if (items.Count != 0)
                     {
-                        continue;
+                        await session.SendPacketAsync(new UmiPacket { Items = items });
                     }
 
-                    await session.SendPacketAsync(new UmiPacket { Items = items });
+                    foreach (var buff in buffService.GetActiveBuffs(session.Character)
+                                 .Where(b => b.Static && b.ExpiresAt != Instant.MaxValue))
+                    {
+                        if (buff.ItemVNum is not { } vnum)
+                        {
+                            continue;
+                        }
+
+                        await session.SendPacketAsync(new SayiPacket
+                        {
+                            VisualType = VisualType.Player,
+                            VisualId = session.Character.CharacterId,
+                            Type = SayColorType.Red,
+                            Message = Game18NConstString.RemainingTimeMinutes,
+                            ArgumentType = 2,
+                            Game18NArguments = { vnum.ToString(), (int)Math.Ceiling((buff.ExpiresAt - now).TotalMinutes) }
+                        });
+                    }
                 }
             }
         }
