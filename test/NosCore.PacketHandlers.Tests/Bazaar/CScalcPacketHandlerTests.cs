@@ -24,6 +24,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -232,6 +233,76 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         {
             var packet = (RCScalcPacket?)Session.LastPackets.FirstOrDefault(s => s is RCScalcPacket);
             Assert.AreEqual(value, packet?.Total);
+        }
+            private BazaarLink StockedListing() => new()
+        {
+            SellerName = Session.Character.Name,
+            BazaarItem = new BazaarItemDto { Price = 70, Amount = 2, SellerId = Session.Character.CharacterId },
+            ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 2 }
+        };
+
+        private Task RetrievingListing_Async(long bazaarId) =>
+            CScalcPacketHandler.ExecuteAsync(new CScalcPacket { BazaarId = bazaarId, Price = 70, Amount = 2, VNum = 1012 }, Session);
+
+        private void TheFailureLineShouldShowTheListing()
+        {
+            PacketAssert.AreEqual(new RCScalcPacket
+            {
+                Type = VisualType.Player, Price = 70, RemainingAmount = 0, Amount = 2, Taxes = 0, Total = 0
+            }, Session.LastPackets.OfType<RCScalcPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task NothingIsRetrievedWithTheBazaarWindowClosed()
+        {
+            var other = await World.CreateSessionAsync();
+
+            await CScalcPacketHandler.ExecuteAsync(new CScalcPacket { BazaarId = 0, Price = 50, Amount = 1, VNum = 1012 }, other);
+
+            Assert.IsFalse(other.LastPackets.Any());
+            BazaarHttpClient.Verify(b => b.GetBazaar(It.IsAny<long>(), null, null, null, null, null, null, null, null), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task UnsoldItemsNeedRoomInTheBag()
+        {
+            BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
+                .ReturnsAsync(new List<BazaarLink> { StockedListing() });
+            InventoryIsFull();
+
+            await RetrievingListing_Async(3);
+
+            Assert.AreEqual(Game18NConstString.NotEnoughSpace, Session.LastPackets.OfType<InfoiPacket>().Single().Message);
+            TheFailureLineShouldShowTheListing();
+            BazaarHttpClient.Verify(b => b.ClaimBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AClaimTheMasterRefusesPaysNothing()
+        {
+            BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
+                .ReturnsAsync(new List<BazaarLink> { StockedListing() });
+            var gold = Session.Character.Gold;
+
+            await RetrievingListing_Async(3);
+
+            TheFailureLineShouldShowTheListing();
+            Assert.AreEqual(gold, Session.Character.Gold);
+        }
+
+        [TestMethod]
+        public async Task AnUnreachableMasterIsCompensated()
+        {
+            BazaarHttpClient.Setup(b => b.GetBazaar(3, null, null, null, null, null, null, null, null))
+                .ReturnsAsync(new List<BazaarLink> { StockedListing() });
+            BazaarHttpClient.Setup(b => b.ClaimBazaarAsync(It.IsAny<Guid>(), 3, It.IsAny<long>()))
+                .ThrowsAsync(new TimeoutException());
+            BazaarHttpClient.Setup(b => b.CompensateBazaarAsync(It.IsAny<Guid>())).ReturnsAsync(true);
+
+            await RetrievingListing_Async(3);
+
+            BazaarHttpClient.Verify(b => b.CompensateBazaarAsync(It.IsAny<Guid>()), Times.Once);
+            TheFailureLineShouldShowTheListing();
         }
     }
 }
