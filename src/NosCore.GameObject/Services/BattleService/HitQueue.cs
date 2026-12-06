@@ -271,7 +271,7 @@ public sealed class HitQueue(
                 await buffService.InflictCardsAsync(target, request.Origin, request.Skill.BCards);
             }
 
-            if (isPvp && !killed && attackerStats.PvpShell.MpDrain > 0)
+            if (isPvp && !killed && attackerStats.PvpShell.MpDrain > 0 && !defenderStats.PvpShell.ProtectedFromManaDrain)
             {
                 target.Mp = Math.Max(0, target.Mp - attackerStats.PvpShell.MpDrain);
             }

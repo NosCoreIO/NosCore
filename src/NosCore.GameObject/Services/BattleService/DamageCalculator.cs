@@ -56,6 +56,11 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         // 5=same pattern as 3. NosTale uses this to decide which defence stat + which
         // of the attacker's (melee vs ranged) profiles applies.
         var context = SelectAttackContext(attacker, defender, skill);
+        if (attacker.IsPlayer && defender.IsPlayer && DodgesPvpHit(attacker, defender, context.Kind))
+        {
+            return new DamageResult(0, SuPacketHitMode.Miss);
+        }
+
         context.MonsterDefence = context.MonsterDefence * (100 - RollPercent(attacker.DefenceIgnoredChance, 0, 100)) / 100;
 
         // Morale buff: Level diff + Morale buffs, used as a baseline addition to hit
@@ -511,10 +516,20 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     // "Increases PvP damage by %s%% with a probability of 15%%".
     private const int OccasionalDamageChance = 15;
 
+    // The armour shell's dodge works on magic too, and gives way to the attacker's "always hit"
+    // weapon shell option the way the type 16 dodge gives way to the type 16 hit.
+    private bool DodgesPvpHit(CombatStats attacker, CombatStats defender, AttackKind kind)
+    {
+        var chance = defender.PvpShell.DodgeChance(kind);
+        return chance > 0 && !attacker.PvpShell.AlwaysHits && random.NextDouble() * 100 < chance;
+    }
+
     private (CombatStats Attacker, CombatStats Defender) WithPvpShell(CombatStats attacker, CombatStats defender)
     {
         var shell = attacker.PvpShell;
-        int Reduced(int defence) => defence * Math.Max(0, 100 - shell.EnemyDefenceReduction) / 100;
+        var defenceIncrease = defender.PvpShell.DefenceIncrease;
+        int Reduced(int defence) =>
+            defence * (100 + defenceIncrease) / 100 * Math.Max(0, 100 - shell.EnemyDefenceReduction) / 100;
         int Resistance(int resistance, bool ignores) =>
             ignores && random.NextDouble() * 100 < IgnoreResistanceChance ? 0 : resistance;
 

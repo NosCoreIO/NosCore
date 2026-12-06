@@ -166,6 +166,7 @@ public sealed class EquipmentStatsService(
                 bcards.AddRange(options.Select(ArmorShellBCard).OfType<BCardDto>());
                 stats = stats with
                 {
+                    PvpShell = AddPvpArmourShell(stats.PvpShell, options),
                     DignityLossReduction = stats.DignityLossReduction
                         + options.Where(o => o.ArmorShell() == ArmorShellOptionType.ReducedDignityLoss).Sum(o => o.Value),
                     RestingHpRecovery = stats.RestingHpRecovery
@@ -361,6 +362,21 @@ public sealed class EquipmentStatsService(
             Hp = recovery.Hp + Sum(WeaponShellOptionType.HpRecoveryPerKill),
             Mp = recovery.Mp + Sum(WeaponShellOptionType.MpRecoveryPerKill),
             SpPoints = recovery.SpPoints + Sum(WeaponShellOptionType.SpRecoveryPerKill),
+        };
+    }
+
+    private static PvpShellStats AddPvpArmourShell(PvpShellStats pvp, IReadOnlyCollection<EquipmentOptionDto> options)
+    {
+        int Sum(ArmorShellOptionType type) => options.Where(o => o.ArmorShell() == type).Sum(o => o.Value);
+        var all = Sum(ArmorShellOptionType.PvpDodgeAll);
+        return pvp with
+        {
+            DefenceIncrease = pvp.DefenceIncrease + Sum(ArmorShellOptionType.PvpIncreasedOverallDefence),
+            MeleeDodgeChance = pvp.MeleeDodgeChance + Sum(ArmorShellOptionType.PvpDodgeMelee) + all,
+            RangedDodgeChance = pvp.RangedDodgeChance + Sum(ArmorShellOptionType.PvpDodgeRanged) + all,
+            MagicDodgeChance = pvp.MagicDodgeChance + Sum(ArmorShellOptionType.PvpDodgeMagic) + all,
+            ProtectedFromManaDrain = pvp.ProtectedFromManaDrain
+                || options.Any(o => o.ArmorShell() == ArmorShellOptionType.PvpProtectionAgainstManaDamage),
         };
     }
 
