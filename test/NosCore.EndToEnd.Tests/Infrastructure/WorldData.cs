@@ -371,6 +371,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short EventAmulet = 4006;
         public const int EventAmuletUses = 3;
 
+        // A bow that holds two shots, reloaded from a box of arrows in the bag.
+        public const short Bow = 4009;
+        public const byte BowShots = 2;
+        public const short Arrows = 2033;
+
+        // A mini pet worn for a limited time, shown in hours in its window.
+        public const short MiniPet = 4008;
+        public const long MiniPetSeconds = 5 * 3600;
+        public const long MiniPetPrice = 300;
+
+        // Sends players into the individual arena for a fee, and does nothing else.
+        private const short ArenaMasterVNum = 19;
+        public const short ArenaMasterX = 120;
+        public const short ArenaMasterY = 112;
+        public static readonly int ArenaMaster = CellId(Town, ArenaMasterX, ArenaMasterY);
+        private const short ArenaMasterDialog = 6;
+        public const short IndividualArena = 2006;
+
         // Upgrades weapons and armour, and does nothing else.
         private const short BlacksmithVNum = 18;
         public const short BlacksmithX = 98;
@@ -483,6 +501,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = Amulet, Name = "amulet", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
                 EquipmentSlot = EquipmentType.Amulet, ItemValidTime = AmuletSeconds, LevelMinimum = AmuletLevel, Price = 200
+            });
+            context.Add(new Item
+            {
+                VNum = Bow, Name = "bow", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
+                EquipmentSlot = EquipmentType.MainWeapon, AmmunitionVNum = Arrows, MaximumAmmo = BowShots
+            });
+            context.Add(new Item { VNum = Arrows, Name = "arrows", Type = NoscorePocketType.Main, ItemType = ItemType.Main });
+            context.Add(new Item
+            {
+                VNum = MiniPet, Name = "minipet", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.MiniPet, ItemValidTime = MiniPetSeconds, Price = MiniPetPrice
             });
             context.Add(new Item
             {
@@ -780,6 +809,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedArchaeologistAsync(context);
             await SeedGamblerAsync(context);
             await SeedBlacksmithAsync(context);
+            await SeedArenaAsync(context);
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
             await SeedSampleTimeSpaceAsync(context);
@@ -988,6 +1018,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MapNpc
             {
                 MapNpcId = Shipmaster, MapId = Town, MapX = ShipmasterX, MapY = ShipmasterY, VNum = ShipmasterVNum, Dialog = ShipmasterDialog
+            });
+            await context.SaveChangesAsync();
+        }
+
+        private static async Task SeedArenaAsync(NosCoreContext context)
+        {
+            var arena = OpenMap(IndividualArena, 40, 40);
+            arena.Arena = ArenaType.Individual;
+            context.Add(arena);
+            context.Add(new NpcTalk { DialogId = ArenaMasterDialog, Name = "arenamaster" });
+            context.Add(new NpcMonster { NpcMonsterVNum = ArenaMasterVNum, Name = "arenamaster", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapNpc
+            {
+                MapNpcId = ArenaMaster, MapId = Town, MapX = ArenaMasterX, MapY = ArenaMasterY, VNum = ArenaMasterVNum, Dialog = ArenaMasterDialog
             });
             await context.SaveChangesAsync();
         }

@@ -22,7 +22,9 @@ using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -248,6 +250,50 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync(bought, Bag(0, 5), "the five bought");
             Assert.AreEqual(500, (await Harness.StoredAsync(buyer.CharacterId)).Gold);
             Assert.AreEqual(5, await StoredSeedsAsync(buyer.CharacterId));
+        }
+
+        private static async Task ExpectToldOfTheSaleAsync(TestClient seller, int since, short amount) =>
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player, VisualId = seller.CharacterId, Type = SayColorType.Green,
+                Message = Game18NConstString.SoldItemBazar, ArgumentType = 2,
+                Game18NArguments = { (long)WorldData.Seed, (long)amount }
+            }, await seller.ExpectSinceAsync<SayiPacket>(since, p => p.Message == Game18NConstString.SoldItemBazar, "the sale told to the seller"));
+
+        [TestMethod]
+        public async Task TheSellerIsToldWhatWasSold()
+        {
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            var buyer = await AtTheBrokerAsync("Bob", 1000);
+            await using var bob = await EnterAsync(buyer);
+            await OpenBazaarAsync(bob);
+            var id = await FindAsync(bob, seller.CharacterId);
+            var selling = alice.Mark();
+
+            await bob.SendAsync(Buy(id, 2, 100));
+
+            await ExpectToldOfTheSaleAsync(alice, selling, 2);
+        }
+
+        [TestMethod]
+        public async Task ASellerOnAnotherChannelIsToldWhatWasSold()
+        {
+            var seller = await SellerAsync(1000, 5);
+            await using var alice = await EnterAsync(seller);
+            await OpenBazaarAsync(alice);
+            await ListAsync(alice, 5, 100);
+            var buyer = await AtTheBrokerAsync("Bob", 1000);
+            await using var bob = await EnterAsync(buyer, channel: 1);
+            await OpenBazaarAsync(bob);
+            var id = await FindAsync(bob, seller.CharacterId);
+            var selling = alice.Mark();
+
+            await bob.SendAsync(Buy(id, 5, 100));
+
+            await ExpectToldOfTheSaleAsync(alice, selling, 5);
         }
 
         [TestMethod]
