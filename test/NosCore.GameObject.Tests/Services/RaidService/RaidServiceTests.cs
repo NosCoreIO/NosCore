@@ -169,6 +169,38 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AFirstRaidDoesNotOfferTheLastTeam()
+        {
+            await new Spec("A player who has not finished a raid since logging in is not offered their last team")
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_IsOfferedTheLastTeam_, 0, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewRaidOffersTheLastTeamAgain()
+        {
+            await new Spec("After a raid, opening a new one offers to invite the last team again, and yes tells the client to")
+                .Given(Player_HasFinishedARaid, 0)
+                .AndAsync(Player_UsesTheSealAsync, 0)
+                .WhenAsync(TheLeaderAcceptsTheReinviteAsync)
+                .Then(Player_IsOfferedTheLastTeam_, 0, true)
+                .And(TheLeaderIsToldToReinvite)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnEndedRaidMarksItsPlayers()
+        {
+            await new Spec("Every player of a raid that ended will be offered their team on the next one")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_HasRaided, 0)
+                .And(Player_HasRaided, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnInvitedPlayerJoinsTheTeam()
         {
             await new Spec("A player the leader invited joins the team on answering")
@@ -812,6 +844,20 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_IsAskedToOpenTheRaid(int player) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<QnaiPacket>()
                 .Any(s => s.Question == Game18NConstString.AskCreateRaidMap && s.YesPacket is MkRaidPacket));
+
+        private void Player_HasFinishedARaid(int player) => _players[player].Character.RaidedSinceLogin = true;
+
+        private void Player_HasRaided(int player) => Assert.IsTrue(_players[player].Character.RaidedSinceLogin);
+
+        private void Player_IsOfferedTheLastTeam_(int player, bool offered) =>
+            Assert.AreEqual(offered, _players[player].LastPackets.OfType<QnaiPacket>()
+                .Any(s => s.Question == Game18NConstString.DoYouWantToInviteThe
+                    && s.YesPacket is NosCore.Packets.ClientPackets.Event.ReinvitePacket));
+
+        private Task TheLeaderAcceptsTheReinviteAsync() => _raids.ReinviteAsync(Leader);
+
+        private void TheLeaderIsToldToReinvite() =>
+            Assert.IsTrue(Leader.LastPackets.OfType<NosCore.Packets.ServerPackets.Event.ReinvitePacket>().Any());
 
         private Task TheLeaderListsTheTeamAsync() => _raids.ListAsync(Leader);
 
