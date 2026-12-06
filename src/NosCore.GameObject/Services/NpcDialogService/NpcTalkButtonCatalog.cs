@@ -18,6 +18,9 @@ namespace NosCore.GameObject.Services.NpcDialogService
         // Whether the NPC's dialog, or a dialog its buttons open, has a button running the runner,
         // with that argument when one is given.
         bool Offers(NpcComponentBundle npc, NrunRunnerType runner, short? argument = null);
+
+        // The same for a dialog the client opens on its own, such as a quest's closing talk.
+        bool DialogOffers(short dialog, NrunRunnerType runner, short? argument = null);
     }
 
     public class NpcTalkButtonCatalog(List<NpcTalkButtonDto> buttons) : INpcTalkButtonCatalog, ISingletonService
@@ -27,8 +30,10 @@ namespace NosCore.GameObject.Services.NpcDialogService
         private readonly ConcurrentDictionary<short, IReadOnlyList<NpcTalkButtonDto>> _reachable = new();
 
         public bool Offers(NpcComponentBundle npc, NrunRunnerType runner, short? argument = null) =>
-            npc.Dialog is { } dialog
-            && _reachable.GetOrAdd(dialog, Reachable)
+            npc.Dialog is { } dialog && DialogOffers(dialog, runner, argument);
+
+        public bool DialogOffers(short dialog, NrunRunnerType runner, short? argument = null) =>
+            _reachable.GetOrAdd(dialog, Reachable)
                 .Any(b => b.Runner == runner && (argument == null || b.Argument == argument));
 
         private IReadOnlyList<NpcTalkButtonDto> Reachable(short dialog)
