@@ -474,9 +474,9 @@ public sealed class BattleStatsProvider(
         var map = holder.MapInstance;
         return effect switch
         {
-            BCardEffect.DodgeAndDefencePercentAct8MonsterDamageTakenReduced => InAct(map, 8) ? card.FirstData : 0,
-            BCardEffect.Act9MonsterDamageTakenReduced => InAct(map, 9) ? card.FirstData : 0,
-            BCardEffect.Act10MonsterDamageTakenReduced => InAct(map, 10) ? card.FirstData : 0,
+            BCardEffect.DodgeAndDefencePercentAct8MonsterDamageTakenReduced => InAct(map, 8) ? ScaleByLevel(card, holder.Level) : 0,
+            BCardEffect.Act9MonsterDamageTakenReduced => InAct(map, 9) ? ScaleByLevel(card, holder.Level) : 0,
+            BCardEffect.Act10MonsterDamageTakenReduced => InAct(map, 10) ? ScaleByLevel(card, holder.Level) : 0,
             _ => null,
         };
     }
@@ -497,9 +497,9 @@ public sealed class BattleStatsProvider(
             BCardEffect.NamedRaidAndHardcoreAttack => map?.RaidNumber == card.FirstData ? card.SecondData : 0,
             BCardEffect.IncreaseDamageVsSealed => map?.MapInstanceType == MapInstanceType.LodInstance ? card.SecondData : 0,
             BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters => map?.IsAct4 == true ? card.SecondData : 0,
-            BCardEffect.DodgeAndDefencePercentAct8MonsterDamageIncreased => InAct(map, 8) ? card.FirstData : 0,
-            BCardEffect.Act9MonsterDamageIncreased => InAct(map, 9) ? card.FirstData : 0,
-            BCardEffect.Act10MonsterDamageIncreased => InAct(map, 10) ? card.FirstData : 0,
+            BCardEffect.DodgeAndDefencePercentAct8MonsterDamageIncreased => InAct(map, 8) ? ScaleByLevel(card, holder.Level) : 0,
+            BCardEffect.Act9MonsterDamageIncreased => InAct(map, 9) ? ScaleByLevel(card, holder.Level) : 0,
+            BCardEffect.Act10MonsterDamageIncreased => InAct(map, 10) ? ScaleByLevel(card, holder.Level) : 0,
             _ => null,
         };
     }
