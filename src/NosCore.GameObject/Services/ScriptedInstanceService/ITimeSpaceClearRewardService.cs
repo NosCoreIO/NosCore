@@ -12,7 +12,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public interface ITimeSpaceClearRewardService
     {
-        // The reputation, gold and family experience a win pays as it ends, before the score and the chest.
-        Task PayAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, int monstersKilled);
+        // A win pays these as it ends, in this order, before the score and the chest.
+        Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition);
+
+        Task PayGoldAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, int monstersKilled);
+
+        Task PayFamilyExperienceAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition);
     }
 }

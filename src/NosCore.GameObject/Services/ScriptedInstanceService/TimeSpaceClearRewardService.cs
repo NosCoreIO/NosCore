@@ -22,23 +22,20 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             IOptions<WorldConfiguration> worldConfiguration, IPenaltyService penaltyService)
         : ITimeSpaceClearRewardService
     {
-        public async Task PayAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, int monstersKilled)
-        {
-            if (definition.Reputation > 0)
-            {
-                await character.GainReputationAsync(penaltyService, definition.Reputation);
-            }
+        public Task PayReputationAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition) =>
+            definition.Reputation > 0
+                ? character.GainReputationAsync(penaltyService, definition.Reputation)
+                : Task.CompletedTask;
 
-            await GiveGoldAsync(character, definition.GoldFor(monstersKilled));
-            if (definition.FamilyExperience > 0 && character.Family is { } family)
-            {
-                await familyContributionService.ExperienceEarnedAsync(family.FamilyId, character.CharacterId,
-                    character.Name, definition.FamilyExperience, character.HasFamilyExperienceBooster);
-            }
-        }
+        public Task PayFamilyExperienceAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition) =>
+            definition.FamilyExperience > 0 && character.Family is { } family
+                ? familyContributionService.ExperienceEarnedAsync(family.FamilyId, character.CharacterId,
+                    character.Name, definition.FamilyExperience, character.HasFamilyExperienceBooster)
+                : Task.CompletedTask;
 
-        private async Task GiveGoldAsync(PlayerComponentBundle character, long amount)
+        public async Task PayGoldAsync(PlayerComponentBundle character, ScriptedInstanceDefinition definition, int monstersKilled)
         {
+            var amount = definition.GoldFor(monstersKilled);
             var gold = Math.Min(amount, Math.Max(0, worldConfiguration.Value.MaxGoldAmount - character.Gold));
             if (gold <= 0)
             {
