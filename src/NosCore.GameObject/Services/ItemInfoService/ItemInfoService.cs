@@ -70,6 +70,13 @@ public sealed class ItemInfoService(
                     RemainingTime = RemainingSeconds(wearable) * 10,
                     Price = wearable.Item.Price,
                 },
+                EquipmentType.MiniPet => new EInfoAmuletPacket
+                {
+                    ItemVNum = wearable.ItemVNum,
+                    LevelMinimum = wearable.Item.LevelMinimum,
+                    RemainingHours = RemainingHours(wearable) ?? 0,
+                    Price = wearable.Item.Price,
+                },
                 EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => GenerateJewelryInfo(wearable),
                 EquipmentType.Fairy => new EInfoFairyPacket
                 {
