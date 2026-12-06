@@ -713,6 +713,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow((byte)7, 1)]
+        [DataRow((byte)1, 0)]
+        public async Task ASkillStrikingAroundTheMonsterReachesAsFarAsItsArea(byte area, int casts)
+        {
+            var ai = AiWithSkill(new SkillDto { SkillVNum = 491, Range = 0, TargetType = 1, HitType = 1, TargetRange = area, Cooldown = 50 });
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
+            PlacePlayer(4, 3);
+            _aggro.AddThreat(monster, _session.Character, 10);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(491, Times.Exactly(casts));
+        }
+
+        [TestMethod]
         public async Task AMonsterCastingASkillSpendsItsMana()
         {
             var ai = AiWithSkill(new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100, MpCost = 30 });
