@@ -4366,8 +4366,8 @@ x to the east and y positive going south.
       doors open with "Le portail s'est ouvert."
 - [ ] The lever room (1,2), "Vois-tu le levier au centre ?", opens both its doors when the lever
       is pulled
-- [ ] Clear it killing N monsters: Mission Clear shows 60 × N gold (4620 for all 77), and opening
-      the chest pays that gold and 50 reputation, whatever the character's level
+- [ ] Clear it killing N monsters: Mission Clear shows 60 × N gold (4620 for all 77), and the win
+      pays that gold and 50 reputation, whatever the character's level
 - [ ] A level 27 character's clear shows "4% of points reduced because of level penalty" before
       the score
 - [ ] Not verifiable yet: entering from the Yellow Soulstone (NPC 932), and the mission window's
@@ -4487,6 +4487,10 @@ dropping their `MaxHp` makes the run quick.
 - [ ] Killing it shows Mission Clear with the monsters killed, the rooms explored and
       the "Perfect" stamp on the monsters when every summoned monster died (the full list is
       under "Time-space score")
+- [ ] For a time-space with reputation and gold, the chat shows "Reputation increased: +N" in
+      green, then "Reward for mission completion [N Gold]" in yellow, then any level-penalty line,
+      just before Mission Clear; the gold and reputation are in the Character window before the
+      chest is opened, and opening the chest shows only the reward window with its items
 - [ ] At the same moment the banner at the top reads "[1 Level ] Time-Space Stone complete",
       with the stone's minimum level and no raw placeholder
 - [ ] About ten seconds later you are back beside the stone on the open world, and the clock

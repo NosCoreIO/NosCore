@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         ITimeSpaceExperienceService timeSpaceExperienceService, ITimeSpaceScoreService timeSpaceScoreService,
         ILowLevelBoostService lowLevelBoostService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
-        ITimeSpaceRecordService timeSpaceRecordService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IInstanceRunHost
     {
         // Every time-space revival in the packet traces names 568 for a level 14-19 character and 569 for a
@@ -90,6 +90,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
                 var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
+                if (entrance.Definition is { } definition)
+                {
+                    await RewardStepAsync(character, c => clearRewardService.PayReputationAsync(c, definition));
+                    await RewardStepAsync(character, c => OnPlayersMapAsync(c, live => clearRewardService.PayGoldAsync(live, definition, run.MonstersKilled)));
+                    await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
+                }
+
                 await RewardStepAsync(character, c => SendScoreAsync(run, c, experience, jobExperience));
                 await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
                 await RewardStepAsync(character, TakeStoneAsync);
@@ -176,13 +183,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         };
 
         // The score shows the base values; the rate, low-level boost and bonuses apply only to what is gained.
-        // Experience changes on the player's map, as a kill's does, so the two never write over each other.
-        // A player who moved while waiting for a map is followed to the next one.
-        private async Task AwardExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)
+        private Task AwardExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate) =>
+            OnPlayersMapAsync(character, live => AddExperienceAsync(live, experience, jobExperience, rate));
+
+        // Experience and gold change on the player's map, as a kill's and a pickup's do, so the two never
+        // write over each other. A player who moved while waiting for a map is followed to the next one.
+        private static async Task OnPlayersMapAsync(PlayerComponentBundle character, Func<PlayerComponentBundle, Task> change)
         {
             while (character.Live().MapInstance is { } map)
             {
-                var awarded = await map.Executor.RunAsync(async () =>
+                var done = await map.Executor.RunAsync(async () =>
                 {
                     var live = character.Live();
                     if (live.MapInstance != map)
@@ -190,16 +200,16 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         return false;
                     }
 
-                    await AddExperienceAsync(live, experience, jobExperience, rate);
+                    await change(live);
                     return true;
                 });
-                if (awarded)
+                if (done)
                 {
                     return;
                 }
             }
 
-            await AddExperienceAsync(character.Live(), experience, jobExperience, rate);
+            await change(character.Live());
         }
 
         private Task AddExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)

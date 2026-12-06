@@ -20,7 +20,11 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.TimeSpaces;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -82,6 +86,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .Build();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
             _families = World.Freeze<Mock<IFamilyContributionService>>();
+            World.UseReal<ITimeSpaceClearRewardService, TimeSpaceClearRewardService>();
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
             delivery.Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
                 .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
@@ -89,15 +94,26 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
-        public async Task AWonTimeSpacePaysOutItsChest()
+        public async Task AWonTimeSpacePaysAsItEnds()
         {
-            await new Spec("Opening the chest of a won time-space pays its gold, reputation and items")
+            await new Spec("Winning a time-space pays its reputation and gold at once, with the mission reward line")
+                .WhenAsync(TheTimeSpaceWasWon)
+                .Then(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
+                .And(TheReputationThenTheMissionRewardOf_GoldShouldBeAnnouncedBeforeTheScore, 500L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheChestGivesItsItems()
+        {
+            await new Spec("Opening the chest of a won time-space gives its items and nothing more")
                 .GivenAsync(TheTimeSpaceWasWon)
                 .WhenAsync(ThePlayerOpensTheChest)
                 .Then(TheChestShouldOpen)
-                .And(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
                 .And(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .And(TheChestShouldShowWhatWasWon)
+                .And(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
+                .And(NoGoldShouldComeWithTheChest)
                 .ExecuteAsync();
         }
 
@@ -119,10 +135,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         [TestMethod]
         public async Task AFamilyMemberEarnsTheFamilyItsExperience()
         {
-            await new Spec("Opening the chest gives the player's family the time-space's family experience")
+            await new Spec("Winning a time-space gives the player's family its family experience")
                 .Given(ThePlayerIsInAFamily)
-                .AndAsync(TheTimeSpaceWasWon)
-                .WhenAsync(ThePlayerOpensTheChest)
+                .WhenAsync(TheTimeSpaceWasWon)
                 .Then(TheFamilyShouldEarn_Experience, 200)
                 .ExecuteAsync();
         }
@@ -130,9 +145,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         [TestMethod]
         public async Task APlayerWithoutAFamilyEarnsNoFamilyExperience()
         {
-            await new Spec("A player in no family earns no family experience from the chest")
-                .GivenAsync(TheTimeSpaceWasWon)
-                .WhenAsync(ThePlayerOpensTheChest)
+            await new Spec("A player in no family earns no family experience from a win")
+                .WhenAsync(TheTimeSpaceWasWon)
                 .Then(NoFamilyShouldEarnExperience)
                 .ExecuteAsync();
         }
@@ -145,14 +159,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(ThePlayerOpensTheChest)
                 .WhenAsync(ThePlayerOpensTheChest)
                 .Then(TheChestShouldNotOpen)
-                .And(ThePlayerShouldHave_Gold_Reputation, 500L, 30L)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AFailedTimeSpaceHasNoChest()
+        public async Task AFailedTimeSpacePaysNothing()
         {
-            await new Spec("A time-space that ended in failure pays nothing")
+            await new Spec("A time-space that ended in failure pays nothing and has no chest")
                 .GivenAsync(TheTimeSpaceWasLost)
                 .WhenAsync(ThePlayerOpensTheChest)
                 .Then(TheChestShouldNotOpen)
@@ -172,10 +185,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         [TestMethod]
         public async Task GoldStopsAtTheLimit()
         {
-            await new Spec("The chest's gold never takes the player past the gold limit")
+            await new Spec("A win's gold never takes the player past the gold limit")
                 .Given(ThePlayerHolds_Gold, 999_800L)
-                .AndAsync(TheTimeSpaceWasWon)
-                .WhenAsync(ThePlayerOpensTheChest)
+                .WhenAsync(TheTimeSpaceWasWon)
                 .Then(ThePlayerShouldHave_Gold_Reputation, 1_000_000L, 30L)
                 .ExecuteAsync();
         }
@@ -215,8 +227,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
                 World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
-            _session.Character.MapInstance = room;
+            GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, room, null, null);
+            World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, room.MapInstanceId);
             _instances.Setup(s => s.GetRun(room.MapInstanceId)).Returns(_run);
+            _session.LastPackets.Clear();
             await _run.StartAsync();
         }
 
@@ -269,6 +283,28 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsFalse(_opened);
             Assert.IsFalse(_session.LastPackets.OfType<RepayPacket>().Any());
         }
+
+        private void TheReputationThenTheMissionRewardOf_GoldShouldBeAnnouncedBeforeTheScore(long gold)
+        {
+            var packets = _session.LastPackets.ToList();
+            var reputation = packets.FindIndex(p => p is SayiPacket { Message: Game18NConstString.ReputationIncreased });
+            var reward = packets.FindIndex(p => p is SayiPacket { Message: Game18NConstString.RewardForCompletion });
+            var score = packets.FindIndex(p => p is ScorePacket);
+            Assert.IsTrue(reputation >= 0 && reputation < reward && reward < score);
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = _session.Character.CharacterId,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.RewardForCompletion,
+                ArgumentType = 4,
+                Game18NArguments = { gold }
+            }, packets[reward]);
+            Assert.IsFalse(packets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.EarnedReputationAndReward));
+        }
+
+        private void NoGoldShouldComeWithTheChest() =>
+            Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.RewardForCompletion));
 
         private void ThePlayerShouldHave_Gold_Reputation(long gold, long reputation)
         {
