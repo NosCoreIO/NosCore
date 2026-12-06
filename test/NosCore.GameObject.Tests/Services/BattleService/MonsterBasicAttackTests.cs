@@ -108,5 +108,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 TargetMaxHp = player.MaxHp,
             }, _map.LastPackets.OfType<SuPacket>().Single());
         }
+
+        [TestMethod]
+        public async Task AMonsterAnnouncesItsBasicAttackWithNoCastShown()
+        {
+            await TheVampieSwingsAtThePlayerAsync();
+
+            PacketAssert.AreEqual(new CtPacket
+            {
+                VisualType = VisualType.Monster,
+                VisualId = _vampie.VisualId,
+                TargetVisualType = VisualType.Player,
+                TargetId = _session.Character.VisualId,
+                CastAnimationId = -1,
+                CastEffect = -1,
+                SkillId = 0,
+            }, _map.LastPackets.OfType<CtPacket>().Single());
+        }
     }
 }

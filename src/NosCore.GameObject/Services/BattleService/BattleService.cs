@@ -710,8 +710,11 @@ namespace NosCore.GameObject.Services.BattleService
             : arguments.BasicAttack ? skillResolver.ResolveBasic(origin)
             : skillResolver.Resolve(origin, arguments.SkillId);
 
-        // A cast at a cell is always announced with ct_n, cast time or not; a cast at an entity
-        // only needs ct when there is a wind-up to show.
+        private const short NoCastShown = -1;
+
+        // A cast at a cell is always announced with ct_n, cast time or not. A player's cast at an
+        // entity only needs ct when there is a wind-up to show; a monster, NPC or mate announces
+        // every attack, a basic one with no cast animation or effect.
         private async Task<bool> CastAsync(IAliveEntity origin, IAliveEntity? target, SkillInfo skill)
         {
             var map = origin.MapInstance;
@@ -728,23 +731,24 @@ namespace NosCore.GameObject.Services.BattleService
                 });
             }
 
-            if (skill.CastTime <= 0)
+            if (target != null && map != null && (skill.CastTime > 0 || origin is INonPlayableEntity))
             {
-                return true;
-            }
-
-            if (target != null && map != null)
-            {
+                var basic = skill.SkillVnum == 0;
                 await map.SendPacketAsync(new CtPacket
                 {
                     VisualType = origin.VisualType,
                     VisualId = origin.VisualId,
                     TargetVisualType = target.VisualType,
                     TargetId = target.VisualId,
-                    CastAnimationId = skill.CastAnimation,
-                    CastEffect = skill.CastEffect,
+                    CastAnimationId = basic ? NoCastShown : skill.CastAnimation,
+                    CastEffect = basic ? NoCastShown : skill.CastEffect,
                     SkillId = skill.SkillVnum
                 });
+            }
+
+            if (skill.CastTime <= 0)
+            {
+                return true;
             }
 
             await castDelayService.WaitAsync(Duration.FromMilliseconds(skill.CastTime * 100));
