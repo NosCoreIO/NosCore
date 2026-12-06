@@ -13,6 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Instance;
@@ -260,7 +261,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Msgi2Packet TeamLine(Game18NConstString message, string name) => new()
         {
-            Type = MessageType.Default, Message = message, ArgumentType = 1, Game18NArguments = { name }
+            Type = MessageType.Default, Message = message, ArgumentType = 1, Game18NArguments = new Game18NArguments(1) { name }
         };
 
         [TestMethod]
