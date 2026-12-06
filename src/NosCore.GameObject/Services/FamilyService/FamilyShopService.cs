@@ -7,7 +7,9 @@
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
@@ -27,7 +29,8 @@ using NosCore.GameObject.Services.ItemGenerationService;
 namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyShopService(List<FamilyUpgradeDto> familyUpgrades, IItemCatalog itemCatalog,
-        IFamilyUpgradeService capacities, IFamilyHub familyHub, IPubSubHub pubSubHub, IFamilyService familyService)
+        IFamilyUpgradeService capacities, IFamilyHub familyHub, IPubSubHub pubSubHub, IFamilyService familyService,
+        IBattleStatsProvider battleStatsProvider)
         : IFamilyShopService
     {
         private List<FamilyUpgradeDto> Offered => familyUpgrades
@@ -97,6 +100,10 @@ namespace NosCore.GameObject.Services.FamilyService
             await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
 
             session.Character.Family = await familyService.GetFamilyAsync(session.Character.CharacterId);
+            if (upgrade.UpgradeType == FamilyUpgradeType.AttackAndDefence)
+            {
+                await session.SendPacketAsync(session.Character.GenerateSc(battleStatsProvider));
+            }
         }
 
         private NInvPacket GenerateList(IAliveEntity manager) => new()
