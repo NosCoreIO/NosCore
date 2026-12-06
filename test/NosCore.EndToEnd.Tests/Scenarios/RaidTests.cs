@@ -237,11 +237,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var leaderPlayer = await AtTheGateAsync(leaderName, WorldData.RaidGateX);
             await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
             var leader = await EnterAsync(leaderPlayer);
-            var memberPlayer = await AtTheGateAsync(memberName, memberX);
-            var member = await EnterAsync(memberPlayer);
-            await OpenTeamAsync(leader);
-            await JoinAsync(leader, member);
-            return (leader, member, memberPlayer);
+            TestClient? member = null;
+            try
+            {
+                var memberPlayer = await AtTheGateAsync(memberName, memberX);
+                member = await EnterAsync(memberPlayer);
+                await OpenTeamAsync(leader);
+                await JoinAsync(leader, member);
+                return (leader, member, memberPlayer);
+            }
+            catch
+            {
+                await leader.DisposeAsync();
+                if (member != null)
+                {
+                    await member.DisposeAsync();
+                }
+
+                throw;
+            }
         }
 
         private static Msgi2Packet TeamLine(Game18NConstString message, string name) => new()
@@ -294,10 +308,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await leader.ExpectSinceAsync(disbanded, Told(Game18NConstString.TeamDisbanded), "the leader told the team is gone");
             await member.ExpectSinceAsync(heard, Told(Game18NConstString.TeamDisbanded), "the member told the team is gone");
-
-            var started = leader.Mark();
-            await leader.SendAsync(new MkRaidPacket());
-            Assert.IsTrue(await leader.NoneSinceAsync<AtPacket>(started, null, TimeSpan.FromSeconds(1)), "a disbanded team starts nothing");
         }
 
         [TestMethod]

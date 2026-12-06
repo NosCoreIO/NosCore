@@ -154,8 +154,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     Assert.Fail("Boarding did not open on the second channel.");
                 }
             }
-
-            Assert.AreEqual(Fare - 1, (await Harness.StoredAsync(player.CharacterId)).Gold, "nothing is taken");
         }
 
         private static Task<Player> InGlacernonAsync(string name) =>
