@@ -22,6 +22,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Arena;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -177,6 +178,159 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .WhenAsync(TheFirstOf_IsSentBackAsync, ArenaTeamType.Zenas)
                 .Then(TheFirstOf_ShouldBeBackInTheArena, ArenaTeamType.Zenas)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFighterInTheRingCallsTheNextTeammate()
+        {
+            await TheBoutIsOpenAsync();
+            var caller = FirstOf(ArenaTeamType.Zenas);
+            var called = Bench(ArenaTeamType.Zenas)[0];
+
+            await _service.CallAsync(caller, 0);
+
+            Assert.IsTrue(Broadcast().OfType<EffectPacket>().Any(e => e.Id == 4432 && e.VisualEntityId == caller.Character.CharacterId));
+            var told = called.LastPackets.OfType<MsgiPacket>().Last();
+            Assert.AreEqual(Game18NConstString.CalledByAnotherParticipant, told.Message);
+            Assert.AreEqual(3, Convert.ToInt32(told.Game18NArguments[0]));
+        }
+
+        [TestMethod]
+        public async Task AFighterOnTheBenchCannotCall()
+        {
+            await TheBoutIsOpenAsync();
+            var bench = Bench(ArenaTeamType.Zenas);
+
+            await _service.CallAsync(bench[0], 0);
+
+            Assert.IsFalse(Broadcast().OfType<EffectPacket>().Any(e => e.Id == 4432));
+            Assert.IsFalse(bench[1].LastPackets.OfType<MsgiPacket>().Any(m => m.Message == Game18NConstString.CalledByAnotherParticipant));
+        }
+
+        [TestMethod]
+        public async Task ACalledTeammateJoinsTheRingOnceTheDelayIsOver()
+        {
+            await TheBoutIsOpenAsync();
+            var called = Bench(ArenaTeamType.Zenas)[0];
+            await _service.CallAsync(FirstOf(ArenaTeamType.Zenas), 0);
+
+            World.Clock.AdvanceSeconds(1);
+            await Host.TickAsync(_run.NotNull());
+            Assert.IsFalse(called.Character.InTalentArenaRing);
+
+            World.Clock.AdvanceSeconds(3);
+            await Host.TickAsync(_run.NotNull());
+
+            Assert.IsTrue(called.Character.InTalentArenaRing);
+            var arrival = Broadcast().OfType<TaTPacket>().Single();
+            Assert.AreEqual(called.Character.CharacterId, arrival.CharacterId);
+            Assert.AreEqual(30, arrival.Seconds);
+            Assert.AreEqual(TaStType.Nothing, called.LastPackets.OfType<TaStPacket>().Last().Type);
+        }
+
+        [TestMethod]
+        public async Task ACallEndsAfterThirtySecondsAndSendsTheTeammateBackToTheBench()
+        {
+            await TheBoutIsOpenAsync();
+            var called = Bench(ArenaTeamType.Zenas)[0];
+            await _service.CallAsync(FirstOf(ArenaTeamType.Zenas), 0);
+            World.Clock.AdvanceSeconds(4);
+            await Host.TickAsync(_run.NotNull());
+
+            World.Clock.AdvanceSeconds(30);
+            await Host.TickAsync(_run.NotNull());
+
+            Assert.IsFalse(called.Character.InTalentArenaRing);
+            Assert.AreEqual(TaStType.Watch, called.LastPackets.OfType<TaStPacket>().Last().Type);
+        }
+
+        [TestMethod]
+        public async Task ACalledTeammateWhoFallsOnlyEndsTheCall()
+        {
+            await TheBoutIsOpenAsync();
+            var called = Bench(ArenaTeamType.Zenas)[0];
+            await _service.CallAsync(FirstOf(ArenaTeamType.Zenas), 0);
+            World.Clock.AdvanceSeconds(4);
+            await Host.TickAsync(_run.NotNull());
+
+            called.Character.Hp = 0;
+            called.Character.IsAlive = false;
+            await Host.PlayerDownAsync(_run.NotNull(), called.Character);
+
+            Assert.IsFalse(called.Character.InTalentArenaRing);
+            Assert.IsFalse(Broadcast().OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.PlayerHasDefeteadPlayerX));
+        }
+
+        [TestMethod]
+        public async Task ASpectatorIsTakenToTheStandsAndShownTheFighters()
+        {
+            await TheMatchIsMadeAsync();
+            await TheFightersAreCalledAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, (string?)null);
+            await FlushAsync();
+
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(spectator, _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+            var shown = spectator.LastPackets.OfType<TaFcPacket>().ToList();
+            Assert.AreEqual(FirstOf(ArenaTeamType.Zenas).Character.CharacterId,
+                shown.Single(p => p.Side == ArenaSideType.Own).CharacterId);
+            Assert.AreEqual(FirstOf(ArenaTeamType.Erenia).Character.CharacterId,
+                shown.Single(p => p.Side == ArenaSideType.Opponent).CharacterId);
+        }
+
+        [TestMethod]
+        public async Task WatchingAFighterNotInAnyMatchIsRefused()
+        {
+            await TheMatchIsMadeAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, "nobody");
+
+            Assert.AreEqual(Game18NConstString.OpponentNotInBattle, spectator.LastPackets.OfType<MsgiPacket>().Last().Message);
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(spectator, It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task WatchingAFighterByNameFindsTheirMatch()
+        {
+            await TheMatchIsMadeAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, FirstOf(ArenaTeamType.Erenia).Character.Name);
+            await FlushAsync();
+
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(spectator, _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task WatchingWithNoMatchRunningIsRefused()
+        {
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, (string?)null);
+
+            Assert.AreEqual(Game18NConstString.NoBattleCurrently, spectator.LastPackets.OfType<MsgiPacket>().Last().Message);
+        }
+
+        private async Task TheBoutIsOpenAsync()
+        {
+            await TheMatchIsMadeAsync();
+            await TheFightersAreCalledAsync();
+            Host.OpenBout(_run.NotNull(), _arena);
+        }
+
+        private List<ClientSession> Bench(ArenaTeamType team) =>
+            Side(team).OrderBy(p => p.LastPackets.OfType<TaPnPacket>().Last().Position).Skip(1).ToList();
+
+        private async Task<ClientSession> ASpectatorInTheArenaAsync()
+        {
+            _arena.MapInstanceType = MapInstanceType.BaseMapInstance;
+            var session = await World.CreateSessionAsync();
+            _arena.MapInstanceType = MapInstanceType.ArenaInstance;
+            session.Character.MapInstance = _arena;
+            session.Character.MapInstanceId = _arena.MapInstanceId;
+            return session;
         }
 
         private async Task TheMatchIsMadeAsync()
