@@ -3100,6 +3100,8 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] List 50 of a 99 stack: the listing shows 50 and the seller keeps 49 in the same slot
 - [ ] Buy 3 of a 10 listing from another character: the buyer gets exactly 3, pays 3 x the price,
       and the seller's "My listings" shows 3 sold
+- [ ] Buy from a listing while its seller is online anywhere, even on another channel: the seller's
+      chat shows the green line "You have sold 3x [item] in the NosBazaar"
 - [ ] Buy an item into a bag with free slots: the item lands in the first free slot, the gold drops,
       the "bought" line names the item and amount, and the result window names that slot; the
       listing refreshes on its own

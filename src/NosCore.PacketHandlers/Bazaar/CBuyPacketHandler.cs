@@ -7,9 +7,13 @@
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -18,6 +22,7 @@ using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -34,7 +39,8 @@ namespace NosCore.PacketHandlers.Bazaar
     public class CBuyPacketHandler(IBazaarHub bazaarHttpClient, IItemGenerationService itemProvider,
             ILogger<CBuyPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISaveService saveService,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao,
-            INpcDialogService npcDialogService, IShellOptionService shellOptionService)
+            INpcDialogService npcDialogService, IShellOptionService shellOptionService,
+            IPubSubHub pubSubHub, ISerializer packetSerializer)
         : PacketHandler<CBuyPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CBuyPacket packet, ClientSession clientSession)
@@ -148,6 +154,7 @@ namespace NosCore.PacketHandlers.Bazaar
                                 Upgrade = bz.ItemInstance.Upgrade,
                                 Rarity = (byte)bz.ItemInstance.Rare
                             });
+                            await TellTheSellerAsync(bz, packet.Amount);
 
                             return;
                         }
@@ -186,6 +193,30 @@ namespace NosCore.PacketHandlers.Bazaar
             {
                 Type = 1,
                 Message = Game18NConstString.OfferUpdated
+            });
+        }
+
+        private Task TellTheSellerAsync(BazaarLink listing, short amount)
+        {
+            if (listing.BazaarItem is not { } sold || listing.ItemInstance is not { } item)
+            {
+                return Task.CompletedTask;
+            }
+
+            var line = new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = sold.SellerId,
+                Type = SayColorType.Green,
+                Message = Game18NConstString.SoldItemBazar,
+                ArgumentType = 2,
+                Game18NArguments = { item.ItemVNum.ToString(), amount }
+            };
+            return pubSubHub.SendMessageAsync(new PostedPacket
+            {
+                Packet = packetSerializer.Serialize(new[] { line }),
+                ReceiverType = ReceiverType.OnlySomeone,
+                ReceiverCharacter = new Character { Id = sold.SellerId, Name = listing.SellerName }
             });
         }
     }
