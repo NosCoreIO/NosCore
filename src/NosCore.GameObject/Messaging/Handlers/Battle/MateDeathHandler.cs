@@ -13,7 +13,9 @@ using NosCore.GameObject.Services.MateService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
+    // Knocking out despawns the mate, so every other handler of the death has to read it first.
     [UsedImplicitly]
+    [GameEventOrder(int.MaxValue)]
     public sealed class MateDeathHandler(ISessionRegistry sessionRegistry, IMateRevivalService mateRevivalService)
     {
         [UsedImplicitly]

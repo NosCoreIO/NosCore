@@ -130,6 +130,14 @@ namespace NosCore.GameObject.Tests.Messaging
         }
 
         [TestMethod]
+        public void AMateIsKnockedOutAfterEveryOtherHandlerReadIt()
+        {
+            var handlers = GameEventDispatcher.HandlerTypesOf<EntityDiedEvent>();
+
+            Assert.AreEqual(typeof(MateDeathHandler), handlers[^1]);
+        }
+
+        [TestMethod]
         public async Task AnEventRaisedOutsideAnyMapIsHandledOnItsSubjectsMap()
         {
             await _dispatcher.RaiseAsync(new Probe("away", PlayerHasLeft: false, _session.Character));
