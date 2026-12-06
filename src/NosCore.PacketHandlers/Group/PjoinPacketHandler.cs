@@ -304,7 +304,7 @@ namespace NosCore.PacketHandlers.Group
                     }
 
                     targetSession.GroupRequestCharacterIds.TryRemove(clientSession.Character.CharacterId, out _);
-                    await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, targetSession.Name ?? ""));
+                    await targetSession.SendPacketAsync(targetSession.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, clientSession.Character.Name ?? ""));
                     break;
                 case GroupRequestType.AcceptedShare:
                     if (!hasTargetSession || !targetSession.ReturnPointShareCharacterIds.Values.Contains(clientSession.Character.CharacterId))

@@ -190,6 +190,17 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task TheInviterReadsWhoRejectedTheInvitation()
+        {
+            await new Spec("Declining an invitation tells the one who invited, by the decliner's name, and not the decliner")
+                .Given(Session1HasGroupRequestFromSession0)
+                .WhenAsync(Session0DeclinesSession1RequestAsync)
+                .Then(Session1ReadsThatSession0Rejected)
+                .And(Session0IsNotToldOfARejection)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task DeclineNotRequestedGroupShouldFail()
         {
             await new Spec("Decline not requested group should fail")
@@ -432,6 +443,15 @@ namespace NosCore.PacketHandlers.Tests.Group
 
             await PJoinPacketHandler.ExecuteAsync(pjoinPacket, Sessions[0]);
         }
+
+        private void Session1ReadsThatSession0Rejected()
+        {
+            var line = Sessions[1].LastPackets.OfType<Sayi2Packet>().Single(p => p.Message == Game18NConstString.GroupInviteRejected);
+            Assert.AreEqual(Sessions[0].Character.Name, line.Game18NArguments.Single()?.ToString());
+        }
+
+        private void Session0IsNotToldOfARejection() =>
+            Assert.IsFalse(Sessions[0].LastPackets.OfType<Sayi2Packet>().Any(p => p.Message == Game18NConstString.GroupInviteRejected));
 
         private async Task Session0DeclinesSession1RequestAsync()
         {
