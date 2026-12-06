@@ -35,6 +35,7 @@ using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Services.RaidService
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
             IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
-            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog)
+            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistHub blacklistHub)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -139,6 +140,12 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
+            {
+                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
+                return;
+            }
+
             var target = sessionRegistry.GetSessionByCharacterId(characterId);
             if (target is not { HasPlayerEntity: true })
             {
@@ -149,6 +156,16 @@ namespace NosCore.GameObject.Services.RaidService
             if (refusal != null)
             {
                 await leader.SendPacketAsync(leader.Character.GenerateSayi(SayColorType.Yellow, refusal.Value));
+                return;
+            }
+
+            if (target.Character.GroupRequestBlocked)
+            {
+                await leader.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.TargetGroupBlocked
+                });
                 return;
             }
 

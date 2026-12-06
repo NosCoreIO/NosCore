@@ -42,6 +42,7 @@ even when its packets are covered here.
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
+| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join | `RaidTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
@@ -5339,6 +5340,8 @@ confirms "Do you want to create the raid map?".
 - [ ] A, in the team, types `$Party F` for a player F outside it: A reads "Cannot form a party as a
       team member." and F is not asked. F types `$Party A`: F reads "The player is a member of a raid
       team." and A is not asked
+- [ ] B blocks group requests (options) and A invites B: A reads that B blocks group invitations and
+      B is not asked. B blacklists A instead: A reads the blacklist line and B is not asked
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
       yellow chat line. A kicks C: C is told they were kicked
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line
