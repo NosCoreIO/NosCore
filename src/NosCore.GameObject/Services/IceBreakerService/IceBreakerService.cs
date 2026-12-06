@@ -157,7 +157,13 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            if (character.MapInstance?.MapInstanceType != MapInstanceType.BaseMapInstance || !character.IsAlive
+            if (!character.IsAlive)
+            {
+                await character.SendPacketAsync(Message(Game18NConstString.CannotRegisterIcebreakerAfterDeath));
+                return;
+            }
+
+            if (character.MapInstance?.MapInstanceType != MapInstanceType.BaseMapInstance
                 || mapInstance.Sessions.Count >= MaxPlayers)
             {
                 return;

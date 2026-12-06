@@ -256,6 +256,27 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         }
 
         [TestMethod]
+        public async Task ADeadPlayerCannotSignUp()
+        {
+            await new Spec("A player who has just died is told they cannot register, and pays nothing")
+                .Given(TheIcebreakerScriptIsLoaded)
+                .And(TheDefenderHas_Gold, 1000L)
+                .And(TheDefenderIsDead)
+                .WhenAsync(TheSignUpOpens)
+                .AndAsync(TheDefenderAcceptsTheScheduledQuestion)
+                .Then(TheDefenderShouldHave_Gold, 1000L)
+                .And(TheDefenderShouldBeTold_, new MsgiPacket { Message = Game18NConstString.CannotRegisterIcebreakerAfterDeath })
+                .ExecuteAsync();
+        }
+
+        private void TheDefenderIsDead() => _defender.Character.IsAlive = false;
+
+        private Task TheDefenderAcceptsTheScheduledQuestion() => _scheduled.JoinAsync(_defender);
+
+        private void TheDefenderShouldBeTold_(MsgiPacket expected) =>
+            PacketAssert.AreEqual(expected, _defender.LastPackets.OfType<MsgiPacket>().Last());
+
+        [TestMethod]
         public void TheTopBracketAsksTwentyThousandGold()
         {
             new Spec("The 80-99 Icebreaker asks 20000 gold to join")

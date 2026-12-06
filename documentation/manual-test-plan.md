@@ -5552,6 +5552,8 @@ gold (20 000 for 80-99).
 - [ ] Saying yes takes that gold and moves the character to the Icebreaker map at once; without
       it, it says "You don't have enough Gold"
 - [ ] Saying yes after 9 seconds says "You cannot join Icebreaker once it has started!"
+- [ ] Saying yes while dead, before reviving, says "You cannot register for the Icebreaker when you
+      have just died." and takes no gold
 - [ ] When nobody says yes, "Icebreaker time has elapsed" shows as a notice 9 seconds after the
       start, and the next countdown begins 35 minutes 15 seconds after that
 - [ ] With one character in the map, it ends at once: "Icebreaker is over" and the reward
