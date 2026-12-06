@@ -378,6 +378,17 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AMemberLeavingARaidUnderWayHasTheHudCleared()
+        {
+            await new Spec("A member who leaves a raid under way is sent back without the raid's HUD")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .And(Player_ForgetsWhatTheySaw, 2)
+                .WhenAsync(Player_LeavesAsync, 2)
+                .Then(Player_LastSaw_, 2, new IPacket[] { new RaidPacket { Type = 2, Value = null }, HudCleared })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AJoinerIsNamedInTheChat()
         {
             await new Spec("The team reads in the chat who joined")
