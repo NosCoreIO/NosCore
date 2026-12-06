@@ -130,9 +130,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             await using var back = await Harness.ComeBackAsync(player);
-            var shot = await ShootAsync(back);
+            var lastShot = await ShootAsync(back);
+            var emptied = await ShootAsync(back);
 
-            Assert.IsFalse(back.Since<SayiPacket>(shot).Any(Reloaded(back)), "the bow was reloaded though a shot was left in it");
+            Assert.AreEqual(1, back.Since<SayiPacket>(lastShot).Count(Reloaded(back)),
+                "the shot left in the bow was fired without a reload, and only the next one reloaded");
+            Assert.AreEqual(1, back.Since<SayiPacket>(emptied).Count(Reloaded(back)), "the bow was not reloaded once its last shot was gone");
         }
     }
 }

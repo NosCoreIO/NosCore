@@ -5,18 +5,25 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -174,6 +181,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await alice.NoneSinceAsync(ordered, HitBy(pet), TimeSpan.FromSeconds(1)),
                 "a skill that is not the pet's own is not cast");
+        }
+
+        [TestMethod]
+        public async Task APetFedASnackSparklesAndTheOwnerIsToldItAteEverything()
+        {
+            var player = await Harness.AddPlayerAsync("Fay", WorldData.Meadow, 59, 59);
+            await Harness.GivePetAsync(player);
+            await Harness.GiveAsync(player, WorldData.PetSnack, 2, pocket: NoscorePocketType.Main);
+            await using var fay = Harness.Client(player);
+            await fay.EnterWorldAsync(player.Slot);
+            var pet = await PetOfAsync(fay);
+            var fed = fay.Mark();
+
+            await fay.SendAsync(new UseItemPacket
+            {
+                VisualType = VisualType.Npc, VisualId = pet, Type = PocketType.Main, Slot = 0, Mode = 0, Parameter = 0
+            });
+
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player, VisualId = fay.CharacterId, Type = SayColorType.Yellow,
+                Message = Game18NConstString.PetEatenEverything
+            }, await fay.ExpectSinceAsync<SayiPacket>(fed, p => p.Message == Game18NConstString.PetEatenEverything, "the pet's meal"));
+            await fay.ExpectSinceAsync<EffectPacket>(fed, p => p.EffectType == VisualType.Npc && p.VisualEntityId == pet && p.Id == 5,
+                "the pet sparkling");
+            await fay.ExpectSinceAsync<EffectPacket>(fed, p => p.EffectType == VisualType.Npc && p.VisualEntityId == pet && p.Id == 5002,
+                "the pet's aura");
+            await fay.ExpectSinceAsync<IvnPacket>(fed, p => p.Type == PocketType.Main
+                && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PetSnack, RareAmount: 1 }, "one snack eaten");
         }
     }
 }

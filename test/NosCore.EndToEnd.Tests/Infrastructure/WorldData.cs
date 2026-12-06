@@ -397,6 +397,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte BowShots = 2;
         public const short Arrows = 2033;
 
+        // Pet food that gives the pet this much experience.
+        public const short PetSnack = 2034;
+        public const short PetSnackExperience = 50;
+
         // A mini pet worn for a limited time, shown in hours in its window.
         public const short MiniPet = 4008;
         public const long MiniPetSeconds = 5 * 3600;
@@ -527,6 +531,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = Bow, Name = "bow", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
                 EquipmentSlot = EquipmentType.MainWeapon, AmmunitionVNum = Arrows, MaximumAmmo = BowShots
+            });
+            context.Add(new Item
+            {
+                VNum = PetSnack, Name = "petsnack", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
+                Effect = (ItemEffectType)TeacherItemEffectType.PetFood, EffectValue = PetSnackExperience
             });
             context.Add(new Item { VNum = Arrows, Name = "arrows", Type = NoscorePocketType.Main, ItemType = ItemType.Main });
             context.Add(new Item

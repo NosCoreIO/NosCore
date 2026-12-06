@@ -8,7 +8,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
@@ -60,6 +62,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static Func<ServerExcListPacket, bool> Offer(TestClient trader, long gold) =>
             packet => packet.VisualType == VisualType.Player && packet.VisualId == trader.CharacterId
                 && packet.Gold == gold && packet.BankGold == 0;
+
+        [TestMethod]
+        public async Task EachSideOfANewTradeIsShownItsOwnBankAndGold()
+        {
+            var alicePlayer = await Harness.AddPlayerAsync("Alice", x: 80, y: 120, configure: c => c.Gold = 700);
+            await using (var context = Harness.Database.CreateContext())
+            {
+                var account = await context.Set<Account>().SingleAsync(a => a.Name == alicePlayer.Account);
+                account.BankMoney = 25_000;
+                await context.SaveChangesAsync();
+            }
+
+            await using var alice = await EnterAsync(alicePlayer);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 120, configure: c => c.Gold = 300);
+            var hers = alice.Mark();
+            var his = bob.Mark();
+
+            await OpenTradeAsync(alice, bob);
+
+            await alice.ExpectSinceAsync<GbexPacket>(hers, p => p is { Unknown1: 25, Gold: 700 }, "her bank in thousands and her gold");
+            await bob.ExpectSinceAsync<GbexPacket>(his, p => p is { Unknown1: 0, Gold: 300 }, "his empty bank and his gold");
+        }
 
         [TestMethod]
         public async Task GoldOfferedInATradeChangesHands()
