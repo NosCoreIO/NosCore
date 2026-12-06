@@ -133,6 +133,16 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheHeroicBossRushMissionCountsEachMemberOncePerDay()
+        {
+            await ParseAsync(Quest(9113, "13370\t0\t1\t10\t-1", data: "1\t1"));
+
+            var quest = _saved.Single();
+            Assert.AreEqual(FamilyQuestObjective.HeroicRaidBossInFiveMinutes, quest.Objective);
+            Assert.IsTrue(quest.OncePerMemberPerDay);
+        }
+
+        [TestMethod]
         public async Task ALevelAchievementKeepsItsLinkAndParameter()
         {
             await ParseAsync(Quest(9401, "-1\t1\t0\t0\t0", data: "1\t5", link: 9400));

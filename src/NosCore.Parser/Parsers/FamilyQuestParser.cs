@@ -103,6 +103,7 @@ namespace NosCore.Parser.Parsers
                 (FamilyQuestKind.Mission, 1, 8) => FamilyQuestObjective.GlacernonEnemy,
                 (FamilyQuestKind.Mission, 1, 0) or (FamilyQuestKind.Achievement, 1, 0) => FamilyQuestObjective.RainbowBattle,
                 (FamilyQuestKind.Mission, 1, 1) or (FamilyQuestKind.Achievement, 1, 1) => FamilyQuestObjective.RainbowBattleWon,
+                (FamilyQuestKind.Mission, 1, 10) => FamilyQuestObjective.HeroicRaidBossInFiveMinutes,
                 (FamilyQuestKind.Mission, 1, 11) => FamilyQuestObjective.HeroicRaidWithoutLoss,
                 _ => null
             };

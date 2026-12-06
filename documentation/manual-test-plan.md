@@ -6615,6 +6615,9 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Winning a heroic raid with nobody of the team falling completes 9114 for the family; a second
       such win on the same day does not complete it again
 - [ ] A heroic raid won after a member fell, or an ordinary raid won without a fall, leaves 9114 untouched
+- [ ] Felling a heroic raid's boss within five minutes of first stepping into its room completes
+      "[Daily/Hardcore] Complete a hardcore raid of your choice within 5 minutes of entering the boss room."
+      (9113); a boss that takes longer, or an ordinary raid, leaves it untouched
 
 ## Fish log at login
 

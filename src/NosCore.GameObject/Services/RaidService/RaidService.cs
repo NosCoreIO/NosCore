@@ -57,6 +57,7 @@ namespace NosCore.GameObject.Services.RaidService
         private const byte Inside = 5;
         // raidfhp and raidfmp keep the number of raid 3, which carries the members' HP and MP in other raids.
         private const byte MemberStatsType = 3;
+        private static readonly Duration BossRush = Duration.FromMinutes(5);
         private const int RevivesPerRun = 2;
         private const int RankedPlayers = 3;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
@@ -470,7 +471,8 @@ namespace NosCore.GameObject.Services.RaidService
                 if (raid.Definition is { } won)
                 {
                     await messageBus.PublishAsync(new RaidWonEvent(familyWinners, won.Id, raid.IsHeroic,
-                        run.Host is RaidHost { Falls.Count: 0 }));
+                        run.Host is RaidHost { Falls.Count: 0 },
+                        run.BossFacedAt is { } facedAt && clock.GetCurrentInstant() - facedAt <= BossRush));
                 }
             }
         }

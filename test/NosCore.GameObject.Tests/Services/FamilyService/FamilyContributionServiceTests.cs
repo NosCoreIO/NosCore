@@ -219,6 +219,35 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task AHeroicBossDownInFiveMinutesCountsForTheBossRushMission()
+        {
+            await new Spec("Two members felling a heroic boss within five minutes of facing it advance the boss rush mission each")
+                .WhenAsync(Members_And_WinHeroicRaid_BossInFiveMinutes_, 7, 8, 33, true)
+                .Then(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.HeroicRaid, (int?)33)
+                .And(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.HeroicRaidBossInFiveMinutes, (int?)null)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASlowHeroicBossDoesNotCountForTheBossRushMission()
+        {
+            await new Spec("A heroic raid whose boss took longer than five minutes counts as a heroic raid only")
+                .WhenAsync(Members_And_WinHeroicRaid_BossInFiveMinutes_, 7, 8, 33, false)
+                .Then(EachOf_And_ShouldAdvance_With_, 7, 8, FamilyQuestObjective.HeroicRaid, (int?)33)
+                .And(TheFamilyShouldNotAdvance_, FamilyQuestObjective.HeroicRaidBossInFiveMinutes)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOrdinaryRaidBossInFiveMinutesDoesNotCountForTheBossRushMission()
+        {
+            await new Spec("An ordinary raid's boss felled quickly leaves the heroic boss rush mission alone")
+                .WhenAsync(Members_And_WinOrdinaryRaid_BossInFiveMinutes, 7, 8, 0)
+                .Then(TheFamilyShouldNotAdvance_, FamilyQuestObjective.HeroicRaidBossInFiveMinutes)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ARainbowBattleCountsForEveryFinisherAndItsWinners()
         {
             await new Spec("Two members finishing a Rainbow Battle each complete it, and only the one on the winning team wins it")
@@ -231,10 +260,16 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         private Task Members_And_WinHeroicRaid_WithoutLoss_(int first, int second, int raidId, bool withoutLoss) =>
-            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, true, withoutLoss);
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, true, withoutLoss, false);
+
+        private Task Members_And_WinHeroicRaid_BossInFiveMinutes_(int first, int second, int raidId, bool inFiveMinutes) =>
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, true, false, inFiveMinutes);
+
+        private Task Members_And_WinOrdinaryRaid_BossInFiveMinutes(int first, int second, int raidId) =>
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, false, false, true);
 
         private Task Members_And_WinOrdinaryRaid_WithoutLoss(int first, int second, int raidId) =>
-            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, false, true);
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (short)raidId, false, true, false);
 
         private Task Members_And_FinishARainbowBattleWonBy_(int first, int second, int winner) =>
             _service.RainbowBattleEndedAsync(FamilyId, new long[] { first, second }, new long[] { winner });
@@ -271,7 +306,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _hub.Verify(s => s.AdvanceQuestsAsync(It.IsAny<long>(), It.IsAny<long?>(), objective, It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
 
         private Task Members_And_WinRaid_(int first, int second, int raidId) =>
-            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (byte)raidId, false, false);
+            _service.RaidWonAsync(FamilyId, new long[] { first, second }, (byte)raidId, false, false, false);
 
         private void TheHistoryShouldStayEmpty() => Assert.AreEqual(0, _logs.Count);
 
