@@ -18,13 +18,16 @@ env:
   # Unit test projects and the shard that runs each, balanced against the end-to-end scenarios.
   UNIT_TESTS: |
     0 NosCore.GameObject.Tests
-    0 NosCore.Instances.Tests
     1 NosCore.Database.Tests
     1 NosCore.Parser.Tests
+    1 NosCore.Instances.Tests
     2 NosCore.Core.Tests
     2 NosCore.WebApi.Tests
+    2 NosCore.Persistence.Tests
     3 NosCore.PacketHandlers.Tests
-    3 NosCore.Persistence.Tests
+  # Scenarios are dealt out one test at a time in this repeating order. Shard 0 runs the slowest unit
+  # test project, so it takes half as many.
+  E2E_SLOTS: 0 1 2 3 1 2 3
 
 jobs:
   # Runners are the bottleneck, so each shard builds the solution once and runs both its share of
@@ -52,7 +55,6 @@ jobs:
     env:
       NOSCORE_E2E_REQUIRED: true
       SHARD: ${{ matrix.shard }}
-      SHARDS: ${{ strategy.job-total }}
     steps:
     - uses: actions/checkout@v7
 
@@ -131,8 +133,11 @@ jobs:
     - name: End-to-end scenarios
       if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
       run: |
-        filter=$(grep -rl --include='*.cs' --exclude-dir=obj --exclude-dir=bin '\[TestMethod\]' test/NosCore.EndToEnd.Tests | sort \
-          | awk -v s="$SHARD" -v n="$SHARDS" '(NR - 1) % n == s { sub(".*/", ""); sub("\\.cs$", ""); printf "%sFullyQualifiedName~.%s.", (c++ ? "|" : ""), $0 }')
+        tests=$(awk '/\[TestMethod/ { test = 1 } test && match($0, /public async Task [A-Za-z0-9_]+\(/) { name = substr($0, RSTART + 18, RLENGTH - 19); f = FILENAME; sub(".*/", "", f); sub("\\.cs$", "", f); print f "." name; test = 0 }' \
+          $(find test/NosCore.EndToEnd.Tests/Scenarios -name '*.cs') | LC_ALL=C sort)
+        declared=$(grep -r --include='*.cs' '\[TestMethod' test/NosCore.EndToEnd.Tests/Scenarios | wc -l)
+        if [ "$(wc -l <<< "$tests")" -ne "$declared" ]; then echo "::error::Found $(wc -l <<< "$tests") of $declared scenarios; each must be a public async Task."; exit 1; fi
+        filter=$(awk -v s="$SHARD" -v slots="$E2E_SLOTS" 'BEGIN { n = split(slots, slot, " ") } slot[(NR - 1) % n + 1] == s { printf "%sFullyQualifiedName=NosCore.EndToEnd.Tests.Scenarios.%s", (c++ ? "|" : ""), $0 }' <<< "$tests")
         dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions --filter "$filter"
 
   # The branch protection requires a check named build; it passes only when every lane did.
