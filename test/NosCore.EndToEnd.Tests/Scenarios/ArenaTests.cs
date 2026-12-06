@@ -5,12 +5,15 @@
 //
 
 using System;
+using NosCore.Database.Entities;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -24,17 +27,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class ArenaTests
     {
         private const long Fee = 500;
+        private const long FamilyFee = 1000;
+        private const short Individual = 0;
+        private const short Family = 1;
 
         // Entering the world counts as arriving through a portal, and the arena master sends nobody who
         // arrived in the last few seconds, so these scenarios move their channel's clock past that.
-        private const int OwnClock = 1;
+        internal const int OwnClock = 1;
         private static readonly TimeSpan JustArrived = TimeSpan.FromSeconds(5);
+        private static readonly TimeSpan BetweenInvitations = TimeSpan.FromSeconds(6);
 
         private static readonly RequestNpcPacket TalkToTheArenaMaster = new() { Type = VisualType.Npc, TargetId = WorldData.ArenaMaster };
 
-        private static readonly NrunPacket GoToTheArena = new()
+        private static NrunPacket GoToTheArena(short arena) => new()
         {
-            Runner = NrunRunnerType.GoToArena, Type = 0, VisualType = VisualType.Npc, VisualId = WorldData.ArenaMaster
+            Runner = NrunRunnerType.GoToArena, Type = arena, VisualType = VisualType.Npc, VisualId = WorldData.ArenaMaster
         };
 
         private static async Task<TestClient> ByTheArenaMasterAsync(string name, long gold)
@@ -45,14 +52,82 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return client;
         }
 
-        private static async Task<QnaiPacket> AskToGoAsync(TestClient client)
+        private static async Task<QnaiPacket> AskToGoAsync(TestClient client, short arena = Individual)
         {
             var talking = client.Mark();
             await client.SendAsync(TalkToTheArenaMaster);
             await client.ExpectSinceAsync<NpcReqPacket>(talking, p => p.TargetId == WorldData.ArenaMaster, "the arena master's dialog");
             var asking = client.Mark();
-            await client.SendAsync(GoToTheArena);
+            await client.SendAsync(GoToTheArena(arena));
             return await client.ExpectSinceAsync<QnaiPacket>(asking, null, "the entry fee question");
+        }
+
+        // A character of its own, already through the arena master into the individual arena.
+        internal static async Task<TestClient> InTheArenaAsync(string name, AuthorityType authority = AuthorityType.User,
+            Action<Character>? configure = null, Func<Player, Task>? prepare = null)
+        {
+            var player = await Harness.AddPlayerAsync(name, WorldData.Town, WorldData.ArenaMasterX, (short)(WorldData.ArenaMasterY + 1),
+                c =>
+                {
+                    c.Gold = Fee;
+                    configure?.Invoke(c);
+                }, authority);
+            if (prepare != null)
+            {
+                await prepare(player);
+            }
+
+            var client = Harness.Client(player, channel: OwnClock);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                await Harness.Stack.AdvanceClockAsync(OwnClock, JustArrived);
+                var question = await AskToGoAsync(client);
+                var answered = client.Mark();
+                await client.SendAsync(question.YesPacket ?? throw new AssertFailedException("the question carries no answer"));
+                await client.ExpectSinceAsync<CMapPacket>(answered, p => p.Id == WorldData.IndividualArena, "the arena");
+                return client;
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+        }
+
+        // Puts the others into the leader's group, one invitation at a time; a player waits a few seconds
+        // between two invitations.
+        internal static async Task GroupAsync(TestClient leader, params TestClient[] others)
+        {
+            var size = 1;
+            foreach (var other in others)
+            {
+                if (size++ > 1)
+                {
+                    await Harness.Stack.AdvanceClockAsync(OwnClock, BetweenInvitations);
+                }
+
+                var invited = other.Mark();
+                await leader.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = other.CharacterId });
+                await other.ExpectSinceAsync<Dlgi2Packet>(invited, p => p.YesPacket is PjoinPacket { RequestType: GroupRequestType.Accepted } yes
+                    && yes.CharacterId == leader.CharacterId, "the group invitation");
+                var joined = leader.Mark();
+                await other.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = leader.CharacterId });
+                var groupSize = size;
+                await leader.ExpectSinceAsync<PinitPacket>(joined, p => p.GroupSize == groupSize, $"the group of {groupSize}");
+            }
+        }
+
+        // Talks to the registrar in the arena and picks one of its registrations.
+        internal static async Task RegisterAsync(TestClient client, NrunRunnerType registration)
+        {
+            var talking = client.Mark();
+            await client.SendAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = WorldData.ArenaRegistrar });
+            await client.ExpectSinceAsync<NpcReqPacket>(talking, p => p.TargetId == WorldData.ArenaRegistrar, "the registrar's dialog");
+            await client.SendAsync(new NrunPacket
+            {
+                Runner = registration, Type = 0, VisualType = VisualType.Npc, VisualId = WorldData.ArenaRegistrar
+            });
         }
 
         [TestMethod]
@@ -91,6 +166,32 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new GoldPacket { Gold = gold - Fee },
                 await bob.ExpectSinceAsync<GoldPacket>(answered, null, "the fee taken"));
             await bob.ExpectSinceAsync<CMapPacket>(answered, p => p.Id == WorldData.IndividualArena, "the arena");
+        }
+
+        [TestMethod]
+        public async Task TheFamilyArenaCostsTwiceTheFeeAndTakesTheCharacterThere()
+        {
+            const long gold = 10_000;
+            await using var dave = await ByTheArenaMasterAsync("Dave", gold);
+
+            var question = await AskToGoAsync(dave, Family);
+            PacketAssert.AreEqual(new QnaiPacket
+            {
+                YesPacket = new NrunPacket
+                {
+                    Runner = NrunRunnerType.GoToArena, Type = Family, VisualType = VisualType.Npc, VisualId = WorldData.ArenaMaster,
+                    Unknown4 = 1,
+                },
+                Question = Game18NConstString.GoldRequiredToEnterQuestion,
+                ArgumentType = 4,
+                Game18NArguments = { FamilyFee },
+            }, question);
+            var answered = dave.Mark();
+            await dave.SendAsync(question.YesPacket ?? throw new AssertFailedException("the question carries no answer"));
+
+            PacketAssert.AreEqual(new GoldPacket { Gold = gold - FamilyFee },
+                await dave.ExpectSinceAsync<GoldPacket>(answered, null, "the fee taken"));
+            await dave.ExpectSinceAsync<CMapPacket>(answered, p => p.Id == WorldData.FamilyArena, "the family arena");
         }
 
         [TestMethod]
