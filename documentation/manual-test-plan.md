@@ -3115,6 +3115,10 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Use the savings book anywhere: the Bank window opens without the deposit and withdraw buttons and
       logs the "Balance" line; the book is kept
 - [ ] Close the Bank window with its X: nothing is logged as a decoding error on the server
+- [ ] Without opening the bank first, open a trade with a second client and type an amount in the
+      **B** (bank) field: it takes amounts up to the bank balance, and the line above it shows the
+      character's credit rating and fee as the Bank window does (the fee written with thousands
+      separators); the trade then moves that bank gold
 
 ### NosBazaar search
 
