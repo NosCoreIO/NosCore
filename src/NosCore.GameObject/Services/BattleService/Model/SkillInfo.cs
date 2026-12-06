@@ -65,11 +65,11 @@ public sealed record SkillInfo(
 
     public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, BCards);
 
-    // A monster's or NPC's self skill that only hands out cards: on itself, or on itself and its side
-    // around it for one that reaches around the caster.
+    // A monster's or NPC's self skill that only hands out cards or moves the caster: on itself, or on
+    // itself and its side around it for one that reaches around the caster.
     public static bool IsSupportForItsSide(byte targetType, TargetHitType hitType, IReadOnlyList<BCardDto> bCards) =>
         targetType == SkillReach.SelfSkill
         && (hitType == TargetHitType.SingleAoeTargetHit
             || hitType == TargetHitType.SingleTargetHit && bCards.Count > 0
-                && bCards.All(b => b.Effect() == BCardEffect.BuffChanceCausing));
+                && bCards.All(b => b.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.SpecialBehaviourTeleportRandom));
 }
