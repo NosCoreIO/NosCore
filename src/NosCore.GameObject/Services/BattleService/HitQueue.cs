@@ -258,6 +258,7 @@ public sealed class HitQueue(
             await damageLeechService.ApplyAsync(request.Origin, hpBefore - newHp);
             if (!killed)
             {
+                await damageLeechService.ReceiveAsync(target, hpBefore - newHp);
                 await damageLeechService.DrainAsync(request.Origin, target, request.Skill.BCards);
             }
 
