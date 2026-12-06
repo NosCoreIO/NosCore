@@ -56,7 +56,10 @@ namespace NosCore.Parser.Parsers
             {
                 QuestRewardId = p.QuestRewardId,
                 RewardType = p.RewardType,
-                Data = p.ItemVNum,
+                Data = p.ItemVNums[0],
+                SecondData = p.ItemVNums.ElementAtOrDefault(1) is > 0 and var second ? second : null,
+                ThirdData = p.ItemVNums.ElementAtOrDefault(2) is > 0 and var third ? third : null,
+                FourthData = p.ItemVNums.ElementAtOrDefault(3) is > 0 and var fourth ? fourth : null,
                 Amount = 1,
             }).ToList()).OrThrowAsync();
 
