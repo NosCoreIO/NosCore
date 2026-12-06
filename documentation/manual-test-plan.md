@@ -4260,6 +4260,9 @@ same trust as the server's own code, so only the operator should be able to writ
 - [ ] A character outside the level range is refused with a message and stays put
 - [ ] A character without the required items is refused with a message and keeps what
       they had
+- [ ] Short of the Seeds of Power a stone asks for (Time-Space 3 asks one): START shows "You don't
+      have enough Seeds of Power." in the centre, "Oh! I need N Seeds of Power for the mission."
+      in the chat and the "Could not execute the energy field." box, and nothing is taken
 - [ ] With the items, START moves you into the first room at its start coordinates
 - [ ] The required items leave the inventory, across stacks if split, and no more than asked
 - [ ] Entering with Seeds of Power: the chat shows "You have used Nx Seed of Power." in yellow, N
