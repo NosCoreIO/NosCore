@@ -364,6 +364,7 @@ public sealed class HitQueue(
             case PlayerComponentBundle p: p.IsAlive = alive; break;
             case MonsterComponentBundle m: m.IsAlive = alive; break;
             case NpcComponentBundle n: n.IsAlive = alive; break;
+            case MateComponentBundle mate: mate.IsAlive = alive; break;
         }
     }
 

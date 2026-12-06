@@ -110,6 +110,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Biter = CellId(Meadow, 80, 20);
         private const short BiterVNum = 7;
 
+        // Leaves everyone alone until it is hit, then hits back hard enough to knock a pet out with one blow.
+        public static readonly int Mauler = CellId(Meadow, 90, 60);
+        private const short MaulerVNum = 1101;
+
         // Hits back whoever has its attention, for a single HP a blow, so a fight with it can last.
         public static readonly int Brute = CellId(Meadow, 80, 80);
         private const short BruteVNum = 12;
@@ -792,6 +796,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Brute, BruteVNum));
+
+            context.Add(new NpcMonster
+            {
+                NpcMonsterVNum = MaulerVNum, Name = "mauler", Level = 1, MaxHp = 100000, DamageMinimum = 5000, DamageMaximum = 5000,
+                Concentrate = 2000, BasicRange = 1, BasicCooldown = 20
+            });
+            await context.SaveChangesAsync();
+            context.Add(MonsterOn(Mauler, MaulerVNum));
 
             context.Add(new NpcMonster
             {

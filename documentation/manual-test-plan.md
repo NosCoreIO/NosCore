@@ -3100,6 +3100,8 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 
 - [ ] Transform the partner and hit the Dander with a partner skill: the Dander turns on the
       partner and hits it, and its HP in the party panel drops
+- [ ] Order a pet at the Dander standing next to it: the Dander hits the pet back, and the blow
+      that takes its last HP shows it falling rather than standing on at zero
 - [ ] With "Partner: revive after death" switched off in the game options, let the Dander knock
       the partner out: "NosMate dead: It has returned to your Miniland." shows, the seeds stay in
       the bag and the partner leaves the team panel
