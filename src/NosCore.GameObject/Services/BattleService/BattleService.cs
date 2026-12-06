@@ -601,28 +601,15 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (outcome.Killed)
             {
-                // DiePacket plays the collapsed death pose on other spectators' screens.
-                // We deliberately skip the victim — they get the dialog/stat flow from
-                // PlayerRevivalHandler, and their own client drives the death pose off
-                // the closing su (alive=0, hp%=0). Monsters don't get a DiePacket at
-                // all; the su alone is enough and sending an OutPacket would cut the
-                // collapse animation short.
                 if (target.MapInstance != null && target.VisualType == VisualType.Player)
                 {
-                    var diePacket = new DiePacket
+                    await target.MapInstance.SendPacketAsync(new DiePacket
                     {
                         VisualType = target.VisualType,
                         VisualId = target.VisualId,
                         TargetVisualType = origin.VisualType,
                         TargetId = origin.VisualId,
-                    };
-                    var victimCharacterId = target is PlayerComponentBundle victim ? victim.CharacterId : 0L;
-                    foreach (var spectator in sessionRegistry
-                        .GetClientSessionsByMapInstance(target.MapInstance.MapInstanceId)
-                        .Where(s => s.HasSelectedCharacter && s.Character.CharacterId != victimCharacterId))
-                    {
-                        await spectator.SendPacketAsync(diePacket);
-                    }
+                    });
                 }
                 await gameEvents.RaiseAsync(new EntityDiedEvent(target, origin));
             }
