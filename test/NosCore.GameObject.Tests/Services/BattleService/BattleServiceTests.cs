@@ -74,6 +74,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 _summons.Object,
                 new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
+                new Mock<ISavedLocationService>().Object,
                 _stats.Object,
                 _random.Object,
                 NullLogger<NosCore.GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);

@@ -56,7 +56,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(WarehouseWindowComponent),
     typeof(ChargeComponent),
     typeof(FalconComponent),
-    typeof(FollowUpSkillComponent)
+    typeof(FollowUpSkillComponent),
+    typeof(TeleportMarkComponent)
 )]
 public readonly partial struct PlayerComponentBundle : INamedEntity
 {

@@ -80,6 +80,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISummonService>().Object,
                 new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
+                new Mock<ISavedLocationService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
                 new Mock<IRandomProvider>().Object,
                 NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);

@@ -301,6 +301,23 @@ Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spend
 - [ ] Cast it facing a wall or the map edge: you land on the farthest walkable cell of that line,
       beyond the wall if one is in reach
 
+### Teleport to the saved location — BCard type 83 subtype 5
+
+A Magician wearing the Archmage card (4487) at SP level 12 or more, with Mass Teleport (1330) on the
+quick bar.
+
+- [ ] Transform and cast Mass Teleport: "You are under the effect of Memorial." shows, the skill
+      comes back after 1 second, and the character stays where it is
+- [ ] Walk a few cells away and cast it again within 60 seconds: the character is back on the cell of
+      the first cast, "You have lost the Memorial effect." shows, and the skill now waits 60 seconds
+- [ ] With a pet or partner out, the second cast brings it to the same cell
+- [ ] In a group, a member standing within 5 cells of the caster at the second cast lands on the cell
+      too; a member farther away stays
+- [ ] Let Memorial run out, then cast again: it stores the new cell instead of moving the character
+- [ ] Not verifiable yet: whether group members are taken along at all. The only trace is of a caster
+      whose NosMates came along while a nearby player did not, and it does not show whether that
+      player was in the caster's group
+
 ### Random teleport — BCard type 46 subtype 1
 
 - [ ] Fight a monster that casts Castra's Teleport (447) or Ice Witch's Teleport (786): after the

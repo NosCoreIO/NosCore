@@ -89,6 +89,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISummonService>().Object,
                 new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
+                new SavedLocationService(_buffService.Object),
                 new Mock<IBattleStatsProvider>().Object,
                 _random.Object,
                 NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
@@ -446,6 +447,92 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheFirstMonsterShouldStandAt_, (short)10, (short)12)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TheFirstMassTeleportStoresTheCell()
+        {
+            await new Spec("The first cast of a saved-location teleport stores the caster's cell and leaves the caster there")
+                .Given(TheCasterStandsAt_Facing_, (short)10, (short)10, (byte)0)
+                .And(TheSkillTeleportsTheGroupToTheSavedLocation)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(TheCasterShouldStandAt_, (short)10, (short)10)
+                .And(TheCasterShouldHaveAMarkAt_, (short)10, (short)10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASecondMassTeleportWhileTheCardLastsReturnsToTheCell()
+        {
+            await new Spec("A cast while the marking card lasts takes the caster back to the stored cell and uses the card up")
+                .Given(TheCasterStandsAt_Facing_, (short)10, (short)10, (byte)0)
+                .And(TheSkillTeleportsTheGroupToTheSavedLocation)
+                .AndAsync(TheCasterCastsItOn_, "caster")
+                .And(TheCasterStandsAt_Facing_, (short)20, (short)18, (byte)0)
+                .And(TheCasterCarriesTheMarkingCard)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheCasterShouldStandAt_, (short)10, (short)10)
+                .And(TheCasterShouldHaveNoMark)
+                .And(TheMarkingCardShouldBeRemoved)
+                .And(TheMarkingCardShouldBeGivenOnlyOnce)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMassTeleportAfterTheCardEndedStoresTheNewCell()
+        {
+            await new Spec("Once the marking card has ended, the next cast stores the caster's new cell instead of returning")
+                .Given(TheCasterStandsAt_Facing_, (short)10, (short)10, (byte)0)
+                .And(TheSkillTeleportsTheGroupToTheSavedLocation)
+                .AndAsync(TheCasterCastsItOn_, "caster")
+                .And(TheCasterStandsAt_Facing_, (short)20, (short)18, (byte)0)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheCasterShouldStandAt_, (short)20, (short)18)
+                .And(TheCasterShouldHaveAMarkAt_, (short)20, (short)18)
+                .ExecuteAsync();
+        }
+
+        private const short MarkingCard = 620;
+
+        private void TheSkillTeleportsTheGroupToTheSavedLocation()
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 1330, CastId: 1, Cooldown: 10, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleAoeTargetHit, Range: 0, TargetRange: 5, TargetType: 1,
+                Element: 0, Duration: 0, MpCost: 0, BCards: new[]
+                {
+                    new BCardDto
+                    {
+                        Type = BCardEffect.BuffChanceCausing.Type(), SubType = BCardEffect.BuffChanceCausing.SubType(),
+                        FirstData = 100, SecondData = MarkingCard, AppliesToCaster = true,
+                    },
+                    new BCardDto
+                    {
+                        Type = BCardEffect.MeteoriteTeleportTeleportYouAndGroupToSavedLocation.Type(),
+                        SubType = BCardEffect.MeteoriteTeleportTeleportYouAndGroupToSavedLocation.SubType(),
+                    },
+                }));
+        }
+
+        private void TheCasterCarriesTheMarkingCard() =>
+            _buffService.Setup(b => b.HasBuff(It.IsAny<IAliveEntity>(), MarkingCard)).Returns(true);
+
+        private void TheCasterShouldHaveAMarkAt_(short x, short y)
+        {
+            Assert.IsTrue(_caster.Character.HasTeleportMark);
+            Assert.AreEqual(x, _caster.Character.TeleportMarkX);
+            Assert.AreEqual(y, _caster.Character.TeleportMarkY);
+        }
+
+        private void TheCasterShouldHaveNoMark() => Assert.IsFalse(_caster.Character.HasTeleportMark);
+
+        private void TheMarkingCardShouldBeRemoved() =>
+            _buffService.Verify(b => b.RemoveAsync(It.IsAny<IAliveEntity>(), MarkingCard), Times.Once);
+
+        private void TheMarkingCardShouldBeGivenOnlyOnce() => Assert.AreEqual(1, _buffService.Invocations
+            .Where(i => i.Method.Name == nameof(IBuffService.InflictCasterCardsAsync))
+            .Count(i => i.Arguments[1] is IReadOnlyList<BCardDto> cards && cards.Any(card => card.SecondData == MarkingCard)));
 
         private static readonly IReadOnlyList<BCardDto> RandomTeleport = new[]
         {
