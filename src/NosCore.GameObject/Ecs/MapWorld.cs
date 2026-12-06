@@ -426,6 +426,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, new ChargeComponent(null));
         _world.Add(entity, new FalconComponent(default, 0, Instant.MinValue));
         _world.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
+        _world.Add(entity, new TeleportMarkComponent(false, 0, 0));
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));
         return entity;
     }
@@ -484,6 +485,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, charge);
         _world.Add(entity, new FalconComponent(default, 0, Instant.MinValue));
         _world.Add(entity, followUp);
+        _world.Add(entity, new TeleportMarkComponent(false, 0, 0));
         return entity;
     }
 

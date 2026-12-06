@@ -56,6 +56,7 @@ namespace NosCore.GameObject.Services.BattleService
         ISummonService summonService,
         IFollowUpSkillService followUpSkills,
         IOnyxDragonService onyxDragonService,
+        ISavedLocationService savedLocations,
         IBattleStatsProvider statsProvider,
         IRandomProvider random,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
@@ -303,6 +304,13 @@ namespace NosCore.GameObject.Services.BattleService
         private async Task<bool> CastOnSelfOrAllyAsync(IAliveEntity origin, IAliveEntity target, SkillInfo skill, long castId)
         {
             var mapInstance = origin.MapInstance;
+            var storedSkill = skill;
+            var isReturn = savedLocations.IsReturn(origin, skill);
+            if (isReturn)
+            {
+                skill = savedLocations.PrepareReturn(skill);
+            }
+
             var recipient = skill.TargetType == SkillReach.AllySkill ? target : origin;
             var aroundCaster = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;
             if (aroundCaster)
@@ -392,6 +400,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await TeleportForwardAsync(origin, mapInstance, skill);
+            await savedLocations.FinishAsync(origin, mapInstance, storedSkill, isReturn);
             await FinishCastAsync(origin, skill);
             return true;
         }
