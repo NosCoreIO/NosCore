@@ -741,6 +741,7 @@ namespace NosCore.Parser.Parsers
                 var _ when item.Effect == ItemEffectType.SpecialistMedal => 30_000,
                 var x when x >= 392 && x <= 396 => x - 392,
                 var x when x == 5838 || x == 9118 => 10,
+                5130 or 9072 => 10,
                 var x when x == 5839 || x == 9119 => 30,
                 var x when x == 9031 || x == 1332 => 5108,
                 var x when x == 9032 || x == 1333 => 5109,

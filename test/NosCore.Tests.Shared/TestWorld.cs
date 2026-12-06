@@ -451,7 +451,8 @@ namespace NosCore.Tests.Shared
                 Class = CharacterClassType.Adventurer,
                 Gender = GenderType.Male,
                 HairStyle = HairStyleType.HairStyleA,
-                HairColor = HairColorType.Black
+                HairColor = HairColorType.Black,
+                MaxMateCount = 10
             };
             await CharacterDao.TryInsertOrUpdateAsync(characterDto).OrThrowAsync();
             var channel = new Mock<IChannel>();

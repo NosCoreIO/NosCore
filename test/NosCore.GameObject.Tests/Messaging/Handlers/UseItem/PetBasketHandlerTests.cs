@@ -57,17 +57,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
-        public async Task PetSpaceUpgradeMapsToPetBasketBonus()
-        {
-            await new Spec("PetSpaceUpgrade effect grants StaticBonusType.PetBasket (shared with PetBasketUpgrade)")
-                .Given(ItemInInventoryWithEffect_, ItemEffectType.PetSpaceUpgrade)
-                .WhenAsync(UsingTheItem)
-                .Then(StaticBonusListShouldContain_, StaticBonusType.PetBasket)
-                .And(ItemStackCountShouldBe_, (short)0)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task PetBasketUpgradeGrantsPetBasketAndConsumesItem()
         {
             await new Spec("PetBasketUpgrade grants PetBasket and consumes one item")

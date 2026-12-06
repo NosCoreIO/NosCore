@@ -153,6 +153,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
+            if (mateType == MateType.Pet && !owner.HasFreePetSlot())
+            {
+                await SendAsync(owner, Game18NConstString.MaxPets);
+                return;
+            }
+
             if (npcMonsters.GetNpcMonster(monsterVNum) is not { } monster
                 || !owner.InventoryService.TryConsume(source, 1))
             {
