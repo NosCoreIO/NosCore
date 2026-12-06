@@ -30,6 +30,9 @@ namespace NosCore.Database.Entities
 
         public bool IsRareRandom { get; set; }
 
+        // Set, the generated item takes this rarity instead of the box's.
+        public sbyte? ItemGeneratedRare { get; set; }
+
         public short MinimumOriginalItemRare { get; set; }
 
         public short MaximumOriginalItemRare { get; set; }

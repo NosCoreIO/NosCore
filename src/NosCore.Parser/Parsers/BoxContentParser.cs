@@ -31,7 +31,7 @@ namespace NosCore.Parser.Parsers
             var boxes = new List<ItemDto>();
             foreach (var item in items.Values.OrderBy(i => i.VNum))
             {
-                var box = BoxContents.All.GetValueOrDefault(item.VNum) ?? RaidBoxOf(item);
+                var box = BoxContents.All.GetValueOrDefault(item.VNum) ?? RaidBoxOf(item) ?? RarityRaidBoxOf(item);
                 if (box == null || box.Sets.Any(set => set.Any(c => !items.ContainsKey(c.VNum))))
                 {
                     continue;
@@ -50,6 +50,7 @@ namespace NosCore.Parser.Parsers
                     ItemGeneratedVNum = c.VNum,
                     ItemGeneratedAmount = c.Amount,
                     IsRareRandom = box.IsRaidBox && items[c.VNum].ItemType is ItemType.Weapon or ItemType.Armor,
+                    ItemGeneratedRare = box.IsRaidBox && items[c.VNum].ItemType is ItemType.Weapon or ItemType.Armor ? box.Rare : null,
                     Probability = 1,
                     RollGroup = (short)group,
                 })));
@@ -71,5 +72,26 @@ namespace NosCore.Parser.Parsers
             item.EffectValue > 0 && (item.Effect == ItemEffectType.SimpleRaidBox || item is { Effect: ItemEffectType.BoxEffect, ItemType: ItemType.Box })
                 ? BoxContents.Raids.GetValueOrDefault(item.EffectValue)
                 : null;
+
+        private static BoxContent? RarityRaidBoxOf(ItemDto item)
+        {
+            var (raidBox, rare) = item.Effect switch
+            {
+                ItemEffectType.LegendaryRaidBox => (RaidBoxByNumber(item.EffectValue), BoxContents.LegendaryRare),
+                ItemEffectType.PhenomenalRaidBox => (RaidBoxByNumber(item.EffectValue), BoxContents.PhenomenalRare),
+                ItemEffectType.LegendaryHardcoreAct4RaidBox => (BoxOf(BoxContents.HardcoreAct4RaidBoxes, item.EffectValue), BoxContents.LegendaryRare),
+                ItemEffectType.PhenomenalHardcoreAct4RaidBox => (BoxOf(BoxContents.HardcoreAct4RaidBoxes, item.EffectValue), BoxContents.PhenomenalRare),
+                ItemEffectType.LegendaryAct4RaidBox => (BoxOf(BoxContents.Act4RaidBoxes, item.EffectValue), BoxContents.LegendaryRare),
+                _ => (null, (sbyte)0),
+            };
+            return raidBox is null ? null : raidBox with { Effect = ItemEffectType.BoxEffect, Design = 0, IsRaidBox = true, Rare = rare };
+        }
+
+        private static BoxContent? RaidBoxByNumber(int raid) => raid == 0
+            ? BoxContents.All.GetValueOrDefault(BoxContents.MotherCubyRaidBox)
+            : BoxContents.Raids.GetValueOrDefault(raid);
+
+        private static BoxContent? BoxOf(IReadOnlyDictionary<int, short> boxes, int raid) =>
+            boxes.TryGetValue(raid, out var vnum) ? BoxContents.All.GetValueOrDefault(vnum) : null;
     }
 }

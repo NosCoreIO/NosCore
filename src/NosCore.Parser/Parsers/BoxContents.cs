@@ -18,6 +18,19 @@ namespace NosCore.Parser.Parsers
         // Act 4 raids hand their boxes out with this design, which is what those rows match on.
         public const short Act4RaidDesign = 50;
 
+        public const sbyte LegendaryRare = 7;
+        public const sbyte PhenomenalRare = 8;
+
+        // The raid box a Legendary or Phenomenal box copies when its raid number is 0.
+        public const short MotherCubyRaidBox = 4684;
+
+        // Act 4 raid boxes by the raid number their Legendary and Phenomenal versions carry.
+        public static readonly IReadOnlyDictionary<int, short> Act4RaidBoxes =
+            new Dictionary<int, short> { [1] = 882, [2] = 185, [3] = 942, [4] = 999 };
+
+        public static readonly IReadOnlyDictionary<int, short> HardcoreAct4RaidBoxes =
+            new Dictionary<int, short> { [1] = 8768, [2] = 8769, [3] = 8767, [4] = 8770 };
+
         // Keyed by the raid number in a raid box's EffectValue. A box listed in All is not looked up here.
         public static readonly IReadOnlyDictionary<int, BoxContent> Raids =
             new Dictionary<int, BoxContent>
@@ -609,5 +622,8 @@ namespace NosCore.Parser.Parsers
         public int? EffectValue { get; init; }
 
         public byte? LevelMinimum { get; init; }
+
+        // The rarity every weapon and armour the box gives comes out with, in place of the box's own.
+        public sbyte? Rare { get; init; }
     }
 }
