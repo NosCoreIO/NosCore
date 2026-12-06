@@ -7,7 +7,6 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
-using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
@@ -20,41 +19,25 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     public sealed class MateSlotExpansionHandler
     {
-        private sealed record Expansion(
-            Game18NConstString Full, Game18NConstString Question, Game18NConstString Done, int Max,
-            System.Func<PlayerComponentBundle, int> Slots, System.Action<PlayerComponentBundle, int> Set);
-
-        private static readonly Expansion Pets = new(Game18NConstString.MaxPetSlots, Game18NConstString.AskIncreasePetSlots,
-            Game18NConstString.PetSlotsIncreased, MateSlotExtensions.MaxPetSlots,
-            c => c.PetSlots(), (c, slots) => c.CharacterDto.MaxMateCount = (byte)slots);
-
-        private static readonly Expansion Partners = new(Game18NConstString.MaximumPartnerSlots, Game18NConstString.AskMorePartnerSlots,
-            Game18NConstString.PartnerSlotsIncreased, MateSlotExtensions.MaxPartnerSlots,
-            c => c.PartnerSlots(), (c, slots) => c.CharacterDto.MaxPartnerCount = (byte)slots);
-
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            var expansion = item.Effect switch
-            {
-                ItemEffectType.PetSpaceUpgrade => Pets,
-                ItemEffectType.PartnerSlotExpansion => Partners,
-                _ => null
-            };
-            if (expansion == null)
+            var isPet = item.Effect == ItemEffectType.PetSpaceUpgrade;
+            if (!isPet && item.Effect != ItemEffectType.PartnerSlotExpansion)
             {
                 return;
             }
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (expansion.Slots(character) + item.EffectValue > expansion.Max)
+            var slots = isPet ? character.PetSlots() : character.PartnerSlots();
+            if (slots + item.EffectValue > (isPet ? MateSlotExtensions.MaxPetSlots : MateSlotExtensions.MaxPartnerSlots))
             {
                 await session.SendPacketAsync(new MsgiPacket
                 {
                     Type = MessageType.Default,
-                    Message = expansion.Full
+                    Message = isPet ? Game18NConstString.MaxPetSlots : Game18NConstString.MaximumPartnerSlots
                 });
                 return;
             }
@@ -64,19 +47,27 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await session.SendPacketAsync(new QnaiPacket
                 {
                     YesPacket = character.GenerateUseItem(evt.InventoryItem.Type.ToPocketType(), evt.InventoryItem.Slot, 1, 0),
-                    Question = expansion.Question,
+                    Question = isPet ? Game18NConstString.AskIncreasePetSlots : Game18NConstString.AskMorePartnerSlots,
                     ArgumentType = 4,
                     Game18NArguments = { item.EffectValue }
                 });
                 return;
             }
 
-            expansion.Set(character, expansion.Slots(character) + item.EffectValue);
+            if (isPet)
+            {
+                character.CharacterDto.MaxMateCount = (byte)(slots + item.EffectValue);
+            }
+            else
+            {
+                character.CharacterDto.MaxPartnerCount = (byte)(slots + item.EffectValue);
+            }
+
             await character.UseUpOneAsync(evt.InventoryItem);
             await session.SendPacketAsync(new MsgiPacket
             {
                 Type = MessageType.Default,
-                Message = expansion.Done,
+                Message = isPet ? Game18NConstString.PetSlotsIncreased : Game18NConstString.PartnerSlotsIncreased,
                 ArgumentType = 4,
                 Game18NArguments = { item.EffectValue }
             });
