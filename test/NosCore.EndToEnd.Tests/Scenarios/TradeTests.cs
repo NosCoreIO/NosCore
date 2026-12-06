@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Exchanges;
@@ -19,12 +20,15 @@ using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
     [TestClass]
     public class TradeTests
     {
+        private const int BagSlots = 48;
+
         private static ExchangeRequestPacket Request(RequestExchangeType type, TestClient other) =>
             new() { RequestType = type, VisualId = other.CharacterId };
 
@@ -191,6 +195,136 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
             await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
+        }
+
+        // Both sides have offered and the first has confirmed; the second confirming settles it.
+        private static async Task ConfirmBothAsync(TestClient first, TestClient second)
+        {
+            await first.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed });
+            await first.ExpectAsync<InfoiPacket>(p => p.Message == Game18NConstString.TradeWaitingConfirm, "the wait for the other side");
+            await second.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed });
+        }
+
+        [TestMethod]
+        public async Task ATradeIntoAFullBagMovesNothingAndBothSidesAreTold()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, WorldData.Seed, 5);
+            var buyer = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            for (short slot = 0; slot < BagSlots; slot++)
+            {
+                await Harness.GiveAsync(buyer, WorldData.Pebble, 1, slot);
+            }
+
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await EnterAsync(buyer);
+            await OpenTradeAsync(alice, bob);
+            await alice.SendAsync(Items(PocketType.Etc, 0, 3));
+            await bob.ExpectAsync<ServerExcListPacket>(p => p.VisualId == alice.CharacterId && p.SubPackets?.Count == 1, "Alice's offer");
+            await bob.SendAsync(new ExcListPacket { Gold = 0, BankGold = 0 });
+            await alice.ExpectAsync<ServerExcListPacket>(Offer(bob, 0), "Bob's offer");
+            var settled = alice.Mark();
+            var bobSettled = bob.Mark();
+
+            await ConfirmBothAsync(alice, bob);
+
+            var noRoom = new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpaceForTrade };
+            PacketAssert.AreEqual(noRoom, await alice.ExpectSinceAsync<MsgiPacket>(settled, null, "Alice told there is no room"));
+            PacketAssert.AreEqual(noRoom, await bob.ExpectSinceAsync<MsgiPacket>(bobSettled, null, "Bob told there is no room"));
+            await alice.ExpectSinceAsync<ExcClosePacket>(settled, p => p.Type == ExchangeResultType.Failure, "the trade failing for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(bobSettled, p => p.Type == ExchangeResultType.Failure, "the trade failing for Bob");
+            Assert.IsTrue(await bob.NoneSinceAsync<IvnPacket>(bobSettled, null, TimeSpan.FromSeconds(1)), "Bob's bag changed");
+            Assert.AreEqual(5, await SeedsStoredAsync(alice.CharacterId), "Alice kept her seeds");
+        }
+
+        [TestMethod]
+        public async Task ATradeCancelledBeforeItIsSettledMovesNothing()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116, configure: c => c.Gold = 1000);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenTradeAsync(alice, bob);
+            await alice.SendAsync(new ExcListPacket { Gold = 400, BankGold = 0 });
+            await bob.ExpectAsync<ServerExcListPacket>(Offer(alice, 400), "Alice's offer");
+            var cancelled = alice.Mark();
+            var bobCancelled = bob.Mark();
+
+            await alice.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Cancelled });
+
+            await alice.ExpectSinceAsync<ExcClosePacket>(cancelled, p => p.Type == ExchangeResultType.Failure, "the trade closing for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(bobCancelled, p => p.Type == ExchangeResultType.Failure, "the trade closing for Bob");
+            await bob.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed });
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(cancelled, null, TimeSpan.FromSeconds(1)), "Alice's gold moved");
+            Assert.IsTrue(await bob.NoneSinceAsync<GoldPacket>(bobCancelled, null, TimeSpan.Zero), "Bob's gold moved");
+            Assert.AreEqual(1000, (await Harness.StoredAsync(alice.CharacterId)).Gold);
+            Assert.AreEqual(0, (await Harness.StoredAsync(bob.CharacterId)).Gold);
+        }
+
+        [TestMethod]
+        public async Task ItemsAndGoldChangeHandsBothWaysInOneTrade()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, WorldData.Seed, 5);
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116, configure: c => c.Gold = 1000);
+            await OpenTradeAsync(alice, bob);
+            await alice.SendAsync(Items(PocketType.Etc, 0, 5));
+            await bob.ExpectAsync<ServerExcListPacket>(p => p.VisualId == alice.CharacterId && p.SubPackets?.Count == 1, "Alice's offer");
+            await bob.SendAsync(new ExcListPacket { Gold = 250, BankGold = 0 });
+            await alice.ExpectAsync<ServerExcListPacket>(Offer(bob, 250), "Bob's offer");
+            var settled = alice.Mark();
+            var bobSettled = bob.Mark();
+
+            await ConfirmBothAsync(alice, bob);
+
+            await alice.ExpectSinceAsync<GoldPacket>(settled, p => p.Gold == 250, "Alice paid");
+            await alice.ExpectSinceAsync<IvnPacket>(settled, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Single() is { Slot: 0, VNum: 0 }, "Alice's emptied slot");
+            await bob.ExpectSinceAsync<GoldPacket>(bobSettled, p => p.Gold == 750, "Bob's gold after paying");
+            await bob.ExpectSinceAsync<IvnPacket>(bobSettled, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Any(i => i.VNum == WorldData.Seed && i.RareAmount == 5) == true, "the five seeds in Bob's bag");
+            await bob.ExpectSinceAsync<ExcClosePacket>(bobSettled, p => p.Type == ExchangeResultType.Success, "the trade closing");
+            Assert.AreEqual(250, (await Harness.StoredAsync(alice.CharacterId)).Gold);
+            Assert.AreEqual(750, (await Harness.StoredAsync(bob.CharacterId)).Gold);
+            Assert.AreEqual(0, await SeedsStoredAsync(alice.CharacterId));
+            Assert.AreEqual(5, await SeedsStoredAsync(bob.CharacterId));
+        }
+
+        [TestMethod]
+        public async Task ATradedWeaponKeepsItsRarityAndUpgrade()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, new WearableInstance { ItemVNum = WorldData.Blade, Amount = 1, Rare = 5, Upgrade = 7 },
+                NoscorePocketType.Equipment);
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenTradeAsync(alice, bob);
+            await alice.SendAsync(Items(PocketType.Equipment, 0, 1));
+            await bob.ExpectAsync<ServerExcListPacket>(p => p.VisualId == alice.CharacterId && p.SubPackets?.Count == 1, "Alice's offer");
+            await bob.SendAsync(new ExcListPacket { Gold = 0, BankGold = 0 });
+            await alice.ExpectAsync<ServerExcListPacket>(Offer(bob, 0), "Bob's offer");
+            var bobSettled = bob.Mark();
+
+            await ConfirmBothAsync(alice, bob);
+
+            await bob.ExpectSinceAsync<IvnPacket>(bobSettled, p => p.Type == PocketType.Equipment
+                && p.IvnSubPackets?.Single() is { RareAmount: 5, UpgradeDesign: 7 } item && item.VNum == WorldData.Blade, "the weapon as it was");
+            await using var context = Harness.Database.CreateContext();
+            var stored = await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.ItemInstance.ItemVNum == WorldData.Blade
+                    && (i.CharacterId == alice.CharacterId || i.CharacterId == bob.CharacterId))
+                .Select(i => new { i.CharacterId, i.ItemInstance })
+                .ToListAsync();
+            Assert.AreEqual(1, stored.Count, "the weapon exists once");
+            Assert.AreEqual(bob.CharacterId, stored[0].CharacterId);
+            Assert.IsTrue(stored[0].ItemInstance is WearableInstance { Rare: 5, Upgrade: 7 });
+        }
+
+        private static async Task<int> SeedsStoredAsync(long characterId)
+        {
+            await using var context = Harness.Database.CreateContext();
+            return await context.Set<InventoryItemInstance>().AsNoTracking()
+                .Where(i => i.CharacterId == characterId && i.ItemInstance.ItemVNum == WorldData.Seed)
+                .SumAsync(i => (int)i.ItemInstance.Amount);
         }
     }
 }

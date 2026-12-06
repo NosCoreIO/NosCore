@@ -197,5 +197,76 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     .Any(item => item is { Slot: 0, UpgradeDesign: 1 } && item.VNum == WorldData.Blade),
                 "the blade is one level up after coming back");
         }
+
+        private static readonly UpgradePacket UpgradeTheBladeProtected = new()
+        {
+            UpgradeType = UpgradePacketType.UpgradeItemProtected, InventoryType = PocketType.Equipment, Slot = 0
+        };
+
+        [TestMethod]
+        public async Task AProtectedUpgradeSpendsTheScroll()
+        {
+            var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
+            await Harness.GiveAsync(player, WorldData.EquipmentProtectionScroll, 2, slot: 2, pocket: NoscorePocketType.Etc);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBladeProtected);
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.UpgradeSuccessful },
+                await alice.ExpectSinceAsync<MsgiPacket>(upgraded, null, "the upgrade's outcome"));
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Equipment
+                && p.IvnSubPackets?.Single() is { Slot: 0, UpgradeDesign: 1 } item && item.VNum == WorldData.Blade, "the blade one level up");
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Single() is { Slot: 2, RareAmount: 1 } item && item.VNum == WorldData.EquipmentProtectionScroll,
+                "one scroll spent");
+        }
+
+        [TestMethod]
+        public async Task AProtectedUpgradeWithoutAScrollIsRefused()
+        {
+            var player = await SmithingAsync(b => b.PityGauge = (short)Costs.PityGaugeMaximum);
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBladeProtected);
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients },
+                await alice.ExpectSinceAsync<InfoiPacket>(upgraded, null, "the refusal"));
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "gold was taken");
+            Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(upgraded, null, TimeSpan.Zero), "the bag changed");
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeCostsWhatItsLevelCosts()
+        {
+            const byte level = 1;
+            Assert.AreEqual(UpgradeGemType.SoulGem, Costs.GetGemType(level), "the scenario gives soul gems");
+            Assert.IsTrue(Costs.GetCellaCost(level) <= 100 && Costs.GetGemCost(level) <= 10 && Costs.GetShardCost(level) == 0,
+                "the scenario gives enough materials");
+            var player = await SmithingAsync(b =>
+            {
+                b.Upgrade = level;
+                b.PityGauge = (short)Costs.PityGaugeMaximum;
+            });
+            await using var alice = await EnterAsync(player);
+            await OpenTheUpgradeWindowAsync(alice);
+
+            var upgraded = alice.Mark();
+            await alice.SendAsync(UpgradeTheBlade);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(upgraded, p => p.Message == Game18NConstString.UpgradeSuccessful, "the upgrade's outcome");
+            await alice.ExpectSinceAsync<GoldPacket>(upgraded, p => p.Gold == Gold - Costs.GetGoldCost(level), "the upgrade's price");
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Equipment
+                && p.IvnSubPackets?.Single() is { Slot: 0, UpgradeDesign: level + 1 } item && item.VNum == WorldData.Blade, "the blade one level up");
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Single() is { Slot: 0 } item && item.VNum == WorldData.CellaPowder
+                && item.RareAmount == 100 - Costs.GetCellaCost(level), "the Cella Powder spent");
+            await alice.ExpectSinceAsync<IvnPacket>(upgraded, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Single() is { Slot: 1 } item && item.VNum == WorldData.SoulGem
+                && item.RareAmount == 10 - Costs.GetGemCost(level), "the gems spent");
+        }
     }
 }

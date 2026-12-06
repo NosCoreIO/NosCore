@@ -845,5 +845,23 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var back = await Harness.ComeBackAsync(player);
             Same([], Listed(back, PocketType.Etc));
         }
+
+        [TestMethod]
+        public async Task OpeningTheSortingPacksTheCostumePocket()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Costume, slot: 3);
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Costume, slot: 7);
+            await using var alice = await EnterAsync(player);
+            var sorted = alice.Mark();
+
+            await alice.SendAsync(new SortOpenPacket());
+
+            var costumes = await alice.ExpectSinceAsync<InvPacket>(sorted, p => p.Type == PocketType.Costume, "the sorted costume pocket");
+            var held = costumes.IvnSubPackets ?? [];
+            CollectionAssert.AreEqual(new[] { 0, 1 }, held.Select(i => (int)i.Slot).ToArray(), "the costumes packed to the front");
+            Assert.IsTrue(held.All(i => i.VNum == WorldData.CostumeHat));
+            await alice.ExpectSinceAsync<InvPacket>(sorted, p => p.Type == PocketType.Specialist, "the sorted specialist pocket");
+        }
     }
 }
