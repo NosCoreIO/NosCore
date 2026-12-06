@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Family
             foreach (var family in evt.Winners.GroupBy(s => s.FamilyId))
             {
                 await familyContributionService.RaidWonAsync(family.Key, family.Select(s => s.CharacterId).ToList(),
-                    evt.RaidId, evt.IsHeroic, evt.WithoutLoss);
+                    evt.RaidId, evt.IsHeroic, evt.WithoutLoss, evt.BossInFiveMinutes);
             }
         }
     }

@@ -37,9 +37,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
                 [new RaidWinner(1, 10), new RaidWinner(2, 20), new RaidWinner(1, 11)], 7, true));
 
             _contributions.Verify(s => s.RaidWonAsync(1, It.Is<IReadOnlyCollection<long>>(ids =>
-                ids.SequenceEqual(new long[] { 10, 11 })), 7, true, false), Times.Once);
+                ids.SequenceEqual(new long[] { 10, 11 })), 7, true, false, false), Times.Once);
             _contributions.Verify(s => s.RaidWonAsync(2, It.Is<IReadOnlyCollection<long>>(ids =>
-                ids.SequenceEqual(new long[] { 20 })), 7, true, false), Times.Once);
+                ids.SequenceEqual(new long[] { 20 })), 7, true, false, false), Times.Once);
             _contributions.VerifyNoOtherCalls();
         }
 
@@ -56,7 +56,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Raid
         {
             await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent([new RaidWinner(1, 10)], 33, true, true));
 
-            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), 33, true, true), Times.Once);
+            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), 33, true, true, false), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AHeroicBossFelledInFiveMinutesIsPassedOn()
+        {
+            await World.Create<FamilyRaidWonHandler>().Handle(new RaidWonEvent([new RaidWinner(1, 10)], 33, true, false, true));
+
+            _contributions.Verify(s => s.RaidWonAsync(1, It.IsAny<IReadOnlyCollection<long>>(), 33, true, false, true), Times.Once);
         }
 
         [TestMethod]

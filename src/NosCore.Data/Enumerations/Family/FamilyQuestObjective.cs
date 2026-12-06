@@ -21,6 +21,7 @@ namespace NosCore.Data.Enumerations.Family
         GlacernonEnemy = 9,
         RainbowBattle = 10,
         RainbowBattleWon = 11,
-        HeroicRaidWithoutLoss = 12
+        HeroicRaidWithoutLoss = 12,
+        HeroicRaidBossInFiveMinutes = 13
     }
 }

@@ -184,6 +184,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The players' hits on the monster whose death won the run, for a host that ranks them.
         public MonsterDamage? WinningKillDamage { get; private set; }
 
+        // When a player first stood in a room with a living boss.
+        public Instant? BossFacedAt { get; private set; }
+
         // The whole percent of the clock that was left when the run ended, 0 for a run without a clock.
         public int PercentOfClockLeft { get; private set; }
 
@@ -661,6 +664,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 if (!_bosses.IsEmpty)
                 {
+                    if (BossFacedAt == null && EndState == null && _bosses.Keys.Any(boss =>
+                        _sessionRegistry.GetClientSessionsByMapInstance(boss.Room.MapInstanceId).Any()))
+                    {
+                        BossFacedAt = now;
+                    }
+
                     _pending.Add(ShowBossBarsAsync);
                 }
 
