@@ -18,6 +18,8 @@ namespace NosCore.Parser.Parsers
             // "Increases the attack and defence power of family members and their NosMates by 1%", then
             // 2%, 4%, 6%, 8% and 10%.
             [FamilyUpgradeType.AttackAndDefence] = [1, 2, 4, 6, 8, 10],
+            // "Reduces the cost of teleportation and ship voyages by 25%", then 50% and 75%.
+            [FamilyUpgradeType.TeleportCost] = [25, 50, 75],
         };
 
         /// <param name="level">0 for "Level 1".</param>

@@ -34,7 +34,12 @@ namespace NosCore.GameObject.Services.FamilyService
                     ? AttackAndDefenceBCards(boost.Percent)
                     : [])
                 .ToList();
+            family.TeleportCostReductionPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.TeleportCost)?.Percent ?? 0;
         }
+
+        /// <summary>A teleporter's or ship's fare once the family's reduced teleportation costs apply.</summary>
+        public static long FamilyFare(this PlayerComponentBundle player, long fare) =>
+            fare * (100 - (player.Family?.TeleportCostReductionPercent ?? 0)) / 100;
 
         private static IEnumerable<BCardDto> AttackAndDefenceBCards(short percent) =>
         [

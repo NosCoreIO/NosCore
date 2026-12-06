@@ -69,6 +69,9 @@ namespace NosCore.Database.Entities
         /// <summary>How many levels of the attack and defence power boost the family bought.</summary>
         public byte AttackAndDefenceBoost { get; set; }
 
+        /// <summary>How many levels of the reduced teleportation and ship costs the family bought.</summary>
+        public byte TeleportCostReduction { get; set; }
+
         public virtual ICollection<Warehouse> Warehouses { get; set; }
     }
 }

@@ -19,14 +19,14 @@ namespace NosCore.GameObject.Services.FamilyService
     public static class FamilyUpgradeRules
     {
         public static bool IsOwned(this FamilyDto family, FamilyUpgradeDto upgrade, IFamilyUpgradeService capacities) =>
-            upgrade.UpgradeType == FamilyUpgradeType.AttackAndDefence
-                ? family.AttackAndDefenceBoost > upgrade.UpgradeLevel
+            family.BoostLevels(upgrade.UpgradeType) is { } bought
+                ? bought > upgrade.UpgradeLevel
                 : family.Capacity(upgrade.UpgradeType) >= capacities.Capacity(upgrade.UpgradeType, (byte)(upgrade.UpgradeLevel + 1));
 
         public static bool HasPrevious(this FamilyDto family, FamilyUpgradeDto upgrade, IFamilyUpgradeService capacities) =>
             upgrade.UpgradeLevel == 0
-            || (upgrade.UpgradeType == FamilyUpgradeType.AttackAndDefence
-                ? family.AttackAndDefenceBoost >= upgrade.UpgradeLevel
+            || (family.BoostLevels(upgrade.UpgradeType) is { } bought
+                ? bought >= upgrade.UpgradeLevel
                 : family.Capacity(upgrade.UpgradeType) >= capacities.Capacity(upgrade.UpgradeType, upgrade.UpgradeLevel));
 
         public static FamilyUpgradeState StateOf(this FamilyDto family, FamilyUpgradeDto upgrade, IFamilyUpgradeService capacities)
@@ -48,6 +48,9 @@ namespace NosCore.GameObject.Services.FamilyService
                 case FamilyUpgradeType.AttackAndDefence:
                     family.AttackAndDefenceBoost = (byte)(upgrade.UpgradeLevel + 1);
                     break;
+                case FamilyUpgradeType.TeleportCost:
+                    family.TeleportCostReduction = (byte)(upgrade.UpgradeLevel + 1);
+                    break;
                 case FamilyUpgradeType.Warehouse:
                     family.WarehouseSize = capacities.Capacity(upgrade.UpgradeType, (byte)(upgrade.UpgradeLevel + 1));
                     break;
@@ -62,13 +65,15 @@ namespace NosCore.GameObject.Services.FamilyService
         /// <summary>The highest level the family bought along a boost line, if any.</summary>
         public static FamilyUpgradeDto? BoughtBoost(this FamilyDto family, IEnumerable<FamilyUpgradeDto> upgrades, FamilyUpgradeType type) =>
             upgrades
-                .Where(s => s.UpgradeType == type && family.IsBoughtBoost(s))
+                .Where(s => s.UpgradeType == type && family.BoostLevels(type) > s.UpgradeLevel)
                 .MaxBy(s => s.UpgradeLevel);
 
-        private static bool IsBoughtBoost(this FamilyDto family, FamilyUpgradeDto upgrade) => upgrade.UpgradeType switch
+        /// <summary>How many levels of a boost line were bought; null for a capacity line.</summary>
+        private static byte? BoostLevels(this FamilyDto family, FamilyUpgradeType type) => type switch
         {
-            FamilyUpgradeType.AttackAndDefence => family.AttackAndDefenceBoost > upgrade.UpgradeLevel,
-            _ => false
+            FamilyUpgradeType.AttackAndDefence => family.AttackAndDefenceBoost,
+            FamilyUpgradeType.TeleportCost => family.TeleportCostReduction,
+            _ => null
         };
 
         private static byte Capacity(this FamilyDto family, FamilyUpgradeType type) => type switch

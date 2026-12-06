@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -72,15 +73,16 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (character.Gold < destination.Fare)
+            var fare = character.FamilyFare(destination.Fare);
+            if (character.Gold < fare)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
             }
 
-            if (destination.Fare > 0)
+            if (fare > 0)
             {
-                character.RemoveGold(destination.Fare);
+                character.RemoveGold(fare);
                 await session.SendPacketAsync(character.GenerateGold());
             }
 
