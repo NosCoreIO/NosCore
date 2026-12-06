@@ -140,6 +140,12 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
+            if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
+            {
+                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
+                return;
+            }
+
             var target = sessionRegistry.GetSessionByCharacterId(characterId);
             if (target is not { HasPlayerEntity: true })
             {
@@ -150,12 +156,6 @@ namespace NosCore.GameObject.Services.RaidService
             if (refusal != null)
             {
                 await leader.SendPacketAsync(leader.Character.GenerateSayi(SayColorType.Yellow, refusal.Value));
-                return;
-            }
-
-            if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
-            {
-                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
                 return;
             }
 
