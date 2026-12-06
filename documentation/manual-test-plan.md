@@ -1855,6 +1855,10 @@ shop type differs from the one its dialog opens.
       next levels: each takes its price in gold, a level bought twice says it is already purchased, and
       a level whose previous one is missing asks for it first. The Character Info window's defence
       rises at once by 1, 2, 4, 6, 8 then 10%, for the buyer and every other member online
+- [ ] Before buying the boost, order a team pet to hit a monster with no defence and note its damage
+      numbers; with the boost bought, the same hits rise by the boost's percentage (against a monster with
+      defence they rise by less, since defence is taken off afterwards). A quest bonus of the family
+      (experience, gold) changes nothing for the pet.
 - [ ] Buy Reduced Teleportation and Ship Costs Level 1, 2 and 3: a paid NPC teleporter (the Wedding
       Gazebo butler, 500 gold) then takes 375, 250 and 125 gold from every member, and the Glacernon
       ship 37 500, 25 000 and 12 500 instead of 50 000; a character outside the family still pays full
