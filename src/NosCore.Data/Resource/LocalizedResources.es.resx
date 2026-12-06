@@ -585,4 +585,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Ayuda de comandos-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} ha recibido una advertencia. Advertencias en esta cuenta: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Tu cuenta ha recibido {0} advertencia(s) de los moderadores.</value>
+  </data>
 </root>

@@ -1563,4 +1563,10 @@
   <data name="SESSION_TAKEN_OVER" xml:space="preserve">
     <value>Account {AccountName} logged in again, so its session {SessionId} is closed</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} has been warned. Warnings on this account: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Your account has received {0} warning(s) from the moderators.</value>
+  </data>
 </root>

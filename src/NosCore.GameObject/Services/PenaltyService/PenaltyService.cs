@@ -62,6 +62,9 @@ namespace NosCore.GameObject.Services.PenaltyService
         public bool MayPunish(AccountDto moderator, AccountDto target) =>
             target.AccountId != moderator.AccountId && target.Authority < moderator.Authority;
 
+        public int Count(long accountId, PenaltyType penalty) =>
+            penaltyLogDao.Where(s => s.AccountId == accountId && s.Penalty == penalty)?.Count() ?? 0;
+
         public async Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName)
         {
             await penaltyLogDao.TryInsertOrUpdateAsync(new PenaltyLogDto

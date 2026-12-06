@@ -1119,4 +1119,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Aide des commandes-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} a reçu un avertissement. Avertissements sur ce compte : {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Votre compte a reçu {0} avertissement(s) de la modération.</value>
+  </data>
 </root>

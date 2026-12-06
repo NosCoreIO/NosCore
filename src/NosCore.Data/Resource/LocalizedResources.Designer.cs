@@ -288,6 +288,24 @@ namespace NosCore.Data.Resource {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to {0} has been warned. Warnings on this account: {1}..
+        /// </summary>
+        public static string WARNING_GIVEN {
+            get {
+                return ResourceManager.GetString("WARNING_GIVEN", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Your account has received {0} warning(s) from the moderators..
+        /// </summary>
+        public static string WARNINGS_ON_ACCOUNT {
+            get {
+                return ResourceManager.GetString("WARNINGS_ON_ACCOUNT", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to There are too many items on this map! Try again later!.
         /// </summary>
         public static string DROP_MAP_FULL {

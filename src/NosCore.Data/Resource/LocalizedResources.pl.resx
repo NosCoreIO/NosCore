@@ -603,4 +603,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Pomoc dotycząca komend-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} otrzymał ostrzeżenie. Ostrzeżenia na tym koncie: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Twoje konto otrzymało {0} ostrzeżenie(-ń) od moderatorów.</value>
+  </data>
 </root>

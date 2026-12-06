@@ -651,4 +651,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Komut yardımı-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} uyarıldı. Bu hesaptaki uyarılar: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Hesabın moderatörlerden {0} uyarı aldı.</value>
+  </data>
 </root>
