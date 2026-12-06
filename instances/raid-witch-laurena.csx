@@ -1,6 +1,6 @@
-// The room, the start point, the boss's spot and the clock follow a packet trace of the raid. The cheese and
-// grass the trace shows around the room come in as NPCs whose use is not known yet, so they are left out, and
-// the trace ends before the win, so the raid's chest is not known either.
+// Only the entrance of this raid is coded (#4204): the room, the start point, the boss's spot and the clock follow
+// a packet trace that leaves before any fight. Laurena's fight, the cheese and grass around the room, the win's
+// chest and every member needing a seal are not known, so none of them is here.
 public class WitchLaurenaRaid : InstanceScript
 {
     private const short WitchLaurena = 2326;

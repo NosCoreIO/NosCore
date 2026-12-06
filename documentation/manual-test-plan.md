@@ -5487,6 +5487,7 @@ Erenia (2514) makes it quick.
 
 #### Witch Laurena
 
+Only the entrance is coded (#4204); the fight, the win and the chest are not.
 Seal 5977, levels 70 to 99, teams of 20 to 40, gate in the Witch's House (2515) at 19,3. For a solo
 check, set `ForTeams(1, 40)` in the build copy of `raid-witch-laurena.csx` only.
 
