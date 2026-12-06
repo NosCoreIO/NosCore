@@ -21,6 +21,8 @@ namespace NosCore.Database.Entities
 
         public int RemainingTime { get; set; }
 
+        public short? ItemVNum { get; set; }
+
         [Key]
         public long StaticBuffId { get; set; }
     }

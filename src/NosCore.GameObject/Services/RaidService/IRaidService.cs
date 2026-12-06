@@ -24,6 +24,9 @@ namespace NosCore.GameObject.Services.RaidService
 
         Task DisbandAsync(ClientSession leader);
 
+        // Answers the leader's yes to inviting the last raid team again.
+        Task ReinviteAsync(ClientSession leader);
+
         Task<bool> UseGateAsync(ClientSession session);
 
         Task StartAsync(ClientSession leader);

@@ -172,7 +172,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await target.SendPacketAsync(new VbPacket { CardId = card.CardId, IsActivated = true });
     }
 
-    public async Task ApplyStaticAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration)
+    public async Task ApplyStaticAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration, short? itemVNum = null)
     {
         var buffs = target.BuffState();
         if (buffs == null)
@@ -181,7 +181,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         await ReplaceSameGroupAsync(target, buffs, card);
-        RestoreStatic(target, card, bCards, duration);
+        RestoreStatic(target, card, bCards, duration, itemVNum);
         if (buffs.TryGetValue(card.CardId, out var applied))
         {
             await NotifyMovementAsync(target, applied);
@@ -195,7 +195,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         });
     }
 
-    public void RestoreStatic(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration)
+    public void RestoreStatic(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration, short? itemVNum = null)
     {
         var buffs = target.BuffState();
         if (buffs == null)
@@ -211,7 +211,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             StartedAt: now,
             ExpiresAt: now.Plus(duration),
             BCards: bCards,
-            Static: true);
+            Static: true)
+        {
+            ItemVNum = itemVNum
+        };
 
         buffs.AddOrUpdate(card.CardId, buff, (_, _) => buff);
     }
@@ -592,6 +595,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var started in startedSideEffects ?? [])
         {
+            await AnnounceAsync(target, started, Game18NConstString.SideEffectStarted);
             await NotifyMovementAsync(target, started);
         }
 

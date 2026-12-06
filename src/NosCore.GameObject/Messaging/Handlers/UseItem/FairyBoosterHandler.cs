@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             // A static buff's TIME column counts 0.6 s steps, so 6001 is an hour.
             await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId),
-                Duration.FromMilliseconds(card.Duration * 600L));
+                Duration.FromMilliseconds(card.Duration * 600L), item.VNum);
             await session.SendPacketAsync(new SayiPacket
             {
                 VisualType = VisualType.Player,

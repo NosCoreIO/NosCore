@@ -17,7 +17,12 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
@@ -83,6 +88,29 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
 
             await World.Create<RemindTimedItemsHandler>().Handle(new RemindTimedItemsMessage());
 
+            Assert.IsFalse(Session.LastPackets.OfType<UmiPacket>().Any());
+        }
+    
+        [TestMethod]
+        public async Task EachItemBuffTellsItsMinutesLeftAsync()
+        {
+            var card = new CardDto { CardId = 4000 };
+            var buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(buffs);
+            await buffs.ApplyStaticAsync(Session.Character, card, Array.Empty<BCardDto>(),
+                Duration.FromMinutes(50), 3000);
+
+            await World.Create<RemindTimedItemsHandler>().Handle(new RemindTimedItemsMessage());
+
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = Session.Character.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.RemainingTimeMinutes,
+                ArgumentType = 2,
+                Game18NArguments = { "3000", 50 }
+            }, Session.LastPackets.OfType<SayiPacket>().Single());
             Assert.IsFalse(Session.LastPackets.OfType<UmiPacket>().Any());
         }
     }

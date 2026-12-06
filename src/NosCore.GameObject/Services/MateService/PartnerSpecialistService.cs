@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.MateService
 {
     public sealed class PartnerSpecialistService(IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IBattleService battleService,
             IHeuristic distanceCalculator, IPartnerSkillRankService partnerSkillRankService,
-            IPartnerAgilityService partnerAgilityService, IRandomProvider random)
+            IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider timeProvider)
         : IPartnerSpecialistService, ISingletonService
     {
         private const short CooldownSeconds = 30;
@@ -149,6 +149,20 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect,
                 4, CooldownSeconds));
             await owner.SendPacketAsync(new PsdPacket { SpCooldown = CooldownSeconds });
+            _ = EndCooldownAsync(owner, partner, partner.SpecialistCooldownEndsAt);
+        }
+
+        private async Task EndCooldownAsync(PlayerComponentBundle owner, Mate partner, Instant endsAt)
+        {
+            var left = endsAt - clock.GetCurrentInstant();
+            await Task.Delay(left > Duration.Zero ? left.ToTimeSpan() : TimeSpan.Zero, timeProvider);
+            if (partner.SpecialistCooldownEndsAt != endsAt)
+            {
+                return;
+            }
+
+            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.SideEffectTransformationVanished));
+            await owner.SendPacketAsync(new PsdPacket { SpCooldown = 0 });
         }
 
         private async Task RefreshAsync(PlayerComponentBundle owner, Mate partner, MateComponentBundle entity)

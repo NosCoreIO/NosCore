@@ -748,6 +748,7 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 
 - [ ] Get Deadly Poison from a monster that inflicts it: nothing happens to your HP for 10 seconds, then
       about half the time your HP drops once by five times the caster's level; it never takes the last point.
+- [ ] When those 10 seconds are up, the chat says "The side effects of Deadly Poison have started."
 
 ### Debuff resistance
 

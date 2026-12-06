@@ -35,6 +35,8 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
+using ClientReinvitePacket = NosCore.Packets.ClientPackets.Event.ReinvitePacket;
+using ServerReinvitePacket = NosCore.Packets.ServerPackets.Event.ReinvitePacket;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -114,7 +116,28 @@ namespace NosCore.GameObject.Services.RaidService
             await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
             await leader.SendPacketsAsync(TeamPackets(raid, character.CharacterId));
             await RefreshAsync(character.Group);
+            if (character.RaidedSinceLogin)
+            {
+                await leader.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new ClientReinvitePacket(),
+                    Question = Game18NConstString.DoYouWantToInviteThe
+                });
+            }
+
             await WarnAboveLevelAsync(leader, raid);
+        }
+
+        // The client then invites, one by one, the members of the last team it remembers.
+        public async Task ReinviteAsync(ClientSession leader)
+        {
+            var team = leader.Character.Group;
+            if (team.Raid == null || team.Leader?.VisualId != leader.Character.CharacterId)
+            {
+                return;
+            }
+
+            await leader.SendPacketAsync(new ServerReinvitePacket());
         }
 
         public async Task InviteAsync(ClientSession leader, long characterId)
@@ -433,6 +456,11 @@ namespace NosCore.GameObject.Services.RaidService
 
         private async Task EndedAsync(ScriptedInstanceRun run, Group team, ScriptedInstance raid, EndStateType state)
         {
+            foreach (var player in run.Players().Where(s => s.HasPlayerEntity))
+            {
+                player.Character.RaidedSinceLogin = true;
+            }
+
             if (state == EndStateType.Success)
             {
                 var winners = run.Players().Where(s => s.HasPlayerEntity).ToList();
