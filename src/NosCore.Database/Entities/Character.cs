@@ -153,6 +153,8 @@ namespace NosCore.Database.Entities
 
         public Instant SpPointsRefilledAt { get; set; }
 
+        public Instant Act4ResetAt { get; set; }
+
         public virtual ICollection<CharacterQuest> CharacterQuest { get; set; }
 
         public virtual ICollection<CompletedTimeSpace> CompletedTimeSpace { get; set; }
