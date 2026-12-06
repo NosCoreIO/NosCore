@@ -3,6 +3,7 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Visibility;
 
 namespace NosCore.GameObject.Ecs;
@@ -44,4 +45,13 @@ public readonly partial struct MonsterComponentBundle : INonPlayableEntity
 
         return packet;
     }
+
+    public RbossPacket GenerateRboss() => new()
+    {
+        VisualType = NosCore.Shared.Enumerations.VisualType.Monster,
+        VisualId = VisualId,
+        CurrentHp = IsAlive ? Hp : 0,
+        MaxHp = MaxHp,
+        VNum = VNum
+    };
 }

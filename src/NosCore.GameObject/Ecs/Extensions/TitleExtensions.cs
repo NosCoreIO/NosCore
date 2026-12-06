@@ -49,38 +49,4 @@ public static class TitleExtensions
         selected.Active = !selected.Active;
         return true;
     }
-
-    public static TitleInfoPacket GenerateTitInfo(this PlayerComponentBundle player)
-    {
-        var effectiveTitle = player.Titles.FirstOrDefault(s => s.Active)?.TitleType;
-        return new TitleInfoPacket
-        {
-            VisualId = player.VisualId,
-            EffectiveTitle = effectiveTitle ?? 0,
-            VisualType = VisualType.Player,
-            VisibleTitle = player.VisibleTitle
-        };
-    }
-
-    public static TitlePacket GenerateTitle(this PlayerComponentBundle player)
-    {
-        var data = player.Titles.Select(s => new TitleSubPacket
-        {
-            TitleId = (short)(s.TitleType - 9300),
-            TitleStatus = (byte)((s.Visible ? 2 : 0) + (s.Active ? 4 : 0) + 1)
-        }).ToList() as List<TitleSubPacket?>;
-        return new TitlePacket
-        {
-            Data = data.Any() ? data : null
-        };
-    }
-
-    public static TitPacket GenerateTit(this PlayerComponentBundle player)
-    {
-        return new TitPacket
-        {
-            ClassType = (Game18NConstString)Enum.Parse(typeof(Game18NConstString), player.Class.ToString()),
-            Name = player.Name
-        };
-    }
 }

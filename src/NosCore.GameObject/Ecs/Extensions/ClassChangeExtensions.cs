@@ -10,8 +10,5 @@ namespace NosCore.GameObject.Ecs.Extensions
     {
         public const byte AdventurerMaxJobLevel = 20;
         public const byte ClassChangeMinimumLevel = 15;
-
-        public static bool HasClassChangeLevels(this PlayerComponentBundle player) =>
-            player.Level >= ClassChangeMinimumLevel && player.JobLevel >= AdventurerMaxJobLevel;
     }
 }

@@ -14,6 +14,11 @@ using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Ecs;
 
@@ -61,6 +66,9 @@ namespace NosCore.GameObject.Ecs;
 )]
 public readonly partial struct PlayerComponentBundle : INamedEntity
 {
+    private const int FishLogRows = 100;
+    private const byte FishTitleEntryType = 2;
+
     public Arch.Core.Entity Handle => Entity;
     public long CharacterId => PlayerCharacterId;
     public bool InExchange => Exchange != null;
@@ -131,6 +139,116 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
             return hat?.ItemInstance.Item.IsColored == true ? (HairColorType)hat.ItemInstance.Design : HairColor;
         }
     }
+
+    public bool HasClassChangeLevels =>
+        Level >= ClassChangeExtensions.ClassChangeMinimumLevel && JobLevel >= ClassChangeExtensions.AdventurerMaxJobLevel;
+
+    public RsfiPacket GenerateRsfi() => new()
+    {
+        Act = 1,
+        ActPart = 1,
+        Unknown1 = 0,
+        Unknown2 = 9,
+        Ts = 0,
+        TsMax = 9
+    };
+
+    public ClPacket GenerateInvisible() => new()
+    {
+        VisualId = VisualId,
+        Camouflage = Camouflage ? CamouflageType.Hidden : CamouflageType.Shown,
+        Invisible = Invisible
+    };
+
+    public MinipetPacket GenerateMinipet() => new()
+    {
+        VisualType = VisualType,
+        VisualId = VisualId,
+        MiniPetVNum = WornVNum(EquipmentType.MiniPet)
+    };
+
+    public InEquipmentSubPacket GetEquipmentSubPacket() => new()
+    {
+        Armor = WornVNum(EquipmentType.Armor),
+        CostumeHat = Worn(EquipmentType.CostumeHat)?.LookVNum(),
+        CostumeSuit = Worn(EquipmentType.CostumeSuit)?.LookVNum(),
+        Fairy = WornVNum(EquipmentType.Fairy),
+        Hat = WornVNum(EquipmentType.Hat),
+        MainWeapon = WornVNum(EquipmentType.MainWeapon),
+        Mask = WornVNum(EquipmentType.Mask),
+        SecondaryWeapon = WornVNum(EquipmentType.SecondaryWeapon),
+        WeaponSkin = WornVNum(EquipmentType.WeaponSkin),
+        WingSkin = WornVNum(EquipmentType.WingSkin),
+        MiniPet = WornVNum(EquipmentType.MiniPet)
+    };
+
+    public FsPacket GenerateFaction() => new() { Faction = Faction };
+
+    public StatPacket GenerateStat() => new()
+    {
+        Hp = Hp,
+        HpMaximum = MaxHp,
+        Mp = Mp,
+        MpMaximum = MaxMp,
+        Unknown = 0,
+        Option = StatOption
+    };
+
+    public GoldPacket GenerateGold() => new() { Gold = Gold };
+
+    public FdPacket GenerateFd() => new()
+    {
+        Reput = Reputation,
+        ReputIcon = ReputIcon,
+        Dignity = Dignity,
+        DignityIcon = DignityIcon
+    };
+
+    public TitleInfoPacket GenerateTitInfo() => new()
+    {
+        VisualId = VisualId,
+        EffectiveTitle = Titles.FirstOrDefault(s => s.Active)?.TitleType ?? 0,
+        VisualType = VisualType.Player,
+        VisibleTitle = VisibleTitle
+    };
+
+    public TitlePacket GenerateTitle()
+    {
+        var data = Titles.Select(s => new TitleSubPacket
+        {
+            TitleId = (short)(s.TitleType - 9300),
+            TitleStatus = (byte)((s.Visible ? 2 : 0) + (s.Active ? 4 : 0) + 1)
+        }).ToList() as List<TitleSubPacket?>;
+        return new TitlePacket
+        {
+            Data = data.Any() ? data : null
+        };
+    }
+
+    public TitPacket GenerateTit() => new()
+    {
+        ClassType = Enum.Parse<Game18NConstString>(Class.ToString()),
+        Name = Name
+    };
+
+    // The fish log (the client's encyclopedia of fish) filled at game start: one row per fish, by the
+    // fish item's first DATA value, then the shown title and the title in effect, as titinfo has them.
+    public FishPacket GenerateFishLog()
+    {
+        var titles = GenerateTitInfo();
+        return new FishPacket
+        {
+            Type = (byte)FishPacketType.Login,
+            Rows = Enumerable.Range(0, FishLogRows).Select(index => new FishLogRowSubPacket { Index = (short)index }).ToList(),
+            TitleEntryType = FishTitleEntryType,
+            Title = new FishTitleSubPacket { ShownTitleVNum = titles.VisibleTitle, EffectiveTitleVNum = titles.EffectiveTitle }
+        };
+    }
+
+    private IItemInstance? Worn(EquipmentType slot) =>
+        InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance;
+
+    private short? WornVNum(EquipmentType slot) => Worn(slot)?.ItemVNum;
 
     public Task SendPacketAsync(IPacket? packet)
     {

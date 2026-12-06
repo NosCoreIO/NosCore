@@ -157,19 +157,6 @@ public static class PlayerBundleExtensions
         return mates;
     }
 
-    public static FsPacket GenerateFaction(this PlayerComponentBundle player) =>
-        new() { Faction = player.Faction };
-
-    public static Task SendPacketAsync(this PlayerComponentBundle player, IPacket? packet)
-    {
-        return player.Sender?.SendPacketAsync(packet) ?? Task.CompletedTask;
-    }
-
-    public static Task SendPacketsAsync(this PlayerComponentBundle player, IEnumerable<IPacket?> packets)
-    {
-        return player.Sender?.SendPacketsAsync(packets) ?? Task.CompletedTask;
-    }
-
     // Attacking keeps a player on their feet for a while; being hit does not.
     private static readonly Duration SitLockAfterAttack = Duration.FromSeconds(3);
 
@@ -378,24 +365,6 @@ public static class PlayerBundleExtensions
         };
     }
 
-    public static StatPacket GenerateStat(this PlayerComponentBundle player)
-    {
-        return new StatPacket
-        {
-            Hp = player.Hp,
-            HpMaximum = player.MaxHp,
-            Mp = player.Mp,
-            MpMaximum = player.MaxMp,
-            Unknown = 0,
-            Option = player.StatOption
-        };
-    }
-
-    public static GoldPacket GenerateGold(this PlayerComponentBundle player)
-    {
-        return new GoldPacket { Gold = player.Gold };
-    }
-
     public static bool HasDoneRequiredQuest(this PlayerComponentBundle player, QuestDto quest) =>
         quest.RequiredQuestId is not { } required
         || player.Quests.Values.Any(q => q.QuestId == required && q.CompletedOn != null);
@@ -431,17 +400,6 @@ public static class PlayerBundleExtensions
             HeroXp = player.HeroLevelXp,
             HeroLevel = player.HeroLevel,
             HeroXpLoad = player.HeroLevel == 0 ? 0 : heroExperienceService.GetHeroExperience(player.HeroLevel)
-        };
-    }
-
-    public static FdPacket GenerateFd(this PlayerComponentBundle player)
-    {
-        return new FdPacket
-        {
-            Reput = player.Reputation,
-            ReputIcon = player.ReputIcon,
-            Dignity = player.Dignity,
-            DignityIcon = player.DignityIcon
         };
     }
 
