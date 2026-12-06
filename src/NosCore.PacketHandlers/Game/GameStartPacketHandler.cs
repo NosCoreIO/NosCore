@@ -145,10 +145,9 @@ namespace NosCore.PacketHandlers.Game
             var warnings = penaltyService.Count(session.Account.AccountId, PenaltyType.Warning);
             if (warnings > 0)
             {
-                await session.SendPacketAsync(new InfoPacket
-                {
-                    Message = gameLanguageLocalizer[LanguageKey.WARNINGS_ON_ACCOUNT, session.Account.Language, warnings],
-                });
+                await session.SendPacketAsync(session.Character.GenerateSay(
+                    gameLanguageLocalizer[LanguageKey.WARNINGS_ON_ACCOUNT, session.Account.Language, warnings],
+                    SayColorType.Red));
             }
 
             session.Character.LoadExpensions();

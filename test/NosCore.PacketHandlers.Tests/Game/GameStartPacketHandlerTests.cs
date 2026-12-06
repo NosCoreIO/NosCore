@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Data.Enumerations.Interaction;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs;
@@ -128,7 +127,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
             await ExecutingGameStart();
 
-            Assert.AreEqual(1, Session.LastPackets.OfType<InfoPacket>().Count());
+            Assert.AreEqual(1, Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Chats.SayPacket>().Count(p => p.Type == NosCore.Packets.Enumerations.SayColorType.Red));
         }
 
         [TestMethod]
@@ -138,7 +137,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
             await ExecutingGameStart();
 
-            Assert.IsFalse(Session.LastPackets.OfType<InfoPacket>().Any());
+            Assert.IsFalse(Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Chats.SayPacket>().Any(p => p.Type == NosCore.Packets.Enumerations.SayColorType.Red));
         }
 
         [TestMethod]
