@@ -47,6 +47,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private ITransformationService Service;
         private NosCore.GameObject.Services.BattleService.BuffService Buffs;
         private Mock<ISpecialistWingsService> Wings = new();
+        private Mock<NosCore.GameObject.Services.BattleService.IVitalityService> Vitality = new();
         private ClientSession Session;
         private Mock<ISessionGroup> Onlookers = new();
         private Mock<GameObject.Services.SkillService.ISkillService> SkillBar = new();
@@ -88,7 +89,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 Buffs,
                 cards.Object,
                 Wings.Object,
-                World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>());
+                World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
+                Vitality.Object);
         }
 
         [TestMethod]
@@ -194,6 +196,27 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .WhenAsync(Transforming)
                 .Then(TheMapIsSentTheCharactersGear)
                 .And(ThePlayerIsSentTheirGear)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TransformingRecomputesTheMaximumHpAndMp()
+        {
+            await new Spec("Transforming recomputes the maximum HP and MP, which the card's points raise")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .WhenAsync(Transforming)
+                .Then(TheMaximumHpAndMpAreRecomputed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UntransformingRecomputesTheMaximumHpAndMp()
+        {
+            await new Spec("Taking the card off recomputes the maximum HP and MP without the card's points")
+                .Given(TheChefCardWearingTheMasterchefSkinIsWorn)
+                .And(TheCardIsInUse)
+                .WhenAsync(RemovingSp)
+                .Then(TheMaximumHpAndMpAreRecomputed)
                 .ExecuteAsync();
         }
 
@@ -663,6 +686,11 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         private void VehicleSpeedShouldBeZero()
         {
             Assert.AreEqual((byte)0, Session.Character.VehicleSpeed);
+        }
+
+        private void TheMaximumHpAndMpAreRecomputed()
+        {
+            Vitality.Verify(v => v.Refresh(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
         }
 
         private void TheWingsShouldBeRefreshed()

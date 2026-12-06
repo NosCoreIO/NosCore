@@ -23,6 +23,7 @@ using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Shared.Enumerations;
+using NosCore.Algorithm.SpPerfectionService;
 
 namespace NosCore.GameObject.Services.EquipmentService;
 
@@ -34,7 +35,8 @@ namespace NosCore.GameObject.Services.EquipmentService;
 public sealed class EquipmentStatsService(
     BattleService.ICardCatalog cardCatalog,
     IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
-    SpecialistCardService.ISpecialistCardService specialistCardService)
+    SpecialistCardService.ISpecialistCardService specialistCardService,
+    ISpPerfectionService spPerfectionService)
     : IEquipmentStatsService, ISingletonService
 {
     public EquipmentStats Resolve(IAliveEntity entity)
@@ -209,8 +211,11 @@ public sealed class EquipmentStatsService(
     {
         var item = specialist.Item;
         var points = specialistCardService.GetBonus(specialist, boost);
-        var minHit = Sum(specialist.DamageMinimum, item?.DamageMinimum) + points.Damage;
-        var maxHit = Sum(specialist.DamageMaximum, item?.DamageMaximum) + points.Damage;
+        var perfectionAttack = spPerfectionService.GetAttackBonus(specialist.SpDamage);
+        var perfectionDefence = spPerfectionService.GetDefenceBonus(specialist.SpDefence);
+        var perfectionHpMp = spPerfectionService.GetHpMpBonus(specialist.SpHp);
+        var minHit = Sum(specialist.DamageMinimum, item?.DamageMinimum) + points.Damage + perfectionAttack;
+        var maxHit = Sum(specialist.DamageMaximum, item?.DamageMaximum) + points.Damage + perfectionAttack;
         var hitRate = Sum(specialist.HitRate, item?.HitRate) + points.HitRate;
         var criticalChance = Sum(specialist.CriticalLuckRate, item?.CriticalLuckRate) + points.CriticalChance;
         var criticalRate = Sum(specialist.CriticalRate, item?.CriticalRate) + points.CriticalRate;
@@ -226,11 +231,12 @@ public sealed class EquipmentStatsService(
             DistanceRate = stats.DistanceRate + hitRate,
             DistanceCriticalChance = stats.DistanceCriticalChance + criticalChance,
             DistanceCriticalRate = stats.DistanceCriticalRate + criticalRate,
-            CloseDefence = stats.CloseDefence + Sum(specialist.CloseDefence, item?.CloseDefence) + points.Defence,
+            CloseDefence = stats.CloseDefence + Sum(specialist.CloseDefence, item?.CloseDefence) + points.Defence
+                + perfectionDefence,
             DistanceDefence = stats.DistanceDefence + Sum(specialist.DistanceDefence, item?.DistanceDefence)
-                + points.Defence,
+                + points.Defence + perfectionDefence,
             MagicDefence = stats.MagicDefence + Sum(specialist.MagicDefence, item?.MagicDefence)
-                + points.Defence + points.MagicDefence,
+                + points.Defence + points.MagicDefence + perfectionDefence,
             DefenceDodge = stats.DefenceDodge + Sum(specialist.DefenceDodge, item?.DefenceDodge) + points.Dodge,
             DistanceDefenceDodge = stats.DistanceDefenceDodge
                 + Sum(specialist.DistanceDefenceDodge, item?.DistanceDefenceDodge) + points.Dodge,
@@ -244,8 +250,8 @@ public sealed class EquipmentStatsService(
                 + specialist.SpDark + points.Resistance,
             SpecialistElementRate = stats.SpecialistElementRate
                 + Sum(specialist.ElementRate, item?.ElementRate) + specialist.SpElement + points.ElementRate,
-            Hp = stats.Hp + points.Hp,
-            Mp = stats.Mp + points.Mp,
+            Hp = stats.Hp + points.Hp + perfectionHpMp,
+            Mp = stats.Mp + points.Mp + perfectionHpMp,
             SpecialistHpMpPercent = points.HpMpPercent,
         };
     }

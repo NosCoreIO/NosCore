@@ -1630,6 +1630,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       skill with no fairy worn
 - [ ] Open the character window while transformed and untransformed: attack, defence and
       the resistances move with the card, and the card counts for nothing until transformed
+- [ ] Give a worn card attack, defence and HP/MP perfection points (20 each), transform and open
+      the Character window (P): attack goes up by 200, all three defences by 200, and the HP and MP
+      maximums by 2000; untransform and they drop back
 - [ ] With a job level different from the card's level, open the Character window (P): while
       transformed "Job level" shows the card's level and its experience, and the job level again
       after untransforming

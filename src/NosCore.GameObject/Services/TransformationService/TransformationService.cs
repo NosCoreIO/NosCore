@@ -51,7 +51,8 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.IBuffService buffService,
             BattleService.ICardCatalog cardCatalog,
             ISpecialistWingsService specialistWingsService,
-            BattleService.ISkillCastService skillCastService)
+            BattleService.ISkillCastService skillCastService,
+            BattleService.IVitalityService vitalityService)
         : ITransformationService
     {
         public async Task RemoveSpAsync(ClientSession session)
@@ -78,6 +79,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await buffService.LiftAllAsync(character);
             await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
+            vitalityService.Refresh(character);
 
             var mapInstance = character.MapInstance;
             await session.SendPacketAsync(character.GenerateCond());
@@ -150,6 +152,7 @@ namespace NosCore.GameObject.Services.TransformationService
 
             await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
+            vitalityService.Refresh(character);
 
             var mapInstance = character.MapInstance;
             await session.SendPacketAsync(character.GenerateCond());
