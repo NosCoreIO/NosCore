@@ -55,6 +55,44 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<DamageLeechService>().DrainAsync(Attacker, Target, skillCards);
 
         [TestMethod]
+        public async Task ADodgeHealsBySharesOfTheMissingHpAndAFlatAmount()
+        {
+            Target.Hp = Target.MaxHp / 2;
+            var before = Target.Hp;
+            var missing = Target.MaxHp - before;
+            Under(BCardEffect.HpFromMissingHpOnDodge, 10);
+            Under(BCardEffect.RecoveryHpOnDodge, 15);
+
+            await World.Create<DamageLeechService>().DodgedAsync(Target);
+
+            Assert.AreEqual(before + missing * 10 / 100 + 15, Target.Hp);
+        }
+
+        [TestMethod]
+        public async Task ADodgeHealsFromACardOnTheEquipment()
+        {
+            Target.Hp = Target.MaxHp / 2;
+            var before = Target.Hp;
+            World.Freeze<Mock<IEquipmentStatsService>>().Setup(g => g.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { BCards = new[] { Card(BCardEffect.RecoveryHpOnDodge, 15) } });
+
+            await World.Create<DamageLeechService>().DodgedAsync(Target);
+
+            Assert.AreEqual(before + 15, Target.Hp);
+        }
+
+        [TestMethod]
+        public async Task ADodgeHealStopsAtMaximumHp()
+        {
+            Target.Hp = Target.MaxHp - 5;
+            Under(BCardEffect.RecoveryHpOnDodge, 15);
+
+            await World.Create<DamageLeechService>().DodgedAsync(Target);
+
+            Assert.AreEqual(Target.MaxHp, Target.Hp);
+        }
+
+        [TestMethod]
         public async Task AGiantismHealsTheAttackerByAShareOfTheDamage()
         {
             Attacker.Hp = Attacker.MaxHp / 2;

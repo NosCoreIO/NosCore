@@ -53,6 +53,23 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             CappedShare(cards, BCardEffect.LordHatusRestoreMpFromDamageTaken, damageTaken));
     }
 
+    public async Task DodgedAsync(IAliveEntity target)
+    {
+        var missing = target.MaxHp - target.Hp;
+        if (missing <= 0 || !target.IsAlive)
+        {
+            return;
+        }
+
+        var gain = HeldCards(target).Sum(card => card.Effect() switch
+        {
+            BCardEffect.RecoveryHpOnDodge => card.FirstData,
+            BCardEffect.HpFromMissingHpOnDodge => (long)missing * card.FirstData / 100,
+            _ => 0L,
+        });
+        await RecoverAsync(target, Math.Clamp(gain, 0, missing), 0);
+    }
+
     private List<BCardDto> HeldCards(IAliveEntity entity) =>
         buffService.GetActiveBuffs(entity).SelectMany(b => b.BCards)
             .Concat(equipmentStatsService.Resolve(entity).BCards ?? [])

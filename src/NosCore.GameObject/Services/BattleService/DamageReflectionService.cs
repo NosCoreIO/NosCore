@@ -18,6 +18,7 @@ namespace NosCore.GameObject.Services.BattleService;
 public sealed class DamageReflectionService(IBuffService buffService, IEquipmentStatsService equipmentStatsService,
     IRandomProvider random) : IDamageReflectionService
 {
+    // The card texts of 104/11 and 20/32 cap them at "50% of the max. HP of the player with the buff".
     private const int MaxReflectedPercentOfMaxHp = 50;
 
     public async Task ReflectAsync(IAliveEntity target, IAliveEntity attacker, int damageTaken)
