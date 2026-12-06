@@ -583,6 +583,8 @@ parser) after a change to how these are read.
 - [ ] Wear a fairy and use a Fairy Booster (1296): the fairy floating behind the character
       switches to its boosted look at once, for you and for anyone on the map
 - [ ] When the booster ends or is removed, the fairy goes back to its normal look
+- [ ] When a timed bonus with a bar icon (Fairy Booster, Soulstone Blessing) runs out, the red chat
+      line "The effect has ended as the time has run out." shows, then its icon leaves
 - [ ] Right-click a player whose fairy has grown past its base element: the info card shows the
       base element plus what the fairy has grown, the same figure as the fairy's tooltip
 - [ ] Put on a specialist card and right-click your portrait: the info card's portrait is the
@@ -1593,7 +1595,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       costume and wings on the card's look although your client is no longer sent its own gear
       line, and the second client still sees the card's look with its weapon drawn
 - [ ] With a buff running and a second client beside you, take the card off: the cooldown line and
-      the cooldown bar appear, the buff icons leave the bar with no "effect ended" line, the
+      the cooldown bar appear, the buff icons leave the bar with a "Buff lifted: [card]" line for
+      each and no "effect ended" line, the
       character plays the end-of-transformation animation with the class's own gear on both
       screens, and the skill bar, SP points bar, level bar and character window go back to the
       class. When the cooldown ends, the "you can transform again" line appears
@@ -2735,7 +2738,8 @@ and the items in the Etc bag.
       your teammate." shows, and one tag is used up. Cancelling the window, or using the tag on a
       partner, keeps the tag
 - [ ] Pet Food (2077) on the pet: its loyalty in the pet window goes up by 100, it gains some
-      experience, "The pet is happy with the food." shows, and the food is used up. A pet at 3000
+      experience, the pet plays its eating effect, the yellow chat line "Your pet has eaten
+      everything." shows, and the food is used up. A pet at 3000
       loyalty does not eat it; a partner does not either
 - [ ] Fight with the pet following you: now and then a monster's hit lowers its loyalty by a
       few points (reopen the pet window to see it). When the pet is knocked out its loyalty drops
@@ -4296,6 +4300,9 @@ A level 15 character on NosVille Meadows (map 2) sees time-spaces 1 to 4.
       done
 - [ ] Open the panel of a stone the character has cleared and of one it has not: compare how the
       two panels show it
+- [ ] Hit a monster, then step onto a time-space stone within 20 seconds: no panel opens and the
+      yellow chat line "You cannot enter when you're in combat." shows; after 20 seconds without
+      fighting the panel opens
 - [ ] Enter time-space 6 (or any on map 4100) several times: the first room puts you on a
       different cell each time, always within four cells of (11, 11) in both directions, never at
       the room's edges or on a wall

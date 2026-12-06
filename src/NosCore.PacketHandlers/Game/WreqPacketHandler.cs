@@ -5,29 +5,38 @@
 //
 
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
+using NodaTime;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Game
 {
     public class WreqPacketHandler(IScriptedInstanceService scriptedInstanceService,
-            ITimeSpaceEntryService timeSpaceEntryService)
+            ITimeSpaceEntryService timeSpaceEntryService, IClock clock)
         : PacketHandler<WreqPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(WreqPacket packet, ClientSession session)
+        public override async Task ExecuteAsync(WreqPacket packet, ClientSession session)
         {
             var character = session.Character;
             var entrance = scriptedInstanceService.GetNear(character.MapId, character.PositionX, character.PositionY);
             if (entrance == null || entrance.Type != ScriptedInstanceType.TimeSpace)
             {
-                return Task.CompletedTask;
+                return;
             }
 
-            return packet.Value switch
+            if (character.IsInCombat(clock.GetCurrentInstant()))
+            {
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantEnterInCombat));
+                return;
+            }
+
+            await (packet.Value switch
             {
                 null or WreqPacketType.DailyTeamTimeSpaceEntry => timeSpaceEntryService.ShowAsync(session, entrance, offerToJoin: packet.Param == null),
                 WreqPacketType.TeamTimeSpaceEntry when packet.Param is { } memberId => timeSpaceEntryService.JoinAsync(session, entrance, memberId),
@@ -35,7 +44,7 @@ namespace NosCore.PacketHandlers.Game
                 WreqPacketType.InstanceEntry => timeSpaceEntryService.EnterAsync(session, entrance),
                 WreqPacketType.InstanceEntryLoserMode => timeSpaceEntryService.EnterAsync(session, entrance, loserMode: true),
                 _ => Task.CompletedTask
-            };
+            });
         }
     }
 }

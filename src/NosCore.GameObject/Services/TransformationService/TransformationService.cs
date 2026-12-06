@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Services.TransformationService
 
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));
             await session.SendPacketAsync(new SdPacket { Cooldown = spCooldown });
-            await buffService.ClearAsync(character);
+            await buffService.LiftAllAsync(character);
             await specialistWingsService.RefreshAsync(character);
             character.Speed = speedCalculationService.CalculateSpeed(character);
 

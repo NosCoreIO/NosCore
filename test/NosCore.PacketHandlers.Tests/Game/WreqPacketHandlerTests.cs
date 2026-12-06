@@ -7,11 +7,15 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.PacketHandlers.Game;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Shared.Enumerations;
+using System.Linq;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Threading.Tasks;
@@ -48,6 +52,18 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
+        public async Task AStoneRefusesSomeoneInCombat()
+        {
+            await new Spec("A character who just attacked is told they cannot enter, and no card opens")
+                .Given(TheCharacterStandsOnAStone)
+                .And(TheCharacterJustAttacked)
+                .WhenAsync(SendingAWreqWithNoValue)
+                .Then(TheCharacterIsToldTheyAreInCombat)
+                .And(NoCardIsShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SteppingOntoNothingOpensNoCard()
         {
             await new Spec("Stepping onto nothing opens no card")
@@ -77,6 +93,12 @@ namespace NosCore.PacketHandlers.Tests.Game
                 .And(TheTimeSpaceIsNotEntered)
                 .ExecuteAsync();
         }
+
+        private void TheCharacterJustAttacked() => Session.Character.LastAttack = World.Clock.GetCurrentInstant();
+
+        private void TheCharacterIsToldTheyAreInCombat() =>
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantEnterInCombat),
+                Session.LastPackets.OfType<SayiPacket>().Single());
 
         private void TheCharacterStandsOnAStone()
         {

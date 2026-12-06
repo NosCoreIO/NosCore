@@ -12,7 +12,9 @@ using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -87,6 +89,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _buffs.ClearAsync(_session.Character);
 
             Assert.AreEqual(0, Lines().Count);
+        }
+
+        [TestMethod]
+        public async Task CardsLiftedByTakingOffASpecialistAreEachAnnounced()
+        {
+            await _buffs.ApplyAsync(_session.Character, Card, [], null);
+            _session.LastPackets.Clear();
+
+            await _buffs.LiftAllAsync(_session.Character);
+
+            PacketAssert.AreEqual(Line(Game18NConstString.BuffLifted), Lines().Single());
+            Assert.AreEqual(0, _buffs.GetActiveBuffs(_session.Character).Count);
+        }
+
+        [TestMethod]
+        public async Task ATimedBonusRunningOutSaysSoBeforeItsIconGoes()
+        {
+            await _buffs.ApplyStaticAsync(_session.Character, Card, [], Duration.FromMinutes(1));
+            _session.LastPackets.Clear();
+
+            World.Clock.Advance(Duration.FromMinutes(2));
+            await _buffs.TickAsync(_session.Character);
+
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.EffectTimedOut), Lines().Single());
+            var sent = _session.LastPackets.ToList();
+            Assert.IsTrue(sent.IndexOf(Lines().Single()) < sent.FindIndex(p => p is VbPacket));
         }
 
         private List<SayiPacket> Lines() =>
