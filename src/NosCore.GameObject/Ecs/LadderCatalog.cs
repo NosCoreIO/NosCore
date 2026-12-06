@@ -6,6 +6,7 @@
 
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;
@@ -16,9 +17,12 @@ public sealed class LadderCatalog : ISingletonService
 {
     private readonly ReputationBand[] _reputation;
     private readonly DignityBand[] _dignity;
+    private readonly ICharacterRankingService? _rankings;
 
-    public LadderCatalog(List<ReputationLevelDto> reputationLevels, List<DignityLevelDto> dignityLevels)
+    public LadderCatalog(List<ReputationLevelDto> reputationLevels, List<DignityLevelDto> dignityLevels,
+        ICharacterRankingService? rankings = null)
     {
+        _rankings = rankings;
         _reputation = reputationLevels
             .OrderByDescending(level => level.MinReputation)
             .Select(level => new ReputationBand(level.MinReputation, (ReputationType)level.ReputationLevelId))
@@ -47,6 +51,36 @@ public sealed class LadderCatalog : ISingletonService
 
         // Reputation can go negative, below the floor of the lowest band the client declares.
         return ReputationType.GreenBeginner;
+    }
+
+    // Past the highest band, the icon is the character's place in the reputation ranking rather than
+    // an amount: places 14 to 43 and 4 to 13 draw the two Legend icons, and the first three the heroes.
+    public ReputationType FromReputation(long characterId, long reputation)
+    {
+        var tier = FromReputation(reputation);
+        if (_rankings == null || _reputation.Length == 0 || tier != _reputation[0].Tier)
+        {
+            return tier;
+        }
+
+        var ranking = _rankings.GetRankings().Reputation;
+        for (var i = 0; i < ranking.Count; i++)
+        {
+            if (ranking[i].CharacterId == characterId)
+            {
+                return (i + 1) switch
+                {
+                    1 => ReputationType.LegendaryHero,
+                    2 => ReputationType.MysteriousHero,
+                    3 => ReputationType.AncientHero,
+                    <= 13 => ReputationType.BlueLegend,
+                    <= CharacterRankingService.ReputationPlaces => ReputationType.GreenLegend,
+                    _ => tier,
+                };
+            }
+        }
+
+        return tier;
     }
 
     public DignityType FromDignity(short dignity)
