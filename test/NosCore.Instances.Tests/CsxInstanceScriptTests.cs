@@ -869,6 +869,8 @@ namespace NosCore.Instances.Tests
         [DataRow("raid-mother-cuby", 0, 1127, 30, 49, 4684)]
         [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685)]
         [DataRow("raid-castra", 2, 1129, 50, 69, 4686)]
+        [DataRow("raid-giant-black-spider", 3, 1130, 60, 79, 4687)]
+        [DataRow("raid-massive-slade", 4, 1131, 70, 89, 4688)]
         [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689)]
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
@@ -900,6 +902,39 @@ namespace NosCore.Instances.Tests
             script.OnRoomCleared(run, 1);
 
             CollectionAssert.AreEqual(new[] { "unlock(1->2)" }, run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow("raid-giant-black-spider")]
+        [DataRow("raid-massive-slade")]
+        public async Task TheBossRoomOpensOnceTheFourLeversAndTheTargetsAreDone(string name)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun { LockerLeft = 1 };
+            for (var lever = 1; lever <= 4; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+                script.OnButtonUsed(run, 1, lever);
+            }
+
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"));
+
+            run.LockerLeft = 0;
+            script.OnRoomCleared(run, 1);
+
+            CollectionAssert.Contains(run.Calls, "unlock(1->2)");
+        }
+
+        [TestMethod]
+        [DataRow("raid-giant-black-spider", (short)289)]
+        [DataRow("raid-massive-slade", (short)286)]
+        public async Task KillingTheBossWinsTheRaid(string name, short boss)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync(name)).OnMonsterKilled(run, 2, boss);
+
+            CollectionAssert.AreEqual(new[] { "succeed" }, run.Calls);
         }
 
         [TestMethod]
