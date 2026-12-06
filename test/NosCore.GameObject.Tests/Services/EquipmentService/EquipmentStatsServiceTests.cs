@@ -58,6 +58,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private const short SpecialistVnum = 906;
         private const short NecklaceVnum = 907;
         private const short WingSkinVnum = 908;
+        private const short SkillPointMaskVnum = 909;
         private const short TitleVnum = 9301;
 
         private static readonly List<ItemDto> Catalog = new()
@@ -81,6 +82,11 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             {
                 VNum = HatVnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
                 EquipmentSlot = EquipmentType.Hat, CloseDefence = 6, FireResistance = 12
+            },
+            new Item
+            {
+                VNum = SkillPointMaskVnum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
+                EquipmentSlot = EquipmentType.Mask
             },
             new Item
             {
@@ -129,6 +135,20 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                 ItemVNum = TitleVnum,
                 Type = BCardEffect.DefenceAllIncreased.Type(),
                 SubType = BCardEffect.DefenceAllIncreased.SubType(),
+                FirstData = 5
+            },
+            new BCardDto
+            {
+                ItemVNum = SkillPointMaskVnum,
+                Type = BCardEffect.IncreaseSLElement.Type(),
+                SubType = BCardEffect.IncreaseSLElement.SubType(),
+                FirstData = 10
+            },
+            new BCardDto
+            {
+                ItemVNum = SkillPointMaskVnum,
+                Type = BCardEffect.DecreaseSLDamage.Type(),
+                SubType = BCardEffect.DecreaseSLDamage.SubType(),
                 FirstData = 5
             },
             new BCardDto
@@ -659,6 +679,26 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             Assert.AreEqual(without.MinHit + raised.Damage - own.Damage, with.MinHit);
             Assert.AreEqual(without.CloseDefence + raised.Defence - own.Defence, with.CloseDefence);
             Assert.IsTrue(with.MinHit > without.MinHit);
+        }
+
+        [TestMethod]
+        public void AWornPiecesSkillPointEffectsRaiseTheTransformedCard()
+        {
+            var card = WearSpecialist();
+            _session.Character.UseSp = true;
+            card.SlDamage = 20;
+            var without = _service.Resolve(_session.Character);
+            Wear(EquipmentType.Mask, SkillPointMaskVnum);
+
+            var with = _service.Resolve(_session.Character);
+
+            var cards = new SpecialistCardService(new SpecialistPointService());
+            var raised = cards.GetBonus(card, new SpecialistLevelBoost(-5, 0, 10, 0));
+            var own = cards.GetBonus(card);
+            Assert.AreEqual(without.SpecialistElementRate + raised.ElementRate - own.ElementRate, with.SpecialistElementRate);
+            Assert.AreEqual(without.MinHit + raised.Damage - own.Damage, with.MinHit);
+            Assert.IsTrue(with.SpecialistElementRate > without.SpecialistElementRate);
+            Assert.IsTrue(with.MinHit < without.MinHit);
         }
 
         [TestMethod]
