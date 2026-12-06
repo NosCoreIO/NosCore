@@ -174,6 +174,8 @@ namespace NosCore.Database.Entities
 
         public byte MaximumAmmo { get; set; }
 
+        public short AmmunitionVNum { get; set; }
+
         public int MinilandObjectPoint { get; set; }
 
         public short MoreHp { get; set; }

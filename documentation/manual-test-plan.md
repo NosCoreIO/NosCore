@@ -270,6 +270,22 @@ same damage means only one of the two is being read.
 - [ ] Without the card, the same shot from 11 cells is refused
 - [ ] Under Floundering (card 1489, range -2), a melee hit on the next cell still lands
 
+### Ammunition for catapults, crossbows and bows
+
+A weapon that shoots holds up to 100 shots and reloads from a box in the Etc bag: Catapult Ammo
+(2081) for the Adventurer's catapult, Crossbow Bolts (2082) for the Swordsman's crossbow, Short Bow
+Arrows (2083) for the Archer's bow. Each cast of a skill using that weapon spends one shot.
+
+- [ ] As an Archer with a freshly made bow and no arrows, attack a monster with the basic shot: the
+      screen shows "Insufficient ammo. Buy more in an equipment shop." and the attack stops
+- [ ] `$CreateItem 2083 2` and attack again: the chat shows "Arrows reloaded.", the Etc bag shows one
+      box left, and the weapon's info card shows 99 of 100 ammo
+- [ ] 99 more casts empty the bow; the next one opens the second box with the same line
+- [ ] As a Swordsman, a crossbow skill (Crossbow Shot) reloads from Crossbow Bolts with "Ammo
+      reloaded."; a sword skill spends none of the crossbow's shots
+- [ ] As an Adventurer, the catapult's Slingshot reloads from Catapult Ammo with "Ammo reloaded."
+- [ ] A Sorcerer's spell gun never asks for ammunition
+
 ### Skills whose cells lie around the target
 
 - [ ] Cast Full Bloom (1620) on a monster 6 cells away with two more monsters standing next to it:

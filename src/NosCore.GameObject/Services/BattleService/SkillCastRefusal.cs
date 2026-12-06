@@ -12,4 +12,5 @@ public enum SkillCastRefusal
     OnCooldown,
     NotEnoughMp,
     MissingItem,
+    NoAmmo,
 }
