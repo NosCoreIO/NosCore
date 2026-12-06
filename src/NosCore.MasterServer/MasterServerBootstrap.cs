@@ -44,6 +44,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.WarehouseHub;
+using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Algorithm.FamilyUpgradeService;
 using NosCore.Algorithm.RarityPointService;
@@ -188,6 +189,7 @@ namespace NosCore.MasterServer
             containerBuilder.RegisterType<FamilyUpgradeService>().As<IFamilyUpgradeService>().SingleInstance();
             containerBuilder.RegisterType<FamilyExperienceService>().As<IFamilyExperienceService>().SingleInstance();
             containerBuilder.RegisterType<RarityPointService>().As<IRarityPointService>().SingleInstance();
+            containerBuilder.RegisterType<BazaarFeeService>().As<IBazaarFeeService>().SingleInstance();
             containerBuilder.RegisterType<RandomProvider>().As<IRandomProvider>().SingleInstance();
 
             RegisterDto(containerBuilder);

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.BazaarFeeService;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
@@ -40,7 +41,8 @@ namespace NosCore.PacketHandlers.Bazaar
             IItemGenerationService itemProvider, ILogger<CScalcPacketHandler> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISaveService saveService,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao,
-            INpcDialogService npcDialogService, IShellOptionService shellOptionService)
+            INpcDialogService npcDialogService, IShellOptionService shellOptionService,
+            IBazaarFeeService bazaarFeeService)
         : PacketHandler<CScalcPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CScalcPacket packet, ClientSession clientSession)
@@ -168,10 +170,10 @@ namespace NosCore.PacketHandlers.Bazaar
                 {new CSListPacket {Index = 0, Filter = BazaarStatusType.Default}});
         }
 
-        private static (long Price, long Taxes) Payout(BazaarItemDto listing, short soldAmount)
+        private (long Price, long Taxes) Payout(BazaarItemDto listing, short soldAmount)
         {
             var gross = listing.Price * soldAmount;
-            var taxes = listing.MedalUsed ? 0 : (long)(gross * 0.10);
+            var taxes = bazaarFeeService.GetSaleTax(gross, listing.MedalUsed);
             return (gross - taxes, taxes);
         }
 

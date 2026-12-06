@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
@@ -38,7 +39,8 @@ namespace NosCore.Tests.Shared
             Registry = new BazaarRegistry(BazaarItemDao, ItemInstanceDao, new Mock<IDao<CharacterDto, long>>().Object,
                 OperationDao);
             Service = new BazaarService(Registry, BazaarItemDao, ItemInstanceDao, OperationDao,
-                new DaoTransactionScope(context), clock, new ItemCatalog(new List<ItemDto>()));
+                new DaoTransactionScope(context), clock, new ItemCatalog(new List<ItemDto>()),
+                new BazaarFeeService());
             Hub = new BazaarHub(Service);
         }
 

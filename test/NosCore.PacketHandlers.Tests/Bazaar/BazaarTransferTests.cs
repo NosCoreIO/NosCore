@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -345,7 +346,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private CScalcPacketHandler NewCScalc() =>
             new(World.WorldConfiguration, _hub, World.GenerateItemProvider(),
                 NullLogger<CScalcPacketHandler>.Instance, World.LogLanguageLocalizer, _saveService.Object,
-                _master.ItemInstanceDao, World.NpcDialogService, _options);
+                _master.ItemInstanceDao, World.NpcDialogService, _options, new BazaarFeeService());
 
         private async Task AListingOf_At_(short amount, long price) =>
             _listingId = await _master.ListAsync(_seller.Character.CharacterId, _seller.Character.Name, ItemVNum,
@@ -398,7 +399,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private Task TheSellerListsTheWeapon() =>
             new CRegPacketHandler(World.WorldConfiguration, _hub, _master.ItemInstanceDao,
                     _saveService.Object, NullLogger<CRegPacketHandler>.Instance, World.LogLanguageLocalizer,
-                    World.NpcDialogService, _options)
+                    World.NpcDialogService, _options, new BazaarFeeService())
                 .ExecuteAsync(new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Equipment, Slot = 0, Amount = 1, Price = 10,
@@ -475,7 +476,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private Task TheSellerLists_(short amount) =>
             new CRegPacketHandler(World.WorldConfiguration, _hub, _master.ItemInstanceDao,
                     _saveService.Object, NullLogger<CRegPacketHandler>.Instance, World.LogLanguageLocalizer,
-                    World.NpcDialogService, _options)
+                    World.NpcDialogService, _options, new BazaarFeeService())
                 .ExecuteAsync(new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Main, Slot = 0, Amount = amount, Price = 10,

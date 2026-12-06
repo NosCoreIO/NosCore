@@ -57,7 +57,8 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 BazaarHttpClient.Object, ItemProvider.Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
                 new Mock<IDao<IItemInstanceDto?, Guid>>().Object, World.NpcDialogService,
-                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object);
+                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
+                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService());
 
             var ownListing = new BazaarLink
             {
