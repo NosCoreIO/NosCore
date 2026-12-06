@@ -253,8 +253,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var character = session.Character;
             if (missing.VNum != itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower))
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.FollowingItemRequired,
-                    2, missing.VNum.ToString()));
+                await session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.FollowingItemRequired,
+                    ArgumentType = 2,
+                    Game18NArguments = { (int)missing.VNum }
+                });
                 return;
             }
 
