@@ -19,6 +19,7 @@ namespace NosCore.Parser.Parsers
                 [(236, 130, 117)] = "raid-erenia",
                 [(2500, 24, 3)] = "raid-castra",
                 [(2510, 20, 5)] = "raid-mother-cuby",
+                [(2515, 19, 3)] = "raid-witch-laurena",
                 [(2520, 25, 1)] = "raid-ginseng",
                 [(2536, 26, 25)] = "raid-grenigas",
                 [(2550, 19, 3)] = "raid-chicken-king",
