@@ -62,8 +62,8 @@ public sealed class LadderCatalog : ISingletonService
     }
 
     // Past the highest band, the icon is the character's place in the reputation ranking rather than
-    // an amount. The client names the places of its three ranked bands only; the places above the
-    // first of them draw the two hero icons left, the very first the Legendary Hero.
+    // an amount. The client names the places of its three ranked bands only; which icons the first
+    // three places draw is not known yet, so they keep the highest band.
     public ReputationType FromReputation(long characterId, long reputation)
     {
         var tier = FromReputation(reputation);
@@ -71,11 +71,6 @@ public sealed class LadderCatalog : ISingletonService
             || _rankings.GetReputationPlace(characterId) is not { } place)
         {
             return tier;
-        }
-
-        if (place < _ranked[0].FirstPlace)
-        {
-            return place == 1 ? ReputationType.LegendaryHero : ReputationType.MysteriousHero;
         }
 
         foreach (var band in _ranked)

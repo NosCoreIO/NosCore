@@ -129,19 +129,25 @@ namespace NosCore.GameObject.Tests
         }
 
         [TestMethod]
-        public void TheReputationRankingDrawsTheLegendAndHeroIcons()
+        public void TheReputationRankingDrawsTheRankedBandIcons()
         {
             var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
 
-            Assert.AreEqual(ReputationType.LegendaryHero, ladders.FromReputation(1, 5_000_001));
-            Assert.AreEqual(ReputationType.MysteriousHero, ladders.FromReputation(2, 5_000_001));
-            Assert.AreEqual(ReputationType.MysteriousHero, ladders.FromReputation(3, 5_000_001));
             Assert.AreEqual(ReputationType.AncientHero, ladders.FromReputation(4, 5_000_001));
             Assert.AreEqual(ReputationType.AncientHero, ladders.FromReputation(20, 5_000_001));
             Assert.AreEqual(ReputationType.BlueLegend, ladders.FromReputation(21, 5_000_001));
             Assert.AreEqual(ReputationType.BlueLegend, ladders.FromReputation(50, 5_000_001));
             Assert.AreEqual(ReputationType.GreenLegend, ladders.FromReputation(51, 5_000_001));
             Assert.AreEqual(ReputationType.GreenLegend, ladders.FromReputation(100, 5_000_001));
+        }
+
+        [TestMethod]
+        public void TheFirstThreePlacesKeepTheHighestBand()
+        {
+            var ladders = new LadderCatalog(ClientLadders.ReputationLevels(), [], new FixedRankings(100));
+
+            Assert.AreEqual(ReputationType.RedElite, ladders.FromReputation(1, 5_000_001));
+            Assert.AreEqual(ReputationType.RedElite, ladders.FromReputation(3, 5_000_001));
         }
 
         [TestMethod]
