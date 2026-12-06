@@ -184,8 +184,11 @@ public sealed class HitQueue(
 
             var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
             var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target, damage.Damage);
-            var newHp = (int)Math.Min(target.MaxHp,
-                (long)target.Hp - hpDamage - onyxDamage - PercentageHpLoss(target, request.Skill.BCards));
+            var newHp = target.Hp - hpDamage - onyxDamage - PercentageHpLoss(target, request.Skill.BCards);
+            if (hpDamage < 0)
+            {
+                newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
+            }
             var overkill = 0;
             var killed = false;
             if (newHp <= 0)
