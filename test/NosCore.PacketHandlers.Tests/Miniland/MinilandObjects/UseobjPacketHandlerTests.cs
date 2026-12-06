@@ -150,6 +150,17 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         [TestMethod]
+        public async Task AVisitorCannotOpenAWarehouseThatIsNotTheirs()
+        {
+            await new Spec("A visitor cannot open a warehouse that is not theirs")
+                .Given(AnotherPlayersWarehouseIsPlaced)
+                .And(WarehouseHubReturnsEmptyList)
+                .WhenAsync(UsingWarehouseObject)
+                .Then(NothingShouldHappen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task UseWarehouseObjectShouldShowStoredItemsAtTheirSlot()
         {
             await new Spec("Use warehouse object should show stored items at their slot")
@@ -179,10 +190,14 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             _minilandProvider.AddMinilandObject(mapObject, _session.Character.CharacterId, _minilandObject);
         }
 
-        private void WarehouseObjectExistsAndPlaced()
+        private void WarehouseObjectExistsAndPlaced() => WarehousePlacedFor_(_session.Character.CharacterId);
+
+        private void AnotherPlayersWarehouseIsPlaced() => WarehousePlacedFor_(_session.Character.CharacterId + 1);
+
+        private void WarehousePlacedFor_(long ownerId)
         {
             var item = _itemProvider.Create(3001, 1);
-            _minilandObject = InventoryItemInstance.Create(item, _session.Character.CharacterId);
+            _minilandObject = InventoryItemInstance.Create(item, ownerId);
             _minilandObject.Type = NoscorePocketType.Miniland;
             _minilandObject.Slot = 0;
             _session.Character.InventoryService[_minilandObject.Id] = _minilandObject;
