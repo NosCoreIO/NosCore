@@ -368,7 +368,8 @@ public sealed class BattleStatsProvider(
             CannotDodge = stats.CannotDodge || totals.CannotDodge,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,
             CriticalReceivedChanceOverride = totals.CritReceivedOverride ?? stats.CriticalReceivedChanceOverride,
-            GuaranteedDodgeChance = stats.GuaranteedDodgeChance + totals.GuaranteedDodge,
+            GuaranteedDodgeChance = stats.GuaranteedDodgeChance + totals.GuaranteedDodge
+                + MissingHpPercent(target) * totals.DodgeByMissingHp / 100,
             CriticalDamageReceived = stats.CriticalDamageReceived + totals.CritReceived,
             CriticalReceivedChance = stats.CriticalReceivedChance + totals.CritReceivedChance,
             PvpAttackPercent = stats.PvpAttackPercent + totals.PvpAttack,
@@ -397,6 +398,10 @@ public sealed class BattleStatsProvider(
 
     private static int ByPercent(int value, int percent) => value * (100 + percent) / 100;
 
+    // Type 108 subtype 21: "(percent of HP missing * %s/100)%% probability of dodging attacks".
+    private static int MissingHpPercent(IAliveEntity entity) =>
+        entity.MaxHp <= 0 ? 0 : (int)((long)(entity.MaxHp - entity.Hp) * 100 / entity.MaxHp);
+
     private sealed class CardTotals
     {
         public int AttackAll, AttackMelee, AttackRanged, AttackMagical;
@@ -417,7 +422,7 @@ public sealed class BattleStatsProvider(
         public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
         public int MonsterDamage;
         public int FairyElement;
-        public int GuaranteedHit, GuaranteedDodge;
+        public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
         public int FinalCrit, FinalCritTaken;
         public int DefencePercent, MaxHpPercentPerHit;
@@ -583,6 +588,10 @@ public sealed class BattleStatsProvider(
             [BCardEffect.IncreaseDodge] = (t, v) => t.DodgePercent += v,
             [BCardEffect.DecreaseDodge] = (t, v) => t.DodgePercent -= v,
             [BCardEffect.IncreaseHitRate] = (t, v) => t.HitRatePercent += v,
+            [BCardEffect.DodgeIncreasedPercent] = (t, v) => t.DodgePercent += v,
+            [BCardEffect.HitRateIncreasedPercent] = (t, v) => t.HitRatePercent += v,
+            [BCardEffect.IncreaseDodgeByMissingHp] = (t, v) => t.DodgeByMissingHp += v,
+            [BCardEffect.DecreaseDodgeByMissingHp] = (t, v) => t.DodgeByMissingHp -= v,
             [BCardEffect.DecreaseHitRate] = (t, v) => t.HitRatePercent -= v,
             [BCardEffect.DodgeAndDefencePercentDefenceIncreased] = (t, v) => t.DefencePercent += v,
             [BCardEffect.DodgeAndDefencePercentDefenceReduced] = (t, v) => t.DefencePercent -= v,
