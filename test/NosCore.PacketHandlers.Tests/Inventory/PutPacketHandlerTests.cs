@@ -116,6 +116,34 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task DroppingNothingShouldFail()
+        {
+            await new Spec("Dropping nothing should fail")
+                .Given(CharacterHasDroppableItem)
+                .WhenAsync(Dropping_, (short)0)
+                .Then(NothingShouldBeDropped)
+                .And(InventoryShouldNotBeEmpty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DroppingMoreThanAStackCanHoldShouldFail()
+        {
+            await new Spec("Dropping more than a stack can hold should fail")
+                .Given(CharacterHasDroppableItem)
+                .WhenAsync(Dropping_, (short)(World.WorldConfiguration.Value.MaxItemAmount + 1))
+                .Then(NothingShouldBeDropped)
+                .And(InventoryShouldNotBeEmpty)
+                .ExecuteAsync();
+        }
+
+        private async Task Dropping_(short amount) =>
+            await PutPacketHandler.ExecuteAsync(new PutPacket { PocketType = PocketType.Main, Slot = 0, Amount = amount }, Session);
+
+        private void NothingShouldBeDropped() =>
+            Assert.IsFalse(Session.Character.MapInstance.LastPackets.OfType<DropPacket>().Any());
+
         private void TheDropShouldShowOwner_(long owner) =>
             Assert.AreEqual(owner, Session.Character.MapInstance.LastPackets.OfType<DropPacket>().Single().OwnerId);
 

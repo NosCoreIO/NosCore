@@ -404,5 +404,41 @@ namespace NosCore.PacketHandlers.Tests.Family
             Assert.AreEqual(Game18NConstString.NotAuthorizedToAcceptFamily, LastInfo(_head));
             _familyService.Verify(s => s.RemoveMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
         }
+
+        [TestMethod]
+        public async Task DismissingSomeoneOutsideTheFamilyNamesThemAsNotFound()
+        {
+            _familyService.Setup(s => s.FindCharacterAsync(_otherName))
+                .ReturnsAsync(new CharacterDto { CharacterId = _otherId, Name = _otherName });
+
+            await World.Create<FamilyDismissPacketHandler>()
+                .ExecuteAsync(new FamilyDismissPacket { CharacterName = _otherName }, _head);
+
+            var refusal = _head.LastPackets.OfType<Infoi2Packet>().Single();
+            Assert.AreEqual(Game18NConstString.CanNotFind, refusal.Message);
+            CollectionAssert.AreEqual(new object[] { _otherName }, refusal.Game18NArguments.ToArray());
+            _familyService.Verify(s => s.RemoveMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task DismissingWithoutANameDoesNothing()
+        {
+            await World.Create<FamilyDismissPacketHandler>()
+                .ExecuteAsync(new FamilyDismissPacket { CharacterName = " " }, _head);
+
+            Assert.IsNull(LastInfo(_head));
+            _familyService.Verify(s => s.FindCharacterAsync(It.IsAny<string>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ADismissTheMasterRefusesReloadsTheDismissersFamily()
+        {
+            _familyService.Setup(s => s.RemoveMemberAsync(FamilyId, It.IsAny<long>(), _otherId)).ReturnsAsync(false);
+
+            await DismissAsync(FamilyAuthority.Head, FamilyAuthority.Member);
+
+            Assert.IsNull(LastInfo(_head));
+            CollectionAssert.AreEqual(new[] { _head.Character.CharacterId }, ((FamilyChangedData)_published.Single()).CharacterIds);
+        }
     }
 }

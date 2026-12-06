@@ -225,5 +225,35 @@ namespace NosCore.PacketHandlers.Tests.Command
             Assert.AreEqual(0, World.PenaltyLogDao.Where(_ => true)?.Count() ?? 0);
             World.PubSubHub.Verify(s => s.DisconnectAccountAsync(It.IsAny<string>()), Times.Never);
         }
+
+        [TestMethod]
+        public async Task LiftingAPenaltyOnAnUnknownNameIsRefused()
+        {
+            await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = "Nobody" }, _moderator);
+            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = "Nobody" }, _moderator);
+
+            Assert.AreEqual(2, _moderator.LastPackets.OfType<InfoiPacket>().Count(p => p.Message == Game18NConstString.UnknownCharacter));
+        }
+
+        [TestMethod]
+        public async Task AModeratorCannotLiftAGameMastersPenalties()
+        {
+            await World.Create<BanPacketHandler>().ExecuteAsync(
+                new BanPacket { Name = _target.Character.Name, Days = 0 }, _moderator);
+            await World.Create<MutePacketHandler>().ExecuteAsync(
+                new MutePacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
+            var gameMaster = await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == _target.Account.AccountId);
+            Assert.IsNotNull(gameMaster);
+            gameMaster.Authority = AuthorityType.GameMaster;
+            Assert.IsNotNull(await World.AccountDao.TryInsertOrUpdateAsync(gameMaster));
+            var refusals = _moderator.LastPackets.OfType<SayPacket>().Count(p => p.Type == SayColorType.Red);
+
+            await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = _target.Character.Name }, _moderator);
+            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = _target.Character.Name }, _moderator);
+
+            Assert.IsTrue(await _penalties.IsBannedAsync(_target.Account.AccountId));
+            Assert.IsNotNull(await _penalties.GetMuteLeftAsync(_target.Account.AccountId));
+            Assert.AreEqual(refusals + 2, _moderator.LastPackets.OfType<SayPacket>().Count(p => p.Type == SayColorType.Red));
+        }
     }
 }
