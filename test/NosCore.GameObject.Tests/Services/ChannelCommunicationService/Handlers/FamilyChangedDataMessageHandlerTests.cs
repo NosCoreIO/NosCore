@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
                 registry.Object,
                 new Mock<IFamilyLogService>().Object, new Mock<IFamilyContributionService>().Object);
             _handler = new FamilyChangedDataMessageChannelCommunicationMessageHandler(registry.Object, _familyService.Object,
-                management, new Mock<IVitalityService>().Object);
+                management, new Mock<IVitalityService>().Object, World.Create<BattleStatsProvider>());
             foreach (var session in sessions)
             {
                 session.LastPackets.Clear();
