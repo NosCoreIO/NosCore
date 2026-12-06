@@ -442,6 +442,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task MapChatIsKeptFromWhoBlacklistedTheSpeaker()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 70);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 70);
+            await using var carol = await ArriveAsync("Carol", WorldData.Market, 62, 70);
+            await BlacklistAsync(bob, alice);
+            var his = bob.Mark();
+            var hers = carol.Mark();
+
+            await alice.SendAsync(new ClientSayPacket { Message = "anyone around" });
+
+            await carol.ExpectSinceAsync<SayPacket>(hers, p => p.VisualId == alice.CharacterId && p.Message == "anyone around",
+                "the line heard by someone who did not blacklist her");
+            Assert.IsTrue(await bob.NoneSinceAsync<SayPacket>(his, p => p.VisualId == alice.CharacterId, TimeSpan.FromSeconds(1)),
+                "he hears her though he blacklisted her");
+        }
+
+        [TestMethod]
         public async Task AWhisperPassesAgainOnceTheBlacklistIsLifted()
         {
             await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 66);
