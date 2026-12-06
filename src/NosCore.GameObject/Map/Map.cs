@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Map
 
             foreach (var cell in cells.OrderBy(_ => random.Next(0, int.MaxValue)))
             {
-                if (IsBlockedZone(x, y, cell.X, cell.Y))
+                if (!IsWalkable(cell.X, cell.Y) || IsBlockedZone(x, y, cell.X, cell.Y))
                 {
                     continue;
                 }

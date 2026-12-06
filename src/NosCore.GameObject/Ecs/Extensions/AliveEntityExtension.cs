@@ -135,9 +135,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return Task.CompletedTask;
             }
 
+            nonPlayableEntity.LastMove = now;
             if (random.Next(0, 2) == 0)
             {
-                nonPlayableEntity.LastMove = now;
                 return Task.CompletedTask;
             }
 
