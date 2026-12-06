@@ -280,6 +280,10 @@ public sealed class BattleStatsProvider(
                     totals.ExplosionRadius = Math.Max(totals.ExplosionRadius, (int)card.FirstData);
                     totals.ExplosionDamage += card.SecondData;
                 }
+                else if (LocationDamage(effect, card, target) is { } locationDamage)
+                {
+                    totals.MonsterDamage += locationDamage;
+                }
                 else if (RaceAttack.FromBCard(card) is { } raceAttack)
                 {
                     (totals.RaceAttack ??= []).Add(raceAttack);
@@ -401,6 +405,21 @@ public sealed class BattleStatsProvider(
     // Type 108 subtype 21: "(percent of HP missing * %s/100)%% probability of dodging attacks".
     private static int MissingHpPercent(IAliveEntity entity) =>
         entity.MaxHp <= 0 ? 0 : (int)((long)(entity.MaxHp - entity.Hp) * 100 / entity.MaxHp);
+
+    // Damage bonuses that only count where the holder is fighting: 131/11 in raids, the second
+    // value of 90/21 in the Land of Death and of 90/41 in Glacernon. Null for any other card.
+    private static int? LocationDamage(BCardEffect effect, BCardDto card, IAliveEntity holder)
+    {
+        var map = holder.MapInstance;
+        return effect switch
+        {
+            BCardEffect.RaidAttackIncreased => map?.MapInstanceType is MapInstanceType.RaidInstance
+                or MapInstanceType.FamilyRaidInstance ? card.FirstData : 0,
+            BCardEffect.IncreaseDamageVsSealed => map?.MapInstanceType == MapInstanceType.LodInstance ? card.SecondData : 0,
+            BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters => map?.IsAct4 == true ? card.SecondData : 0,
+            _ => null,
+        };
+    }
 
     private sealed class CardTotals
     {

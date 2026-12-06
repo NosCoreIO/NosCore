@@ -1,0 +1,84 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Tests.Shared;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    [TestClass]
+    public class LocationDamageTests
+    {
+        private TestWorld World;
+        private PlayerComponentBundle Character;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Character = (await World.CreateSessionAsync()).Character;
+            Character.MapInstance.MapInstanceType = MapInstanceType.BaseMapInstance;
+            Character.MapInstance.IsAct4 = false;
+        }
+
+        private int MonsterDamageWith(BCardEffect effect, int first, int second = 0)
+        {
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
+            {
+                new(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, new[]
+                {
+                    new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second },
+                }),
+            });
+            var equipment = new Mock<IEquipmentStatsService>();
+            equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            return BattleStats.Provider(buffs.Object, equipment.Object).GetStats(Character).MonsterDamagePercent;
+        }
+
+        [TestMethod]
+        public void TheRaidBonusOnlyCountsInARaid()
+        {
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.RaidAttackIncreased, 3));
+
+            Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+
+            Assert.AreEqual(3, MonsterDamageWith(BCardEffect.RaidAttackIncreased, 3));
+        }
+
+        [TestMethod]
+        public void TheLandOfDeathShareOnlyCountsInTheLandOfDeath()
+        {
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.IncreaseDamageVsSealed, 10, 5));
+
+            Character.MapInstance.MapInstanceType = MapInstanceType.LodInstance;
+
+            Assert.AreEqual(5, MonsterDamageWith(BCardEffect.IncreaseDamageVsSealed, 10, 5));
+        }
+
+        [TestMethod]
+        public void TheGlacernonShareOnlyCountsInGlacernon()
+        {
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters, 10, 5));
+
+            Character.MapInstance.IsAct4 = true;
+
+            Assert.AreEqual(5, MonsterDamageWith(BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters, 10, 5));
+        }
+    }
+}
