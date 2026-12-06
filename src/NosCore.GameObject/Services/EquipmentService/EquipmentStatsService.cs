@@ -119,7 +119,7 @@ public sealed class EquipmentStatsService(
             && inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                 is SpecialistInstance specialist)
         {
-            stats = AddSpecialist(stats, specialist, ShellLevelBoost(main, secondary));
+            stats = AddSpecialist(stats, specialist, LevelBoost(inventory, main, secondary));
         }
 
         foreach (var slot in Enum.GetValues<EquipmentType>())
@@ -256,17 +256,32 @@ public sealed class EquipmentStatsService(
         };
     }
 
-    private SpecialistLevelBoost ShellLevelBoost(params WearableInstance?[] weapons)
+    // Weapon shells and the effects of any worn piece both raise the card's skill points.
+    private SpecialistLevelBoost LevelBoost(IInventoryService inventory, params WearableInstance?[] weapons)
     {
         var options = weapons.OfType<WearableInstance>().SelectMany(Options).ToList();
         int Sum(WeaponShellOptionType type) =>
             options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
         var all = Sum(WeaponShellOptionType.IncreasedSlAll);
+
+        var effects = Enum.GetValues<EquipmentType>()
+            .Select(slot => inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance)
+            .OfType<IItemInstance>()
+            .SelectMany(piece => cardCatalog.GetItemBCards(piece.ItemVNum))
+            .ToList();
+        int Points(BCardEffect increase, BCardEffect decrease) =>
+            effects.Where(b => b.Effect() == increase).Sum(b => b.FirstData)
+            - effects.Where(b => b.Effect() == decrease).Sum(b => b.FirstData);
+
         return new SpecialistLevelBoost(
-            Sum(WeaponShellOptionType.IncreasedSlDamage) + all,
-            Sum(WeaponShellOptionType.IncreasedSlDefence) + all,
-            Sum(WeaponShellOptionType.IncreasedSlElement) + all,
-            Sum(WeaponShellOptionType.IncreasedSlEnergy) + all);
+            Sum(WeaponShellOptionType.IncreasedSlDamage) + all
+                + Points(BCardEffect.IncreaseSLDamage, BCardEffect.DecreaseSLDamage),
+            Sum(WeaponShellOptionType.IncreasedSlDefence) + all
+                + Points(BCardEffect.IncreaseSLDefence, BCardEffect.DecreaseSLDefence),
+            Sum(WeaponShellOptionType.IncreasedSlElement) + all
+                + Points(BCardEffect.IncreaseSLElement, BCardEffect.DecreaseSLElement),
+            Sum(WeaponShellOptionType.IncreasedSlEnergy) + all
+                + Points(BCardEffect.IncreaseSLHp, BCardEffect.DecreaseSLHp));
     }
 
     // Cellons on jewellery and shells on weapons and armour share one store of options per instance.
