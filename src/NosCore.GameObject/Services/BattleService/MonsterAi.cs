@@ -288,21 +288,23 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         var range = (int)Math.Max(entity.NpcMonster.NoticeRange, (short)1);
         IAliveEntity? best = null;
         var bestDistance = double.MaxValue;
+        var from = (entity.PositionX, entity.PositionY);
+
+        // Distance first: it is one read, and most candidates are out of range.
+        bool Closer(PositionComponent at, out double distance)
+        {
+            distance = distanceCalculator.GetDistance(from, (at.PositionX, at.PositionY));
+            return distance <= range && distance < bestDistance;
+        }
 
         if (entity.FightsForPlayers())
         {
             foreach (var monster in map.EnumerateMonsters())
             {
-                if (!monster.IsAlive || monster.NpcMonster == null || monster.FightsForPlayers()) continue;
-                var d = distanceCalculator.GetDistance(
-                    (entity.PositionX, entity.PositionY),
-                    (monster.PositionX, monster.PositionY));
-                if (d > range) continue;
-                if (d < bestDistance)
-                {
-                    bestDistance = d;
-                    best = monster;
-                }
+                if (!Closer(monster, out var d)
+                    || !monster.IsAlive || monster.NpcMonster == null || monster.FightsForPlayers()) continue;
+                bestDistance = d;
+                best = monster;
             }
             return best;
         }
@@ -311,29 +313,15 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         {
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
-            if (!player.IsAlive || IsHiddenFrom(entity, player)) continue;
-            var d = distanceCalculator.GetDistance(
-                (entity.PositionX, entity.PositionY),
-                (player.PositionX, player.PositionY));
-            if (d > range) continue;
-            if (d < bestDistance)
-            {
-                bestDistance = d;
-                best = player;
-            }
+            if (!Closer(player, out var d) || !player.IsAlive || IsHiddenFrom(entity, player)) continue;
+            bestDistance = d;
+            best = player;
         }
         foreach (var npc in map.EnumerateNpcs())
         {
-            if (!npc.IsAlive || npc.NpcMonster == null) continue;
-            var d = distanceCalculator.GetDistance(
-                (entity.PositionX, entity.PositionY),
-                (npc.PositionX, npc.PositionY));
-            if (d > range) continue;
-            if (d < bestDistance)
-            {
-                bestDistance = d;
-                best = npc;
-            }
+            if (!Closer(npc, out var d) || !npc.IsAlive || npc.NpcMonster == null) continue;
+            bestDistance = d;
+            best = npc;
         }
         return best;
     }
