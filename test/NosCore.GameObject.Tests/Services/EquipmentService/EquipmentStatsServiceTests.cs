@@ -641,6 +641,19 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornArmoursPvpShellOptionsAreKeptForPlayerHits()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.PvpIncreasedOverallDefence, 20);
+            AddOption(armour, ArmorShellOptionType.PvpDodgeMelee, 5);
+            AddOption(armour, ArmorShellOptionType.PvpDodgeAll, 3);
+            AddOption(armour, ArmorShellOptionType.PvpProtectionAgainstManaDamage, 0);
+
+            Assert.AreEqual(new PvpShellStats(DefenceIncrease: 20, MeleeDodgeChance: 8, RangedDodgeChance: 3,
+                MagicDodgeChance: 3, ProtectedFromManaDrain: true), _service.Resolve(_session.Character).PvpShell);
+        }
+
+        [TestMethod]
         public void AWornWeaponsPvpShellOptionsAreKeptForPlayerHits()
         {
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
