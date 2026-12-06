@@ -7,6 +7,9 @@
 using Moq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -83,6 +86,54 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(RemovingMainWeapon)
                 .Then(ShouldReceivePocketChangePacket)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RemovingTheSpecialistCardWhileRidingInItShouldKeepItWorn()
+        {
+            await new Spec("Removing the specialist card while riding in it should keep it worn")
+                .Given(CharacterIsTransformedWithASpecialistCard)
+                .And(CharacterIsOnAMount)
+                .WhenAsync(RemovingTheSpecialistCard)
+                .Then(SpecialistCardShouldStillBeWorn)
+                .And(CharacterShouldStillBeTransformed)
+                .ExecuteAsync();
+        }
+
+        private void CharacterIsTransformedWithASpecialistCard()
+        {
+            var card = new SpecialistInstance(new Item { VNum = 912, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp });
+            var worn = InventoryItemInstance.Create(card, Session.Character.CharacterId);
+            worn.Type = NoscorePocketType.Wear;
+            worn.Slot = (short)EquipmentType.Sp;
+            Session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            Session.Character.UseSp = true;
+        }
+
+        private void CharacterIsOnAMount()
+        {
+            Session.Character.IsVehicled = true;
+        }
+
+        private async Task RemovingTheSpecialistCard()
+        {
+            await RemovePacketHandler.ExecuteAsync(new RemovePacket
+            {
+                InventorySlot = EquipmentType.Sp
+            }, Session);
+        }
+
+        private void SpecialistCardShouldStillBeWorn()
+        {
+            var item = Session.Character.InventoryService.LoadBySlotAndType(
+                (short)EquipmentType.Sp, NoscorePocketType.Wear);
+            Assert.IsNotNull(item);
+            Assert.AreEqual(912, item.ItemInstance.ItemVNum);
+        }
+
+        private void CharacterShouldStillBeTransformed()
+        {
+            Assert.IsTrue(Session.Character.UseSp);
         }
 
         private void CharacterHasWeaponEquipped()
