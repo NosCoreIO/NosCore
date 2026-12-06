@@ -16,6 +16,7 @@ public class TimeSpace28 : InstanceScript
             .StartingAt(11, 11)
             .Requiring(1012, 3)
             .WithLives(1)
+            .WithObjective(ObjectiveKind.Conversation, 6130, 1)
             .WithDraw(711, 1)
             .WithDraw(1027, 10)
             .WithSpecialReward(1011, 50)

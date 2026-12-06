@@ -7,6 +7,7 @@ public class TimeSpace22 : TimeSpaceScript
         Requires(1012, 3);
         Lives(3);
         ProtectNpc();
+        Objective(ObjectiveKind.Conversation, 6114, 1);
         Clock(TimeSpan.FromSeconds(300));
         Draw(180, 1);
         Draw(181, 1);

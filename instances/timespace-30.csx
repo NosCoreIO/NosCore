@@ -26,6 +26,7 @@ public class TimeSpace30 : InstanceScript
             .Requiring(1012, 4)
             .WithLives(1)
             .WithNpcToProtect()
+            .WithObjective(ObjectiveKind.Conversation, 6138, 1)
             .WithDraw(74, 1)
             .WithDraw(82, 1)
             .WithDraw(90, 1)

@@ -1,9 +1,6 @@
 // Time-space 78 (TS 80, "La résurrection du roi"), laid out from four tries in a packet trace:
 // three ran out of time in the last two rooms (score 1), the fourth cleared all twelve rooms (Perfect stamps 111).
 // Unknowns:
-// - The mission window has a talk counter from the start (0/1), shown as 1/1 from the fight that follows the first
-//   room's talk (7165). The talk goal needs ObjectiveKind.Conversation, which is not on master yet; the script does
-//   not set it.
 // - The mission window shows the protect-an-NPC flag. The 460s and 464s fight beside the party, but none of them
 //   fell, so whether one falling fails the run is not shown; they are allies only.
 // - The bonus mark (effect 826) sits on the monster the trace first showed it on.
@@ -16,6 +13,7 @@ public class TimeSpace78 : TimeSpaceScript
         Requires(1012, 10);
         Lives(3);
         ProtectNpc();
+        Objective(ObjectiveKind.Conversation, 7166, 1);
         Clock(TimeSpan.FromSeconds(1200));
         Special(1316, 1);
         GoldPerKill(288);
