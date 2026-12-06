@@ -12,6 +12,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.EquipmentService;
 
 namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
 {
@@ -19,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
     // NPC ran out. The failed score is followed by the mission waiting time, then from the second failure of that
     // time-space on by the Loser Mode offer, then by the dignity lost.
     [UsedImplicitly]
-    public sealed class TimeSpaceFailedHandler(IDignityService dignityService, IBuffService buffService,
+    public sealed class TimeSpaceFailedHandler(IDignityService dignityService, IEquipmentStatsService equipmentStatsService, IBuffService buffService,
         ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
@@ -37,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
                     Game18NConstString.LoserModeAvailable, 4, failures));
             }
 
-            await evt.Character.LoseDignityAsync(dignityService, dignityService.GetDignityLoss(evt.Character.Level));
+            await evt.Character.LoseDignityAsync(dignityService, evt.Character.DignityPenalty(dignityService, equipmentStatsService));
         }
     }
 }

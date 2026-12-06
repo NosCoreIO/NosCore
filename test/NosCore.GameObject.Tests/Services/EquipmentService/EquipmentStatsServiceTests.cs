@@ -614,6 +614,15 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornArmoursDignityShellOptionIsKept()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.ReducedDignityLoss, 45);
+
+            Assert.AreEqual(45, _service.Resolve(_session.Character).DignityLossReduction);
+        }
+
+        [TestMethod]
         public void AWornWeaponsPvpShellOptionsAreKeptForPlayerHits()
         {
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);

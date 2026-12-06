@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.ClientPackets.Event;
@@ -41,6 +42,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private Mock<IFactionWarService> _factionWar;
         private Mock<IQuestService> _quests;
         private Mock<IPlayerRevivalService> _revival;
+        private Mock<IEquipmentStatsService> _equipment;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,6 +53,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             _factionWar = World.Freeze<Mock<IFactionWarService>>();
             _quests = World.Freeze<Mock<IQuestService>>();
             _revival = World.Freeze<Mock<IPlayerRevivalService>>();
+            _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
+            _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _handler = World.Create<PlayerRevivalHandler>();
         }
 
@@ -170,6 +174,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .And(ThePlayerShouldBeToldTheDignityChangedBy_, -8)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnArmourShellCutsTheDignityADeathCosts()
+        {
+            await new Spec("The armour shell's reduced dignity loss takes its percentage off the death's cost")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
+                .And(CharacterLevelIs_, (byte)70)
+                .And(TheArmourShellsReduceDignityLossBy_, 50)
+                .WhenAsync(PlayerDiesWithoutKiller)
+                .Then(DignityShouldBe_, (short)-25)
+                .And(ThePlayerShouldBeToldTheDignityChangedBy_, -25)
+                .ExecuteAsync();
+        }
+
+        private void TheArmourShellsReduceDignityLossBy_(int percent) =>
+            _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { DignityLossReduction = percent });
 
         [TestMethod]
         public async Task DeathCostsAtMostFiftyDignity()

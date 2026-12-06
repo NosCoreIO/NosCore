@@ -14,11 +14,12 @@ using NosCore.GameObject.Services.RaidService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.EquipmentService;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public sealed class InstanceExitService(IScriptedInstanceService scriptedInstanceService, IRaidService raidService,
-            IDignityService dignityService)
+            IDignityService dignityService, IEquipmentStatsService equipmentStatsService)
         : IInstanceExitService, ISingletonService
     {
         public async Task LeaveAsync(ClientSession session)
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 // A give-up that used the last life fails the run, which charges the dignity itself.
                 if (gaveUp && run.EndState == null)
                 {
-                    await session.Character.LoseDignityAsync(dignityService, dignityService.GetDignityLoss(session.Character.Level));
+                    await session.Character.LoseDignityAsync(dignityService, session.Character.DignityPenalty(dignityService, equipmentStatsService));
                 }
             }
 

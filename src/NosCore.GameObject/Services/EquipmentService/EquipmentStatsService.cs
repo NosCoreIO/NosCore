@@ -162,7 +162,13 @@ public sealed class EquipmentStatsService(
             }
             else if (piece.Item.EquipmentSlot is EquipmentType.Armor)
             {
-                bcards.AddRange(Options(piece).Select(ArmorShellBCard).OfType<BCardDto>());
+                var options = Options(piece);
+                bcards.AddRange(options.Select(ArmorShellBCard).OfType<BCardDto>());
+                stats = stats with
+                {
+                    DignityLossReduction = stats.DignityLossReduction
+                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.ReducedDignityLoss).Sum(o => o.Value),
+                };
             }
 
             stats = stats with
