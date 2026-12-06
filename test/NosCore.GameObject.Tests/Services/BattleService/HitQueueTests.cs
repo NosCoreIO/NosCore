@@ -18,6 +18,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -449,6 +450,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             target.MaxHp = 1000;
             target.Hp = 1000;
             return (attacker, target);
+        }
+
+        [TestMethod]
+        public async Task AKnockedOutMateIsNoLongerAlive()
+        {
+            World = await TestWorld.CreateAsync();
+            var session = await World.CreateSessionAsync();
+            var pet = TestMates.Pet(session.Character.CharacterId);
+            session.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(session.Character, session.Character.MapInstance, 5, 5);
+            var mate = pet.Entity.NotNull();
+            mate.Hp = 50;
+
+            var outcome = await QueueDealing(100).EnqueueAsync(Request(new FakeBattleEntity(), mate));
+
+            Assert.IsTrue(outcome.Killed);
+            Assert.IsFalse(mate.IsAlive);
         }
 
         [TestMethod]

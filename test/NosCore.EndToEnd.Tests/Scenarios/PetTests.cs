@@ -155,6 +155,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AMonsterHitByAPetHitsItBackAndKnocksItOut()
+        {
+            // The pet comes in a cell down and right of her, beside the mauler.
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 88, 58);
+            await Harness.GivePetAsync(player);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            var pet = await PetOfAsync(alice);
+            var sent = alice.Mark();
+
+            await alice.SendAsync(new SuCtlPacket { MapId = WorldData.Meadow, Amount = 1, Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Monster, TargetId = WorldData.Mauler }] });
+
+            var blow = await alice.ExpectSinceAsync<SuPacket>(sent,
+                p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Mauler
+                    && p.TargetVisualType == VisualType.Npc && p.TargetId == pet && p.Damage != 0,
+                "the mauler hitting the pet back", TimeSpan.FromSeconds(20));
+            Assert.IsFalse(blow.TargetIsAlive, "the blow knocks the pet out");
+            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.NosMateDeadMiniland,
+                "the owner told the pet went home");
+        }
+
+        [TestMethod]
         public async Task APetSentAtAMonsterHitsItWithItsBasicAttackNotItsSkill()
         {
             await using var alice = await EnterWithAPetAsync("Alice");
