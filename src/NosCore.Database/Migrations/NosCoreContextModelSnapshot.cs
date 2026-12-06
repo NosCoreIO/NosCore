@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205141303_AddWeaponAmmunition";
+    public override string LastMigrationId => "20261206074024_AddStaticBonusItemVNum";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3730,6 +3730,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<Instant?>("DateEnd")
                     .HasColumnType("timestamp with time zone");
+
+                b.Property<short?>("ItemVNum")
+                    .HasColumnType("smallint");
 
                 b.Property<byte>("StaticBonusType")
                     .HasColumnType("smallint");

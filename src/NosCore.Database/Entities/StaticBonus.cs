@@ -19,6 +19,8 @@ namespace NosCore.Database.Entities
 
         public Instant? DateEnd { get; set; }
 
+        public short? ItemVNum { get; set; }
+
         [Key]
         public long StaticBonusId { get; set; }
 

@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             return new ClPacket
             {
                 VisualId = visualEntity.VisualId,
-                Camouflage = visualEntity.Camouflage,
+                Camouflage = visualEntity.Camouflage ? CamouflageType.Hidden : CamouflageType.Shown,
                 Invisible = visualEntity.Invisible
             };
         }

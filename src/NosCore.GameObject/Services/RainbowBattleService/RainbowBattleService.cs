@@ -81,7 +81,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(29);
 
-        private const byte RainbowBattleSignUpClosed = 0;
 
         private readonly ConcurrentDictionary<long, byte> _registrants = new();
         private int _running;
@@ -360,7 +359,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
                          && !_registrants.ContainsKey(s.Character.CharacterId)).ToList())
             {
-                await session.SendPacketAsync(new EsfPacket { Value = RainbowBattleSignUpClosed });
+                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.RainbowBattle });
             }
 
             var registered = _registrants.Keys

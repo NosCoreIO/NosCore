@@ -398,7 +398,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             foreach (var session in new[] { _red, _blue })
             {
                 await UntilAsync(() => session.LastPackets.OfType<EsfPacket>().Any());
-                PacketAssert.AreEqual(new EsfPacket { Value = 0 }, session.LastPackets.OfType<EsfPacket>().Single());
+                PacketAssert.AreEqual(new EsfPacket { Event = EsfEventType.RainbowBattle }, session.LastPackets.OfType<EsfPacket>().Single());
             }
         }
 

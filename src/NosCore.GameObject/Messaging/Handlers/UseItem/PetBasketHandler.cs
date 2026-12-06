@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             session.Character.StaticBonusList.Add(new StaticBonusDto
             {
                 CharacterId = session.Character.CharacterId,
+                ItemVNum = itemInstance.ItemInstance.Item.VNum,
                 DateEnd = itemInstance.ItemInstance.Item.EffectValue == 0
                     ? null
                     : clock.GetCurrentInstant().Plus(Duration.FromDays(itemInstance.ItemInstance.Item.EffectValue)),

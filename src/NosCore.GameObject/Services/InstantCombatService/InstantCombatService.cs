@@ -79,7 +79,6 @@ namespace NosCore.GameObject.Services.InstantCombatService
         // Who has not answered yet is shown the start again this often until the sign-up closes.
         private static readonly TimeSpan SignUpReminder = TimeSpan.FromSeconds(7);
 
-        private const byte InstantCombatSignUpClosed = 4;
 
         // A whole room lands on a ten by ten square around the script's start cell.
         public const short ArrivalSpread = 5;
@@ -195,7 +194,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             {
                 if (!session.Character.IsWaitingForEvent)
                 {
-                    await session.SendPacketAsync(new EsfPacket { Value = InstantCombatSignUpClosed });
+                    await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
                 }
 
                 session.Character.IsWaitingForEvent = false;
