@@ -32,6 +32,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
@@ -356,6 +358,77 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 .And(ReceivedItemMessageShouldSay_, 4)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        [DataRow(1)]
+        [DataRow(2)]
+        [DataRow(3)]
+        [DataRow(4)]
+        public async Task OpeningAHigherGiftBatchEmptiesOnlyThatLevelsBoxes(int tier)
+        {
+            MinigameObjectExistsAndPlaced();
+            _mapObject.Level1BoxAmount = 1;
+            SetBoxes(tier, 2);
+
+            await Send_(MinigamePacketType.OpenGiftBatch, tier);
+
+            Assert.AreEqual(0, BoxesAt(tier));
+            Assert.AreEqual(1, _mapObject.Level1BoxAmount);
+            CharacterShouldHold_Of_(4, 1269);
+        }
+
+        [TestMethod]
+        public async Task AGiftBatchOutsideTheFiveLevelsOpensNothing()
+        {
+            MinigameObjectExistsAndPlaced();
+            ObjectHasLevel1Boxes_(2);
+
+            await Send_(MinigamePacketType.OpenGiftBatch, 5);
+
+            Level1BoxesShouldBe_(2);
+            NothingShouldHappen();
+        }
+
+        [TestMethod]
+        public async Task AnEmptyGiftBatchOpensNothing()
+        {
+            MinigameObjectExistsAndPlaced();
+
+            await Send_(MinigamePacketType.OpenGiftBatch, 2);
+
+            NothingShouldHappen();
+        }
+
+        [TestMethod]
+        public async Task TheMinigameEffectDancesForTheWholeMap()
+        {
+            MinigameObjectExistsAndPlaced();
+
+            await Send_(MinigamePacketType.BroadcastEffect, null);
+
+            var dance = _session.Character.MapInstance.LastPackets.OfType<GuriDancePacket>().Single();
+            Assert.AreEqual(VisualType.Player, dance.VisualType);
+            Assert.AreEqual(_session.Character.CharacterId, dance.VisualId);
+        }
+
+        private void SetBoxes(int tier, byte amount)
+        {
+            switch (tier)
+            {
+                case 1: _mapObject.Level2BoxAmount = amount; break;
+                case 2: _mapObject.Level3BoxAmount = amount; break;
+                case 3: _mapObject.Level4BoxAmount = amount; break;
+                default: _mapObject.Level5BoxAmount = amount; break;
+            }
+        }
+
+        private int BoxesAt(int tier) => tier switch
+        {
+            1 => _mapObject.Level2BoxAmount,
+            2 => _mapObject.Level3BoxAmount,
+            3 => _mapObject.Level4BoxAmount,
+            _ => _mapObject.Level5BoxAmount
+        };
 
         [TestMethod]
         public async Task OpeningAGiftBatchOfAnotherPlayersObjectGrantsNothing()

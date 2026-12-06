@@ -22,6 +22,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
 using SpecLight;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -167,6 +168,156 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 .Then(ExchangeShouldBeClosed)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ConfirmingWithoutAnOpenTradeConfirmsNothing()
+        {
+            await SendAsync(RequestExchangeType.Confirmed, 0);
+
+            ExchangeService.Verify(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
+            Assert.AreEqual(0, Session.LastPackets.Count);
+        }
+
+        [TestMethod]
+        public async Task ConfirmingNamingSomeoneOnTheMapIsIgnored()
+        {
+            ExchangeIsOpen();
+
+            await SendAsync(RequestExchangeType.Confirmed, TargetSession.Character.VisualId);
+
+            ExchangeService.Verify(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ConfirmingWhenThePartnerLeftTheMapConfirmsNothing()
+        {
+            ExchangeIsOpen();
+            TargetSession.Character.MapInstance = World.GetBaseMap(0);
+
+            await SendAsync(RequestExchangeType.Confirmed, 0);
+
+            ExchangeService.Verify(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task TheFirstToConfirmWaitsForThePartner()
+        {
+            ExchangeIsOpen();
+
+            await SendAsync(RequestExchangeType.Confirmed, 0);
+
+            ShouldBeTold_(Game18NConstString.TradeWaitingConfirm);
+            ExchangeService.Verify(x => x.CloseExchange(It.IsAny<PlayerComponentBundle>(), It.IsAny<ExchangeResultType>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ARefusedTradeTellsEachSideItsReasonAndClosesAsFailed()
+        {
+            ExchangeIsOpen();
+            TheTradeIsClaimed();
+            var ownReason = new InfoiPacket { Message = Game18NConstString.NotEnoughSpace };
+            var partnerReason = new InfoiPacket { Message = Game18NConstString.NotEnoughSpaceForTrade };
+            ExchangeService.Setup(x => x.ValidateExchange(It.IsAny<ClientSession>(), It.IsAny<PlayerComponentBundle>(),
+                    It.IsAny<ExchangeData>(), It.IsAny<ExchangeData>()))
+                .Returns(new Tuple<ExchangeResultType, Dictionary<long, NosCore.Packets.Interfaces.IPacket>?>(ExchangeResultType.Failure,
+                    new Dictionary<long, NosCore.Packets.Interfaces.IPacket>
+                    {
+                        [Session.Character.CharacterId] = ownReason,
+                        [TargetSession.Character.CharacterId] = partnerReason
+                    }));
+
+            await SendAsync(RequestExchangeType.Confirmed, 0);
+
+            Assert.IsTrue(Session.LastPackets.Contains(ownReason));
+            Assert.IsTrue(TargetSession.LastPackets.Contains(partnerReason));
+            Assert.IsFalse(Session.LastPackets.Contains(partnerReason));
+            ExchangeService.Verify(x => x.CloseExchange(It.IsAny<PlayerComponentBundle>(), ExchangeResultType.Failure), Times.Once);
+            Assert.AreEqual(1, Session.LastPackets.OfType<ExcClosePacket>().Count());
+            Assert.AreEqual(1, TargetSession.LastPackets.OfType<ExcClosePacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task ATransferThatFailsClosesTheTradeAsFailed()
+        {
+            ExchangeIsOpen();
+            TheTradeIsClaimed();
+            ExchangeService.Setup(x => x.ValidateExchange(It.IsAny<ClientSession>(), It.IsAny<PlayerComponentBundle>(),
+                    It.IsAny<ExchangeData>(), It.IsAny<ExchangeData>()))
+                .Returns(new Tuple<ExchangeResultType, Dictionary<long, NosCore.Packets.Interfaces.IPacket>?>(ExchangeResultType.Success, null));
+
+            await SendAsync(RequestExchangeType.Confirmed, 0);
+
+            ExchangeService.Verify(x => x.CloseExchange(It.IsAny<PlayerComponentBundle>(), ExchangeResultType.Failure), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task CancellingWithoutAnOpenTradeCancelsNothing()
+        {
+            await CancellingExchange();
+
+            ExchangeService.Verify(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task CancellingATradeAlreadySettlingSendsNothing()
+        {
+            ExchangeIsOpen();
+            ExchangeService.Setup(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>())).Returns((ExcClosePacket?)null);
+
+            await CancellingExchange();
+
+            Assert.IsFalse(Session.LastPackets.OfType<ExcClosePacket>().Any());
+            Assert.IsFalse(TargetSession.LastPackets.OfType<ExcClosePacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AcceptingATradeThatCannotOpenShowsNoWindow()
+        {
+            TargetAllowsExchange();
+            ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
+            ExchangeService.Setup(x => x.OpenExchange(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>())).Returns(false);
+
+            await SendAsync(RequestExchangeType.List, TargetSession.Character.VisualId);
+
+            Assert.IsFalse(Session.LastPackets.OfType<ServerExcListPacket>().Any());
+            Assert.IsFalse(TargetSession.LastPackets.OfType<ServerExcListPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AcceptingATradeFromSomeoneOnTheBlacklistOpensNothing()
+        {
+            TargetIsBlacklisted();
+            ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
+
+            await SendAsync(RequestExchangeType.List, TargetSession.Character.VisualId);
+
+            NoExchangeShouldBeOpened();
+        }
+
+        [TestMethod]
+        public async Task AcceptingWhileBlockingTradesOpensNothing()
+        {
+            TargetAllowsExchange();
+            Session.Character.ExchangeBlocked = true;
+            ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
+
+            await SendAsync(RequestExchangeType.List, TargetSession.Character.VisualId);
+
+            NoExchangeShouldBeOpened();
+        }
+
+        private void TheTradeIsClaimed()
+        {
+            var own = Session.Character.Exchange.NotNull();
+            var partner = TargetSession.Character.Exchange.NotNull();
+            ExchangeService.Setup(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()))
+                .Returns(new ClaimedExchange(own, partner));
+            ExchangeService.Setup(x => x.CloseExchange(It.IsAny<PlayerComponentBundle>(), It.IsAny<ExchangeResultType>()))
+                .Returns(new ExcClosePacket { Type = ExchangeResultType.Failure });
+        }
+
+        private Task SendAsync(RequestExchangeType type, long visualId) =>
+            Handler.ExecuteAsync(new ExchangeRequestPacket { RequestType = type, VisualId = visualId }, Session);
 
         private void CharacterIsInShop()
         {
