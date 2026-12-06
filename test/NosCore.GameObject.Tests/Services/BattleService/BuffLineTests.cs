@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -115,6 +116,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.EffectTimedOut), Lines().Single());
             var sent = _session.LastPackets.ToList();
             Assert.IsTrue(sent.IndexOf(Lines().Single()) < sent.FindIndex(p => p is VbPacket));
+        }
+
+        [TestMethod]
+        public async Task SideEffectsStartingAfterTheDelayAreAnnouncedToTheBearer()
+        {
+            var delayed = new CardDto { CardId = Card.CardId, Duration = 200, Delay = 100 };
+            BCardDto[] bCards =
+            [
+                new() { CardId = Card.CardId, Type = BCardType.CardType.Target, SubType = 12, FirstData = 10 },
+                new() { CardId = Card.CardId, Type = BCardType.CardType.HealingBurningAndCasting, SubType = 12, FirstData = 5, IsSideEffect = true },
+            ];
+            await _buffs.ApplyAsync(_session.Character, delayed, bCards, null);
+            _session.LastPackets.Clear();
+
+            World.Clock.Advance(Duration.FromSeconds(9));
+            await _buffs.TickAsync(_session.Character);
+            Assert.AreEqual(0, Lines().Count);
+
+            World.Clock.Advance(Duration.FromSeconds(1));
+            await _buffs.TickAsync(_session.Character);
+
+            PacketAssert.AreEqual(Line(Game18NConstString.SideEffectStarted), Lines().Single());
         }
 
         private List<SayiPacket> Lines() =>
