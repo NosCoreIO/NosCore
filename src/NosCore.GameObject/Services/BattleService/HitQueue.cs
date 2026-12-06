@@ -42,6 +42,7 @@ public sealed class HitQueue(
     IVitalityService vitalityService,
     IOnHitBuffService onHitBuffService,
     IDamageLeechService damageLeechService,
+    IDamageReflectionService damageReflectionService,
     IManaShieldService manaShieldService,
     IAggroService aggroService,
     IRandomProvider random,
@@ -221,6 +222,10 @@ public sealed class HitQueue(
             }
 
             raidDamage.Landed(request.Origin, target, hpBefore - newHp + overkill);
+            if (!killed)
+            {
+                await damageReflectionService.ReflectAsync(target, request.Origin, hpBefore - newHp);
+            }
 
             // Players get no standing regen until 4s after being hit. Monster damage doesn't need tracking; they don't
             // regen.
