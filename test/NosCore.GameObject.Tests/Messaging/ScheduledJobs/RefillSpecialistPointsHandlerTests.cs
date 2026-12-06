@@ -54,6 +54,19 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         }
 
         [TestMethod]
+        public async Task TheJobRefillsOnlyOnceADay()
+        {
+            await new Spec("Points spent after the job refilled them stay spent when it runs again that day")
+                .Given(ThePointsWereLastRefilledAt, Instant.FromUtc(2026, 12, 1, 23, 59))
+                .And(TheCharacterHas_BasicAnd_AdditionalPoints, 120, 500)
+                .AndAsync(TheRefillJobRuns)
+                .And(TheCharacterHas_BasicAnd_AdditionalPoints, 200, 500)
+                .WhenAsync(TheRefillJobRuns)
+                .Then(TheCharacterShouldHave_BasicPoints, 200)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACharacterNeverRefilledIsRefilled()
         {
             await new Spec("A character with no refill on record is refilled")
