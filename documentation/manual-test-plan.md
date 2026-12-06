@@ -1612,6 +1612,10 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       EQUIP tab at its slot, with its upgrade and perfection
 - [ ] With SP points, log out and back in: the SP bar under the portrait still shows them, and
       transforming works
+- [ ] Spend some basic SP points, then log in on a later UTC day (or stay online past midnight
+      UTC): the basic points are back at 10 000 while the additional points have not grown
+- [ ] Fight while transformed: the SP bar drops once every five seconds, by five seconds' worth
+      of the card's cost
 - [ ] Wear a specialist card with 0 SP points and 0 additional SP points, then transform:
       the client's own "You have 0 specialist points. Transformation cancelled." appears,
       in the client's language, and the character does not transform

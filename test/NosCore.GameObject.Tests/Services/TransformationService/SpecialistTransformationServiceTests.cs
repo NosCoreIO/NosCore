@@ -115,16 +115,16 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
-        public async Task FightingWhileTransformedSpendsTheCardsCostEachSecond()
+        public async Task FightingWhileTransformedSpendsFiveSecondsOfTheCardsCostEachDrain()
         {
-            await new Spec("Fighting while transformed spends the card's cost each second")
+            await new Spec("Fighting while transformed spends five seconds of the card's cost each drain")
                 .Given(CharacterHasSpEquipped)
                 .And(CharacterIsTransformed)
                 .And(TheCardCostsThreePointsASecond)
-                .And(CharacterHas_SpPointsAnd_AdditionalPoints, 10, 0)
+                .And(CharacterHas_SpPointsAnd_AdditionalPoints, 20, 0)
                 .And(CharacterAttackedJustNow)
-                .WhenAsync(ASecondPasses)
-                .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 7, 0)
+                .WhenAsync(ADrainPasses)
+                .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 5, 0)
                 .ExecuteAsync();
         }
 
@@ -135,10 +135,10 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Given(CharacterHasSpEquipped)
                 .And(CharacterIsTransformed)
                 .And(TheCardCostsThreePointsASecond)
-                .And(CharacterHas_SpPointsAnd_AdditionalPoints, 1, 10)
+                .And(CharacterHas_SpPointsAnd_AdditionalPoints, 1, 20)
                 .And(CharacterAttackedJustNow)
-                .WhenAsync(ASecondPasses)
-                .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 0, 8)
+                .WhenAsync(ADrainPasses)
+                .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 0, 6)
                 .And(CharacterShouldBeTransformed)
                 .ExecuteAsync();
         }
@@ -152,7 +152,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(TheCardCostsThreePointsASecond)
                 .And(CharacterHas_SpPointsAnd_AdditionalPoints, 10, 0)
                 .And(CharacterAttackedSixteenSecondsAgo)
-                .WhenAsync(ASecondPasses)
+                .WhenAsync(ADrainPasses)
                 .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 10, 0)
                 .ExecuteAsync();
         }
@@ -166,7 +166,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(TheCardCostsThreePointsASecond)
                 .And(CharacterHas_SpPointsAnd_AdditionalPoints, 0, 2)
                 .And(CharacterAttackedJustNow)
-                .WhenAsync(ASecondPasses)
+                .WhenAsync(ADrainPasses)
                 .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 0, 0)
                 .And(CharacterShouldNotBeTransformed)
                 .ExecuteAsync();
@@ -182,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(CharacterHas_SpPointsAnd_AdditionalPoints, 10, 0)
                 .And(CharacterAttackedJustNow)
                 .And(CharacterIsInVehicle)
-                .WhenAsync(ASecondPasses)
+                .WhenAsync(ADrainPasses)
                 .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 10, 0)
                 .ExecuteAsync();
         }
@@ -197,7 +197,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .And(CharacterHas_SpPointsAnd_AdditionalPoints, 10, 0)
                 .And(CharacterAttackedJustNow)
                 .And(CharacterHasFallen)
-                .WhenAsync(ASecondPasses)
+                .WhenAsync(ADrainPasses)
                 .Then(CharacterShouldHave_SpPointsAnd_AdditionalPoints, 10, 0)
                 .ExecuteAsync();
         }
@@ -211,10 +211,10 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             CharacterHas_SpPointsAnd_AdditionalPoints(100, 0);
             CharacterAttackedJustNow();
 
-            await ASecondPasses();
-            await ASecondPasses();
+            await ADrainPasses();
+            await ADrainPasses();
             World.Clock.AdvanceSeconds(16);
-            await ASecondPasses();
+            await ADrainPasses();
 
             CollectionAssert.AreEqual(new[] { true, false },
                 Session.LastPackets.OfType<ScpIndicatorPacket>().Select(p => p.IsDraining).ToArray());
@@ -228,10 +228,10 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             TheCardCostsThreePointsASecond();
             CharacterHas_SpPointsAnd_AdditionalPoints(100, 0);
             CharacterAttackedJustNow();
-            await ASecondPasses();
+            await ADrainPasses();
 
             CharacterHasFallen();
-            await ASecondPasses();
+            await ADrainPasses();
 
             Assert.IsFalse(Session.LastPackets.OfType<ScpIndicatorPacket>().Last().IsDraining);
         }
@@ -263,7 +263,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             World.Clock.AdvanceSeconds(16);
         }
 
-        private Task ASecondPasses() => Service.DrainPointsAsync(Session);
+        private Task ADrainPasses() => Service.DrainPointsAsync(Session);
 
         private void CharacterShouldHave_SpPointsAnd_AdditionalPoints(int basic, int additional)
         {

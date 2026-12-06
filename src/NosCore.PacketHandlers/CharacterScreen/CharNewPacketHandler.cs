@@ -174,6 +174,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                         Mp = (int)mpService.GetMp(@class, level),
                         MaxMateCount = 10,
                         SpPoint = 10000,
+                        SpPointRefilledAt = clock.GetCurrentInstant(),
                         MasterArenaResetAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,
                         Name = characterName,

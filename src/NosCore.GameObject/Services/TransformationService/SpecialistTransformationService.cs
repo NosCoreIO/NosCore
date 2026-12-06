@@ -54,6 +54,9 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
 {
     private static readonly Duration CombatWindow = Duration.FromSeconds(15);
 
+    // A card's SpType is its cost per second, charged in one step each drain.
+    public static readonly Duration DrainInterval = Duration.FromSeconds(5);
+
     public async Task<SpecialistTransformationResult> ToggleAsync(ClientSession session, bool barCompleted)
     {
         var character = session.Character;
@@ -159,7 +162,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return;
         }
 
-        var cost = specialist.Item.SpType;
+        var cost = specialist.Item.SpType * (int)DrainInterval.TotalSeconds;
         var fromBasic = Math.Min(cost, character.SpPoint);
         character.SpPoint -= fromBasic;
         character.SpAdditionPoint = Math.Max(0, character.SpAdditionPoint - (cost - fromBasic));

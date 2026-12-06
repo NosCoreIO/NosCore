@@ -201,6 +201,8 @@ namespace NosCore.Database.Entities
 
         public int SpPoint { get; set; }
 
+        public Instant SpPointRefilledAt { get; set; }
+
         public CharacterState State { get; set; }
 
         public virtual ICollection<StaticBonus> StaticBonus { get; set; }

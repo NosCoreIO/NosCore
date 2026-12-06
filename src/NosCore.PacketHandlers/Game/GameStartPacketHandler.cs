@@ -91,6 +91,7 @@ namespace NosCore.PacketHandlers.Game
             await skillService.LoadSkill(session.Character);
             vitalityService.Refresh(session.Character);
             await session.SendPacketAsync(session.Character.GenerateTit());
+            session.Character.RefillSpPointsIfDue(clock.GetCurrentInstant(), worldConfiguration);
             await session.SendPacketAsync(session.Character.GenerateSpPoint(worldConfiguration));
             await session.SendPacketAsync(session.Character.GenerateRsfi());
             await session.SendPacketAsync(session.Character.GenerateQuestPacket());

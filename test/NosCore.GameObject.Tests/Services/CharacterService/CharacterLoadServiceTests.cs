@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         [
             nameof(CharacterDto.Act4Dead), nameof(CharacterDto.Act4Kill), nameof(CharacterDto.Act4Points),
             nameof(CharacterDto.ArenaWinner), nameof(CharacterDto.Elo), nameof(CharacterDto.MasterPoints),
-            nameof(CharacterDto.MasterTicket), nameof(CharacterDto.MasterArenaResetAt), nameof(CharacterDto.MaxMateCount), nameof(CharacterDto.RagePoint),
+            nameof(CharacterDto.MasterTicket), nameof(CharacterDto.MasterArenaResetAt), nameof(CharacterDto.MaxMateCount), nameof(CharacterDto.SpPointRefilledAt), nameof(CharacterDto.RagePoint),
             nameof(CharacterDto.ShouldRename), nameof(CharacterDto.State), nameof(CharacterDto.TalentLose),
             nameof(CharacterDto.TalentSurrender), nameof(CharacterDto.TalentWin)
         ];
