@@ -298,6 +298,8 @@ namespace NosCore.Data.Enumerations.I18N
     public enum LanguageKey
     {
         CANNOT_PUNISH_ACCOUNT,
+        WARNING_GIVEN,
+        WARNINGS_ON_ACCOUNT,
         SUPPORT,
         CHANNEL,
         ADMINISTRATOR,

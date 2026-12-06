@@ -644,4 +644,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Nápověda k příkazům-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} obdržel varování. Varování na tomto účtu: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Tvůj účet obdržel {0} varování od moderátorů.</value>
+  </data>
 </root>

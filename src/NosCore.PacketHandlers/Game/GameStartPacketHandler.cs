@@ -49,6 +49,9 @@ using NosCore.Data.StaticEntities;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Core.I18N;
+using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
 
@@ -65,7 +68,8 @@ namespace NosCore.PacketHandlers.Game
             ICharacterRankingService characterRankingService, IPersonalWarehouseService warehouseService,
             IRespawnService respawnService, IMinilandRegistry minilandRegistry, List<QuestDto> quests, IClock clock,
             IChannelService channelService, IPartnerSkillCatalog partnerSkillCatalog,
-            IExpiredItemService expiredItemService)
+            IExpiredItemService expiredItemService, IPenaltyService penaltyService,
+            IGameLanguageLocalizer gameLanguageLocalizer)
         : PacketHandler<GameStartPacket>, IWorldPacketHandler
     {
         /// <summary>
@@ -138,6 +142,14 @@ namespace NosCore.PacketHandlers.Game
 
             await session.SendPacketsAsync(worldConfiguration.Value.NoticeBoard
                 .Select((line, index) => new BnPacket { BnNumber = (byte)index, Message = line }));
+            var warnings = penaltyService.Count(session.Account.AccountId, PenaltyType.Warning);
+            if (warnings > 0)
+            {
+                await session.SendPacketAsync(new InfoPacket
+                {
+                    Message = gameLanguageLocalizer[LanguageKey.WARNINGS_ON_ACCOUNT, session.Account.Language, warnings],
+                });
+            }
 
             session.Character.LoadExpensions();
             await session.SendPacketAsync(session.Character.GenerateExts(worldConfiguration));

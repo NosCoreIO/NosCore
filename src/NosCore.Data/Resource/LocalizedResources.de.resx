@@ -657,4 +657,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Befehlshilfe-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} wurde verwarnt. Verwarnungen auf diesem Konto: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Dein Konto hat {0} Verwarnung(en) von der Moderation erhalten.</value>
+  </data>
 </root>

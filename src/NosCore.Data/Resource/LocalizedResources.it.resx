@@ -678,5 +678,11 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Guida ai comandi-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} è stato ammonito. Ammonimenti su questo account: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Il tuo account ha ricevuto {0} ammonimento/i dai moderatori.</value>
+  </data>
 </root>
 

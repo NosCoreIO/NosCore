@@ -192,6 +192,30 @@ namespace NosCore.PacketHandlers.Tests.Command
         }
 
         [TestMethod]
+        public async Task EachWarningIsKeptAndTheModeratorIsToldTheCount()
+        {
+            await World.Create<WarnPacketHandler>().ExecuteAsync(
+                new WarnPacket { Name = _target.Character.Name, Reason = "spam" }, _moderator);
+            await World.Create<WarnPacketHandler>().ExecuteAsync(
+                new WarnPacket { Name = _target.Character.Name }, _moderator);
+
+            Assert.AreEqual(2, _penalties.Count(_target.Account.AccountId, PenaltyType.Warning));
+            var first = World.PenaltyLogDao.Where(p => p.AccountId == _target.Account.AccountId)?.First();
+            Assert.AreEqual("spam", first?.Reason);
+            Assert.AreEqual(_moderator.Character.Name, first?.AdminName);
+            Assert.AreEqual(2, _moderator.LastPackets.OfType<SayPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task AModeratorCannotWarnTheirOwnAccount()
+        {
+            await World.Create<WarnPacketHandler>().ExecuteAsync(
+                new WarnPacket { Name = _moderator.Character.Name }, _moderator);
+
+            Assert.AreEqual(0, _penalties.Count(_moderator.Account.AccountId, PenaltyType.Warning));
+        }
+
+        [TestMethod]
         public async Task AnUnknownNameIsRefusedAndNothingIsWritten()
         {
             await World.Create<BanPacketHandler>().ExecuteAsync(new BanPacket { Name = "Nobody", Days = 1 }, _moderator);

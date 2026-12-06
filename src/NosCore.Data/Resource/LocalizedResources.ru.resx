@@ -659,4 +659,10 @@
   <data name="HELP_COMMAND_HEADER" xml:space="preserve">
     <value>-------------Справка по командам-------------</value>
   </data>
+  <data name="WARNING_GIVEN" xml:space="preserve">
+    <value>{0} получил предупреждение. Предупреждений на этом аккаунте: {1}.</value>
+  </data>
+  <data name="WARNINGS_ON_ACCOUNT" xml:space="preserve">
+    <value>Ваш аккаунт получил предупреждений от модераторов: {0}.</value>
+  </data>
 </root>

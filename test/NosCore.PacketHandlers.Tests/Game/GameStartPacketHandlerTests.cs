@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Data.Enumerations.Interaction;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs;
@@ -112,7 +113,32 @@ namespace NosCore.PacketHandlers.Tests.Game
                 World.Clock,
                 ChannelService.Object,
                 World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<NosCore.GameObject.Services.InventoryService.ExpiredItemService>());
+                World.Create<NosCore.GameObject.Services.InventoryService.ExpiredItemService>(),
+                World.Create<NosCore.GameObject.Services.PenaltyService.IPenaltyService>(),
+                World.GameLanguageLocalizer);
+        }
+
+        [TestMethod]
+        public async Task GameStartTellsAWarnedAccountHowManyWarningsItHas()
+        {
+            var penalties = World.Create<NosCore.GameObject.Services.PenaltyService.IPenaltyService>();
+            await penalties.GiveAsync(Session.Account.AccountId, NosCore.Data.Enumerations.Interaction.PenaltyType.Warning,
+                World.Clock.GetCurrentInstant(), "spam", "Moderator");
+            CharacterIsReadyToStart();
+
+            await ExecutingGameStart();
+
+            Assert.AreEqual(1, Session.LastPackets.OfType<InfoPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task GameStartSaysNothingToAnAccountWithoutWarnings()
+        {
+            CharacterIsReadyToStart();
+
+            await ExecutingGameStart();
+
+            Assert.IsFalse(Session.LastPackets.OfType<InfoPacket>().Any());
         }
 
         [TestMethod]

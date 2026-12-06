@@ -28,6 +28,9 @@ namespace NosCore.GameObject.Services.PenaltyService
         // A moderator only punishes accounts below their own authority, and never their own.
         bool MayPunish(AccountDto moderator, AccountDto target);
 
+        // Every penalty of that type the account was ever given, finished ones included.
+        int Count(long accountId, PenaltyType penalty);
+
         Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName);
 
         // Ends every running penalty of that type now; false when none was running.
