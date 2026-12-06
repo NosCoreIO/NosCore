@@ -610,5 +610,88 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await bob.ExpectSinceAsync(request, Asked(alice), "the friend request");
         }
+
+        [TestMethod]
+        public async Task BlacklistingAnUnknownNameSaysSo()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 82);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new BlPacket { CharacterName = "Nobody" });
+
+            await alice.ExpectSinceAsync(asked, Told(Game18NConstString.UnknownCharacter), "the notice");
+            Assert.IsTrue(await alice.NoneSinceAsync<BlinitPacket>(asked, null, TimeSpan.FromSeconds(1)), "the blacklist does not change");
+        }
+
+        [TestMethod]
+        public async Task AskingAnUnknownNameToBeAFriendSaysSo()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 84);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new FlCommandPacket { CharacterName = "Nobody" });
+
+            await alice.ExpectSinceAsync(asked, Told(Game18NConstString.UnknownCharacter), "the notice");
+        }
+
+        [TestMethod]
+        public async Task AFriendMessageIsCutAtSixtyCharacters()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 86);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 86);
+            await BefriendAsync(alice, bob);
+            var his = bob.Mark();
+
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = new string('a', 70) });
+
+            PacketAssert.AreEqual(new TalkPacket { CharacterId = alice.CharacterId, Message = new string('a', 60) },
+                await bob.ExpectSinceAsync<TalkPacket>(his, null, "her message"));
+        }
+
+        [TestMethod]
+        public async Task AFriendMessageToSomeoneWhoIsNoFriendReachesNobody()
+        {
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 88);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 88);
+            var his = bob.Mark();
+
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = "hello stranger" });
+
+            Assert.IsTrue(await bob.NoneSinceAsync<TalkPacket>(his, null, TimeSpan.FromSeconds(1)), "he hears nothing");
+        }
+
+        [TestMethod]
+        public async Task AFriendMessageToAFriendWhoLeftSaysTheFriendIsAway()
+        {
+            var away = await Harness.AddPlayerAsync("Bob", WorldData.Market, 61, 90);
+            await using var alice = await ArriveAsync("Alice", WorldData.Market, 60, 90);
+            await using (var bob = await EnterAsync(away))
+            {
+                await BefriendAsync(alice, bob);
+            }
+
+            await alice.ExpectAsync(Online(away, false), "his going offline");
+            var hers = alice.Mark();
+            await alice.SendAsync(new BtkPacket { CharacterId = away.CharacterId, Message = "are you there" });
+
+            await alice.ExpectSinceAsync(hers, Told(Game18NConstString.FriendOffline), "the notice that he is away");
+        }
+
+        [TestMethod]
+        public async Task AMutedAccountsFriendMessageReachesNobody()
+        {
+            var muted = await Harness.AddPlayerAsync("Alice", WorldData.Market, 60, 92);
+            await ChatTests.MuteAsync(muted.CharacterId, 30);
+            await using var bob = await ArriveAsync("Bob", WorldData.Market, 61, 92);
+            await using var alice = await EnterAsync(muted);
+            await BefriendAsync(alice, bob);
+            var hers = alice.Mark();
+            var his = bob.Mark();
+
+            await alice.SendAsync(new BtkPacket { CharacterId = bob.CharacterId, Message = "can you hear me" });
+
+            await alice.ExpectSinceAsync<SayiPacket>(hers, p => p.Message == Game18NConstString.RemainingPunishment, "the minutes left");
+            Assert.IsTrue(await bob.NoneSinceAsync<TalkPacket>(his, null, TimeSpan.FromSeconds(1)), "he hears nothing");
+        }
     }
 }
