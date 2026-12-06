@@ -22,4 +22,7 @@ public interface ITargetResolver
     // Everyone the attacker may hit within the skill's target range of a map cell.
     IReadOnlyList<IAliveEntity> ResolveArea(IAliveEntity attacker, MapInstance mapInstance, short x, short y,
         SkillInfo skill);
+
+    // Everyone on the other side from the holder within range cells of where it stands.
+    IReadOnlyList<IAliveEntity> ResolveAround(IAliveEntity holder, MapInstance mapInstance, int range);
 }

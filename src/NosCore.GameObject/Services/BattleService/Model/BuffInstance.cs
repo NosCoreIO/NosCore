@@ -25,9 +25,13 @@ public sealed record BuffInstance(
     bool Static = false)
 {
     private static readonly Duration PulseStep = Duration.FromSeconds(2);
+    private static readonly Duration AuraStep = Duration.FromMilliseconds(1500);
 
     // The periodic BCards have fired for every step up to this instant.
     public Instant PulsedUntil { get; init; } = StartedAt;
+
+    // The area BCards have reached everyone around the bearer for every step up to this instant.
+    public Instant AuraPulsedUntil { get; init; } = StartedAt;
 
     public bool HasLastingEffect { get; init; }
 
@@ -56,6 +60,13 @@ public sealed record BuffInstance(
             - (PulsedUntil - StartedAt).BclCompatibleTicks / interval;
     }
 
+    public static bool IsAura(BCardDto bCard) =>
+        bCard.Effect() is BCardEffect.AreaDamageEachSecond or BCardEffect.AreaBuffEachSecond;
+
+    public bool AuraDue(Instant now) =>
+        (now - StartedAt).BclCompatibleTicks / AuraStep.BclCompatibleTicks
+        > (AuraPulsedUntil - StartedAt).BclCompatibleTicks / AuraStep.BclCompatibleTicks;
+
     public bool IsDue(Instant now)
     {
         if (ExpiresAt <= now)
@@ -75,7 +86,7 @@ public sealed record BuffInstance(
 
         for (var i = 0; i < BCards.Count; i++)
         {
-            if (PulsesDue(BCards[i], now) > 0)
+            if (PulsesDue(BCards[i], now) > 0 || IsAura(BCards[i]) && AuraDue(now))
             {
                 return true;
             }

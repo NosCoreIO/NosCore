@@ -499,6 +499,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       grow by the card's percentage
 - [ ] Hit the same monster type outside any raid, or inside another raid: the numbers do not change
 
+### Damage and cards around the bearer — BCard type 104 subtypes 21 and 51
+
+- [ ] Hold card 1959 (Frost Power level 6) next to a monster within 4 cells: every 1.5 seconds the
+      monster takes 8 damage, and it also carries card 1054
+- [ ] A monster further than 4 cells away takes nothing
+- [ ] The damage never takes a monster's last hit point
+
 ### Explosions — BCard type 29 subtype 21 on a monster or its skill, and monsters that disappear after hitting
 
 - [ ] Kill a Wiggy Wiggler (226) or a Wiggler (227) on a map that has them: a Small Wiggler (229)

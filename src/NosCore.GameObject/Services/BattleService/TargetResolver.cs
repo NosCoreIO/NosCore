@@ -64,6 +64,15 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
             : results;
     }
 
+    public IReadOnlyList<IAliveEntity> ResolveAround(IAliveEntity holder, MapInstance mapInstance, int range)
+    {
+        var results = new List<IAliveEntity>();
+        CollectInArea(holder, mapInstance, null, holder.PositionX, holder.PositionY, range, null, results);
+        results.RemoveAll(target => target.VisualType != VisualType.Player && holder.FightsForPlayers() == target.FightsForPlayers()
+            || target.VisualType == holder.VisualType && target.VisualId == holder.VisualId);
+        return results;
+    }
+
     private void CollectInArea(IAliveEntity attacker, MapInstance mapInstance, HashSet<(short X, short Y)>? cells,
         short cx, short cy, int range, IAliveEntity? primaryTarget, List<IAliveEntity> results)
     {
