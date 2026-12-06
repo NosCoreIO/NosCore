@@ -237,6 +237,19 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         [TestMethod]
+        public async Task TheOwnerIsToldWhenThePartnerCooldownEnds()
+        {
+            await new Spec("When the partner's 30 second cooldown runs out, the owner is told and its bar clears")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .AndAsync(ThePartnerIsTransformed)
+                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheCooldownRunsOutAsync)
+                .ThenAsync(TheOwnerShouldBeToldTheSideEffectVanishedAsync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ThePartnerCannotTransformDuringTheCooldown()
         {
             await new Spec("Within the cooldown psl 0 shows the seconds left and starts no bar")
@@ -459,6 +472,24 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 Value = 10,
                 SecondValue = 0
             }, broadcast.ElementAtOrDefault(effect + 1) as GuriPacket);
+        }
+
+        private Task TheCooldownRunsOutAsync()
+        {
+            World.Clock.AdvanceSeconds(30);
+            return Task.CompletedTask;
+        }
+
+        private async Task TheOwnerShouldBeToldTheSideEffectVanishedAsync()
+        {
+            for (var i = 0; i < 100 && !_session.LastPackets.OfType<PsdPacket>().Any(p => p.SpCooldown == 0); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>()
+                .Any(p => p.Type == SayColorType.Red && p.Message == Game18NConstString.SideEffectTransformationVanished));
+            Assert.IsTrue(_session.LastPackets.OfType<PsdPacket>().Any(p => p.SpCooldown == 0));
         }
 
         private void TheCooldownShouldBeShownFor_Seconds(int seconds)
