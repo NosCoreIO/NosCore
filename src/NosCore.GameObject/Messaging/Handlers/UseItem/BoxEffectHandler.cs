@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var rewards = chosen.Select(r => itemProvider.Create(
                 r.ItemGeneratedVNum,
                 r.ItemGeneratedAmount,
-                r.IsRareRandom ? (sbyte)boxRare : (sbyte)0,
+                r.ItemGeneratedRare ?? (r.IsRareRandom ? (sbyte)boxRare : (sbyte)0),
                 r.ItemGeneratedUpgrade)).OfType<IItemInstance>().ToList();
             if (rewards.Count != chosen.Count) return;
 

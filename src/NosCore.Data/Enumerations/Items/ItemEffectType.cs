@@ -75,6 +75,13 @@ namespace NosCore.Data.Enumerations.Items
         ApplySkinPartner = 305,
         // Morph is the look the skin gives a specialist card; EffectValue is the morph of the card it fits.
         SpecialistSkin = 306,
+        // Rolls what the raid's own box rolls, equipment coming out Legendary or Phenomenal. EffectValue is the
+        // raid's number, or for the Act 4 ones the raid's number among Morcos, Hatus, Calvinas and Berios.
+        LegendaryRaidBox = 307,
+        PhenomenalRaidBox = 308,
+        LegendaryHardcoreAct4RaidBox = 309,
+        PhenomenalHardcoreAct4RaidBox = 310,
+        LegendaryAct4RaidBox = 311,
         // A special item's EffectValue is the NPC it puts up where its user stands, to cook at for a while.
         CookingStation = 550,
         ChangeSpecialistWings = 650,

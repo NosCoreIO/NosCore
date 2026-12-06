@@ -142,6 +142,40 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ALegendaryRaidBoxRollsItsRaidBoxAndGivesEquipmentLegendary()
+        {
+            const short legendaryCubyBox = 13700;
+            _items.Add(new ItemDto { VNum = legendaryCubyBox, Effect = ItemEffectType.LegendaryRaidBox, ItemType = ItemType.Special });
+            _items.AddRange(new short[] { 315, 321, 9357 }.Select(v => new ItemDto { VNum = v, ItemType = ItemType.Armor }));
+            _items.AddRange(new short[] { 262, 265, 268, 26, 40, 54 }.Select(v => new ItemDto { VNum = v, ItemType = ItemType.Weapon }));
+
+            await _parser.InsertBoxContentsAsync();
+
+            Assert.AreEqual(ItemEffectType.BoxEffect, _savedItems.Single().Effect);
+            Assert.AreEqual(9, _rolls.Count);
+            Assert.IsTrue(_rolls.All(r => r.OriginalItemDesign == 0 && r.ItemGeneratedRare == BoxContents.LegendaryRare));
+        }
+
+        [TestMethod]
+        public async Task APhenomenalAct4RaidBoxRollsAtTheDefaultDesignAndOnlyEquipmentTakesItsRarity()
+        {
+            const short phenomenalHatusBox = 13747;
+            const int hatus = 2;
+            _items.Add(new ItemDto { VNum = phenomenalHatusBox, Effect = ItemEffectType.PhenomenalHardcoreAct4RaidBox, EffectValue = hatus, ItemType = ItemType.Special });
+            var contents = BoxContents.All[BoxContents.HardcoreAct4RaidBoxes[hatus]].Sets.SelectMany(set => set).ToList();
+            var weapon = contents[0].VNum;
+            _items.AddRange(contents.Select(c => c.VNum).Distinct()
+                .Select(v => new ItemDto { VNum = v, ItemType = v == weapon ? ItemType.Weapon : ItemType.Main }));
+
+            await _parser.InsertBoxContentsAsync();
+
+            Assert.AreEqual(ItemEffectType.BoxEffect, _savedItems.Single().Effect);
+            Assert.IsTrue(_rolls.All(r => r.OriginalItemDesign == 0));
+            CollectionAssert.AreEqual(new short[] { weapon }, _rolls.Where(r => r.ItemGeneratedRare == BoxContents.PhenomenalRare).Select(r => r.ItemGeneratedVNum).ToArray());
+            Assert.IsTrue(_rolls.Where(r => r.ItemGeneratedVNum != weapon).All(r => r.ItemGeneratedRare == null));
+        }
+
+        [TestMethod]
         public async Task ABoxWithoutARaidNumberIsNoRaidBox()
         {
             _items.Add(new ItemDto { VNum = 302, Effect = ItemEffectType.BoxEffect, ItemType = ItemType.Box });
