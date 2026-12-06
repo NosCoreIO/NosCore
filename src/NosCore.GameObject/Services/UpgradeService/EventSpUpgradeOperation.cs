@@ -38,6 +38,8 @@ public abstract class EventSpUpgradeOperationBase(
 
     protected override bool Accepts(SpecialistInstance card) => IsFor(card.Item, ItemEffectType.EventSpecialist);
 
+    protected override double SuccessRate(byte upgrade) => Rates.GetEventSuccessRate(upgrade);
+
     private bool IsFor(ItemDto item, ItemEffectType effect) => item.Effect == effect && item.EffectValue == (int)Kind;
 
     protected override long GoldCost(SpecialistInstance card) => 0;
