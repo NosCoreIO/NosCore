@@ -2917,7 +2917,10 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 
 - [ ] Transform the partner and hit the Dander with a partner skill: the Dander turns on the
       partner and hits it, and its HP in the party panel drops
-- [ ] With 5 or more Seeds of Power, let the Dander knock the partner out: it leaves the map, five
+- [ ] With "Partner: revive after death" switched off in the game options, let the Dander knock
+      the partner out: "NosMate dead: It has returned to your Miniland." shows, the seeds stay in
+      the bag and the partner leaves the team panel
+- [ ] Switch it on for the checks below. With 5 or more Seeds of Power, let the Dander knock the partner out: it leaves the map, five
       seeds are gone, "5 Seeds of Power used" and "NosMate dead: it will come back in 3 minutes"
       show, the partner is turned back and its skill bar goes away
 - [ ] Wait 3 minutes: the partner is back at your side with full HP and MP
