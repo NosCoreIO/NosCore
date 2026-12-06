@@ -5334,6 +5334,8 @@ confirms "Do you want to create the raid map?".
 - [ ] A, in the team, types `$Party F` for a player F outside it: A reads "Cannot form a party as a
       team member." and F is not asked. F types `$Party A`: F reads "The player is a member of a raid
       team." and A is not asked
+- [ ] B blocks group requests (options) and A invites B: A reads that B blocks group invitations and
+      B is not asked. B blacklists A instead: A reads the blacklist line and B is not asked
 - [ ] B leaves before the start: B is told they are out and A reads "B has left the team." as a
       yellow chat line. A kicks C: C is told they were kicked
 - [ ] B joins again, then C joins: A and B read "C has joined the team." as a yellow chat line

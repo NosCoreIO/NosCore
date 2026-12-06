@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -186,6 +187,30 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderInvites_Async, 1)
                 .WhenAsync(Player_AnswersTheLeaderAsync, 1)
                 .Then(Player_IsInTheTeam, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerBlockingGroupRequestsIsNotAskedToJoin()
+        {
+            await new Spec("A player who blocks group requests is not asked to join, and the leader is told so")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .And(Player_BlocksGroupRequests, 1)
+                .WhenAsync(TheLeaderInvites_Async, 1)
+                .Then(Player_IsNotAskedToJoin, 1)
+                .And(TheLeaderIsToldTheTargetBlocksGroups)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABlacklistedPlayerIsNotAskedToJoin()
+        {
+            await new Spec("A player on the leader's blacklist, or who blacklisted the leader, is not asked to join")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .And(Player_BlacklistedTheLeader, 1)
+                .WhenAsync(TheLeaderInvites_Async, 1)
+                .Then(Player_IsNotAskedToJoin, 1)
+                .And(TheLeaderIsToldOfTheBlacklist)
                 .ExecuteAsync();
         }
 
@@ -898,6 +923,24 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_WasNotToldOfAHardcoreRaid(int player) =>
             Assert.IsFalse(_players[player].LastPackets.OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.STeamHasCompletedTheHardcore));
+
+        private void Player_BlocksGroupRequests(int player) => _players[player].Character.GroupRequestBlocked = true;
+
+        private void Player_BlacklistedTheLeader(int player)
+        {
+            var targetId = _players[player].Character.CharacterId;
+            World.BlacklistHub.Setup(s => s.GetBlacklistedAsync(targetId))
+                .ReturnsAsync(new List<CharacterRelationStatus> { new() { CharacterId = Leader.Character.CharacterId } });
+        }
+
+        private void Player_IsNotAskedToJoin(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<Qnai2Packet>().Any());
+
+        private void TheLeaderIsToldTheTargetBlocksGroups() =>
+            Assert.IsTrue(Leader.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.TargetGroupBlocked));
+
+        private void TheLeaderIsToldOfTheBlacklist() =>
+            Assert.IsTrue(Leader.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.AlreadyBlacklisted));
 
         private Task TheLeaderInvites_Async(int player) =>
             _raids.InviteAsync(Leader, _players[player].Character.CharacterId);
