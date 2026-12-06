@@ -593,6 +593,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         foreach (var started in startedSideEffects ?? [])
         {
             await NotifyMovementAsync(target, started);
+            await AnnounceAsync(target, started, Game18NConstString.SideEffectStarted);
         }
 
         if ((hpGainPercent == 0 && hpLossPercent == 0 && mpGainPercent == 0 && mpLossPercent == 0
