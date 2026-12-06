@@ -606,6 +606,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterTwoCellsFromHomeLeavesTheWanderingToTheCaller()
+        {
+            var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
+            monster.PositionY = 3;
+
+            Assert.IsFalse(await _ai.TickAsync(monster));
+            Assert.AreEqual((short)3, monster.PositionY);
+        }
+
+        [TestMethod]
         public async Task AMonsterAtHomeWithNothingToDoLeavesTheWanderingToTheCaller()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);

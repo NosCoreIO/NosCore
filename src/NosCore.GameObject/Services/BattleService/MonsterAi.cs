@@ -237,7 +237,8 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     {
         if (!entity.IsMoving) return false;
 
-        if (entity.PositionX == entity.MapX && entity.PositionY == entity.MapY)
+        // Close to home the idle drift takes over; only a walker that strayed further heads back.
+        if (WalkPath.Steps(entity.PositionX, entity.PositionY, entity.MapX, entity.MapY) < Map.Map.WanderReach)
         {
             entity.ChasePath = null;
             return false;
