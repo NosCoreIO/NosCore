@@ -90,7 +90,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
                     new Mock<IDao<EquipmentOptionDto, Guid>>().Object,
                     new NosCore.GameObject.Services.SpecialistCardService.SpecialistCardService(
-                        new NosCore.Algorithm.SpecialistPointService.SpecialistPointService())),
+                        new NosCore.Algorithm.SpecialistPointService.SpecialistPointService()),
+                    new NosCore.Algorithm.SpPerfectionService.SpPerfectionService()),
                 buffs.Object, new NosCore.GameObject.Services.SkillService.PassiveSkillService(new NpcCombatCatalog([], [], [], [])));
         }
 

@@ -33,6 +33,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Algorithm.SpecialistPointService;
+using NosCore.Algorithm.SpPerfectionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -162,7 +163,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
                     return _options.Where(filter.Compile()).ToList();
                 });
             _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()), optionDao.Object,
-                new SpecialistCardService(new SpecialistPointService()));
+                new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService());
 
         }
 
@@ -739,6 +740,27 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             Assert.AreEqual(5, stats.DefenceDodge, "defence 10 adds 5 dodge");
             Assert.AreEqual(17 + 1 + 2, stats.SpecialistElementRate, "element 1 adds 1, its first milestone 2");
             Assert.AreEqual(10, stats.SpecialistHpMpPercent);
+        }
+
+        [TestMethod]
+        public void PerfectionPointsAddToTheTransformedStats()
+        {
+            var card = WearSpecialist();
+            card.SpDamage = 5;
+            card.SpDefence = 3;
+            card.SpHp = 2;
+            _session.Character.UseSp = true;
+
+            var stats = _service.Resolve(_session.Character);
+
+            Assert.AreEqual(30 + 50, stats.MinHit, "5 attack points add 50");
+            Assert.AreEqual(45 + 50, stats.MaxHit);
+            Assert.AreEqual(30 + 50, stats.MinDistance, "The card's skills hit from range too");
+            Assert.AreEqual(18 + 30, stats.CloseDefence, "3 defence points add 30");
+            Assert.AreEqual(30, stats.DistanceDefence);
+            Assert.AreEqual(30, stats.MagicDefence);
+            Assert.AreEqual(200, stats.Hp, "2 HP/MP points add 200 HP");
+            Assert.AreEqual(200, stats.Mp, "and 200 MP");
         }
 
         [TestMethod]
