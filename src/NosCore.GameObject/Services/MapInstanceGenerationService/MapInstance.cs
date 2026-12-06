@@ -261,6 +261,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         // The id c_map names when the client knows this map by another id than its grid's.
         public short? ShownMapId { get; set; }
 
+        // The raid number of the run a raid room belongs to, as raid seals and raid cards name it.
+        public short? RaidNumber { get; set; }
+
         public IEnumerable<MonsterComponentBundle> EnumerateMonsters() => _monsters.EnumerateValues();
 
         public IEnumerable<NpcComponentBundle> EnumerateNpcs() => _npcs.EnumerateValues();

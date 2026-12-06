@@ -456,6 +456,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] A monster further away than the effect's range takes nothing
 - [ ] A skill that already hits several targets does not hit them a second time
 
+### Attack in a named raid — BCard type 127 subtype 11
+
+- [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers
+      grow by the card's percentage
+- [ ] Hit the same monster type outside any raid, or inside another raid: the numbers do not change
+
 ### Explosions — BCard type 29 subtype 21 on a monster or its skill, and monsters that disappear after hitting
 
 - [ ] Kill a Wiggy Wiggler (226) or a Wiggler (227) on a map that has them: a Small Wiggler (229)

@@ -62,6 +62,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ANamedRaidsBonusOnlyCountsInThatRaid()
+        {
+            Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+            Character.MapInstance.RaidNumber = 1;
+
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.NamedRaidAndHardcoreAttack, 0, 20));
+
+            Character.MapInstance.RaidNumber = 0;
+
+            Assert.AreEqual(20, MonsterDamageWith(BCardEffect.NamedRaidAndHardcoreAttack, 0, 20));
+        }
+
+        [TestMethod]
         public void TheLandOfDeathShareOnlyCountsInTheLandOfDeath()
         {
             Assert.AreEqual(0, MonsterDamageWith(BCardEffect.IncreaseDamageVsSealed, 10, 5));
