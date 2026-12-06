@@ -6,6 +6,8 @@
 
 using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Core.Services.IdService;
@@ -49,7 +51,7 @@ namespace NosCore.GameObject.Services.RaidService
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
             IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
-            IItemDeliveryService itemDelivery)
+            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -74,7 +76,8 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            var raid = await scriptedInstanceService.GetRaidBySealAsync(seal.ItemInstance.ItemVNum);
+            var hardcore = seal.ItemInstance.Item.IsHardcoreRaidSeal;
+            var raid = await scriptedInstanceService.GetRaidBySealAsync(hardcore ? NormalSealOf(seal.ItemInstance.Item) : seal.ItemInstance.ItemVNum);
             if (raid == null)
             {
                 await MessageAsync(leader, Game18NConstString.RaidDoesNotExist);
@@ -94,7 +97,8 @@ namespace NosCore.GameObject.Services.RaidService
                     var team = new Group(GroupType.Team, sessionGroupFactory)
                     {
                         GroupId = groupIdService.GetNextId(),
-                        Raid = raid
+                        Raid = raid,
+                        IsHardcore = hardcore
                     };
                     groupIdService.Items[team.GroupId] = team;
                     character.JoinGroup(team);
@@ -119,6 +123,11 @@ namespace NosCore.GameObject.Services.RaidService
             await RefreshAsync(character.Group);
             await WarnAboveLevelAsync(leader, raid);
         }
+
+        // A hardcore seal names its raid by the same number as the raid's own seal.
+        private short NormalSealOf(ItemDto hardcoreSeal) =>
+            itemCatalog.GetItemsWithEffect(ItemEffectType.RaidSeal)
+                .FirstOrDefault(s => !s.IsHardcoreRaidSeal && s.EffectValue == hardcoreSeal.EffectValue)?.VNum ?? hardcoreSeal.VNum;
 
         public async Task InviteAsync(ClientSession leader, long characterId)
         {
@@ -443,6 +452,17 @@ namespace NosCore.GameObject.Services.RaidService
                 foreach (var winner in winners)
                 {
                     await winner.SendPacketAsync(banner);
+                }
+
+                if (team.IsHardcore && run.BossVNum is { } boss && team.Leader is { Name: { } leaderName })
+                {
+                    await sessionRegistry.BroadcastPacketAsync(new Msgi2Packet
+                    {
+                        Type = MessageType.Notification,
+                        Message = Game18NConstString.STeamHasCompletedTheHardcore,
+                        ArgumentType = 14,
+                        Game18NArguments = { leaderName, boss },
+                    });
                 }
 
                 var helped = await HelpersAsync(raid, winners);

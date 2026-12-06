@@ -135,6 +135,9 @@ namespace NosCore.Database.Entities
 
         public bool IsWarehouse { get; set; }
 
+        // A raid seal that opens the hardcore version of the raid its EffectValue names.
+        public bool IsHardcoreRaidSeal { get; set; }
+
         public bool IsSoldable { get; set; }
 
         public bool IsTradable { get; set; }

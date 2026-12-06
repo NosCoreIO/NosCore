@@ -5294,6 +5294,9 @@ confirms "Do you want to create the raid map?".
 
 - [ ] A uses the seal: "You are the raid leader" appears, the seal is gone from the inventory
 - [ ] A uses a second seal: "already in a raid" appears and the seal stays
+- [ ] A uses the Raid Seal of Hardcore Mother Cuby (13259) instead: "You are the raid leader" appears and
+      the team is the Mother Cuby raid's. Winning it shows every player on the channel "A's team has
+      completed the Mother Cuby hardcore raid." The run itself is the normal raid's for now
 - [ ] B in a party with C uses a seal: "cannot create a raid while in a group" appears
 - [ ] A invites B (the client sends `rd 1 <B>`): B is asked to join A's team; accepting puts B in it and
       A sees that B joined

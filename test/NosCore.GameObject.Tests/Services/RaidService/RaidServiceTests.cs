@@ -7,8 +7,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -20,6 +22,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SkillService;
@@ -53,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Seal = 1012;
         private const short Box = 1013;
         private const short Certificate = 1015;
+        private const short HardcoreSeal = 1016;
         private const short Boss = 282;
         private const short Cuby = 283;
         private const short BoxesWon = 2;
@@ -510,6 +514,41 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AHardcoreSealOpensItsRaidAsAHardcoreTeam()
+        {
+            await new Spec("A hardcore seal opens the raid of the normal seal with the same raid number, as a hardcore team")
+                .Given(TheSealHasAHardcoreTwin)
+                .WhenAsync(Player_UsesTheHardcoreSealAsync, 0)
+                .Then(Player_LeadsTheTeam, 0)
+                .And(TheTeamIsHardcore)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WinningAHardcoreRaidIsAnnouncedToEveryPlayer()
+        {
+            await new Spec("Winning a hardcore raid tells every player whose team beat which boss")
+                .Given(TheSealHasAHardcoreTwin)
+                .AndAsync(Player_UsesTheHardcoreSealAsync, 0)
+                .AndAsync(TheLeaderInvites_Async, 1)
+                .AndAsync(Player_AnswersTheLeaderAsync, 1)
+                .AndAsync(TheLeaderStartsAsync)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_WasToldTheHardcoreRaidWasCompleted, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WinningANormalRaidIsNotAnnounced()
+        {
+            await new Spec("Winning a normal raid sends no hardcore line")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_WasNotToldOfAHardcoreRaid, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task KillingTheBossRewardsEveryMember()
         {
             await new Spec("Killing the boss wins the raid and gives every member its box")
@@ -827,6 +866,37 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 World.GenerateItemProvider().Create(Seal, 1), character.CharacterId)).NotNull().First();
             await _raids.OpenAsync(_players[player], seal);
         }
+
+        private void TheSealHasAHardcoreTwin()
+        {
+            World.ItemList.RemoveAll(i => i.VNum == Seal);
+            World.ItemList.Add(new NosCore.GameObject.Services.ItemGenerationService.Item.Item { Type = NoscorePocketType.Main, VNum = Seal, Effect = ItemEffectType.RaidSeal, EffectValue = 0 });
+            World.ItemList.Add(new NosCore.GameObject.Services.ItemGenerationService.Item.Item { Type = NoscorePocketType.Main, VNum = HardcoreSeal, Effect = ItemEffectType.RaidSeal, EffectValue = 0, IsHardcoreRaidSeal = true });
+            World.Inject<IItemCatalog>(new ItemCatalog(World.ItemList));
+            _raids = World.Create<ServiceUnderTest>();
+        }
+
+        private async Task Player_UsesTheHardcoreSealAsync(int player)
+        {
+            var character = _players[player].Character;
+            var seal = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.GenerateItemProvider().Create(HardcoreSeal, 1), character.CharacterId)).NotNull().First();
+            await _raids.OpenAsync(_players[player], seal);
+        }
+
+        private void TheTeamIsHardcore() => Assert.IsTrue(Team.IsHardcore);
+
+        private void Player_WasToldTheHardcoreRaidWasCompleted(int player) =>
+            PacketAssert.AreEqual(new Msgi2Packet
+            {
+                Type = MessageType.Notification,
+                Message = Game18NConstString.STeamHasCompletedTheHardcore,
+                ArgumentType = 14,
+                Game18NArguments = { Leader.Character.Name, Boss },
+            }, _players[player].LastPackets.OfType<Msgi2Packet>().Last(p => p.Message == Game18NConstString.STeamHasCompletedTheHardcore));
+
+        private void Player_WasNotToldOfAHardcoreRaid(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.STeamHasCompletedTheHardcore));
 
         private Task TheLeaderInvites_Async(int player) =>
             _raids.InviteAsync(Leader, _players[player].Character.CharacterId);
