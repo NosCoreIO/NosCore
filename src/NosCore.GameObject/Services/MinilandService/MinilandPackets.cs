@@ -34,7 +34,6 @@ public static class MinilandPackets
                     Width = item.ItemInstance.Item.Width != 0 ? item.ItemInstance.Item.Width : (byte)1,
                     Height = item.ItemInstance.Item.Height != 0 ? item.ItemInstance.Item.Height : (byte)1,
                     DurabilityPoint = used ? item.ItemInstance.DurabilityPoint : 0,
-                    Unknown = 100,
                     Unknown2 = false,
                     IsWarehouse = item.ItemInstance.Item.IsWarehouse
                 }
