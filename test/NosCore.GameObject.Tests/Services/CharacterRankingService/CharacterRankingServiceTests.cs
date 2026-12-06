@@ -117,6 +117,16 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         }
 
         [TestMethod]
+        public async Task PointsFromAPreviousMonthAreNotRanked()
+        {
+            World.Clock.Reset(Instant.FromUtc(2026, 12, 6, 12, 0));
+            await AddAsync("Ann", points: 30, lastAct4Reset: Instant.FromUtc(2026, 11, 20, 12, 0));
+            await AddAsync("Bob", points: 10, lastAct4Reset: Instant.FromUtc(2026, 12, 1, 0, 0));
+
+            CollectionAssert.AreEqual(new[] { "Bob" }, _service.GetRankings().CombatPoints.Select(c => c.Name).ToArray());
+        }
+
+        [TestMethod]
         public async Task ThePacketsCarryTheLists()
         {
             await AddAsync("Ann", compliment: 5, reputation: 100, points: 30, level: 40, heroLevel: 3);
@@ -136,7 +146,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
 
         private async Task<long> AddAsync(string name, short compliment = 0, long reputation = 0, int points = 0,
             byte level = 1, byte heroLevel = 0, AuthorityType authority = AuthorityType.User,
-            CharacterState state = CharacterState.Active, bool otherServer = false)
+            CharacterState state = CharacterState.Active, bool otherServer = false, Instant? lastAct4Reset = null)
         {
             var id = _nextId++;
             await World.AccountDao.TryInsertOrUpdateAsync(new AccountDto
@@ -159,6 +169,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
                 Compliment = compliment,
                 Reput = reputation,
                 Act4Points = points,
+                Act4ResetAt = lastAct4Reset ?? World.Clock.GetCurrentInstant(),
                 ServerId = (byte)(World.WorldConfiguration.Value.ServerId + (otherServer ? 1 : 0))
             }).OrThrowAsync();
             return id;

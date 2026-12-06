@@ -333,12 +333,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         _ => null,
     };
 
-    private static int MinutesUntilReset(Instant now)
-    {
-        var today = now.InUtc().Date;
-        var reset = new LocalDate(today.Year, today.Month, 1).PlusMonths(1).AtStartOfDayInZone(DateTimeZone.Utc).ToInstant();
-        return (int)(reset - now).TotalMinutes;
-    }
+    private static int MinutesUntilReset(Instant now) => (int)(GlacernonSeason.NextStart(now) - now).TotalMinutes;
 
     private sealed class Side(FactionType faction, MapSpotDto? camp,
         Game18NConstString guardianMessage, PortalType gateType)

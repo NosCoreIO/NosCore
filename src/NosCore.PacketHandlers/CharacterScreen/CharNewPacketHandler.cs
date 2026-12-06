@@ -178,6 +178,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                         SpPoint = 10000,
                         MasterArenaResetAt = clock.GetCurrentInstant(),
                         SpPointsRefilledAt = clock.GetCurrentInstant(),
+                        Act4ResetAt = clock.GetCurrentInstant(),
                         SpAdditionPoint = 0,
                         Name = characterName,
                         Slot = slot,

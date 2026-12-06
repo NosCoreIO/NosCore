@@ -11,6 +11,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Services.FactionWarService;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -40,7 +41,7 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
         var built = _built;
         if (built == null || built.At < LastRefresh(now))
         {
-            _built = built = new Built(Build(), now);
+            _built = built = new Built(Build(now), now);
         }
 
         return built.Rankings;
@@ -53,7 +54,7 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
         return _zone.AtLeniently(day + RefreshTime).ToInstant();
     }
 
-    private CharacterRankings Build()
+    private CharacterRankings Build(Instant now)
     {
         var unranked = accountDao.Where(a => a.Authority != AuthorityType.User)?
             .Select(a => a.AccountId).ToList() ?? [];
@@ -63,7 +64,7 @@ public class CharacterRankingService(IDao<CharacterDto, long> characterDao, IDao
         return new CharacterRankings(
             Top(characters, c => c.Compliment, PopularityPlaces),
             Top(characters, c => c.Reput, ReputationPlaces),
-            Top(characters, c => c.Act4Points, CombatPointsPlaces));
+            Top(characters.Where(c => c.IsCurrent(now)), c => c.Act4Points, CombatPointsPlaces));
     }
 
     // A character with nothing to show is not ranked: on a young server the lists would
