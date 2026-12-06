@@ -1593,7 +1593,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       costume and wings on the card's look although your client is no longer sent its own gear
       line, and the second client still sees the card's look with its weapon drawn
 - [ ] With a buff running and a second client beside you, take the card off: the cooldown line and
-      the cooldown bar appear, the buff icons leave the bar with no "effect ended" line, the
+      the cooldown bar appear, the buff icons leave the bar with a "Buff lifted: [card]" line for
+      each and no "effect ended" line, the
       character plays the end-of-transformation animation with the class's own gear on both
       screens, and the skill bar, SP points bar, level bar and character window go back to the
       class. When the cooldown ends, the "you can transform again" line appears

@@ -318,7 +318,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    public async Task ClearAsync(IAliveEntity target)
+    public Task ClearAsync(IAliveEntity target) => RemoveAllAsync(target, null);
+
+    public Task LiftAllAsync(IAliveEntity target) => RemoveAllAsync(target, Game18NConstString.BuffLifted);
+
+    private async Task RemoveAllAsync(IAliveEntity target, Game18NConstString? line)
     {
         var buffs = target.BuffState();
         if (buffs == null || buffs.IsEmpty)
@@ -330,6 +334,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         {
             if (!buff.Static && buffs.TryRemove(cardId, out var removed))
             {
+                if (line is { } message)
+                {
+                    await AnnounceAsync(target, removed, message);
+                }
+
                 await SendIconRemovalAsync(target, removed, announce: false);
             }
         }

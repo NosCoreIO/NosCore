@@ -89,6 +89,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(0, Lines().Count);
         }
 
+        [TestMethod]
+        public async Task CardsLiftedByTakingOffASpecialistAreEachAnnounced()
+        {
+            await _buffs.ApplyAsync(_session.Character, Card, [], null);
+            _session.LastPackets.Clear();
+
+            await _buffs.LiftAllAsync(_session.Character);
+
+            PacketAssert.AreEqual(Line(Game18NConstString.BuffLifted), Lines().Single());
+            Assert.AreEqual(0, _buffs.GetActiveBuffs(_session.Character).Count);
+        }
+
         private List<SayiPacket> Lines() =>
             _session.LastPackets.OfType<SayiPacket>().ToList();
 

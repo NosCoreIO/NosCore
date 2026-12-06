@@ -210,6 +210,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Then(ThePlayerIsSentTheUntransformationLinesInOrder)
                 .And(ThePlayerIsNoLongerUnderTheCard)
                 .And(TheEndOfTheCardIsNotAnnouncedAsLost)
+                .And(TheCardIsAnnouncedAsLifted)
                 .ExecuteAsync();
         }
 
@@ -478,7 +479,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         {
             CollectionAssert.AreEqual(new[]
             {
-                typeof(SayiPacket), typeof(SdPacket), typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(CModePacket),
+                typeof(SayiPacket), typeof(SdPacket), typeof(SayiPacket), typeof(BfPacket), typeof(CondPacket), typeof(ScPacket), typeof(CModePacket),
                 typeof(GuriPacket), typeof(SkiPacket), typeof(SpPacket), typeof(LevPacket), typeof(EqPacket), typeof(StatPacket)
             }, Session.LastPackets.OfType<IPacket>()
                 .Where(p => p is SayiPacket or SdPacket or BfPacket or CondPacket or ScPacket or CModePacket or GuriPacket
@@ -486,6 +487,9 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Select(p => p.GetType()).ToList());
             PacketAssert.AreEqual(new SdPacket { Cooldown = 30 }, Session.LastPackets.OfType<SdPacket>().Single());
         }
+
+        private void TheCardIsAnnouncedAsLifted() =>
+            Assert.IsTrue(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.BuffLifted));
 
         private void TheEndOfTheCardIsNotAnnouncedAsLost() =>
             Assert.IsFalse(Session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.LostSideEffect));
