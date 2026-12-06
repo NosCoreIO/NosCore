@@ -37,12 +37,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, WorldData.SampleTimeSpaceX,
                 WorldData.SampleTimeSpaceY + 1);
             var client = Harness.Client(player);
-            await client.EnterWorldAsync(player.Slot);
-            var entering = client.Mark();
-            await client.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
-            var arrived = await client.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == client.CharacterId,
-                "the character in the first room");
-            return (client, arrived, entering);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                var entering = client.Mark();
+                await client.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+                var arrived = await client.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == client.CharacterId,
+                    "the character in the first room");
+                return (client, arrived, entering);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
         }
 
         [TestMethod]
