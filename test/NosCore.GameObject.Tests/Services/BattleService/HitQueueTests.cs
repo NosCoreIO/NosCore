@@ -345,7 +345,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(new DamageResult(0, SuPacketHitMode.Miss));
             var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object,
                 new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object,
-                ManaShieldMock.Shieldless(), new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                ManaShieldMock.Shieldless(), new Mock<IDamageAbsorptionService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
 
             var outcome = await queue.EnqueueAsync(Request(new FakeBattleEntity(), target));
 
