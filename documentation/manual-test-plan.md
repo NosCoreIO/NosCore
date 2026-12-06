@@ -3701,11 +3701,14 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 (Titus Trip, NosVille). Keep one of them low on HP so the fall comes quickly.
 
 - [ ] Talk to the NPC: the menu offers the arenas
-- [ ] Individual Arena: 500 gold leaves the gold counter and the player lands on the arena
-      floor, never on the central platform where the arena merchants stand
-- [ ] Family Arena: 1 000 gold and the player lands in that arena
-- [ ] With less than the fee: the client's not-enough-gold message in yellow, the gold stays and
-      nobody moves
+- [ ] Individual Arena: a question asks "500 Gold is required to enter. Continue?" and no gold
+      is taken yet; Cancel leaves everything as it was
+- [ ] Confirm: 500 gold leaves the gold counter and the player lands on the arena floor, never on
+      the central platform where the arena merchants stand
+- [ ] Family Arena: the question names 1 000 gold, and confirming takes it and lands the player in
+      that arena
+- [ ] With less than the fee, confirm: "You don't have enough Gold to pay the fee!" in yellow,
+      the gold stays and nobody moves
 - [ ] Asking twice within four seconds: the second request is refused
 - [ ] Both players inside: each can target and hit the other, and the damage is half what the
       same skill does to a monster of similar defence

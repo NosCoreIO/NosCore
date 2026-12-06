@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 
@@ -28,6 +29,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class GoToArenaHandler(IMapChangeService mapChangeService, IMapInstanceRegistry mapInstanceRegistry,
         IClock clock, IRandomProvider random) : INrunEventHandler
     {
+        private const short Confirmed = 1;
+
         public NrunRunnerType Runner => NrunRunnerType.GoToArena;
 
         public bool RequiresNpc => true;
@@ -58,9 +61,28 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             var cost = Arena.EntryCost(type);
+            if (packet.Unknown4 != Confirmed)
+            {
+                await session.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new NrunPacket
+                    {
+                        Runner = NrunRunnerType.GoToArena,
+                        Type = type,
+                        VisualType = packet.VisualType,
+                        VisualId = packet.VisualId,
+                        Unknown4 = Confirmed,
+                    },
+                    Question = Game18NConstString.GoldRequiredToEnterQuestion,
+                    ArgumentType = 4,
+                    Game18NArguments = { cost }
+                });
+                return;
+            }
+
             if (character.Gold < cost)
             {
-                await SayAsync(session, Game18NConstString.NotEnoughGold);
+                await SayAsync(session, Game18NConstString.NotEnoughGoldForReward);
                 return;
             }
 
