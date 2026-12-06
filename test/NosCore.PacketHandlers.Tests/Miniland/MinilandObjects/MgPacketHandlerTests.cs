@@ -396,6 +396,20 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         [TestMethod]
+        public async Task ClaimingARewardShowsThePointsLeft()
+        {
+            await new Spec("Claiming a reward shows the points left")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 5000)
+                .WhenAsync(SelectingGift_, 1)
+                .Then(ThePointsShownShouldBe_, 1900L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AClaimedRewardShouldShowInItsInventorySlot()
         {
             await new Spec("A claimed reward should show in its inventory slot")
@@ -521,6 +535,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
 
         private void MinilandPointsShouldBe_(long points) =>
             Assert.AreEqual(points, _minilandProvider.GetMiniland(_session.Character.CharacterId).MinilandPoint);
+
+        private void ThePointsShownShouldBe_(long points) =>
+            Assert.AreEqual(points, _session.LastPackets.OfType<MinilandPointPacket>().Single().MinilandPoint);
 
         private void GameRunsForSeconds_(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
 

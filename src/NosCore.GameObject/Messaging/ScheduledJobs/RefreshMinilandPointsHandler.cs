@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.Packets.ServerPackets.Miniland;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
@@ -34,7 +35,14 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         continue;
                     }
 
-                    if (minilandRegistry.GetByCharacterId(session.Character.CharacterId)?.RefreshDailyPoints(now) is > 0 and var earned)
+                    if (minilandRegistry.GetByCharacterId(session.Character.CharacterId) is not { } miniland
+                        || miniland.RefreshDailyPoints(now) is not { } earned)
+                    {
+                        continue;
+                    }
+
+                    await session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = miniland.MinilandPoint, Unknown = 100 });
+                    if (earned > 0)
                     {
                         await session.Character.GainReputationAsync(penaltyService, earned);
                     }

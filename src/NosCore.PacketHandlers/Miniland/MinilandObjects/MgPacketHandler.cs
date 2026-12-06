@@ -315,6 +315,7 @@ namespace NosCore.PacketHandlers.Miniland.MinilandObjects
             mg.Instance.DurabilityPoint = Math.Max(0, mg.Instance.DurabilityPoint - MinilandPointExtensions.MinigameDurabilityCost(tier));
             await mg.Session.SendPacketAsync(new MloRwPacket { Amount = obj.Amount, VNum = obj.ItemVNum });
             mg.Miniland.MinilandPoint -= MinilandPointExtensions.MinigameRewardCost;
+            await mg.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = mg.Miniland.MinilandPoint, Unknown = 100 });
             await itemDelivery.DeliverAsync(mg.Session.Character, itemProvider.Create(obj.ItemVNum, obj.Amount));
 
             if (mg.Miniland.MapInstanceId != mg.Session.Character.MapInstanceId)

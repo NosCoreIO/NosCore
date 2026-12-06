@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -12,6 +13,7 @@ using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.TransformationService;
+using NosCore.Packets.ServerPackets.Miniland;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -44,6 +46,26 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .WhenAsync(TheMinilandPointsAreRefreshedAsync)
                 .Then(TheReputationShouldBe_, 1014L)
                 .And(TheMinilandShouldHold_Points, MinilandPointExtensions.DailyMinilandPoints)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheDailyResetShowsTheRefilledPoints()
+        {
+            await new Spec("The daily reset shows the owner their refilled points")
+                .Given(TheMinilandHad_VisitsAndWasLastRefreshed_HoursAgo, 0, 25)
+                .WhenAsync(TheMinilandPointsAreRefreshedAsync)
+                .Then(ThePointsShownShouldBe_, MinilandPointExtensions.DailyMinilandPoints)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NoPointsAreShownWhenNoResetIsDue()
+        {
+            await new Spec("No points are shown when no reset is due")
+                .Given(TheMinilandHad_VisitsAndWasLastRefreshed_HoursAgo, 7, 0)
+                .WhenAsync(TheMinilandPointsAreRefreshedAsync)
+                .Then(NoPointsShouldBeShown)
                 .ExecuteAsync();
         }
 
@@ -109,6 +131,12 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         private void TheReputationShouldBe_(long reputation) => Assert.AreEqual(reputation, Session.Character.Reputation);
 
         private void TheMinilandShouldHold_Points(long points) => Assert.AreEqual(points, TheMiniland.MinilandPoint);
+
+        private void ThePointsShownShouldBe_(long points) =>
+            Assert.AreEqual(points, Session.LastPackets.OfType<MinilandPointPacket>().Single().MinilandPoint);
+
+        private void NoPointsShouldBeShown() =>
+            Assert.IsFalse(Session.LastPackets.OfType<MinilandPointPacket>().Any());
 
         private void TheSessionsSpecialistShouldBeDrainedOnce() =>
             Specialists.Verify(s => s.DrainPointsAsync(Session), Times.Once);
