@@ -4,6 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Json.More;
+using Json.Patch;
+using Json.Pointer;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao.Interfaces;
@@ -86,6 +89,77 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
             ParcelRegistry.Verify(s => s.RemoveMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>(), out It.Ref<MailData?>.IsAny),
                 Times.Never);
+        }
+
+        [TestMethod]
+        public async Task OpeningAnUnknownMailChangesNothing()
+        {
+            Assert.IsNull(await Service.EditMailAsync(99, Opened()));
+            ParcelRegistry.Verify(s => s.UpdateMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>(), It.IsAny<MailData>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task OpeningAMailSavesItAndRefreshesTheReceiversCopy()
+        {
+            var mail = await StoredMailAsync(isSenderCopy: false);
+            ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(Box(mail, 4));
+
+            var opened = (await Service.EditMailAsync(mail.MailId, Opened())).NotNull();
+
+            Assert.IsTrue(opened.MailDto.IsOpened);
+            Assert.AreEqual(4, opened.MailId);
+            Assert.AreEqual("NOSMALL", opened.SenderName);
+            Assert.IsTrue((await World.MailDao.FirstOrDefaultAsync(m => m.MailId == mail.MailId)).NotNull().IsOpened);
+            ParcelRegistry.Verify(s => s.UpdateMail(ReceiverId, false, 4, It.Is<MailData>(m => m.MailDto.IsOpened)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task OpeningASenderCopyRefreshesTheSendersBox()
+        {
+            var sender = await World.CreateSessionAsync();
+            long senderId = sender.Character.CharacterId;
+            var mail = await StoredMailAsync(isSenderCopy: true, senderId);
+            ParcelRegistry.Setup(s => s.GetMails(senderId, true)).Returns(Box(mail, 2));
+
+            var opened = (await Service.EditMailAsync(mail.MailId, Opened())).NotNull();
+
+            Assert.AreEqual(sender.Character.Name, opened.SenderName);
+            ParcelRegistry.Verify(s => s.UpdateMail(senderId, true, 2, It.IsAny<MailData>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AMailNoLongerInTheBoxIsSavedButNotRefreshed()
+        {
+            var mail = await StoredMailAsync(isSenderCopy: false);
+            ParcelRegistry.Setup(s => s.GetMails(ReceiverId, false)).Returns(new ConcurrentDictionary<long, MailData>());
+
+            Assert.IsNull(await Service.EditMailAsync(mail.MailId, Opened()));
+
+            Assert.IsTrue((await World.MailDao.FirstOrDefaultAsync(m => m.MailId == mail.MailId)).NotNull().IsOpened);
+            ParcelRegistry.Verify(s => s.UpdateMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>(), It.IsAny<MailData>()), Times.Never);
+        }
+
+        private const long ReceiverId = 5;
+
+        private static JsonPatch Opened() =>
+            new(PatchOperation.Replace(JsonPointer.Parse("/IsOpened"), true.AsJsonElement().AsNode()));
+
+        private async Task<MailDto> StoredMailAsync(bool isSenderCopy, long? senderId = null) =>
+            (await World.MailDao.TryInsertOrUpdateAsync(new MailDto
+            {
+                MailId = 11,
+                ReceiverId = ReceiverId,
+                SenderId = senderId,
+                IsSenderCopy = isSenderCopy,
+                Title = "title",
+                Message = "message",
+            })).NotNull();
+
+        private static ConcurrentDictionary<long, MailData> Box(MailDto mail, long slot)
+        {
+            var box = new ConcurrentDictionary<long, MailData>();
+            box.TryAdd(slot, new MailData { MailId = slot, MailDto = mail, ReceiverName = "receiver" });
+            return box;
         }
 
         [TestMethod]
