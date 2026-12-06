@@ -481,8 +481,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ADeadTargetDropsTheAggroAndTheMonsterHeadsHome()
         {
             var monster = SpawnMonster(4, 1);
-            monster.PositionY = 5;
-            PlacePlayer(4, 5);
+            monster.PositionY = 6;
+            PlacePlayer(4, 6);
             _aggro.AddThreat(monster, _session.Character, 1);
             _session.Character.Hp = 0;
             _session.Character.IsAlive = false;
@@ -491,7 +491,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(acted);
             Assert.IsFalse(_aggro.Current(monster).HasTarget);
-            Assert.AreEqual((short)2, monster.PositionY, "home is 4 cells away and Speed / 2 = 3 cells are walked");
+            Assert.AreEqual((short)3, monster.PositionY, "home is 5 cells away and Speed / 2 = 3 cells are walked");
             SwingsAtThePlayer(Times.Never());
         }
 
@@ -599,12 +599,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task AMonsterAwayFromHomeWalksBackAtItsChaseSpeed()
         {
             var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
-            monster.PositionY = 5;
+            monster.PositionY = 6;
 
             var acted = await _ai.TickAsync(monster);
 
             Assert.IsTrue(acted);
-            Assert.AreEqual((short)2, monster.PositionY);
+            Assert.AreEqual((short)3, monster.PositionY);
+        }
+
+        [TestMethod]
+        public async Task AMonsterWithinTheWanderLimitLeavesTheWanderingToTheCaller()
+        {
+            var monster = SpawnMonster(4, 1, m => m.IsHostile = false);
+            monster.PositionY = 5;
+
+            Assert.IsFalse(await _ai.TickAsync(monster));
+            Assert.AreEqual((short)5, monster.PositionY);
         }
 
         [TestMethod]
