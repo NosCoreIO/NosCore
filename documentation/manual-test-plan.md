@@ -1855,6 +1855,9 @@ shop type differs from the one its dialog opens.
       next levels: each takes its price in gold, a level bought twice says it is already purchased, and
       a level whose previous one is missing asks for it first. The Character Info window's defence
       rises at once by 1, 2, 4, 6, 8 then 10%, for the buyer and every other member online
+- [ ] Buy Reduced Teleportation and Ship Costs Level 1, 2 and 3: a paid NPC teleporter (the Wedding
+      Gazebo butler, 500 gold) then takes 375, 250 and 125 gold from every member, and the Glacernon
+      ship 37 500, 25 000 and 12 500 instead of 50 000; a character outside the family still pays full
 
 ### Upgrading a fixed item with the Amulet of Reinforcement
 
