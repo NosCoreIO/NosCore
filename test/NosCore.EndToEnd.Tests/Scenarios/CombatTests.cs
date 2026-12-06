@@ -9,7 +9,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -109,6 +111,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.IsFalse(hit.TargetIsAlive, "the monster is dead");
             var level = await alice.ExpectSinceAsync<LevPacket>(before, null, "the experience");
             Assert.IsTrue(level.LevelXp > 0, "experience was gained");
+        }
+
+        [TestMethod]
+        public async Task OnlyTheSideThatDidNotLandTheFirstBlowIsToldItsExperienceIsCut()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 20, 51);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 21, 50);
+            var first = await Steps.HitUntilAsync(alice, alice, WorldData.ContestedMonster, hit => hit.Damage != 0);
+            Assert.IsTrue(first.Hit.TargetIsAlive, "the first blow left the monster standing");
+            var aliceFought = alice.Mark();
+
+            var kill = await Steps.KillAsync(bob, WorldData.ContestedMonster);
+
+            await bob.ExpectSinceAsync<SayiPacket>(kill.Cast, p => p.VisualId == bob.CharacterId
+                && p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced, "the cut told to Bob");
+            Assert.IsTrue(await alice.NoneSinceAsync<SayiPacket>(aliceFought,
+                p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced, TimeSpan.FromSeconds(1)),
+                "the one who landed the first blow was told the same");
+            await alice.ExpectSinceAsync<LevPacket>(aliceFought, null, "Alice's experience for the kill");
         }
     }
 }

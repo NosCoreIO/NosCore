@@ -88,6 +88,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short WeakVNum = 2;
         private const short SturdyVNum = 3;
 
+        // Takes several hits to fall, so two players can both hit it before it does.
+        public static readonly int ContestedMonster = CellId(Meadow, 20, 50);
+        private const short ContestedVNum = 20;
+
+        // Stands beside the sample time-space's stone, to be hit from it.
+        public static readonly int StoneGuard = CellId(Meadow, (short)(SampleTimeSpaceX - 1), SampleTimeSpaceY);
+
         // Falls to any hit and takes ten minutes to come back: only one scenario may kill it.
         public static readonly int SlowMonster = CellId(Meadow, 45, 45);
         private const short SlowVNum = 4;
@@ -344,6 +351,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short FishermanY = 140;
         public static readonly int Fisherman = CellId(Town, FishermanX, FishermanY);
         public const short FishermanQuest = 1200;
+        // The fisherman also hands out a daily quest from a button that picks one of its quests.
+        public const short FishermanDailyQuest = 1201;
 
         // Glacernon: the angels' citadel the ship lands on, the demons' beside it, and the deck the
         // act4-ship script opens. The shipmaster in town takes passengers.
@@ -370,6 +379,24 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // Guards a gamble only on an item bound to the gambler.
         public const short EventAmulet = 4006;
         public const int EventAmuletUses = 3;
+
+        // A bow that holds two shots, reloaded from a box of arrows in the bag.
+        public const short Bow = 4009;
+        public const byte BowShots = 2;
+        public const short Arrows = 2033;
+
+        // A mini pet worn for a limited time, shown in hours in its window.
+        public const short MiniPet = 4008;
+        public const long MiniPetSeconds = 5 * 3600;
+        public const long MiniPetPrice = 300;
+
+        // Sends players into the individual arena for a fee, and does nothing else.
+        private const short ArenaMasterVNum = 19;
+        public const short ArenaMasterX = 120;
+        public const short ArenaMasterY = 112;
+        public static readonly int ArenaMaster = CellId(Town, ArenaMasterX, ArenaMasterY);
+        private const short ArenaMasterDialog = 6;
+        public const short IndividualArena = 2006;
 
         // Upgrades weapons and armour, and does nothing else.
         private const short BlacksmithVNum = 18;
@@ -483,6 +510,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = Amulet, Name = "amulet", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
                 EquipmentSlot = EquipmentType.Amulet, ItemValidTime = AmuletSeconds, LevelMinimum = AmuletLevel, Price = 200
+            });
+            context.Add(new Item
+            {
+                VNum = Bow, Name = "bow", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
+                EquipmentSlot = EquipmentType.MainWeapon, AmmunitionVNum = Arrows, MaximumAmmo = BowShots
+            });
+            context.Add(new Item { VNum = Arrows, Name = "arrows", Type = NoscorePocketType.Main, ItemType = ItemType.Main });
+            context.Add(new Item
+            {
+                VNum = MiniPet, Name = "minipet", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.MiniPet, ItemValidTime = MiniPetSeconds, Price = MiniPetPrice
             });
             context.Add(new Item
             {
@@ -698,6 +736,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(MonsterOn(WeakMonster, WeakVNum));
             context.Add(MonsterOn(SturdyMonster, SturdyVNum));
             context.Add(MonsterOn(SlowMonster, SlowVNum));
+            context.Add(MonsterOn(StoneGuard, SturdyVNum));
+            context.Add(new NpcMonster { NpcMonsterVNum = ContestedVNum, Name = "contested", Level = 1, MaxHp = 150, Xp = 90, JobXp = 10 });
+            await context.SaveChangesAsync();
+            context.Add(MonsterOn(ContestedMonster, ContestedVNum));
 
             context.Add(new NpcMonster { NpcMonsterVNum = PreyVNum, Name = "prey", Level = 1, MaxHp = 1, Xp = 40, JobXp = 10 });
             await context.SaveChangesAsync();
@@ -780,6 +822,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedArchaeologistAsync(context);
             await SeedGamblerAsync(context);
             await SeedBlacksmithAsync(context);
+            await SeedArenaAsync(context);
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
             await SeedSampleTimeSpaceAsync(context);
@@ -992,6 +1035,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await context.SaveChangesAsync();
         }
 
+        private static async Task SeedArenaAsync(NosCoreContext context)
+        {
+            var arena = OpenMap(IndividualArena, 40, 40);
+            arena.Arena = ArenaType.Individual;
+            context.Add(arena);
+            context.Add(new NpcTalk { DialogId = ArenaMasterDialog, Name = "arenamaster" });
+            context.Add(new NpcMonster { NpcMonsterVNum = ArenaMasterVNum, Name = "arenamaster", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapNpc
+            {
+                MapNpcId = ArenaMaster, MapId = Town, MapX = ArenaMasterX, MapY = ArenaMasterY, VNum = ArenaMasterVNum, Dialog = ArenaMasterDialog
+            });
+            await context.SaveChangesAsync();
+        }
+
         private static async Task SeedGamblerAsync(NosCoreContext context)
         {
             context.Add(new Item
@@ -1158,7 +1216,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 QuestId = FishermanQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99,
                 QuestLineId = FishermanQuest, Title = "fishermanquest", Desc = "fishermanquest"
             });
+            context.Add(new Quest
+            {
+                QuestId = FishermanDailyQuest, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99, IsDaily = true,
+                OfferedBy = NrunRunnerType.GetQuestFromRagnar, Title = "fishermandaily", Desc = "fishermandaily"
+            });
             await context.SaveChangesAsync();
+            context.Add(new NpcTalkButton
+            {
+                NpcTalkButtonId = Guid.NewGuid(), DialogId = FishermanDialog, Runner = NrunRunnerType.GetQuestFromRagnar
+            });
             context.Add(new NpcTalkButton
             {
                 NpcTalkButtonId = Guid.NewGuid(), DialogId = FishermanDialog,

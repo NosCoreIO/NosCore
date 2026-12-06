@@ -182,5 +182,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(PickUp(alice, drop));
             await alice.ExpectSinceAsync(picked, InTheBag(WorldData.Seed, 5), "the seeds still there for her");
         }
+
+        [TestMethod]
+        public async Task SomethingPutDownShowsNoOwner()
+        {
+            var owner = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 20, 88);
+            await Harness.GiveAsync(owner, WorldData.Seed, 3);
+            await using var bob = await Harness.EnterAsync("Bob", WorldData.Meadow, 22, 88);
+            await using var alice = Harness.Client(owner);
+            await alice.EnterWorldAsync(owner.Slot);
+            var putting = bob.Mark();
+
+            await alice.SendAsync(new PutPacket { PocketType = PocketType.Etc, Slot = 0, Amount = 3 });
+
+            var drop = await bob.ExpectSinceAsync<DropPacket>(putting, p => p.VNum == WorldData.Seed, "the seeds put down");
+            PacketAssert.AreEqual(new DropPacket
+            {
+                VNum = WorldData.Seed, VisualId = drop.VisualId, PositionX = drop.PositionX, PositionY = drop.PositionY, Amount = 3,
+                IsQuest = false, OwnerId = 0
+            }, drop);
+        }
     }
 }

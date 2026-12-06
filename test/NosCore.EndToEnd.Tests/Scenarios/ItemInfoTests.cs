@@ -86,6 +86,22 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AMiniPetNeverWornShowsItsWholeDurationInHours()
+        {
+            await using var alice = await CarryingAsync(WorldData.MiniPet, NoscorePocketType.Equipment);
+
+            var asked = alice.Mark();
+            await alice.SendAsync(new EquipmentInfoPacket { Type = EquipmentInfoType.Equipment, Slot = 0 });
+
+            PacketAssert.AreEqual(new EInfoAmuletPacket
+            {
+                ItemVNum = WorldData.MiniPet,
+                RemainingHours = (int)(WorldData.MiniPetSeconds / 3600),
+                Price = WorldData.MiniPetPrice,
+            }, await alice.ExpectSinceAsync<EInfoAmuletPacket>(asked, null, "the mini pet's window"));
+        }
+
+        [TestMethod]
         public async Task AnItemOnAShopShelfIsDescribedByItsNumber()
         {
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Market, WorldData.GrocerX, WorldData.GrocerY + 1);
