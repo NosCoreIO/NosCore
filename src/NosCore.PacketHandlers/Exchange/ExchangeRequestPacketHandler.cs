@@ -10,6 +10,8 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Algorithm.BankService;
+using NosCore.GameObject.Services.BankService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.TransferService;
@@ -31,7 +33,7 @@ namespace NosCore.PacketHandlers.Exchange
 {
     public class ExchangeRequestPackettHandler(IExchangeService exchangeService, ILogger<ExchangeRequestPackettHandler> logger,
             IBlacklistHub blacklistHttpClient, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock)
+            ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService)
         : PacketHandler<ExchangeRequestPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(ExchangeRequestPacket packet, ClientSession clientSession)
@@ -172,6 +174,8 @@ namespace NosCore.PacketHandlers.Exchange
                     // Each window is titled with the partner's name, taken from the id it is opened with.
                     await clientSession.SendPacketAsync(target.GenerateServerExcListPacket(null, null, null));
                     await target.SendPacketAsync(clientSession.Character.GenerateServerExcListPacket(null, null, null));
+                    await clientSession.SendPacketAsync(clientSession.Character.GenerateGbex(bankService));
+                    await target.SendPacketAsync(target.GenerateGbex(bankService));
                     return;
 
                 case RequestExchangeType.Declined:
