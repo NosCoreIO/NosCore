@@ -11,7 +11,6 @@ using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SpecialistCardService;
@@ -28,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         [UsedImplicitly]
         public async Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Killer is not PlayerComponentBundle killer || evt.Victim is not INonPlayableEntity) return;
+            if (evt.Killer is not PlayerComponentBundle killer || evt.Victim is not MonsterComponentBundle) return;
 
             var recovery = equipmentStatsService.Resolve(killer).KillRecovery;
             if (recovery.IsEmpty) return;

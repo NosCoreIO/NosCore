@@ -45,6 +45,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 {
                     new() { NpcMonsterVNum = DanderVnum, MaxHp = 100, Level = 5, IsHostile = true },
                 }));
+            _map.LoadNpcs(
+                new List<MapNpcDto> { new() { MapNpcId = 300, MapId = _map.Map.MapId, MapX = 2, MapY = 2, VNum = DanderVnum } },
+                new NpcMonsterCatalog(new List<NpcMonsterDto>
+                {
+                    new() { NpcMonsterVNum = DanderVnum, MaxHp = 100, Level = 5 },
+                }));
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
             Wearing(default);
             _session.Character.MaxHp = 1000;
@@ -84,11 +90,25 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task KillingAnNpcGivesNothingBack()
+        {
+            await new Spec("Killing an NPC or a pet gives no weapon shell recovery")
+                .Given(TheWeaponShellsRecover_Hp_Mp_SpPoints, 200, 50, 30)
+                .WhenAsync(TheCharacterKillsTheNpc)
+                .Then(TheCharacterShouldHave_Hp_Mp_SpPoints, 500, 100, 0)
+                .ExecuteAsync();
+        }
+
         private void TheWeaponShellsRecover_Hp_Mp_SpPoints(int hp, int mp, int sp) => Wearing(new KillRecovery(hp, mp, sp));
 
         private Task TheCharacterKillsTheDander() =>
             World.Create<ShellKillRecoveryHandler>()
                 .Handle(new EntityDiedEvent(_map.EnumerateMonsters().Single(), _session.Character));
+
+        private Task TheCharacterKillsTheNpc() =>
+            World.Create<ShellKillRecoveryHandler>()
+                .Handle(new EntityDiedEvent(_map.EnumerateNpcs().Single(), _session.Character));
 
         private async Task TheCharacterKillsAnotherPlayer()
         {
