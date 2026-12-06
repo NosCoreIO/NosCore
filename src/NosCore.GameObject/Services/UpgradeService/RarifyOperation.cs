@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Algorithm.GambleService;
 using NosCore.Algorithm.RarityPointService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Data.Enumerations.Items;
@@ -17,8 +18,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
 public sealed class RarifyOperation(IRandomProvider random,
-        IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
-    : RarifyOperationBase(random, rarityPoints, costs, costMaterials)
+        IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
+        IGambleService gamble)
+    : RarifyOperationBase(random, rarityPoints, costs, costMaterials, gamble)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItem;
 
@@ -27,8 +29,9 @@ public sealed class RarifyOperation(IRandomProvider random,
 
 [UsedImplicitly]
 public sealed class RarifyProtectedOperation(IRandomProvider random,
-        IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
-    : RarifyOperationBase(random, rarityPoints, costs, costMaterials)
+        IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
+        IGambleService gamble)
+    : RarifyOperationBase(random, rarityPoints, costs, costMaterials, gamble)
 {
     public override UpgradePacketType Kind => UpgradePacketType.RarifyItemProtected;
 
