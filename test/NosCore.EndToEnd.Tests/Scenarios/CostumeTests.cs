@@ -1,0 +1,95 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class CostumeTests
+    {
+        private static Func<EqPacket, bool> LookOf(TestClient who) => packet => packet.VisualId == who.CharacterId;
+
+        private static Func<EqPacket, bool> Wearing(TestClient who) =>
+            packet => packet.VisualId == who.CharacterId && packet.EqSubPacket?.CostumeHat == WorldData.CostumeHat;
+
+        private static Func<IvnPacket, bool> EmptyBagSlot => packet => packet.Type == PocketType.Equipment
+            && packet.IvnSubPackets?.Single() is { Slot: 0, VNum: 0 or -1 };
+
+        private static async Task<Player> WithCostumeHatAsync(string name)
+        {
+            var player = await Harness.AddPlayerAsync(name);
+            await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.CostumeHat, Amount = 1 }, NoscorePocketType.Equipment);
+            return player;
+        }
+
+        [TestMethod]
+        public async Task ACostumeHatPutOnIsSeenByBystandersAndComesOffAgain()
+        {
+            var player = await WithCostumeHatAsync("Alice");
+            await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            var worn = alice.Mark();
+
+            await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
+
+            await alice.ExpectSinceAsync(worn, EmptyBagSlot, "the emptied bag slot");
+            var seen = await bob.ExpectAsync(LookOf(alice), "Alice's look");
+            Assert.AreEqual(WorldData.CostumeHat, seen.EqSubPacket?.CostumeHat, "the costume hat on her head");
+            Assert.IsNull(seen.EqSubPacket?.Hat, "no hat under it");
+
+            await alice.SendAsync(new RemovePacket { InventorySlot = EquipmentType.CostumeHat, Type = 0 });
+
+            seen = await bob.ExpectAsync(LookOf(alice), "Alice's look");
+            Assert.IsNull(seen.EqSubPacket?.CostumeHat, "the bare head");
+        }
+
+        [TestMethod]
+        public async Task AWornCostumeHatIsStillWornAfterComingBack()
+        {
+            var player = await WithCostumeHatAsync("Alice");
+            await using (var alice = Harness.Client(player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                var worn = alice.Mark();
+                await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
+                await alice.ExpectSinceAsync(worn, Wearing(alice), "the costume hat worn");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+
+            Assert.IsTrue(back.Received.OfType<EqPacket>().Any(Wearing(back)), "the costume hat still worn");
+        }
+
+        [TestMethod]
+        public async Task SomeoneArrivingSeesTheCostumeHat()
+        {
+            var player = await WithCostumeHatAsync("Alice");
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            var worn = alice.Mark();
+            await alice.SendAsync(new WearPacket { InventorySlot = 0, PartnerSlot = 0 });
+            await alice.ExpectSinceAsync(worn, Wearing(alice), "the costume hat worn");
+
+            await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
+
+            await carol.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.InCharacterSubPacket?.Equipment?.CostumeHat == WorldData.CostumeHat, "Alice in her costume hat");
+        }
+    }
+}

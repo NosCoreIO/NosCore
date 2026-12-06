@@ -17,6 +17,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -87,11 +88,63 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.HealAmount == WorldData.SteedHpPerLevel && p.Unknown == 0, "the HP given back");
         }
 
+        [TestMethod]
+        public async Task BystandersSeeTheRiderGetOnAndOffTheMount()
+        {
+            await using var alice = await RiderAsync("Alice", boosters: 0);
+            await using var bob = await Harness.EnterAsync("Bob", x: 82, y: 116);
+            var walking = alice.Received.OfType<CondPacket>().Last().Speed;
+
+            var seen = bob.Mark();
+            await MountAsync(alice);
+
+            await bob.ExpectSinceAsync<CModePacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.Morph == WorldData.SteedLook, "Alice on her mount");
+            var off = alice.Mark();
+            seen = bob.Mark();
+
+            await alice.SendAsync(Use(alice, PocketType.Mount));
+
+            await bob.ExpectSinceAsync<CModePacket>(seen, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.Morph == 0, "Alice on foot");
+            await alice.ExpectSinceAsync(off, Riding(alice, walking), "the walking speed again");
+        }
+
+        [TestMethod]
+        public async Task SomeoneArrivingSeesTheRiderOnTheMount()
+        {
+            await using var alice = await RiderAsync("Alice", boosters: 0);
+            await MountAsync(alice);
+
+            await using var carol = await Harness.EnterAsync("Carol", x: 82, y: 116);
+
+            await carol.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.InCharacterSubPacket?.Morph == WorldData.SteedLook, "Alice on her mount");
+        }
+
+        [TestMethod]
+        public async Task AskingToRideBeforeTheBarRunsOutLeavesTheRiderOnFoot()
+        {
+            await using var alice = await RiderAsync("Alice", boosters: 0);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(Use(alice, PocketType.Mount));
+            await alice.ExpectSinceAsync<DelayPacket>(asked, null, "the mounting bar");
+            await alice.SendAsync(Use(alice, PocketType.Mount, mode: 2));
+
+            Assert.IsTrue(await alice.NoneSinceAsync(asked, Riding(alice, WorldData.SteedSpeed), TimeSpan.FromSeconds(1)),
+                "still on foot");
+        }
+
         private static async Task<TestClient> RiderAsync(string name, short boosters, Action<Character>? configure = null)
         {
             var player = await Harness.AddPlayerAsync(name, configure: configure);
             await Harness.GiveAsync(player, WorldData.Steed, 1, pocket: NoscorePocketType.Mount);
-            await Harness.GiveAsync(player, WorldData.Booster, boosters, pocket: NoscorePocketType.Main);
+            if (boosters > 0)
+            {
+                await Harness.GiveAsync(player, WorldData.Booster, boosters, pocket: NoscorePocketType.Main);
+            }
+
             var client = Harness.Client(player);
             try
             {

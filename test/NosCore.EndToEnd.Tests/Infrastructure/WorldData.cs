@@ -288,6 +288,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MasterchefSkin = 9227;
         public const short MasterchefLook = 37;
 
+        // Wings for a transformed specialist from +1, with the card they give.
+        public const short WingsChanger = 5002;
+        public const short SpecialistWingsDesign = 3;
+        public const short SpecialistWingsCard = 9301;
+
         // A buff whose main weapon always puts one mark on what it hits, and whose secondary weapon
         // always puts another. The marks do nothing else, so a monster wearing one fights as before.
         public const short WeaponCard = 53;
@@ -680,6 +685,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 VNum = MasterchefSkin, Name = "masterchefskin", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
                 Effect = ItemEffectType.SpecialistSkin, EffectValue = ChefLook, Morph = MasterchefLook
             });
+            context.Add(new Item
+            {
+                VNum = WingsChanger, Name = "wingschanger", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.ChangeSpecialistWings, EffectValue = SpecialistWingsDesign
+            });
+            context.Add(new Card { CardId = SpecialistWingsCard, Name = "specialistwings", BuffType = BuffType.Good });
+            context.Add(new BCard { ItemVNum = WingsChanger, Type = BCardType.CardType.Buff, SubType = 11, FirstData = 100, SecondData = SpecialistWingsCard });
             context.Add(new Card { CardId = BoostCard, Name = "boost" });
             context.Add(new Card { CardId = SteedStartCard, Name = "steedstart", Duration = SteedCardTime });
             context.Add(new Card { CardId = SteedEndCard, Name = "steedend", Duration = SteedCardTime });
