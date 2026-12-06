@@ -3357,8 +3357,11 @@ both Grenigas seal halves, 55 Draco's Claws and 100 Akamur Coupons.
       `n_run 201` naming it too: no quest is handed out, and the world log shows nothing at error level.
 - [ ] Open Raphael's dialog and send `n_run 3006 <id>` with a quest id that none of his buttons names:
       nothing is handed out.
-- [ ] Not verifiable yet: completing a score quest. Nothing records a time-space score against the
-      quest's required score, so a taken score quest stays open until it is given up.
+- [ ] Holding a score quest, clear its time-space (Time-Space Challenge in the quest's dialog, or the
+      stone) with fewer points than it asks: the quest window shows the points against the required
+      ones ("650/800") and the quest stays open. Clear it again with more: the quest completes. A lower
+      score after a higher one leaves the window at the higher one.
+- [ ] A score quest is not counted by another time-space, a raid, or a failed run.
 - [ ] Run the parser again first. Then, at level 20+, with no other Viking Family quest done, open Flake
       the Snow Fairy's "Level 65 - The Viking Family" page and press "(I'm going to try to talk to her.)":
       "The Viking Family" appears in the quest window. quest.dat makes its first quest require one the

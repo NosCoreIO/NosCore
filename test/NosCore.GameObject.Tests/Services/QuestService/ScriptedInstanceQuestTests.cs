@@ -49,6 +49,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             {
                 World.Create<TimeSpaceQuestHandler>(),
                 World.Create<WinRaidQuestHandler>(),
+                World.Create<TsPointQuestHandler>(),
             };
             var questService = new GameObject.Services.QuestService.QuestService(
                 new List<ScriptDto>(),
@@ -147,6 +148,51 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .And(TheQuestWindowShouldRead_Of_, 1, 2)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AScoreAtTheRequiredOneCompletesAScoreQuest()
+        {
+            await new Spec("Clearing the named time-space with the required score completes a score quest")
+                .Given(CharacterHasQuest_For_Times, QuestType.TsPoint, TimeSpaceId, 800)
+                .WhenAsync(Scoring_In_, 800, TimeSpaceId)
+                .Then(QuestShouldBeComplete)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALowerScoreShowsTheBestSoFar()
+        {
+            await new Spec("A score under the required one leaves the quest open and shows the best score")
+                .Given(CharacterHasQuest_For_Times, QuestType.TsPoint, TimeSpaceId, 800)
+                .AndAsync(Scoring_In_, 650, TimeSpaceId)
+                .WhenAsync(Scoring_In_, 500, TimeSpaceId)
+                .Then(QuestShouldBeOpen)
+                .And(TheQuestWindowShouldRead_Of_, 650, 800)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AScoreInAnotherTimeSpaceIsIgnored()
+        {
+            await new Spec("A high score in another time-space leaves a score quest open")
+                .Given(CharacterHasQuest_For_Times, QuestType.TsPoint, TimeSpaceId, 800)
+                .WhenAsync(Scoring_In_, 2000, OtherId)
+                .Then(QuestShouldBeOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidDoesNotCountForAScoreQuest()
+        {
+            await new Spec("A raid sharing the time-space id leaves a score quest open")
+                .Given(CharacterHasQuest_For_Times, QuestType.TsPoint, TimeSpaceId, 800)
+                .WhenAsync(Winning_, ScriptedInstanceType.Raid, TimeSpaceId)
+                .Then(QuestShouldBeOpen)
+                .ExecuteAsync();
+        }
+
+        private Task Scoring_In_(int points, byte instanceId) =>
+            Handler.Handle(new ScriptedInstanceSucceededEvent(Session.Character, ScriptedInstanceType.TimeSpace, instanceId, points));
 
         private void TheChatShouldSayTheTimeSpaceIsDone_(string count)
         {

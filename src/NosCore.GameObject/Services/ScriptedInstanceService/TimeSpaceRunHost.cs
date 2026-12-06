@@ -97,10 +97,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     await RewardStepAsync(character, c => clearRewardService.PayFamilyExperienceAsync(c, definition));
                 }
 
-                await RewardStepAsync(character, c => SendScoreAsync(run, c, experience, jobExperience));
+                var points = 0;
+                await RewardStepAsync(character, async c => points = await SendScoreAsync(run, c, experience, jobExperience));
                 await RewardStepAsync(character, c => AwardExperienceAsync(c, experience, jobExperience, rate));
                 await RewardStepAsync(character, TakeStoneAsync);
-                await RewardStepAsync(character, RecordClearAsync);
+                await RewardStepAsync(character, c => RecordClearAsync(c, points));
             }
         }
 
@@ -119,7 +120,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        private async Task SendScoreAsync(ScriptedInstanceRun run, PlayerComponentBundle character, int experience, int jobExperience)
+        private async Task<int> SendScoreAsync(ScriptedInstanceRun run, PlayerComponentBundle character, int experience, int jobExperience)
         {
             var penalty = timeSpacePenaltyService.GetPointPenalty(character.Level, entrance.EffectiveLevelMinimum);
             if (penalty > 0)
@@ -140,6 +141,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     Message = Game18NConstString.BrokeRecordScore
                 });
             }
+
+            return points;
         }
 
         // A category the run had none of is not marked perfect.
@@ -155,9 +158,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 ? character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(stone, 1))
                 : Task.CompletedTask;
 
-        private Task RecordClearAsync(PlayerComponentBundle character) =>
+        private Task RecordClearAsync(PlayerComponentBundle character, int points) =>
             entrance.Definition is { } definition
-                ? gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(character, entrance.Type, definition.Id))
+                ? gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(character, entrance.Type, definition.Id, points))
                 : Task.CompletedTask;
 
         // Read before the succeeded event records this clear, so a first clear still reads as one.

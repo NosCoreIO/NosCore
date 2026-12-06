@@ -316,7 +316,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             Session.LastPackets.Clear();
             if (await Handler(QuestType.TimesSpace).OnScriptedInstanceSucceededAsync(Session.Character, ScriptedInstanceType.TimeSpace,
-                    timeSpaceId, TrackedQuest))
+                    timeSpaceId, 0, TrackedQuest))
             {
                 await Service.CompleteQuestAsync(Session.Character, TrackedQuest);
             }

@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             foreach (var quest in evt.Character.Quests.Values.Where(q => q.ObjectivesCompletedOn is null && q.CompletedOn is null).ToList())
             {
                 var handler = questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.Quest.QuestType);
-                if (handler != null && await handler.OnScriptedInstanceSucceededAsync(evt.Character, evt.Type, evt.InstanceId, quest))
+                if (handler != null && await handler.OnScriptedInstanceSucceededAsync(evt.Character, evt.Type, evt.InstanceId, evt.Points, quest))
                 {
                     await questService.CompleteQuestAsync(evt.Character, quest);
                 }
