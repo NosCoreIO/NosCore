@@ -5485,6 +5485,18 @@ Erenia (2514) makes it quick.
       inside gets a Simple Raid Box of Erenia (9845); about 30 s later they are back on Hell's Gate 4
 - [ ] Not verifiable yet: what ends the run when the red clock runs out
 
+#### Witch Laurena
+
+Seal 5977, levels 70 to 99, teams of 20 to 40, gate in the Witch's House (2515) at 19,3. For a solo
+check, set `ForTeams(1, 40)` in the build copy of `raid-witch-laurena.csx` only.
+
+- [ ] Before this raid had a script, using the seal and stepping on the gate does nothing
+- [ ] A starts at the gate: the team lands at 48,85 of Laurena's room (2514) with a one-hour clock,
+      Witch Laurena (2326) at 53,59 with her boss bar, and the raid window counts one monster to hunt
+- [ ] Killing Witch Laurena wins the raid and pays 2 100 reputation
+- [ ] Not verifiable yet: the cheese and grass the room holds in a trace, every member needing a seal,
+      and the raid's chest
+
 ### Instant Combat
 
 Run `$Event InstantCombat` as a GM to skip the countdown, or wait for the next hour (the
