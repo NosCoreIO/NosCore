@@ -221,6 +221,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Teacher = CellId(Market, TeacherX, TeacherY);
         public const short TaughtSkill = SlowSkill;
 
+        // Makes one charm out of two gems, on the market.
+        private const short CrafterVNum = 9703;
+        public const short CrafterX = 60;
+        public const short CrafterY = 60;
+        public static readonly int Crafter = CellId(Market, CrafterX, CrafterY);
+        public const short Charm = 2033;
+        public const short GemsPerCharm = 2;
+
         // A mount whose booster gives one buff when it is used and another when the boost runs out,
         // and restores some HP.
         public const short Steed = 5000;
@@ -859,6 +867,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(lessons);
             await context.SaveChangesAsync();
             context.Add(new ShopSkill { ShopId = lessons.ShopId, SkillVNum = TaughtSkill, Slot = 0, Type = 0 });
+            await context.SaveChangesAsync();
+
+            context.Add(new Item { VNum = Charm, Name = "charm", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Price = 100 });
+            context.Add(new NpcMonster { NpcMonsterVNum = CrafterVNum, Name = "crafter", Level = 1, MaxHp = 100 });
+            await context.SaveChangesAsync();
+            context.Add(new MapNpc { MapNpcId = Crafter, MapId = Market, MapX = CrafterX, MapY = CrafterY, VNum = CrafterVNum });
+            var charm = new Recipe { ItemVNum = Charm, Amount = 1, MapNpcId = Crafter };
+            context.Add(charm);
+            await context.SaveChangesAsync();
+            context.Add(new RecipeItem { RecipeId = charm.RecipeId, ItemVNum = Gem, Amount = GemsPerCharm });
             await context.SaveChangesAsync();
         }
 
