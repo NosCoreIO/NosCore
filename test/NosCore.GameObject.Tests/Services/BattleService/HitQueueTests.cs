@@ -327,31 +327,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ADodgeHealsBySharesOfTheMissingHpAndAFlatAmount()
+        public async Task ADodgeHandsTheTargetToTheDodgeRecovery()
         {
             var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var buffs = new Mock<IBuffService>();
-            buffs.Setup(b => b.GetActiveBuffs(target)).Returns(new List<BuffInstance>
-            {
-                new(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, new[]
-                {
-                    new BCardDto { Type = BCardEffect.HpFromMissingHpOnDodge.Type(), SubType = BCardEffect.HpFromMissingHpOnDodge.SubType(), FirstData = 10 },
-                    new BCardDto { Type = BCardEffect.RecoveryHpOnDodge.Type(), SubType = BCardEffect.RecoveryHpOnDodge.SubType(), FirstData = 15 },
-                }),
-            });
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
                 .Returns(new DamageResult(0, SuPacketHitMode.Miss));
-            var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object,
-                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object,
+            var leech = new Mock<IDamageLeechService>();
+            var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object,
+                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, leech.Object, new Mock<IDamageReflectionService>().Object,
                 ManaShieldMock.Shieldless(), new Mock<IDamageAbsorptionService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
 
             var outcome = await queue.EnqueueAsync(Request(new FakeBattleEntity(), target));
 
             Assert.AreEqual(HitStatus.Missed, outcome.Status);
-            Assert.AreEqual(655, target.Hp);
+            leech.Verify(l => l.DodgedAsync(target), Times.Once);
         }
 
         [TestMethod]

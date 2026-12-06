@@ -167,7 +167,7 @@ public sealed class HitQueue(
             {
                 if (damage.HitMode == SuPacketHitMode.Miss)
                 {
-                    await RecoverOnDodgeAsync(target);
+                    await damageLeechService.DodgedAsync(target);
                 }
 
                 request.Completion.TrySetResult(new HitOutcome(HitStatus.Missed, 0, damage.HitMode, false));
@@ -323,38 +323,6 @@ public sealed class HitQueue(
         }
 
         return loss;
-    }
-
-    // Type 110 subtypes 11 and 51: HP gained on every dodge, flat or as a share of the HP missing.
-    private async Task RecoverOnDodgeAsync(IAliveEntity target)
-    {
-        var missing = target.MaxHp - target.Hp;
-        if (missing <= 0)
-        {
-            return;
-        }
-
-        long gain = 0;
-        foreach (var bCard in buffService.GetActiveBuffs(target).SelectMany(b => b.BCards))
-        {
-            gain += bCard.Effect() switch
-            {
-                BCardEffect.RecoveryHpOnDodge => bCard.FirstData,
-                BCardEffect.HpFromMissingHpOnDodge => (long)missing * bCard.FirstData / 100,
-                _ => 0,
-            };
-        }
-
-        if (gain <= 0)
-        {
-            return;
-        }
-
-        target.Hp += (int)Math.Min(gain, missing);
-        if (target is PlayerComponentBundle player)
-        {
-            await player.SendPacketAsync(player.GenerateStat());
-        }
     }
 
     private static void FlipIsAlive(IAliveEntity entity, bool alive)

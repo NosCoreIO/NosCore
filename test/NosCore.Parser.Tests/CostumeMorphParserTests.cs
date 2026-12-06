@@ -32,6 +32,8 @@ namespace NosCore.Parser.Tests
         private readonly List<ItemDto> _items = new();
         private readonly List<NpcMonsterDto> _monsters = new();
         private readonly List<CostumeMorphDto> _saved = new();
+        private readonly List<CostumeMorphDto> _stored = new();
+        private readonly List<int> _deleted = new();
         private CostumeMorphParser _parser;
 
         [TestInitialize]
@@ -45,6 +47,10 @@ namespace NosCore.Parser.Tests
             rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<CostumeMorphDto>>()))
                 .Callback<IEnumerable<CostumeMorphDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
+            rows.Setup(s => s.LoadAll()).Returns(_stored);
+            rows.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
+                .Callback<IEnumerable<int>>(ids => _deleted.AddRange(ids))
+                .ReturnsAsync(new List<CostumeMorphDto>());
             _parser = new CostumeMorphParser(items.Object, monsters.Object, rows.Object,
                 NullLogger<CostumeMorphParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
             _monsters.AddRange(CostumeScrolls.All.Values.SelectMany(v => v).Distinct()
@@ -76,17 +82,28 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
-        public async Task TheIceCostumeScrollGivesGlacernonMonsterLooks()
+        public async Task TheIceCostumeScrollGivesTheTracedGlacernonLooks()
         {
             _items.Add(new ItemDto { VNum = IceCostumeScroll });
 
             await _parser.InsertCostumeMorphsAsync();
 
             var looks = _saved.Select(r => r.Morph).ToList();
-            Assert.AreEqual(9, looks.Count);
+            Assert.AreEqual(2, looks.Count);
             CollectionAssert.Contains(looks, 1_000_000 + Kangpen);
             CollectionAssert.Contains(looks, 1_000_000 + IceWitch);
             CollectionAssert.DoesNotContain(looks, 1_000_000 + YakWarrior);
+        }
+
+        [TestMethod]
+        public async Task ARerunDropsTheRowsTheTableNoLongerHolds()
+        {
+            _items.Add(new ItemDto { VNum = IceCostumeScroll });
+            _stored.AddRange(Enumerable.Range(1, 9).Select(id => new CostumeMorphDto { CostumeMorphId = id }));
+
+            await _parser.InsertCostumeMorphsAsync();
+
+            CollectionAssert.AreEquivalent(Enumerable.Range(3, 7).ToList(), _deleted);
         }
 
         [TestMethod]
