@@ -246,6 +246,11 @@ same damage means only one of the two is being read.
       on your character
 - [ ] A monster that has its own skills (from its monster data) still casts them with their
       own effects and cards
+- [ ] Stand next to a Hell Knight (442): its every `su` names a skill, never skill 0. Its plain
+      attacks are Hell Knight's Basic Attack (490), spaced by its basic cooldown, and Stun Shield
+      (493, 60% chance) takes the place of one of them whenever it is off cooldown
+      (`/mnt/project-files/pr-shots/monster-skills/scene.sh`)
+- [ ] A monster whose monster data gives a skill no cast chance never casts it
 - [ ] Two clients on one map hit the same passive monster, the first one first. The second lands
       one light hit, less than 100 more than the first has dealt, so the monster stays on the
       first: check it is still hitting the first. The first logs out (or dies): the monster
