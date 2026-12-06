@@ -25,5 +25,8 @@ namespace NosCore.Database.Entities
         public short SkillVNum { get; set; }
 
         public byte Force { get; set; }
+
+        // The skill the monster attacks with in place of a plain blow; it is never rolled for.
+        public bool IsBasicAttack { get; set; }
     }
 }

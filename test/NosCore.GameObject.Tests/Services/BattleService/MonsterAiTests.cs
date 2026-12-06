@@ -68,6 +68,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _random = new Mock<IRandomProvider>();
             _catalog = new Mock<INpcCombatCatalog>();
             _catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
+            _catalog.Setup(c => c.GetSkills(It.IsAny<short>())).Returns(new List<NpcMonsterSkillDto>());
             _buffs = World.Create<BuffService>();
             _ai = new MonsterAi(
                 _battle.Object,
@@ -268,6 +269,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     SubType = BCardEffect.SpecialActionsSeeHiddenThings.SubType()
                 }
             });
+            catalog.Setup(c => c.GetSkills(It.IsAny<short>())).Returns(new List<NpcMonsterSkillDto>());
             var ai = new MonsterAi(_battle.Object, _aggro,
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, new Mock<IRandomProvider>().Object, _chatter.Object, World.Clock,
@@ -574,7 +576,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var pathfinding = new Mock<IPathfindingService>();
             pathfinding.Setup(p => p.ForMap(It.IsAny<GameObject.Map.Map>())).Returns(pathfinder.Object);
             var ai = new MonsterAi(_battle.Object, _aggro, pathfinding.Object, World.SessionRegistry,
-                World.DistanceCalculator, new Mock<INpcCombatCatalog>().Object,
+                World.DistanceCalculator, _catalog.Object,
                 new Mock<IRandomProvider>().Object, _chatter.Object, World.Clock, new NosCore.GameObject.Services.SkillService.SkillCatalog([]),
                 _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
             var monster = SpawnMonster(4, 1);
@@ -681,7 +683,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ASkillBuffingTheMonstersAroundItIsCastAtAnyDistance(byte hitType, bool handsOutACard, bool alsoHasAnotherCard, int casts)
         {
             var catalog = new Mock<INpcCombatCatalog>();
-            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 1, SkillVNum = 567 } });
+            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 1, SkillVNum = 567, Rate = 100 } });
             var cards = new List<BCardDto>();
             if (handsOutACard)
             {
@@ -696,7 +698,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             catalog.Setup(c => c.GetSkillBCards(567)).Returns(cards);
             catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
             var random = new Mock<IRandomProvider>();
-            random.Setup(r => r.Next(0, 10)).Returns(9);
             var ai = new MonsterAi(_battle.Object, _aggro,
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
@@ -768,18 +769,73 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(50, monster.Mp);
         }
 
-        private MonsterAi AiWithSkill(SkillDto skill)
+        [TestMethod]
+        [DataRow((short)0, 0, 0)]
+        [DataRow((short)30, 29, 1)]
+        [DataRow((short)30, 30, 0)]
+        [DataRow((short)100, 99, 1)]
+        public async Task AMonsterCastsASkillOnItsOwnCastChance(short rate, int roll, int casts)
+        {
+            var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = rate }], roll);
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Exactly(casts));
+            SwingsAtThePlayer(Times.Exactly(1 - casts));
+        }
+
+        [TestMethod]
+        public async Task AMonsterAttacksWithItsBasicAttackSkillAtItsBasicPace()
+        {
+            var skill = new SkillDto { SkillVNum = 503, CastId = 0, Range = 3, Cooldown = 10 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 503, IsBasicAttack = true }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 3);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(1900));
+            await ai.TickAsync(monster);
+
+            CastsSkill(503, Times.Once());
+            World.Clock.Advance(Duration.FromMilliseconds(100));
+            await ai.TickAsync(monster);
+            CastsSkill(503, Times.Exactly(2));
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatCastASkillWaitsOutItsBasicCooldownBeforeAttackingAgain()
+        {
+            var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 100 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Once());
+            SwingsAtThePlayer(Times.Never());
+        }
+
+        private MonsterAi AiWithSkill(SkillDto skill) =>
+            AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum, Rate = 100 }]);
+
+        private MonsterAi AiWithSkills(List<SkillDto> skills, List<NpcMonsterSkillDto> monsterSkills, int chanceRoll = 0)
         {
             var catalog = new Mock<INpcCombatCatalog>();
-            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto> { new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum } });
+            catalog.Setup(c => c.GetSkills(1)).Returns(monsterSkills);
             catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
             catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
             var random = new Mock<IRandomProvider>();
-            random.Setup(r => r.Next(0, 10)).Returns(9);
+            random.Setup(r => r.Next(0, 100)).Returns(chanceRoll);
             return new MonsterAi(_battle.Object, _aggro,
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
-                new NosCore.GameObject.Services.SkillService.SkillCatalog([skill]),
+                new NosCore.GameObject.Services.SkillService.SkillCatalog(skills),
                 _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
         }
 
@@ -794,10 +850,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
             {
-                new() { NpcMonsterVNum = 1, SkillVNum = 50 }
+                new() { NpcMonsterVNum = 1, SkillVNum = 50, Rate = 100 }
             });
             var random = new Mock<IRandomProvider>();
-            random.Setup(r => r.Next(0, 10)).Returns(9);
             var ai = new MonsterAi(_battle.Object, _aggro,
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
