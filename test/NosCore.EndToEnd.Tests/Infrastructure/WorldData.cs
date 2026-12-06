@@ -498,7 +498,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short AlchemistX = 104;
         public const short AlchemistY = 104;
         public static readonly int Alchemist = CellId(Town, AlchemistX, AlchemistY);
-        private const short AlchemistDialog = 7;
+        private const short AlchemistDialog = 8;
         private const byte AlchemistShop = 7;
 
         // Hands out the second of two story chapters from level 19, once the first is played to its
