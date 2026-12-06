@@ -62,6 +62,35 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task TheRoyalRabbitCarriageRidesFasterInTheCelestialLairAndTheLandOfLife()
+        {
+            const short carriage = 9443;
+            const short dragonveil = 2700;
+            const short expertLandOfLife = 2758;
+            _items.Add(new ItemDto { VNum = carriage });
+
+            await _parser.InsertMountMapSpeedsAsync();
+
+            Assert.AreEqual((byte)2, SpeedOn(carriage, dragonveil));
+            Assert.AreEqual((byte)2, SpeedOn(carriage, expertLandOfLife));
+            Assert.IsNull(SpeedOn(carriage, NosVille));
+        }
+
+        [TestMethod]
+        public async Task ChiTuRidesFasterInTheDimensionsButNotInDimensiosLab()
+        {
+            const short chiTu = 13752;
+            const short avalon = 302;
+            const short dimensiosLab = 293;
+            _items.Add(new ItemDto { VNum = chiTu });
+
+            await _parser.InsertMountMapSpeedsAsync();
+
+            Assert.AreEqual((byte)2, SpeedOn(chiTu, avalon));
+            Assert.IsNull(SpeedOn(chiTu, dimensiosLab));
+        }
+
+        [TestMethod]
         public async Task TheInvisibleSkisHideTheirRiderOnlyInGlacernon()
         {
             const short invisibleSkis = 5226;
