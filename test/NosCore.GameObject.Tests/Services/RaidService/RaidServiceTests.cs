@@ -29,6 +29,7 @@ using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -663,6 +664,15 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(Player_DisconnectsAsync, 2)
                 .Then(Player_IsNotInTheTeam, 2)
                 .And(TheRaidIsStillRunning)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatSaysALineSpeaksItAsItAppears()
+        {
+            await new Spec("A monster summoned with a line speaks it right after it appears, and the others say nothing")
+                .GivenAsync(AStartedRaidWhereTheCubySays_Async, Game18NConstString.ItsAnAmbushSneekyAngels)
+                .Then(TheLeaderHeardTheCubySay_, Game18NConstString.ItsAnAmbushSneekyAngels)
                 .ExecuteAsync();
         }
 
@@ -1328,6 +1338,25 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         private int _members;
+
+        private async Task AStartedRaidWhereTheCubySays_Async(Game18NConstString line)
+        {
+            _raid.Spawns = [new MonsterSpawn(Boss, new Spot(1, 1), IsBoss: true), new MonsterSpawn(Cuby, new Spot(3, 1), Says: line)];
+            await AStartedRaidOf_Async(2);
+        }
+
+        private void TheLeaderHeardTheCubySay_(Game18NConstString line)
+        {
+            var cuby = Monster(Cuby);
+            var packets = Leader.Character.MapInstance.LastPackets.ToList();
+            var said = packets.OfType<SayiPacket>().Where(p => p.VisualType == VisualType.Monster).ToList();
+            Assert.AreEqual(1, said.Count);
+            Assert.AreEqual(cuby.VisualId, said[0].VisualId);
+            Assert.AreEqual(line, said[0].Message);
+            Assert.AreEqual(SayColorType.Default, said[0].Type);
+            var appeared = packets.FindIndex(p => p is InPacket { VisualType: VisualType.Monster } inPacket && inPacket.VisualId == cuby.VisualId);
+            Assert.IsTrue(appeared >= 0 && packets.IndexOf(said[0]) == appeared + 1);
+        }
 
         private MonsterComponentBundle Monster(short vNum) =>
             Leader.Character.MapInstance.EnumerateMonsters().Single(s => s.VNum == vNum);

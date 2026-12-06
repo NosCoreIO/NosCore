@@ -847,13 +847,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         Mark(monster);
                     }
 
-                    if (!spawn.IsBoss)
+                    List<IPacket> appearing = [monster.GenerateIn()];
+                    if (spawn.IsBoss)
                     {
-                        return mapInstance.SendPacketAsync(monster.GenerateIn());
+                        _bosses.TryAdd((mapInstance, (int)monster.VisualId), 0);
+                        appearing.Add(monster.GenerateRboss());
                     }
 
-                    _bosses.TryAdd((mapInstance, (int)monster.VisualId), 0);
-                    return mapInstance.SendPacketsAsync([monster.GenerateIn(), monster.GenerateRboss()]);
+                    if (spawn.Says is { } line)
+                    {
+                        appearing.Add(monster.GenerateSayi(SayColorType.Default, line));
+                    }
+
+                    return mapInstance.SendPacketsAsync(appearing);
                 }));
             }
         }
@@ -911,7 +917,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         _livingNpcs.TryAdd((mapInstance.MapInstanceId, npc.VisualId), 0);
                     }
 
-                    return mapInstance.SendPacketAsync(npc.GenerateIn());
+                    return spawn.Says is { } line
+                        ? mapInstance.SendPacketsAsync([npc.GenerateIn(), npc.GenerateSayi(SayColorType.Default, line)])
+                        : mapInstance.SendPacketAsync(npc.GenerateIn());
                 }));
             }
         }
@@ -1484,7 +1492,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
-        public void TeleportRandomPlayers(int room, short count, Spot to)
+        public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null)
         {
             var mapInstance = _rooms[room];
             _pending.Add(() => OnRoom(mapInstance, async () =>
@@ -1495,8 +1503,21 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     var player = standing[_random.Next(0, standing.Count)];
                     standing.Remove(player);
                     await player.TeleportAsync(to.X, to.Y);
+                    if (says is { } line)
+                    {
+                        await mapInstance.SendPacketAsync(player.GenerateSayi(SayColorType.Default, line));
+                    }
                 }
             }));
+        }
+
+        public void Say(int room, short vNum, Game18NConstString line)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketsAsync(mapInstance.EnumerateMonsters()
+                .Where(m => m.VNum == vNum && m.IsAlive)
+                .Select(m => (IPacket)m.GenerateSayi(SayColorType.Default, line))
+                .ToList())));
         }
 
         public Task DialogClosedAsync(long characterId) => RunAsync(() => CloseDialogAsync(characterId));
@@ -2391,7 +2412,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             public void Teleport(int room, Spot from, short radius, Spot to) => Do(() => run.Teleport(room, from, radius, to));
 
-            public void TeleportRandomPlayers(int room, short count, Spot to) => Do(() => run.TeleportRandomPlayers(room, count, to));
+            public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null) =>
+                Do(() => run.TeleportRandomPlayers(room, count, to, says));
+
+            public void Say(int room, short vNum, Game18NConstString line) => Do(() => run.Say(room, vNum, line));
 
             public void StartClock(TimeSpan limit) => Do(() => run.StartClock(limit));
 

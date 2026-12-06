@@ -108,6 +108,7 @@ public class EreniaRaid : InstanceScript
         };
 
         var ambush = Pack(GuardianKnight, (80, 102), (70, 92), (92, 89), (101, 115), (82, 107), (78, 120), (92, 105), (85, 117))
+            .Select(m => m with { Says = Game18NConstString.ItsAnAmbushSneekyAngels })
             .Concat(Pack(GuardianCommander, (102, 105), (79, 95), (90, 103), (90, 103), (90, 103), (90, 103), (90, 103), (90, 103)))
             .Concat(Pack(GuardianMage, (90, 103), (90, 103), (90, 103), (90, 103), (90, 103), (90, 103), (90, 103), (90, 103)))
             .Select(m => m with { OnDeath = fell })
@@ -169,7 +170,8 @@ public class EreniaRaid : InstanceScript
 
         var commanders = KissCommanders[Math.Min(kiss, KissCommanders.Length - 1)];
         standing[0] = commanders.Length;
-        run.TeleportRandomPlayers(_hall, 2, KissCell);
+        run.Say(_hall, Erenia, Game18NConstString.HeytakethiskissofdeathMuah);
+        run.TeleportRandomPlayers(_hall, 2, KissCell, Game18NConstString.TheKissOfAGoddessWow);
         run.Summon(_hall, Array.ConvertAll(commanders, s => new MonsterSpawn(GuardianCommander, s, OnDeath: commanderFell)));
         run.At(run.Elapsed + KissLength, r =>
         {
