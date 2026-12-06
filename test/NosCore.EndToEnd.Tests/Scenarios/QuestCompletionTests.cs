@@ -1,0 +1,53 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Globalization;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Database.Entities;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Quest;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class QuestCompletionTests
+    {
+        [TestMethod]
+        public async Task KillingTheQuarryCompletesTheHuntQuestAndItStaysDone()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 30, 71);
+            await Harness.GiveQuestAsync(player, WorldData.PreyQuest);
+            await using (var alice = Harness.Client(player))
+            {
+                await alice.EnterWorldAsync(player.Slot);
+                await alice.ExpectSinceAsync<InPacket>(0, p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Prey
+                    && p.VNum == WorldData.PreyVNum.ToString(CultureInfo.InvariantCulture), "the prey on the map");
+
+                var (_, cast) = await Steps.KillAsync(alice, WorldData.Prey);
+
+                await alice.ExpectSinceAsync<MsgiPacket>(cast, p => p.Message == Game18NConstString.QuestComplete, "the quest complete",
+                    TimeSpan.FromSeconds(10));
+                await alice.ExpectSinceAsync<QstiPacket>(cast, p => p.QuestSubPacket.QuestId == WorldData.PreyQuest, "the quest window updated");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            await using var context = Harness.Database.CreateContext();
+            var held = await context.Set<CharacterQuest>().AsNoTracking()
+                .Where(q => q.CharacterId == player.CharacterId && q.QuestId == WorldData.PreyQuest)
+                .ToListAsync();
+            Assert.AreEqual(1, held.Count);
+            Assert.IsNotNull(held.Single().CompletedOn, "the quest is kept as done");
+        }
+    }
+}
