@@ -70,7 +70,8 @@ public sealed class SumUpgradeOperation(IRandomProvider random,
             return null;
         }
 
-        if (s.Upgrade + t.Upgrade > sumService.MaxLevel)
+        var level = s.Upgrade + t.Upgrade;
+        if (level > sumService.MaxLevel)
         {
             return null;
         }
@@ -78,9 +79,9 @@ public sealed class SumUpgradeOperation(IRandomProvider random,
         return new UpgradeContext(
             Source: source,
             Target: target,
-            GoldCost: sumService.GetPrice(s.Upgrade),
-            MaterialCosts: new[] { new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.RiverSand), (short)sumService.GetSandCost(s.Upgrade)) },
-            ExtraData: s.Upgrade + t.Upgrade);
+            GoldCost: sumService.GetPrice((byte)level),
+            MaterialCosts: new[] { new MaterialCost(itemCatalog.GetMaterialVNum(MaterialType.RiverSand), (short)sumService.GetSandCost((byte)level)) },
+            ExtraData: level);
     }
 
     protected override double GetSuccessRate(UpgradeContext ctx) =>

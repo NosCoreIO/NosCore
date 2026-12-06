@@ -72,8 +72,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         [TestMethod]
         public async Task FailureDestroysSourceAndConsumesTargetAndChargesCosts()
         {
-            // Combined level 2 succeeds 85% of the time, so a 0.95 roll fails.
-            await new Spec("Failed sum destroys source, consumes target, still charges costs")
+            // Combined level 2 succeeds 85% of the time, so a 0.95 roll fails; it costs that level's gold and sand.
+            await new Spec("Failed sum destroys source, consumes target, still charges the combined level's costs")
                 .Given(SourceAtUpgrade_AndTargetAtUpgrade_, (byte)1, (byte)1)
                 .And(EnoughSandIsInInventory)
                 .And(CharacterHasGold_, 100_000L)
@@ -81,8 +81,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .WhenAsync(SumIsExecuted)
                 .Then(SourceSlotShouldBeEmpty)
                 .And(TargetSlotShouldBeEmpty)
-                .And(SandShouldHaveBeenConsumed_, (short)10)
-                .And(GoldShouldBe_, 97_000L)
+                .And(SandShouldHaveBeenConsumed_, (short)15)
+                .And(GoldShouldBe_, 94_000L)
                 .ExecuteAsync();
         }
 
