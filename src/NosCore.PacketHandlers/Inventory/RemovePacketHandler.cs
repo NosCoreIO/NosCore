@@ -51,6 +51,12 @@ namespace NosCore.PacketHandlers.Inventory
                 {
                     Type = SlPacketType.WearSpAndTransform
                 } });
+
+                // The card stays on while its transformation could not be undone, as on a mount.
+                if (clientSession.Character.UseSp)
+                {
+                    return;
+                }
             }
 
             var inv = clientSession.Character.InventoryService.MoveInPocket((short)removePacket.InventorySlot,
