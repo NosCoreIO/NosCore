@@ -1596,6 +1596,10 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] `$CreateItem` an item that binds when worn and double-click it: the client's own
       "cannot be traded after wearing" question opens, in the client's language
 - [ ] Answer yes: the item is worn; answer no: it stays in the inventory
+- [ ] With a melee partner (Tom, 318) in the team, drag the magic partner armour (995) and
+      Freya's partner specialist card (4803, worn by magic partners) onto it: both are refused
+      with the client's partner-cannot-use-this message and stay in the bag. The melee partner
+      armour (997) and Aegir's card (4800) go on
 
 ### Putting gear on
 

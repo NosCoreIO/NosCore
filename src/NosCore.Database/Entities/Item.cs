@@ -190,6 +190,8 @@ namespace NosCore.Database.Entities
 
         public byte PartnerSkillSet { get; set; }
 
+        public AttackType AttackType { get; set; }
+
         public short MpRegeneration { get; set; }
 
         [Required]

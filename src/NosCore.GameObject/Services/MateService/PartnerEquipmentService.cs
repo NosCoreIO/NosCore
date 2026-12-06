@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
@@ -39,7 +40,8 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var item = inventoryItem.ItemInstance.Item;
-            if (!CanWear(item.EquipmentSlot, item.ItemType, item.ItemSubType) || item.LevelMinimum > mate.Level)
+            if (!CanWear(item.EquipmentSlot, item.ItemType, item.ItemSubType) || item.LevelMinimum > mate.Level
+                || !FitsAttackType(item, mate))
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PartnerCanNotUseThatEquipment));
                 return;
@@ -91,6 +93,10 @@ namespace NosCore.GameObject.Services.MateService
             partnerSlot == 0
                 ? null
                 : character.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.PetSlot == partnerSlot - 1);
+
+        private static bool FitsAttackType(ItemDto item, Mate mate) =>
+            item.EquipmentSlot is not (EquipmentType.Sp or EquipmentType.MainWeapon or EquipmentType.Armor)
+            || item.AttackType == (AttackType)mate.NpcMonster.AttackClass;
 
         private static bool CanWear(EquipmentType slot, ItemType itemType, byte subType) => slot switch
         {
