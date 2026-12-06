@@ -24,6 +24,7 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
+using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
@@ -377,7 +378,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     Type = MessageType.Default,
                     Message = Game18NConstString.PlayerLeftTeam2,
                     ArgumentType = 1,
-                    Game18NArguments = { _players[2].Character.Name }
+                    Game18NArguments = new Game18NArguments(1) { _players[2].Character.Name }
                 })
                 .ExecuteAsync();
         }
@@ -638,14 +639,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     Type = MessageType.Default,
                     Message = Game18NConstString.TeammateDied,
                     ArgumentType = 1,
-                    Game18NArguments = { _players[1].Character.Name }
+                    Game18NArguments = new Game18NArguments(1) { _players[1].Character.Name }
                 })
                 .And(Player_WasToldThat_, 1, new Msgi2Packet
                 {
                     Type = MessageType.Default,
                     Message = Game18NConstString.TeammateDied,
                     ArgumentType = 1,
-                    Game18NArguments = { _players[1].Character.Name }
+                    Game18NArguments = new Game18NArguments(1) { _players[1].Character.Name }
                 })
                 .ExecuteAsync();
         }

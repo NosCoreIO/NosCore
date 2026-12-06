@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(m => m.Message == Game18NConstString.CouldNotExecuteEnergyField));
 
         private void ThePlayerShouldBeToldTheItemIsRequired_(short vNum) =>
-            Assert.AreEqual<object>(vNum.ToString(), _session.LastPackets.OfType<SayiPacket>()
+            Assert.AreEqual<object>((int)vNum, _session.LastPackets.OfType<MsgiPacket>()
                 .Single(s => s.Message == Game18NConstString.FollowingItemRequired).Game18NArguments.First());
 
         private void NoRunShouldHaveBeenOpened() =>

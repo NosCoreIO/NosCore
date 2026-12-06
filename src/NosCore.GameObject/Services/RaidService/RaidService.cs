@@ -29,6 +29,7 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
+using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -1064,7 +1065,7 @@ namespace NosCore.GameObject.Services.RaidService
                     Type = MessageType.Default,
                     Message = message,
                     ArgumentType = 1,
-                    Game18NArguments = { name ?? string.Empty }
+                    Game18NArguments = new Game18NArguments(1) { name ?? string.Empty }
                 });
             }
         }
