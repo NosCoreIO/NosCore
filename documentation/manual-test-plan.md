@@ -785,6 +785,14 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       a quarter of each blow comes off your MP and only the rest off your HP
 - [ ] With less MP than that quarter, only the MP left is used and the rest of the blow hits HP
 
+### Absorbed blows — BCard type 70 subtypes 11/12
+
+- [ ] With a 70/11 card on you ("a chance that you receive no damage; a share of it is added to your
+      HP"), let a monster hit you until the card triggers: that blow shows no damage and your HP bar
+      rises by the share
+- [ ] With a 70/12 card on you, a blow it takes shows only the share as damage and only that share
+      comes off your HP
+
 ### Chance of receiving critical hits
 
 - [ ] Wear an armour with "probability to receive critical hits is decreased by 20%" (8643) and let a
