@@ -3034,6 +3034,25 @@ Blessing of Water (card 1004, for the character) asks for 176, 581, 1446 and 261
 - [ ] Not verifiable yet: whether a blessing is renewed while you stay on a floor.
       The cards run 20 to 60 seconds and NosCore grants them each time a floor is entered
 
+### NosMate trainers
+
+`$CreateItem 2079` gives a NosMate Trainer (a level 1 trainer) and `$CreateItem 2129` a Strong NosMate
+Trainer (level 30). The Pirate, Scary, Rudolph's and Samurai trainers (2321, 2323, 2328, 2477) and the
+Bushi Scarecrow (2478) work the same way.
+
+- [ ] Use a trainer outside your Miniland: "Training is only possible in the Miniland." shows and the
+      item stays
+- [ ] Use it in your own Miniland with a pet in the team: the item is used up and the trainer stands
+      two cells beside you
+- [ ] Order the pet onto the trainer: now and then "<pet> ...'s attack level increased:" shows and the
+      attack level on the pet's page rises by one, up to +10
+- [ ] Let the trainer hit the pet: now and then "<pet> ...'s defence level increased:" shows and the
+      defence level rises by one, up to +10
+- [ ] A partner fighting the trainer never gains a level
+- [ ] A pet with a higher attack level hits an ordinary monster harder than before
+- [ ] Not verifiable yet: how often a hit should raise a level. The item texts only say "a certain
+      chance", and NosCore uses 10 %
+
 ### Specialist Partner Card Holder
 
 `$CreateItem 4801` gives the holder; have a partner in the team wearing a partner specialist card.
