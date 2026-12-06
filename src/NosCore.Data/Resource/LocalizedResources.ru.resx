@@ -180,7 +180,7 @@
     <comment>Проверить контекст, возможно, нужно использователь "Пользователь"</comment>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>Клиент отключился. ClientId = {0}</value>
+    <value>Клиент отключился. ClientId = {SessionId}</value>
     <comment>Проверить контекст, возможно, нужно использователь "Пользователь"</comment>
   </data>
   <data name="CONNECTION_LOST" xml:space="preserve">

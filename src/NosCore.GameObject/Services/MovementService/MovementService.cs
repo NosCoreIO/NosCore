@@ -118,7 +118,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
             character.MapY = y;
         }
 
-        logger.LogInformation(
+        logger.LogDebug(
             logLanguage[LogLanguageKey.WALK_ACCEPTED],
             character.VisualId, x, y,
             character.PositionX, character.PositionY,
