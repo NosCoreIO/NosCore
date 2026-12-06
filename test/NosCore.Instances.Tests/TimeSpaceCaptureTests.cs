@@ -131,11 +131,11 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task BecomingAWarriorGivesASingleLife()
+        public async Task BecomingAWarriorGivesTwoLives()
         {
             await LoadAsync("timespace-17");
 
-            Assert.AreEqual(1, _script.Definition.Lives);
+            Assert.AreEqual(2, _script.Definition.Lives);
         }
 
         [TestMethod]
@@ -876,6 +876,18 @@ namespace NosCore.Instances.Tests
                 "message(QuickMissionComplete)",
                 $"dismiss({battle})"
             }, CallsSince(before));
+        }
+
+        [TestMethod]
+        [DataRow("timespace-22", (short)6114)]
+        [DataRow("timespace-28", (short)6130)]
+        [DataRow("timespace-30", (short)6138)]
+        [DataRow("timespace-78", (short)7166)]
+        public async Task TheMissionWindowTalkGoalIsTheTalkThatFillsIt(string script, short dialog)
+        {
+            await LoadAsync(script);
+
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.Conversation, dialog, 1));
         }
 
         [TestMethod]
