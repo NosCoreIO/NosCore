@@ -89,11 +89,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await ace.ExpectSinceAsync<EventPacket>(starting,
                 p => p.Type == EventPacketType.TSTimer && p.State == EventTimerState.Running, "the clock started");
 
-            var crossing = ace.Mark();
-            await ace.SendAsync(new PreqPacket());
-            await ace.ExpectSinceAsync<AtPacket>(crossing, p => p.CharacterId == ace.CharacterId
+            // Yes to the start question goes on through the way out.
+            await ace.ExpectSinceAsync<AtPacket>(starting, p => p.CharacterId == ace.CharacterId
                 && p.PositionX == LairX && p.PositionY == LairY, "the character in the lair");
-            var boss = await ace.ExpectSinceAsync<InPacket>(crossing,
+            var boss = await ace.ExpectSinceAsync<InPacket>(starting,
                 p => p.VisualType == VisualType.Monster && p.VNum == LairMonster.ToString(), "the lair's monster");
 
             await Steps.WalkToAsync(ace, LairX, LairY, (short)(boss.PositionX - 1), boss.PositionY);
