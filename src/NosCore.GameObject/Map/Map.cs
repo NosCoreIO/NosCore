@@ -50,7 +50,10 @@ namespace NosCore.GameObject.Map
         // An idle step is one or two cells from where the walker stands. Once it is WanderReach
         // cells or more from home it only steps closer, so it drifts around home without leaving.
         private const int WanderStep = 2;
-        public const int WanderReach = 3;
+        private const int WanderReach = 3;
+
+        // The furthest an idle walker gets from home: one full step past WanderReach.
+        public const int WanderLimit = WanderReach + WanderStep - 1;
 
         public bool TryWanderStep(ref short x, ref short y, short homeX, short homeY, IRandomProvider random)
         {
