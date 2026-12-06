@@ -168,6 +168,10 @@ public sealed class EquipmentStatsService(
                 {
                     DignityLossReduction = stats.DignityLossReduction
                         + options.Where(o => o.ArmorShell() == ArmorShellOptionType.ReducedDignityLoss).Sum(o => o.Value),
+                    RestingHpRecovery = stats.RestingHpRecovery
+                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedHpRecoveryWhileResting).Sum(o => o.Value),
+                    RestingMpRecovery = stats.RestingMpRecovery
+                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedMpRecoveryWhileResting).Sum(o => o.Value),
                 };
             }
 
@@ -418,6 +422,8 @@ public sealed class EquipmentStatsService(
         ArmorShellOptionType.IncreasedLightResistance => BCardEffect.ElementResistanceLightIncreased,
         ArmorShellOptionType.IncreasedShadowResistance => BCardEffect.ElementResistanceDarkIncreased,
         ArmorShellOptionType.IncreasedAllResistances => BCardEffect.ElementResistanceAllIncreased,
+        ArmorShellOptionType.IncreasedNaturalHpRecovery => BCardEffect.RecoveryHpRecoveryIncreased,
+        ArmorShellOptionType.IncreasedNaturalMpRecovery => BCardEffect.RecoveryMpRecoveryIncreased,
         _ => null,
     });
 

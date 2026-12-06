@@ -60,7 +60,10 @@ public readonly record struct EquipmentStats(
     BattleService.Model.PvpShellStats PvpShell = default,
     KillRecovery KillRecovery = default,
     // Percentage taken off the dignity a death or a failed instance costs.
-    int DignityLossReduction = 0)
+    int DignityLossReduction = 0,
+    // Flat points added to each regeneration tick while sitting.
+    int RestingHpRecovery = 0,
+    int RestingMpRecovery = 0)
 {
     public static EquipmentStats None => new() { BCards = System.Array.Empty<BCardDto>() };
 }

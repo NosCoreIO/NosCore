@@ -28,14 +28,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession Session;
         private RegenerationService Regeneration;
+        private Mock<IEquipmentStatsService> Equipment;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             World.Inject<IRecoveryRateService>(new RecoveryRateService());
-            World.Freeze<Mock<IEquipmentStatsService>>()
-                .Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            Equipment = World.Freeze<Mock<IEquipmentStatsService>>();
+            Equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             World.Freeze<Mock<IBuffService>>()
                 .Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
             Regeneration = World.Create<RegenerationService>();
@@ -91,6 +92,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await TickAfterAsync(2);
 
             Assert.IsTrue(Session.Character.Hp > 1);
+        }
+
+        [TestMethod]
+        public async Task ArmourShellsAddTheirRestingRecoveryOnlyWhileSitting()
+        {
+            var sittingWithout = await HpAfterOneTickAsync(sitting: true, resting: 0);
+            var sittingWith = await HpAfterOneTickAsync(sitting: true, resting: 200);
+            var standingWith = await HpAfterOneTickAsync(sitting: false, resting: 200);
+            var standingWithout = await HpAfterOneTickAsync(sitting: false, resting: 0);
+
+            Assert.AreEqual(200, sittingWith - sittingWithout);
+            Assert.AreEqual(standingWithout, standingWith);
+        }
+
+        private async Task<int> HpAfterOneTickAsync(bool sitting, int resting)
+        {
+            Equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { RestingHpRecovery = resting });
+            Session.Character.MaxHp = 100_000;
+            Session.Character.Hp = 1;
+            Session.Character.IsSitting = sitting;
+            await Session.Character.MapInstance.Executor.RunAsync(() => Regeneration.RegenerateAsync(Session.Character));
+            return Session.Character.Hp;
         }
     }
 }

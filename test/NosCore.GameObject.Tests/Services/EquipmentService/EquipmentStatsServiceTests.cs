@@ -623,6 +623,24 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornArmoursRecoveryShellOptionsRaiseRegeneration()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.IncreasedHpRecoveryWhileResting, 40);
+            AddOption(armour, ArmorShellOptionType.IncreasedMpRecoveryWhileResting, 30);
+            AddOption(armour, ArmorShellOptionType.IncreasedNaturalHpRecovery, 20);
+            AddOption(armour, ArmorShellOptionType.IncreasedNaturalMpRecovery, 10);
+
+            var stats = _service.Resolve(_session.Character);
+            var effects = stats.BCards.ToDictionary(b => b.Effect(), b => b.FirstData);
+
+            Assert.AreEqual(40, stats.RestingHpRecovery);
+            Assert.AreEqual(30, stats.RestingMpRecovery);
+            Assert.AreEqual(20, effects[BCardEffect.RecoveryHpRecoveryIncreased]);
+            Assert.AreEqual(10, effects[BCardEffect.RecoveryMpRecoveryIncreased]);
+        }
+
+        [TestMethod]
         public void AWornWeaponsPvpShellOptionsAreKeptForPlayerHits()
         {
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);

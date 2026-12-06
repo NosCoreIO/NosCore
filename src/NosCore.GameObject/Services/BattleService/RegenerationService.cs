@@ -23,11 +23,19 @@ public sealed class RegenerationService(
     SkillService.IPassiveSkillService passiveSkillService,
     IRecoveryRateService recoveryRates) : IRegenerationService, ISingletonService
 {
-    // Flat points added to each regeneration tick, sitting or standing alike.
+    // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
+    // armour shells' resting options only while sitting.
     private (int Hp, int Mp) RecoveryBonus(PlayerComponentBundle character)
     {
+        var gear = equipmentStatsService.Resolve(character);
         int hp = 0, mp = 0;
-        var cards = equipmentStatsService.Resolve(character).BCards
+        if (character.IsSitting)
+        {
+            hp += gear.RestingHpRecovery;
+            mp += gear.RestingMpRecovery;
+        }
+
+        var cards = gear.BCards
             .Concat(buffService.GetActiveBuffs(character).SelectMany(b => b.BCards))
             .Concat(passiveSkillService.GetBCards(character));
         foreach (var card in cards)
