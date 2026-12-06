@@ -1,0 +1,90 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.GameObject.Messaging.ScheduledJobs;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ServerPackets.Specialists;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
+{
+    [TestClass]
+    public class RefillSpecialistPointsHandlerTests
+    {
+        private TestWorld World;
+        private ClientSession Session;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Session = await World.CreateSessionAsync();
+            World.Clock.Reset(Instant.FromUtc(2026, 12, 2, 0, 0, 30));
+        }
+
+        [TestMethod]
+        public async Task ANewDayRefillsTheBasicPoints()
+        {
+            await new Spec("A new UTC day brings the basic points back to the maximum and tells the client")
+                .Given(ThePointsWereLastRefilledAt, Instant.FromUtc(2026, 12, 1, 23, 59))
+                .And(TheCharacterHas_BasicAnd_AdditionalPoints, 120, 500)
+                .WhenAsync(TheRefillJobRuns)
+                .Then(TheCharacterShouldHaveFullBasicPointsAnd_AdditionalPoints, 500)
+                .And(TheClientShouldBeSentTheFullPoints)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PointsSpentTodayAreNotRefilled()
+        {
+            await new Spec("Points spent since today's refill stay spent")
+                .Given(ThePointsWereLastRefilledAt, Instant.FromUtc(2026, 12, 2, 0, 0, 10))
+                .And(TheCharacterHas_BasicAnd_AdditionalPoints, 120, 500)
+                .WhenAsync(TheRefillJobRuns)
+                .Then(TheCharacterShouldHave_BasicPoints, 120)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACharacterNeverRefilledIsRefilled()
+        {
+            await new Spec("A character with no refill on record is refilled")
+                .Given(ThePointsWereLastRefilledAt, default(Instant))
+                .And(TheCharacterHas_BasicAnd_AdditionalPoints, 0, 0)
+                .WhenAsync(TheRefillJobRuns)
+                .Then(TheCharacterShouldHaveFullBasicPointsAnd_AdditionalPoints, 0)
+                .ExecuteAsync();
+        }
+
+        private void ThePointsWereLastRefilledAt(Instant at) => Session.Character.CharacterDto.SpPointsRefilledAt = at;
+
+        private void TheCharacterHas_BasicAnd_AdditionalPoints(int basic, int additional)
+        {
+            Session.Character.SpPoint = basic;
+            Session.Character.SpAdditionPoint = additional;
+        }
+
+        private Task TheRefillJobRuns() =>
+            World.Create<RefillSpecialistPointsHandler>().Handle(new RefillSpecialistPointsMessage());
+
+        private void TheCharacterShouldHaveFullBasicPointsAnd_AdditionalPoints(int additional)
+        {
+            Assert.AreEqual(World.WorldConfiguration.Value.MaxSpPoints, Session.Character.SpPoint);
+            Assert.AreEqual(additional, Session.Character.SpAdditionPoint);
+        }
+
+        private void TheCharacterShouldHave_BasicPoints(int basic) => Assert.AreEqual(basic, Session.Character.SpPoint);
+
+        private void TheClientShouldBeSentTheFullPoints() =>
+            Assert.AreEqual(World.WorldConfiguration.Value.MaxSpPoints,
+                Session.LastPackets.OfType<SpPacket>().Last().SpPoint);
+    }
+}

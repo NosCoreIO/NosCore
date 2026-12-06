@@ -236,6 +236,42 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             Assert.IsFalse(Session.LastPackets.OfType<ScpIndicatorPacket>().Last().IsDraining);
         }
 
+        [TestMethod]
+        public async Task ThePointsAreSentEveryFiveSecondsWhileDraining()
+        {
+            CharacterHasSpEquipped();
+            CharacterIsTransformed();
+            TheCardCostsThreePointsASecond();
+            CharacterHas_SpPointsAnd_AdditionalPoints(100, 0);
+            CharacterAttackedJustNow();
+
+            for (var second = 0; second < 10; second++)
+            {
+                await ASecondPasses();
+            }
+
+            CollectionAssert.AreEqual(new[] { 85, 70 },
+                Session.LastPackets.OfType<SpPacket>().Select(p => p.SpPoint).ToArray());
+        }
+
+        [TestMethod]
+        public async Task TheLastDrainedPointsAreSentWhenTheFightEnds()
+        {
+            CharacterHasSpEquipped();
+            CharacterIsTransformed();
+            TheCardCostsThreePointsASecond();
+            CharacterHas_SpPointsAnd_AdditionalPoints(100, 0);
+            CharacterAttackedJustNow();
+
+            await ASecondPasses();
+            await ASecondPasses();
+            World.Clock.AdvanceSeconds(16);
+            await ASecondPasses();
+
+            CollectionAssert.AreEqual(new[] { 94 },
+                Session.LastPackets.OfType<SpPacket>().Select(p => p.SpPoint).ToArray());
+        }
+
         private void CharacterHasFallen()
         {
             Session.Character.IsAlive = false;
