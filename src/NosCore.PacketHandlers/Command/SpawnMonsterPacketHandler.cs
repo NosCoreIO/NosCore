@@ -1,3 +1,9 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
 using System;
 using System.Threading.Tasks;
 using NosCore.Data.CommandPackets;
@@ -27,8 +33,7 @@ namespace NosCore.PacketHandlers.Command
 
             for (var i = 0; i < count; i++)
             {
-                // Los reparte en una cuadricula de 5 de ancho alrededor del jugador;
-                // si una celda no es transitable, usa la del jugador.
+                // Rows of five around the character; a cell that cannot be walked on takes the character's own.
                 var x = (short)(character.PositionX + (i % 5) - 2);
                 var y = (short)(character.PositionY + (i / 5) - 1);
                 if (!map.Map.IsWalkable(x, y))

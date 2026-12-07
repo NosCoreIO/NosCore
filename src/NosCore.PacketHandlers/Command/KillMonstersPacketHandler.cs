@@ -1,3 +1,9 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
@@ -26,7 +32,7 @@ namespace NosCore.PacketHandlers.Command
             var map = character.MapInstance;
             var radius = Math.Clamp((int)(killPacket.Radius ?? DefaultRadius), 1, MaxRadius);
 
-            // Se copia la lista antes de tocar nada, para no modificarla mientras se recorre.
+            // A copy: the deaths below change the map's monsters while they are gone through.
             var targets = map.EnumerateMonsters()
                 .Where(m => m.IsAlive
                     && Math.Abs(m.PositionX - character.PositionX) <= radius
@@ -37,8 +43,7 @@ namespace NosCore.PacketHandlers.Command
             {
                 var monster = target;
 
-                // Misma secuencia que DisappearAfterHittingAsync en BattleService: nadie lo mata,
-                // asi que el registro de golpes va vacio y nadie recibe recompensa.
+                // As DisappearAfterHittingAsync does: no hits recorded, so nobody is credited with the kill.
                 await monster.OnMapAsync(async () =>
                 {
                     monster.Hp = 0;

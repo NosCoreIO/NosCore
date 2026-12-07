@@ -1355,7 +1355,7 @@ and 686):
 - [ ] `$SpawnMonster 784 5` puts five monsters in a row around the GM, not stacked on one cell, and
       the second client sees them appear
 - [ ] `$SpawnMonster 784 20` puts four rows of five around the GM
-- [ ] `$SpawnMonster 784 21` and `$SpawnMonster 784 50` do nothing at all
+- [ ] `$SpawnMonster 784 21` and `$SpawnMonster 784 50` each put twenty, the most one command spawns
 - [ ] A VNum that is not in `NpcMonster` (32000) does nothing, and the GM can still move and chat
 - [ ] The hostile walker attacks and walks about near where it appeared; the non-hostile walker
       does not attack until it is hit, and then fights back; the hostile one that cannot walk
