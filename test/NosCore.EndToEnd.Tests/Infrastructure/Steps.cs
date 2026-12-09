@@ -42,5 +42,21 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public static async Task<(SuPacket Hit, int Cast)> KillAsync(TestClient attacker, long monster) =>
             await HitUntilAsync(attacker, attacker, monster, hit => !hit.TargetIsAlive);
+
+        // At most four cells on each axis, since a diagonal step of five is past what one walk may cover and a refused
+        // walk strands the character where the server last had it, then the time an adventurer takes to cover them.
+        private const int Stride = 4;
+        private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(1300);
+
+        public static async Task WalkToAsync(TestClient client, short fromX, short fromY, short x, short y)
+        {
+            while (fromX != x || fromY != y)
+            {
+                fromX = (short)(fromX + Math.Clamp(x - fromX, -Stride, Stride));
+                fromY = (short)(fromY + Math.Clamp(y - fromY, -Stride, Stride));
+                await client.WalkAsync(fromX, fromY);
+                await Task.Delay(StrideTime);
+            }
+        }
     }
 }

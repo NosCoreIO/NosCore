@@ -17,6 +17,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -100,6 +101,59 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var arrival = await client.FollowAsync(sailed);
             Assert.IsTrue(arrival.OfType<CMapPacket>().Any(map => map.Id == WorldData.AngelCitadel), "the ship lands at the angels' citadel");
             Assert.AreEqual(10000, (await Harness.StoredAsync(player.CharacterId)).Gold, "the fare is taken as the ship sails");
+        }
+
+        [TestMethod]
+        public async Task TheShipmasterTurnsAwaySomeoneWithoutAFaction()
+        {
+            var player = await Harness.AddPlayerAsync("Nobody", x: WorldData.ShipmasterX - 1, y: WorldData.ShipmasterY,
+                configure: c => c.Gold = Fare);
+            await using var client = Harness.Client(player, channel: First);
+            await client.EnterWorldAsync(player.Slot);
+            await client.SendAsync(TalkToTheShipmaster);
+            await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Shipmaster);
+            var asked = client.Mark();
+
+            await client.SendAsync(BoardTheShip);
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.FactionRequired },
+                await client.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.FactionRequired, "the refusal"));
+            Assert.IsTrue(await client.NoneSinceAsync<CMapPacket>(asked, p => p.Id == WorldData.ShipDeck, TimeSpan.FromSeconds(1)),
+                "the character stays ashore");
+        }
+
+        [TestMethod]
+        public async Task TheShipmasterTurnsAwaySomeoneShortOfTheFare()
+        {
+            var player = await Harness.AddPlayerAsync("Broke", x: WorldData.ShipmasterX - 1, y: WorldData.ShipmasterY,
+                configure: c =>
+                {
+                    c.Faction = FactionType.Demon;
+                    c.Gold = Fare - 1;
+                });
+            await using var client = Harness.Client(player, channel: Second);
+            await client.EnterWorldAsync(player.Slot);
+            await BoardingOpensAsync();
+
+            var waited = Stopwatch.StartNew();
+            while (true)
+            {
+                await client.SendAsync(TalkToTheShipmaster);
+                await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Shipmaster);
+                var asked = client.Mark();
+                await client.SendAsync(BoardTheShip);
+                if (await client.WaitAsync<SayiPacket>(p => p.Message == Game18NConstString.NotEnoughGold, TimeSpan.FromSeconds(2)) != null)
+                {
+                    Assert.IsTrue(await client.NoneSinceAsync<CMapPacket>(asked, p => p.Id == WorldData.ShipDeck, TimeSpan.FromSeconds(1)),
+                        "the character stays ashore");
+                    break;
+                }
+
+                if (waited.Elapsed > TimeSpan.FromSeconds(10))
+                {
+                    Assert.Fail("Boarding did not open on the second channel.");
+                }
+            }
         }
 
         private static Task<Player> InGlacernonAsync(string name) =>

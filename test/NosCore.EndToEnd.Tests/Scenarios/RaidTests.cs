@@ -13,6 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Instance;
@@ -46,11 +47,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short GrottoY = 39;
         private const short DenX = 32;
         private const short DenY = 48;
-
-        // At most four cells on each axis, since a diagonal step of five is past what one walk may cover,
-        // then the time an adventurer takes to cover them.
-        private const int Stride = 4;
-        private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(1300);
 
         private static Action<Character> RaidLevel => c => c.Level = WorldData.RaidLevel;
 
@@ -98,16 +94,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await member.ExpectSinceAsync(joined, Told(Game18NConstString.JoinedToTeam), "the member told they joined");
         }
 
-        private static async Task WalkToAsync(TestClient client, short fromX, short fromY, short x, short y)
-        {
-            while (fromX != x || fromY != y)
-            {
-                fromX = (short)(fromX + Math.Clamp(x - fromX, -Stride, Stride));
-                fromY = (short)(fromY + Math.Clamp(y - fromY, -Stride, Stride));
-                await client.WalkAsync(fromX, fromY);
-                await Task.Delay(StrideTime);
-            }
-        }
 
         [TestMethod]
         public async Task ARaidSealOpensATeamOthersJoinOnInvitation()
@@ -246,6 +232,134 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted }, await InviteRefusedAsync(leader, bob));
         }
 
+        private static async Task<(TestClient Leader, TestClient Member, Player MemberPlayer)> TeamOfTwoAsync(string leaderName,
+            string memberName, short memberX = 22)
+        {
+            var leaderPlayer = await AtTheGateAsync(leaderName, WorldData.RaidGateX);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            var leader = await EnterAsync(leaderPlayer);
+            TestClient? member = null;
+            try
+            {
+                var memberPlayer = await AtTheGateAsync(memberName, memberX);
+                member = await EnterAsync(memberPlayer);
+                await OpenTeamAsync(leader);
+                await JoinAsync(leader, member);
+                return (leader, member, memberPlayer);
+            }
+            catch
+            {
+                await leader.DisposeAsync();
+                if (member != null)
+                {
+                    await member.DisposeAsync();
+                }
+
+                throw;
+            }
+        }
+
+        private static Msgi2Packet TeamLine(Game18NConstString message, string name) => new()
+        {
+            Type = MessageType.Default, Message = message, ArgumentType = 1, Game18NArguments = new Game18NArguments(1) { name }
+        };
+
+        [TestMethod]
+        public async Task AKickedMemberIsToldAndTheLeaderReadsWhoWasKicked()
+        {
+            var (leader, member, memberPlayer) = await TeamOfTwoAsync("Kicker", "Kicked");
+            await using var _l = leader;
+            await using var _m = member;
+
+            var kicked = leader.Mark();
+            var told = member.Mark();
+            await leader.SendAsync(new RdPacket { Type = 3, CharacterId = member.CharacterId });
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.YouKickedFromTeam },
+                await member.ExpectSinceAsync(told, Told(Game18NConstString.YouKickedFromTeam), "the member told they were kicked"));
+            PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerKickedFromTeam, memberPlayer.Name),
+                await leader.ExpectSinceAsync<Msgi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
+                    "the leader reads who was kicked"));
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderCanKick()
+        {
+            var (leader, member, _) = await TeamOfTwoAsync("Boss", "Rebel");
+            await using var _l = leader;
+            await using var _m = member;
+
+            var tried = leader.Mark();
+            await member.SendAsync(new RdPacket { Type = 3, CharacterId = leader.CharacterId });
+
+            Assert.IsTrue(await leader.NoneSinceAsync<MsgiPacket>(tried, Told(Game18NConstString.YouKickedFromTeam),
+                TimeSpan.FromSeconds(1)), "a member cannot kick the leader");
+        }
+
+        [TestMethod]
+        public async Task ADisbandedTeamTellsEveryMember()
+        {
+            var (leader, member, _) = await TeamOfTwoAsync("Breaker", "Stayer");
+            await using var _l = leader;
+            await using var _m = member;
+
+            var disbanded = leader.Mark();
+            var heard = member.Mark();
+            await leader.SendAsync(new RdPacket { Type = 4 });
+
+            await leader.ExpectSinceAsync(disbanded, Told(Game18NConstString.TeamDisbanded), "the leader told the team is gone");
+            await member.ExpectSinceAsync(heard, Told(Game18NConstString.TeamDisbanded), "the member told the team is gone");
+        }
+
+        [TestMethod]
+        public async Task ALeaderWhoLeavesHandsTheTeamOn()
+        {
+            var (leader, member, memberPlayer) = await TeamOfTwoAsync("Quitter", "Heir");
+            await using var _l = leader;
+            await using var _m = member;
+
+            var handed = member.Mark();
+            await leader.SendAsync(new RdPacket { Type = 2, CharacterId = member.CharacterId });
+
+            PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerBecameNewRaidLeader, memberPlayer.Name),
+                await member.ExpectSinceAsync<Msgi2Packet>(handed, p => p.Message == Game18NConstString.PlayerBecameNewRaidLeader,
+                    "the member told who leads now"));
+        }
+
+        // A portal waits for a walk after the character arrived, and a few seconds after its last one.
+        private static async Task StepOntoTheGateAsync(TestClient client, short fromX)
+        {
+            await Steps.WalkToAsync(client, fromX, WorldData.RaidGateY + 1, WorldData.RaidGateX, WorldData.RaidGateY);
+            await Task.Delay(TimeSpan.FromSeconds(4));
+        }
+
+        [TestMethod]
+        public async Task AGateWithoutATeamAsksForOneFirst()
+        {
+            await using var walker = await EnterAsync(await AtTheGateAsync("Loner", WorldData.RaidGateX));
+            await StepOntoTheGateAsync(walker, WorldData.RaidGateX);
+            var stepped = walker.Mark();
+
+            await walker.SendAsync(new PreqPacket());
+
+            await walker.ExpectSinceAsync(stepped, Told(Game18NConstString.CreateTeamFirst), "the walker told to make a team");
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderOpensTheGate()
+        {
+            var (leader, member, _) = await TeamOfTwoAsync("Opener", "Pusher", (short)(WorldData.RaidGateX + 1));
+            await using var _l = leader;
+            await using var _m = member;
+            await StepOntoTheGateAsync(member, (short)(WorldData.RaidGateX + 1));
+            var stepped = member.Mark();
+
+            await member.SendAsync(new PreqPacket());
+
+            await member.ExpectSinceAsync(stepped, Told(Game18NConstString.LeaderMustLeadRaid), "the member sent back to the leader");
+            Assert.IsTrue(await member.NoneSinceAsync<QnaiPacket>(stepped, null, TimeSpan.FromSeconds(1)), "the member is not asked to start");
+        }
+
         private static async Task<List<TestClient>> StartTeamAsync(List<Player> players, List<TestClient> team)
         {
             foreach (var player in players)
@@ -329,7 +443,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 var lever = await leader.ExpectSinceAsync<InPacket>(started,
                     p => p.VisualType == VisualType.Object && p.VNum == GlacerusLever.ToString(), "the lever");
 
-                await WalkToAsync(leader, GrottoX, GrottoY, 13, 23);
+                await Steps.WalkToAsync(leader, GrottoX, GrottoY, 13, 23);
                 var pulled = leader.Mark();
                 await leader.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = leader.CharacterId, VisualId = lever.VisualId });
                 await leader.ExpectSinceAsync<DelayPacket>(pulled, null, "the lever's bar");
@@ -337,14 +451,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await leader.SendAsync(new GitPacket { ButtonId = (int)lever.VisualId });
                 await leader.ExpectSinceAsync<GpPacket>(pulled, p => p.PortalType == PortalType.Open && !p.IsDisabled, "the way to the den open");
 
-                await WalkToAsync(leader, 13, 23, 13, 7);
+                await Steps.WalkToAsync(leader, 13, 23, 13, 7);
                 var crossed = leader.Mark();
                 await leader.SendAsync(new PreqPacket());
                 await leader.ExpectSinceAsync<AtPacket>(crossed, p => p.MapId == WorldData.GlacerusDen, "the leader in the den");
                 var boss = await leader.ExpectSinceAsync<InPacket>(crossed,
                     p => p.VisualType == VisualType.Monster && p.VNum == Glacerus.ToString(), "the boss in the den");
 
-                await WalkToAsync(leader, DenX, DenY, 22, 14);
+                await Steps.WalkToAsync(leader, DenX, DenY, 22, 14);
                 var won = leader.Mark();
                 await Steps.KillAsync(leader, boss.VisualId);
 
