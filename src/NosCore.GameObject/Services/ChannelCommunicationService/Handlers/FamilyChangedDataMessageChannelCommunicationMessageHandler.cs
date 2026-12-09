@@ -29,9 +29,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
     {
         public override async Task Handle(FamilyChangedData data)
         {
-            var sessions = sessionRegistry.GetSessions(s => s.TryGetCharacter(out var c)
-                && (c.Family?.FamilyId == data.FamilyId || data.CharacterIds.Contains(c.CharacterId)))
-                .ToList();
+            var sessions = sessionRegistry.GetSessions(s => s.HasSelectedCharacter).ToList();
             foreach (var session in sessions)
             {
                 // A member who logs out while their update is under way must not cost the others theirs.
@@ -48,6 +46,11 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
         private async Task UpdateAsync(ClientSession session, FamilyChangedData data)
         {
             var character = session.Character;
+            if (character.Family?.FamilyId != data.FamilyId && !data.CharacterIds.Contains(character.CharacterId))
+            {
+                return;
+            }
+
             var bonuses = character.Family?.Bonuses ?? new Dictionary<FamilyBonus, byte>();
             var boost = character.Family?.AttackAndDefenceBoost ?? 0;
             character.Family = await familyService.GetFamilyAsync(character.CharacterId);
