@@ -96,6 +96,22 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task AMemberLoggingOutDuringTheUpdateDoesNotStopTheOthersGettingIt()
+        {
+            var member = _member.Character;
+            _familyService.Setup(s => s.GetFamilyAsync(member.CharacterId)).ReturnsAsync(() =>
+            {
+                member.World.DestroyEntity(member.Entity);
+                return _family;
+            });
+
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, CharacterIds = { _joiner.Character.CharacterId } });
+
+            Assert.AreEqual(42, _joiner.Character.Family?.FamilyId);
+            Assert.IsTrue(_joiner.LastPackets.OfType<GmbrPacket>().Any());
+        }
+
+        [TestMethod]
         public async Task EveryMemberHearsTheFamilyLevelledUp()
         {
             await _handler.Handle(new FamilyChangedData { FamilyId = 42, ReachedFamilyLevel = 2 });
