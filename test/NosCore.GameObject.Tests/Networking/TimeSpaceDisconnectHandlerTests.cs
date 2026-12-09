@@ -66,6 +66,26 @@ namespace NosCore.GameObject.Tests.Networking
         }
 
         [TestMethod]
+        public async Task ACharacterWhoseInstanceIsAlreadyGoneRemovesNothing()
+        {
+            var character = _session.Character;
+            character.World.DestroyEntity(character.Entity);
+
+            await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);
+
+            _scriptedInstances.Verify(s => s.DisposeIfEmptyAsync(It.IsAny<ScriptedInstanceRun>()), Times.Never);
+        }
+
+        [TestMethod]
+        public void TheCharacterIsSavedBeforeItLeavesTheMap()
+        {
+            ISessionDisconnectHandler map = new MapDisconnectHandler();
+            ISessionDisconnectHandler save = World.Create<SaveDisconnectHandler>();
+
+            Assert.IsTrue(save.Order < map.Order);
+        }
+
+        [TestMethod]
         public void TheRunIsCheckedOnlyOnceThePlayerHasLeftTheMap()
         {
             ISessionDisconnectHandler map = new MapDisconnectHandler();
