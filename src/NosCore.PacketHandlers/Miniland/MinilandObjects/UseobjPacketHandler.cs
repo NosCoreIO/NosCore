@@ -51,7 +51,7 @@ namespace NosCore.PacketHandlers.Miniland.MinilandObjects
                     }).ToArray()
                 });
             }
-            else
+            else if (minilandObject.InventoryItemInstance.CharacterId == clientSession.Character.CharacterId)
             {
                 await warehouseService.OpenAsync(clientSession, WarehouseType.Warehouse);
             }
