@@ -16,7 +16,8 @@ public class TimeSpaceDisconnectHandler(IScriptedInstanceService scriptedInstanc
 
     public async Task HandleDisconnectAsync(ClientSession session)
     {
-        if (!session.HasSelectedCharacter || session.Character.MapInstance is not { } mapInstance)
+        // An entity already gone went with its instance, torn down by the last player to leave it.
+        if (!session.TryGetCharacter(out var character) || character.MapInstance is not { } mapInstance)
         {
             return;
         }
