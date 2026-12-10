@@ -4537,8 +4537,12 @@ a member.
 
 - [ ] The member's dodge is 50 higher than outside the family, and monster gold is 2% higher
 - [ ] With 9123 ("Max HP Boost (Level 1)") marked too, the member's maximum HP is 2500 higher
+- [ ] With 9132 ("Champion XP Boost (Level 1)") marked, a member with a champion level earns 3% more
+      champion XP: a level 60 monster 2004 gives 173 instead of 168 (scene:
+      `/mnt/project-files/pr-shots/family-champion-xp/scene.sh`, `HEROXP=827` shows 0.10% against 0.11%
+      in the Character Info window, key P)
 - [ ] Leaving the family takes the bonuses away
-- [ ] Not verifiable yet: damage to demons, angels and high-level dragons, champion XP, NosMate and
+- [ ] Not verifiable yet: damage to demons, angels and high-level dragons, NosMate and
       Celestial Spire Catacombs bonuses, which NosCore has nothing to apply to
 
 ---
