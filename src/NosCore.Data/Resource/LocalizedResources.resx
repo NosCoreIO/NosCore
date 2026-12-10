@@ -501,6 +501,9 @@
   <data name="SAVE_CHARACTER_FAILED" xml:space="preserve">
     <value>Save Character failed. SessionId: {SessionId}</value>
   </data>
+  <data name="RAID_HELP_SAVE_FAILED" xml:space="preserve">
+    <value>The raid help record of character {CharacterId} for raid {RaidId} could not be saved.</value>
+  </data>
   <data name="ITEM_INSTANCE_STILL_HELD" xml:space="preserve">
     <value>Item instance {ItemInstanceId} is still held by another inventory row; it was kept while saving character {CharacterId}.</value>
   </data>

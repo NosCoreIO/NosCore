@@ -936,6 +936,15 @@ namespace NosCore.Data.Resource {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to The raid help record of character {CharacterId} for raid {RaidId} could not be saved..
+        /// </summary>
+        public static string RAID_HELP_SAVE_FAILED {
+            get {
+                return ResourceManager.GetString("RAID_HELP_SAVE_FAILED", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Registered on MasterServer.
         /// </summary>
         public static string REGISTRED_ON_MASTER {
