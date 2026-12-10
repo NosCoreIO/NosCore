@@ -16,6 +16,8 @@ public class LandOfDeath : InstanceScript
     public LandOfDeath()
     {
         Definition = InstanceDefinitionBuilder.Named(0, "land-of-death", "land-of-death")
+            .ForLevels(55, 99)
+            .StartingAt(153, 145)
             .WithMapRoom(150, out _land)
             .Build();
     }

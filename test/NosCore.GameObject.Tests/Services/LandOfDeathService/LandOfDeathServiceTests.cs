@@ -29,6 +29,13 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
     [TestClass]
     public class LandOfDeathServiceTests
     {
+        private sealed class LevelledLand : InstanceScript
+        {
+            public LevelledLand() => Definition = InstanceDefinitionBuilder.Named(0, LandOfDeath.Script, LandOfDeath.Script)
+                .ForLevels(55, 99)
+                .Build();
+        }
+
         private TestWorld World;
         private LandOfDeath _service;
         private ClientSession _session;
@@ -41,7 +48,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
         {
             World = await TestWorld.CreateAsync();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
-            _instances.Setup(s => s.LoadScriptAsync(LandOfDeath.Script)).ReturnsAsync(new Mock<IInstanceScript>().Object);
+            _instances.Setup(s => s.LoadScriptAsync(LandOfDeath.Script)).ReturnsAsync(new LevelledLand());
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             _service = World.Create<LandOfDeath>();
             _session = await World.CreateSessionAsync();
