@@ -126,6 +126,23 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ImprovedFoodMakesASnackHealMore()
+        {
+            await new Spec("A family with Improved Food and Snacks at 15% makes a 1 000 Hp snack heal 230 a tick instead of 200")
+                .Given(A_Restoring_Hp_Mp, ItemType.Snack, 1000, 1000)
+                .And(TheCharactersFamilyRaisesFoodBy_Percent, (short)15)
+                .WhenAsync(EatingIt)
+                .Then(TheSnackScheduleShouldNextHeal_, 230)
+                .ExecuteAsync();
+        }
+
+        private void TheCharactersFamilyRaisesFoodBy_Percent(short percent) =>
+            _session.Character.Family = new NosCore.GameObject.Services.FamilyService.Family
+            {
+                FamilyId = 1, Name = "Testers", FoodRecoveryPercent = percent,
+            };
+
         private void A_Restoring_Hp_Mp(ItemType itemType, int hp, int mp)
         {
             var item = new Item

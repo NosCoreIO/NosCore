@@ -20,6 +20,10 @@ namespace NosCore.Parser.Parsers
             [FamilyUpgradeType.AttackAndDefence] = [1, 2, 4, 6, 8, 10],
             // "Reduces the cost of teleportation and ship voyages by 25%", then 50% and 75%.
             [FamilyUpgradeType.TeleportCost] = [25, 50, 75],
+            // "Improves the restorative powers of food and snacks by 5%.", then 10% and 15%.
+            [FamilyUpgradeType.FoodAndSnacks] = [5, 10, 15],
+            // "Improves the restorative powers of potions by 5%.", then 10% and 15%.
+            [FamilyUpgradeType.Potions] = [5, 10, 15],
         };
 
         /// <param name="level">0 for "Level 1".</param>

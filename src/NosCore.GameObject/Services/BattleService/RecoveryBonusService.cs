@@ -6,15 +6,18 @@
 
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentStatsService equipmentStatsService)
     : IRecoveryBonusService
 {
-    public int Boost(IAliveEntity user, int amount)
+    public int Boost(IAliveEntity user, int amount, ItemType itemType)
     {
         if (amount <= 0)
         {
@@ -24,7 +27,8 @@ public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentSta
         var percent = buffService.GetActiveBuffs(user).SelectMany(b => b.BCards)
             .Concat(equipmentStatsService.Resolve(user).BCards ?? [])
             .Where(c => c.Effect() == BCardEffect.LeonaPassiveSkillIncreaseRecoveryItems)
-            .Sum(c => BattleStatsProvider.ScaleByLevel(c, user.Level));
+            .Sum(c => BattleStatsProvider.ScaleByLevel(c, user.Level))
+            + (user is PlayerComponentBundle player ? player.FamilyRecoveryPercent(itemType) : 0);
         return (int)((long)amount * (100 + percent) / 100);
     }
 }

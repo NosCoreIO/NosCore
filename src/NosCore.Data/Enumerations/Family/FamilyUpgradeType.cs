@@ -10,7 +10,9 @@ namespace NosCore.Data.Enumerations.Family
     public enum FamilyUpgradeType : byte
     {
         AttackAndDefence = 0,
+        FoodAndSnacks = 1,
         TeleportCost = 2,
+        Potions = 3,
         Warehouse = 4,
         MemberLimit = 5
     }

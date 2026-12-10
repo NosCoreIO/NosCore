@@ -74,7 +74,7 @@ namespace NosCore.Parser.Tests
                 .Given(ThePacketTraceHolds_, FamilyShopTrace)
                 .And(ThePacketTraceHolds_, ItemShopTrace)
                 .WhenAsync(ParsingFamilyUpgrades)
-                .Then(TheUpgradesShouldBe_, "9679:3:AttackAndDefence:0:1 9684:20:AttackAndDefence:5:10 9694:2:Warehouse:0:0 9695:7:Warehouse:1:0 9696:5:MemberLimit:0:0 9697:9:MemberLimit:1:0")
+                .Then(TheUpgradesShouldBe_, "9679:3:AttackAndDefence:0:1 9684:20:AttackAndDefence:5:10 9693:19:Potions:2:15 9694:2:Warehouse:0:0 9695:7:Warehouse:1:0 9696:5:MemberLimit:0:0 9697:9:MemberLimit:1:0")
                 .ExecuteAsync();
         }
 

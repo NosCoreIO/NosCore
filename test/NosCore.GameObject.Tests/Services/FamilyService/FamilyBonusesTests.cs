@@ -182,6 +182,33 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public void TheHighestRecoveryBoostsBoughtCount()
+        {
+            new Spec("A family that bought Improved Food and Snacks Level 1 and Improved Potions Levels 1 to 3 restores 5% and 15% more")
+                .Given(AFamilyThatBought_FoodAnd_PotionLevels, (byte)1, (byte)3)
+                .When(ReadingTheFamilysBonuses)
+                .Then(TheFoodAndPotionRecoveryShouldBe_And_, (short)5, (short)15)
+                .And(ThereShouldBeNoBonusCard)
+                .Execute();
+        }
+
+        private byte _foodLevels;
+
+        private byte _potionLevels;
+
+        private void AFamilyThatBought_FoodAnd_PotionLevels(byte food, byte potions)
+        {
+            _foodLevels = food;
+            _potionLevels = potions;
+        }
+
+        private void TheFoodAndPotionRecoveryShouldBe_And_(short food, short potions)
+        {
+            Assert.AreEqual(food, _family.FoodRecoveryPercent);
+            Assert.AreEqual(potions, _family.PotionRecoveryPercent);
+        }
+
         private byte _boostLevels;
 
         private byte _teleportLevels;
@@ -204,6 +231,12 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }).Concat(new short[] { 25, 50, 75 }.Select((percent, level) => new FamilyUpgradeDto
         {
             ItemVNum = (short)(9688 + level), UpgradeType = FamilyUpgradeType.TeleportCost, UpgradeLevel = (byte)level, Percent = percent,
+        })).Concat(new short[] { 5, 10, 15 }.Select((percent, level) => new FamilyUpgradeDto
+        {
+            ItemVNum = (short)(9685 + level), UpgradeType = FamilyUpgradeType.FoodAndSnacks, UpgradeLevel = (byte)level, Percent = percent,
+        })).Concat(new short[] { 5, 10, 15 }.Select((percent, level) => new FamilyUpgradeDto
+        {
+            ItemVNum = (short)(9691 + level), UpgradeType = FamilyUpgradeType.Potions, UpgradeLevel = (byte)level, Percent = percent,
         }));
 
         private void TheDefenceShouldBeRaisedByTenPercent() => Assert.AreEqual(Baseline.Defence * 110 / 100, Stats.Defence);
@@ -237,7 +270,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private Family Family()
         {
-            var family = new Family { FamilyId = 1, Name = "Testers", Quests = Quests.ToList(), AttackAndDefenceBoost = _boostLevels, TeleportCostReduction = _teleportLevels };
+            var family = new Family { FamilyId = 1, Name = "Testers", Quests = Quests.ToList(), AttackAndDefenceBoost = _boostLevels, TeleportCostReduction = _teleportLevels,
+                ImprovedFood = _foodLevels, ImprovedPotions = _potionLevels };
             family.LoadBonuses(new CardCatalog([], ItemCards, []), Upgrades);
             return family;
         }
