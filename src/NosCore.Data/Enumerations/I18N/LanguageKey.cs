@@ -292,6 +292,7 @@ namespace NosCore.Data.Enumerations.I18N
         EXCHANGE_GOLD_NOT_RETURNED,
         EXCHANGE_BANK_GOLD_NOT_RETURNED,
         SESSION_TAKEN_OVER,
+        COMPLETED_TIME_SPACE_NOT_SAVED,
     }
 
     [SuppressMessage("ReSharper", "InconsistentNaming")]
