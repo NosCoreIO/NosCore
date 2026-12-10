@@ -1572,4 +1572,7 @@
   <data name="COMPLETED_TIME_SPACE_NOT_SAVED" xml:space="preserve">
     <value>Completion of time-space {TimeSpaceId} by character {CharacterId} could not be saved</value>
   </data>
+  <data name="RAID_HELP_NOT_SAVED" xml:space="preserve">
+    <value>Raid help of character {CharacterId} for raid {RaidId} could not be saved</value>
+  </data>
 </root>

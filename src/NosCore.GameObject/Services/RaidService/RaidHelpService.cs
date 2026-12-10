@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Services.RaidService
             help.HelpedAt = now;
             if (await raidHelpDao.TryInsertOrUpdateAsync(help) == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], characterId);
+                logger.LogError(logLanguage[LogLanguageKey.RAID_HELP_NOT_SAVED], characterId, raidId);
             }
 
             return true;
