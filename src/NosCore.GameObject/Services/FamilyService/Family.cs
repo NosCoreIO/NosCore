@@ -29,6 +29,12 @@ namespace NosCore.GameObject.Services.FamilyService
         /// <summary>How much less teleporters and ships charge members, from the shop's boost line.</summary>
         public short TeleportCostReductionPercent { get; set; }
 
+        /// <summary>How much more food and snacks restore for members, from the shop's boost line.</summary>
+        public short FoodRecoveryPercent { get; set; }
+
+        /// <summary>How much more potions restore for members, from the shop's boost line.</summary>
+        public short PotionRecoveryPercent { get; set; }
+
         /// <summary>What the bonuses do for the members' NosMates.</summary>
         public IReadOnlyList<BCardDto> MateBonusBCards { get; set; } = [];
 

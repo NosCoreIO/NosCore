@@ -1925,6 +1925,11 @@ shop type differs from the one its dialog opens.
 - [ ] Buy Reduced Teleportation and Ship Costs Level 1, 2 and 3: a paid NPC teleporter (the Wedding
       Gazebo butler, 500 gold) then takes 375, 250 and 125 gold from every member, and the Glacernon
       ship 37 500, 25 000 and 12 500 instead of 50 000; a character outside the family still pays full
+- [ ] Salim also lists Improved Food and Snacks Level 1-3 and Improved Potions Level 1-3. With Improved
+      Potions Level 3 bought, a Strong Healing Potion (1 000 HP) drunk at low HP fills 1 150; an event
+      item that heals like a potion (mooncake) still heals its own value
+- [ ] With Improved Food and Snacks Level 1-3 bought, food eaten while sitting and snacks heal 5, 10 and
+      15% more on every digestion tick; potions are unchanged by it
 
 ### Upgrading a fixed item with the Amulet of Reinforcement
 

@@ -72,6 +72,12 @@ namespace NosCore.Database.Entities
         /// <summary>How many levels of the reduced teleportation and ship costs the family bought.</summary>
         public byte TeleportCostReduction { get; set; }
 
+        /// <summary>How many levels of the improved food and snacks the family bought.</summary>
+        public byte ImprovedFood { get; set; }
+
+        /// <summary>How many levels of the improved potions the family bought.</summary>
+        public byte ImprovedPotions { get; set; }
+
         public virtual ICollection<Warehouse> Warehouses { get; set; }
     }
 }

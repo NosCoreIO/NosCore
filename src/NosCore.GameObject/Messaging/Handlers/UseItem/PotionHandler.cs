@@ -58,9 +58,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             potionCooldown.Start(character);
             var left = character.InventoryService.RemoveItemAmountFromInventory(1, itemInstance.ItemInstanceId);
-            var hp = recoveryBonus.Boost(character, item.Hp);
+            var hp = recoveryBonus.Boost(character, item.Hp, item.ItemType);
             var refilledMates = (await character.HealAsync(!restoresHp ? 0 : item.RestoresAllHp ? character.MaxHp : hp,
-                !restoresMp ? 0 : item.RestoresAllMp ? character.MaxMp : recoveryBonus.Boost(character, item.Mp),
+                !restoresMp ? 0 : item.RestoresAllMp ? character.MaxMp : recoveryBonus.Boost(character, item.Mp, item.ItemType),
                 fullRestore ? 0 : hp)).ToList();
             if (fullRestore)
             {

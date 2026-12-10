@@ -161,6 +161,48 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ImprovedPotionsMakeAMembersPotionHealMore()
+        {
+            await new Spec("A family with Improved Potions at 10% makes a 300 Hp potion heal 330")
+                .Given(APotionRestoring_Hp_Mp, 300, 0)
+                .And(TheCharactersFamilyRaisesPotionsBy_AndFoodBy_Percent, (short)10, (short)0)
+                .And(CharacterHas_Hp_Mp, 100, 200)
+                .WhenAsync(DrinkingThePotion)
+                .Then(HpShouldBe_, 430)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ImprovedFoodLeavesPotionsAlone()
+        {
+            await new Spec("Improved food and snacks do not raise a potion")
+                .Given(APotionRestoring_Hp_Mp, 300, 0)
+                .And(TheCharactersFamilyRaisesPotionsBy_AndFoodBy_Percent, (short)0, (short)15)
+                .And(CharacterHas_Hp_Mp, 100, 200)
+                .WhenAsync(DrinkingThePotion)
+                .Then(HpShouldBe_, 400)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ImprovedPotionsLeaveAMooncakeAlone()
+        {
+            await new Spec("An event food that heals like a potion is not a potion for the family boost")
+                .Given(A_Restoring_Hp_Mp, ItemType.Event, 300, 0)
+                .And(TheCharactersFamilyRaisesPotionsBy_AndFoodBy_Percent, (short)10, (short)0)
+                .And(CharacterHas_Hp_Mp, 100, 200)
+                .WhenAsync(DrinkingThePotion)
+                .Then(HpShouldBe_, 400)
+                .ExecuteAsync();
+        }
+
+        private void TheCharactersFamilyRaisesPotionsBy_AndFoodBy_Percent(short potions, short food) =>
+            _session.Character.Family = new NosCore.GameObject.Services.FamilyService.Family
+            {
+                FamilyId = 1, Name = "Testers", PotionRecoveryPercent = potions, FoodRecoveryPercent = food,
+            };
+
         private void CharacterWearsGearBoostingRecoveryBy_Percent(int percent) =>
             _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
             {

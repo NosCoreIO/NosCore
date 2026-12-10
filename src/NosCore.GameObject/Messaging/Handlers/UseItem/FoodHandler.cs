@@ -45,8 +45,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
             await character.UseUpOneAsync(evt.InventoryItem);
 
-            var hpPerTick = recoveryBonus.Boost(character, item.Hp) / DigestionSchedule.TickCount;
-            var mpPerTick = recoveryBonus.Boost(character, item.Mp) / DigestionSchedule.TickCount;
+            var hpPerTick = recoveryBonus.Boost(character, item.Hp, item.ItemType) / DigestionSchedule.TickCount;
+            var mpPerTick = recoveryBonus.Boost(character, item.Mp, item.ItemType) / DigestionSchedule.TickCount;
             var state = character.Digestion;
             bool full;
 

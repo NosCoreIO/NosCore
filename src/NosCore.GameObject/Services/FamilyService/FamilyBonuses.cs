@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
@@ -37,7 +38,17 @@ namespace NosCore.GameObject.Services.FamilyService
                 .Concat(family.MateBonusBCards)
                 .ToList();
             family.TeleportCostReductionPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.TeleportCost)?.Percent ?? 0;
+            family.FoodRecoveryPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.FoodAndSnacks)?.Percent ?? 0;
+            family.PotionRecoveryPercent = family.BoughtBoost(upgrades, FamilyUpgradeType.Potions)?.Percent ?? 0;
         }
+
+        /// <summary>How much more a recovery item of this type restores for a member, from the shop's boost lines.</summary>
+        public static short FamilyRecoveryPercent(this PlayerComponentBundle player, ItemType itemType) => itemType switch
+        {
+            ItemType.Potion => player.Family?.PotionRecoveryPercent ?? 0,
+            ItemType.Food or ItemType.Snack => player.Family?.FoodRecoveryPercent ?? 0,
+            _ => 0
+        };
 
         /// <summary>A teleporter's or ship's fare once the family's reduced teleportation costs apply.</summary>
         public static long FamilyFare(this PlayerComponentBundle player, long fare) =>

@@ -51,6 +51,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 case FamilyUpgradeType.TeleportCost:
                     family.TeleportCostReduction = (byte)(upgrade.UpgradeLevel + 1);
                     break;
+                case FamilyUpgradeType.FoodAndSnacks:
+                    family.ImprovedFood = (byte)(upgrade.UpgradeLevel + 1);
+                    break;
+                case FamilyUpgradeType.Potions:
+                    family.ImprovedPotions = (byte)(upgrade.UpgradeLevel + 1);
+                    break;
                 case FamilyUpgradeType.Warehouse:
                     family.WarehouseSize = capacities.Capacity(upgrade.UpgradeType, (byte)(upgrade.UpgradeLevel + 1));
                     break;
@@ -73,6 +79,8 @@ namespace NosCore.GameObject.Services.FamilyService
         {
             FamilyUpgradeType.AttackAndDefence => family.AttackAndDefenceBoost,
             FamilyUpgradeType.TeleportCost => family.TeleportCostReduction,
+            FamilyUpgradeType.FoodAndSnacks => family.ImprovedFood,
+            FamilyUpgradeType.Potions => family.ImprovedPotions,
             _ => null
         };
 
