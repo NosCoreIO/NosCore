@@ -14,12 +14,14 @@ using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -64,6 +66,71 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
                 "the character back on the meadow");
+        }
+
+        [TestMethod]
+        public async Task LeavingThroughTheExitBeforeTheClockStartsReturnsToTheStone()
+        {
+            var (client, _, _) = await EnterSampleAsync("Shy");
+            await using var shy = client;
+            var leaving = shy.Mark();
+
+            await shy.SendAsync(new RxitPacket { State = RxitPacketType.LeaveInstance });
+
+            await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
+                "the character back on the meadow");
+        }
+
+        [TestMethod]
+        public async Task GivingUpOnceTheClockRunsFailsTheRunAndCostsDignity()
+        {
+            var (client, arrived, entering) = await EnterSampleAsync("Quitter");
+            await using var quitter = client;
+            await StartTheClockAsync(quitter, arrived, entering);
+            var leaving = quitter.Mark();
+
+            await quitter.SendAsync(new RxitPacket { State = RxitPacketType.LeaveInstance });
+
+            await quitter.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == quitter.CharacterId && p.MapId == WorldData.Meadow,
+                "the character back on the meadow");
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player, VisualId = quitter.CharacterId, Type = SayColorType.Red,
+                Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -1 }
+            }, await quitter.ExpectSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced));
+            Assert.IsTrue(await quitter.NoneSinceAsync<ScorePacket>(entering, null, TimeSpan.Zero), "a run given up is not scored");
+        }
+
+        // Clears the first room, walks to the way out and says yes to starting the clock.
+        private static async Task StartTheClockAsync(TestClient client, AtPacket arrived, int entering)
+        {
+            var monsters = new List<InPacket>();
+            while (monsters.Count < 3)
+            {
+                var seen = monsters.Select(m => m.VisualId).ToHashSet();
+                monsters.Add(await client.ExpectSinceAsync<InPacket>(entering,
+                    p => p.VisualType == VisualType.Monster && !seen.Contains(p.VisualId), "a monster of the first room"));
+            }
+
+            var (x, y) = (arrived.PositionX, arrived.PositionY);
+            foreach (var monster in monsters)
+            {
+                var (nextX, nextY) = ((short)(monster.PositionX - 1), monster.PositionY);
+                await Steps.WalkToAsync(client, x, y, nextX, nextY);
+                (x, y) = (nextX, nextY);
+                await Steps.KillAsync(client, monster.VisualId);
+            }
+
+            await Steps.WalkToAsync(client, x, y, WayOutX - 1, WayOutY);
+            var asking = client.Mark();
+            await client.SendAsync(new PreqPacket());
+            await client.ExpectSinceAsync<DlgiPacket>(asking, description: "the question whether to start");
+            var starting = client.Mark();
+            await client.SendAsync(new RStartPacket { Type = RStartPacketType.TimeSpaceInstanceEntry });
+            await client.ExpectSinceAsync<EventPacket>(starting,
+                p => p.Type == EventPacketType.TSTimer && p.State == EventTimerState.Running, "the clock started");
+            await client.ExpectSinceAsync<AtPacket>(starting, p => p.CharacterId == client.CharacterId
+                && p.PositionX == LairX && p.PositionY == LairY, "the character in the lair");
         }
 
         [TestMethod]

@@ -93,7 +93,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int WeakMonster = CellId(Meadow, 30, 30);
         public static readonly int SturdyMonster = CellId(Meadow, 60, 60);
         private const short WeakVNum = 2;
-        private const short SturdyVNum = 3;
+        public const short SturdyVNum = 3;
 
         // Takes several hits to fall, so two players can both hit it before it does.
         public static readonly int ContestedMonster = CellId(Meadow, 20, 50);
@@ -260,6 +260,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte SteedBoostSeconds = 2;
         public const byte SteedHpPerLevel = 10;
         public const short Booster = 5001;
+
+        // Shows what its user writes over their head for this many minutes.
+        public const short SpeechBubble = 2173;
+        public const short SpeechBubbleMinutes = 30;
         public const short BoostCard = 50;
         public const short SteedStartCard = 51;
         public const short SteedEndCard = 52;
@@ -669,6 +673,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 VNum = Steed, Name = "steed", Type = NoscorePocketType.Mount, ItemType = ItemType.Special, Speed = SteedSpeed,
                 Morph = SteedLook, SpeedBoost = SteedBoost, SpeedBoostDuration = SteedBoostSeconds,
                 SpeedBoostRestoresHpPerLevel = SteedHpPerLevel, SpeedBoostStartCardId = SteedStartCard, SpeedBoostEndCardId = SteedEndCard
+            });
+            context.Add(new Item
+            {
+                VNum = SpeechBubble, Name = "speechbubble", Type = NoscorePocketType.Etc, ItemType = ItemType.Magical,
+                Effect = ItemEffectType.SpeechBubble, EffectValue = SpeechBubbleMinutes
             });
             context.Add(new Item
             {
