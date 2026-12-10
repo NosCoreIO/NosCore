@@ -59,6 +59,12 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void TheChampionXpBoostRaisesChampionExperienceReceived()
+        {
+            Assert.AreEqual((BCardEffect.IncreaseHeroXpReceived, 3, 0), FamilyBonusCards.Of(FamilyBonus.ChampionExperience, 0).Single());
+        }
+
+        [TestMethod]
         public void AFamilyBonusWithNoCardsGrantsNothing()
         {
             Assert.IsFalse(FamilyBonusCards.Of(FamilyBonus.DamageToDemons, 0).Any());

@@ -13,8 +13,8 @@ namespace NosCore.Parser.Parsers
 {
     // What each family bonus does, written as BCards on its prize item. The bonus items carry no BCards in
     // Item.dat: each value is the one its English description gives, as the BCard.dat line that says the
-    // same thing. A bonus whose sentence has no BCard line NosCore reads yet (damage to demons, champion
-    // XP, the Celestial Spire Catacombs, ...) is left out and grants nothing.
+    // same thing. A bonus whose sentence has no BCard line NosCore reads yet (damage to demons, the
+    // Celestial Spire Catacombs, ...) is left out and grants nothing.
     public static class FamilyBonusCards
     {
         public static readonly IReadOnlyDictionary<FamilyBonus, FamilyBonusCard[]> All = new Dictionary<FamilyBonus, FamilyBonusCard[]>
@@ -50,6 +50,8 @@ namespace NosCore.Parser.Parsers
             [FamilyBonus.FairyElement] = [new(BCardEffect.IncreaseFairyElement, [5])],
             // "Reduces your opponent's elemental resistance by 1."
             [FamilyBonus.EnemyElementalResistance] = [new(BCardEffect.EnemyElementResistanceAllDecreased, [1])],
+            // "Increases champion XP by 3%."
+            [FamilyBonus.ChampionExperience] = [new(BCardEffect.IncreaseHeroXpReceived, [3])],
             // "Increases all attacks by 100."
             [FamilyBonus.Attack] = [new(BCardEffect.AttackPowerAllAttacksIncreased, [100])],
             // "Fire resistance is increased by 1." up to 5 at Level 5, and the same for the other three.
