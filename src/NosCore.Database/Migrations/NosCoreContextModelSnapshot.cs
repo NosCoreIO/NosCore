@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261210204626_AddFamilyRecoveryBoosts";
+    public override string LastMigrationId => "20261210225159_AddRainbowCrystalRoles";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -60,7 +60,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "material_type", new[] { "none", "cella_powder", "soul_gem", "complete_soul_gem", "dimensional_force", "dimensiolith_shard", "equipment_protection_scroll", "golden_equipment_protection_scroll", "angels_feather", "full_moon_crystal", "green_soul", "red_soul", "blue_soul", "dragon_skin", "dragon_blood", "dragon_heart", "dragon_gem", "lower_sp_protection_scroll", "higher_sp_protection_scroll", "river_sand", "small_ruby_of_completion", "small_sapphire_of_completion", "small_obsidian_of_completion", "small_topaz_of_completion", "ruby_of_completion", "sapphire_of_completion", "obsidian_of_completion", "topaz_of_completion", "seed_of_power", "saver", "gillion_stone", "orc_soulstone", "ancient_heros_soul", "gleaming_ancient_heros_soul" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "minigame_type", new[] { "quarry", "sawmill", "firing_range", "fishpond", "typewriter", "memory_table" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "miniland_state", new[] { "open", "private", "lock" });
-        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "monster_role", new[] { "none", "onyx_dragon", "faction_guardian" });
+        NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "monster_role", new[] { "none", "onyx_dragon", "faction_guardian", "large_rainbow_crystal", "medium_rainbow_crystal", "small_rainbow_crystal" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "monster_type", new[] { "unknown", "partner", "npc", "well", "portal", "boss", "elite", "peapod", "special", "gem_space_time" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "noscore_pocket_type", new[] { "equipment", "main", "etc", "miniland", "specialist", "costume", "wear", "mount", "raid", "first_partner_inventory", "second_partner_inventory", "third_partner_inventory" });
         NpgsqlModelBuilderExtensions.HasPostgresEnum(modelBuilder, "npc_service", new[] { "equipment_upgrade", "equipment_rarify", "accessory_option", "resistance_sum", "specialist_card_upgrade", "relict_examination", "family_manager", "specialist_card_perfection", "tattoo_application" });

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Battle;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using Moq;
 using System;
@@ -223,11 +224,11 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private void CrystalsShouldScore()
         {
-            Assert.AreEqual(RainbowCrystalSize.Large, RainbowBattle.SizeOf(RainbowBattle.LargeCrystal));
+            Assert.AreEqual(RainbowCrystalSize.Large, RainbowBattle.SizeOf(MonsterRole.LargeRainbowCrystal));
             Assert.AreEqual(3, RainbowBattle.PointsOf(RainbowCrystalSize.Large));
-            Assert.AreEqual(RainbowCrystalSize.Medium, RainbowBattle.SizeOf(RainbowBattle.MediumCrystal));
+            Assert.AreEqual(RainbowCrystalSize.Medium, RainbowBattle.SizeOf(MonsterRole.MediumRainbowCrystal));
             Assert.AreEqual(2, RainbowBattle.PointsOf(RainbowCrystalSize.Medium));
-            Assert.AreEqual(RainbowCrystalSize.Small, RainbowBattle.SizeOf(RainbowBattle.SmallCrystal));
+            Assert.AreEqual(RainbowCrystalSize.Small, RainbowBattle.SizeOf(MonsterRole.SmallRainbowCrystal));
             Assert.AreEqual(1, RainbowBattle.PointsOf(RainbowCrystalSize.Small));
         }
 

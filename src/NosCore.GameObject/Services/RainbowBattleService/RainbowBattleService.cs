@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Battle;
 using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Data.Enumerations.I18N;
@@ -54,9 +55,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         : IRainbowBattleService, ISingletonService
     {
         public const string Script = "rainbow-battle";
-        public const short LargeCrystal = 922;
-        public const short MediumCrystal = 923;
-        public const short SmallCrystal = 924;
 
         // No packet trace gives the capture, rescue and freeze lengths, the scoring interval or the
         // points per crystal size, nor whether the bars use InUse and UnFreeze, so all of them are
@@ -99,11 +97,11 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             _ => 1,
         };
 
-        public static RainbowCrystalSize? SizeOf(short vNum) => vNum switch
+        public static RainbowCrystalSize? SizeOf(MonsterRole role) => role switch
         {
-            LargeCrystal => RainbowCrystalSize.Large,
-            MediumCrystal => RainbowCrystalSize.Medium,
-            SmallCrystal => RainbowCrystalSize.Small,
+            MonsterRole.LargeRainbowCrystal => RainbowCrystalSize.Large,
+            MonsterRole.MediumRainbowCrystal => RainbowCrystalSize.Medium,
+            MonsterRole.SmallRainbowCrystal => RainbowCrystalSize.Small,
             _ => null,
         };
 
@@ -216,7 +214,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         public async Task StartCaptureAsync(PlayerComponentBundle player, NpcComponentBundle crystal)
         {
-            if (Battle(player) is not { } battle || SizeOf(crystal.VNum) == null
+            if (Battle(player) is not { } battle || SizeOf(crystal.NpcMonster.Role) == null
                 || player.RainbowBattleTeam is null || player.RainbowBattleThawsAt != null
                 || !battle.Host.CanCapture(crystal.VisualId, player.RainbowBattleTeam.Value))
             {
@@ -566,7 +564,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             public async Task NpcPlacedAsync(ScriptedInstanceRun run, MapInstance room, NpcComponentBundle npc)
             {
-                if (SizeOf(npc.VNum) is not { } size)
+                if (SizeOf(npc.NpcMonster.Role) is not { } size)
                 {
                     return;
                 }

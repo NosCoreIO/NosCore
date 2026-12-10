@@ -11,6 +11,9 @@ namespace NosCore.Data.Enumerations.Battle
     {
         None = 0,
         OnyxDragon = 1,
-        FactionGuardian = 2
+        FactionGuardian = 2,
+        LargeRainbowCrystal = 3,
+        MediumRainbowCrystal = 4,
+        SmallRainbowCrystal = 5
     }
 }
