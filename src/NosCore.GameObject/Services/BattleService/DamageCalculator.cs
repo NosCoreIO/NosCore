@@ -547,6 +547,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             },
             defender with
             {
+                DefenceDodge = defender.DefenceDodge * Math.Max(0, 100 + defender.PvpDodgePercent) / 100,
+                DistanceDefenceDodge = defender.DistanceDefenceDodge * Math.Max(0, 100 + defender.PvpDodgePercent) / 100,
                 Defence = Reduced(defender.Defence),
                 DistanceDefence = Reduced(defender.DistanceDefence),
                 MagicDefence = Reduced(defender.MagicDefence),

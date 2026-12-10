@@ -36,7 +36,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Character.MapInstance.IsAct4 = false;
         }
 
-        private int MonsterDamageWith(BCardEffect effect, int first, int second = 0)
+        private int MonsterDamageWith(BCardEffect effect, int first, int second = 0) =>
+            StatsWith(effect, first, second).MonsterDamagePercent;
+
+        private CombatStats StatsWith(BCardEffect effect, int first, int second = 0)
         {
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
@@ -48,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
             var equipment = new Mock<IEquipmentStatsService>();
             equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            return BattleStats.Provider(buffs.Object, equipment.Object).GetStats(Character).MonsterDamagePercent;
+            return BattleStats.Provider(buffs.Object, equipment.Object).GetStats(Character);
         }
 
         [TestMethod]
@@ -92,6 +95,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Character.MapInstance.IsAct4 = true;
 
             Assert.AreEqual(5, MonsterDamageWith(BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters, 10, 5));
+        }
+
+        [TestMethod]
+        public void GlacernonPvpBonusesOnlyCountInGlacernon()
+        {
+            Assert.AreEqual(0, StatsWith(BCardEffect.GlacernonPvpAttackIncreased, 40).PvpAttackPercent);
+            Assert.AreEqual(0, StatsWith(BCardEffect.GlacernonPvpDamageTakenReduced, 10).PvpDefencePercent);
+
+            Character.MapInstance.IsAct4 = true;
+
+            Assert.AreEqual(40, StatsWith(BCardEffect.GlacernonPvpAttackIncreased, 40).PvpAttackPercent);
+            Assert.AreEqual(10, StatsWith(BCardEffect.GlacernonPvpDamageTakenReduced, 10).PvpDefencePercent);
         }
     }
 }

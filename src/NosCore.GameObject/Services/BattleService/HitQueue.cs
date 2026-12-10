@@ -106,8 +106,15 @@ public sealed class HitQueue(
 
     public static int PvpDamage(int damage, CombatStats attacker, CombatStats defender) =>
         (int)((long)damage / 2
-            * Math.Max(0, 100 + attacker.PvpAttackPercent) / 100
+            * Math.Max(0, 100 + attacker.PvpAttackPercent + FactionDamagePercent(attacker, defender)) / 100
             * (100 - Math.Min(MaxPvpDefencePercent, defender.PvpDefencePercent)) / 100);
+
+    private static int FactionDamagePercent(CombatStats attacker, CombatStats defender) => defender.Faction switch
+    {
+        FactionType.Angel => attacker.AngelDamagePercent,
+        FactionType.Demon => attacker.DemonDamagePercent,
+        _ => 0,
+    };
 
     private static void Cancel(HitRequest request) =>
         request.Completion.TrySetResult(new HitOutcome(HitStatus.Cancelled, 0, SuPacketHitMode.SuccessAttack, false));
