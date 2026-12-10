@@ -121,6 +121,20 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         }
 
         [TestMethod]
+        public async Task APercentSlowCutsTheSpeedByItsShare()
+        {
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            Buffs.Setup(b => b.GetActiveBuffs(character)).Returns(new[]
+            {
+                Buff(9, Move(BCardEffect.MoveMoveSpeedDecreased, 50)),
+            });
+
+            Assert.AreEqual(6, SpeedCalculationService.CalculateSpeed(character));
+        }
+
+        [TestMethod]
         public async Task ARootedCharacterHasNoSpeed()
         {
             SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);

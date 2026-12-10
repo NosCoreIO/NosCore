@@ -505,6 +505,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Killed by another player while wearing a Karate Hairstyle (85/22, 20%), the "reputation
       reduced" line shows 20% less than without it, and the killer gains that smaller amount
 
+### Damage, speed and recovery shares — BCard types 19/2, 34/5, 35/5, 71/22, 81/3 and 108/51
+
+- [ ] Under Glue (19/22, -50%) the character walks at half speed, and the speed returns when it ends
+- [ ] Under Head Shot (71/22, -80%) a Huge Recovery Potion heals a fifth of its usual 1500 HP
+- [ ] With Attack Magic +9 (108/51) every hit grows by a quarter of the character's magic defence
+- [ ] Power of Unyielding (34/51) lowers the damage taken more the lower the HP bar is
+- [ ] Power of Resistance (35/51) lowers the damage taken once per debuff on the character, up to its cap
+- [ ] Light of Judgement (81/31) lengthens only the cooldowns of magic skills
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers

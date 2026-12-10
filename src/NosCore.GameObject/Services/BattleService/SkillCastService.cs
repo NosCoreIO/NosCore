@@ -22,6 +22,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -39,7 +40,7 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         mpCost = 0;
         var now = clock.GetCurrentInstant();
-        if (skill.Skill == null || skill.LastUse is { } lastUse && lastUse.Plus(Cooldown(character, skill.Skill.Cooldown)) >= now)
+        if (skill.Skill == null || skill.LastUse is { } lastUse && lastUse.Plus(Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type)) >= now)
         {
             return SkillCastRefusal.OnCooldown;
         }
@@ -101,10 +102,16 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
         await buffService.ApplyCastingEffectsAsync(character);
     }
 
-    public Duration Cooldown(PlayerComponentBundle character, short cooldown)
+    public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType)
     {
-        var percent = Percent(character, equipmentStatsService.Resolve(character).BCards,
-            BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
+        var gear = equipmentStatsService.Resolve(character).BCards;
+        var percent = Percent(character, gear, BCardEffect.MoraleSkillCooldownIncreased, BCardEffect.MoraleSkillCooldownDecreased);
+        if (DamageCalculator.KindOf(skillType, character.Class) == AttackKind.Magical)
+        {
+            percent += Percent(character, gear, BCardEffect.AbsorbedSpiritMagicCooldownIncreased,
+                BCardEffect.AbsorbedSpiritMagicCooldownDecreased);
+        }
+
         return Duration.FromMilliseconds(cooldown * 100L * (100 + Math.Max(-MaximumCooldownDecrease, percent)) / 100);
     }
 

@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Services.TransformationService
             character.SpCooldown = (short)character.Skills.Values
                 .Where(s => s.Skill.IsSpecialist())
                 .Select(s => s.LastUse is { } lastUse
-                    ? (int)Math.Ceiling((lastUse.Plus(skillCastService.Cooldown(character, s.Skill.Cooldown)) - now).TotalSeconds)
+                    ? (int)Math.Ceiling((lastUse.Plus(skillCastService.Cooldown(character, s.Skill.Cooldown, s.Skill.Type)) - now).TotalSeconds)
                     : 0)
                 .Append(30)
                 .Max();

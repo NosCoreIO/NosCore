@@ -806,7 +806,7 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (origin is not PlayerComponentBundle character) return;
 
-            var cooldown = skillCastService.Cooldown(character, skill.Cooldown);
+            var cooldown = skillCastService.Cooldown(character, skill.Cooldown, skill.Type);
             await character.SendPacketAsync(new SkillResetPacket
             {
                 CastId = StartCooldownMark,
@@ -819,7 +819,7 @@ namespace NosCore.GameObject.Services.BattleService
         {
             if (origin is not PlayerComponentBundle character) return;
 
-            var readyAt = clock.GetCurrentInstant().Plus(skillCastService.Cooldown(character, skill.Cooldown));
+            var readyAt = clock.GetCurrentInstant().Plus(skillCastService.Cooldown(character, skill.Cooldown, skill.Type));
             character.PendingResets[skill.CastId] = readyAt;
         }
 

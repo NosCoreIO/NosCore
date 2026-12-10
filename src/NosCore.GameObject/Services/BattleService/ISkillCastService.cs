@@ -24,5 +24,5 @@ public interface ISkillCastService
     Task SpendAsync(PlayerComponentBundle character, CharacterSkill skill, int mpCost);
 
     // A skill's cooldown once the caster's buffs and gear have lengthened or shortened it.
-    Duration Cooldown(PlayerComponentBundle character, short cooldown);
+    Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType);
 }
