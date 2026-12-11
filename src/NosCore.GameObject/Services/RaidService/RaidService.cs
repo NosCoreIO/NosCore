@@ -991,7 +991,8 @@ namespace NosCore.GameObject.Services.RaidService
                 ArgumentType = team.IsHardcore ? HardcoreRaidCall : RaidCall,
                 Game18NArguments = { boss, leader.Character.Name },
             };
-            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity && s.Character.Group != team).ToList())
+            var outsiders = sessionRegistry.GetSessions(s => s.TryGetCharacter(out var character) && character.Group != team).ToList();
+            foreach (var session in outsiders)
             {
                 await session.SendPacketAsync(call);
             }
