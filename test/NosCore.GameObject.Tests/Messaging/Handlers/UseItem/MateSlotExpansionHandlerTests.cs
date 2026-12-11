@@ -119,7 +119,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(expected, (int)_session.Character.CharacterDto.MaxPartnerCount);
 
         private void TheExtraPartnerSlotsShouldBeSent_(byte extra) =>
-            Assert.AreEqual(extra, _session.LastPackets.OfType<ScPStcPacket>().Single().Unknown);
+            Assert.AreEqual(extra, _session.LastPackets.OfType<ScPStcPacket>().Single().ExtraPartnerSlots);
 
         private void AnExpansionInTheBag()
         {
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == message));
 
         private void PetPageCountShouldBeSent_(int extraPages) =>
-            PacketAssert.AreEqual(new ScPStcPacket { MaxMateCountTenths = extraPages },
+            PacketAssert.AreEqual(new ScPStcPacket { ExtraPetPages = extraPages },
                 _session.LastPackets.OfType<ScPStcPacket>().Single());
 
         private void TheExpansionQuestionShouldBeAsked()

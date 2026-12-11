@@ -34,8 +34,8 @@ namespace NosCore.GameObject.Ecs.Extensions
         // slots plus the extra ones; the first page and the three slots are implied.
         public static ScPStcPacket GenerateScPStc(this PlayerComponentBundle owner) => new()
         {
-            MaxMateCountTenths = Math.Max(owner.PetSlots() / PetSlotsPerPage - 1, 0),
-            Unknown = (byte)(owner.PartnerSlots() - BasePartnerSlots)
+            ExtraPetPages = Math.Max(owner.PetSlots() / PetSlotsPerPage - 1, 0),
+            ExtraPartnerSlots = (byte)(owner.PartnerSlots() - BasePartnerSlots)
         };
     }
 }
