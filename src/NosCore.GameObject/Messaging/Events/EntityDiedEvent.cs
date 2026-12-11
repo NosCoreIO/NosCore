@@ -23,9 +23,9 @@ namespace NosCore.GameObject.Messaging.Events
             : this(victim, killer, SnapshotHits(victim)) { }
 
         // Read when handled, possibly after a map change replaced a player's entity.
-        public IAliveEntity Victim { get => field.Live(); init; } = Victim;
+        public IAliveEntity Victim { get; init; } = Victim;
 
-        public IAliveEntity? Killer { get => field?.Live(); init; } = Killer;
+        public IAliveEntity? Killer { get; init; } = Killer;
 
         public long? FirstHitCharacterId { get; init; } = Victim.FirstHitCharacterId;
 

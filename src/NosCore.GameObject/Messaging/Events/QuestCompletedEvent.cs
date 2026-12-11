@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Events
         public IAliveEntity? Subject => Character;
 
         // Read when handled, possibly after a map change replaced a player's entity.
-        public PlayerComponentBundle Character { get => field.Live(); init; } = Character;
+        public PlayerComponentBundle Character { get; init; } = Character;
 
         public bool PlayerHasLeft => Character.HasLeft;
     }

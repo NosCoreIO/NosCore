@@ -64,7 +64,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(ChargeComponent),
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
-    typeof(TeleportMarkComponent)
+    typeof(TeleportMarkComponent),
+    typeof(EntityLocationComponent)
 )]
 public readonly partial struct PlayerComponentBundle : INamedEntity
 {
@@ -105,8 +106,8 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     {
         get
         {
-            var live = this.Live();
-            return live.World != null && !live.World.IsAlive(live.Entity);
+            var (entity, world) = At;
+            return world != null && !world.IsAlive(entity);
         }
     }
 
@@ -330,5 +331,5 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     }
 
     // A player found just before their entity was taken down has nobody left to send to.
-    private IPacketSender? LiveSender => World.TryGetComponent<PlayerNetworkComponent>(Entity)?.Sender;
+    private IPacketSender? LiveSender => At is var (entity, world) ? world.TryGetComponent<PlayerNetworkComponent>(entity)?.Sender : null;
 }

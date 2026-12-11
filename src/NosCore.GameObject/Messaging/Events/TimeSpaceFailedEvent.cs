@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Messaging.Events
     {
         public IAliveEntity? Subject => Character;
 
-        public PlayerComponentBundle Character { get => field.Live(); init; } = Character;
+        public PlayerComponentBundle Character { get; init; } = Character;
 
         public bool PlayerHasLeft => Character.HasLeft;
     }

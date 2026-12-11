@@ -20,8 +20,8 @@ namespace NosCore.GameObject.Messaging.Events
         public IAliveEntity? Subject => Victim;
 
         // Read when handled, possibly after a map change replaced a player's entity.
-        public IAliveEntity Victim { get => field.Live(); init; } = Victim;
+        public IAliveEntity Victim { get; init; } = Victim;
 
-        public IAliveEntity Captor { get => field.Live(); init; } = Captor;
+        public IAliveEntity Captor { get; init; } = Captor;
     }
 }

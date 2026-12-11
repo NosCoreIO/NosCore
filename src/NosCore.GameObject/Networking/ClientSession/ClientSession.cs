@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Networking.ClientSession
                     return null;
                 }
 
-                if (slot.Bundle.World != null && slot.Bundle.World.IsAlive(slot.Bundle.Entity))
+                if (slot.Bundle.At is var (entity, world) && world != null && world.IsAlive(entity))
                 {
                     return slot;
                 }
@@ -273,9 +273,9 @@ namespace NosCore.GameObject.Networking.ClientSession
         public void ClearPlayerEntity()
         {
             var slot = Interlocked.Exchange(ref _player, null);
-            if (slot != null && slot.Bundle.Entity != default && slot.Bundle.World != null)
+            if (slot?.Bundle.At is var (entity, world) && entity != default && world != null)
             {
-                slot.Bundle.World.DestroyEntity(slot.Bundle.Entity);
+                world.DestroyEntity(entity);
             }
             HasSelectedCharacter = false;
         }

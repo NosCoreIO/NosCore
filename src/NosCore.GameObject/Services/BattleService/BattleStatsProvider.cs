@@ -248,7 +248,8 @@ public sealed class BattleStatsProvider(
     {
         if (entity is PlayerComponentBundle player)
         {
-            var comp = player.World.TryGetComponent<CombatComponent>(player.Entity);
+            var (playerEntity, world) = player.At;
+            var comp = world.TryGetComponent<CombatComponent>(playerEntity);
             if (comp.HasValue) return comp.Value;
         }
         return default;

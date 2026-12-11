@@ -199,17 +199,47 @@ public class ComponentBundleGenerator : IIncrementalGenerator
         sb.AppendLine($"public partial struct {bundle.Name}");
         sb.AppendLine("{");
 
-        // Generate Entity and World as readonly fields
-        sb.AppendLine("    public readonly Entity Entity;");
-        sb.AppendLine("    public readonly MapWorld World;");
-        sb.AppendLine();
-
-        // Generate constructor
-        sb.AppendLine($"    public {bundle.Name}(Entity entity, MapWorld world)");
-        sb.AppendLine("    {");
-        sb.AppendLine("        Entity = entity;");
-        sb.AppendLine("        World = world;");
-        sb.AppendLine("    }");
+        // A bundle with an EntityLocationComponent follows its entity into another world: every
+        // copy of it reads where the entity is now. At reads the place once, so a world and an
+        // entity from two different moments are never paired.
+        var tracked = bundle.Components.Any(c => c.Name == "EntityLocationComponent");
+        if (tracked)
+        {
+            sb.AppendLine("    private readonly Entity __entity;");
+            sb.AppendLine("    private readonly MapWorld __world;");
+            sb.AppendLine("    private readonly EntityLocation? __location;");
+            sb.AppendLine("    public Entity Entity => __location is { } l ? l.Current.Entity : __entity;");
+            sb.AppendLine("    public MapWorld World => __location is { } l ? l.Current.World : __world;");
+            sb.AppendLine("    // Entity and World read together: read one at a time, a map change between them pairs one world with another's entity.");
+            sb.AppendLine("    public (Entity Entity, MapWorld World) At => __location?.Current is { } p ? (p.Entity, p.World) : (__entity, __world);");
+            sb.AppendLine();
+            sb.AppendLine($"    public {bundle.Name}(Entity entity, MapWorld world)");
+            sb.AppendLine("    {");
+            sb.AppendLine("        __entity = entity;");
+            sb.AppendLine("        __world = world;");
+            sb.AppendLine("        __location = world?.Locate(entity);");
+            sb.AppendLine("    }");
+            sb.AppendLine();
+            sb.AppendLine($"    public {bundle.Name}(EntityLocation location)");
+            sb.AppendLine("    {");
+            sb.AppendLine("        var place = location.Current;");
+            sb.AppendLine("        __entity = place.Entity;");
+            sb.AppendLine("        __world = place.World;");
+            sb.AppendLine("        __location = location;");
+            sb.AppendLine("    }");
+        }
+        else
+        {
+            sb.AppendLine("    public readonly Entity Entity;");
+            sb.AppendLine("    public readonly MapWorld World;");
+            sb.AppendLine("    public (Entity Entity, MapWorld World) At => (Entity, World);");
+            sb.AppendLine();
+            sb.AppendLine($"    public {bundle.Name}(Entity entity, MapWorld world)");
+            sb.AppendLine("    {");
+            sb.AppendLine("        Entity = entity;");
+            sb.AppendLine("        World = world;");
+            sb.AppendLine("    }");
+        }
         sb.AppendLine();
 
         // Find duplicate property names across all components
@@ -228,32 +258,35 @@ public class ComponentBundleGenerator : IIncrementalGenerator
 
         foreach (var component in bundle.Components)
         {
-            sb.AppendLine($"    public static implicit operator {component.Name}({bundle.Name} bundle) =>");
-            sb.AppendLine($"        bundle.World.Read<{component.Name}, {component.Name}>(bundle.Entity, static (in {component.Name} component) => component);");
+            sb.AppendLine($"    public static implicit operator {component.Name}({bundle.Name} bundle)");
+            sb.AppendLine("    {");
+            sb.AppendLine("        var (entity, world) = bundle.At;");
+            sb.AppendLine($"        return world.Read<{component.Name}, {component.Name}>(entity, static (in {component.Name} component) => component);");
+            sb.AppendLine("    }");
         }
         sb.AppendLine();
 
         // Several fields of one component changed as a single step.
-        sb.AppendLine("    public bool Update<T>(ComponentChange<T> change) where T : struct => World.Update(Entity, change);");
+        sb.AppendLine("    public bool Update<T>(ComponentChange<T> change) where T : struct\n    {\n        var (entity, world) = At;\n        return world.Update(entity, change);\n    }");
         sb.AppendLine();
 
         // The copy takes both worlds' locks in their fixed order before reading anything.
         sb.AppendLine("    public global::Arch.Core.Entity CopyTo(MapWorld target)");
         sb.AppendLine("    {");
         sb.AppendLine("        var __entity = default(global::Arch.Core.Entity);");
-        sb.AppendLine("        var __self = this;");
-        sb.AppendLine("        MapWorld.Exclusive(World, target, () => __self.World.Exclusive(source => target.Exclusive(destination =>");
+        sb.AppendLine("        var (__from, __world) = At;");
+        sb.AppendLine("        MapWorld.Exclusive(__world, target, () => __world.Exclusive(source => target.Exclusive(destination =>");
         sb.AppendLine("        {");
         sb.AppendLine($"            var types = new global::System.Collections.Generic.List<ComponentType>({bundle.Components.Count});");
         foreach (var component in bundle.Components)
         {
-            sb.AppendLine($"            if (source.Has<{component.Name}>(__self.Entity)) types.Add(Component<{component.Name}>.ComponentType);");
+            sb.AppendLine($"            if (source.Has<{component.Name}>(__from)) types.Add(Component<{component.Name}>.ComponentType);");
         }
         sb.AppendLine("            __entity = destination.Create(types.ToArray());");
         foreach (var component in bundle.Components)
         {
-            var value = component.IsMapScoped ? $"global::{component.Namespace}.{component.Name}.Fresh" : $"source.Get<{component.Name}>(__self.Entity)";
-            sb.AppendLine($"            if (source.Has<{component.Name}>(__self.Entity)) destination.Set(__entity, {value});");
+            var value = component.IsMapScoped ? $"global::{component.Namespace}.{component.Name}.Fresh" : $"source.Get<{component.Name}>(__from)";
+            sb.AppendLine($"            if (source.Has<{component.Name}>(__from)) destination.Set(__entity, {value});");
         }
         sb.AppendLine("        })));");
         sb.AppendLine("        return __entity;");
@@ -275,13 +308,28 @@ public class ComponentBundleGenerator : IIncrementalGenerator
                 {
                     sb.AppendLine($"    public {prop.Type} {memberName}");
                     sb.AppendLine("    {");
-                    sb.AppendLine($"        get => World.Read<{component.Name}, {prop.Type}>(Entity, static (in {component.Name} component) => component.{prop.Name});");
-                    sb.AppendLine($"        set => World.Write<{component.Name}, {prop.Type}>(Entity, value, static (ref {component.Name} component, {prop.Type} value) => component.{prop.Name} = value);");
+                    sb.AppendLine("        get");
+                    sb.AppendLine("        {");
+                    sb.AppendLine("            var (entity, world) = At;");
+                    sb.AppendLine($"            return world.Read<{component.Name}, {prop.Type}>(entity, static (in {component.Name} component) => component.{prop.Name});");
+                    sb.AppendLine("        }");
+                    sb.AppendLine("        set");
+                    sb.AppendLine("        {");
+                    sb.AppendLine("            var (entity, world) = At;");
+                    sb.AppendLine($"            world.Write<{component.Name}, {prop.Type}>(entity, value, static (ref {component.Name} component, {prop.Type} value) => component.{prop.Name} = value);");
+                    sb.AppendLine("        }");
                     sb.AppendLine("    }");
                 }
                 else
                 {
-                    sb.AppendLine($"    public {prop.Type} {memberName} => World.Read<{component.Name}, {prop.Type}>(Entity, static (in {component.Name} component) => component.{prop.Name});");
+                    sb.AppendLine($"    public {prop.Type} {memberName}");
+                    sb.AppendLine("    {");
+                    sb.AppendLine("        get");
+                    sb.AppendLine("        {");
+                    sb.AppendLine("            var (entity, world) = At;");
+                    sb.AppendLine($"            return world.Read<{component.Name}, {prop.Type}>(entity, static (in {component.Name} component) => component.{prop.Name});");
+                    sb.AppendLine("        }");
+                    sb.AppendLine("    }");
                 }
             }
             sb.AppendLine();
