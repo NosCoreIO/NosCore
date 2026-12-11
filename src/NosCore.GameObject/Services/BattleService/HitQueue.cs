@@ -290,6 +290,11 @@ public sealed class HitQueue(
             await damageLeechService.ApplyAsync(request.Origin, dealt);
             if (!killed)
             {
+                if (dealt > 0 && !ReferenceEquals(request.Origin, target))
+                {
+                    await buffService.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken);
+                }
+
                 await damageLeechService.ReceiveAsync(target, dealt);
                 await damageLeechService.DrainAsync(request.Origin, target, request.Skill.BCards);
             }

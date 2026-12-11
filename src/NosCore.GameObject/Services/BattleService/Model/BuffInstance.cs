@@ -46,6 +46,8 @@ public sealed record BuffInstance(
 
     public int ArmourDamagePrevented { get; init; }
 
+    public int HitsRecovered { get; init; }
+
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
     public byte? CasterLevel { get; init; }
 

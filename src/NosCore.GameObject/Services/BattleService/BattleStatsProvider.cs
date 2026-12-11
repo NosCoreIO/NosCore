@@ -313,6 +313,11 @@ public sealed class BattleStatsProvider(
                     var percent = taken.Increased ? card.SecondData : -card.SecondData;
                     (totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(card.FirstData, percent, taken.Kind, taken.Element));
                 }
+                else if (effect is BCardEffect.AbsorptionAllAttackIncreased or BCardEffect.AbsorptionAllAttackDecreased)
+                {
+                    var percent = effect == BCardEffect.AbsorptionAllAttackIncreased ? card.SecondData : -card.SecondData;
+                    (totals.LowLevelDamageTaken ??= []).Add(new LowLevelDamageTaken(card.FirstData, percent));
+                }
                 else if (effect is BCardEffect.MultAttackDamageTakenReducedByMissingHp or BCardEffect.MultAttackDamageDealtIncreasedByMissingHp)
                 {
                     var share = card.FirstData > 0 ? MissingHpPercent(target) / card.FirstData : 0;
@@ -421,6 +426,7 @@ public sealed class BattleStatsProvider(
             DemonDamagePercent = stats.DemonDamagePercent + totals.DemonDamage,
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
+            LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
@@ -504,6 +510,7 @@ public sealed class BattleStatsProvider(
         public int DefencePercent, MaxHpPercentPerHit;
         public List<ChanceDamage>? ChanceDamage;
         public List<ChanceDamageTaken>? ChanceDamageTaken;
+        public List<LowLevelDamageTaken>? LowLevelDamageTaken;
         public List<ChanceDamage>? DefenceIgnoredChance;
         public List<ChanceDamage>? CriticalDamageReceivedChance;
         public List<RaceAttack>? RaceAttack;

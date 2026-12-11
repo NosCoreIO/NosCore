@@ -11,6 +11,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -53,6 +54,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Task DrainWith(params BCardDto[] skillCards) =>
             World.Create<DamageLeechService>().DrainAsync(Attacker, Target, skillCards);
+
+        [TestMethod]
+        public async Task EachHitTakenRestoresAShareOfTheMaximumUpToItsCount()
+        {
+            Target.BuffState().NotNull()[1457] = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { Card(BCardEffect.DamageHpPerAttackReceived, 10, 2) });
+            Target.Hp = 100;
+            var share = Target.MaxHp / 10;
+            var receive = World.Create<DamageLeechService>();
+
+            await receive.ReceiveAsync(Target, 50);
+            await receive.ReceiveAsync(Target, 50);
+            await receive.ReceiveAsync(Target, 50);
+
+            Assert.AreEqual(100 + 2 * share, Target.Hp);
+        }
 
         [TestMethod]
         public async Task ADodgeHealsBySharesOfTheMissingHpAndAFlatAmount()

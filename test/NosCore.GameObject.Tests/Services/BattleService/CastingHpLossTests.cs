@@ -57,6 +57,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACastCostsHpFromTheMpItSpent()
+        {
+            await new Spec("A card taking 150% of the MP consumed makes a 10 MP cast cost 15 HP")
+                .Given(TheCharacterHasFullHp)
+                .AndAsync(ALevel_MonsterInflicts_, (byte)10, new BCardDto
+                {
+                    Type = BCardEffect.HealingBurningAndCastingHpDecreasedByConsumingMp.Type(),
+                    SubType = BCardEffect.HealingBurningAndCastingHpDecreasedByConsumingMp.SubType(),
+                    FirstData = 150,
+                })
+                .WhenAsync(CastingASkillAsync)
+                .Then(TheCharacterShouldHaveLost_Hp, 15)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EveryCastCostsItAgain()
         {
             await new Spec("A loss that does not scale is taken as it is, at every cast")
