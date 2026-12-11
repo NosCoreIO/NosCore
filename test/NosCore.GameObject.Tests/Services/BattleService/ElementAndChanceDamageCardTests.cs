@@ -101,6 +101,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ALoaAddsDamageOnAnyHitWhenItsChanceRolls()
+        {
+            var stats = StatsWith(0,
+                Card(BCardEffect.LionLoaDamageChance, 10, 50),
+                Card(BCardEffect.BearLoaDamageChance, 20, 50));
+
+            CollectionAssert.AreEqual(new[] { new ChanceDamage(10, 50), new ChanceDamage(20, 50) }, stats.ChanceDamage?.ToArray());
+        }
+
+        [TestMethod]
         public void AHigherLevelMonsterChanceKeepsItsCondition()
         {
             var stats = StatsWith(0,

@@ -21,7 +21,7 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
     // The card texts of 104/11 and 20/32 cap them at "50% of the max. HP of the player with the buff".
     private const int MaxReflectedPercentOfMaxHp = 50;
 
-    public async Task ReflectAsync(IAliveEntity target, IAliveEntity attacker, int damageTaken)
+    public async Task ReflectAsync(IAliveEntity target, IAliveEntity attacker, int damageTaken, bool critical = false)
     {
         if (damageTaken <= 0 || ReferenceEquals(target, attacker) || !attacker.IsAlive)
         {
@@ -46,6 +46,9 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
                     hpLoss += Math.Min(Share(damageTaken, card.SecondData), cap);
                     break;
                 case BCardEffect.ReflectOnDefenceNegated when Rolls(card.FirstData):
+                    hpLoss += Share(damageTaken, card.SecondData);
+                    break;
+                case BCardEffect.ReflectCritOnDefence when critical && Rolls(card.FirstData):
                     hpLoss += Share(damageTaken, card.SecondData);
                     break;
                 case BCardEffect.ReflectionEnemyHpDecreased:

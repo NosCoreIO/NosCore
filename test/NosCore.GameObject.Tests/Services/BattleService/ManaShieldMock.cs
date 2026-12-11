@@ -19,5 +19,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ReturnsAsync((IAliveEntity _, int damage) => damage);
             return shield.Object;
         }
+
+        public static IMagicArmourService Armourless()
+        {
+            var armour = new Mock<IMagicArmourService>();
+            armour.Setup(s => s.AbsorbAsync(It.IsAny<IAliveEntity>(), It.IsAny<int>()))
+                .ReturnsAsync((IAliveEntity _, int damage) => damage);
+            return armour.Object;
+        }
     }
 }

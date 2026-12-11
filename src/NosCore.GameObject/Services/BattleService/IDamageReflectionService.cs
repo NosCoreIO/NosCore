@@ -12,5 +12,5 @@ namespace NosCore.GameObject.Services.BattleService;
 public interface IDamageReflectionService
 {
     /// <summary>Turns a share of the damage the target just took back on the attacker (types 20 and 104).</summary>
-    Task ReflectAsync(IAliveEntity target, IAliveEntity attacker, int damageTaken);
+    Task ReflectAsync(IAliveEntity target, IAliveEntity attacker, int damageTaken, bool critical = false);
 }
