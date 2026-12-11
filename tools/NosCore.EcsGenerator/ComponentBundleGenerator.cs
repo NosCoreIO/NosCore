@@ -210,7 +210,8 @@ public class ComponentBundleGenerator : IIncrementalGenerator
             sb.AppendLine("    private readonly EntityLocation? __location;");
             sb.AppendLine("    public Entity Entity => __location is { } l ? l.Current.Entity : __entity;");
             sb.AppendLine("    public MapWorld World => __location is { } l ? l.Current.World : __world;");
-            sb.AppendLine("    private (Entity Entity, MapWorld World) At => __location?.Current is { } p ? (p.Entity, p.World) : (__entity, __world);");
+            sb.AppendLine("    // Entity and World read together: read one at a time, a map change between them pairs one world with another's entity.");
+            sb.AppendLine("    public (Entity Entity, MapWorld World) At => __location?.Current is { } p ? (p.Entity, p.World) : (__entity, __world);");
             sb.AppendLine();
             sb.AppendLine($"    public {bundle.Name}(Entity entity, MapWorld world)");
             sb.AppendLine("    {");
@@ -231,7 +232,7 @@ public class ComponentBundleGenerator : IIncrementalGenerator
         {
             sb.AppendLine("    public readonly Entity Entity;");
             sb.AppendLine("    public readonly MapWorld World;");
-            sb.AppendLine("    private (Entity Entity, MapWorld World) At => (Entity, World);");
+            sb.AppendLine("    public (Entity Entity, MapWorld World) At => (Entity, World);");
             sb.AppendLine();
             sb.AppendLine($"    public {bundle.Name}(Entity entity, MapWorld world)");
             sb.AppendLine("    {");

@@ -320,7 +320,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         public static ConcurrentDictionary<short, BuffInstance>? BuffState(this IAliveEntity aliveEntity) =>
             aliveEntity switch
             {
-                PlayerComponentBundle p => p.World.TryGetComponent<BuffStateComponent>(p.Entity)?.ActiveBuffs,
+                PlayerComponentBundle { At: var (entity, world) } => world.TryGetComponent<BuffStateComponent>(entity)?.ActiveBuffs,
                 MonsterComponentBundle m => m.World.TryGetComponent<BuffStateComponent>(m.Entity)?.ActiveBuffs,
                 NpcComponentBundle n => n.World.TryGetComponent<BuffStateComponent>(n.Entity)?.ActiveBuffs,
                 MateComponentBundle mate => mate.World.TryGetComponent<BuffStateComponent>(mate.Entity)?.ActiveBuffs,

@@ -732,7 +732,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     // Only an entity on the bearer's map is changed from the pulse: that map's executor is the one running.
     private static bool IsOn(IAliveEntity entity, MapInstance map) => entity switch
     {
-        PlayerComponentBundle p => p.World == map.EcsWorld && map.EcsWorld.IsAlive(p.Entity),
+        PlayerComponentBundle { At: var (playerEntity, world) } => world == map.EcsWorld && world.IsAlive(playerEntity),
         MonsterComponentBundle m => m.World == map.EcsWorld && map.EcsWorld.IsAlive(m.Entity),
         NpcComponentBundle n => n.World == map.EcsWorld && map.EcsWorld.IsAlive(n.Entity),
         MateComponentBundle mate => mate.World == map.EcsWorld && map.EcsWorld.IsAlive(mate.Entity),

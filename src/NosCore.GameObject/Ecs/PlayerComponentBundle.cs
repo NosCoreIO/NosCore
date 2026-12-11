@@ -331,5 +331,5 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     }
 
     // A player found just before their entity was taken down has nobody left to send to.
-    private IPacketSender? LiveSender => World.TryGetComponent<PlayerNetworkComponent>(Entity)?.Sender;
+    private IPacketSender? LiveSender => At is var (entity, world) ? world.TryGetComponent<PlayerNetworkComponent>(entity)?.Sender : null;
 }
