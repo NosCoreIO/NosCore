@@ -33,11 +33,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ABurnTakesHpEveryPulse()
         {
-            await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = 150);
+            // A full bar keeps regeneration from landing before the first pulse.
+            await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = MostHp);
 
-            var burnt = await alice.ExpectAsync<StatPacket>(p => p.Hp < 150, "the first pulse", FewPulses);
+            var burnt = await alice.ExpectAsync<StatPacket>(p => p.Hp < MostHp, "the first pulse", FewPulses);
 
-            Assert.AreEqual(150 - WorldData.BurnPerPulse, burnt.Hp);
+            Assert.AreEqual(MostHp - WorldData.BurnPerPulse, burnt.Hp);
             Assert.AreEqual(MostMp, burnt.Mp, "the MP is left alone");
         }
 
