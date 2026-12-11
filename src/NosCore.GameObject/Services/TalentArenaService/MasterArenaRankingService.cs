@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Options;
 using NodaTime;
+using NosCore.GameObject.Ecs;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -34,7 +35,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public TARankPacket GetRanking()
         {
             var serverId = worldConfiguration.Value.ServerId;
-            var online = sessionRegistry.GetCharacters().Select(c => c.CharacterDto)
+            var online = sessionRegistry.GetCharacters().Select(CharacterMapping.Save)
                 .ToDictionary(c => c.CharacterId);
             var saved = characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0)?
                 .ToList() ?? [];

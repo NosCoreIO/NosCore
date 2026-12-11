@@ -9,6 +9,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking;
@@ -212,10 +213,10 @@ namespace NosCore.GameObject.Services.TalentArenaService
             var now = clock.GetCurrentInstant();
             foreach (var member in party)
             {
-                member.Character.CharacterDto.ResetMasterArenaIfDue(now);
+                member.Character.ResetMasterArenaIfDue(now);
             }
 
-            if (party.Any(m => m.Character.CharacterDto.MasterTicket < 1))
+            if (party.Any(m => m.Character.MasterTicket < 1))
             {
                 await player.SendPacketAsync(Message(Game18NConstString.OneParticipantsNumberofEntriesIsTooLowForTheArenaofMasters));
                 return;
@@ -549,7 +550,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 var player = session.Character;
                 if (kind == ArenaKind.Masters)
                 {
-                    player.CharacterDto.MasterTicket = Math.Max(0, player.CharacterDto.MasterTicket - 1);
+                    player.MasterTicket = Math.Max(0, player.MasterTicket - 1);
                 }
 
                 await player.OnMapAsync(() =>
@@ -631,9 +632,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
         }
 
         // Only a win counts in the Arena of Masters, for MasterPointsPerWin points.
-        public static int RecordMasters(CharacterDto record, ArenaTeamType team, ArenaResultType result, Instant now)
+        public static int RecordMasters(ref ArenaRecordComponent record, ArenaTeamType team, ArenaResultType result, Instant now)
         {
-            record.ResetMasterArenaIfDue(now);
+            MasterArenaSeason.ResetMasterArenaIfDue(ref record, now);
             if (result != (team == ArenaTeamType.Zenas ? ArenaResultType.ZenasWon : ArenaResultType.EreniaWon))
             {
                 return 0;
@@ -644,7 +645,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         }
 
         // A draw counts as neither a win nor a loss.
-        public static void Record(CharacterDto record, ArenaTeamType team, ArenaResultType result)
+        public static void Record(ref ArenaRecordComponent record, ArenaTeamType team, ArenaResultType result)
         {
             if (result == ArenaResultType.Draw)
             {
@@ -1041,7 +1042,9 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     });
                     if (kind == ArenaKind.Masters)
                     {
-                        var points = RecordMasters(session.Character.CharacterDto, fighter.Team, result, service.Now);
+                        var points = 0;
+                        var now = service.Now;
+                        session.Character.Update((ref ArenaRecordComponent record) => points = RecordMasters(ref record, fighter.Team, result, now));
                         if (points > 0)
                         {
                             await session.SendPacketAsync(new MsgiPacket
@@ -1057,7 +1060,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     }
 
                     var won = result == (fighter.Team == ArenaTeamType.Zenas ? ArenaResultType.ZenasWon : ArenaResultType.EreniaWon);
-                    Record(session.Character.CharacterDto, fighter.Team, result);
+                    session.Character.Update((ref ArenaRecordComponent record) => Record(ref record, fighter.Team, result));
                     foreach (var gift in won ? definition.GiftItems : definition.ConsolationItems)
                     {
                         await service.RewardAsync(session.Character, gift.VNum, gift.Amount);
@@ -1070,7 +1073,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     {
                         if (kind == ArenaKind.Talents)
                         {
-                            session.Character.CharacterDto.TalentSurrender++;
+                            session.Character.TalentSurrender++;
                         }
 
                         session.Character.TalentArenaTeam = null;

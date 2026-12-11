@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 session.Character.MapInstance = _arena;
                 session.Character.MapInstanceId = _arena.MapInstanceId;
                 session.Character.Level = 50;
-                session.Character.CharacterDto.MasterArenaResetAt = World.Clock.GetCurrentInstant();
+                session.Character.MasterArenaResetAt = World.Clock.GetCurrentInstant();
             }
         }
 
@@ -290,7 +290,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         {
             for (var i = 0; i < 3; i++)
             {
-                Player(i).Character.CharacterDto.MasterTicket = i == player ? 0 : 1;
+                Player(i).Character.MasterTicket = i == player ? 0 : 1;
             }
         }
 

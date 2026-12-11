@@ -65,26 +65,26 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .ExecuteAsync();
         }
 
-        private void TheCharacterWasLastResetAt(Instant at) => Session.Character.CharacterDto.Act4ResetAt = at;
+        private void TheCharacterWasLastResetAt(Instant at) => Session.Character.Act4ResetAt = at;
 
         private void TheCharacterHas_Points_KillsAnd_Deaths(int points, int kills, int deaths)
         {
-            Session.Character.CharacterDto.Act4Points = points;
-            Session.Character.CharacterDto.Act4Kill = kills;
-            Session.Character.CharacterDto.Act4Dead = deaths;
+            Session.Character.Act4Points = points;
+            Session.Character.Act4Kill = kills;
+            Session.Character.Act4Dead = deaths;
         }
 
         private Task TheResetJobRuns() => World.Create<ResetGlacernonSeasonHandler>().Handle(new ResetGlacernonSeasonMessage());
 
         private void TheCharacterShouldHave_Points_KillsAnd_Deaths(int points, int kills, int deaths)
         {
-            Assert.AreEqual(points, Session.Character.CharacterDto.Act4Points);
-            Assert.AreEqual(kills, Session.Character.CharacterDto.Act4Kill);
-            Assert.AreEqual(deaths, Session.Character.CharacterDto.Act4Dead);
+            Assert.AreEqual(points, Session.Character.Act4Points);
+            Assert.AreEqual(kills, Session.Character.Act4Kill);
+            Assert.AreEqual(deaths, Session.Character.Act4Dead);
         }
 
         private void TheLastResetShouldBeNow() =>
-            Assert.AreEqual(World.Clock.GetCurrentInstant(), Session.Character.CharacterDto.Act4ResetAt);
+            Assert.AreEqual(World.Clock.GetCurrentInstant(), Session.Character.Act4ResetAt);
 
         private void TheCharacterIsToldTheyWereReset() => PacketAssert.AreEqual(new MsgiPacket
         {

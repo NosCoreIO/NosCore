@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _session.Character.CharacterDto.MaxMateCount = 10;
+            _session.Character.MaxMateCount = 10;
             _handler = World.Create<MateSlotExpansionHandler>();
         }
 
@@ -113,10 +113,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item.ItemInstance.Item.EffectValue = 1;
         }
 
-        private void PartnerSlotsAre_(int slots) => _session.Character.CharacterDto.MaxPartnerCount = (byte)slots;
+        private void PartnerSlotsAre_(int slots) => _session.Character.MaxPartnerCount = (byte)slots;
 
         private void PartnerSlotsShouldBe_(int expected) =>
-            Assert.AreEqual(expected, (int)_session.Character.CharacterDto.MaxPartnerCount);
+            Assert.AreEqual(expected, (int)_session.Character.MaxPartnerCount);
 
         private void TheExtraPartnerSlotsShouldBeSent_(byte extra) =>
             Assert.AreEqual(extra, _session.LastPackets.OfType<ScPStcPacket>().Single().ExtraPartnerSlots);
@@ -137,7 +137,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService[_item.ItemInstanceId] = _item;
         }
 
-        private void PetSlotsAre_(int slots) => _session.Character.CharacterDto.MaxMateCount = (byte)slots;
+        private void PetSlotsAre_(int slots) => _session.Character.MaxMateCount = (byte)slots;
 
         private async Task UsingTheItemWithMode_(byte mode)
         {
@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void PetSlotsShouldBe_(int expected) =>
-            Assert.AreEqual(expected, (int)_session.Character.CharacterDto.MaxMateCount);
+            Assert.AreEqual(expected, (int)_session.Character.MaxMateCount);
 
         private void ItemStackCountShouldBe_(short expected) =>
             Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(ExpansionVNum));

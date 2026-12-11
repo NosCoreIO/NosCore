@@ -6,6 +6,8 @@
 
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.FactionWarService;
 
@@ -24,18 +26,22 @@ public static class GlacernonSeason
 
     public static bool IsCurrent(this CharacterDto character, Instant now) => character.Act4ResetAt >= StartOf(now);
 
-    public static bool ResetAct4IfDue(this CharacterDto character, Instant now)
+    public static bool ResetAct4IfDue(ref Act4RecordComponent record, Instant now)
     {
-        if (character.IsCurrent(now))
+        if (record.Act4ResetAt >= StartOf(now))
         {
             return false;
         }
 
-        var hadHistory = character.Act4Points != 0 || character.Act4Kill != 0 || character.Act4Dead != 0;
-        character.Act4Points = 0;
-        character.Act4Kill = 0;
-        character.Act4Dead = 0;
-        character.Act4ResetAt = now;
+        var hadHistory = record.Act4Points != 0 || record.Act4Kill != 0 || record.Act4Dead != 0;
+        record = new Act4RecordComponent(0, 0, 0, now);
         return hadHistory;
+    }
+
+    public static bool ResetAct4IfDue(this PlayerComponentBundle character, Instant now)
+    {
+        var cleared = false;
+        character.Update((ref Act4RecordComponent record) => cleared = ResetAct4IfDue(ref record, now));
+        return cleared;
     }
 }

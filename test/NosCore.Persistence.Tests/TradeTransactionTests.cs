@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -95,8 +96,8 @@ namespace NosCore.Persistence.Tests
         private async Task TheGiverHasGoldAndAStoredStack()
         {
             Giver.Character.Gold = GiverGold;
-            Giver.Character.CharacterDto.Gold = GiverGold;
-            Assert.IsNotNull(await World.CharacterDao.TryInsertOrUpdateAsync(Giver.Character.CharacterDto));
+            Giver.Character.Gold = GiverGold;
+            Assert.IsNotNull(await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Giver.Character)));
             Giver.Character.InventoryService.Clear();
             Stack = Giver.Character.InventoryService
                 .AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(1012, 10), GiverId))

@@ -517,16 +517,16 @@ public static class PlayerBundleExtensions
             HaveArmor = armor != null,
             ArmorRare = armor?.Rare ?? 0,
             ArmorUpgrade = armor?.Upgrade ?? 0,
-            Act4Kill = player.CharacterDto.Act4Kill,
-            Act4Dead = player.CharacterDto.Act4Dead,
+            Act4Kill = player.Act4Kill,
+            Act4Dead = player.Act4Dead,
             Reputation = player.Reputation,
             Morph = player.UseSp ? player.Morph : 0,
-            TalentWin = player.CharacterDto.TalentWin,
-            TalentLose = player.CharacterDto.TalentLose,
-            TalentSurrender = player.CharacterDto.TalentSurrender,
-            MasterPoints = player.CharacterDto.MasterPoints,
+            TalentWin = player.TalentWin,
+            TalentLose = player.TalentLose,
+            TalentSurrender = player.TalentSurrender,
+            MasterPoints = player.MasterPoints,
             Compliments = player.Compliment,
-            Act4Points = player.CharacterDto.Act4Points,
+            Act4Points = player.Act4Points,
             IsPvpPrimary = false,
             IsPvpSecondary = false,
             IsPvpArmor = false,
@@ -664,12 +664,12 @@ public static class PlayerBundleExtensions
     // Basic points come back in full each UTC day; additional points are never refilled.
     public static bool RefillSpPointsIfDue(this PlayerComponentBundle player, Instant now, IOptions<WorldConfiguration> worldConfiguration)
     {
-        if (player.CharacterDto.SpPointsRefilledAt.InUtc().Date >= now.InUtc().Date)
+        if (player.SpPointsRefilledAt.InUtc().Date >= now.InUtc().Date)
         {
             return false;
         }
 
-        player.CharacterDto.SpPointsRefilledAt = now;
+        player.SpPointsRefilledAt = now;
         if (player.SpPoint >= worldConfiguration.Value.MaxSpPoints)
         {
             return false;

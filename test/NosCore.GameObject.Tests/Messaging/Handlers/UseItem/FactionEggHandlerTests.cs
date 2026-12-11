@@ -1,3 +1,4 @@
+using NosCore.GameObject.Ecs;
 using NosCore.Core.Dao;
 using NosCore.GameObject.Services.ExchangeService;
 using System;
@@ -50,7 +51,7 @@ public class FactionEggHandlerTests
         _session.Character.MapInstance = World.GetBaseMap(1);
         _session.Character.Hp = 100;
         _session.Character.Faction = FactionType.Neutral;
-        _session.Character.CharacterDto.Act4Points = 123;
+        _session.Character.Act4Points = 123;
         var instance = new EggInstance { Amount = 2 };
         _item = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
         _item.Type = NoscorePocketType.Main;
@@ -93,7 +94,7 @@ public class FactionEggHandlerTests
         _item.ItemInstance.Item.EffectValue = (int)target;
         await UseAsync(1);
         Assert.AreEqual(target, _session.Character.Faction);
-        Assert.AreEqual(0, _session.Character.CharacterDto.Act4Points);
+        Assert.AreEqual(0, _session.Character.Act4Points);
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.AreEqual(target, _session.LastPackets.OfType<FsPacket>().Single().Faction);
         Assert.AreEqual(target == FactionType.Angel ? InFactionType.Angel : InFactionType.Demon,
@@ -228,7 +229,7 @@ public class FactionEggHandlerTests
     public async Task ResetPointsSurvivePersistence()
     {
         await UseAsync(1);
-        await World.CharacterDao.TryInsertOrUpdateAsync(_session.Character.CharacterDto).OrThrowAsync();
+        await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(_session.Character)).OrThrowAsync();
         var characterId = _session.Character.CharacterId;
         var saved = await World.CharacterDao.FirstOrDefaultAsync(character =>
             character.CharacterId == characterId);
@@ -345,7 +346,7 @@ public class FactionEggHandlerTests
     private void AssertUnchanged(FactionType faction = FactionType.Neutral)
     {
         Assert.AreEqual(faction, _session.Character.Faction);
-        Assert.AreEqual(123, _session.Character.CharacterDto.Act4Points);
+        Assert.AreEqual(123, _session.Character.Act4Points);
         Assert.AreEqual((short)2, _item.ItemInstance.Amount);
         Assert.IsFalse(_session.LastPackets.OfType<FsPacket>().Any());
     }

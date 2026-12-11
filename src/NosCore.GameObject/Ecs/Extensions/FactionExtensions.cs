@@ -25,9 +25,9 @@ public static class FactionExtensions
             }
         }
 
-        character.CharacterDto.Act4Points = 0;
-        character.CharacterDto.Act4Kill = 0;
-        character.CharacterDto.Act4Dead = 0;
+        character.Act4Points = 0;
+        character.Act4Kill = 0;
+        character.Act4Dead = 0;
     }
 
     public static async Task ChangeFactionAsync(this PlayerComponentBundle character, FactionType faction)

@@ -344,7 +344,7 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
 
         private void NoRaidShouldBeOpenForTheAngels() => Assert.IsNull(_service.OpenRaid(FactionType.Angel));
 
-        private void TheDemonHas_Points(int points) => _demon.Character.CharacterDto.Act4Points = points;
+        private void TheDemonHas_Points(int points) => _demon.Character.Act4Points = points;
 
         private void TheDemonIsLevel_(byte level) => _demon.Character.Level = level;
 
@@ -364,9 +364,9 @@ namespace NosCore.GameObject.Tests.Services.FactionWarService
 
         private static void AssertCounters(ClientSession session, int kills, int deaths, int points)
         {
-            Assert.AreEqual(kills, session.Character.CharacterDto.Act4Kill);
-            Assert.AreEqual(deaths, session.Character.CharacterDto.Act4Dead);
-            Assert.AreEqual(points, session.Character.CharacterDto.Act4Points);
+            Assert.AreEqual(kills, session.Character.Act4Kill);
+            Assert.AreEqual(deaths, session.Character.Act4Dead);
+            Assert.AreEqual(points, session.Character.Act4Points);
         }
 
         private ClientSession Named(string who) => who == "angel" ? _angel : _demon;

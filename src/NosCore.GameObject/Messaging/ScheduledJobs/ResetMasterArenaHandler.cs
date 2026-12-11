@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                 {
                     if (session.HasPlayerEntity)
                     {
-                        session.Character.CharacterDto.ResetMasterArenaIfDue(now);
+                        session.Character.ResetMasterArenaIfDue(now);
                     }
                 }
             }

@@ -125,12 +125,12 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
 
         var guardianCalled = AddProgress(killer.Faction, ProgressPerKill, out _);
 
-        killer.CharacterDto.Act4Kill++;
-        victim.CharacterDto.Act4Dead++;
-        victim.CharacterDto.Act4Points = Math.Max(0, victim.CharacterDto.Act4Points - PointsLostPerDeath);
+        killer.Act4Kill++;
+        victim.Act4Dead++;
+        victim.Act4Points = Math.Max(0, victim.Act4Points - PointsLostPerDeath);
         if (Math.Abs(killer.Level - victim.Level) <= PointsLevelRange)
         {
-            killer.CharacterDto.Act4Points += PointsPerKill;
+            killer.Act4Points += PointsPerKill;
         }
 
         var killerName = killer.Name;

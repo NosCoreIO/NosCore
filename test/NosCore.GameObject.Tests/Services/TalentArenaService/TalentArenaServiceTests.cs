@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Components;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -306,12 +307,12 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private static void Zenas_RecordAfter_Is_(ArenaResultType result, string record)
         {
-            var dto = new CharacterDto();
-            TalentArena.Record(dto, ArenaTeamType.Zenas, result);
+            var dto = new ArenaRecordComponent();
+            TalentArena.Record(ref dto, ArenaTeamType.Zenas, result);
             Assert.AreEqual(record, $"{dto.TalentWin}/{dto.TalentLose}");
         }
 
-        private readonly CharacterDto _masters = new();
+        private ArenaRecordComponent _masters;
 
         private void TheLastResetWasLastMonthWith_Points(int points)
         {
@@ -320,17 +321,17 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         private void TheCharacterWinsAMastersMatchAt(Instant now) =>
-            TalentArena.RecordMasters(_masters, ArenaTeamType.Zenas, ArenaResultType.ZenasWon, now);
+            TalentArena.RecordMasters(ref _masters, ArenaTeamType.Zenas, ArenaResultType.ZenasWon, now);
 
-        private void TheResetRunsAt(Instant now) => _masters.ResetMasterArenaIfDue(now);
+        private void TheResetRunsAt(Instant now) => MasterArenaSeason.ResetMasterArenaIfDue(ref _masters, now);
 
         private void TheCharacterShouldHave_MasterPoints(int points) => Assert.AreEqual(points, _masters.MasterPoints);
 
         private static void Zenas_MasterPointsAfter_Are_(ArenaResultType result, int points)
         {
             var now = Instant.FromUtc(2026, 11, 15, 18, 0);
-            var dto = new CharacterDto { MasterPoints = 5, MasterArenaResetAt = now };
-            Assert.AreEqual(points, TalentArena.RecordMasters(dto, ArenaTeamType.Zenas, result, now));
+            var dto = new ArenaRecordComponent { MasterPoints = 5, MasterArenaResetAt = now };
+            Assert.AreEqual(points, TalentArena.RecordMasters(ref dto, ArenaTeamType.Zenas, result, now));
             Assert.AreEqual(5 + points, dto.MasterPoints);
         }
 

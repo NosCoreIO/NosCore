@@ -43,12 +43,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task UsingATicketAddsAnEntryAndUsesItUp()
         {
             PlaceTicket(ItemEffectType.ArenaOfMastersTicket, amount: 2);
-            _session.Character.CharacterDto.MasterArenaResetAt = World.Clock.GetCurrentInstant();
-            _session.Character.CharacterDto.MasterTicket = 3;
+            _session.Character.MasterArenaResetAt = World.Clock.GetCurrentInstant();
+            _session.Character.MasterTicket = 3;
 
             await UseAsync();
 
-            Assert.AreEqual(4, _session.Character.CharacterDto.MasterTicket);
+            Assert.AreEqual(4, _session.Character.MasterTicket);
             Assert.AreEqual(1, TicketsLeft());
             PacketAssert.AreEqual(new MsgiPacket
             {
@@ -61,14 +61,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task ATicketUsedBeforeTheMonthlyClearKeepsOnlyItsOwnEntry()
         {
             PlaceTicket(ItemEffectType.ArenaOfMastersTicket, amount: 1);
-            _session.Character.CharacterDto.MasterArenaResetAt =
+            _session.Character.MasterArenaResetAt =
                 World.Clock.GetCurrentInstant() - Duration.FromDays(40);
-            _session.Character.CharacterDto.MasterTicket = 3;
+            _session.Character.MasterTicket = 3;
 
             await UseAsync();
             await World.Create<ResetMasterArenaHandler>().Handle(new ResetMasterArenaMessage());
 
-            Assert.AreEqual(1, _session.Character.CharacterDto.MasterTicket);
+            Assert.AreEqual(1, _session.Character.MasterTicket);
         }
 
         [TestMethod]
@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UseAsync();
 
-            Assert.AreEqual(0, _session.Character.CharacterDto.MasterTicket);
+            Assert.AreEqual(0, _session.Character.MasterTicket);
             Assert.AreEqual(1, TicketsLeft());
             Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
         }

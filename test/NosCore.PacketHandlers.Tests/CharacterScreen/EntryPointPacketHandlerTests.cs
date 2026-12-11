@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.PenaltyService;
 using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
@@ -54,7 +55,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             Session = await World.CreateSessionAsync();
             AccountName = Session.Account.Name;
             CharacterId = Session.Character.CharacterId;
-            await World.CharacterDao.TryInsertOrUpdateAsync(Session.Character.CharacterDto).OrThrowAsync();
+            await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Session.Character)).OrThrowAsync();
             Session.ClearPlayerEntity();
             Session.Account = null;
             Logger = World.Freeze<Mock<ILogger<EntryPointPacketHandler>>>();
