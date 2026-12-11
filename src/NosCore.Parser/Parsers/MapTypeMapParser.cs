@@ -162,6 +162,26 @@ namespace NosCore.Parser.Parsers
                     objectset = true;
                 }
 
+                else if ((i > 2699 && i < 2724) || (i > 2749 && i < 2759))
+                {
+                    // Act 8: Dragonveil and the Act 8 Land of Life.
+                    mapTypeId = MapTypeType.Act8;
+                    objectset = true;
+                }
+                else if ((i > 263) && (i < 284))
+                {
+                    // Act 9: the invaded Western Mine, its laboratories and the Undercity.
+                    mapTypeId = MapTypeType.Act9;
+                    objectset = true;
+                }
+                else if ((i > 292) && (i < 308))
+                {
+                    // Act 10: Dimensio's Lab, the five dimensions, the rifts and Nezarun's Fortress.
+                    // The Abyssal maps (284-289) and the caves 290-292 are left out: nothing places them yet.
+                    mapTypeId = MapTypeType.Act10;
+                    objectset = true;
+                }
+
                 // add "act6.1a" and "act6.1d" when ids found
                 if (objectset)
                 {

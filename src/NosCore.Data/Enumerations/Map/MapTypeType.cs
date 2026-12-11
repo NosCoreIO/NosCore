@@ -34,6 +34,9 @@ namespace NosCore.Data.Enumerations.Map
         CitadelAngel = 23,
         CitadelDemon = 24,
         Oasis = 25,
-        CelestialSpire = 26
+        CelestialSpire = 26,
+        Act8 = 27,
+        Act9 = 28,
+        Act10 = 29
     }
 }

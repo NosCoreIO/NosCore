@@ -210,6 +210,24 @@ namespace NosCore.Parser.Parsers
                 },
                 new()
                 {
+                    MapTypeId = MapTypeType.Act8,
+                    MapTypeName = "Act8",
+                    PotionDelay = 300
+                },
+                new()
+                {
+                    MapTypeId = MapTypeType.Act9,
+                    MapTypeName = "Act9",
+                    PotionDelay = 300
+                },
+                new()
+                {
+                    MapTypeId = MapTypeType.Act10,
+                    MapTypeName = "Act10",
+                    PotionDelay = 300
+                },
+                new()
+                {
                     MapTypeId = MapTypeType.Act42,
                     MapTypeName = "Act42",
                     PotionDelay = 5000
