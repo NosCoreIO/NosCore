@@ -99,6 +99,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task ABubbleTheClientEndedIsNoLongerShown()
+        {
+            await using var alice = await HoldingABubbleAsync("Alice");
+            await using var bob = await Harness.EnterAsync("Bob", x: 81);
+            await alice.SendAsync(Write(Text));
+            await alice.ExpectAsync<BubbleReplyPacket>();
+            await alice.SendAsync(new ClientBubbleEndPacket());
+            var refreshed = bob.Mark();
+
+            await alice.SendAsync(new ClientBubblePacket { CharacterId = alice.CharacterId, Message = Text });
+
+            Assert.IsTrue(await bob.NoneSinceAsync<BubblePacket>(refreshed, null, TimeSpan.FromSeconds(1)), "the bubble was ended");
+        }
+
+        [TestMethod]
         public async Task TheBubbleIsGoneOnceItsTimeIsUp()
         {
             await using var alice = await HoldingABubbleAsync("Alice", OwnClock);
