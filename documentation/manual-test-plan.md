@@ -515,6 +515,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Power of Resistance (35/51) lowers the damage taken once per debuff on the character, up to its cap
 - [ ] Light of Judgement (81/31) lengthens only the cooldowns of magic skills
 
+### Magic armour, critical reflection and loa damage — BCard types 107/11, 108/11 and 109
+
+- [ ] Under Magic Armour +9 (107/11, 40 000) a monster's hits leave the HP bar full until the armour has
+      taken 40 000 damage; then the buff icon goes and the next hit lands on HP
+- [ ] Under Eye for an Eye (108/11) a critical hit taken sends the card's share of its damage back to the
+      attacker; an ordinary hit sends nothing
+- [ ] With a lion, eagle, snake or bear loa card (109/11-41) about the card's chance of hits deal half again
+      as much damage
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers

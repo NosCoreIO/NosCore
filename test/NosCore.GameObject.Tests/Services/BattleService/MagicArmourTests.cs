@@ -1,0 +1,62 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Tests.Shared;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    [TestClass]
+    public class MagicArmourTests
+    {
+        private const short ArmourCard = 1790;
+        private TestWorld World;
+        private IAliveEntity Target;
+        private Mock<IBuffService> Buffs;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            Target = (await World.CreateSessionAsync()).Character;
+            Buffs = World.Freeze<Mock<IBuffService>>();
+        }
+
+        private void Armoured(int amount) =>
+            Target.BuffState().NotNull()[ArmourCard] = new BuffInstance(ArmourCard, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { new BCardDto { Type = BCardEffect.MagicArmourFlat.Type(), SubType = BCardEffect.MagicArmourFlat.SubType(), FirstData = amount } });
+
+        private Task<int> Hit(int damage) => World.Create<MagicArmourService>().AbsorbAsync(Target, damage);
+
+        [TestMethod]
+        public async Task TheArmourTakesBlowsUntilItsAmountIsSpent()
+        {
+            Armoured(1000);
+
+            Assert.AreEqual(0, await Hit(400));
+            Assert.AreEqual(0, await Hit(400));
+            Buffs.Verify(b => b.RemoveAsync(It.IsAny<IAliveEntity>(), It.IsAny<short>()), Times.Never);
+
+            Assert.AreEqual(200, await Hit(400));
+            Buffs.Verify(b => b.RemoveAsync(Target, ArmourCard), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task WithoutArmourTheBlowIsUntouched()
+        {
+            Assert.AreEqual(400, await Hit(400));
+        }
+    }
+}

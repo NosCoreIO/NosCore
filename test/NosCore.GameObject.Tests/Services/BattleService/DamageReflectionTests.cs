@@ -47,7 +47,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Buffs.Add(new BuffInstance(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
                 new[] { new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second } }));
 
-        private Task TakeHit(int damage) => World.Create<DamageReflectionService>().ReflectAsync(Defender, Attacker, damage);
+        private Task TakeHit(int damage, bool critical = false) =>
+            World.Create<DamageReflectionService>().ReflectAsync(Defender, Attacker, damage, critical);
+
+        [TestMethod]
+        public async Task ACriticalHitIsReflectedOnlyWhenItIsCritical()
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Holding(BCardEffect.ReflectCritOnDefence, 100, 40);
+
+            await TakeHit(100);
+            Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
+
+            await TakeHit(100, critical: true);
+            Assert.AreEqual(Attacker.MaxHp - 40, Attacker.Hp);
+        }
 
         [TestMethod]
         public async Task ReflectionPowerSendsAShareOfTheDamageBack()
