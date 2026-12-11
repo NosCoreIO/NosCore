@@ -16,6 +16,7 @@ using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -48,6 +49,54 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await owner.DisposeAsync();
                 throw;
             }
+        }
+
+        private static async Task<TestClient> EnterWithAPartnerAsync(byte agility)
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GivePartnerAsync(player, agility);
+            var owner = Harness.Client(player);
+            try
+            {
+                await owner.EnterWorldAsync(player.Slot);
+                await owner.ExpectSinceAsync<ScnPacket>(0, p => p.NpcMonsterVNum == WorldData.PartnerVNum, "her partner");
+                return owner;
+            }
+            catch
+            {
+                await owner.DisposeAsync();
+                throw;
+            }
+        }
+
+        private static MsgiPacket Told(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
+
+        [TestMethod]
+        public async Task APartnerLearnsACardSkillOnceItsAgilityIsFull()
+        {
+            await using var alice = await EnterWithAPartnerAsync(agility: 100);
+            var learning = alice.Mark();
+
+            await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
+
+            PacketAssert.AreEqual(Told(Game18NConstString.YourPartnerNowHasSkill),
+                await alice.ExpectSinceAsync<MsgiPacket>(learning, p => p.Message == Game18NConstString.YourPartnerNowHasSkill));
+            await alice.ExpectSinceAsync<ScnPacket>(learning, p => p.NpcMonsterVNum == WorldData.PartnerVNum, "the partner's card shown again");
+            var again = alice.Mark();
+            await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
+            PacketAssert.AreEqual(Told(Game18NConstString.PartnerHasSkill),
+                await alice.ExpectSinceAsync<MsgiPacket>(again, p => p.Message == Game18NConstString.PartnerHasSkill));
+        }
+
+        [TestMethod]
+        public async Task APartnerWithoutFullAgilityCannotLearnASkill()
+        {
+            await using var alice = await EnterWithAPartnerAsync(agility: 99);
+
+            await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
+
+            PacketAssert.AreEqual(Told(Game18NConstString.PartnerNeedAgility),
+                await alice.ExpectAsync<MsgiPacket>(p => p.Message == Game18NConstString.PartnerNeedAgility));
         }
 
         private static Task CastOnItselfAsync(TestClient owner, long partner) =>

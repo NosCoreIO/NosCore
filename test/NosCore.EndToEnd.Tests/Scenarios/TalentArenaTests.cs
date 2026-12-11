@@ -50,6 +50,41 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task CancellingTheSearchClosesItsWindow()
+        {
+            await using var alice = await InTheOpenArenaAsync("Alice");
+            await ArenaTests.RegisterAsync(alice, NrunRunnerType.ArenaRegisterTalent);
+            await alice.ExpectAsync<BSInfoPacket>(p => p.Mode == BsInfoMode.Open, "the search window");
+            var cancelling = alice.Mark();
+
+            await alice.SendAsync(new BscPacket { Type = BscPacketType.TalentArena, Option = 0 });
+
+            PacketAssert.AreEqual(new BSInfoPacket
+            {
+                Mode = BsInfoMode.Close,
+                Title = BscPacketType.TalentArena,
+                Time = 0,
+                Text = BsInfoText.WaitForEntry,
+            }, await alice.ExpectSinceAsync<BSInfoPacket>(cancelling, null, "the search window closed"));
+        }
+
+        [TestMethod]
+        public async Task ACancelledPlayerCanRegisterAgain()
+        {
+            await using var alice = await InTheOpenArenaAsync("Alice");
+            await ArenaTests.RegisterAsync(alice, NrunRunnerType.ArenaRegisterTalent);
+            await alice.ExpectAsync<BSInfoPacket>(p => p.Mode == BsInfoMode.Open, "the search window");
+            await alice.SendAsync(new BscPacket { Type = BscPacketType.TalentArena, Option = 0 });
+            await alice.ExpectAsync<BSInfoPacket>(p => p.Mode == BsInfoMode.Close, "the search window closed");
+            var again = alice.Mark();
+
+            await ArenaTests.RegisterAsync(alice, NrunRunnerType.ArenaRegisterTalent);
+
+            await alice.ExpectSinceAsync<BSInfoPacket>(again, p => p.Mode == BsInfoMode.Open && p.Text == BsInfoText.SearchTeammates,
+                "the search open again");
+        }
+
+        [TestMethod]
         public async Task APlayerInAGroupCannotRegister()
         {
             await using var bob = await InTheOpenArenaAsync("Bob");
