@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void WithoutBonusesTheCooldownIsTheSkillsOwn()
         {
-            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100));
+            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100, 0));
         }
 
         [TestMethod]
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _buffs.ApplyPermanentAsync(_session.Character, new CardDto { CardId = 1 },
                 [new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 20, CardId = 1 }]);
 
-            Assert.AreEqual(Duration.FromSeconds(8), _service.Cooldown(_session.Character, 100));
+            Assert.AreEqual(Duration.FromSeconds(8), _service.Cooldown(_session.Character, 100, 0));
         }
 
         [TestMethod]
@@ -60,7 +60,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 41, FirstData = 50 });
 
-            Assert.AreEqual(Duration.FromSeconds(15), _service.Cooldown(_session.Character, 100));
+            Assert.AreEqual(Duration.FromSeconds(15), _service.Cooldown(_session.Character, 100, 0));
+        }
+
+        [TestMethod]
+        public void AMagicCooldownCardOnlyReachesMagicSkills()
+        {
+            WearBCards(new BCardDto { Type = BCardType.CardType.AbsorbedSpirit, SubType = 31, FirstData = 40 });
+
+            Assert.AreEqual(Duration.FromSeconds(14), _service.Cooldown(_session.Character, 100, 2));
+            Assert.AreEqual(Duration.FromSeconds(10), _service.Cooldown(_session.Character, 100, 0));
         }
 
         [TestMethod]
@@ -69,6 +78,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 50 });
             var skill = Skill(mpCost: 0);
             await _service.SpendAsync(_session.Character, skill, 0);
+
+            World.Clock.Advance(Duration.FromSeconds(6));
+
+            Assert.AreEqual(SkillCastRefusal.None, _service.Check(_session.Character, skill, out _));
+        }
+
+        [TestMethod]
+        public async Task ACooldownKeepsTheLengthItHadWhenTheSkillWasCast()
+        {
+            WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 50 });
+            var skill = Skill(mpCost: 0);
+            await _service.SpendAsync(_session.Character, skill, 0);
+            WearBCards();
 
             World.Clock.Advance(Duration.FromSeconds(6));
 

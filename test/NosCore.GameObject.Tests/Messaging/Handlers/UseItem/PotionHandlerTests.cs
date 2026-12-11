@@ -203,6 +203,24 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 FamilyId = 1, Name = "Testers", PotionRecoveryPercent = potions, FoodRecoveryPercent = food,
             };
 
+        [TestMethod]
+        public async Task ACardThatWeakensRecoveryItemsMakesThePotionHealLess()
+        {
+            await new Spec("A card lowering recovery items by 25% makes a 300 Hp potion heal 225")
+                .Given(APotionRestoring_Hp_Mp, 300, 0)
+                .And(CharacterHoldsACardWeakeningRecoveryBy_Percent, 25)
+                .And(CharacterHas_Hp_Mp, 100, 200)
+                .WhenAsync(DrinkingThePotion)
+                .Then(HpShouldBe_, 325)
+                .ExecuteAsync();
+        }
+
+        private void CharacterHoldsACardWeakeningRecoveryBy_Percent(int percent) =>
+            _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
+            {
+                BCards = [new BCardDto { Type = BCardType.CardType.LeonaPassiveSkill, SubType = 22, FirstData = (short)percent }],
+            });
+
         private void CharacterWearsGearBoostingRecoveryBy_Percent(int percent) =>
             _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
             {

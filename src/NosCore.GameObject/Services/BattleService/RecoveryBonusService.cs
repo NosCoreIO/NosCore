@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
@@ -26,9 +27,13 @@ public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentSta
 
         var percent = buffService.GetActiveBuffs(user).SelectMany(b => b.BCards)
             .Concat(equipmentStatsService.Resolve(user).BCards ?? [])
-            .Where(c => c.Effect() == BCardEffect.LeonaPassiveSkillIncreaseRecoveryItems)
-            .Sum(c => BattleStatsProvider.ScaleByLevel(c, user.Level))
+            .Sum(c => c.Effect() switch
+            {
+                BCardEffect.LeonaPassiveSkillIncreaseRecoveryItems => BattleStatsProvider.ScaleByLevel(c, user.Level),
+                BCardEffect.LeonaPassiveSkillDecreaseRecoveryItems => -BattleStatsProvider.ScaleByLevel(c, user.Level),
+                _ => 0,
+            })
             + (user is PlayerComponentBundle player ? player.FamilyRecoveryPercent(itemType) : 0);
-        return (int)((long)amount * (100 + percent) / 100);
+        return (int)((long)amount * Math.Max(0, 100 + percent) / 100);
     }
 }

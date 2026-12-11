@@ -313,6 +313,24 @@ public sealed class BattleStatsProvider(
                     var percent = taken.Increased ? card.SecondData : -card.SecondData;
                     (totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(card.FirstData, percent, taken.Kind, taken.Element));
                 }
+                else if (effect is BCardEffect.MultAttackDamageTakenReducedByMissingHp or BCardEffect.MultAttackDamageDealtIncreasedByMissingHp)
+                {
+                    var share = card.FirstData > 0 ? MissingHpPercent(target) / card.FirstData : 0;
+                    if (effect == BCardEffect.MultAttackDamageTakenReducedByMissingHp)
+                    {
+                        totals.DamageTaken -= share;
+                    }
+                    else
+                    {
+                        totals.DamageDealt += share;
+                    }
+                }
+                else if (effect is BCardEffect.MultDefenceDamageReducedPerDebuffStack or BCardEffect.MultDefenceDamageIncreasedPerDebuffStack)
+                {
+                    var stacks = buffs.Count(buff => buff.BuffType == BuffType.Bad);
+                    var share = Math.Min(card.FirstData * stacks, card.SecondData);
+                    totals.DamageTaken += effect == BCardEffect.MultDefenceDamageReducedPerDebuffStack ? -share : share;
+                }
                 else if (CardEffects.TryGetValue(effect, out var apply))
                 {
                     apply(totals, ScaleByLevel(card, target.Level));
@@ -343,7 +361,7 @@ public sealed class BattleStatsProvider(
             _ => 0,
         };
 
-        return stats with
+        var folded = stats with
         {
             Morale = stats.Morale + totals.Morale,
             MeleeUpgrade = stats.MeleeUpgrade + totals.AttackLevel,
@@ -407,7 +425,21 @@ public sealed class BattleStatsProvider(
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
             DefenceIgnoredChance = totals.DefenceIgnoredChance ?? stats.DefenceIgnoredChance,
+            DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
+            DamageTakenPercent = stats.DamageTakenPercent + totals.DamageTaken,
             CriticalDamageReceivedChance = totals.CriticalDamageReceivedChance ?? stats.CriticalDamageReceivedChance,
+        };
+
+        // Type 108 subtype 51: attack raised by a share of the magic defence the other cards leave.
+        var fromDefence = folded.MagicDefence * totals.AttackByMagicDefence / 100;
+        return fromDefence == 0 ? folded : folded with
+        {
+            MinHit = folded.MinHit + fromDefence,
+            MaxHit = folded.MaxHit + fromDefence,
+            MinDistance = folded.MinDistance + fromDefence,
+            MaxDistance = folded.MaxDistance + fromDefence,
+            MinMagic = folded.MinMagic + fromDefence,
+            MaxMagic = folded.MaxMagic + fromDefence,
         };
     }
 
@@ -459,6 +491,7 @@ public sealed class BattleStatsProvider(
         public bool CannotDodge;
         public int? CritInflictedOverride, CritReceivedOverride;
         public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
+        public int DamageDealt, DamageTaken, AttackByMagicDefence;
         public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;
         public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
@@ -569,6 +602,7 @@ public sealed class BattleStatsProvider(
             [BCardEffect.CriticalInflictingReduced] = (t, v) => t.CritInflicting -= v,
             [BCardEffect.CriticalDamageIncreased] = (t, v) => t.CritDamage += v,
             [BCardEffect.CriticalDamageIncreasedInflictingReduced] = (t, v) => t.CritDamage -= v,
+            [BCardEffect.IncreaseAttackByMagicRes] = (t, v) => t.AttackByMagicDefence += v,
             [BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp] = (t, v) => t.PvpAttack += v,
             [BCardEffect.LeonaPassiveSkillAttackDecreasedInPvp] = (t, v) => t.PvpAttack -= v,
             [BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp] = (t, v) => t.PvpDefence += v,

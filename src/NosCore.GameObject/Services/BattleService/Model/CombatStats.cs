@@ -133,6 +133,9 @@ public readonly record struct CombatStats(
     bool IsMonster = false,
     // Type 4 subtype 51 and type 96 subtype 3: percent added to hits on monsters.
     int MonsterDamagePercent = 0,
+    // Types 34 and 35 subtype 5: percent added to the final damage this entity deals and takes.
+    int DamageDealtPercent = 0,
+    int DamageTakenPercent = 0,
     // Type 84 subtype 1: each roll that lands ignores Percent of the target's defence.
     IReadOnlyList<ChanceDamage>? DefenceIgnoredChance = null,
     // Type 84 subtype 2: each roll that lands changes the critical damage this entity takes by Percent.

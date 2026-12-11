@@ -37,9 +37,11 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             }
 
             var bonus = 0;
+            var percent = 0;
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
                 bonus += SpeedBonus(buff.BCards);
+                percent += SpeedPercent(buff.BCards);
             }
 
             if (aliveEntity is PlayerComponentBundle character)
@@ -49,12 +51,14 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                     if (character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
                         is { } worn)
                     {
-                        bonus += SpeedBonus(cardCatalog.GetItemBCards(worn.ItemVNum));
+                        var cards = cardCatalog.GetItemBCards(worn.ItemVNum);
+                        bonus += SpeedBonus(cards);
+                        percent += SpeedPercent(cards);
                     }
                 }
             }
 
-            return (byte)Math.Clamp(baseSpeed + bonus, 0, maxSpeed);
+            return (byte)Math.Clamp((baseSpeed + bonus) * Math.Max(0, 100 + percent) / 100, 0, maxSpeed);
         }
 
         private static int SpeedBonus(IEnumerable<BCardDto> bCards) =>
@@ -62,6 +66,14 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             {
                 BCardEffect.MoveMovementSpeedIncreased => bCard.FirstData,
                 BCardEffect.MoveMovementSpeedDecreased => -bCard.FirstData,
+                _ => 0,
+            });
+
+        private static int SpeedPercent(IEnumerable<BCardDto> bCards) =>
+            bCards.Sum(bCard => bCard.Effect() switch
+            {
+                BCardEffect.MoveMoveSpeedIncreased => bCard.FirstData,
+                BCardEffect.MoveMoveSpeedDecreased => -bCard.FirstData,
                 _ => 0,
             });
 

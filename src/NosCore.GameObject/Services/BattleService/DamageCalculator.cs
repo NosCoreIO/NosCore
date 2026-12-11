@@ -234,7 +234,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
     private static int ApplyRaceDamage(CombatStats attacker, CombatStats defender, int damage)
     {
-        var percent = (defender.IsMapBoss ? attacker.MapBossDamagePercent : 0)
+        var percent = attacker.DamageDealtPercent + (defender.IsMapBoss ? attacker.MapBossDamagePercent : 0)
             + (defender.IsMonster ? attacker.MonsterDamagePercent : 0);
         if (attacker.RaceDamage != null && defender.Race is { } race)
         {
@@ -298,13 +298,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
     private int RollChanceDamageTaken(CombatStats defender, AttackKind kind, byte element, int damage)
     {
-        if (defender.ChanceDamageTaken == null)
-        {
-            return damage;
-        }
-
-        var percent = 0;
-        foreach (var effect in defender.ChanceDamageTaken)
+        var percent = defender.DamageTakenPercent;
+        foreach (var effect in defender.ChanceDamageTaken ?? [])
         {
             if ((effect.Kind == null || effect.Kind == kind) && (effect.Element == null || effect.Element == element)
                 && random.NextDouble() * 100 < effect.Chance)
@@ -313,7 +308,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             }
         }
 
-        return damage * Math.Max(0, 100 + percent) / 100;
+        return (int)Math.Min((long)damage * Math.Max(0, 100 + percent) / 100, int.MaxValue);
     }
 
     // Gear and buffs reach the stats; a learned upgrade skill's card rides on the skill it upgrades.
@@ -370,7 +365,9 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return bonus;
     }
 
-    public static AttackKind KindOf(SkillInfo skill, CharacterClassType attackerClass) => skill.Type switch
+    public static AttackKind KindOf(SkillInfo skill, CharacterClassType attackerClass) => KindOf(skill.Type, attackerClass);
+
+    public static AttackKind KindOf(byte skillType, CharacterClassType attackerClass) => skillType switch
     {
         1 => AttackKind.Ranged,
         2 => AttackKind.Magical,

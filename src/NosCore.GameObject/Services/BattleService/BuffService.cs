@@ -910,7 +910,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     private async Task NotifyMovementAsync(IAliveEntity target, BuffInstance buff)
     {
         if (buff.BCards.Any(b => b.Effect() is BCardEffect.SpecialAttackNoAttack or BCardEffect.MoveMovementImpossible
-                or BCardEffect.MoveMovementSpeedIncreased or BCardEffect.MoveMovementSpeedDecreased))
+                or BCardEffect.MoveMovementSpeedIncreased or BCardEffect.MoveMovementSpeedDecreased
+                or BCardEffect.MoveMoveSpeedIncreased or BCardEffect.MoveMoveSpeedDecreased))
         {
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(target));
         }

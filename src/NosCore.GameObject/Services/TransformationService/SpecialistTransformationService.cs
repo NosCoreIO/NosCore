@@ -85,7 +85,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
 
         var now = clock.GetCurrentInstant();
         if (character.Skills.Values.Any(s => s.LastUse is { } lastUse
-                && lastUse.Plus(skillCastService.Cooldown(character, s.Skill.Cooldown)) > now))
+                && lastUse.Plus(skillCastService.CooldownOf(character, s)) > now))
         {
             return SpecialistTransformationOutcome.SkillsCoolingDown;
         }

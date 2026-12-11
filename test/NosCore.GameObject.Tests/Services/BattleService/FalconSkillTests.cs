@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Setup(s => s.GetTriggeredSkill(SkillTrigger.HuntingFalconAttack))
                 .Returns(new SkillDto { SkillVNum = HuntingFalconAttackVNum, Cooldown = 600, Trigger = SkillTrigger.HuntingFalconAttack });
             World.Freeze<Mock<ISkillCastService>>()
-                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), 600))
+                .Setup(s => s.Cooldown(It.IsAny<PlayerComponentBundle>(), 600, It.IsAny<byte>()))
                 .Returns(Duration.FromSeconds(60));
             _battle = World.Freeze<Mock<IBattleService>>();
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),

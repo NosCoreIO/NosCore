@@ -48,7 +48,7 @@ public sealed class FalconService(IBattleService battleService, ISkillCatalog sk
             return false;
         }
 
-        player.FalconReadyAt = clock.GetCurrentInstant().Plus(skillCastService.Cooldown(player, attack.Cooldown));
+        player.FalconReadyAt = clock.GetCurrentInstant().Plus(skillCastService.Cooldown(player, attack.Cooldown, attack.Type));
         return true;
     }
 
