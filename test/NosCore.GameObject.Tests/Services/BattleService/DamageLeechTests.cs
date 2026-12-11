@@ -58,8 +58,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task EachHitTakenRestoresAShareOfTheMaximumUpToItsCount()
         {
-            Target.BuffState().NotNull()[1457] = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+            var recovery = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
                 new[] { Card(BCardEffect.DamageHpPerAttackReceived, 10, 2) });
+            Target.BuffState().NotNull()[1457] = recovery;
+            Buffs.Add(recovery);
             Target.Hp = 100;
             var share = Target.MaxHp / 10;
             var receive = World.Create<DamageLeechService>();

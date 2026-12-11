@@ -49,14 +49,14 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var cards = HeldCards(target);
-        var (hpPercent, mpPercent) = CountHitRecovery(target);
+        var (hpPercent, mpPercent) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
         await RecoverAsync(target,
             CappedShare(cards, BCardEffect.LordHatusRestoreHpFromDamageTaken, damageTaken) + (long)target.MaxHp * hpPercent / 100,
             CappedShare(cards, BCardEffect.LordHatusRestoreMpFromDamageTaken, damageTaken) + (long)target.MaxMp * mpPercent / 100);
     }
 
     // FirstData is the share of the maximum restored per hit taken, SecondData how many hits a buff rewards.
-    private static (long Hp, long Mp) CountHitRecovery(IAliveEntity target)
+    private static (long Hp, long Mp) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)
     {
         long hp = 0, mp = 0;
         var buffs = target.BuffState();
@@ -69,7 +69,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         {
             var cards = buff.BCards.Where(c => c.Effect() is BCardEffect.DamageHpPerAttackReceived
                 or BCardEffect.DamageMpPerAttackReceived).ToList();
-            if (cards.Count == 0 || buff.HitsRecovered >= cards.Max(c => c.SecondData)
+            if (cards.Count == 0 || !active.Contains(cardId) || buff.HitsRecovered >= cards.Max(c => c.SecondData)
                 || !buffs.TryUpdate(cardId, buff with { HitsRecovered = buff.HitsRecovered + 1 }, buff))
             {
                 continue;
