@@ -107,6 +107,9 @@ namespace NosCore.Instances.Abstractions
         // 20 for Zenas. What the client uses it for is not known.
         public byte RaidHudValue { get; init; }
 
+        // The monster a raid team's call for members names the raid by.
+        public short? BossVNum { get; init; }
+
         // An Act 6 raid (Zenas, Erenia) closes its members' team window before moving them in, where the other
         // raids close it once they have arrived.
         public bool IsAct6 { get; init; }

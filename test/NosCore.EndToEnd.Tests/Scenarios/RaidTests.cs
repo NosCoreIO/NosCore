@@ -23,6 +23,7 @@ using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Portals;
@@ -38,6 +39,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class RaidTests
     {
         private const short Cuby = 283;
+        private const short CubyBoss = 282;
         private const short CubyLever = 1135;
         private const short FieldX = 77;
         private const short FieldY = 167;
@@ -166,6 +168,33 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Game18NArguments = { leaver.Name }
             }, await leader.ExpectSinceAsync<Sayi2Packet>(left, p => p.Message == Game18NConstString.PlayerHasLeftTeam,
                 "the leader reads who left"));
+        }
+
+        [TestMethod]
+        public async Task ListingATeamCallsOtherPlayersWhoseYesOpensTheBoard()
+        {
+            var leaderPlayer = await AtTheGateAsync("Caller", WorldData.RaidGateX);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            await using var leader = await EnterAsync(leaderPlayer);
+            await using var carol = await EnterAsync(await AtTheGateAsync("Carol", 22));
+            await OpenTeamAsync(leader);
+            var listed = carol.Mark();
+
+            await leader.SendAsync(new RlPacket { Type = (short)RlPacketType.WantToRegister });
+
+            PacketAssert.AreEqual(new Qnamli2Packet
+            {
+                Type = QnamlType.RaidListing,
+                // The test client decodes the nested `rl` line with the server-side class.
+                YesPacket = new ServerRlPacket(),
+                Question = Game18NConstString.PlayerSearchingMembersForRaidX,
+                ArgumentType = 11,
+                Game18NArguments = { CubyBoss, leaderPlayer.Name },
+            }, await carol.ExpectSinceAsync<Qnamli2Packet>(listed, null, "the player outside the team is called"));
+            var answered = carol.Mark();
+            await carol.SendAsync(new RlPacket());
+            var board = await carol.ExpectSinceAsync<ServerRlPacket>(answered, null, "yes opens the raid board");
+            Assert.AreEqual(1, board.Teams?.Count, "the calling team is on the board");
         }
 
         private static async Task<TestClient> LeaderWithATeamAsync(string name)

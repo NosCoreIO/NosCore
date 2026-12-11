@@ -42,7 +42,7 @@ even when its packets are covered here.
 | Private shops: opening one and its refusals, browsing, buying, selling out, closing, what both sides keep | `PrivateShopTests` |
 | NPC shops: buying and its refusals, a full bag, selling, what cannot be sold, reputation prices | `NpcShopTests` |
 | Friends and the blacklist: requests, deleting, blacklisting, what a blacklisted player can no longer send | `FriendTests` |
-| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join | `RaidTests` |
+| Raid team invitations: a player blocking group requests or on either side of a blacklist is not asked to join; listing a team calls the other players and their yes opens the board | `RaidTests` |
 | Specialist skins: the skin used up, the look another player sees on transforming, the skin kept after relogging | `SpecialistSkinTests` |
 | Score quests: a band's button hands out its quest, a band above the character's level is refused, the button sent to an NPC whose dialog has none is refused | `ScoreQuestTests` |
 | Story chapters: the NPC that hands out the next chapter named when one ends, and cleared once it is taken; picking one asks first, and answering Yes mid-chapter says a main quest is underway | `StoryChapterTests` |
@@ -5593,6 +5593,9 @@ confirms "Do you want to create the raid map?".
       so the board checks below are run from a headless character's `rl` packets
 - [ ] A registers the team (`rl 1`): A gets an information box saying the team is registered in the
       raid list
+- [ ] A registers the team (`rl 1`): D, outside any team, gets a notification icon; opening it asks
+      "Following player seeks members for the Mother Cuby Raid: A", and yes opens the raid board. B,
+      in A's team, gets no icon
 - [ ] A registers the team (`rl 1`): D, outside any team, sends `rl 0` and gets A's team with A's
       name, level and class, the raid and the member count
 - [ ] D asks to join from the board (`rl 3 A`): D joins without an invitation and every panel adds D

@@ -41,6 +41,7 @@ public class ZenasRaid : InstanceScript
     public ZenasRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(23, "raid-zenas", "raid-zenas")
+            .WithBoss(Zenas)
             .ForLevels(85, 99)
             .ForTeams(5, 15)
             .Requiring(5883, 1)

@@ -17,6 +17,7 @@ public class GrenigasRaid : InstanceScript
     public GrenigasRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(15, "raid-grenigas", "raid-grenigas")
+            .WithBoss(Grenigas)
             .ForLevels(85, 99)
             .ForTeams(5, 15)
             .Requiring(5922, 1)
