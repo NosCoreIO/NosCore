@@ -13,6 +13,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.MiniMap;
@@ -181,7 +182,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         // The schedule opens boarding on the channel's own timer, so the first request may still
-        // find the ship away.
+        // find the ship away. The first boarding of a run also builds the deck, which can take a
+        // busy server a few seconds, so each request waits for the deck or the refusal.
         private static async Task BoardAsync(TestClient client)
         {
             var waited = Stopwatch.StartNew();
@@ -190,12 +192,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await client.SendAsync(TalkToTheShipmaster);
                 await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Shipmaster);
                 await client.SendAsync(BoardTheShip);
-                if (await client.WaitAsync<CMapPacket>(p => p.Id == WorldData.ShipDeck, TimeSpan.FromSeconds(2)) != null)
+                var answer = await client.WaitAsync<IPacket>(p => p is CMapPacket { Id: WorldData.ShipDeck }
+                    or MsgiPacket { Message: Game18NConstString.ShipHasNotReturnedYet }, TimeSpan.FromSeconds(30));
+                if (answer is CMapPacket)
                 {
                     return;
                 }
 
-                if (waited.Elapsed > TimeSpan.FromSeconds(10))
+                if (answer == null || waited.Elapsed > TimeSpan.FromSeconds(10))
                 {
                     Assert.Fail("Boarding did not open on the second channel.");
                 }
