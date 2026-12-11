@@ -188,6 +188,11 @@ confirms it. The server log line `walk dropped` names every refused packet.
       the same vnum
 - [ ] Transformed into the Ninja card with a water fairy, hit a monster, then wear wing skin
       4442 ("+20 to the equipped fairy's element") and hit again: the second hit is higher
+- [ ] With an elemental SP and a fairy of its element, use the same elemental skill on a low-level
+      monster and on a high-level monster of the same element: the damage stays in the same range,
+      because the target's defence only cuts the physical share
+- [ ] In heavy armour, let a neutral monster and an elemental monster of the same level hit you:
+      the neutral one does 1 to 5, the elemental one still does visible damage
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
       active, wear the Hellhound Necklace (331), "Maximum HP is increased by 100": the maximum
       HP in the character window goes up by exactly 100
