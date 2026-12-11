@@ -444,8 +444,10 @@ namespace NosCore.GameObject.Services.MapChangeService
                     context = context with { MapInstance = to };
                 });
 
+                var location = session.Character.Location;
+                location.MoveTo(to.EcsWorld, playerEntity);
                 session.SetPlayerEntity(playerEntity, to.EcsWorld);
-                oldWorld.Forward(oldEntity, session);
+                oldWorld.Forward(oldEntity, location);
                 oldWorld.DestroyEntity(oldEntity);
                 moved = true;
             });

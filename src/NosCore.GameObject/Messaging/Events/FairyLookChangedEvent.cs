@@ -14,6 +14,6 @@ namespace NosCore.GameObject.Messaging.Events
     {
         public IAliveEntity? Subject => Target;
 
-        public IAliveEntity Target { get => field.Live(); init; } = Target;
+        public IAliveEntity Target { get; init; } = Target;
     }
 }

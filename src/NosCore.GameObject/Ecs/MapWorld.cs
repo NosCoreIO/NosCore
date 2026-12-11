@@ -13,7 +13,6 @@ using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -38,7 +37,7 @@ public class MapWorld : IDisposable
     private readonly World _world;
     private readonly IClock _clock;
     private readonly long _order = Interlocked.Increment(ref _lastOrder);
-    private readonly ConcurrentDictionary<Entity, (ClientSession Session, long At)> _forwards = new();
+    private readonly ConcurrentDictionary<Entity, (EntityLocation Location, long At)> _forwards = new();
     private readonly MapExecutor? _executor;
     private bool _disposed;
 
@@ -86,9 +85,9 @@ public class MapWorld : IDisposable
         }
     }
 
-    // A player's entity is replaced when they change map, but events and handlers may still
-    // hold the old handle. The world it left remembers whose it was for a while.
-    public void Forward(Entity from, ClientSession to)
+    // A player's entity is replaced when they change map, but a raw handle may still point at
+    // the old one. The world it left remembers where it went for a while.
+    public void Forward(Entity from, EntityLocation to)
     {
         var now = Environment.TickCount64;
         _forwards[from] = (to, now);
@@ -101,8 +100,20 @@ public class MapWorld : IDisposable
         }
     }
 
-    public ClientSession? ForwardedTo(Entity from) =>
-        _forwards.TryGetValue(from, out var forward) ? forward.Session : null;
+    // The location shared by every bundle of an entity that changes world, or null for one
+    // that never does.
+    public EntityLocation? Locate(Entity entity)
+    {
+        lock (_sync)
+        {
+            if (!_disposed && _world.IsAlive(entity))
+            {
+                return _world.Has<EntityLocationComponent>(entity) ? _world.Get<EntityLocationComponent>(entity).Location : null;
+            }
+        }
+
+        return _forwards.TryGetValue(entity, out var forward) ? forward.Location : null;
+    }
 
     public bool IsAlive(Entity entity)
     {
@@ -126,8 +137,10 @@ public class MapWorld : IDisposable
             }
         }
 
-        while (MovedTo(entity) is { } moved)
+        EntityPlace? tried = null;
+        while (MovedTo(entity, tried) is { } moved)
         {
+            tried = moved;
             if (moved.World.TryGetComponentHere<T>(moved.Entity, out var component))
             {
                 return component;
@@ -175,6 +188,7 @@ public class MapWorld : IDisposable
     {
         var world = this;
         var current = entity;
+        EntityPlace? tried = null;
         while (true)
         {
             lock (world._sync)
@@ -187,11 +201,12 @@ public class MapWorld : IDisposable
                 }
             }
 
-            if (MovedTo(entity) is not { } moved)
+            if (MovedTo(entity, tried) is not { } moved)
             {
                 throw new InvalidOperationException($"{typeof(T).Name} missing on entity {entity}");
             }
 
+            tried = moved;
             (world, current) = (moved.World, moved.Entity);
         }
     }
@@ -201,8 +216,10 @@ public class MapWorld : IDisposable
     public bool Write<T, TValue>(Entity entity, TValue value, ComponentWriter<T, TValue> write) where T : struct
     {
         var outcome = WriteHere(entity, value, write);
-        while (outcome == UpdateOutcome.Gone && MovedTo(entity) is { } moved)
+        EntityPlace? tried = null;
+        while (outcome == UpdateOutcome.Gone && MovedTo(entity, tried) is { } moved)
         {
+            tried = moved;
             outcome = moved.World.WriteHere(moved.Entity, value, write);
         }
 
@@ -243,8 +260,10 @@ public class MapWorld : IDisposable
     public bool Update<T, TState>(Entity entity, TState state, Func<T, TState, T> update) where T : struct
     {
         var outcome = UpdateHere(entity, state, update);
-        while (outcome == UpdateOutcome.Gone && MovedTo(entity) is { } moved)
+        EntityPlace? tried = null;
+        while (outcome == UpdateOutcome.Gone && MovedTo(entity, tried) is { } moved)
         {
+            tried = moved;
             outcome = moved.World.UpdateHere(moved.Entity, state, update);
         }
 
@@ -279,10 +298,12 @@ public class MapWorld : IDisposable
         Gone,
     }
 
-    private PlayerComponentBundle? MovedTo(Entity entity)
-    {
-        return ForwardedTo(entity) is { } session && session.TryGetCharacter(out var character) ? character : null;
-    }
+    // Where a forwarded entity is now; null once that place has been tried, which means the
+    // entity is gone for good rather than moved again.
+    private EntityPlace? MovedTo(Entity entity, EntityPlace? tried) =>
+        _forwards.TryGetValue(entity, out var forward) && forward.Location.Current is var place && !ReferenceEquals(place, tried)
+            ? place
+            : null;
 
     public bool HasComponent<T>(Entity entity) where T : struct
     {
@@ -502,6 +523,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, FalconComponent.Fresh);
         _world.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
         _world.Add(entity, TeleportMarkComponent.Fresh);
+        _world.Add(entity, new EntityLocationComponent(new EntityLocation(this, entity)));
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));
         return entity;
     }

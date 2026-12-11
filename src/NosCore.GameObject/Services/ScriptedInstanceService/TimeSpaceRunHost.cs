@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             try
             {
-                await step(character.Live());
+                await step(character);
             }
             catch (Exception exception)
             {
@@ -193,11 +193,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // write over each other. A player who moved while waiting for a map is followed to the next one.
         private static async Task OnPlayersMapAsync(PlayerComponentBundle character, Func<PlayerComponentBundle, Task> change)
         {
-            while (character.Live().MapInstance is { } map)
+            while (character.MapInstance is { } map)
             {
                 var done = await map.Executor.RunAsync(async () =>
                 {
-                    var live = character.Live();
+                    var live = character;
                     if (live.MapInstance != map)
                     {
                         return false;
@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }
             }
 
-            await change(character.Live());
+            await change(character);
         }
 
         private Task AddExperienceAsync(PlayerComponentBundle character, int experience, int jobExperience, int rate)

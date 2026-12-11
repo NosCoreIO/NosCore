@@ -92,6 +92,29 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         }
 
         [TestMethod]
+        public async Task ABundleTakenBeforeAMapChangeFollowsThePlayer()
+        {
+            var before = _session.Character;
+
+            await ChangeMapAsync(_first);
+
+            Assert.AreSame(_first.EcsWorld, before.World);
+            Assert.AreEqual(_session.Character.Entity, before.Entity);
+            Assert.IsFalse(before.HasLeft);
+        }
+
+        [TestMethod]
+        public async Task AnOldHandleOfADisconnectedPlayerReadsNothing()
+        {
+            var oldWorld = _session.Character.World;
+            var oldEntity = _session.Character.Entity;
+            await ChangeMapAsync(_first);
+            _first.EcsWorld.DestroyEntity(_session.Character.Entity);
+
+            Assert.IsNull(oldWorld.TryGetComponent<HealthComponent>(oldEntity));
+        }
+
+        [TestMethod]
         public async Task TwoMapChangesAtOnceMoveThePlayerOnce()
         {
             for (var round = 0; round < 50; round++)
