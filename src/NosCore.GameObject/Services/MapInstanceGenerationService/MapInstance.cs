@@ -16,6 +16,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Systems;
+using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -76,39 +77,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private readonly IClock _clock;
         private readonly IMapChangeService _mapChangeService;
         private readonly ISessionRegistry _sessionRegistry;
-        private readonly IHeuristic _distanceCalculator;
         private readonly IRandomProvider _random;
-        private readonly IMonsterAi? _monsterAi;
-        private readonly IBuffService? _buffService;
-        private readonly IRegenerationService? _regenerationService;
-        private readonly IVitalityService? _vitalityService;
-        private readonly IDigestionService? _digestionService;
-        private readonly ISpeedCalculationService? _speedCalculationService;
-        private readonly IBattleStatsProvider? _battleStatsProvider;
-        private readonly IHeatService? _heatService;
-        private readonly IMateRevivalService? _mateRevivalService;
-        private readonly IMateLoyaltyService? _mateLoyaltyService;
-        private readonly ISummonService? _summonService;
-        private readonly IMonsterModeService? _monsterModeService;
-        private readonly RespawnSystem _respawnSystem = new();
-        private readonly List<Entity> _dueRespawns = new();
-        private readonly BuffSystem _buffSystem = new();
-        private readonly SkillResetSystem _skillResetSystem = new();
-        private readonly FollowUpSkillSystem _followUpSkillSystem = new();
-        private readonly List<Entity> _expiredFollowUps = new();
-        private readonly AmbientEffectSystem _ambientEffectSystem = new();
-        private readonly List<EffectPacket> _dueEffects = new();
-        private readonly NpcExpirySystem _npcExpirySystem = new();
-        private readonly List<Entity> _expiredNpcs = new();
-        private readonly RegenerationSystem _regenerationSystem = new();
-        private readonly List<Entity> _dueRegeneration = new();
-        private readonly List<(Entity Entity, long CastId)> _readySkills = new();
-        private readonly List<(long OwnerId, short Slot)> _readyPetSlots = new();
-        private readonly List<(Entity Entity, VisualType VisualType)> _dueBuffs = new();
-        private readonly MapItemDespawnSystem _mapItemDespawnSystem = new();
-        private readonly List<long> _despawnedItems = new();
-        private readonly SignpostSystem _signpostSystem = new();
-        private readonly List<Entity> _expiredSignposts = new();
+        private readonly MapTickSchedule _ticks;
 
         public MapWorld EcsWorld { get; }
 
@@ -118,17 +88,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public MapInstance(Map.Map map, Guid guid, bool shopAllowed, MapInstanceType type,
             IMapItemGenerationService mapItemGenerationService, ILogger<MapInstance> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock, IMapChangeService mapChangeService,
-            ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry, IHeuristic distanceCalculator, IRandomProvider random,
-            IMonsterAi? monsterAi = null, IBuffService? buffService = null, IRegenerationService? regenerationService = null,
-            IVitalityService? vitalityService = null,
-            IDigestionService? digestionService = null, ISpeedCalculationService? speedCalculationService = null,
-            IBattleStatsProvider? battleStatsProvider = null,
-            IHeatService? heatService = null,
-            IMateRevivalService? mateRevivalService = null,
-            TimeProvider? time = null,
-            IMateLoyaltyService? mateLoyaltyService = null,
-            ISummonService? summonService = null,
-            IMonsterModeService? monsterModeService = null)
+            ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry, IRandomProvider random,
+            MapTickSchedule? ticks = null, TimeProvider? time = null)
         {
             LastPackets = new ConcurrentQueue<IPacket>();
             XpRate = 1;
@@ -150,20 +111,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _logLanguage = logLanguage;
             _mapChangeService = mapChangeService;
             _sessionRegistry = sessionRegistry;
-            _distanceCalculator = distanceCalculator;
             _random = random;
-            _monsterAi = monsterAi;
-            _buffService = buffService;
-            _regenerationService = regenerationService;
-            _vitalityService = vitalityService;
-            _digestionService = digestionService;
-            _speedCalculationService = speedCalculationService;
-            _battleStatsProvider = battleStatsProvider;
-            _heatService = heatService;
-            _mateRevivalService = mateRevivalService;
-            _mateLoyaltyService = mateLoyaltyService;
-            _summonService = summonService;
-            _monsterModeService = monsterModeService;
+            _ticks = ticks ?? MapTickSchedule.None;
             EcsWorld = new MapWorld(clock, Executor);
             Time = time ?? TimeProvider.System;
         }
@@ -625,10 +574,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private async Task TickLifeAsync()
         {
             var map = new KeyValuePair<string, object?>("map.id", (int)Map.MapId);
-            await GuardAsync(TakeDownExpiredNpcsAsync, "npc expiry");
-            // Also while asleep, so nobody arriving sees an expired drop. Time-space rooms keep theirs.
-            await GuardAsync(MapInstanceType == MapInstanceType.TimeSpaceInstance ? null : DespawnMapItemsAsync, "map item despawn");
-            await GuardAsync(TakeDownExpiredSignpostsAsync, "signposts");
+            await RunTicksAsync(_ticks.Always);
             if (IsSleeping)
             {
                 if (_reportedAwake)
@@ -642,292 +588,33 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             }
 
             var started = Stopwatch.GetTimestamp();
-            await TickAwakeAsync();
+            await RunTicksAsync(_ticks.Awake);
             _reportedAwake = true;
             NosCoreMetrics.MapTickDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, map);
             NosCoreMetrics.MapPlayers.Record(Sessions.Count, map);
             NosCoreMetrics.MapMonsters.Record(_monsters.Count, map);
         }
 
-        private async Task TickAwakeAsync()
+        private async Task RunTicksAsync(IReadOnlyList<IMapTick> ticks)
         {
-            // Before the monsters act, so a summon whose time is up does not strike once more.
-            await GuardAsync(_summonService == null ? null : () => _summonService.TickAsync(this), "summons");
-            await GuardAsync(_monsterModeService == null ? null : () => _monsterModeService.TickAsync(this), "monster modes");
-            foreach (var (_, monster) in _monsters)
+            foreach (var tick in ticks)
             {
                 try
                 {
-                    await monster.TickLifeAsync(_monsterAi, _distanceCalculator, _clock, _random);
+                    await tick.TickAsync(this, _clock.GetCurrentInstant());
                 }
                 catch (Exception e)
                 {
-                    LogTickFailure(e, "monster", monster.VisualId);
-                }
-            }
-
-            foreach (var (_, npc) in _npcs)
-            {
-                try
-                {
-                    await npc.TickLifeAsync(_monsterAi, _distanceCalculator, _clock, _random);
-                }
-                catch (Exception e)
-                {
-                    LogTickFailure(e, "npc", npc.VisualId);
-                }
-            }
-
-            await GuardAsync(_buffService is { } buffs ? () => TickBuffsAsync(buffs) : null, "buffs");
-            await GuardAsync(_regenerationService is { } regeneration ? () => RegenerateAsync(regeneration) : null, "regeneration");
-            await GuardAsync(_digestionService == null ? null : () => _digestionService.TickAsync(this), "digestion");
-            await GuardAsync(_mateRevivalService == null ? null : () => _mateRevivalService.TickAsync(this), "mate revival");
-            await GuardAsync(_mateLoyaltyService == null ? null : () => _mateLoyaltyService.TickAsync(this), "mate loyalty");
-            await GuardAsync(SendSkillResetsAsync, "cooldown resets");
-            await GuardAsync(WithdrawExpiredFollowUpsAsync, "follow-up skills");
-            await GuardAsync(SendAmbientEffectsAsync, "ambient effects");
-            await GuardAsync(SweepPendingRespawnsAsync, "respawns");
-        }
-
-        private async Task TickBuffsAsync(IBuffService buffs)
-        {
-            _dueBuffs.Clear();
-            _buffSystem.FindDue(EcsWorld, _clock.GetCurrentInstant(), _dueBuffs);
-            foreach (var (entity, visualType) in _dueBuffs)
-            {
-                try
-                {
-                    switch (visualType)
-                    {
-                        case VisualType.Monster:
-                            await buffs.TickAsync(new MonsterComponentBundle(entity, EcsWorld));
-                            break;
-                        case VisualType.Npc when EcsWorld.TryGetComponent<MateStateComponent>(entity) != null:
-                            await buffs.TickAsync(new MateComponentBundle(entity, EcsWorld));
-                            break;
-                        case VisualType.Npc:
-                            await buffs.TickAsync(new NpcComponentBundle(entity, EcsWorld));
-                            break;
-                        case VisualType.Player:
-                            await TickPlayerBuffsAsync(buffs, new PlayerComponentBundle(entity, EcsWorld));
-                            break;
-                    }
-                }
-                catch (Exception e)
-                {
-                    LogTickFailure(e, $"{visualType} buffs", EcsWorld.TryGetComponent<EntityIdentityComponent>(entity)?.VisualId ?? 0);
+                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_tick"));
+                    _logger.LogError(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], tick.GetType().Name, Map.MapId);
                 }
             }
         }
 
-        private async Task TickPlayerBuffsAsync(IBuffService buffs, PlayerComponentBundle character)
-        {
-            var expired = await buffs.TickAsync(character);
-            if (expired.Count == 0)
-            {
-                return;
-            }
-
-            if (_vitalityService != null)
-            {
-                await _vitalityService.RefreshAndNotifyAsync(character);
-            }
-
-            if (_battleStatsProvider != null)
-            {
-                await character.SendPacketAsync(character.GenerateSc(_battleStatsProvider));
-            }
-
-            if (_speedCalculationService != null && character.IsVehicled)
-            {
-                character.Speed = _speedCalculationService.CalculateSpeed(character);
-                await character.SendPacketAsync(character.GenerateCond());
-            }
-
-            if (_heatService != null)
-            {
-                await _heatService.RefreshAsync(character);
-            }
-        }
-
-        private async Task RegenerateAsync(IRegenerationService regeneration)
-        {
-            _dueRegeneration.Clear();
-            _regenerationSystem.FindDue(EcsWorld, _clock.GetCurrentInstant(), _dueRegeneration);
-            foreach (var entity in _dueRegeneration)
-            {
-                try
-                {
-                    await regeneration.RegenerateAsync(new PlayerComponentBundle(entity, EcsWorld));
-                }
-                catch (Exception e)
-                {
-                    LogTickFailure(e, "regeneration", EcsWorld.TryGetComponent<EntityIdentityComponent>(entity)?.VisualId ?? 0);
-                }
-            }
-        }
-
-        private async Task SendAmbientEffectsAsync()
-        {
-            _dueEffects.Clear();
-            _ambientEffectSystem.TakeDue(EcsWorld, _clock.GetCurrentInstant(), _dueEffects);
-            foreach (var effect in _dueEffects)
-            {
-                await this.SendPacketAsync(effect);
-            }
-        }
-
-        private async Task TakeDownExpiredSignpostsAsync()
-        {
-            _expiredSignposts.Clear();
-            _signpostSystem.TakeExpired(EcsWorld, _clock.GetCurrentInstant(), _expiredSignposts);
-            foreach (var entity in _expiredSignposts)
-            {
-                await new NpcComponentBundle(entity, EcsWorld).TakeDownAsync();
-            }
-        }
-
-        private async Task TakeDownExpiredNpcsAsync()
-        {
-            _expiredNpcs.Clear();
-            _npcExpirySystem.TakeExpired(EcsWorld, _clock.GetCurrentInstant(), _expiredNpcs);
-            foreach (var entity in _expiredNpcs)
-            {
-                var npc = new NpcComponentBundle(entity, EcsWorld);
-                var visualId = npc.VisualId;
-                if (RemoveNpc(npc))
-                {
-                    await this.SendPacketAsync(new OutPacket { VisualType = VisualType.Npc, VisualId = visualId });
-                }
-            }
-        }
-
-        private async Task DespawnMapItemsAsync()
-        {
-            _despawnedItems.Clear();
-            _mapItemDespawnSystem.TakeExpired(EcsWorld, _clock.GetCurrentInstant(), _despawnedItems);
-            if (_despawnedItems.Count > 0)
-            {
-                await this.SendPacketsAsync(_despawnedItems.Select(visualId => new OutPacket { VisualType = VisualType.Object, VisualId = visualId }));
-            }
-        }
-
-        private async Task WithdrawExpiredFollowUpsAsync()
-        {
-            _expiredFollowUps.Clear();
-            _followUpSkillSystem.TakeExpired(EcsWorld, _clock.GetCurrentInstant(), _expiredFollowUps);
-            foreach (var entity in _expiredFollowUps)
-            {
-                var character = new PlayerComponentBundle(entity, EcsWorld);
-                if (character.IsDisconnecting)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    await character.SendFollowUpWithdrawnAsync();
-                }
-                catch (Exception e)
-                {
-                    _logger.LogWarning(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], "follow-up skills", Map.MapId);
-                }
-            }
-        }
-
-        private async Task SendSkillResetsAsync()
-        {
-            _readySkills.Clear();
-            _skillResetSystem.TakeReady(EcsWorld, _clock.GetCurrentInstant(), _readySkills);
-            foreach (var (entity, castId) in _readySkills)
-            {
-                var character = new PlayerComponentBundle(entity, EcsWorld);
-                if (character.IsDisconnecting)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    await character.SendPacketAsync(new SkillResetPacket { CastId = castId });
-                }
-                catch (Exception e)
-                {
-                    _logger.LogWarning(e, _logLanguage[LogLanguageKey.SKILL_COOLDOWN_RESET_FAILED], castId);
-                }
-            }
-
-            _readyPetSlots.Clear();
-            _skillResetSystem.TakeReadyPetSlots(EcsWorld, _clock.GetCurrentInstant(), _readyPetSlots);
-            foreach (var (ownerId, slot) in _readyPetSlots)
-            {
-                if (_sessionRegistry.GetSenderByCharacterId(ownerId) is not { } owner)
-                {
-                    continue;
-                }
-
-                try
-                {
-                    await owner.SendPacketAsync(new PetsrPacket { Slot = slot });
-                }
-                catch (Exception e)
-                {
-                    _logger.LogWarning(e, _logLanguage[LogLanguageKey.PET_SKILL_COOLDOWN_RESET_FAILED], slot);
-                }
-            }
-        }
-
-        private async Task GuardAsync(Func<Task>? step, string what)
-        {
-            if (step == null)
-            {
-                return;
-            }
-
-            try
-            {
-                await step();
-            }
-            catch (Exception e)
-            {
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_tick"));
-                _logger.LogError(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], what, Map.MapId);
-            }
-        }
-
-        private void LogTickFailure(Exception e, string what, long id)
+        public void LogEntityFailure(Exception e, string what, long id)
         {
             NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_entity"));
             _logger.LogError(e, _logLanguage[LogLanguageKey.ENTITY_LIFE_TICK_FAILED], what, id, Map.MapId);
-        }
-
-        private async Task SweepPendingRespawnsAsync()
-        {
-            _dueRespawns.Clear();
-            _respawnSystem.TakeDue(EcsWorld, _clock.GetCurrentInstant(), _dueRespawns);
-            foreach (var entity in _dueRespawns)
-            {
-                var visualType = EcsWorld.TryGetComponent<EntityIdentityComponent>(entity)?.VisualType;
-                try
-                {
-                    if (visualType == VisualType.Monster)
-                    {
-                        var monster = new MonsterComponentBundle(entity, EcsWorld);
-                        monster.Respawn();
-                        await this.SendPacketAsync(monster.GenerateIn());
-                    }
-                    else if (visualType == VisualType.Npc)
-                    {
-                        var npc = new NpcComponentBundle(entity, EcsWorld);
-                        npc.IsAlive = true;
-                        await this.SendPacketAsync(npc.GenerateIn());
-                    }
-                }
-                catch (Exception e)
-                {
-                    _logger.LogError(e, _logLanguage[LogLanguageKey.RESPAWN_LIFE_TICK_FAILED], entity, Map.MapId);
-                }
-            }
         }
 
         public async ValueTask DisposeAsync()

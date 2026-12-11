@@ -21,9 +21,11 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs.Systems;
+using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
@@ -44,8 +46,7 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             World = await TestWorld.CreateAsync();
         }
 
-        private MapInstance NewMap(IBuffService? buffs = null, IRegenerationService? regeneration = null,
-            MapInstanceType type = MapInstanceType.NormalInstance) =>
+        private MapInstance NewMap(MapInstanceType type = MapInstanceType.NormalInstance, params IMapTick[] awake) =>
             new(new GameObject.Map.Map
                 {
                     MapId = 0,
@@ -55,14 +56,17 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                 Guid.NewGuid(), false, type, World.MapItemProvider.NotNull(),
                 NullLogger<MapInstance>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, World.Clock, World.MapChangeService,
                 World.SessionGroupFactory, World.SessionRegistry,
-                World.DistanceCalculator, new NosCore.GameObject.Services.BattleService.RandomProvider(), buffService: buffs, regenerationService: regeneration);
+                new NosCore.GameObject.Services.BattleService.RandomProvider(),
+                new MapTickSchedule([new NpcExpiryTick(), new MapItemDespawnTick(), new SignpostTick()],
+                    [.. awake, new RespawnTick(NullLogger<RespawnTick>.Instance, World.LogLanguageLocalizer)]));
 
         [TestMethod]
         public async Task OneFailingEntityDoesNotCostTheRestOfTheMapItsTick()
         {
             var buffs = new Mock<IBuffService>();
             buffs.Setup(b => b.TickAsync(It.IsAny<IAliveEntity>())).ThrowsAsync(new InvalidOperationException());
-            var map = NewMap(buffs.Object);
+            var map = NewMap(awake: new BuffTick(buffs.Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
+                new Mock<ISpeedCalculationService>().Object, new Mock<IHeatService>().Object));
             map.LoadMonsters(new List<MapMonsterDto> { new() { MapMonsterId = 1, VNum = 1 }, new() { MapMonsterId = 2, VNum = 1 } },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10 } }));
             var buffed = map.GetMonsterById(1).NotNull();
@@ -149,7 +153,7 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         [TestMethod]
         public async Task ATimeSpaceRoomKeepsItsDropsPastTheLifetime()
         {
-            var map = NewMap(type: MapInstanceType.TimeSpaceInstance);
+            var map = NewMap(MapInstanceType.TimeSpaceInstance);
             var item = DropExpiredItem(map, 41);
 
             await RunOneTickAsync(map);

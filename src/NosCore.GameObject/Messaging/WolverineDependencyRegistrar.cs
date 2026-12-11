@@ -62,6 +62,7 @@ public static class WolverineDependencyRegistrar
         services.AddSingleton<IMateService, MateService>();
         services.AddSingleton<IFamilyService, FamilyService>();
         services.AddSingleton<IGameEventDispatcher, GameEventDispatcher>();
+        services.AddSingleton<NosCore.GameObject.Ecs.Ticks.MapTickFactory>();
 
         foreach (var operation in typeof(IUpgradeOperation).Assembly.GetTypes()
                      .Where(t => typeof(IUpgradeOperation).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false }))

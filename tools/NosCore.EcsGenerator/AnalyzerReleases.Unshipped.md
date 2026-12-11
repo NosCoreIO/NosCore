@@ -1,0 +1,10 @@
+; Unshipped analyzer release
+; https://github.com/dotnet/roslyn-analyzers/blob/main/src/Microsoft.CodeAnalysis.Analyzers/ReleaseTrackingAnalyzers.Help.md
+
+### New Rules
+
+Rule ID | Category | Severity | Notes
+--------|----------|----------|------
+NOSECS001 | NosCore.Ecs | Error | MapTickGenerator, map tick does not implement IMapTick
+NOSECS002 | NosCore.Ecs | Error | MapTickGenerator, map tick needs exactly one public constructor
+NOSECS003 | NosCore.Ecs | Error | MapTickGenerator, map ticks need distinct orders

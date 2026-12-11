@@ -219,7 +219,7 @@ namespace NosCore.Tests.Shared
             await world.MapInstanceGeneratorService.InitializeAsync();
             await world.MapInstanceGeneratorService.AddMapInstanceAsync(new MapInstance((Map)world._maps[2], world.MinilandId, false,
                 MapInstanceType.NormalInstance, world.MapItemProvider, NullLogger<MapInstance>.Instance, world.LogLanguageLocalizer, world.Clock,
-                world.MapChangeService, world.SessionGroupFactory, world.SessionRegistry, world.DistanceCalculator, world.Random.Object));
+                world.MapChangeService, world.SessionGroupFactory, world.SessionRegistry, world.Random.Object));
             return world;
         }
 
