@@ -64,6 +64,7 @@ using Serilog;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using NosCore.GameObject.Generated;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -173,12 +174,10 @@ namespace NosCore.MasterServer
             containerBuilder.RegisterType<ParcelRegistry>().As<IParcelRegistry>().SingleInstance();
             containerBuilder.RegisterType<ItemCatalog>().As<IItemCatalog>().SingleInstance();
 
-            containerBuilder.RegisterAssemblyTypes(typeof(ChannelHub).Assembly)
-                .Where(t => t.Name.EndsWith("Hub") && t.Name != nameof(ChannelHub))
+            containerBuilder.RegisterTypes(GeneratedTypeScans.Hubs.Where(t => t != typeof(ChannelHub)).ToArray())
                 .AsSelf()
                 .AsImplementedInterfaces();
-            containerBuilder.RegisterAssemblyTypes(typeof(BazaarService).Assembly)
-                .Where(t => t.Name.EndsWith("Service") && t != typeof(AuthCodeService))
+            containerBuilder.RegisterTypes(GeneratedTypeScans.Services.Where(t => t != typeof(AuthCodeService)).ToArray())
                 .AsImplementedInterfaces();
             // AuthCodeService must be a singleton so the auth-code dictionary is
             // shared across hub method calls; registering it AFTER the assembly
