@@ -40,8 +40,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             }
 
             var client = Harness.Client(player);
-            await client.EnterWorldAsync(player.Slot);
-            return (player, client);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                return (player, client);
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
         }
 
         private static BoxInstance EmptyHolder() => new() { ItemVNum = WorldData.SpecialistHolder, Amount = 1 };

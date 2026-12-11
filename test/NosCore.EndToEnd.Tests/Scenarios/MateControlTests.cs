@@ -94,6 +94,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             Assert.IsTrue(await bob.NoneSinceAsync<MovePacket>(moved, p => p.VisualEntityId == pet.VisualId, TimeSpan.FromSeconds(1)),
                 "the pet stays where it was");
+
+            var stepped = bob.Mark();
+            await alice.SendAsync(Order(pet, (short)(pet.PositionX + 1), pet.PositionY));
+            var move = await bob.ExpectSinceAsync<MovePacket>(stepped, p => p.VisualType == VisualType.Npc && p.VisualEntityId == pet.VisualId,
+                "a step from where it stood");
+            Assert.AreEqual(((short)(pet.PositionX + 1), pet.PositionY), (move.MapX, move.MapY));
         }
     }
 }

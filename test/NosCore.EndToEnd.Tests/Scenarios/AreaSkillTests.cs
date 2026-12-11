@@ -26,8 +26,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, x, MonsterY, c => c.Mp = 1000);
             await Harness.TeachAsync(player, WorldData.GroundSkill);
             var client = Harness.Client(player);
-            await client.EnterWorldAsync(player.Slot);
-            return client;
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                return client;
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
         }
 
         [TestMethod]
