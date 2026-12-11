@@ -500,6 +500,15 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task ALandOfDeathAdmitsLevelFiftyFiveAtItsEntrance()
+        {
+            var script = await LoadAsync("land-of-death");
+
+            Assert.AreEqual(55, script.Definition.LevelMinimum);
+            Assert.AreEqual((153, 145), (script.Definition.StartX, script.Definition.StartY));
+        }
+
+        [TestMethod]
         public async Task ALandOfDeathHuntsEveryFourMinutesFromHalfTime()
         {
             var script = await LoadAsync("land-of-death");

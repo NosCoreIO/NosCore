@@ -29,9 +29,14 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
     [TestClass]
     public class LandOfDeathLandTests
     {
+        private const short EntranceX = 153;
+        private const short EntranceY = 145;
+
         private sealed class OneRoomLand : InstanceScript
         {
             public OneRoomLand() => Definition = InstanceDefinitionBuilder.Named(0, LandOfDeath.Script, LandOfDeath.Script)
+                .ForLevels(55, 99)
+                .StartingAt(EntranceX, EntranceY)
                 .WithRoom(TestWorld.TestMapId, out _)
                 .Build();
         }
@@ -86,7 +91,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
         }
 
         private void MovedIntoTheLand(ClientSession session, Times times) =>
-            _mapChange.Verify(s => s.ChangeMapInstanceAsync(session, _map.MapInstanceId, LandOfDeath.EntranceX, LandOfDeath.EntranceY), times);
+            _mapChange.Verify(s => s.ChangeMapInstanceAsync(session, _map.MapInstanceId, EntranceX, EntranceY), times);
 
         [TestMethod]
         public async Task AFamilyMemberIsTakenToTheLandsEntrance()

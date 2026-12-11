@@ -50,9 +50,6 @@ namespace NosCore.GameObject.Services.LandOfDeathService
         ILogger<LandOfDeathService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time) : ILandOfDeathService, ISingletonService
     {
         public const string Script = "land-of-death";
-        public const short EntranceX = 153;
-        public const short EntranceY = 145;
-        public const byte MinimumLevel = 55;
 
         // Until the first Flying Fire Devil has gone.
         public static readonly TimeSpan GateOpenFor = TimeSpan.FromMinutes(31);
@@ -102,14 +99,21 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 return false;
             }
 
-            if (character.Level < MinimumLevel)
+            _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
+            if (_script is not { } script)
+            {
+                return false;
+            }
+
+            var minimumLevel = script.Definition.LevelMinimum;
+            if (character.Level < minimumLevel)
             {
                 await character.SendPacketAsync(new MsgiPacket
                 {
                     Type = MessageType.Default,
                     Message = Game18NConstString.TooLowLevelToEntry,
                     ArgumentType = 4,
-                    Game18NArguments = { MinimumLevel },
+                    Game18NArguments = { minimumLevel },
                 });
                 return false;
             }
@@ -124,12 +128,12 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 return;
             }
 
-            if (await GetOrCreateLandAsync(family.FamilyId) is not { } land)
+            if (await GetOrCreateLandAsync(family.FamilyId) is not { } land || _script is not { } script)
             {
                 return;
             }
 
-            await mapChangeService.ChangeMapInstanceAsync(session, land, EntranceX, EntranceY);
+            await mapChangeService.ChangeMapInstanceAsync(session, land, script.Definition.StartX, script.Definition.StartY);
         }
 
         public async Task AskReviveAsync(PlayerComponentBundle player)
