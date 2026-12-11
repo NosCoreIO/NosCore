@@ -18,6 +18,7 @@ using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
 {
@@ -123,6 +124,104 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.ExpectAsync<ClistStartPacket>();
             await client.ExpectAsync<ClistEndPacket>();
             Assert.IsFalse(client.Since<ClistPacket>(deleted).Any(), "the slot is empty");
+        }
+
+        private static CharNewJobPacket NewMartialArtist(string name) => new()
+        {
+            Name = name,
+            Slot = 1,
+            Gender = GenderType.Female,
+            HairStyle = HairStyleType.HairStyleA,
+            HairColor = HairColorType.DarkPurple,
+            JobClass = 1,
+        };
+
+        [TestMethod]
+        public async Task ACharacterAtLevelEightyUnlocksAMartialArtist()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = 80);
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var name = "Fist" + player.Name;
+
+            await client.SendAsync(NewMartialArtist(name));
+
+            var created = await client.ExpectAsync<ClistPacket>(p => p.Slot == 1, "the new character in slot 1");
+            Assert.AreEqual((name, CharacterClassType.MartialArtist), (created.Name, created.Class));
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistNeedsACharacterAtLevelEighty()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = 79);
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var asked = client.Mark();
+
+            await client.SendAsync(NewMartialArtist("Fist" + player.Name));
+
+            Assert.IsTrue(await client.NoneSinceAsync<ClistPacket>(asked, null, TimeSpan.FromSeconds(1)), "no character is created");
+        }
+
+        [TestMethod]
+        public async Task AnAccountHoldsOneMartialArtist()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", configure: c =>
+            {
+                c.Level = 80;
+                c.Class = CharacterClassType.MartialArtist;
+            });
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var asked = client.Mark();
+
+            await client.SendAsync(NewMartialArtist("Fist" + player.Name));
+
+            Assert.IsTrue(await client.NoneSinceAsync<ClistPacket>(asked, null, TimeSpan.FromSeconds(1)), "no second martial artist is created");
+        }
+
+        [TestMethod]
+        public async Task ACharacterAskedToChangeItsNameIsRenamed()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.ShouldRename = true);
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var renamed = client.Mark();
+            var name = "Re" + player.Name;
+
+            await client.SendAsync(new CharRenamePacket { Slot = player.Slot, Name = name });
+
+            await client.ExpectSinceAsync<SuccessPacket>(renamed, null, "the rename accepted");
+            await client.ExpectSinceAsync<ClistPacket>(renamed, p => p.Slot == player.Slot && p.Name == name, "the new name in the list");
+            Assert.AreEqual(name, (await Harness.StoredAsync(player.CharacterId)).Name);
+        }
+
+        [TestMethod]
+        public async Task ACharacterNotAskedToChangeItsNameKeepsIt()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+            var renamed = client.Mark();
+
+            await client.SendAsync(new CharRenamePacket { Slot = player.Slot, Name = "Re" + player.Name });
+
+            Assert.IsTrue(await client.NoneSinceAsync<SuccessPacket>(renamed, null, TimeSpan.FromSeconds(1)));
+            Assert.AreEqual(player.Name, (await Harness.StoredAsync(player.CharacterId)).Name);
+        }
+
+        [TestMethod]
+        public async Task ARenameToATakenNameIsRefused()
+        {
+            var taken = await Harness.AddPlayerAsync("Bob");
+            var player = await Harness.AddPlayerAsync("Alice", configure: c => c.ShouldRename = true);
+            await using var client = Harness.Client(player);
+            await client.ConnectAsync();
+
+            await client.SendAsync(new CharRenamePacket { Slot = player.Slot, Name = taken.Name });
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.CharacterNameAlreadyTaken }, await client.ExpectAsync<InfoiPacket>());
+            Assert.AreEqual(player.Name, (await Harness.StoredAsync(player.CharacterId)).Name);
         }
 
         [TestMethod]

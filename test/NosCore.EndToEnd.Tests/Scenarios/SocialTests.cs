@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Chat;
+using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -50,6 +51,53 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.ExpectSinceAsync(accepted, Lists(bob), "Bob in Alice's list");
             await bob.ExpectSinceAsync(0, Lists(alice), "Alice in Bob's list");
+        }
+
+        [TestMethod]
+        public async Task AFriendRequestCanBeSentByName()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            await using var bob = Harness.Client(bobPlayer);
+            await bob.EnterWorldAsync(bobPlayer.Slot);
+
+            await alice.SendAsync(new FriendInvitePacket { CharacterName = bobPlayer.Name });
+
+            await bob.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is FinsPacket { Type: FinsPacketType.Accepted } yes && yes.CharacterId == alice.CharacterId,
+                "the friend request");
+        }
+
+        [TestMethod]
+        public async Task AFriendRequestToAnUnknownNameIsRefused()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
+
+            await alice.SendAsync(new FriendInvitePacket { CharacterName = "Nobody" });
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.UnknownCharacter }, await alice.ExpectAsync<InfoiPacket>());
+        }
+
+        [TestMethod]
+        public async Task AGroupInvitationCanBeSentByName()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
+            var bobPlayer = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            await using var bob = Harness.Client(bobPlayer);
+            await bob.EnterWorldAsync(bobPlayer.Slot);
+
+            await alice.SendAsync(new GroupInvitePacket { CharacterName = bobPlayer.Name });
+
+            await bob.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is PjoinPacket yes && yes.CharacterId == alice.CharacterId, "the group invitation");
+        }
+
+        [TestMethod]
+        public async Task AGroupInvitationToAnUnknownNameIsRefused()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 80, y: 116);
+
+            await alice.SendAsync(new GroupInvitePacket { CharacterName = "Nobody" });
+
+            PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.UnknownCharacter }, await alice.ExpectAsync<InfoiPacket>());
         }
 
         [TestMethod]
