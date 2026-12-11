@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService.Model;
@@ -71,6 +72,13 @@ public readonly record struct CombatStats(
     // Percentages applied only when a player hits a player: more damage dealt, less taken.
     int PvpAttackPercent = 0,
     int PvpDefencePercent = 0,
+    // Type 129 subtype 1: percent added to dodge against players.
+    int PvpDodgePercent = 0,
+    // Type 85 subtypes 4 and 5: percent added to hits on players of that faction.
+    int AngelDamagePercent = 0,
+    int DemonDamagePercent = 0,
+    // Set on players only.
+    FactionType Faction = FactionType.Neutral,
     // The worn weapons' own share of the attack above: an upgrade scales only this part.
     int WeaponMinHit = 0,
     int WeaponMaxHit = 0,

@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)
             {
-                var transfer = reputationService.GetPvpDeathLoss(player.Reputation, player.Level);
+                var transfer = player.PvpDeathReputationLoss(reputationService, equipmentStatsService);
                 player.Reputation -= transfer;
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
                 if (transfer > 0 && await killer.MayGainReputationAsync(penaltyService))

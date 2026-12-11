@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Options;
 using NosCore.Algorithm.BankService;
 using NosCore.Algorithm.DignityService;
+using NosCore.Algorithm.ReputationService;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
 using NosCore.Algorithm.SpExperienceService;
@@ -405,6 +406,19 @@ public static class PlayerBundleExtensions
     {
         var reduction = Math.Clamp(equipmentStatsService.Resolve(player).DignityLossReduction, 0, 100);
         return (short)(dignityService.GetDignityLoss(player.Level) * (100 - reduction) / 100);
+    }
+
+    // Type 85 subtypes 21 and 22 on worn gear change the reputation a PvP death costs by a percentage.
+    public static long PvpDeathReputationLoss(this PlayerComponentBundle player, IReputationService reputationService,
+        IEquipmentStatsService equipmentStatsService)
+    {
+        var change = equipmentStatsService.Resolve(player).BCards.Sum(card => card.Effect() switch
+        {
+            BCardEffect.OnDeathIncreaseRepLost => card.FirstData,
+            BCardEffect.OnDeathReduceRepLost => -card.FirstData,
+            _ => 0,
+        });
+        return reputationService.GetPvpDeathLoss(player.Reputation, player.Level) * Math.Max(0, 100 + change) / 100;
     }
 
     // Dignity never drops below the floor of the lowest band.

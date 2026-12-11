@@ -14,6 +14,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -74,6 +75,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var defender = StatsWith(Card(BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp, 20));
 
             Assert.AreEqual(400, HitQueue.PvpDamage(1000, StatsWith(), defender));
+        }
+
+        [TestMethod]
+        public void AFactionBonusOnlyCountsOnPlayersOfThatFaction()
+        {
+            var attacker = StatsWith(Card(BCardEffect.IncreaseDamageVsAngelPlayers, 40));
+
+            Assert.AreEqual(700, HitQueue.PvpDamage(1000, attacker, StatsWith() with { Faction = FactionType.Angel }));
+            Assert.AreEqual(500, HitQueue.PvpDamage(1000, attacker, StatsWith() with { Faction = FactionType.Demon }));
+            Assert.AreEqual(500, HitQueue.PvpDamage(1000, attacker, StatsWith()));
+        }
+
+        [TestMethod]
+        public void PvpDodgeBonusesAreSummed()
+        {
+            var stats = StatsWith(Card(BCardEffect.PvpDodgeIncreased, 10), Card(BCardEffect.PvpDodgeReduced, 4));
+
+            Assert.AreEqual(6, stats.PvpDodgePercent);
         }
 
         [TestMethod]

@@ -92,6 +92,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Hit(new PvpShellStats(MeleeDodgeChance: 100), 0.99, attack: new PvpShellStats(AlwaysHits: true)).HitMode);
 
         [TestMethod]
+        public void APvpDodgeBonusRaisesTheDodgeAgainstPlayersOnly()
+        {
+            var defender = Defender(default) with { DefenceDodge = 5000 };
+            var dodging = defender with { PvpDodgePercent = 100 };
+
+            Assert.AreNotEqual(SuPacketHitMode.Miss, Calculator(0.3).Calculate(Attacker(), defender, Skill(0)).HitMode);
+            Assert.AreEqual(SuPacketHitMode.Miss, Calculator(0.3).Calculate(Attacker(), dodging, Skill(0)).HitMode);
+            Assert.AreNotEqual(SuPacketHitMode.Miss,
+                Calculator(0.3).Calculate(Attacker() with { IsPlayer = false }, dodging, Skill(0)).HitMode);
+        }
+
+        [TestMethod]
         public void TheOptionsDoNothingAgainstAMonster() =>
             Assert.AreEqual(Hit(default, 0.1, isPlayer: false),
                 Hit(new PvpShellStats(DefenceIncrease: 50, MeleeDodgeChance: 100), 0.1, isPlayer: false));

@@ -494,6 +494,17 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] A monster further away than the effect's range takes nothing
 - [ ] A skill that already hits several targets does not hit them a second time
 
+### PvP bonuses from gear — BCard types 85, 127 subtype 51, 128 subtypes 11/12 and 129 subtype 11
+
+- [ ] In Glacernon, an angel wearing Amarok's Horn (127/51) and a Fernon fairy (85/51) hits a demon
+      harder by the sum of the cards' percentages
+- [ ] Outside Glacernon the 127/51 share is gone, and 85/51 only counts against demons
+- [ ] A hat with 128/12 lowers the damage another player deals you in Glacernon only
+- [ ] A hat with 129/11 makes you dodge more of another player's blows, and nothing changes against
+      monsters
+- [ ] Killed by another player while wearing a Karate Hairstyle (85/22, 20%), the "reputation
+      reduced" line shows 20% less than without it, and the killer gains that smaller amount
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers

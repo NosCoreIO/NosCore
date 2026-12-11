@@ -9,7 +9,9 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Map;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
@@ -280,6 +282,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         }
 
         [TestMethod]
+        public async Task WornGearReducesTheReputationAPvpDeathCosts()
+        {
+            await new Spec("Gear that reduces the reputation lost on death shrinks the share the killer takes")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
+                .And(CharacterLevelIs_, (byte)10)
+                .And(VictimHasReputation_, 60000L)
+                .And(TheVictimWearsGearReducingTheReputationLostBy_, 30)
+                .WhenAsync(PlayerDiesKilledByOtherPlayer)
+                .Then(VictimReputationShouldBe_, 60000L - 350L)
+                .And(KillerReputationShouldBe_, 350L)
+                .And(TheVictimShouldBeToldItLost_, 350)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task KilledByOtherPlayerWithLowReputDoesNotTransfer()
         {
             await new Spec("PK victim with Reput<50000 does not transfer reputation")
@@ -362,6 +379,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private void CharacterLevelIs_(byte level)
         {
             _session.Character.Level = level;
+        }
+
+        private void TheVictimWearsGearReducingTheReputationLostBy_(int percent)
+        {
+            var victim = _session.Character.CharacterId;
+            _equipment.Setup(e => e.Resolve(It.Is<IAliveEntity>(entity => entity is PlayerComponentBundle
+                    && ((PlayerComponentBundle)entity).CharacterId == victim)))
+                .Returns(EquipmentStats.None with
+                {
+                    BCards = [new BCardDto
+                    {
+                        Type = BCardEffect.OnDeathReduceRepLost.Type(),
+                        SubType = BCardEffect.OnDeathReduceRepLost.SubType(),
+                        FirstData = percent,
+                    }],
+                });
         }
 
         private void VictimHasReputation_(long reput)

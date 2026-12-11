@@ -212,6 +212,7 @@ public sealed class BattleStatsProvider(
             HeroLevel: character.HeroLevel,
             Class: cls,
             IsPlayer: true,
+            Faction: character.Faction,
             Morale: level, // morale is Level + MoraleUp buffs; buffs added later
             MinHit: Math.Max(baseMinHit, combat.MinHit),
             MaxHit: Math.Max(baseMaxHit, combat.MaxHit),
@@ -295,6 +296,13 @@ public sealed class BattleStatsProvider(
                 else if (LocationDamage(effect, card, target) is { } locationDamage)
                 {
                     totals.MonsterDamage += locationDamage;
+                }
+                else if (GlacernonPvp.TryGetValue(effect, out var glacernonPvp))
+                {
+                    if (target.MapInstance?.IsAct4 == true)
+                    {
+                        glacernonPvp(totals, card.FirstData);
+                    }
                 }
                 else if (RaceAttack.FromBCard(card) is { } raceAttack)
                 {
@@ -390,6 +398,9 @@ public sealed class BattleStatsProvider(
             CriticalReceivedChance = stats.CriticalReceivedChance + totals.CritReceivedChance,
             PvpAttackPercent = stats.PvpAttackPercent + totals.PvpAttack,
             PvpDefencePercent = stats.PvpDefencePercent + totals.PvpDefence,
+            PvpDodgePercent = stats.PvpDodgePercent + totals.PvpDodge,
+            AngelDamagePercent = stats.AngelDamagePercent + totals.AngelDamage,
+            DemonDamagePercent = stats.DemonDamagePercent + totals.DemonDamage,
             ChanceDamage = totals.ChanceDamage ?? stats.ChanceDamage,
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
@@ -447,7 +458,7 @@ public sealed class BattleStatsProvider(
         public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
         public bool CannotDodge;
         public int? CritInflictedOverride, CritReceivedOverride;
-        public int PvpAttack, PvpDefence;
+        public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
         public int FoeAll, FoeFire, FoeWater, FoeLight, FoeDark;
         public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
@@ -509,6 +520,16 @@ public sealed class BattleStatsProvider(
             [BCardEffect.ShadowDamageTakenReducedChance] = (null, 4, false),
         }.ToFrozenDictionary();
 
+    // PvP bonuses that only count while the holder is in Glacernon.
+    private static readonly FrozenDictionary<BCardEffect, Action<CardTotals, int>> GlacernonPvp =
+        new Dictionary<BCardEffect, Action<CardTotals, int>>
+        {
+            [BCardEffect.GlacernonPvpAttackIncreased] = (t, v) => t.PvpAttack += v,
+            [BCardEffect.GlacernonPvpAttackReduced] = (t, v) => t.PvpAttack -= v,
+            [BCardEffect.GlacernonPvpDamageIncreased] = (t, v) => t.PvpAttack += v,
+            [BCardEffect.GlacernonPvpDamageTakenReduced] = (t, v) => t.PvpDefence += v,
+        }.ToFrozenDictionary();
+
     private static readonly FrozenDictionary<BCardEffect, Action<CardTotals, int>> CardEffects =
         new Dictionary<BCardEffect, Action<CardTotals, int>>
         {
@@ -552,6 +573,10 @@ public sealed class BattleStatsProvider(
             [BCardEffect.LeonaPassiveSkillAttackDecreasedInPvp] = (t, v) => t.PvpAttack -= v,
             [BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp] = (t, v) => t.PvpDefence += v,
             [BCardEffect.LeonaPassiveSkillDefenceDecreasedInPvp] = (t, v) => t.PvpDefence -= v,
+            [BCardEffect.PvpDodgeIncreased] = (t, v) => t.PvpDodge += v,
+            [BCardEffect.PvpDodgeReduced] = (t, v) => t.PvpDodge -= v,
+            [BCardEffect.IncreaseDamageVsAngelPlayers] = (t, v) => t.AngelDamage += v,
+            [BCardEffect.IncreaseDamageVsDemonPlayers] = (t, v) => t.DemonDamage += v,
             [BCardEffect.CriticalReceivingIncreased] = (t, v) => t.CritReceivedChance += v,
             [BCardEffect.CriticalReceivingDecreased] = (t, v) => t.CritReceivedChance -= v,
             [BCardEffect.CriticalDamageFromCriticalIncreased] = (t, v) => t.CritReceived += v,
