@@ -2923,6 +2923,8 @@ in the Equipment bag; a second player on the map watches the partner.
 
 - [ ] Drag the card onto the partner: it shows in the partner's specialist slot. A player's own
       specialist card is refused with "The partner cannot use this equipment."
+- [ ] Drag the card onto the specialist slot of the partner tab in the Character window: it is
+      worn the same way
 - [ ] With the card on, open the Character window's partner tab: the card shows in its slot and the
       partner's HP, MP and stats read the same as without it (nothing is shifted by one field)
 - [ ] Press the partner's transform button: a five-second bar runs and the partner dances. Walking
@@ -4226,6 +4228,7 @@ Two characters A and B on the same map; A has a Speech Bubble (2174) in the Etc 
 - [ ] B leaves the map and comes back: the bubble is above A again within about 5 seconds
 - [ ] A confirms the window empty: nothing shows and the bubble stays in the inventory
 - [ ] After 30 minutes the bubble is gone on both clients; A relogging removes it at once
+- [ ] Once the bubble has faded on A's screen, B leaves the map and comes back: no bubble shows above A
 
 ### Whispers and friend messages
 
@@ -5890,6 +5893,8 @@ set `ForTeams(2, 30)` in `instances/rainbow-battle.csx` and restart the world se
       for the one who got them
 - [ ] Clicking a frozen teammate fills a 3-second bar, then "X freed Y from the ice." shows and the
       teammate moves again; left alone, they thaw after 20 seconds back at their base
+- [ ] The team window's leave button asks for confirmation; confirming sends the character back where
+      they came from with the team window closed, and the battle goes on for the others
 - [ ] "The battle ends in 30 seconds." shows at 6:30; at 7:00 "Red Team won", "Blue Team won" or
       "Draw" shows, winners read "You won the Rainbow Battle!" and get 3 Rainbow Coins, the others
       read "You lost the Rainbow Battle." and get 1; 10 seconds later everyone is back where they
