@@ -166,6 +166,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const byte GroundSkillReach = 8;
         public const byte GroundSkillRadius = 3;
 
+        // Strikes its target and whatever the client listed for it just before the cast.
+        public const short ListSkill = 256;
+        public const short ListSkillCastId = 26;
+        public const byte ListSkillReach = 15;
+
         // An upgrade of the adventurer's first skill that has it weaken what it strikes.
         public const short WeakeningUpgrade = 202;
         public const short WeakeningCard = 58;
@@ -924,6 +929,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 SkillVNum = GroundSkill, IsAdventurerSkill = true, Name = "skill" + GroundSkill, CastId = GroundSkillCastId, SkillType = 1,
                 Type = 0, TargetType = 3, HitType = 1, Range = GroundSkillReach, TargetRange = GroundSkillRadius, Cooldown = 6,
+                Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            context.Add(new Skill
+            {
+                SkillVNum = ListSkill, IsAdventurerSkill = true, Name = "skill" + ListSkill, CastId = ListSkillCastId, SkillType = 1,
+                Type = 0, TargetType = 0, HitType = 1, Range = ListSkillReach, TargetRange = 1, Cooldown = 6,
                 Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
 
