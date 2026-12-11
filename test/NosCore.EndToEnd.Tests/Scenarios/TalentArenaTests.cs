@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Event;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Arena;
 using NosCore.Packets.ServerPackets.UI;
@@ -98,6 +99,44 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await carol.ExpectSinceAsync<MsgiPacket>(registering, p => p.Message == Game18NConstString.TeamMembersCantUseArena,
                     "the refusal"));
             Assert.IsTrue(await carol.NoneSinceAsync<BSInfoPacket>(registering, null, TimeSpan.FromSeconds(1)), "the player was registered");
+        }
+
+        private static MsgiPacket Told(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
+
+        [TestMethod]
+        public async Task WatchingAPlayerWhoIsNotFightingIsRefused()
+        {
+            await using var alice = await ArenaTests.InTheArenaAsync("Alice");
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new TawPacket("Nobody"));
+
+            PacketAssert.AreEqual(Told(Game18NConstString.OpponentNotInBattle),
+                await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.OpponentNotInBattle, "the refusal"));
+        }
+
+        [TestMethod]
+        public async Task ARegisteredPlayerCannotWatch()
+        {
+            await using var alice = await InTheOpenArenaAsync("Alice");
+            await ArenaTests.RegisterAsync(alice, NrunRunnerType.ArenaRegisterTalent);
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new TawPacket("Nobody"));
+
+            PacketAssert.AreEqual(Told(Game18NConstString.CanNotWatchWhileRegistered),
+                await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.CanNotWatchWhileRegistered, "the refusal"));
+        }
+
+        [TestMethod]
+        public async Task NobodyWatchesFromOutsideTheArena()
+        {
+            await using var alice = await Harness.EnterAsync("Alice");
+            var asked = alice.Mark();
+
+            await alice.SendAsync(new TawPacket("Nobody"));
+
+            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(asked, null, TimeSpan.FromSeconds(1)), "the request is ignored");
         }
     }
 }
