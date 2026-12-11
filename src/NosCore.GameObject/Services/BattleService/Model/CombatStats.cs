@@ -123,6 +123,10 @@ public readonly record struct CombatStats(
     int MaxHpPercentPerHit = 0,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.
     bool CannotDodge = false,
+    // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
+    // hits leave the target at 1 HP at least.
+    bool CannotDie = false,
+    bool CannotKill = false,
     // Type 6: the critical chance of this entity's hits, and of hits it takes, replaced outright;
     // 0 is "never" and outweighs the other side's override.
     int? CriticalChanceOverride = null,

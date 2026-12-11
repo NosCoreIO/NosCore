@@ -588,6 +588,64 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(999, target.Hp);
         }
 
+        private static BCardDto Card(BCardEffect effect, short first, short second) => new()
+        {
+            Type = effect.Type(),
+            SubType = effect.SubType(),
+            FirstData = first,
+            SecondData = second
+        };
+
+        [TestMethod]
+        [DataRow((short)8, 299)]
+        [DataRow((short)7, 999)]
+        public async Task TheFarStrikeTakesItsShareOnlyBeyondItsDistance(short distance, int hpLeft)
+        {
+            var attacker = new FakeBattleEntity { PositionX = 10, PositionY = 10 };
+            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000, PositionX = 10, PositionY = (short)(10 + distance) };
+
+            await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
+            {
+                Skill = MakeSkill() with { BCards = new[] { Card(BCardEffect.BossMonstersSkillInflictDamageAfter, 7, 70) } }
+            });
+
+            Assert.AreEqual(hpLeft, target.Hp);
+        }
+
+        [TestMethod]
+        [DataRow((short)4, 299)]
+        [DataRow((short)5, 999)]
+        public async Task TheCloseStrikeTakesItsShareOnlyWithinItsDistance(short distance, int hpLeft)
+        {
+            var attacker = new FakeBattleEntity { PositionX = 10, PositionY = 10 };
+            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000, PositionX = (short)(10 + distance), PositionY = 10 };
+
+            await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
+            {
+                Skill = MakeSkill() with { BCards = new[] { Card(BCardEffect.FourthGlacernonFamilyRaidAllInFieldReceiveDamage, 4, 70) } }
+            });
+
+            Assert.AreEqual(hpLeft, target.Hp);
+        }
+
+        [TestMethod]
+        [DataRow(true, false)]
+        [DataRow(false, true)]
+        public async Task ABlowThatWouldKillLeavesOneHpWhenTheVictimCannotDieOrTheAttackerCannotKill(bool cannotKill, bool cannotDie)
+        {
+            var attacker = new FakeBattleEntity();
+            var target = new FakeBattleEntity { Hp = 50, MaxHp = 1000 };
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(attacker)).Returns(new CombatStats { CannotKill = cannotKill });
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { CannotDie = cannotDie });
+
+            var outcome = await QueueDealing(500, statsProvider: stats.Object).EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual(1, target.Hp);
+            Assert.IsFalse(outcome.Killed);
+            Assert.IsTrue(target.IsAlive);
+        }
+
         private static HitRequest Request(IAliveEntity attacker, IAliveEntity target) => new(
             Origin: attacker,
             Target: target,

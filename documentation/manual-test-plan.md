@@ -391,6 +391,19 @@ quick bar.
 
 Boss skills declaring 90% should take most of a bar in one hit.
 
+### Glacernon raid boss strikes — BCard type 52 subtype 11 and type 56 subtype 11
+
+- [ ] Lord Berios' skill 626 takes 70% of maximum HP from everyone within 4 cells of him, and
+      his phantoms' skill 625 takes 30% within 7 cells; a player farther away takes only the blow
+- [ ] Glacerus' skill 1253 takes 50% of maximum HP within 5 cells
+- [ ] Lord Morcos' skill 554 takes 70% of maximum HP from everyone it reaches who stands more
+      than 7 cells from him, and only the blow from those closer
+
+### Monsters that cannot die or cannot kill — BCard type 39 subtypes 11 and 12
+
+- [ ] A Glacernon guardian (679/680) or a Sparring Monster stops at 1 HP however hard it is hit
+- [ ] A blow from one of them that would kill leaves the player at 1 HP instead
+
 ### Guaranteed hit and guaranteed dodge — BCard type 16
 
 - [ ] A skill with subtype 11 lands even against a target that normally dodges often
