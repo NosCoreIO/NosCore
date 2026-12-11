@@ -29,6 +29,7 @@ using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.BattleService
 {
@@ -118,8 +119,11 @@ namespace NosCore.GameObject.Services.BattleService
 
             // Claimed before anything is awaited, so a second capture or a kill cannot take it as well.
             var caughtAt = Animation(owner, monster, hpPercent, CaughtAnimation);
-            monster.Hp = 0;
-            monster.IsAlive = false;
+            monster.Update(static (ref HealthComponent health) =>
+            {
+                health.Hp = 0;
+                health.IsAlive = false;
+            });
             monster.HitList.Clear();
             monster.RespawnAt = clock.GetCurrentInstant().Plus(RespawnTiming.For(monster.NpcMonster));
 

@@ -54,6 +54,7 @@ using NosCore.Core.I18N;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.PacketHandlers.Game
 {
@@ -239,9 +240,12 @@ namespace NosCore.PacketHandlers.Game
             var character = session.Character;
             var (mapId, x, y) = respawnService.GetRespawnLocation(character,
                 respawnService.ResolveRespawnMapTypeId(character.MapId));
-            character.Hp = 1;
             character.Mp = 1;
-            character.IsAlive = true;
+            character.Update(static (ref HealthComponent health) =>
+            {
+                health.Hp = 1;
+                health.IsAlive = true;
+            });
             await mapChangeService.ChangeMapAsync(session, mapId, x, y);
         }
     }

@@ -39,6 +39,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 using NosCore.Core.Observability;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.RainbowBattleService
 {
@@ -643,9 +644,12 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             {
                 await player.OnMapAsync(() =>
                 {
-                    player.Hp = player.MaxHp;
                     player.Mp = player.MaxMp;
-                    player.IsAlive = true;
+                    player.Update(static (ref HealthComponent health) =>
+                    {
+                        health.Hp = health.MaxHp;
+                        health.IsAlive = true;
+                    });
                     player.NoMove = true;
                     player.NoAttack = true;
                     player.RainbowBattleThawsAt = service.Clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(FrozenTime));

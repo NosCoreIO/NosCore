@@ -157,6 +157,81 @@ public class MapWorld : IDisposable
         }
     }
 
+    // Reads one value out of a component in place, without copying the whole component.
+    public TResult Read<T, TResult>(Entity entity, ComponentReader<T, TResult> read) where T : struct
+    {
+        lock (_sync)
+        {
+            if (!_disposed && _world.IsAlive(entity) && _world.Has<T>(entity))
+            {
+                return read(in _world.Get<T>(entity));
+            }
+        }
+
+        return ReadElsewhere(entity, read);
+    }
+
+    private TResult ReadElsewhere<T, TResult>(Entity entity, ComponentReader<T, TResult> read) where T : struct
+    {
+        var world = this;
+        var current = entity;
+        while (true)
+        {
+            lock (world._sync)
+            {
+                if (!world._disposed && world._world.IsAlive(current))
+                {
+                    return world._world.Has<T>(current)
+                        ? read(in world._world.Get<T>(current))
+                        : throw new InvalidOperationException($"{typeof(T).Name} missing on entity {entity}");
+                }
+            }
+
+            if (MovedTo(entity) is not { } moved)
+            {
+                throw new InvalidOperationException($"{typeof(T).Name} missing on entity {entity}");
+            }
+
+            (world, current) = (moved.World, moved.Entity);
+        }
+    }
+
+    // Changes a component in place as a single step. Returns false, writing nothing, when the
+    // entity is gone or lacks the component.
+    public bool Write<T, TValue>(Entity entity, TValue value, ComponentWriter<T, TValue> write) where T : struct
+    {
+        var outcome = WriteHere(entity, value, write);
+        while (outcome == UpdateOutcome.Gone && MovedTo(entity) is { } moved)
+        {
+            outcome = moved.World.WriteHere(moved.Entity, value, write);
+        }
+
+        return outcome == UpdateOutcome.Done;
+    }
+
+    public bool Update<T>(Entity entity, ComponentChange<T> change) where T : struct =>
+        Write<T, ComponentChange<T>>(entity, change, static (ref T component, ComponentChange<T> apply) => apply(ref component));
+
+    private UpdateOutcome WriteHere<T, TValue>(Entity entity, TValue value, ComponentWriter<T, TValue> write) where T : struct
+    {
+        GuardWrite();
+        lock (_sync)
+        {
+            if (_disposed || !_world.IsAlive(entity))
+            {
+                return UpdateOutcome.Gone;
+            }
+
+            if (!_world.Has<T>(entity))
+            {
+                return UpdateOutcome.Missing;
+            }
+
+            write(ref _world.Get<T>(entity), value);
+            return UpdateOutcome.Done;
+        }
+    }
+
     public void SetComponent<T>(Entity entity, T component) where T : struct
     {
         Update<T, T>(entity, component, static (_, value) => value);

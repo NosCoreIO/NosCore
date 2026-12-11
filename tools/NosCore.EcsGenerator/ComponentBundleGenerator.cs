@@ -228,16 +228,13 @@ public class ComponentBundleGenerator : IIncrementalGenerator
 
         foreach (var component in bundle.Components)
         {
-            sb.AppendLine($"    public static implicit operator {component.Name}({bundle.Name} bundle)");
-            sb.AppendLine("    {");
-            sb.AppendLine($"        var __value = bundle.World.TryGetComponent<{component.Name}>(bundle.Entity);");
-            sb.AppendLine("        if (__value == null)");
-            sb.AppendLine("        {");
-            sb.AppendLine($"            throw new global::System.InvalidOperationException($\"{component.Name} missing on entity {{bundle.Entity}}\");");
-            sb.AppendLine("        }");
-            sb.AppendLine("        return __value.Value;");
-            sb.AppendLine("    }");
+            sb.AppendLine($"    public static implicit operator {component.Name}({bundle.Name} bundle) =>");
+            sb.AppendLine($"        bundle.World.Read<{component.Name}, {component.Name}>(bundle.Entity, static (in {component.Name} component) => component);");
         }
+        sb.AppendLine();
+
+        // Several fields of one component changed as a single step.
+        sb.AppendLine("    public bool Update<T>(ComponentChange<T> change) where T : struct => World.Update(Entity, change);");
         sb.AppendLine();
 
         // The copy takes both worlds' locks in their fixed order before reading anything.
@@ -278,13 +275,13 @@ public class ComponentBundleGenerator : IIncrementalGenerator
                 {
                     sb.AppendLine($"    public {prop.Type} {memberName}");
                     sb.AppendLine("    {");
-                    sb.AppendLine($"        get => (({component.Name})this).{prop.Name};");
-                    sb.AppendLine($"        set => World.Update<{component.Name}, {prop.Type}>(Entity, value, static (component, value) => component with {{ {prop.Name} = value }});");
+                    sb.AppendLine($"        get => World.Read<{component.Name}, {prop.Type}>(Entity, static (in {component.Name} component) => component.{prop.Name});");
+                    sb.AppendLine($"        set => World.Write<{component.Name}, {prop.Type}>(Entity, value, static (ref {component.Name} component, {prop.Type} value) => component.{prop.Name} = value);");
                     sb.AppendLine("    }");
                 }
                 else
                 {
-                    sb.AppendLine($"    public {prop.Type} {memberName} => (({component.Name})this).{prop.Name};");
+                    sb.AppendLine($"    public {prop.Type} {memberName} => World.Read<{component.Name}, {prop.Type}>(Entity, static (in {component.Name} component) => component.{prop.Name});");
                 }
             }
             sb.AppendLine();
