@@ -98,6 +98,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AReflectedBlowEndsTheAttackersEffectsThatStopOnDamage()
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Holding(BCardEffect.ReflectionEnemyHpDecreased, 30);
+
+            await TakeHit(100);
+
+            World.Freeze<Mock<IBuffService>>().Verify(b => b.RemoveEffectAsync(Attacker, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Once);
+        }
+
+        [TestMethod]
         public async Task AReflectionNeverKillsTheAttacker()
         {
             Attacker.Hp = 5;
