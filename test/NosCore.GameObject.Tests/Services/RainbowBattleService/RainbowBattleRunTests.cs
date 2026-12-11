@@ -266,6 +266,17 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ThePlayerWhoLeftIsNoLongerCountedInTheTeam()
+        {
+            await new Spec("Once a player has left, the scores their team still sees count one player fewer")
+                .GivenAsync(TheBattleStartsAsync)
+                .AndAsync(_IsSentBackAsync, _blueMate)
+                .WhenAsync(AScoringIntervalPassesAsync)
+                .Then(_ShouldSeeATeamOf_, _blue, 1)
+                .ExecuteAsync();
+        }
+
         private async Task<ClientSession> PlayerOfLevelAsync(byte level)
         {
             var session = await World.CreateSessionAsync();
@@ -361,6 +372,9 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private void _ShouldSeeTheTeamHold_LargeCrystals(ClientSession session, int count) =>
             Assert.AreEqual(count, session.LastPackets.OfType<FbsPacket>().Last().BigFlags);
+
+        private void _ShouldSeeATeamOf_(ClientSession session, int count) =>
+            Assert.AreEqual(count, session.LastPackets.OfType<FbsPacket>().Last().TeamCount);
 
         private void EveryoneShouldHaveBeenTakenIntoTheBattle() =>
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _map.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()),

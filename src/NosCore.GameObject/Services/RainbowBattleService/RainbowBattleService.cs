@@ -814,7 +814,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 return new FbsPacket
                 {
                     TeamId = (byte)team,
-                    TeamCount = _members[team].Count,
+                    TeamCount = Players(team).Count(),
                     RedPoints = _points[RainbowBattleTeamType.Red],
                     BluePoints = _points[RainbowBattleTeamType.Blue],
                     SmallFlags = held.Count(c => c.Size == RainbowCrystalSize.Small),
