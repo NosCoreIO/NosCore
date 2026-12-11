@@ -107,8 +107,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         // Base damage roll from the selected (main) profile. + morale - defender level
         // gives a positive bias when attacker out-levels and damp when under-levelled.
-        var baseDamage = RollBaseDamage(context.MainMinDmg, context.MainMaxDmg);
-        baseDamage += morale - defender.Level;
+        var attack = RollBaseDamage(context.MainMinDmg, context.MainMaxDmg);
+        var baseDamage = attack + morale - defender.Level;
 
         // Whichever side is ahead on upgrades gets the bonus: the defender's armour or the attacker's damage.
         var monsterDefence = context.MonsterDefence;
@@ -120,6 +120,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         else if (upgrade > 0)
         {
             baseDamage += (int)(baseDamage * upgradeBonus.GetUpgradeBonus(upgrade));
+            attack += (int)(attack * upgradeBonus.GetUpgradeBonus(upgrade));
         }
 
         baseDamage -= monsterDefence;
@@ -130,8 +131,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             baseDamage = (int)(baseDamage * 0.85);
         }
 
-        // Elemental damage layer. See `ComputeElementalDamage` for the full pipeline.
-        var elementalDamage = ComputeElementalDamage(attacker, defender, skill, baseDamage);
+        var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
         var criticalBonus = RollCriticalBonus(skill, context, attacker, defender);
         if (criticalBonus is { } bonus)
@@ -139,7 +139,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             baseDamage += (int)(baseDamage * bonus);
         }
 
-        var landed = Land(attacker, defender, context.Kind, HitElement(attacker, skill), baseDamage + elementalDamage, criticalBonus != null);
+        var landed = Land(attacker, defender, context.Kind, HitElement(attacker, skill), Math.Max(0, baseDamage) + elementalDamage, criticalBonus != null);
         return defender.IsPlayer
             ? landed with { Damage = landed.Damage + monsterLevelDamageService.GetExtraDamage((byte)attacker.Level) }
             : landed;
@@ -147,7 +147,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
     // A player's attack is the class table, the weapon scaled by its upgrade over the target's
     // armour, a flat 15 and the skill's own attack bonus. The critical bonus scales that attack
-    // against the defence, and the level difference is added after it.
+    // against the defence, and the level difference is added after it. The elemental share grows
+    // from the attack itself: the target's defence and level only cut the physical share.
     private DamageResult PlayerHit(CombatStats attacker, CombatStats defender, SkillInfo skill,
         AttackContext context, int morale)
     {
@@ -176,7 +177,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         var damage = attack - defence;
         var levelDifference = morale - defender.Level;
-        var elementalDamage = ComputeElementalDamage(attacker, defender, skill, damage + levelDifference);
+        var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
         var criticalBonus = RollCriticalBonus(skill, context, attacker, defender);
         if (criticalBonus is { } bonus)
@@ -184,7 +185,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             damage += (int)(Math.Max(0, damage) * bonus);
         }
 
-        return Land(attacker, defender, context.Kind, HitElement(attacker, skill), damage + levelDifference + elementalDamage, criticalBonus != null);
+        return Land(attacker, defender, context.Kind, HitElement(attacker, skill), Math.Max(0, damage + levelDifference) + elementalDamage, criticalBonus != null);
     }
 
     private const int PlayerFlatAttack = 15;
@@ -477,7 +478,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return int.MaxValue;
     }
 
-    private static int ComputeElementalDamage(CombatStats attacker, CombatStats defender, SkillInfo skill, int baseDamage)
+    private static int ComputeElementalDamage(CombatStats attacker, CombatStats defender, SkillInfo skill, int attack)
     {
         if (skill.Element == 0)
         {
@@ -502,7 +503,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             _ => 0,
         };
 
-        var elementalDamage = (baseDamage + 100) * ((attacker.ElementRate + attacker.ElementRateSp) / 100.0);
+        var elementalDamage = (attack + 100) * ((attacker.ElementRate + attacker.ElementRateSp) / 100.0);
         elementalDamage = elementalDamage / 100.0 * (100 - monsterResistance) * elementalBoost * (100 + attacker.ElementPercent) / 100.0;
         return (int)Math.Max(0, elementalDamage);
     }
