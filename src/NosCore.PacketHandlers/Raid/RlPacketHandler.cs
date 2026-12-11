@@ -17,7 +17,7 @@ namespace NosCore.PacketHandlers.Raid
     {
         public override Task ExecuteAsync(RlPacket packet, ClientSession session)
         {
-            return (RlPacketType)packet.Type switch
+            return (RlPacketType)(packet.Type ?? (short)RlPacketType.Normal) switch
             {
                 RlPacketType.Normal => raidService.ShowBoardAsync(session),
                 RlPacketType.WantToRegister => raidService.ListAsync(session),

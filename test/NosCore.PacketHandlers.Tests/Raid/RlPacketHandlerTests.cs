@@ -42,6 +42,15 @@ namespace NosCore.PacketHandlers.Tests.Raid
         }
 
         [TestMethod]
+        public async Task TheBareLineShowsTheBoard()
+        {
+            await new Spec("The bare line a raid team's call answers with shows the board")
+                .WhenAsync(SendingTheBareLine)
+                .Then(TheBoardIsShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RegisteringListsTheRaid()
         {
             await new Spec("Registering lists the raid")
@@ -79,6 +88,9 @@ namespace NosCore.PacketHandlers.Tests.Raid
 
         private Task Sending_(RlPacketType type, string? characterName) =>
             World.Create<RlPacketHandler>().ExecuteAsync(new RlPacket { Type = (short)type, CharacterName = characterName }, Session);
+
+        private Task SendingTheBareLine() =>
+            World.Create<RlPacketHandler>().ExecuteAsync(new RlPacket(), Session);
 
         private void TheBoardIsShown() => Raids.Verify(s => s.ShowBoardAsync(Session), Times.Once);
 
