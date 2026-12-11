@@ -22,6 +22,7 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NodaTime;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -85,9 +86,12 @@ public sealed class PlayerRevivalService(
 
     private static void RestoreLife(PlayerComponentBundle character, int percent)
     {
-        character.Hp = Math.Max(1, character.MaxHp * percent / 100);
         character.Mp = Math.Max(1, character.MaxMp * percent / 100);
-        character.IsAlive = true;
+        character.Update((ref HealthComponent health) =>
+        {
+            health.Hp = Math.Max(1, health.MaxHp * percent / 100);
+            health.IsAlive = true;
+        });
     }
 
     private async Task BroadcastReviveAsync(ClientSession session, short x, short y, bool inPlace)

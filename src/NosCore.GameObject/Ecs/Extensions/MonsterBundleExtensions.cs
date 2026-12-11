@@ -13,6 +13,7 @@ using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -46,8 +47,11 @@ public static class MonsterBundleExtensions
                 return false;
             }
 
-            monster.Hp = 0;
-            monster.IsAlive = false;
+            monster.Update(static (ref HealthComponent health) =>
+            {
+                health.Hp = 0;
+                health.IsAlive = false;
+            });
             await buffService.ClearAsync(monster);
             await map.SendPacketAsync(new DiePacket
             {

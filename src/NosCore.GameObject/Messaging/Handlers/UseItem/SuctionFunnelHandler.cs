@@ -20,6 +20,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -60,8 +61,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     return false;
                 }
 
-                monster.Hp = 0;
-                monster.IsAlive = false;
+                monster.Update(static (ref HealthComponent health) =>
+                {
+                    health.Hp = 0;
+                    health.IsAlive = false;
+                });
                 await buffService.ClearAsync(monster);
                 await monster.MapInstance.SendPacketAsync(new DiePacket
                 {

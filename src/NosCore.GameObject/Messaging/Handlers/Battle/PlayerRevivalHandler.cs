@@ -30,6 +30,7 @@ using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
@@ -66,8 +67,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             if (evt.Victim.VisualType != VisualType.Player) return;
             if (evt.Victim is not PlayerComponentBundle player) return;
 
-            player.IsAlive = false;
-            player.Hp = 0;
+            player.Update(static (ref HealthComponent health) =>
+            {
+                health.IsAlive = false;
+                health.Hp = 0;
+            });
             player.Mp = 0;
 
             if (player.MapInstance?.MapInstanceType == MapInstanceType.InstantCombatInstance)

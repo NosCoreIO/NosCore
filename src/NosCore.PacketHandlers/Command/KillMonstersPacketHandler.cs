@@ -17,6 +17,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.PacketHandlers.Command
 {
@@ -46,8 +47,11 @@ namespace NosCore.PacketHandlers.Command
                 // As DisappearAfterHittingAsync does: no hits recorded, so nobody is credited with the kill.
                 await monster.OnMapAsync(async () =>
                 {
-                    monster.Hp = 0;
-                    monster.IsAlive = false;
+                    monster.Update(static (ref HealthComponent health) =>
+                    {
+                        health.Hp = 0;
+                        health.IsAlive = false;
+                    });
                     await buffService.ClearAsync(monster);
                     await map.SendPacketAsync(new DiePacket
                     {

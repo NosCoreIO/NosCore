@@ -50,6 +50,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -61,9 +62,12 @@ public static class PlayerBundleExtensions
     {
         await player.OnMapAsync(() =>
         {
-            player.Hp = Math.Max(1, player.MaxHp * percent / 100);
             player.Mp = Math.Max(1, player.MaxMp * percent / 100);
-            player.IsAlive = true;
+            player.Update((ref HealthComponent health) =>
+            {
+                health.Hp = Math.Max(1, health.MaxHp * percent / 100);
+                health.IsAlive = true;
+            });
             return Task.CompletedTask;
         });
         await player.TeleportAsync(player.PositionX, player.PositionY);
@@ -84,9 +88,12 @@ public static class PlayerBundleExtensions
     {
         await player.OnMapAsync(() =>
         {
-            player.Hp = fully ? player.MaxHp : 1;
             player.Mp = fully ? player.MaxMp : 1;
-            player.IsAlive = true;
+            player.Update((ref HealthComponent health) =>
+            {
+                health.Hp = fully ? health.MaxHp : 1;
+                health.IsAlive = true;
+            });
             return Task.CompletedTask;
         });
         if (player.MapInstance is { } mapInstance)

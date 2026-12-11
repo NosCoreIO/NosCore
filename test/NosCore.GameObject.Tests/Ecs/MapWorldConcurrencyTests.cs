@@ -60,6 +60,54 @@ namespace NosCore.GameObject.Tests.Ecs
         }
 
         [TestMethod]
+        public async Task AnUpdateOfSeveralFieldsIsSeenWhole()
+        {
+            using var world = new MapWorld(new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)));
+            var monster = Monster(world, 10);
+            var deadWithHp = 0;
+            using var stop = new CancellationTokenSource();
+
+            var reader = Task.Run(() =>
+            {
+                while (!stop.IsCancellationRequested)
+                {
+                    var health = (HealthComponent)monster;
+                    if (!health.IsAlive && health.Hp > 0)
+                    {
+                        Interlocked.Increment(ref deadWithHp);
+                    }
+                }
+            });
+            for (var i = 0; i < Iterations; i++)
+            {
+                monster.Update(static (ref HealthComponent health) =>
+                {
+                    health.Hp = 0;
+                    health.IsAlive = false;
+                });
+                monster.Update(static (ref HealthComponent health) =>
+                {
+                    health.Hp = health.MaxHp;
+                    health.IsAlive = true;
+                });
+            }
+
+            await stop.CancelAsync();
+            await reader;
+            Assert.AreEqual(0, deadWithHp);
+        }
+
+        [TestMethod]
+        public void AMissingComponentReadsAsAnErrorAndIsNotWritten()
+        {
+            using var world = new MapWorld(new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)));
+            var monster = Monster(world, 1);
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => _ = monster.Mp);
+            Assert.IsFalse(monster.Update(static (ref ManaComponent mana) => mana.Mp = 5));
+        }
+
+        [TestMethod]
         public async Task EntitiesComingAndGoingLeaveTheOthersIntact()
         {
             using var world = new MapWorld(new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)));

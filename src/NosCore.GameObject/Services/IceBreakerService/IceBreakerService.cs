@@ -35,6 +35,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.IceBreakerService
 {
@@ -180,9 +181,12 @@ namespace NosCore.GameObject.Services.IceBreakerService
         {
             await player.OnMapAsync(() =>
             {
-                player.Hp = player.MaxHp;
                 player.Mp = player.MaxMp;
-                player.IsAlive = true;
+                player.Update(static (ref HealthComponent health) =>
+                {
+                    health.Hp = health.MaxHp;
+                    health.IsAlive = true;
+                });
                 player.NoMove = true;
                 player.NoAttack = true;
                 return Task.CompletedTask;
