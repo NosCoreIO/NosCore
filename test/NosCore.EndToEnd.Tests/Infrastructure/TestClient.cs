@@ -34,6 +34,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     {
         public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(10);
 
+        // A world's first character loads what every later one reuses and takes several seconds
+        // longer, which on a busy runner can pass the usual timeout.
+        private static readonly TimeSpan ArrivalTimeout = TimeSpan.FromSeconds(30);
+
         // What the servers have to say about an expectation that fails, added to its message.
         // The argument is whether the server closed this client's connection.
         public static Func<bool, string>? ServerDiagnosis { get; set; }
@@ -151,7 +155,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             await SendAsync(new SelectPacket { Slot = slot });
-            await ExpectAsync<OkPacket>();
+            await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
             await SendAsync(new GameStartPacket());
             await SendAsync(new LbsPacket { Type = 0 });
         }
@@ -174,7 +178,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await Task.Delay(200);
             var mark = Mark();
             await SendAsync(new DacPacket(_account) { Slot = destination.CharacterSlot });
-            await ExpectAsync<OkPacket>();
+            await ExpectAsync<OkPacket>(timeout: ArrivalTimeout);
             await SendAsync(new GameStartPacket());
             await SendAsync(new LbsPacket { Type = 0 });
             await ArriveAsync();
@@ -183,7 +187,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         private async Task ArriveAsync()
         {
-            CharacterId = (await ExpectAsync<CInfoPacket>()).CharacterId;
+            CharacterId = (await ExpectAsync<CInfoPacket>(timeout: ArrivalTimeout)).CharacterId;
             await ExpectAsync<CMapPacket>();
             Speed = (await ExpectAsync<CondPacket>()).Speed;
             // The map's packets come first and game_start carries on after them; the fish log right
