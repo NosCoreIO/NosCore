@@ -291,6 +291,9 @@ namespace NosCore.Parser.Parsers
         {
             2371 => MonsterRole.OnyxDragon,
             556 => MonsterRole.FactionGuardian,
+            922 => MonsterRole.LargeRainbowCrystal,
+            923 => MonsterRole.MediumRainbowCrystal,
+            924 => MonsterRole.SmallRainbowCrystal,
             _ => MonsterRole.None,
         };
 

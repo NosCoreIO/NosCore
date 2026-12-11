@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations.Battle;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -97,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
             _blue = await PlayerOfLevelAsync(50);
             _blueMate = await PlayerOfLevelAsync(40);
             _map.Sessions = _room.Object;
-            _crystal = _map.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = RainbowBattle.LargeCrystal, MaxHp = 10 }, 1, 1);
+            _crystal = _map.PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = 922, Role = MonsterRole.LargeRainbowCrystal, MaxHp = 10 }, 1, 1);
         }
 
         [TestMethod]
