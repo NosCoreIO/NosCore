@@ -30,9 +30,9 @@ namespace NosCore.PacketHandlers.Tests.Chat
         }
 
         [TestMethod]
-        public async Task ABubbleTheClientEndedIsNoLongerShown()
+        public async Task ABubbleTheClientEndedIsNoLongerRelayed()
         {
-            await new Spec("A bubble the client took down is no longer shown, even with time left")
+            await new Spec("A bubble the client took down is no longer relayed, even with time left")
                 .Given(TheCharacterHasABubbleFor_Minutes, 30)
                 .WhenAsync(TheClientEndsTheBubble)
                 .Then(NoBubbleShouldBeShown)

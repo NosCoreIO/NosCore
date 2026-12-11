@@ -4228,7 +4228,8 @@ Two characters A and B on the same map; A has a Speech Bubble (2174) in the Etc 
 - [ ] B leaves the map and comes back: the bubble is above A again within about 5 seconds
 - [ ] A confirms the window empty: nothing shows and the bubble stays in the inventory
 - [ ] After 30 minutes the bubble is gone on both clients; A relogging removes it at once
-- [ ] Once the bubble has faded on A's screen, B leaves the map and comes back: no bubble shows above A
+- [ ] Not verifiable from a stock client: once A's bubble has faded (the client then sends `csp_e`), a
+      `csp` A still sent would no longer be shown to the map. A stock client stops sending `csp` there
 
 ### Whispers and friend messages
 
