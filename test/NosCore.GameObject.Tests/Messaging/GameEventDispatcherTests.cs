@@ -35,6 +35,16 @@ namespace NosCore.GameObject.Tests.Messaging
         private Handled _handled;
         private GameEventDispatcher _dispatcher;
 
+        [ClassInitialize]
+        public static void RegisterProbeHandlers(TestContext _) =>
+            GameEventRoutes.Register(
+                Route<ZFirstProbeHandler>(-1, (h, p) => { h.Handle(p); return Task.CompletedTask; }),
+                Route<ASecondProbeHandler>(0, (h, p) => h.HandleAsync(p)),
+                Route<BThirdProbeHandler>(0, (h, p) => { h.Handle(p); return Task.CompletedTask; }));
+
+        private static GameEventRoute<Probe> Route<THandler>(int order, Func<THandler, Probe, Task> handle) where THandler : class =>
+            new(typeof(THandler), order, services => ActivatorUtilities.CreateInstance<THandler>(services), (h, p) => handle((THandler)h, p));
+
         [TestInitialize]
         public async Task SetupAsync()
         {
