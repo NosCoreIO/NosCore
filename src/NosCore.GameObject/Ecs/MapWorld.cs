@@ -410,82 +410,24 @@ public class MapWorld : IDisposable
             new SpeedComponent(spawn.Speed),
             new PlayerStateComponent(spawn.Character, spawn.Account, spawn.Script, false, false, false, true, now, now, 0, 0, now),
             new DigestionComponent(new DigestionState()),
-            new PendingDelayComponent(null, Instant.MinValue, null),
-            new WalkAllowanceComponent(0),
-            new NpcDialogComponent(null),
-            new ListedTargetsComponent(null),
-            new MinigameSessionComponent(null, Instant.MinValue, null)
+            PendingDelayComponent.Fresh,
+            WalkAllowanceComponent.Fresh,
+            NpcDialogComponent.Fresh,
+            ListedTargetsComponent.Fresh,
+            MinigameSessionComponent.Fresh
         );
         _world.Add(entity, new HitListComponent(new ConcurrentDictionary<Entity, int>()));
         _world.Add(entity, new BaseMapPositionComponent(0, 0, 0));
         _world.Add(entity, new SkillResetComponent(new ConcurrentDictionary<long, Instant>()));
         _world.Add(entity, new FactionComponent(default));
-        _world.Add(entity, new WalkTrailComponent(0, 0));
-        _world.Add(entity, new SkillComboComponent(0, 0));
-        _world.Add(entity, new WarehouseWindowComponent(false, false, null));
+        _world.Add(entity, WalkTrailComponent.Fresh);
+        _world.Add(entity, SkillComboComponent.Fresh);
+        _world.Add(entity, WarehouseWindowComponent.Fresh);
         _world.Add(entity, new ChargeComponent(null));
-        _world.Add(entity, new FalconComponent(default, 0, Instant.MinValue));
+        _world.Add(entity, FalconComponent.Fresh);
         _world.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
-        _world.Add(entity, new TeleportMarkComponent(false, 0, 0));
+        _world.Add(entity, TeleportMarkComponent.Fresh);
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));
-        return entity;
-    }
-
-    public Entity ClonePlayer(
-        EntityIdentityComponent identity,
-        HealthComponent health,
-        ManaComponent mana,
-        PositionComponent position,
-        VisualComponent visual,
-        AppearanceComponent appearance,
-        ExperienceComponent experience,
-        GoldComponent gold,
-        ReputationComponent reputation,
-        SpComponent sp,
-        NameComponent name,
-        CombatComponent combat,
-        BuffStateComponent buffs,
-        PlayerComponent player,
-        PlayerFlagsComponent playerFlags,
-        TimingComponent timing,
-        SpeedComponent speed,
-        PlayerStateComponent state,
-        PlayerNetworkComponent network,
-        PlayerContextComponent context,
-        PlayerInventoryComponent inventory,
-        PlayerSocialComponent social,
-        PlayerMatesComponent mates,
-        DigestionComponent digestion,
-        HitListComponent hitList,
-        BaseMapPositionComponent baseMapPosition,
-        SkillResetComponent skillResets,
-        FactionComponent faction,
-        ChargeComponent charge,
-        FollowUpSkillComponent followUp)
-    {
-        // World.Create stops short of 25 generic components, so the last ones are added afterwards.
-        using var scope = _sync.EnterScope();
-        ThrowIfDisposed();
-        var entity = _world.Create(identity, health, mana, position, visual, appearance, experience, gold,
-            reputation, sp, name, combat, buffs, player, playerFlags, timing, speed, state, network,
-            context, inventory, social, mates);
-        _world.Add(entity, digestion);
-        _world.Add(entity, hitList);
-        _world.Add(entity, baseMapPosition);
-        _world.Add(entity, new PendingDelayComponent(null, Instant.MinValue, null));
-        _world.Add(entity, new WalkAllowanceComponent(0));
-        _world.Add(entity, new WalkTrailComponent(0, 0));
-        _world.Add(entity, new NpcDialogComponent(null));
-        _world.Add(entity, new ListedTargetsComponent(null));
-        _world.Add(entity, new MinigameSessionComponent(null, Instant.MinValue, null));
-        _world.Add(entity, skillResets);
-        _world.Add(entity, faction);
-        _world.Add(entity, new SkillComboComponent(0, 0));
-        _world.Add(entity, new WarehouseWindowComponent(false, false, null));
-        _world.Add(entity, charge);
-        _world.Add(entity, new FalconComponent(default, 0, Instant.MinValue));
-        _world.Add(entity, followUp);
-        _world.Add(entity, new TeleportMarkComponent(false, 0, 0));
         return entity;
     }
 

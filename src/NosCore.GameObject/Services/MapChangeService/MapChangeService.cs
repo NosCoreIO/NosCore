@@ -428,45 +428,21 @@ namespace NosCore.GameObject.Services.MapChangeService
                     return;
                 }
 
-                var position = oldWorld.TryGetComponent<PositionComponent>(oldEntity) ?? default;
-                var visual = oldWorld.TryGetComponent<VisualComponent>(oldEntity) ?? default;
-                var context = oldWorld.TryGetComponent<PlayerContextComponent>(oldEntity) ?? default;
-                var playerEntity = to.EcsWorld.ClonePlayer(
-                    oldWorld.TryGetComponent<EntityIdentityComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<HealthComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<ManaComponent>(oldEntity) ?? default,
-                    position with
+                var playerEntity = session.Character.CopyTo(to.EcsWorld);
+                to.EcsWorld.Exclusive(world =>
+                {
+                    ref var position = ref world.Get<PositionComponent>(playerEntity);
+                    position = position with
                     {
                         MapInstanceId = to.MapInstanceId,
                         PositionX = mapX != null ? (short)mapX : position.PositionX,
                         PositionY = mapY != null ? (short)mapY : position.PositionY
-                    },
-                    visual with { IsSitting = false },
-                    oldWorld.TryGetComponent<AppearanceComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<ExperienceComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<GoldComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<ReputationComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<SpComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<NameComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<CombatComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<BuffStateComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<PlayerComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<PlayerFlagsComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<TimingComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<SpeedComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<PlayerStateComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<PlayerNetworkComponent>(oldEntity) ?? default,
-                    context with { MapInstance = to },
-                    oldWorld.TryGetComponent<PlayerInventoryComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<PlayerSocialComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<PlayerMatesComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<DigestionComponent>(oldEntity) ?? new DigestionComponent(new DigestionState()),
-                    oldWorld.TryGetComponent<HitListComponent>(oldEntity) ?? new HitListComponent(new()),
-                    oldWorld.TryGetComponent<BaseMapPositionComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<SkillResetComponent>(oldEntity) ?? new SkillResetComponent(new()),
-                    oldWorld.TryGetComponent<FactionComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<ChargeComponent>(oldEntity) ?? default,
-                    oldWorld.TryGetComponent<FollowUpSkillComponent>(oldEntity) ?? default);
+                    };
+                    ref var visual = ref world.Get<VisualComponent>(playerEntity);
+                    visual = visual with { IsSitting = false };
+                    ref var context = ref world.Get<PlayerContextComponent>(playerEntity);
+                    context = context with { MapInstance = to };
+                });
 
                 session.SetPlayerEntity(playerEntity, to.EcsWorld);
                 oldWorld.Forward(oldEntity, session);

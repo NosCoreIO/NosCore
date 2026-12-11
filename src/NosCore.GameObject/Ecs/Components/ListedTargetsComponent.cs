@@ -6,8 +6,12 @@
 
 using System.Collections.Generic;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Ecs.Components;
 
 // The extra targets an mtlist names for the skill cast that follows it.
-public record struct ListedTargetsComponent(IReadOnlyList<(VisualType VisualType, long VisualId)>? ListedTargets);
+public record struct ListedTargetsComponent(IReadOnlyList<(VisualType VisualType, long VisualId)>? ListedTargets) : IMapScopedComponent<ListedTargetsComponent>
+{
+    public static ListedTargetsComponent Fresh => new(null);
+}
