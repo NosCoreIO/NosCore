@@ -56,7 +56,8 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             });
             if (saved == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.SAVE_CHARACTER_FAILED], character.CharacterId);
+                logger.LogError(logLanguage[LogLanguageKey.COMPLETED_TIME_SPACE_NOT_SAVED], evt.InstanceId,
+                    character.CharacterId);
             }
         }
     }
