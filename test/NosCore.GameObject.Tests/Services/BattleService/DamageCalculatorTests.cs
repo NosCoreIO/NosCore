@@ -538,6 +538,35 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void DefenceCutsOnlyThePhysicalShareOfAnElementalHit()
+        {
+            var attacker = StatsBuilder.Default() with
+            {
+                IsPlayer = true, HitRate = 100, MinHit = 200, MaxHit = 200, WeaponMinHit = 200, WeaponMaxHit = 200,
+                Element = 1, ElementRate = 100,
+            };
+            var skill = MeleeSkill with { Element = 1 };
+            DamageResult HitThrough(int defence) =>
+                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                    .Calculate(attacker, StatsBuilder.Default() with { Element = 2, Defence = defence }, skill);
+
+            Assert.AreEqual(100, HitThrough(0).Damage - HitThrough(100).Damage);
+        }
+
+        [TestMethod]
+        public void AnArmouredPlayerStillTakesAMonstersElementalShare()
+        {
+            var monster = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, Level = 30, Morale = 30, Element = 4, ElementRate = 50 };
+            var player = StatsBuilder.Default() with { IsPlayer = true, Level = 60, Defence = 1000, Element = 3, DarkResistance = 10 };
+            var calc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+
+            var hit = calc.Calculate(monster, player, MeleeSkill with { Element = 4 });
+
+            // (100 + 100) x 50% x 90% x 3 against the opposite element; the armour soaks the rest.
+            Assert.AreEqual(270, hit.Damage);
+        }
+
+        [TestMethod]
         public void AMonstersHitGetsNoFlatBonusFromItsClass()
         {
             var advCalc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
