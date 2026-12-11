@@ -121,6 +121,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void TheNoDefeatCardsKeepTheBearerAliveAndItsVictimsToo()
+        {
+            Assert.IsFalse(StatsWith().CannotDie);
+            Assert.IsFalse(StatsWith().CannotKill);
+            Assert.IsTrue(StatsWith(Card(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoDeath)).CannotDie);
+            Assert.IsTrue(StatsWith(Card(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill)).CannotKill);
+        }
+
+        [TestMethod]
         public void AnElementIncreaseOfTheBearersElementRaisesItsElementRate()
         {
             var stats = StatsWith(

@@ -193,14 +193,18 @@ public sealed class HitQueue(
             var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
             var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target,
                 debuffOnly ? damage.Damage : await magicArmourService.AbsorbAsync(target, damage.Damage));
-            var newHp = target.Hp - hpDamage - onyxDamage - PercentageHpLoss(target, request.Skill.BCards);
+            var newHp = target.Hp - hpDamage - onyxDamage - PercentageHpLoss(request.Origin, target, request.Skill.BCards);
             if (hpDamage < 0)
             {
                 newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
             }
             var overkill = 0;
             var killed = false;
-            if (newHp <= 0)
+            if (newHp <= 0 && (defenderStats.CannotDie || attackerStats.CannotKill))
+            {
+                newHp = 1;
+            }
+            else if (newHp <= 0)
             {
                 overkill = -newHp;
                 newHp = 0;
@@ -317,18 +321,24 @@ public sealed class HitQueue(
     /// The loss can kill: it is part of the same subtraction as the blow, so the ordinary death
     /// path handles it and nothing says the effect must leave its victim standing.
     /// </remarks>
-    private static int PercentageHpLoss(IAliveEntity target, IReadOnlyList<BCardDto> bCards)
+    private static int PercentageHpLoss(IAliveEntity origin, IAliveEntity target, IReadOnlyList<BCardDto> bCards)
     {
         var loss = 0;
+        var distance = Math.Max(Math.Abs(origin.PositionX - target.PositionX), Math.Abs(origin.PositionY - target.PositionY));
         for (var i = 0; i < bCards.Count; i++)
         {
             var bCard = bCards[i];
-            if (bCard.Effect() != BCardEffect.RecoveryAndDamagePercentDecreaseEnemyHp || bCard.FirstData <= 0)
+            var percent = bCard.Effect() switch
             {
-                continue;
+                BCardEffect.RecoveryAndDamagePercentDecreaseEnemyHp => bCard.FirstData,
+                BCardEffect.BossMonstersSkillInflictDamageAfter when distance > bCard.FirstData => bCard.SecondData,
+                BCardEffect.FourthGlacernonFamilyRaidAllInFieldReceiveDamage when distance <= bCard.FirstData => bCard.SecondData,
+                _ => 0,
+            };
+            if (percent > 0)
+            {
+                loss += target.MaxHp * percent / 100;
             }
-
-            loss += target.MaxHp * bCard.FirstData / 100;
         }
 
         return loss;
