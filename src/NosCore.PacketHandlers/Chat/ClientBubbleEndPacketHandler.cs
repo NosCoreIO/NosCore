@@ -11,7 +11,7 @@ using NosCore.Packets.ClientPackets.Chat;
 
 namespace NosCore.PacketHandlers.Chat
 {
-    // The client has taken its own bubble down, so players arriving later are no longer shown it.
+    // The client has taken its own bubble down; an announcement after this one is no longer relayed.
     public class ClientBubbleEndPacketHandler : PacketHandler<ClientBubbleEndPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(ClientBubbleEndPacket packet, ClientSession session)
