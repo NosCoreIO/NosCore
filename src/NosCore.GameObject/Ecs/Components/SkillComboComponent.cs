@@ -4,7 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Interfaces;
+
 namespace NosCore.GameObject.Ecs.Components;
 
 // How many times in a row the player has used the same targeted skill, for its combo animations.
-public record struct SkillComboComponent(short ComboSkillVnum, short ComboHit);
+public record struct SkillComboComponent(short ComboSkillVnum, short ComboHit) : IMapScopedComponent<SkillComboComponent>
+{
+    public static SkillComboComponent Fresh => new(0, 0);
+}

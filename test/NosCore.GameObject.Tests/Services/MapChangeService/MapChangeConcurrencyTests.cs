@@ -17,6 +17,7 @@ using NodaTime.Testing;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -53,6 +54,42 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
 
         private int PlayerEntities() =>
             new[] { _start, _first, _second }.Sum(map => map.EcsWorld.Exclusive(w => w.CountEntities(in Players)));
+
+        private static bool IsMapScoped(Type type) => type.GetInterfaces()
+            .Any(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IMapScopedComponent<>));
+
+        private static System.Collections.Generic.Dictionary<Type, object> Components(PlayerComponentBundle character) =>
+            character.World.Exclusive(w => w.GetAllComponents(character.Entity))
+                .OfType<object>()
+                .ToDictionary(component => component.GetType());
+
+        [TestMethod]
+        public void AMapChangeKeepsEveryComponentOfThePlayer()
+        {
+            _session.Character.Gold = 1234;
+            var before = Components(_session.Character);
+
+            Assert.IsTrue(GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _session.Character.MapInstance, _first, null, null));
+
+            var after = Components(_session.Character);
+            CollectionAssert.AreEquivalent(before.Keys.ToList(), after.Keys.ToList());
+            var placedByTheMove = new[] { typeof(PositionComponent), typeof(VisualComponent), typeof(PlayerContextComponent) };
+            foreach (var type in before.Keys.Where(type => !IsMapScoped(type) && !placedByTheMove.Contains(type)))
+            {
+                Assert.AreEqual(before[type], after[type], type.Name);
+            }
+        }
+
+        [TestMethod]
+        public async Task MapScopedStateStartsOverOnTheNewMap()
+        {
+            _session.Character.HasTeleportMark = true;
+            _session.Character.TeleportMarkX = 7;
+
+            await ChangeMapAsync(_first);
+
+            Assert.AreEqual(TeleportMarkComponent.Fresh, (TeleportMarkComponent)_session.Character);
+        }
 
         [TestMethod]
         public async Task TwoMapChangesAtOnceMoveThePlayerOnce()

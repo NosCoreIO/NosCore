@@ -19,6 +19,7 @@ namespace NosCore.EcsGenerator;
 public class ComponentBundleGenerator : IIncrementalGenerator
 {
     private const string ComponentBundleAttributeName = "NosCore.GameObject.Ecs.Attributes.ComponentBundleAttribute";
+    private const string MapScopedInterfaceName = "NosCore.GameObject.Ecs.Interfaces.IMapScopedComponent";
 
     public void Initialize(IncrementalGeneratorInitializationContext context)
     {
@@ -89,7 +90,7 @@ public class ComponentBundleGenerator : IIncrementalGenerator
 
         foreach (var member in componentSymbol.GetMembers())
         {
-            if (member is IPropertySymbol prop && prop.DeclaredAccessibility == Accessibility.Public)
+            if (member is IPropertySymbol { IsStatic: false } prop && prop.DeclaredAccessibility == Accessibility.Public)
             {
                 var defaultValue = GetDefaultValue(prop.Type);
                 properties.Add(new ComponentProperty(
@@ -109,13 +110,17 @@ public class ComponentBundleGenerator : IIncrementalGenerator
 
         var fieldName = "_" + char.ToLowerInvariant(shortName[0]) + shortName.Substring(1);
 
+        var isMapScoped = componentSymbol.AllInterfaces.Any(i =>
+            i.OriginalDefinition.ContainingNamespace.ToDisplayString() + "." + i.OriginalDefinition.Name == MapScopedInterfaceName);
+
         return new IncludedComponent(
             componentSymbol.ContainingNamespace.ToDisplayString(),
             componentName,
             shortName,
             fieldName,
             properties,
-            typeNamespaces);
+            typeNamespaces,
+            isMapScoped);
     }
 
     private static void CollectNamespaces(ITypeSymbol type, HashSet<string> namespaces)
@@ -235,6 +240,29 @@ public class ComponentBundleGenerator : IIncrementalGenerator
         }
         sb.AppendLine();
 
+        // The copy takes both worlds' locks in their fixed order before reading anything.
+        sb.AppendLine("    public global::Arch.Core.Entity CopyTo(MapWorld target)");
+        sb.AppendLine("    {");
+        sb.AppendLine("        var __entity = default(global::Arch.Core.Entity);");
+        sb.AppendLine("        var __self = this;");
+        sb.AppendLine("        MapWorld.Exclusive(World, target, () => __self.World.Exclusive(source => target.Exclusive(destination =>");
+        sb.AppendLine("        {");
+        sb.AppendLine($"            var types = new global::System.Collections.Generic.List<ComponentType>({bundle.Components.Count});");
+        foreach (var component in bundle.Components)
+        {
+            sb.AppendLine($"            if (source.Has<{component.Name}>(__self.Entity)) types.Add(Component<{component.Name}>.ComponentType);");
+        }
+        sb.AppendLine("            __entity = destination.Create(types.ToArray());");
+        foreach (var component in bundle.Components)
+        {
+            var value = component.IsMapScoped ? $"global::{component.Namespace}.{component.Name}.Fresh" : $"source.Get<{component.Name}>(__self.Entity)";
+            sb.AppendLine($"            if (source.Has<{component.Name}>(__self.Entity)) destination.Set(__entity, {value});");
+        }
+        sb.AppendLine("        })));");
+        sb.AppendLine("        return __entity;");
+        sb.AppendLine("    }");
+        sb.AppendLine();
+
         // Generate properties using casts
         foreach (var component in bundle.Components)
         {
@@ -289,9 +317,11 @@ public class ComponentBundleGenerator : IIncrementalGenerator
         public string FieldName { get; }
         public List<ComponentProperty> Properties { get; }
         public HashSet<string> TypeNamespaces { get; }
+        public bool IsMapScoped { get; }
 
-        public IncludedComponent(string @namespace, string name, string shortName, string fieldName, List<ComponentProperty> properties, HashSet<string> typeNamespaces)
+        public IncludedComponent(string @namespace, string name, string shortName, string fieldName, List<ComponentProperty> properties, HashSet<string> typeNamespaces, bool isMapScoped)
         {
+            IsMapScoped = isMapScoped;
             Namespace = @namespace;
             Name = name;
             ShortName = shortName;

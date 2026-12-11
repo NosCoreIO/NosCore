@@ -5,7 +5,11 @@
 //
 
 using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Ecs.Components;
 
-public record struct NpcDialogComponent(NpcDialog? NpcDialog);
+public record struct NpcDialogComponent(NpcDialog? NpcDialog) : IMapScopedComponent<NpcDialogComponent>
+{
+    public static NpcDialogComponent Fresh => new(null);
+}
