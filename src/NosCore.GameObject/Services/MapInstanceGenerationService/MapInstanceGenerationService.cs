@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Ticks;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -25,7 +26,6 @@ using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ProductionService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
-using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -42,22 +42,11 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             ILoggerFactory loggerFactory, IMapInstanceRegistry mapInstanceRegistry,
             IMapInstanceAccessorService mapInstanceAccessorService,
             IClock clock, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IMapChangeService mapChangeService,
-            ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
+            ISessionGroupFactory sessionGroupFactory, ISessionRegistry sessionRegistry, IItemGenerationService itemProvider,
             NosCore.GameObject.Services.BattleService.IRandomProvider random,
-            NosCore.GameObject.Services.BattleService.IMonsterAi monsterAi,
-            NosCore.GameObject.Services.BattleService.IBuffService buffService,
-            NosCore.GameObject.Services.BattleService.IRegenerationService regenerationService,
-            NosCore.GameObject.Services.BattleService.IVitalityService vitalityService,
-            NosCore.GameObject.Services.DigestionService.IDigestionService digestionService,
-            NosCore.GameObject.Services.SpeedCalculationService.ISpeedCalculationService speedCalculationService,
-            NosCore.GameObject.Services.BattleService.IBattleStatsProvider battleStatsProvider,
-            NosCore.GameObject.Services.BattleService.IHeatService heatService,
-            NosCore.GameObject.Services.MateService.IMateRevivalService mateRevivalService,
             List<MapTypeMapDto> mapTypeMaps,
             TimeProvider time,
-            NosCore.GameObject.Services.MateService.IMateLoyaltyService mateLoyaltyService,
-            NosCore.GameObject.Services.BattleService.ISummonService summonService,
-            NosCore.GameObject.Services.BattleService.IMonsterModeService monsterModeService)
+            MapTickFactory ticks)
         : IMapInstanceGeneratorService
     {
         public Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true)
@@ -182,7 +171,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         {
             return new MapInstance(map, guid, shopAllowed, normalInstance, mapItemGenerationService,
                 loggerFactory.CreateLogger<MapInstance>(), logLanguage, clock,
-                mapChangeService, sessionGroupFactory, sessionRegistry, distanceCalculator, random, monsterAi, buffService, regenerationService, vitalityService, digestionService, speedCalculationService, battleStatsProvider, heatService, mateRevivalService, time, mateLoyaltyService, summonService, monsterModeService);
+                mapChangeService, sessionGroupFactory, sessionRegistry, random, ticks.Create(), time);
         }
 
         private async Task LoadPortalsAsync(MapInstance mapInstance, List<PortalDto> portals)
