@@ -8,6 +8,8 @@ namespace NosCore.GameObject.Services.BattleService
     {
         public Instant? LastUse { get; set; }
 
+        public Duration? CommittedCooldown { get; set; }
+
         public required SkillDto Skill { get; set; }
     }
 }

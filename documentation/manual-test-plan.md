@@ -509,7 +509,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 
 - [ ] Under Glue (19/22, -50%) the character walks at half speed, and the speed returns when it ends
 - [ ] Under Head Shot (71/22, -80%) a Huge Recovery Potion heals a fifth of its usual 1500 HP
-- [ ] With Attack Magic +9 (108/51) every hit grows by a quarter of the character's magic defence
+- [ ] With Attack Magic +9 (108/51) the attack range grows by a quarter of the character's magic defence, so a
+      plain hit grows by about that much (more on a critical)
 - [ ] Power of Unyielding (34/51) lowers the damage taken more the lower the HP bar is
 - [ ] Power of Resistance (35/51) lowers the damage taken once per debuff on the character, up to its cap
 - [ ] Light of Judgement (81/31) lengthens only the cooldowns of magic skills

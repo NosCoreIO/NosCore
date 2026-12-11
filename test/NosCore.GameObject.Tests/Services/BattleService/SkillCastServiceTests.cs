@@ -85,6 +85,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACooldownKeepsTheLengthItHadWhenTheSkillWasCast()
+        {
+            WearBCards(new BCardDto { Type = BCardType.CardType.Morale, SubType = 42, FirstData = 50 });
+            var skill = Skill(mpCost: 0);
+            await _service.SpendAsync(_session.Character, skill, 0);
+            WearBCards();
+
+            World.Clock.Advance(Duration.FromSeconds(6));
+
+            Assert.AreEqual(SkillCastRefusal.None, _service.Check(_session.Character, skill, out _));
+        }
+
+        [TestMethod]
         public void AManaCostIncreaseRaisesTheMpSpent()
         {
             WearBCards(new BCardDto { Type = BCardType.CardType.Casting, SubType = 21, FirstData = 50 });

@@ -40,7 +40,7 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         mpCost = 0;
         var now = clock.GetCurrentInstant();
-        if (skill.Skill == null || skill.LastUse is { } lastUse && lastUse.Plus(Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type)) >= now)
+        if (skill.Skill == null || skill.LastUse is { } lastUse && lastUse.Plus(CooldownOf(character, skill)) >= now)
         {
             return SkillCastRefusal.OnCooldown;
         }
@@ -74,12 +74,14 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         var now = clock.GetCurrentInstant();
         skill.LastUse = now;
+        skill.CommittedCooldown = skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type) : null;
         if (skill.Skill is { } used
             && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)
                 || buffService.HasEffect(character, BCardEffect.UsesWithoutCooldown)
                 && await buffService.SpendCooldownFreeUseAsync(character, GrantedCards(used))))
         {
             skill.LastUse = null;
+            skill.CommittedCooldown = null;
             character.PendingResets[used.CastId] = now;
         }
 
@@ -101,6 +103,10 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
 
         await buffService.ApplyCastingEffectsAsync(character);
     }
+
+    // Buffs that change a cooldown can end before it does, so the length is fixed when the skill is cast.
+    public Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill) =>
+        skill.CommittedCooldown ?? Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type);
 
     public Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType)
     {
