@@ -160,6 +160,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short RushSkill = 214;
         public const short RushSkillCastId = 11;
 
+        // Aimed at a cell: everything within its radius of that cell is hit.
+        public const short GroundSkill = 255;
+        public const short GroundSkillCastId = 25;
+        public const byte GroundSkillReach = 8;
+        public const byte GroundSkillRadius = 3;
+
         // An upgrade of the adventurer's first skill that has it weaken what it strikes.
         public const short WeakeningUpgrade = 202;
         public const short WeakeningCard = 58;
@@ -288,6 +294,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // The Chef card and the skin that dresses it as a masterchef.
         public const short ChefCard = 4575;
+
+        // Keeps one specialist card, with its level and upgrades, in the bag.
+        public const short SpecialistHolder = 1906;
         public const short ChefLook = 38;
         public const short MasterchefSkin = 9227;
         public const short MasterchefLook = 37;
@@ -686,6 +695,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item
             {
+                VNum = SpecialistHolder, Name = "spholder", Type = NoscorePocketType.Equipment, ItemType = ItemType.Box,
+                Effect = ItemEffectType.Holder, EffectValue = (int)HolderEffectValue.SpecialistCard
+            });
+            context.Add(new Item
+            {
                 VNum = ChefCard, Name = "chefcard", Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist,
                 EquipmentSlot = EquipmentType.Sp, Morph = ChefLook
             });
@@ -906,6 +920,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
             context.Add(new BCard { SkillVNum = RushSkill, Type = BCardType.CardType.SpecialActions, SubType = 31, FirstData = 8 });
+            context.Add(new Skill
+            {
+                SkillVNum = GroundSkill, IsAdventurerSkill = true, Name = "skill" + GroundSkill, CastId = GroundSkillCastId, SkillType = 1,
+                Type = 0, TargetType = 3, HitType = 1, Range = GroundSkillReach, TargetRange = GroundSkillRadius, Cooldown = 6,
+                Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
 
             // As the client data has them: skill type 5 is a skill for a NosMate's skill bar.
             context.Add(new Skill
@@ -1618,7 +1638,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         // A partner in the team wearing the partner card. It has to be owned before the character is selected.
-        public static async Task GivePartnerAsync(NosCoreContext context, long characterId)
+        public static async Task GivePartnerAsync(NosCoreContext context, long characterId, byte agility = 0)
         {
             context.Add(new Mate
             {
@@ -1626,7 +1646,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Mp = short.MaxValue, IsTeamMember = true, IsSummonable = true
             });
             await context.SaveChangesAsync();
-            await GiveAsync(context, characterId, new SpecialistInstance { ItemVNum = PartnerCard, Amount = 1 }, (short)EquipmentType.Sp,
+            await GiveAsync(context, characterId, new SpecialistInstance { ItemVNum = PartnerCard, Amount = 1, Agility = agility }, (short)EquipmentType.Sp,
                 NoscorePocketType.FirstPartnerInventory);
         }
 

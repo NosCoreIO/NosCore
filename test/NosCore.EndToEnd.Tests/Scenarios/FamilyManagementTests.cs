@@ -22,6 +22,7 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using GListPacket = NosCore.Packets.ClientPackets.Families.GListPacket;
 using JoinFamilyPacket = NosCore.Packets.ClientPackets.Families.JoinFamilyPacket;
+using FamilyManagementPacket = NosCore.Packets.ClientPackets.Families.FamilyManagementPacket;
 using StoredAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -228,6 +229,36 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             PacketAssert.AreEqual(new JoinFamilyPacket { Type = FamilyInviteAnswerType.Accept, CharacterId = bob.CharacterId }, asked.YesPacket as JoinFamilyPacket);
             PacketAssert.AreEqual(new JoinFamilyPacket { Type = FamilyInviteAnswerType.Decline, CharacterId = bob.CharacterId }, asked.NoPacket as JoinFamilyPacket);
             Assert.AreEqual((Game18NConstString.AskMemberFamily, (byte)1, (object)family.Name), (asked.Question, asked.ArgumentType, asked.Game18NArguments[0]));
+        }
+
+        [TestMethod]
+        public async Task TheHeadMakesAMemberAKeeperFromTheMemberList()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            await Harness.AddFamilyAsync(head, member);
+            await using var alice = await EnterAsync(head);
+            await using var bob = await EnterAsync(member);
+
+            await alice.SendAsync(new FamilyManagementPacket { FamilyAuthorityType = FamilyAuthority.Manager, TargetId = member.CharacterId });
+
+            await alice.ExpectAsync(Told(Game18NConstString.NewFamilyKeeperAppointed), "the keeper appointed notice");
+            Assert.AreEqual(StoredAuthority.Manager, (await StoredMembershipAsync(member.CharacterId))?.Authority);
+        }
+
+        [TestMethod]
+        public async Task AMemberCannotChangeAnothersRankFromTheMemberList()
+        {
+            var head = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            var member = await Harness.AddPlayerAsync("Bob", x: 81, y: 116);
+            var other = await Harness.AddPlayerAsync("Carol", x: 82, y: 116);
+            await Harness.AddFamilyAsync(head, member, other);
+            await using var bob = await EnterAsync(member);
+
+            await bob.SendAsync(new FamilyManagementPacket { FamilyAuthorityType = FamilyAuthority.Assistant, TargetId = other.CharacterId });
+
+            await bob.ExpectAsync(Told(Game18NConstString.NotAuthorized), "the not-authorized notice");
+            Assert.AreEqual(StoredAuthority.Member, (await StoredMembershipAsync(other.CharacterId))?.Authority);
         }
 
         [TestMethod]

@@ -156,10 +156,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         // Gives a character a partner in its team wearing a partner card. Call it before the character enters the world.
-        public static async Task GivePartnerAsync(Player player)
+        public static async Task GivePartnerAsync(Player player, byte agility = 0)
         {
             await using var context = Database.CreateContext();
-            await WorldData.GivePartnerAsync(context, player.CharacterId);
+            await WorldData.GivePartnerAsync(context, player.CharacterId, agility);
         }
 
         // A family name no other scenario of the run uses.
