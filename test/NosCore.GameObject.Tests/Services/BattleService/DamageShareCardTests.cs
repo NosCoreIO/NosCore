@@ -7,12 +7,10 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
-using NosCore.Algorithm.DodgeChanceService;
-using NosCore.Algorithm.MonsterLevelDamageService;
-using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -20,12 +18,21 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
     public class DamageShareCardTests
     {
+        private TestWorld World;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+        }
+
         private static BCardDto Card(BCardEffect effect, int first, int second = 0) =>
             new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second };
 
@@ -94,10 +101,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void TheDamageCalculatorAppliesBothShares()
         {
-            var random = new Mock<IRandomProvider>();
-            random.Setup(r => r.NextDouble()).Returns(0.99);
-            random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
-            var calculator = new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            World.Random.Setup(r => r.NextDouble()).Returns(0.99);
+            World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
+            var calculator = World.Create<DamageCalculator>();
             var attacker = new CombatStats { Level = 50, MinHit = 1000, MaxHit = 1000, HitRate = 5000, Morale = 50, IsPlayer = true };
             var defender = new CombatStats { Level = 50 };
             var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
