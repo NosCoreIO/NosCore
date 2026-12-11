@@ -85,8 +85,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await OpenTradeAsync(alice, bob);
 
-            await alice.ExpectSinceAsync<GbexPacket>(hers, p => p is { Unknown1: 25, Gold: 700 }, "her bank in thousands and her gold");
-            await bob.ExpectSinceAsync<GbexPacket>(his, p => p is { Unknown1: 0, Gold: 300 }, "his empty bank and his gold");
+            await alice.ExpectSinceAsync<GbexPacket>(hers, p => p is { BankGold: 25, Gold: 700 }, "her bank in thousands and her gold");
+            await bob.ExpectSinceAsync<GbexPacket>(his, p => p is { BankGold: 0, Gold: 300 }, "his empty bank and his gold");
         }
 
         [TestMethod]

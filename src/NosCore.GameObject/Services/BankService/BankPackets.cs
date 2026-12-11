@@ -31,10 +31,10 @@ public static class BankPackets
     // The trade window's bank field reads the same four values as gb: bank gold in thousands, gold, rank and tax.
     public static GbexPacket GenerateGbex(this PlayerComponentBundle player, IBankService bankService) => new()
     {
-        Unknown1 = player.BankGold / 1000,
+        BankGold = player.BankGold / 1000,
         Gold = player.Gold,
-        Unknown2 = (long)player.GetBankRank(bankService),
-        Unknown3 = player.GetBankWithdrawalFee(bankService)
+        BankRank = player.GetBankRank(bankService),
+        WithdrawalFee = player.GetBankWithdrawalFee(bankService)
     };
 
     public static SMemoi2Packet GenerateBankBalance(this PlayerComponentBundle player) => new()

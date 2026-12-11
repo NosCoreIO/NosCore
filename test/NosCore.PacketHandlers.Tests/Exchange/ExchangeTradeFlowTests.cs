@@ -179,9 +179,9 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         {
             var requesterBank = Requester.LastPackets.OfType<GbexPacket>().Single();
             var targetBank = Target.LastPackets.OfType<GbexPacket>().Single();
-            Assert.AreEqual(5L, requesterBank.Unknown1);
+            Assert.AreEqual(5L, requesterBank.BankGold);
             Assert.AreEqual(Requester.Character.Gold, requesterBank.Gold);
-            Assert.AreEqual(0L, targetBank.Unknown1);
+            Assert.AreEqual(0L, targetBank.BankGold);
             Assert.AreEqual(Target.Character.Gold, targetBank.Gold);
         }
 
