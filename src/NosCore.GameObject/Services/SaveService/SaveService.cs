@@ -57,7 +57,6 @@ namespace NosCore.GameObject.Services.SaveService
                 var character = session.Character;
                 var characterId = character.CharacterId;
                 var account = character.Account;
-                var characterDto = character.CharacterDto;
                 var quicklistEntries = character.QuicklistEntries;
                 // One copy taken under the inventory's lock, so a batch being placed or undone is never half saved.
                 var held = character.InventoryService.Snapshot();
@@ -75,7 +74,7 @@ namespace NosCore.GameObject.Services.SaveService
                     character.MapX = character.PositionX;
                     character.MapY = character.PositionY;
                 }
-                CharacterMapping.Save(character, characterDto);
+                var characterDto = CharacterMapping.Save(character);
 
                 // Every DAO call below shares this scope's transaction: the DAOs swallow
                 // their own exceptions and report failure through their return value, so

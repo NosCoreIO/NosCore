@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .ExecuteAsync();
         }
 
-        private void ThePointsWereLastRefilledAt(Instant at) => Session.Character.CharacterDto.SpPointsRefilledAt = at;
+        private void ThePointsWereLastRefilledAt(Instant at) => Session.Character.SpPointsRefilledAt = at;
 
         private void TheCharacterHas_BasicAnd_AdditionalPoints(int basic, int additional)
         {

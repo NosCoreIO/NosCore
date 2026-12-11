@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.Core.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
@@ -31,7 +32,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            ExistingCharacter = Session.Character.CharacterDto;
+            ExistingCharacter = CharacterMapping.Save(Session.Character);
             Session.ClearPlayerEntity();
             CharNewJobPacketHandler = World.Create<CharNewJobPacketHandler>();
         }

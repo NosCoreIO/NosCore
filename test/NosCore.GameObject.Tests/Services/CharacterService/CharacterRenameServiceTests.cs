@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Core.Dao;
 using NosCore.GameObject.Networking.ClientSession;
@@ -32,7 +33,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             World = await TestWorld.CreateAsync();
             Service = World.Create<CharacterRenameService>();
             Session = await World.CreateSessionAsync();
-            ExistingCharacter = Session.Character.CharacterDto;
+            ExistingCharacter = CharacterMapping.Save(Session.Character);
             ExistingCharacter.ShouldRename = true;
             await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
             Session.ClearPlayerEntity();

@@ -7,7 +7,6 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Ecs.Components;
 
 public record struct PlayerStateComponent(
-    CharacterDto CharacterDto,
     AccountDto Account,
     ScriptDto? Script,
     bool IsChangingMapInstance,

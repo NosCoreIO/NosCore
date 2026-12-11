@@ -504,7 +504,7 @@ public class MapWorld : IDisposable
             new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, false, false, false, false),
             new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
             new SpeedComponent(spawn.Speed),
-            new PlayerStateComponent(spawn.Character, spawn.Account, spawn.Script, false, false, false, true, now, now, 0, 0, now),
+            new PlayerStateComponent(spawn.Account, spawn.Script, false, false, false, true, now, now, 0, 0, now),
             new DigestionComponent(new DigestionState()),
             PendingDelayComponent.Fresh,
             WalkAllowanceComponent.Fresh,
@@ -524,6 +524,10 @@ public class MapWorld : IDisposable
         _world.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
         _world.Add(entity, TeleportMarkComponent.Fresh);
         _world.Add(entity, new EntityLocationComponent(new EntityLocation(this, entity)));
+        _world.Add(entity, default(Act4RecordComponent));
+        _world.Add(entity, default(ArenaRecordComponent));
+        _world.Add(entity, default(MateSlotsComponent));
+        _world.Add(entity, default(CharacterRecordComponent));
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));
         return entity;
     }

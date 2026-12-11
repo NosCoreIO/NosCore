@@ -65,7 +65,11 @@ namespace NosCore.GameObject.Ecs;
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
     typeof(TeleportMarkComponent),
-    typeof(EntityLocationComponent)
+    typeof(EntityLocationComponent),
+    typeof(Act4RecordComponent),
+    typeof(ArenaRecordComponent),
+    typeof(MateSlotsComponent),
+    typeof(CharacterRecordComponent)
 )]
 public readonly partial struct PlayerComponentBundle : INamedEntity
 {
@@ -98,8 +102,6 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
 
     // INamedEntity - LevelXp is generated
 
-    public byte Slot => CharacterDto.Slot;
-
     public Guid? CurrentScriptId => Script?.Id;
 
     public bool HasLeft
@@ -110,8 +112,6 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
             return world != null && !world.IsAlive(entity);
         }
     }
-
-    public string? Prefix => null;
 
     public ReputationType ReputIcon => Ladders.FromReputation(CharacterId, Reputation);
     public DignityType DignityIcon => Ladders.FromDignity(Dignity);

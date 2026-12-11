@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService[_item.ItemInstanceId] = _item;
         }
 
-        private void CharacterIsAlreadyFlagged() => _session.Character.CharacterDto.ShouldRename = true;
+        private void CharacterIsAlreadyFlagged() => _session.Character.ShouldRename = true;
 
         private async Task UsingTheItemWithMode_(byte mode)
         {
@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void RenameShouldBeFlagged_(bool expected) =>
-            Assert.AreEqual(expected, _session.Character.CharacterDto.ShouldRename);
+            Assert.AreEqual(expected, _session.Character.ShouldRename);
 
         private void ItemStackCountShouldBe_(short expected) =>
             Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(RenamingCardVNum));

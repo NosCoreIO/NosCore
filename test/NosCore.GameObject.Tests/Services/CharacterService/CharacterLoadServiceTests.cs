@@ -33,23 +33,6 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
     [TestClass]
     public class CharacterLoadServiceTests
     {
-        // Fixed when the character is created; a save never writes them.
-        private static readonly string[] Identity =
-        [
-            nameof(CharacterDto.CharacterId), nameof(CharacterDto.AccountId), nameof(CharacterDto.ServerId),
-            nameof(CharacterDto.Name), nameof(CharacterDto.Slot), nameof(CharacterDto.Prefix)
-        ];
-
-        // No component holds these yet, so they only travel on the row the player keeps.
-        private static readonly string[] RowOnly =
-        [
-            nameof(CharacterDto.Act4Dead), nameof(CharacterDto.Act4Kill), nameof(CharacterDto.Act4Points),
-            nameof(CharacterDto.ArenaWinner), nameof(CharacterDto.Elo), nameof(CharacterDto.MasterPoints),
-            nameof(CharacterDto.MasterTicket), nameof(CharacterDto.MasterArenaResetAt), nameof(CharacterDto.SpPointsRefilledAt), nameof(CharacterDto.Act4ResetAt), nameof(CharacterDto.MaxMateCount), nameof(CharacterDto.MaxPartnerCount), nameof(CharacterDto.RagePoint),
-            nameof(CharacterDto.ShouldRename), nameof(CharacterDto.State), nameof(CharacterDto.TalentLose),
-            nameof(CharacterDto.TalentSurrender), nameof(CharacterDto.TalentWin)
-        ];
-
         private static readonly PropertyInfo[] Columns = typeof(CharacterDto)
             .GetProperties(BindingFlags.Public | BindingFlags.Instance)
             .Where(p => p.SetMethod?.IsPublic == true)
@@ -90,16 +73,6 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task EveryColumnThePlayerHoldsIsLoadedIntoItsComponents()
-        {
-            await new Spec("Every column the player holds goes through its components, not only through the row it keeps")
-                .GivenAsync(ACharacterWithEveryColumnSet)
-                .WhenAsync(LoadingItAndSavingItOntoABlankRow)
-                .Then(TheStoredRowShouldBeUnchangedExceptFor_, RowOnly)
-                .ExecuteAsync();
-        }
-
         private async Task ACharacterWithEveryColumnSet()
         {
             Stored = new CharacterDto { Name = string.Empty };
@@ -125,25 +98,10 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .ReturnsAsync(script);
         }
 
-        private async Task LoadingAndSavingIt() => await LoadAndSaveAsync(blankRow: false);
-
-        private async Task LoadingItAndSavingItOntoABlankRow() => await LoadAndSaveAsync(blankRow: true);
-
-        private async Task LoadAndSaveAsync(bool blankRow)
+        private async Task LoadingAndSavingIt()
         {
             var row = (await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == Stored.CharacterId)).NotNull();
-            var player = await World.Create<CharacterLoadService>().LoadAsync(Session, row);
-            if (blankRow)
-            {
-                var blank = new CharacterDto { Name = string.Empty };
-                foreach (var column in Columns.Where(c => Identity.Contains(c.Name)))
-                {
-                    column.SetValue(blank, column.GetValue(row));
-                }
-
-                player.CharacterDto = blank;
-            }
-
+            await World.Create<CharacterLoadService>().LoadAsync(Session, row);
             Assert.IsTrue(await World.Create<GameObject.Services.SaveService.SaveService>().SaveAsync(Session));
             Saved = await World.CharacterDao.FirstOrDefaultAsync(c => c.CharacterId == Stored.CharacterId);
         }

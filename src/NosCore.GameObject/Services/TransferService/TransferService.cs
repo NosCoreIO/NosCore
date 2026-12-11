@@ -199,7 +199,6 @@ namespace NosCore.GameObject.Services.TransferService
 
                 foreach (var character in new[] { giver, receiver })
                 {
-                    character.CharacterDto.Gold = character.Gold;
                     character.Account.BankMoney = character.BankGold;
                 }
             }
@@ -212,9 +211,8 @@ namespace NosCore.GameObject.Services.TransferService
                 await using var transaction = daoTransactionScope.Begin();
                 foreach (var character in new[] { first, second })
                 {
-                    character.CharacterDto.Gold = character.Gold;
                     character.Account.BankMoney = character.BankGold;
-                    if (await characterDao.TryInsertOrUpdateAsync(character.CharacterDto) == null
+                    if (await characterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(character)) == null
                         || await accountDao.TryInsertOrUpdateAsync(character.Account) == null)
                     {
                         return false;

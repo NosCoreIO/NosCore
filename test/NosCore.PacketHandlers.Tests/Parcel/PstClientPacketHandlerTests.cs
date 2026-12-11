@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -151,7 +152,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         private async Task AnotherPlayerExistsAsync()
         {
             Receiver = await World.CreateSessionAsync();
-            var dto = Receiver.Character.CharacterDto;
+            var dto = CharacterMapping.Save(Receiver.Character);
             dto.Name = "receiver";
             dto.ServerId = (byte)Session.Character.ServerId;
             await World.CharacterDao.TryInsertOrUpdateAsync(dto).OrThrowAsync();

@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var session = evt.ClientSession;
             var character = session.Character;
 
-            if (character.CharacterDto.ShouldRename)
+            if (character.ShouldRename)
             {
                 await session.SendPacketAsync(new MsgiPacket
                 {
@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            character.CharacterDto.ShouldRename = true;
+            character.ShouldRename = true;
             await character.UseUpOneAsync(evt.InventoryItem);
             await session.SendPacketAsync(new MsgiPacket
             {

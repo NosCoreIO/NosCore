@@ -19,10 +19,10 @@ namespace NosCore.GameObject.Ecs.Extensions
         public const int MaxPartnerSlots = 12;
 
         public static int PetSlots(this PlayerComponentBundle owner) =>
-            owner.CharacterDto.MaxMateCount;
+            owner.MaxMateCount;
 
         public static int PartnerSlots(this PlayerComponentBundle owner) =>
-            Math.Max((int)owner.CharacterDto.MaxPartnerCount, BasePartnerSlots);
+            Math.Max((int)owner.MaxPartnerCount, BasePartnerSlots);
 
         public static bool HasFreePetSlot(this PlayerComponentBundle owner) =>
             owner.Mates.Values.Count(s => s.MateType == MateType.Pet) < owner.PetSlots();

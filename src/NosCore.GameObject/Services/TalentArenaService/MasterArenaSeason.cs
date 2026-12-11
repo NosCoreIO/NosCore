@@ -6,6 +6,8 @@
 
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.TalentArenaService
 {
@@ -21,17 +23,22 @@ namespace NosCore.GameObject.Services.TalentArenaService
         public static bool IsMasterArenaResetDue(this CharacterDto character, Instant now) =>
             character.MasterArenaResetAt < StartOf(now);
 
-        public static bool ResetMasterArenaIfDue(this CharacterDto character, Instant now)
+        public static bool ResetMasterArenaIfDue(ref ArenaRecordComponent record, Instant now)
         {
-            if (!character.IsMasterArenaResetDue(now))
+            if (record.MasterArenaResetAt >= StartOf(now))
             {
                 return false;
             }
 
-            character.MasterPoints = 0;
-            character.MasterTicket = 0;
-            character.MasterArenaResetAt = now;
+            record = record with { MasterPoints = 0, MasterTicket = 0, MasterArenaResetAt = now };
             return true;
+        }
+
+        public static bool ResetMasterArenaIfDue(this PlayerComponentBundle character, Instant now)
+        {
+            var reset = false;
+            character.Update((ref ArenaRecordComponent record) => reset = ResetMasterArenaIfDue(ref record, now));
+            return reset;
         }
     }
 }

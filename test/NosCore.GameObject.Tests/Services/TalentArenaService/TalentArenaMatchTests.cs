@@ -465,8 +465,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         {
             foreach (var player in Side(team))
             {
-                Assert.AreEqual(won, player.Character.CharacterDto.TalentWin);
-                Assert.AreEqual(lost, player.Character.CharacterDto.TalentLose);
+                Assert.AreEqual(won, player.Character.TalentWin);
+                Assert.AreEqual(lost, player.Character.TalentLose);
             }
         }
 
@@ -482,7 +482,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private void TheFirstOf_ShouldHaveSurrendered(ArenaTeamType team)
         {
             var leaver = _leaver.NotNull().Character;
-            Assert.AreEqual(1, leaver.CharacterDto.TalentSurrender);
+            Assert.AreEqual(1, leaver.TalentSurrender);
             Assert.IsNull(leaver.TalentArenaTeam);
         }
 

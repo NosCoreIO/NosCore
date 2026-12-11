@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
 using NosCore.Core.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -118,7 +119,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
             var targetGuid = Guid.NewGuid();
             var list = new List<CharacterDto>
             {
-                Session.Character.CharacterDto,
+                CharacterMapping.Save(Session.Character),
                 new() { CharacterId = 2, Name = "test" }
             };
             CharacterDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
@@ -150,8 +151,8 @@ namespace NosCore.PacketHandlers.Tests.Friend
             var targetGuid = Guid.NewGuid();
             var list = new List<CharacterDto>
             {
-                Session.Character.CharacterDto,
-                TargetSession.Character.CharacterDto
+                CharacterMapping.Save(Session.Character),
+                CharacterMapping.Save(TargetSession.Character)
             };
             CharacterDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
                 .Returns((Expression<Func<CharacterDto, bool>> exp) => Task.FromResult<CharacterDto?>(list.FirstOrDefault(exp.Compile())));
@@ -180,8 +181,8 @@ namespace NosCore.PacketHandlers.Tests.Friend
             TargetCharacterId = TargetSession.Character.CharacterId;
             var list = new List<CharacterDto>
             {
-                Session.Character.CharacterDto,
-                TargetSession.Character.CharacterDto
+                CharacterMapping.Save(Session.Character),
+                CharacterMapping.Save(TargetSession.Character)
             };
             CharacterDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
                 .Returns((Expression<Func<CharacterDto, bool>> exp) => Task.FromResult<CharacterDto?>(list.FirstOrDefault(exp.Compile())));

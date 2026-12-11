@@ -430,10 +430,10 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         }
 
         [TestMethod]
-        public async Task SavingCharacterLeavesItsIdentityAlone()
+        public async Task SavingCharacterWritesItsIdentity()
         {
-            await new Spec("Saving the character keeps the stored name, slot and prefix")
-                .Given(TheStoredRowHasAPrefix)
+            await new Spec("Saving the character writes its name, slot and prefix")
+                .Given(TheCharacterHasAPrefix)
                 .WhenAsync(SavingCharacter)
                 .ThenAsync(PersistedIdentityShouldBeUnchanged)
                 .ExecuteAsync();
@@ -477,12 +477,12 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private string _storedName = string.Empty;
         private byte _storedSlot;
 
-        private void TheStoredRowHasAPrefix()
+        private void TheCharacterHasAPrefix()
         {
-            var row = Session.Character.CharacterDto;
-            row.Prefix = "Hero";
-            _storedName = row.Name;
-            _storedSlot = row.Slot;
+            var character = Session.Character;
+            character.Prefix = "Hero";
+            _storedName = character.Name;
+            _storedSlot = character.Slot;
         }
 
         private async Task PersistedIdentityShouldBeUnchanged()

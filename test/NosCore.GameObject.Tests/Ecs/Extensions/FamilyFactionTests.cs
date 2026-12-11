@@ -29,7 +29,7 @@ public class FamilyFactionTests
         World = await TestWorld.CreateAsync();
         _session = await World.CreateSessionAsync();
         _session.Character.MapInstance = World.GetBaseMap(1);
-        _session.Character.CharacterDto.Act4Points = 123;
+        _session.Character.Act4Points = 123;
     }
 
     [TestMethod]
@@ -41,7 +41,7 @@ public class FamilyFactionTests
         Join(own, family);
         await _session.Character.FollowFamilyFactionAsync(joined);
         Assert.AreEqual(family, _session.Character.Faction);
-        Assert.AreEqual(0, _session.Character.CharacterDto.Act4Points);
+        Assert.AreEqual(0, _session.Character.Act4Points);
         Assert.AreEqual(family, _session.LastPackets.OfType<FsPacket>().Single().Faction);
         Assert.AreEqual(Game18NConstString.ChangeIntoFamillyPower, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
     }
@@ -88,7 +88,7 @@ public class FamilyFactionTests
     private void AssertUnchanged(FactionType faction)
     {
         Assert.AreEqual(faction, _session.Character.Faction);
-        Assert.AreEqual(123, _session.Character.CharacterDto.Act4Points);
+        Assert.AreEqual(123, _session.Character.Act4Points);
         Assert.IsFalse(_session.LastPackets.OfType<FsPacket>().Any());
         Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
     }

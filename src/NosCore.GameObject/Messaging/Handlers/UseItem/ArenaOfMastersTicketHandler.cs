@@ -29,8 +29,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var character = evt.ClientSession.Character;
-            character.CharacterDto.ResetMasterArenaIfDue(clock.GetCurrentInstant());
-            character.CharacterDto.MasterTicket++;
+            character.ResetMasterArenaIfDue(clock.GetCurrentInstant());
+            character.MasterTicket++;
             await character.UseUpOneAsync(evt.InventoryItem);
             await evt.ClientSession.SendPacketAsync(new MsgiPacket
             {

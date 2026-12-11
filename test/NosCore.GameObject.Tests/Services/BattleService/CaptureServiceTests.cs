@@ -336,7 +336,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACaptureWithEveryPetSlotTakenIsRefused()
         {
-            _session.Character.CharacterDto.MaxMateCount = 1;
+            _session.Character.MaxMateCount = 1;
             var alreadyOwned = TestMates.Pet(_session.Character.CharacterId, vnum: 200);
             _session.Character.Mates[alreadyOwned.MateTransportId] = alreadyOwned;
 

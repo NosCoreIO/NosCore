@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         continue;
                     }
 
-                    cleared = session.Character.CharacterDto.ResetAct4IfDue(now);
+                    cleared = session.Character.ResetAct4IfDue(now);
                 }
 
                 if (cleared)

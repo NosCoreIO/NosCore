@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Components;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
 using NosCore.Data.Dto;
@@ -15,7 +16,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
     [TestClass]
     public class MasterArenaSeasonTests
     {
-        private readonly CharacterDto _character = new() { MasterPoints = 9, MasterTicket = 4 };
+        private ArenaRecordComponent _character = new() { MasterPoints = 9, MasterTicket = 4 };
         private bool _reset;
 
         [TestMethod]
@@ -55,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
 
         private void TheLastResetWasAt(Instant at) => _character.MasterArenaResetAt = at;
 
-        private void ResettingAt(Instant now) => _reset = _character.ResetMasterArenaIfDue(now);
+        private void ResettingAt(Instant now) => _reset = MasterArenaSeason.ResetMasterArenaIfDue(ref _character, now);
 
         private void AResetShouldHaveHappened(bool expected) => Assert.AreEqual(expected, _reset);
 

@@ -56,11 +56,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (isPet)
             {
-                character.CharacterDto.MaxMateCount = (byte)(slots + item.EffectValue);
+                character.MaxMateCount = (byte)(slots + item.EffectValue);
             }
             else
             {
-                character.CharacterDto.MaxPartnerCount = (byte)(slots + item.EffectValue);
+                character.MaxPartnerCount = (byte)(slots + item.EffectValue);
             }
 
             await character.UseUpOneAsync(evt.InventoryItem);

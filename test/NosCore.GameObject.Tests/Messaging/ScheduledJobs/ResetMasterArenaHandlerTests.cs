@@ -61,20 +61,20 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                 .ExecuteAsync();
         }
 
-        private void TheCharacterWasLastResetAt(Instant at) => Session.Character.CharacterDto.MasterArenaResetAt = at;
+        private void TheCharacterWasLastResetAt(Instant at) => Session.Character.MasterArenaResetAt = at;
 
         private void TheCharacterHas_PointsAnd_Entries(int points, int entries)
         {
-            Session.Character.CharacterDto.MasterPoints = points;
-            Session.Character.CharacterDto.MasterTicket = entries;
+            Session.Character.MasterPoints = points;
+            Session.Character.MasterTicket = entries;
         }
 
         private Task TheResetJobRuns() => World.Create<ResetMasterArenaHandler>().Handle(new ResetMasterArenaMessage());
 
         private void TheCharacterShouldHave_PointsAnd_Entries(int points, int entries)
         {
-            Assert.AreEqual(points, Session.Character.CharacterDto.MasterPoints);
-            Assert.AreEqual(entries, Session.Character.CharacterDto.MasterTicket);
+            Assert.AreEqual(points, Session.Character.MasterPoints);
+            Assert.AreEqual(entries, Session.Character.MasterTicket);
         }
     }
 }
