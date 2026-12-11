@@ -26,8 +26,10 @@ env:
     2 NosCore.Persistence.Tests
     3 NosCore.PacketHandlers.Tests
   # Scenarios are dealt out one test at a time in this repeating order. Shard 0 runs the slowest unit
-  # test project, so it takes half as many.
-  E2E_SLOTS: 0 1 2 3 1 2 3
+  # test project, so it takes a third as many.
+  E2E_SLOTS: 0 1 2 3 1 2 3 1 2 3
+  # End-to-end processes each shard runs at once, each with its own database and servers.
+  E2E_WORKERS: 2
 
 jobs:
   # Runners are the bottleneck, so each shard builds the solution once and runs both its share of
@@ -137,8 +139,24 @@ jobs:
           $(find test/NosCore.EndToEnd.Tests/Scenarios -name '*.cs') | LC_ALL=C sort)
         declared=$(grep -r --include='*.cs' '\[TestMethod' test/NosCore.EndToEnd.Tests/Scenarios | wc -l)
         if [ "$(wc -l <<< "$tests")" -ne "$declared" ]; then echo "::error::Found $(wc -l <<< "$tests") of $declared scenarios; each must be a public async Task."; exit 1; fi
-        filter=$(awk -v s="$SHARD" -v slots="$E2E_SLOTS" 'BEGIN { n = split(slots, slot, " ") } slot[(NR - 1) % n + 1] == s { printf "%sFullyQualifiedName=NosCore.EndToEnd.Tests.Scenarios.%s", (c++ ? "|" : ""), $0 }' <<< "$tests")
-        dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions --filter "$filter"
+        mine=$(awk -v s="$SHARD" -v slots="$E2E_SLOTS" 'BEGIN { n = split(slots, slot, " ") } slot[(NR - 1) % n + 1] == s' <<< "$tests")
+        # Each worker runs its share against a database and servers of its own, alongside the others.
+        pids=()
+        for worker in $(seq 0 $((E2E_WORKERS - 1))); do
+          filter=$(awk -v w="$E2E_WORKERS" -v i="$worker" '(NR - 1) % w == i { printf "%sFullyQualifiedName=NosCore.EndToEnd.Tests.Scenarios.%s", (c++ ? "|" : ""), $0 }' <<< "$mine")
+          NOSCORE_E2E_WORKER=$worker NOSCORE_E2E_WORKERS=$E2E_WORKERS \
+            dotnet test test/NosCore.EndToEnd.Tests/NosCore.EndToEnd.Tests.csproj --no-build --logger GitHubActions --filter "$filter" \
+            > "e2e-$worker.log" 2>&1 &
+          pids+=($!)
+        done
+        status=0
+        for worker in "${!pids[@]}"; do
+          wait "${pids[$worker]}" || status=1
+          echo "::group::End-to-end worker $worker"
+          cat "e2e-$worker.log"
+          echo "::endgroup::"
+        done
+        exit $status
 
   # The branch protection requires a check named build; it passes only when every lane did.
   build:

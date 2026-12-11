@@ -62,7 +62,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 var shared = stack.WriteConfiguration(root, databaseName, 0);
                 await stack.StartAsync(binaries, MasterServer, "Successfully Loaded", shared, environment);
-                await stack.StartAsync(binaries, "NosCore.LoginServer", "Listening Port", shared, environment);
+
+                // Channels are listed in the order they registered, so each one is up before the next
+                // starts; the login server and the unlisted Act 4 world load alongside them.
+                var login = stack.StartAsync(binaries, "NosCore.LoginServer", "Listening Port", shared, environment);
+                var act4 = stack.StartAct4Async(root, binaries, databaseName, environment);
                 for (var channel = 0; channel < channels; channel++)
                 {
                     var port = FreePort();
@@ -71,14 +75,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         stack.WriteConfiguration(root, databaseName, port, testClock: true), world));
                 }
 
-                stack.Act4Port = FreePort();
-                var act4 = new Dictionary<string, string>(environment)
-                {
-                    ["WORLD_PORT"] = stack.Act4Port.ToString(),
-                    ["ACT4_CHANNEL"] = "true",
-                };
-                await stack.StartAsync(binaries, WorldServer, "Successfully Loaded",
-                    stack.WriteConfiguration(root, databaseName, stack.Act4Port, testClock: true), act4);
+                await login;
+                await act4;
             }
             catch
             {
@@ -87,6 +85,19 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             }
 
             return stack;
+        }
+
+        private Task<ServerProcess> StartAct4Async(string root, string binaries, string databaseName,
+            Dictionary<string, string> environment)
+        {
+            Act4Port = FreePort();
+            var act4 = new Dictionary<string, string>(environment)
+            {
+                ["WORLD_PORT"] = Act4Port.ToString(),
+                ["ACT4_CHANNEL"] = "true",
+            };
+            return StartAsync(binaries, WorldServer, "Successfully Loaded",
+                WriteConfiguration(root, databaseName, Act4Port, testClock: true), act4);
         }
 
         // One server on its own, for a scenario about how a server starts: what it wrote by the
@@ -251,7 +262,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // kernel's ephemeral range: the connections the servers open meanwhile cannot claim it.
         private const int FirstPort = 20000;
         private const int PortCount = 12000;
-        private static int _portOffset = Random.Shared.Next(PortCount);
+        private static int _portOffset = FirstPortOffset();
+
+        // Test runs side by side on one machine each take their own slice of the range, so they
+        // cannot both find a port free before either binds it.
+        private static int FirstPortOffset() =>
+            int.TryParse(Environment.GetEnvironmentVariable("NOSCORE_E2E_WORKER"), out var worker)
+            && int.TryParse(Environment.GetEnvironmentVariable("NOSCORE_E2E_WORKERS"), out var workers) && workers > 0
+                ? worker % workers * (PortCount / workers)
+                : Random.Shared.Next(PortCount);
 
         private static int FreePort()
         {
