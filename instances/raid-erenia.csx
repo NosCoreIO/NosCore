@@ -49,6 +49,7 @@ public class EreniaRaid : InstanceScript
     public EreniaRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(24, "raid-erenia", "raid-erenia")
+            .WithBoss(Erenia)
             .ForLevels(85, 99)
             .ForTeams(5, 15)
             .Requiring(5882, 1)

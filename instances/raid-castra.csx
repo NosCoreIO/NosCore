@@ -54,6 +54,7 @@ public class CastraRaid : InstanceScript
     public CastraRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(2, "raid-castra", "raid-castra")
+            .WithBoss(DarkCastra)
             .ForLevels(50, 69)
             .ForTeams(5, 15)
             .Requiring(1129, 1)

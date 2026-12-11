@@ -10,6 +10,7 @@ public class WitchLaurenaRaid : InstanceScript
     public WitchLaurenaRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(20, "raid-witch-laurena", "raid-witch-laurena")
+            .WithBoss(WitchLaurena)
             .ForLevels(70, 99)
             .ForTeams(20, 40)
             .Requiring(5977, 1)

@@ -88,7 +88,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .WithReward(Box, BoxesWon)
                     .WithHelperReward(Certificate, 1)
                     .WithReputation(ReputationWon)
-                    .WithRaidHudValue(HudValue);
+                    .WithRaidHudValue(HudValue)
+                    .WithBoss(Boss);
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
             }
 
@@ -448,6 +449,29 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .GivenAsync(ATeamOf_Async, 2)
                 .WhenAsync(TheLeaderListsTheTeamAsync)
                 .Then(Player_LastSawInformation_, 0, new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ListingTheTeamCallsTheOthersForMembers()
+        {
+            await new Spec("Players outside a listed team are asked to join it, the raid named by its boss")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheLeaderListsTheTeamAsync)
+                .Then(Player_IsCalledToTheRaid, 2)
+                .And(Player_IsCalledToTheRaid, 3)
+                .And(Player_IsNotCalled, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AListedTeamIsOnlyCalledForOnce()
+        {
+            await new Spec("Listing a team that is already listed calls nobody again")
+                .GivenAsync(ATeamOf_Async, 2)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .WhenAsync(TheLeaderListsTheTeamAsync)
+                .Then(Player_WasCalled_Times, 2, 1)
                 .ExecuteAsync();
         }
 
@@ -1704,6 +1728,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
 
         private void Player_WasInformed_(int player, Game18NConstString message) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<InfoiPacket>().Any(s => s.Message == message));
+
+        private void Player_IsCalledToTheRaid(int player) =>
+            PacketAssert.AreEqual(new Qnamli2Packet
+            {
+                Type = QnamlType.RaidListing,
+                YesPacket = new RlPacket(),
+                Question = Game18NConstString.PlayerSearchingMembersForRaidX,
+                ArgumentType = 11,
+                Game18NArguments = { Boss, Leader.Character.Name },
+            }, _players[player].LastPackets.OfType<Qnamli2Packet>().Single());
+
+        private void Player_IsNotCalled(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<Qnamli2Packet>().Any());
+
+        private void Player_WasCalled_Times(int player, int times) =>
+            Assert.AreEqual(times, _players[player].LastPackets.OfType<Qnamli2Packet>().Count());
 
         private void Player_LastSawInformation_(int player, InfoiPacket expected) =>
             PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<InfoiPacket>().Last());

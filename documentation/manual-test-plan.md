@@ -5593,6 +5593,9 @@ confirms "Do you want to create the raid map?".
       so the board checks below are run from a headless character's `rl` packets
 - [ ] A registers the team (`rl 1`): A gets an information box saying the team is registered in the
       raid list
+- [ ] A registers the team (`rl 1`): D, outside any team, gets a notification icon; opening it asks
+      "Following player seeks members for the Mother Cuby Raid: A", and yes opens the raid board. B,
+      in A's team, gets no icon
 - [ ] A registers the team (`rl 1`): D, outside any team, sends `rl 0` and gets A's team with A's
       name, level and class, the raid and the member count
 - [ ] D asks to join from the board (`rl 3 A`): D joins without an invitation and every panel adds D

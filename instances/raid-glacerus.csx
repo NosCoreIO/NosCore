@@ -12,6 +12,7 @@ public class GlacerusRaid : InstanceScript
     public GlacerusRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(17, "raid-glacerus", "raid-glacerus")
+            .WithBoss(Glacerus)
             .ForLevels(80, 99)
             .ForTeams(5, 15)
             .Requiring(5512, 1)

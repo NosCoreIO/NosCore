@@ -41,6 +41,7 @@ namespace NosCore.Instances.Abstractions
         private bool _killsAllMonsters;
         private bool _protectsNpc;
         private byte _raidHudValue;
+        private short? _bossVNum;
         private bool _isAct6;
         private bool _announcesProtectedNpcFall;
         private bool _usesRaidfPackets;
@@ -160,6 +161,12 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        public InstanceDefinitionBuilder WithBoss(short vNum)
+        {
+            _bossVNum = vNum;
+            return this;
+        }
+
         public InstanceDefinitionBuilder WithRaidHudValue(byte value)
         {
             _raidHudValue = value;
@@ -269,6 +276,7 @@ namespace NosCore.Instances.Abstractions
                 FamilyExperience = _familyExperience,
                 Lives = _lives,
                 RaidHudValue = _raidHudValue,
+                BossVNum = _bossVNum,
                 IsAct6 = _isAct6,
                 UsesRaidfPackets = _usesRaidfPackets,
                 Sides = [.. _sides],

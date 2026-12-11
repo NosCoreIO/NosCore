@@ -42,6 +42,7 @@ public class GinsengRaid : InstanceScript
     public GinsengRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(1, "raid-ginseng", "raid-ginseng")
+            .WithBoss(Ginseng)
             .ForLevels(40, 59)
             .ForTeams(5, 15)
             .Requiring(1128, 1)

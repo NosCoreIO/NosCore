@@ -75,6 +75,7 @@ public class ChickenKingRaid : InstanceScript
     public ChickenKingRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(5, "raid-chicken-king", "raid-chicken-king")
+            .WithBoss(ChickenKing)
             .ForLevels(65, 99)
             .ForTeams(5, 15)
             .Requiring(1195, 1)

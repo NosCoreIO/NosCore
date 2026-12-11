@@ -57,6 +57,7 @@ public class MotherCubyRaid : InstanceScript
     public MotherCubyRaid()
     {
         Definition = InstanceDefinitionBuilder.Named(0, "raid-mother-cuby", "raid-mother-cuby")
+            .WithBoss(MotherCuby)
             .ForLevels(30, 49)
             .ForTeams(5, 15)
             .Requiring(1127, 1)

@@ -67,6 +67,9 @@ namespace NosCore.GameObject.Services.RaidService
         private const int RecommendedWinnersForHelpers = 3;
         private const int RevivesPerRun = 2;
         private const int RankedPlayers = 3;
+        // The third field of a raid team's call for members, as traces show it for a normal and a hardcore raid.
+        private const byte RaidCall = 11;
+        private const byte HardcoreRaidCall = 13;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
 
         public async Task OpenAsync(ClientSession leader, InventoryItemInstance seal)
@@ -969,6 +972,29 @@ namespace NosCore.GameObject.Services.RaidService
             team.Listed = true;
             await leader.SendPacketAsync(Board(RlPacketType.WantToRegister));
             await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 });
+            await CallForMembersAsync(leader, team);
+        }
+
+        // Everyone outside the team is asked once whether to join; yes opens the raid board.
+        private async Task CallForMembersAsync(ClientSession leader, Group team)
+        {
+            if (team.Raid?.Definition?.BossVNum is not { } boss)
+            {
+                return;
+            }
+
+            var call = new Qnamli2Packet
+            {
+                Type = QnamlType.RaidListing,
+                YesPacket = new RlPacket(),
+                Question = Game18NConstString.PlayerSearchingMembersForRaidX,
+                ArgumentType = team.IsHardcore ? HardcoreRaidCall : RaidCall,
+                Game18NArguments = { boss, leader.Character.Name },
+            };
+            foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity && s.Character.Group != team).ToList())
+            {
+                await session.SendPacketAsync(call);
+            }
         }
 
         public async Task UnlistAsync(ClientSession leader)
