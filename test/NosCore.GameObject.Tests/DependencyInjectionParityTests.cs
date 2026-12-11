@@ -12,6 +12,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.GameObject.Services.UpgradeService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -62,7 +63,8 @@ namespace NosCore.GameObject.Tests
             var expected = new[]
             {
                 "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler",
-                "NosCore.GameObject.Services.QuestService.IQuestTypeHandler"
+                "NosCore.GameObject.Services.QuestService.IQuestTypeHandler",
+                "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation"
             };
 
             var actual = GeneratedServiceRegistrations.Descriptors
@@ -107,6 +109,13 @@ namespace NosCore.GameObject.Tests
             {
                 results.Add(new Descriptor(Name(typeof(IQuestTypeHandler)), Name(impl), ServiceLifetime.Transient));
                 results.Add(new Descriptor(Name(impl), Name(impl), ServiceLifetime.Transient));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract)
+                .Where(t => typeof(IUpgradeOperation).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(IUpgradeOperation)), Name(impl), ServiceLifetime.Singleton));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()

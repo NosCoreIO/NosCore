@@ -64,12 +64,6 @@ public static class WolverineDependencyRegistrar
         services.AddSingleton<IGameEventDispatcher, GameEventDispatcher>();
         services.AddSingleton<NosCore.GameObject.Ecs.Ticks.MapTickFactory>();
 
-        foreach (var operation in typeof(IUpgradeOperation).Assembly.GetTypes()
-                     .Where(t => typeof(IUpgradeOperation).IsAssignableFrom(t) && t is { IsInterface: false, IsAbstract: false }))
-        {
-            services.AddSingleton(typeof(IUpgradeOperation), operation);
-        }
-
         // NosCore.DiGenerator emits these registrations at compile time. Lifetime still comes
         // from ISingletonService; a marked class matching no suffix now fails with NOSDI001.
         services.AddGeneratedGameObjectServices();

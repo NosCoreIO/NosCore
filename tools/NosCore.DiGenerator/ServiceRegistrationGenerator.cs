@@ -19,6 +19,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string SingletonMarker = "NosCore.GameObject.Infastructure.ISingletonService";
     private const string NrunEventHandler = "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler";
     private const string QuestTypeHandler = "NosCore.GameObject.Services.QuestService.IQuestTypeHandler";
+    private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";
     private const string HubClientSuffix = "HubClient";
 
     private static readonly string[] ConventionSuffixes =
@@ -64,6 +65,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
 
         var nrunHandler = compilation.GetTypeByMetadataName(NrunEventHandler);
         var questHandler = compilation.GetTypeByMetadataName(QuestTypeHandler);
+        var upgradeOperation = compilation.GetTypeByMetadataName(UpgradeOperation);
 
         var registrations = new List<Registration>();
         var diagnostics = new List<DiagnosticInfo>();
@@ -123,6 +125,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             {
                 registrations.Add(new Registration(Display(questHandler), Display(type), Lifetime.Transient));
                 registrations.Add(new Registration(Display(type), Display(type), Lifetime.Transient));
+            }
+
+            if (upgradeOperation is not null && Implements(type, upgradeOperation))
+            {
+                registrations.Add(new Registration(Display(upgradeOperation), Display(type), Lifetime.Singleton));
             }
 
             if (!matchesSuffix)

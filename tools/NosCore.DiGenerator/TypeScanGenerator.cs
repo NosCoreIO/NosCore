@@ -1,0 +1,137 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Collections.Immutable;
+using System.Linq;
+using System.Text;
+using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp.Syntax;
+using Microsoft.CodeAnalysis.Text;
+
+namespace NosCore.DiGenerator;
+
+// Lists the types the server hosts used to find by scanning NosCore.GameObject at startup. Types
+// keep their declaration order (file, then position), which is the order a runtime scan returns
+// them in, because handlers with the same Order run in registration order. Types added by other
+// generators (the hub clients) are invisible here, so those keep their scan.
+[Generator]
+public class TypeScanGenerator : IIncrementalGenerator
+{
+    private const string Anchor = "NosCore.GameObject.Infastructure.ISingletonService";
+    private const string SessionDisconnectHandler = "NosCore.GameObject.Networking.ClientSession.ISessionDisconnectHandler";
+    private const string ChannelMessageHandler = "NosCore.GameObject.Services.ChannelCommunicationService.Handlers.IChannelCommunicationMessageHandler`1";
+    private const string Message = "NosCore.GameObject.InterChannelCommunication.Messages.IMessage";
+    private const string Dto = "NosCore.Data.Dto.IDto";
+
+    private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat;
+
+    public void Initialize(IncrementalGeneratorInitializationContext context)
+    {
+        var model = context.CompilationProvider.Select(static (compilation, _) => Collect(compilation));
+        context.RegisterSourceOutput(model, static (spc, lists) => Execute(lists, spc));
+    }
+
+    private static ImmutableArray<TypeList> Collect(Compilation compilation)
+    {
+        var anchor = compilation.GetTypeByMetadataName(Anchor);
+        if (anchor is null || !SymbolEqualityComparer.Default.Equals(anchor.ContainingAssembly, compilation.Assembly))
+        {
+            return ImmutableArray<TypeList>.Empty;
+        }
+
+        var disconnect = compilation.GetTypeByMetadataName(SessionDisconnectHandler);
+        var message = compilation.GetTypeByMetadataName(Message);
+        var channel = message is null ? null : compilation.GetTypeByMetadataName(ChannelMessageHandler)?.Construct(message);
+        var dto = compilation.GetTypeByMetadataName(Dto);
+
+        var types = DeclaredTypes(compilation).Where(IsConcrete).ToList();
+
+        return ImmutableArray.Create(
+            List("SessionDisconnectHandlers", types.Where(t => Converts(compilation, t, disconnect))),
+            List("ChannelCommunicationMessageHandlers", types.Where(t => Converts(compilation, t, channel))),
+            List("Dtos", types.Where(t => Converts(compilation, t, dto))),
+            List("Hubs", types.Where(t => t.Name.EndsWith("Hub", System.StringComparison.Ordinal))),
+            List("Services", types.Where(t => t.Name.EndsWith("Service", System.StringComparison.Ordinal))));
+    }
+
+    private static TypeList List(string name, IEnumerable<INamedTypeSymbol> types) =>
+        new(name, types.Select(t => t.ToDisplayString(TypeFormat)).ToImmutableArray());
+
+    private static IEnumerable<INamedTypeSymbol> DeclaredTypes(Compilation compilation)
+    {
+        var seen = new HashSet<INamedTypeSymbol>(SymbolEqualityComparer.Default);
+        foreach (var tree in compilation.SyntaxTrees)
+        {
+            var semantic = compilation.GetSemanticModel(tree);
+            foreach (var declaration in tree.GetRoot().DescendantNodes().OfType<TypeDeclarationSyntax>())
+            {
+                if (semantic.GetDeclaredSymbol(declaration) is INamedTypeSymbol type && seen.Add(type))
+                {
+                    yield return type;
+                }
+            }
+        }
+    }
+
+    // What a runtime assembly scan registers: classes that are not abstract, not generic
+    // and reachable from generated code.
+    private static bool IsConcrete(INamedTypeSymbol type)
+    {
+        if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsStatic || type.IsFileLocal)
+        {
+            return false;
+        }
+
+        for (var t = type; t is not null; t = t.ContainingType)
+        {
+            if (t.IsGenericType || t.DeclaredAccessibility is not (Accessibility.Public or Accessibility.Internal))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private static bool Converts(Compilation compilation, INamedTypeSymbol type, ITypeSymbol? target) =>
+        target is not null && compilation.ClassifyCommonConversion(type, target) is { IsImplicit: true, IsReference: true };
+
+    private static void Execute(ImmutableArray<TypeList> lists, SourceProductionContext context)
+    {
+        if (lists.IsDefaultOrEmpty)
+        {
+            return;
+        }
+
+        var sb = new StringBuilder();
+        sb.AppendLine("// <auto-generated/> by NosCore.DiGenerator. Do not edit.");
+        sb.AppendLine("#nullable enable");
+        sb.AppendLine();
+        sb.AppendLine("namespace NosCore.GameObject.Generated");
+        sb.AppendLine("{");
+        sb.AppendLine("    public static class GeneratedTypeScans");
+        sb.AppendLine("    {");
+        foreach (var list in lists)
+        {
+            sb.Append("        public static readonly global::System.Type[] ").Append(list.Name).AppendLine(" =");
+            sb.AppendLine("        {");
+            foreach (var type in list.Types)
+            {
+                sb.Append("            typeof(").Append(type).AppendLine("),");
+            }
+
+            sb.AppendLine("        };");
+            sb.AppendLine();
+        }
+
+        sb.AppendLine("    }");
+        sb.AppendLine("}");
+        context.AddSource("GeneratedTypeScans.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
+    }
+
+    private sealed record TypeList(string Name, ImmutableArray<string> Types);
+}

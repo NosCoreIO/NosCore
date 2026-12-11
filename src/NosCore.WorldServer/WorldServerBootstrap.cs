@@ -78,6 +78,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using System.Globalization;
+using NosCore.GameObject.Generated;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
@@ -161,9 +162,7 @@ namespace NosCore.WorldServer
             containerBuilder.RegisterType<WorldEncoder>().AsImplementedInterfaces();
             containerBuilder.Register(x => new List<IRequestFilter>()).As<IEnumerable<IRequestFilter>>();
             containerBuilder.RegisterType<WorldPacketHandlingStrategy>().As<IPacketHandlingStrategy>().SingleInstance();
-            containerBuilder.RegisterAssemblyTypes(typeof(ISessionDisconnectHandler).Assembly)
-                .Where(t => typeof(ISessionDisconnectHandler).IsAssignableFrom(t) && !t.IsInterface && !t.IsAbstract)
-                .AsImplementedInterfaces();
+            containerBuilder.RegisterTypes(GeneratedTypeScans.SessionDisconnectHandlers).AsImplementedInterfaces();
             containerBuilder.Register(c =>
             {
                 var conf = c.Resolve<IOptions<WorldConfiguration>>();
@@ -184,13 +183,9 @@ namespace NosCore.WorldServer
                 .As<IInstanceScriptLoader>()
                 .SingleInstance();
 
-            containerBuilder.RegisterAssemblyTypes(typeof(MapWorld).Assembly)
-                .Where(t => typeof(IDto).IsAssignableFrom(t))
-                .AsSelf();
+            containerBuilder.RegisterTypes(GeneratedTypeScans.Dtos).AsSelf();
 
-            containerBuilder
-                .RegisterAssemblyTypes(typeof(ChannelCommunicationMessageHandler<>).Assembly)
-                .Where(t => typeof(IChannelCommunicationMessageHandler<NosCore.GameObject.InterChannelCommunication.Messages.IMessage>).IsAssignableFrom(t))
+            containerBuilder.RegisterTypes(GeneratedTypeScans.ChannelCommunicationMessageHandlers)
                 .SingleInstance()
                 .AsImplementedInterfaces();
         }
