@@ -44,5 +44,14 @@ namespace NosCore.Parser.Tests
                 saved.Where(line => line.ChatterGroup == 1).Select(line => line.Message).ToArray(),
                 (short?)(short)Game18NConstString.KeeeKeeee);
         }
+
+        [TestMethod]
+        public void TheKoarenGroupsShoutEveryLineHeardFromThem()
+        {
+            CollectionAssert.Contains(ChatterLineParser.Lines[3].Select(line => line.Text).ToArray(),
+                (LanguageKey?)LanguageKey.CHATTER_EXCELLENT_FIGHTERS_TOO);
+            CollectionAssert.AreEqual(new LanguageKey?[] { LanguageKey.CHATTER_FOR_KORRKOAREN },
+                ChatterLineParser.Lines[93].Select(line => line.Text).ToArray());
+        }
     }
 }

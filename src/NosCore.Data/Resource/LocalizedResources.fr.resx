@@ -704,153 +704,239 @@
   </data>
   <data name="CHATTER_YOU_DARE_MESS_WITH_US" xml:space="preserve">
     <value>Tu oses te frotter à nous ?</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_WHY_TORTURE_US" xml:space="preserve">
     <value>Pourquoi tu nous tortures ?</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GRR" xml:space="preserve">
     <value>*grr*</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_NOBODY_CONTROLS_US" xml:space="preserve">
     <value>Personne ne nous contrôle plus !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_WONT_BE_PUSHED_AROUND" xml:space="preserve">
     <value>On ne va plus se laisser faire !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_IMPROVE_WORKING_CONDITIONS" xml:space="preserve">
     <value>Améliorez nos conditions de travail !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_NOT_YOUR_SLAVES" xml:space="preserve">
     <value>Nous ne sommes pas vos esclaves !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_HUMANS_KILL_US" xml:space="preserve">
     <value>Les humains nous tuent sans merci !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_HUMANS_BEG_FOR_MERCY" xml:space="preserve">
     <value>Humains ! Implorez notre pitié !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_VICTORY" xml:space="preserve">
     <value>Victoire ! Victoire !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_FOR_THE_KOARENS" xml:space="preserve">
     <value>Pour les Koarens !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_KOARENS_WONT_FORGIVE" xml:space="preserve">
     <value>Les Koarens ne te pardonneront jamais !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_KOVOLTS_ARE_FREE" xml:space="preserve">
     <value>Les Kovolts sont libres !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_SHOW_US" xml:space="preserve">
     <value>Montre-le-nous !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GROWL" xml:space="preserve">
     <value>Grrrrrrr !!!</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_LONG_GROWL" xml:space="preserve">
     <value>Grrrrrrr!!!!!!!</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GROWL_WOOF" xml:space="preserve">
     <value>Grrrrrr !! *Wouf*</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_SNIFF_HEHE" xml:space="preserve">
     <value>*Sniff* ..hehehehehe !!!</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_LOOK_AT_THE_DIRT" xml:space="preserve">
     <value>Ouah... Regarde cette saleté !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_NEW_DRESS" xml:space="preserve">
     <value>Je suis vraiment en colère aujourd'hui. C'est une nouvelle robe.</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_SO_DIRTY" xml:space="preserve">
     <value>Ouah... C'est si sale !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_STUPID_INSECT" xml:space="preserve">
     <value>Raaah ! Stupide insecte !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GRRRRR" xml:space="preserve">
     <value>Grrrrr !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_SPIRITS_OF_DARKNESS" xml:space="preserve">
     <value>Esprits de l'Obscurité !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_YOUR_SOUL_IS_MINE" xml:space="preserve">
     <value>Hohohoho ! Ton âme m'appartient !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_PREPARE_TO_DIE" xml:space="preserve">
     <value>*grr* Prépare-toi à mourir !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GRRRR_TRAILING" xml:space="preserve">
     <value>Grrrr...</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_ATTACK_ATTACK" xml:space="preserve">
     <value>À l'attaque ! À l'attaque !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_CATCH_IT_FOR_A_BONUS" xml:space="preserve">
     <value>Attrape-le pour gagner un bonus !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_SHOW_WHAT_YOU_CAN_DO" xml:space="preserve">
     <value>Mouhahaha ! Montre de quoi tu es capable !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_KILL_THEM_ALL" xml:space="preserve">
     <value>Tue-les tous !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_ATTACK" xml:space="preserve">
     <value>À l'attaque !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_YOU_GOT_LUCKY" xml:space="preserve">
     <value>Tu as eu de la chance...</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_HERE_WE_GO" xml:space="preserve">
     <value>C'est parti !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_AAAAH" xml:space="preserve">
     <value>Aaaaaahhhh...</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_FOR_NOSVILLE" xml:space="preserve">
     <value>Faisons-le pour NosVille !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_FOR_THE_VILLAGE" xml:space="preserve">
     <value>Pour la paix du village !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_HURRY_UP" xml:space="preserve">
     <value>Hé, dépêche-toi !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_WRETCH" xml:space="preserve">
     <value>Misérable !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_WHEN_WILL_IT_END" xml:space="preserve">
     <value>Quand cela finira t-il ?</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_CROAK_SIP" xml:space="preserve">
     <value>*Croasse* *sirote*</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_DONT_ANNOY_ME" xml:space="preserve">
     <value>Ne m'agace pas !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_CAN_WE_GET_A_BONUS" xml:space="preserve">
     <value>Est-ce-que nous pouvons obtenir un bonus ?</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GET_AWAY_FROM_ME" xml:space="preserve">
     <value>Éloigne-toi de moi !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_FIGHT_TOGETHER" xml:space="preserve">
     <value>Nous allons nous battre ensemble !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_TOO_LATE_TO_LEAVE" xml:space="preserve">
     <value>Il est trop tard pour pouvoir ressortir.</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_CRUSH_GLACERUS" xml:space="preserve">
     <value>Nous allons t'écrabouiller, Glacerus !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_REST_AFTER_GLACERUS" xml:space="preserve">
     <value>Nous pourrons nous reposer quand nous aurons vaincu Glacerus !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_FIGHT_SIDE_BY_SIDE" xml:space="preserve">
     <value>Nous allons t'aider ! Combattons côte à côte !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="CHATTER_GLACERUS_MUST_FALL" xml:space="preserve">
     <value>Quoi qu'il arrive, Glacerus doit être éliminé !</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_EXCELLENT_FIGHTERS_TOO" xml:space="preserve">
+    <value>Nous sommes aussi d'excellents combattants !</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_GRR_KOARENS" xml:space="preserve">
+    <value>Grrrrrr ! Koarens !</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_GRRRRRR_TRAILING" xml:space="preserve">
+    <value>Grrrrrr...</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_GRRRRR_TRAILING" xml:space="preserve">
+    <value>Grrrrr...</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_WOOF_WOOF" xml:space="preserve">
+    <value>*ouaf ouaf*</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_GRRR" xml:space="preserve">
+    <value>*Grrr*</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_HEHE" xml:space="preserve">
+    <value>Héhéhéhé...</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_PANTING_HEHE" xml:space="preserve">
+    <value>*Haletant* Héhéhéhé...</value>
+    <comment>The captured line; the other languages translate it.</comment>
+  </data>
+  <data name="CHATTER_FOR_KORRKOAREN" xml:space="preserve">
+    <value>Pour Korrkoaren !</value>
+    <comment>The captured line; the other languages translate it.</comment>
   </data>
   <data name="TIMESPACE_GOAL_UNDER_ATTACK" xml:space="preserve">
     <value>Tu es attaqué !</value>

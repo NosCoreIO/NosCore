@@ -1588,6 +1588,9 @@ This one is easy to eyeball — before the fix everything came back a hundred ti
       "Keee!!! Keeee!!!!", "Grrrrrrrrrrr..." or "Ggggggggggrrrrrrrrrrrrrrrr!", roughly once every
       20 seconds but at irregular moments, and not necessarily the moment it notices you
 - [ ] A monster without a chatter group (Baby Dander) fights without a bubble
+- [ ] After a re-parse, hit a Korrkoaren (329): within a minute or so its bubble reads "For Korrkoaren!".
+      With a French account the bubble reads "Pour Korrkoaren !", the captured line; the English is a
+      translation of it
 - [ ] A Fox that has not noticed anyone never shouts
 - [ ] Pull several Foxes at once, or watch the NosVille guards fight a monster together: each
       one shouts at its own moments, never all of them on the same instant
