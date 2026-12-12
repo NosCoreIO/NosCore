@@ -94,10 +94,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             var armed = World.Clock.ArmedTimers;
             await Monitor.StartAsync(CancellationToken.None);
-            for (var wait = 0; World.Clock.ArmedTimers == armed && wait < 500; wait++)
-            {
-                await Task.Delay(10);
-            }
+            await World.Clock.WhenArmedAsync(armed);
         }
 
         private async Task _SecondsPass(int seconds)

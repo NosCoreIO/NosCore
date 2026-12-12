@@ -25,6 +25,7 @@ namespace NosCore.Tests.Shared
     {
         private readonly Lock _sync = new();
         private readonly List<TestTimer> _timers = new();
+        private readonly List<(int Above, TaskCompletionSource Armed)> _armedWaiters = new();
         private DateTimeOffset _now = start.ToDateTimeOffset();
 
         public Instant GetCurrentInstant() => Instant.FromDateTimeOffset(GetUtcNow());
@@ -59,6 +60,24 @@ namespace NosCore.Tests.Shared
                     return _timers.Count;
                 }
             }
+        }
+
+        // For code that arms its timer from a background task: completes once more than `above` timers
+        // are armed, however long the thread pool takes to get there.
+        public Task WhenArmedAsync(int above)
+        {
+            var armed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            lock (_sync)
+            {
+                if (_timers.Count > above)
+                {
+                    return Task.CompletedTask;
+                }
+
+                _armedWaiters.Add((above, armed));
+            }
+
+            return armed.Task.WaitAsync(TimeSpan.FromMinutes(1));
         }
 
         public void Advance(Duration duration) => Reset(GetCurrentInstant() + duration);
@@ -107,6 +126,7 @@ namespace NosCore.Tests.Shared
 
         private void Track(TestTimer timer, bool armed)
         {
+            List<TaskCompletionSource> reached;
             lock (_sync)
             {
                 _timers.Remove(timer);
@@ -114,7 +134,12 @@ namespace NosCore.Tests.Shared
                 {
                     _timers.Add(timer);
                 }
+
+                reached = _armedWaiters.Where(w => _timers.Count > w.Above).Select(w => w.Armed).ToList();
+                _armedWaiters.RemoveAll(w => _timers.Count > w.Above);
             }
+
+            reached.ForEach(w => w.TrySetResult());
         }
 
         private sealed class TestTimer(TestClock clock, TimerCallback callback, object? state) : ITimer

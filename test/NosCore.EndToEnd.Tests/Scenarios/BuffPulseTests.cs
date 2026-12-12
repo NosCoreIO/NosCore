@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Diagnostics;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -28,6 +29,25 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
             return alice;
+        }
+
+        // Regeneration raises the bar too, and either can land first, so a card's pulse is told
+        // apart by the size of one rise between two bars.
+        private static async Task<bool> RisesByAsync(TestClient client, int rise)
+        {
+            var waited = Stopwatch.StartNew();
+            while (waited.Elapsed < FewPulses)
+            {
+                var hp = client.Since<StatPacket>(0).Select(p => p.Hp).ToList();
+                if (hp.Zip(hp.Skip(1), (before, after) => after - before).Contains(rise))
+                {
+                    return true;
+                }
+
+                await Task.Delay(50);
+            }
+
+            return false;
         }
 
         [TestMethod]
@@ -59,9 +79,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var alice = await BearingAsync(WorldData.MendCard, c => c.Hp = 100);
 
-            var mended = await alice.ExpectAsync<StatPacket>(p => p.Hp > 100, "the first pulse", FewPulses);
-
-            Assert.AreEqual(100 + WorldData.MendPerPulse, mended.Hp);
+            Assert.IsTrue(await RisesByAsync(alice, WorldData.MendPerPulse), "a pulse gives back what the card mends");
         }
 
         [TestMethod]
@@ -89,9 +107,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await using var alice = await BearingAsync(WorldData.RefreshCard, c => c.Hp = 100);
 
-            var refreshed = await alice.ExpectAsync<StatPacket>(p => p.Hp > 100, "the first pulse", FewPulses);
-
-            Assert.AreEqual(100 + MostHp * WorldData.RefreshPercent / 100, refreshed.Hp);
+            Assert.IsTrue(await RisesByAsync(alice, MostHp * WorldData.RefreshPercent / 100), "a pulse gives back the card's share");
         }
 
         [TestMethod]
