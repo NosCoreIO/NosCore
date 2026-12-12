@@ -87,7 +87,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             });
             await session.Character.UseUpOneAsync(itemInstance);
 
-            session.Character.LoadExpensions();
             await session.SendPacketAsync(session.Character.GenerateExts(conf));
         }
     }

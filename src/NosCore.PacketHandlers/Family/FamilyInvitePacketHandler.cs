@@ -7,7 +7,7 @@
 using NodaTime;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.ClientPackets.Commands;
@@ -18,7 +18,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FamilyInvitePacketHandler(ISessionRegistry sessionRegistry, IBlacklistHub blacklistHub, IClock clock)
+    public class FamilyInvitePacketHandler(ISessionRegistry sessionRegistry, IBlacklistCacheService blacklistCache, IClock clock)
         : PacketHandler<FamilyInvitePacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(FamilyInvitePacket packet, ClientSession session)
@@ -53,7 +53,7 @@ namespace NosCore.PacketHandlers.Family
                 return;
             }
 
-            if (await blacklistHub.IsBlacklistedEitherWayAsync(session.Character.VisualId, target.CharacterId))
+            if (await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, target.CharacterId))
             {
                 await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
                 return;

@@ -11,7 +11,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BankService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -33,7 +33,7 @@ using System;
 namespace NosCore.GameObject.Services.ExchangeService
 {
     public class TradeService(IExchangeService exchangeService, ILogger<TradeService> logger,
-            IBlacklistHub blacklistHttpClient, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+            IBlacklistCacheService blacklistCache, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry, ITransferService transferService, IClock clock, IBankService bankService)
         : ITradeService
     {
@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return;
             }
 
-            if (await IsBlacklistedByAsync(clientSession.Character.VisualId, target.VisualId))
+            if (await blacklistCache.HasBlacklistedAsync(clientSession.Character.VisualId, target.VisualId))
             {
                 await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.AlreadyBlacklisted));
                 return;
@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return;
             }
 
-            if (await IsBlacklistedByAsync(target.VisualId, clientSession.Character.VisualId))
+            if (await blacklistCache.HasBlacklistedAsync(target.VisualId, clientSession.Character.VisualId))
             {
                 await clientSession.SendPacketAsync(new Infoi2Packet
                 {
@@ -157,8 +157,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             if (clientSession.Character.ExchangeBlocked || target.ExchangeBlocked
-                || await IsBlacklistedByAsync(clientSession.Character.VisualId, target.VisualId)
-                || await IsBlacklistedByAsync(target.VisualId, clientSession.Character.VisualId))
+                || await blacklistCache.IsBlacklistedEitherWayAsync(clientSession.Character.VisualId, target.VisualId))
             {
                 return;
             }
@@ -439,12 +438,6 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             await clientSession.SendPacketAsync(closeExchange);
             await target.SendPacketAsync(closeExchange);
-        }
-
-        private async Task<bool> IsBlacklistedByAsync(long characterId, long otherId)
-        {
-            var blacklisted = await blacklistHttpClient.GetBlacklistedAsync(characterId);
-            return blacklisted.Any(s => s.CharacterId == otherId);
         }
     }
 }

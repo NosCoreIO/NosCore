@@ -153,7 +153,6 @@ namespace NosCore.PacketHandlers.Game
                     SayColorType.Red));
             }
 
-            session.Character.LoadExpensions();
             await session.SendPacketAsync(session.Character.GenerateExts(worldConfiguration));
             if (minilandRegistry.GetByCharacterId(session.Character.CharacterId) is { } miniland)
             {

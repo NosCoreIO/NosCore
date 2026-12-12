@@ -56,6 +56,18 @@ namespace NosCore.Core.Configuration
 
         public byte BackpackSize { get; set; }
 
+#pragma warning disable CA2227 // Collection properties should be read only
+        // Main, Equipment and Etc take BackpackSize instead.
+        public Dictionary<NoscorePocketType, byte> PocketSizes { get; set; } = new()
+        {
+            [NoscorePocketType.Miniland] = 50,
+            [NoscorePocketType.Specialist] = 45,
+            [NoscorePocketType.Costume] = 60,
+            [NoscorePocketType.Mount] = 20,
+            [NoscorePocketType.Raid] = 63,
+        };
+#pragma warning restore CA2227 // Collection properties should be read only
+
         public long MaxGoldAmount { get; set; }
 
         public long MaxBankGoldAmount { get; set; }

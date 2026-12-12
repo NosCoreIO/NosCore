@@ -8,7 +8,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
@@ -23,7 +23,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Miniland
 {
-    public class MinilandInvitePacketHandler(ISessionRegistry sessionRegistry, IMinilandService minilandService, IBlacklistHub blacklistHub,
+    public class MinilandInvitePacketHandler(ISessionRegistry sessionRegistry, IMinilandService minilandService, IBlacklistCacheService blacklistCache,
             IClock clock)
         : PacketHandler<MinilandInvitePacket>, IWorldPacketHandler
     {
@@ -61,7 +61,7 @@ namespace NosCore.PacketHandlers.Miniland
                 return;
             }
 
-            if (await blacklistHub.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
+            if (await blacklistCache.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
             {
                 await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
                 return;

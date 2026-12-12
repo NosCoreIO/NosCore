@@ -60,7 +60,6 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         });
                     }
 
-                    character.LoadExpensions();
                     await session.SendPacketAsync(character.GenerateExts(conf));
                 }
             }
