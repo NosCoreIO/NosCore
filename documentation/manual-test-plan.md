@@ -1805,6 +1805,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Move a partner specialist card into the Card inventory (inventory, ADDITIONAL), show a partner in
       the character window (key P, click its portrait) and double-click the card: the partner wears it,
       and a card it already wore takes its place in the Card inventory
+- [ ] With a partner wearing its specialist card in the team, press the card button beside its
+      portrait and let the bar run out: the party panel shows the card's name (Guardian Lucifer
+      for card 4324) in place of the partner's name. Press it again: the partner's own name returns
 
 ### Putting gear on
 

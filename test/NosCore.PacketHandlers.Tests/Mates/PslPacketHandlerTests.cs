@@ -162,7 +162,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         [TestMethod]
         public async Task ATransformedPartnerShowsItsCardsName()
         {
-            await new Spec("A transformed partner carries its card's name as its title, for onlookers and in sc_n")
+            await new Spec("A transformed partner carries its card's name as its title, for onlookers, in sc_n and in the party panel")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
@@ -423,6 +423,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
         {
             Assert.AreEqual(name, Broadcast().OfType<InPacket>().Last().InNonPlayerSubPacket.NotNull().Title);
             Assert.AreEqual(name, _session.LastPackets.OfType<ScnPacket>().Last().SpecialistName);
+            var entry = _session.LastPackets.OfType<PinitPacket>().Last().PinitSubPackets.NotNull()
+                .Single(s => s.NotNull().VisualId == _partner.MateTransportId).NotNull();
+            Assert.AreEqual((short)name, entry.Race);
         }
 
         private void TheSkillBarShouldHold_(short[] skills)

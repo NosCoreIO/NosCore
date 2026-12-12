@@ -146,6 +146,7 @@ namespace NosCore.GameObject.Services.MateService
                 await RefreshAsync(owner, partner, entity);
             }
 
+            await owner.SendPacketAsync(owner.GeneratePinit());
             await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect,
                 4, CooldownSeconds));
             await owner.SendPacketAsync(new PsdPacket { SpCooldown = CooldownSeconds });
