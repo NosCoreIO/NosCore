@@ -71,6 +71,9 @@ namespace NosCore.GameObject.Ecs;
     typeof(MateSlotsComponent),
     typeof(CharacterRecordComponent)
 )]
+[RowMapping(typeof(CharacterDto))]
+[RowColumn(nameof(CharacterDto.HeroXp), nameof(HeroLevelXp))]
+[RowColumn(nameof(CharacterDto.Reput), nameof(Reputation))]
 public readonly partial struct PlayerComponentBundle : INamedEntity
 {
     private const int FishLogRows = 100;

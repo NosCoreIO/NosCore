@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -88,7 +88,6 @@ namespace NosCore.GameObject.Services.CharacterService
                 character,
                 session.Account,
                 script,
-                configuration.Value.ServerId,
                 mapInstance.MapInstanceId,
                 character.MapX,
                 character.MapY,
@@ -173,12 +172,11 @@ namespace NosCore.GameObject.Services.CharacterService
                 ?? new List<CharacterQuestObjectiveDto>();
             player.Quests = new ConcurrentDictionary<Guid, CharacterQuest>(daoQuests.ToDictionary(x => x.Id, x =>
                 {
-                    var quest = (questCatalog.GetQuest(x.QuestId)
-                        ?? throw new InvalidOperationException(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]))
-                        .Adapt<Quest>();
-                    quest.QuestObjectives = questCatalog.GetObjectives(x.QuestId).ToList();
+                    var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(x.QuestId).ToList() };
+                    GameObjectMapper.CopyTo(questCatalog.GetQuest(x.QuestId)
+                        ?? throw new InvalidOperationException(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]), quest);
                     var charquest = new CharacterQuest { Quest = quest };
-                    x.Adapt(charquest);
+                    GameObjectMapper.CopyTo(x, charquest);
                     foreach (var progress in daoObjectives.Where(o => o.CharacterQuestId == charquest.Id))
                     {
                         charquest.ObjectiveProgress[progress.QuestObjectiveId] = progress.Count;

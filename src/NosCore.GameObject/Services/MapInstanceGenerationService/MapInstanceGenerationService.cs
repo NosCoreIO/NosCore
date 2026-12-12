@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             var recipeItems = recipeItemDtos.GroupBy(s => s.RecipeId).ToDictionary(s => s.Key, s => s.ToList());
             var recipes = recipeDtos.Where(s => s.MapNpcId != null).GroupBy(s => s.MapNpcId.GetValueOrDefault()).ToDictionary(s => s.Key, s => (IReadOnlyList<Recipe>)s.Select(r =>
             {
-                var recipe = r.Adapt<Recipe>();
+                var recipe = GameObjectMapper.ToRecipe(r);
                 recipe.Items = recipeItems.TryGetValue(r.RecipeId, out var items) ? items : new List<RecipeItemDto>();
                 return recipe;
             }).ToList());
@@ -96,8 +96,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     continue;
                 }
 
-                var shopSkill = row.Adapt<ShopSkill>();
-                shopSkill.Skill = skill;
+                var shopSkill = new ShopSkill { Skill = skill };
+                GameObjectMapper.CopyTo(row, shopSkill);
                 shopSkills.Add(shopSkill);
             }
 
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     MapTypeType.Act9 => (byte)9,
                     _ => (byte)10,
                 });
-            var mapInstances = maps.Adapt<List<Map.Map>>().ToDictionary(
+            var mapInstances = maps.Select(GameObjectMapper.ToMap).ToDictionary(
                 map => mapsdic[map.MapId],
                 map =>
                 {
@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         private async Task LoadPortalsAsync(MapInstance mapInstance, List<PortalDto> portals)
         {
             // A miniland entrance leads somewhere different for each player, so the miniland service hands it out.
-            var portalList = await Task.WhenAll(portals.Where(p => p.Type != PortalType.Miniland).Adapt<List<Portal>>().Select(portal =>
+            var portalList = await Task.WhenAll(portals.Where(p => p.Type != PortalType.Miniland).Select(GameObjectMapper.ToPortal).Select(portal =>
              {
                  portal.SourceMapInstanceId = mapInstance.MapInstanceId;
                  if (portal.DestinationMapInstanceId == default)

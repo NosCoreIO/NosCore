@@ -4,8 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs.Extensions;
-using Mapster;
 using Microsoft.Extensions.Logging;
 using NosCore.Core.Services.IdService;
 using NosCore.Dao.Interfaces;
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Services.MateService
         private Mate Build(MateDto row, NpcMonsterDto npcMonster)
         {
             var mate = new Mate { NpcMonster = npcMonster };
-            row.Adapt(mate);
+            GameObjectMapper.CopyTo(row, mate);
             mate.MateTransportId = mateIdService.GetNextId();
             // A pet never rates below its kind's original rating, which also covers rows saved before ratings were kept.
             mate.StarRating = Math.Max(mate.StarRating, npcMonster.BaseStarRating);
@@ -125,7 +125,7 @@ namespace NosCore.GameObject.Services.MateService
             foreach (var mate in mates)
             {
                 mate.StoreHealth();
-                if (await mateDao.TryInsertOrUpdateAsync(mate.Adapt<MateDto>()) == null)
+                if (await mateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(mate)) == null)
                 {
                     return false;
                 }

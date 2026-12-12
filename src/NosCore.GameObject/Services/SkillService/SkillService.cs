@@ -1,5 +1,5 @@
 using NosCore.Core.Dao;
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
@@ -36,12 +36,15 @@ namespace NosCore.GameObject.Services.SkillService
             // those characters heal themselves instead of staying broken for ever.
             await ForgetUnlearnableSkillsAsync(character);
 
-            var characterSkills = characterSkillDao.Where(x => x.CharacterId == character.VisualId).Adapt<List<CharacterSkill>>() ?? new List<CharacterSkill>();
+            var rows = characterSkillDao.Where(x => x.CharacterId == character.VisualId) ?? Enumerable.Empty<CharacterSkillDto>();
             character.Skills.Clear();
-            foreach (var characterSkill in characterSkills)
+            foreach (var row in rows)
             {
-                characterSkill.Skill = skillCatalog.GetSkill(characterSkill.SkillVNum)
-                    ?? throw new InvalidOperationException();
+                var characterSkill = new CharacterSkill
+                {
+                    Skill = skillCatalog.GetSkill(row.SkillVNum) ?? throw new InvalidOperationException()
+                };
+                GameObjectMapper.CopyTo(row, characterSkill);
                 character.Skills.AddOrUpdate(characterSkill.SkillVNum, characterSkill,
                     (key, oldValue) => characterSkill);
             }
@@ -160,7 +163,7 @@ namespace NosCore.GameObject.Services.SkillService
                 };
                 if (character.Skills.TryAdd(skill.SkillVNum, entry))
                 {
-                    if (await characterSkillDao.TryInsertOrUpdateAsync(entry.Adapt<CharacterSkillDto>()) == null)
+                    if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
                     {
                         character.Skills.TryRemove(skill.SkillVNum, out _);
                         throw new DaoWriteFailedException();
@@ -201,7 +204,7 @@ namespace NosCore.GameObject.Services.SkillService
                 SkillVNum = tattoo.SkillVNum,
                 Skill = tattoo,
             };
-            await characterSkillDao.TryInsertOrUpdateAsync(entry.Adapt<CharacterSkillDto>()).OrThrowAsync();
+            await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)).OrThrowAsync();
             character.Skills[tattoo.SkillVNum] = entry;
         }
 
@@ -232,7 +235,7 @@ namespace NosCore.GameObject.Services.SkillService
                 SkillVNum = skill.SkillVNum,
                 Skill = skill,
             };
-            if (await characterSkillDao.TryInsertOrUpdateAsync(entry.Adapt<CharacterSkillDto>()) == null)
+            if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
             {
                 return false;
             }

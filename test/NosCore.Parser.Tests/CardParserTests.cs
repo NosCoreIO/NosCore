@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -291,8 +292,8 @@ namespace NosCore.Parser.Tests
                 "\t1ST\t44\t1\t0\t0\t400\t0"));
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
             NosCoreContext Context() => new NosCoreContext(options);
-            var cardDao = new Dao<Database.Entities.Card, CardDto, short>(NullLogger<Dao<Database.Entities.Card, CardDto, short>>.Instance, Context);
-            var bCardDao = new Dao<Database.Entities.BCard, BCardDto, int>(NullLogger<Dao<Database.Entities.BCard, BCardDto, int>>.Instance, Context);
+            var cardDao = new Dao<Database.Entities.Card, CardDto, short>(NullLogger<Dao<Database.Entities.Card, CardDto, short>>.Instance, Context, EntityMapper.Instance);
+            var bCardDao = new Dao<Database.Entities.BCard, BCardDto, int>(NullLogger<Dao<Database.Entities.BCard, BCardDto, int>>.Instance, Context, EntityMapper.Instance);
             var parser = new CardParser(cardDao, bCardDao, NullLoggerFactory.Instance, _logLanguageMock.Object);
 
             await parser.InsertCardsAsync(_tempFolder);

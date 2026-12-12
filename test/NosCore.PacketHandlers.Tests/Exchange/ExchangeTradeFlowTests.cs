@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Algorithm.BankService;
 using NosCore.Algorithm.RarityPointService;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -124,9 +125,9 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 }),
                 NullLogger<TransferService>.Instance, World.LogLanguageLocalizer,
                 new DaoTransactionScope(context), World.CharacterDao, World.AccountDao,
-                new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context),
-                new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context),
-                new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, context));
+                new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context, EntityMapper.Instance),
+                new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context, EntityMapper.Instance),
+                new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, context, EntityMapper.Instance));
         }
 
         [TestMethod]

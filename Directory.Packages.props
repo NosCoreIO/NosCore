@@ -11,11 +11,8 @@
     <PackageVersion Include="BCrypt.Net-Core" Version="1.6.0" />
     <PackageVersion Include="coverlet.msbuild" Version="10.1.0" />
     <PackageVersion Include="GitHubActionsTestLogger" Version="3.0.5" />
-    <PackageVersion Include="FastExpressionCompiler" Version="6.0.0" />
     <PackageVersion Include="JetBrains.Annotations" Version="2026.2.0" />
     <PackageVersion Include="JsonPatch.Net" Version="5.0.3" />
-    <PackageVersion Include="Mapster" Version="10.0.14" />
-    <PackageVersion Include="Mapster.JsonNet" Version="10.0.14" />
     <PackageVersion Include="Microsoft.Bcl.Cryptography" Version="11.0.1" />
     <PackageVersion Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="11.0.0" />
     <PackageVersion Include="Microsoft.AspNetCore.Authorization" Version="11.0.0" />
@@ -43,7 +40,7 @@
     <PackageVersion Include="NodaTime.Testing" Version="3.3.7" />
     <PackageVersion Include="NosCore.Algorithm" Version="10.0.0" />
     <PackageVersion Include="NosCore.Analyzers" Version="2.8.0" />
-    <PackageVersion Include="NosCore.Dao" Version="6.2.1" />
+    <PackageVersion Include="NosCore.Dao" Version="7.0.0" />
     <PackageVersion Include="NosCore.Networking" Version="19.1.0" />
     <PackageVersion Include="NosCore.Packets" Version="73.0.0" />
     <PackageVersion Include="NosCore.PathFinder" Version="3.1.0" />
@@ -58,6 +55,7 @@
     <PackageVersion Include="OpenTelemetry.Instrumentation.Http" Version="1.20.2" />
     <PackageVersion Include="OpenTelemetry.Instrumentation.Runtime" Version="1.20.1" />
     <PackageVersion Include="Polly" Version="8.9.1" />
+    <PackageVersion Include="Riok.Mapperly" Version="4.3.1" />
     <PackageVersion Include="Serilog" Version="4.4.0" />
     <PackageVersion Include="Serilog.Expressions" Version="5.0.0" />
     <PackageVersion Include="Serilog.Extensions.Hosting" Version="10.0.0" />

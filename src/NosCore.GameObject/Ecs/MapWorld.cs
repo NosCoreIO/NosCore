@@ -500,7 +500,7 @@ public class MapWorld : IDisposable
             new NameComponent(spawn.Character.Name ?? string.Empty),
             new CombatComponent(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
             new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
-            new PlayerComponent(spawn.Account.AccountId, characterId, authority >= AuthorityType.GameMaster, spawn.ServerId),
+            new PlayerComponent(spawn.Account.AccountId, characterId, authority >= AuthorityType.GameMaster, spawn.Character.ServerId),
             new PlayerFlagsComponent(false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, false, authority, false, false, false, false),
             new TimingComponent(now, Instant.MinValue, Instant.MinValue, Instant.MinValue, Instant.MinValue),
             new SpeedComponent(spawn.Speed),

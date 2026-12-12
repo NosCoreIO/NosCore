@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -31,11 +32,11 @@ namespace NosCore.Tests.Shared
         public BazaarTestMaster(Func<DbContext> context, IClock clock)
         {
             ItemInstanceDao = new Dao<ItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, context);
+                NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, context, EntityMapper.Instance);
             BazaarItemDao = new Dao<BazaarItem, BazaarItemDto, long>(
-                NullLogger<Dao<BazaarItem, BazaarItemDto, long>>.Instance, context);
+                NullLogger<Dao<BazaarItem, BazaarItemDto, long>>.Instance, context, EntityMapper.Instance);
             OperationDao = new Dao<BazaarOperation, BazaarOperationDto, Guid>(
-                NullLogger<Dao<BazaarOperation, BazaarOperationDto, Guid>>.Instance, context);
+                NullLogger<Dao<BazaarOperation, BazaarOperationDto, Guid>>.Instance, context, EntityMapper.Instance);
             Registry = new BazaarRegistry(BazaarItemDao, ItemInstanceDao, new Mock<IDao<CharacterDto, long>>().Object,
                 OperationDao);
             Service = new BazaarService(Registry, BazaarItemDao, ItemInstanceDao, OperationDao,

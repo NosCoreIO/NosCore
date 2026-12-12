@@ -4,8 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
 using Json.Patch;
-using Mapster;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
 using NosCore.Dao.Interfaces;
@@ -211,17 +211,13 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             // The receiver's MailData still references mailref and itemInstance until the bus serializes it.
-            var senderCopy = mailref.Adapt<MailDto>();
+            var senderCopy = GameObjectMapper.ToMailDto(mailref);
             senderCopy.IsSenderCopy = true;
             senderCopy.MailId = 0;
             IItemInstanceDto? savedSenderItem = null;
             if (itemInstance != null)
             {
-                if (itemInstance.Adapt(itemInstance.GetType(), itemInstance.GetType()) is not IItemInstanceDto senderItem)
-                {
-                    return true;
-                }
-
+                var senderItem = GameObjectMapper.CopyItemInstance(itemInstance);
                 senderItem.Id = Guid.NewGuid();
                 savedSenderItem = await itemInstanceDao.TryInsertOrUpdateAsync(senderItem);
             }

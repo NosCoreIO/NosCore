@@ -4,11 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Data;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using FastExpressionCompiler;
-using Mapster;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -141,10 +140,6 @@ namespace NosCore.MasterServer
             services.AddHostedService<MasterServer>();
             services.AddHostedService<ChannelPresenceMonitor>();
             services.AddHostedService<BazaarExpiryMonitor>();
-            TypeAdapterConfig.GlobalSettings.ForDestinationType<IStaticDto>()
-                .IgnoreMember((member, side) => typeof(I18NString).IsAssignableFrom(member.Type));
-            TypeAdapterConfig.GlobalSettings.EnableJsonMapping();
-            TypeAdapterConfig.GlobalSettings.Compiler = exp => exp.CompileFast();
         }
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)
@@ -212,6 +207,7 @@ namespace NosCore.MasterServer
             }
 
             containerBuilder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>().As<IDao<IItemInstanceDto?, Guid>>().SingleInstance();
+            containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
 
             containerBuilder.Register(c =>
             {

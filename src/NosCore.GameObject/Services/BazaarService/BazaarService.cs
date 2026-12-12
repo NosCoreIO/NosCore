@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
 using NodaTime;
 using NosCore.Core.Concurrency;
@@ -218,7 +218,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 return null;
             }
 
-            var updated = listing.Adapt<BazaarItemDto>();
+            var updated = GameObjectMapper.ToBazaarItemDto(listing);
             updated.Price = price;
             if (!await CommitAsync(
                     async () => await bazaarItemDao.TryInsertOrUpdateAsync(updated) != null,
@@ -312,7 +312,7 @@ namespace NosCore.GameObject.Services.BazaarService
                     }
                     else
                     {
-                        var updated = listing.Adapt<BazaarItemDto>();
+                        var updated = GameObjectMapper.ToBazaarItemDto(listing);
                         updated.Amount = amount;
                         if (!await CommitAsync(
                                 async () => await bazaarItemDao.TryInsertOrUpdateAsync(updated) != null,
@@ -438,7 +438,7 @@ namespace NosCore.GameObject.Services.BazaarService
         {
             ItemInstanceDto? returned = null;
             if ((operation.Amount > 0)
-                && (bzlink.ItemInstance.Adapt(bzlink.ItemInstance.GetType(), bzlink.ItemInstance.GetType()) is ItemInstanceDto copy))
+                && (GameObjectMapper.CopyItemInstance(bzlink.ItemInstance) is ItemInstanceDto copy))
             {
                 returned = copy;
                 returned.Amount = operation.Amount;
@@ -446,7 +446,7 @@ namespace NosCore.GameObject.Services.BazaarService
 
             return new BazaarClaim
             {
-                Listing = bzlink.BazaarItem.Adapt<BazaarItemDto>(),
+                Listing = GameObjectMapper.ToBazaarItemDto(bzlink.BazaarItem),
                 Item = returned,
                 SoldAmount = operation.SoldAmount,
                 ReturnedAmount = operation.Amount,
@@ -483,18 +483,14 @@ namespace NosCore.GameObject.Services.BazaarService
 
         private async Task<bool> SetStateAsync(BazaarOperationDto operation, BazaarOperationState state)
         {
-            var updated = operation.Adapt<BazaarOperationDto>();
+            var updated = GameObjectMapper.ToBazaarOperationDto(operation);
             updated.State = state;
             return await bazaarOperationDao.TryInsertOrUpdateAsync(updated) != null;
         }
 
         private async Task<bool> SaveItemAmountAsync(ItemInstanceDto item, short amount)
         {
-            if (item.Adapt(item.GetType(), item.GetType()) is not IItemInstanceDto updated)
-            {
-                return false;
-            }
-
+            var updated = GameObjectMapper.CopyItemInstance(item);
             updated.Amount = amount;
             return await itemInstanceDao.TryInsertOrUpdateAsync(updated) != null;
         }

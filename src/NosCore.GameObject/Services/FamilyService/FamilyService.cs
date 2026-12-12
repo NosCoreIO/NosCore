@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return null;
             }
 
-            var family = familyDto.Adapt<Family>();
+            var family = GameObjectMapper.ToFamily(familyDto);
             family.Members = familyCharacterDao.Where(s => s.FamilyId == family.FamilyId)?.ToList()
                 ?? new List<FamilyCharacterDto>();
             var quests = familyQuests.ToDictionary(s => s.QuestId);

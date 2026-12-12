@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.GameObject.Ecs;
 using System;
 using System.Collections.Generic;
@@ -49,7 +50,7 @@ namespace NosCore.Persistence.Tests
             World.WorldConfiguration.Value.MaxBankGoldAmount = 1_000_000;
             World.Inject<NosCore.Dao.Interfaces.IDao<EquipmentOptionDto, Guid>>(
                 new Dao<Entities.EquipmentOption, EquipmentOptionDto, Guid>(
-                    NullLogger<Dao<Entities.EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder));
+                    NullLogger<Dao<Entities.EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder, EntityMapper.Instance));
             Giver = await World.CreateSessionAsync();
             Receiver = await World.CreateSessionAsync();
             GiverId = Giver.Character.CharacterId;

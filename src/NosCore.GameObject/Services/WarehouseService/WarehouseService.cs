@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NosCore.Core.Concurrency;
 using NosCore.Core.Dao;
 using NosCore.Dao.Interfaces;
@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         {
             WarehouseItemId = warehouseItem.Id,
             Slot = warehouseItem.Slot,
-            ItemInstance = itemInstance.Adapt<ItemInstanceDto>()
+            ItemInstance = GameObjectMapper.ToItemInstanceDto(itemInstance)
         };
 
         public async Task<WarehouseItem?> GetItemBySlotAsync(long ownerId, WarehouseType warehouseType, short slot)
@@ -251,7 +251,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 return false;
             }
 
-            var dto = itemInstance.Adapt<ItemInstanceDto>();
+            var dto = GameObjectMapper.ToItemInstanceDto(itemInstance);
             return await DepositUnlockedAsync(ownerId, warehouseType, dto, freeSlot.Value);
         }
 

@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -426,8 +426,8 @@ namespace NosCore.GameObject.Services.QuestService
                 logger.LogError(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]);
                 return true;
             }
-            var quest = questDto.Adapt<Quest>();
-            quest.QuestObjectives = questCatalog.GetObjectives(questId).ToList();
+            var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(questId).ToList() };
+            GameObjectMapper.CopyTo(questDto, quest);
 
             if (quest.QuestType != QuestType.WinRaid && !IsStoryQuest(questId)
                 && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary))

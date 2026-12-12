@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.PacketHandlers.Mapping;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
@@ -58,7 +58,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                 }
             }
 
-            var forwarded = packet.Adapt<CharNewPacket>();
+            var forwarded = PacketMapper.ToCharNewPacket(packet);
             forwarded.TargetClass = targetClass.Value;
             await clientSession.HandlePacketsAsync(new[] { forwarded });
         }

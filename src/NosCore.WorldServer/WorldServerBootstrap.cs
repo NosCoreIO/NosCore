@@ -6,8 +6,6 @@
 
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using FastExpressionCompiler;
-using Mapster;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -107,22 +105,7 @@ namespace NosCore.WorldServer
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)
         {
-            containerBuilder.RegisterModule(new PersistenceModule((b, t) =>
-            {
-                foreach (var tgo in typeof(MapWorld).Assembly.GetTypes().Where(t.IsAssignableFrom))
-                {
-                    b.RegisterType(tgo);
-                    if (!GameObjectMapper.BuildsThroughContainer(tgo))
-                    {
-                        continue;
-                    }
-
-                    b.RegisterType(typeof(GameObjectMapper<,>).MakeGenericType(t, tgo))
-                        .As(typeof(IGameObjectMapper<>).MakeGenericType(t))
-                        .AutoActivate();
-                }
-            }));
-            containerBuilder.RegisterType<MapsterMapper.Mapper>().AsImplementedInterfaces();
+            containerBuilder.RegisterModule(new PersistenceModule());
             containerBuilder.RegisterPacketSerializers(PacketTypes.World());
 
             //NosCore.Configuration
@@ -343,16 +326,6 @@ namespace NosCore.WorldServer
                         sp.GetRequiredService<ILogLanguageLocalizer<LogLanguageKey>>(),
                         sp.GetRequiredService<TimeProvider>(),
                         TimeSpan.FromSeconds(1)));
-
-                    TypeAdapterConfig.GlobalSettings.AllowImplicitSourceInheritance = false;
-                    TypeAdapterConfig.GlobalSettings.ForDestinationType<IPacket>().Ignore(s => s.ValidationResult);
-                    TypeAdapterConfig.GlobalSettings.ForDestinationType<I18NString>().BeforeMapping(s => s.Clear());
-                    TypeAdapterConfig.GlobalSettings.Default.IgnoreMember((member, side)
-                        => ((side == MemberSide.Destination) && member.Type.GetInterfaces().Contains(typeof(IEntity))) || (member.Type.GetGenericArguments().Any() && member.Type.GetGenericArguments()[0].GetInterfaces().Contains(typeof(IEntity))));
-                    TypeAdapterConfig.GlobalSettings.When(s => !s.SourceType.IsAssignableFrom(s.DestinationType))
-                        .IgnoreMember((member, side) => typeof(I18NString).IsAssignableFrom(member.Type));
-                    TypeAdapterConfig.GlobalSettings.EnableJsonMapping();
-                    TypeAdapterConfig.GlobalSettings.Compiler = exp => exp.CompileFast();
                 })
                 .Build();
         }

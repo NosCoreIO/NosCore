@@ -4,8 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
 using NosCore.Algorithm.RarityPointService;
-using Mapster;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                 UsableInstanceDto _ => new UsableInstance(item),
                 _ => new ItemInstance(item)
             };
-            k.Adapt(instance, k.GetType(), instance.GetType());
+            GameObjectMapper.CopyTo(k, instance);
             // A card's first level is 1; one stored at 0 would have no experience to reach its next.
             if (instance is SpecialistInstance { SpLevel: 0 } specialist)
             {
