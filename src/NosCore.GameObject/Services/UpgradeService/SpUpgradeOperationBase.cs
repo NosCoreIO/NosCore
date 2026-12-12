@@ -32,9 +32,13 @@ namespace NosCore.GameObject.Services.UpgradeService;
 public abstract class SpUpgradeOperationBase(
     IRandomProvider random,
     ISpUpgradeService spUpgradeService,
-    IItemCatalog itemCatalog)
+    IItemCatalog itemCatalog,
+    IUpgradeAnnouncementService announcements)
     : SpecialistCardOperation(random)
 {
+    // Every player is told of a card reaching this level or above.
+    private const byte AnnouncedFrom = 15;
+
     protected abstract bool IsProtected { get; }
 
     protected override Game18NConstString SuccessMessage => Game18NConstString.UpgradeSuccessful;
@@ -134,6 +138,11 @@ public abstract class SpUpgradeOperationBase(
         if (outcome == UpgradeOutcome.Success)
         {
             await BroadcastEffectAsync(session, 3005);
+            var card = (SpecialistInstance)ctx.Source.ItemInstance;
+            if (card.Upgrade >= AnnouncedFrom)
+            {
+                await announcements.AnnounceAsync(session, card, card.Upgrade);
+            }
         }
     }
 

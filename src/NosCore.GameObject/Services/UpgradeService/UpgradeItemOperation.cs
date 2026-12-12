@@ -15,8 +15,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
 public sealed class UpgradeItemOperation(IRandomProvider random,
-        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog)
+        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItem;
 
@@ -25,8 +25,8 @@ public sealed class UpgradeItemOperation(IRandomProvider random,
 
 [UsedImplicitly]
 public sealed class UpgradeItemProtectedOperation(IRandomProvider random,
-        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog)
+        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemProtected;
 
@@ -35,8 +35,8 @@ public sealed class UpgradeItemProtectedOperation(IRandomProvider random,
 
 [UsedImplicitly]
 public sealed class UpgradeItemGoldScrollOperation(IRandomProvider random,
-        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
-    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog)
+        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : EquipmentUpgradeOperationBase(random, equipmentUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeItemGoldScroll;
 

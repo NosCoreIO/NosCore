@@ -24,8 +24,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 public abstract class EventSpUpgradeOperationBase(
     IRandomProvider random,
     ISpUpgradeService spUpgradeService,
-    IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog), IItemOpenedUpgradeOperation
+    IItemCatalog itemCatalog,
+    IUpgradeAnnouncementService announcements)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements), IItemOpenedUpgradeOperation
 {
     private short ScrollVNum => ItemCatalog.GetItemsWithEffect(ItemEffectType.EventSpUpgradeScroll)
         .FirstOrDefault(i => i.EffectValue == (int)Kind)?.VNum ?? 0;
@@ -55,24 +56,24 @@ public abstract class EventSpUpgradeOperationBase(
 
 [UsedImplicitly]
 public sealed class ChickenSpUpgradeOperation(IRandomProvider random,
-        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpChiken;
 }
 
 [UsedImplicitly]
 public sealed class PyjamaSpUpgradeOperation(IRandomProvider random,
-        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPyjama;
 }
 
 [UsedImplicitly]
 public sealed class PirateSpUpgradeOperation(IRandomProvider random,
-        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : EventSpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpPirate;
 }
