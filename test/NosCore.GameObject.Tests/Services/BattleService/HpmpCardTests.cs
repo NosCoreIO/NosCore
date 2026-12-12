@@ -89,5 +89,36 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(Session.Character.Hp < 1000);
         }
+
+        [TestMethod]
+        public async Task ABlockedGainDoesNotHideALossOnTheSameCard()
+        {
+            Session.Character.Hp = 500;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 2, Duration = 600 },
+                [new BCardDto
+                {
+                    Type = BCardEffect.TimeCircleSkillsDisableHpRecovery.Type(),
+                    SubType = BCardEffect.TimeCircleSkillsDisableHpRecovery.SubType(),
+                }], null);
+
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [
+                    new BCardDto { Type = BCardEffect.HpmpHpRestored.Type(), SubType = BCardEffect.HpmpHpRestored.SubType(), FirstData = 100 },
+                    new BCardDto { Type = BCardEffect.HpmpHpReduced.Type(), SubType = BCardEffect.HpmpHpReduced.SubType(), FirstData = 50 },
+                ], null);
+
+            Assert.AreEqual(450, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task OverdueIntervalsOfAShareLeftCompound()
+        {
+            await HoldAsync(BCardEffect.HpmpDecreaseRemainingHp, 10, 2);
+
+            World.Clock.Advance(Duration.FromSeconds(12));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(729, Session.Character.Hp);
+        }
     }
 }
