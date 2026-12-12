@@ -83,6 +83,38 @@ namespace NosCore.Core.Tests
             }
         }
 
+        // Values returned by the friend, blacklist and bazaar services as outcomes and turned into client strings by
+        // their handlers; they are never looked up as text.
+        private static readonly HashSet<LanguageKey> ResultCodes =
+        [
+            LanguageKey.ALREADY_FRIEND, LanguageKey.BLACKLIST_ADDED, LanguageKey.BLACKLIST_BLOCKED,
+            LanguageKey.CANT_BLOCK_FRIEND, LanguageKey.FRIENDLIST_FULL, LanguageKey.FRIEND_ADDED,
+            LanguageKey.FRIEND_REJECTED, LanguageKey.FRIEND_REQUEST_BLOCKED, LanguageKey.FRIEND_REQUEST_SENT,
+            LanguageKey.LIMIT_EXCEEDED, LanguageKey.OBJECT_IN_BAZAAR,
+        ];
+
+        [TestMethod]
+        public void EveryKeyHasEnglishText()
+        {
+            var missing = Enum.GetValues<LanguageKey>().Where(key => !ResultCodes.Contains(key)).Cast<Enum>()
+                .Concat(Enum.GetValues<LogLanguageKey>().Cast<Enum>())
+                .Where(key => string.IsNullOrEmpty(LocalizedResources.ResourceManager.GetString(key.ToString(), CultureInfo.InvariantCulture)))
+                .Select(key => $"{key.GetType().Name}.{key} has no text in LocalizedResources.resx")
+                .ToList();
+
+            Assert.AreEqual(0, missing.Count, string.Join(Environment.NewLine, missing));
+        }
+
+        [TestMethod]
+        public void ResultCodesHaveNoText()
+        {
+            var withText = ResultCodes
+                .Where(key => LocalizedResources.ResourceManager.GetString(key.ToString(), CultureInfo.InvariantCulture) != null)
+                .ToList();
+
+            Assert.AreEqual(0, withText.Count, string.Join(", ", withText));
+        }
+
         [TestMethod]
         public void CheckLanguageUsage()
         {
