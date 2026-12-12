@@ -199,6 +199,7 @@ namespace NosCore.WorldServer
                     services.AddNosCoreTelemetry("NosCore.WorldServer");
 
                     services.AddI18NLogs();
+                    services.AddTranslations();
                     services.AddTransient(typeof(IGameLanguageLocalizer), typeof(GameLanguageLocalizer));
                     services.AddTransient(typeof(ILogLanguageLocalizer<LanguageKey>),
                         typeof(LogLanguageLocalizer<LanguageKey, LocalizedResources>));

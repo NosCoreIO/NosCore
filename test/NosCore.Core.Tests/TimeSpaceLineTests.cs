@@ -7,7 +7,6 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Resource;
-using System.Globalization;
 
 namespace NosCore.Core.Tests
 {
@@ -47,6 +46,6 @@ namespace NosCore.Core.Tests
         [DataRow(LanguageKey.TIMESPACE_ROOM_WITH_A_WAY_OUT, "A room with an exit!")]
         [DataRow(LanguageKey.TIMESPACE_SWEET_SCENT_PURE_GLOW, "Sweet Smells and Soft Lights?")]
         public void ATimeSpaceLineReadsAsTheGameWritesIt(LanguageKey key, string line) =>
-            Assert.AreEqual(line, LocalizedResources.ResourceManager.GetString(key.ToString(), CultureInfo.InvariantCulture));
+            Assert.AreEqual(line, LocalizedResources.Find(LocalizedResources.English, key.ToString()));
     }
 }

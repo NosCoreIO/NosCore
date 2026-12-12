@@ -69,7 +69,7 @@ and an approval table in its `DocumentationTest`. Do not hand-roll a lookup tabl
 
 | Project | Owns | Must not contain |
 |---|---|---|
-| `NosCore.Data` | DTOs, enumerations, `.resx` language resources | game logic |
+| `NosCore.Data` | DTOs, enumerations, translation files (`Resource/Translations/*.json`) | game logic |
 | `NosCore.Database` | EF entities and migrations | game logic |
 | `NosCore.GameObject` | ECS bundles/components, game services, event handlers | wire formats, stat curves |
 | `NosCore.PacketHandlers` | One handler per client packet | rules that belong in a service |
@@ -112,10 +112,12 @@ the decided design, not a migration in flight:
    `conststring` (or the comments in `Game18NConstString.verified.cs`) before writing one.
    Lines the client builds from two texts, such as "In 5 minute(s)" followed by an event
    announcement, come from an `ArgumentType` of `msgi`, not from a new string. Only when the
-   client has no equivalent does it become a `LanguageKey` plus every `.resx` under
-   `NosCore.Data/Resource/`, never a literal.
-6. A **log message**? → a `LogLanguageKey` with its text in `LocalizedResources.resx`, never an
-   English literal. Keep the structured placeholders (`{SessionId}`) in the resource text; the
+   client has no equivalent does it become a `LanguageKey` plus its text in every
+   `NosCore.Data/Resource/Translations/<language>.json`, never a literal. The build rejects a key
+   that isn't in the enums and a translation whose placeholders differ from English. An entry is
+   the text, or `{ "text": "...", "note": "..." }` when the next editor needs to know something.
+6. A **log message**? → a `LogLanguageKey` with its text in `Translations/en.json`, never an
+   English literal. Keep the structured placeholders (`{SessionId}`) in the text; the
    other languages fall back to English until translated.
 
 **Never derive logic from description text.** Item, card and skill descriptions are

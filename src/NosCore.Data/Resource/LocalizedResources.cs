@@ -4,18 +4,18 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Resources;
-
 namespace NosCore.Data.Resource
 {
-    // Marker type for the LocalizedResources.*.resx files; the localizers resolve them by this type's full name.
-    public sealed class LocalizedResources
+    // Languages is generated from Translations/<language>.json; English is the fallback for every other language.
+    public sealed partial class LocalizedResources
     {
+        public const string English = "en";
+
         private LocalizedResources()
         {
         }
 
-        public static ResourceManager ResourceManager { get; } =
-            new(typeof(LocalizedResources).FullName ?? nameof(LocalizedResources), typeof(LocalizedResources).Assembly);
+        public static string? Find(string language, string key) =>
+            Languages.TryGetValue(language, out var texts) && texts.TryGetValue(key, out var text) ? text : null;
     }
 }

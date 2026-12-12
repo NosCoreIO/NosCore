@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.I18N;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Serilog;
@@ -56,6 +57,7 @@ namespace NosCore.WebApi
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(ApiConfiguration.MasterCommunication))).ValidateDataAnnotations();
             builder.Services.AddI18NLogs();
+            builder.Services.AddTranslations();
 
             builder.Services.ConfigureOptions<NosCore.Core.ConfigureJwtBearerOptions>();
             builder.Services.AddAuthentication(c => c.DefaultScheme = JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
