@@ -167,7 +167,7 @@ public sealed class HitQueue(
             {
                 attackerStats = attackerStats with { GuaranteedHitChance = 100 };
             }
-            else if (rolled && limitedUseChance.TryDodge(target))
+            else if (rolled && (buffService.HasEffect(target, BCardEffect.DodgeAndInflictChance) || limitedUseChance.TryDodge(target)))
             {
                 defenderStats = defenderStats with { GuaranteedDodgeChance = 100 };
             }
@@ -201,6 +201,7 @@ public sealed class HitQueue(
                 if (damage.HitMode == SuPacketHitMode.Miss)
                 {
                     await damageLeechService.DodgedAsync(target);
+                    await onHitBuffService.DodgedAsync(target);
                 }
 
                 request.Completion.TrySetResult(new HitOutcome(HitStatus.Missed, 0, damage.HitMode, false));
@@ -326,7 +327,7 @@ public sealed class HitQueue(
             }
 
             await onHitBuffService.TriggerAsync(request.Origin, target, killed, request.Skill.BCards,
-                request.Skill.UsesSecondaryWeapon);
+                request.Skill.UsesSecondaryWeapon, (ElementType)request.Skill.Element);
             await damageLeechService.ApplyAsync(request.Origin, dealt);
             if (!killed)
             {

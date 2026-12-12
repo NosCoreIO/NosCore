@@ -12,6 +12,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -23,7 +24,7 @@ public sealed class OnHitBuffService(IBuffService buffService, IEquipmentStatsSe
     : IOnHitBuffService
 {
     public async Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled,
-        IReadOnlyList<BCardDto> skillBCards, bool usesSecondaryWeapon)
+        IReadOnlyList<BCardDto> skillBCards, bool usesSecondaryWeapon, ElementType skillElement = ElementType.Neutral)
     {
         var attackerCards = Cards(attacker);
         var defenderCards = Cards(defender);
@@ -34,7 +35,12 @@ public sealed class OnHitBuffService(IBuffService buffService, IEquipmentStatsSe
                 usesSecondaryWeapon
                     ? BCardEffect.SpecialEffects2SecondaryWeaponCausingChance
                     : BCardEffect.SpecialEffects2MainWeaponCausingChance);
-            await InflictAsync(defender, defender, defenderCards, BCardEffect.ChanceReceivingXBuffOnDefence);
+            await InflictAsync(defender, defender, defenderCards, BCardEffect.ChanceReceivingXBuffOnDefence,
+                BCardEffect.AddBuffOnReceiveAttack);
+            if (skillElement == ElementType.Dark)
+            {
+                await InflictAsync(defender, defender, defenderCards, BCardEffect.DarkElementAddBuff);
+            }
         }
 
         await InflictAsync(attacker, attacker, attackerCards, BCardEffect.ChanceReceivingXBuffOnAttack,
@@ -43,6 +49,9 @@ public sealed class OnHitBuffService(IBuffService buffService, IEquipmentStatsSe
         await InflictAsync(attacker, defender, defenderCards, BCardEffect.ChanceCausingXBuffOnEnemyOnDefence,
             BCardEffect.SecondSpCardCastBuffOnAttacker, BCardEffect.SecondSpCardChanceCausingXBuffOnAttacker);
     }
+
+    public Task DodgedAsync(IAliveEntity defender) =>
+        InflictAsync(defender, defender, Cards(defender), BCardEffect.DodgeAndInflictChance);
 
     // A card the skill used already rolls for is not rolled a second time.
     private Task InflictMonsterCardsAsync(IAliveEntity attacker, IAliveEntity defender, IReadOnlyList<BCardDto> skillBCards)

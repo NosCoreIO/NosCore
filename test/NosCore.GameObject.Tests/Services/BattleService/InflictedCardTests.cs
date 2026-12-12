@@ -280,5 +280,47 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
         }
+
+        private IAliveEntity WoundedEntity(int hp, int maxHp) =>
+            new MonsterComponentBundle(
+                _world.Exclusive(w => w.Create(
+                    new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
+                    new NpcDataComponent(333, 0, 1, 0, 0, 0),
+                    new HealthComponent(hp, maxHp, true),
+                    new NpcStateComponent { NpcMonster = new NpcMonsterDto() })),
+                _world);
+
+        [TestMethod]
+        public async Task AMarkOfDeathLandsMoreOftenOnAFoeMissingMostOfItsHp()
+        {
+            _target = WoundedEntity(20, 100);
+            RollGives(70);
+
+            await Inflict(Declares(BCardEffect.InflictByMissingHpChance, 100, StunCardId));
+
+            Assert.AreEqual(1, _service.GetActiveBuffs(_target).Count);
+        }
+
+        [TestMethod]
+        public async Task AMarkOfDeathMissesAFoeAtFullHp()
+        {
+            _target = WoundedEntity(100, 100);
+            RollGives(0);
+
+            await Inflict(Declares(BCardEffect.InflictByMissingHpChance, 100, StunCardId));
+
+            Assert.AreEqual(0, _service.GetActiveBuffs(_target).Count);
+        }
+
+        [TestMethod]
+        public async Task TheCurrentHpChanceShrinksAsTheFoeLosesHp()
+        {
+            _target = WoundedEntity(20, 100);
+            RollGives(30);
+
+            await Inflict(Declares(BCardEffect.InflictByCurrentHpChance, 100, StunCardId));
+
+            Assert.AreEqual(0, _service.GetActiveBuffs(_target).Count);
+        }
     }
 }

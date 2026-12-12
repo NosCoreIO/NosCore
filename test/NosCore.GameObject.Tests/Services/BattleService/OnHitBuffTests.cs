@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -103,6 +104,47 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
 
             VerifyInflicted(_defender, _defender, 5, 101);
+        }
+
+        [TestMethod]
+        public async Task WithstandGivesTheDefenderOpportunityToAttackWhenHit()
+        {
+            Wear(_defender, BCardEffect.AddBuffOnReceiveAttack, 100, 703);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+
+            VerifyInflicted(_defender, _defender, 100, 703);
+        }
+
+        [TestMethod]
+        public async Task NightTerrorRollsHeartAttackOnAShadowHit()
+        {
+            Wear(_defender, BCardEffect.DarkElementAddBuff, 10, 753);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false, ElementType.Dark);
+
+            VerifyInflicted(_defender, _defender, 10, 753);
+        }
+
+        [TestMethod]
+        public async Task NightTerrorIgnoresAHitOfAnotherElement()
+        {
+            Wear(_defender, BCardEffect.DarkElementAddBuff, 10, 753);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false, ElementType.Light);
+
+            _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
+                It.IsAny<IReadOnlyList<BCardDto>>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task SidestepGivesEnlightenmentOnADodge()
+        {
+            Wear(_defender, BCardEffect.DodgeAndInflictChance, 100, 689);
+
+            await _service.DodgedAsync(_defender.Character);
+
+            VerifyInflicted(_defender, _defender, 100, 689);
         }
 
         [TestMethod]
