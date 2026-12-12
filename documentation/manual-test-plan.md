@@ -5559,19 +5559,19 @@ job level under its cap (20 for an Adventurer, 80 for the other classes), where 
 thrown away. A level-up or a capped job level leaves `lev` short of the gain and proves nothing.
 
 - [ ] Clear it killing every monster, walking into all seven rooms and keeping both guards alive:
-      Mission Clear shows the points, 15 experience per monster killed (3 × the minimum level 5)
-      and the kills × 21 / 4 rounded down as job experience, 0 gold, the monsters killed, 7 rooms,
-      2 NPCs left, and a "Perfect" stamp on monsters, rooms and NPCs. The reward draw offers two
-      draws
-- [ ] Right after the window opens, `lev` grows by three times the window's experience and three
-      times its job experience: the low-level boost of a level 5 character, at a rate of 1 and with
-      no experience bonus
-- [ ] Clear it again at level 15 with Tart Hapendam's Martial Arts (buff 684, "increases
-      experience points earned by 100%") active: the window shows the same values for the same
-      kills, and `lev` grows by four times both (twice for the level, twice for the buff)
-- [ ] Remove buff 684 and every other experience bonus (gear, medal, other buffs), then clear it
-      at level 60: the window shows 0 points but the full experience and job experience, and `lev`
-      grows by exactly those values
+      Mission Clear shows the points, the monsters killed, 7 rooms, 2 NPCs left, and a "Perfect"
+      stamp on monsters, rooms and NPCs. The reward draw offers two draws
+- [ ] The window draws no experience, job experience or gold. The `score` line carries them: 15
+      experience per monster killed (3 × the minimum level 5), the kills × 21 / 4 rounded down as job
+      experience, and 0 gold
+- [ ] Right after the window opens, `lev` grows by six times the `score` line's experience and six
+      times its job experience: three times for the low-level boost of a level 5 character, and twice
+      for Tart Hapendam's Martial Arts (buff 684), which every character up to level 80 carries
+- [ ] Clear it again at level 15: the `score` line has the same values for the same kills, and
+      `lev` grows by four times both (twice for the level, twice for buff 684)
+- [ ] Remove every other experience bonus (gear, medal, other buffs), then clear it at level 81,
+      where buff 684 is gone: the window shows 0 points, and `lev` grows by exactly the `score`
+      line's experience and job experience
 - [ ] Let the clock run out: `lev` does not move
 - [ ] Lure monsters onto a guard until it dies, then clear the run: the window shows 1 NPC left
       and no "Perfect" stamp on the NPCs. If the monsters never attack the guard, note that this
