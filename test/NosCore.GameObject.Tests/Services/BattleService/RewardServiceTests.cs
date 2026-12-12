@@ -97,8 +97,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Dictionary<Entity, int> Damage(int firstShare, int secondShare) => new()
         {
-            [_first.Character.Handle] = firstShare,
-            [_second.Character.Handle] = secondShare,
+            [_first.Character.Entity] = firstShare,
+            [_second.Character.Entity] = secondShare,
         };
 
         private void MonsterDrops(short vnum, int chance) =>
@@ -170,13 +170,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _second.Character.JoinGroup(party);
 
             await _service.DistributeAsync(_monster, _second.Character,
-                new Dictionary<Entity, int> { [_second.Character.Handle] = 100 }, _first.Character.CharacterId + 1000);
+                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId + 1000);
             Assert.IsTrue(_second.LastPackets.OfType<SayiPacket>()
                 .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
             _second.LastPackets.Clear();
 
             await _service.DistributeAsync(_monster, _second.Character,
-                new Dictionary<Entity, int> { [_second.Character.Handle] = 100 }, _first.Character.CharacterId);
+                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
             Assert.IsFalse(_second.LastPackets.OfType<SayiPacket>()
                 .Any(p => p.Message == Game18NConstString.NotFirstAttaquantExperienceReduced));
         }
@@ -258,7 +258,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ANonPlayerInTheHitListEarnsNothing()
         {
             var damage = Damage(50, 50);
-            damage[_monster.Handle] = 100;
+            damage[_monster.Entity] = 100;
 
             await _service.DistributeAsync(_monster, _first.Character, damage);
 
@@ -300,7 +300,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2 } }));
             var soldier = _map.EnumerateNpcs().Single();
 
-            await _service.DistributeAsync(_monster, soldier, new Dictionary<Entity, int> { [soldier.Handle] = 100 });
+            await _service.DistributeAsync(_monster, soldier, new Dictionary<Entity, int> { [soldier.Entity] = 100 });
 
             Assert.AreEqual(0, _map.GetMapItemBundles().Count());
         }
@@ -314,7 +314,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var soldier = _map.EnumerateNpcs().Single();
 
             await _service.DistributeAsync(_monster, soldier,
-                new Dictionary<Entity, int> { [soldier.Handle] = 99, [_first.Character.Handle] = 1 });
+                new Dictionary<Entity, int> { [soldier.Entity] = 99, [_first.Character.Entity] = 1 });
 
             Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
         }
@@ -354,7 +354,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 },
             });
 
-            await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int> { [_first.Character.Handle] = 100 });
+            await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int> { [_first.Character.Entity] = 100 });
 
             var drop = _map.GetMapItemBundles().Single(i => i.VNum == 1013);
             Assert.AreEqual(_second.Character.CharacterId, drop.OwnerId);
@@ -535,7 +535,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _first.Character.Mates[pet.MateTransportId] = pet;
             await pet.SpawnAsync(_first.Character, _map, 6, 5);
 
-            await _service.DistributeAsync(elite, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Handle] = 100 });
+            await _service.DistributeAsync(elite, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
 
             Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
         }
@@ -581,7 +581,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheHitListIsClearedOnceTheRewardsAreGiven()
         {
-            _monster.HitList[_first.Character.Handle] = 10;
+            _monster.HitList[_first.Character.Entity] = 10;
 
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 

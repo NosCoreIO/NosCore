@@ -27,8 +27,4 @@ namespace NosCore.GameObject.Ecs;
 )]
 public readonly partial struct MateComponentBundle : INonPlayableEntity
 {
-    public Arch.Core.Entity Handle => Entity;
-
-    public short MapX => PositionX;
-    public short MapY => PositionY;
 }

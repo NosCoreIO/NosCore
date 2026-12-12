@@ -114,7 +114,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
         if (entity.CastingUntil > clock.GetCurrentInstant()) return true;
 
-        if (entity.MapInstance?.EcsWorld.TryGetComponent<FallingMeteoriteComponent>(entity.Handle) is { } meteorite)
+        if (entity.MapInstance?.EcsWorld.TryGetComponent<FallingMeteoriteComponent>(entity.Entity) is { } meteorite)
         {
             if (meteorite.FallsAt <= clock.GetCurrentInstant())
             {
@@ -250,13 +250,13 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         if (!entity.IsMoving) return false;
 
         // Anywhere the idle drift can reach, it takes over; only a walker pulled further away heads back.
-        if (WalkPath.Steps(entity.PositionX, entity.PositionY, entity.MapX, entity.MapY) <= Map.Map.WanderLimit)
+        if (WalkPath.Steps(entity.PositionX, entity.PositionY, entity.FirstX, entity.FirstY) <= Map.Map.WanderLimit)
         {
             entity.ChasePath = null;
             return false;
         }
 
-        return await StepAlongPathAsync(entity, entity.MapX, entity.MapY, cellsToLeave: 0);
+        return await StepAlongPathAsync(entity, entity.FirstX, entity.FirstY, cellsToLeave: 0);
     }
 
     // The basic cooldown counts fifths of a second, unlike a skill's cooldown.
@@ -290,7 +290,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     private const short BasicAttackKey = 0;
 
     private bool IsReady(INonPlayableEntity entity, ChosenSkill skill) =>
-        entity.MapInstance?.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Handle) is not { } cooldowns
+        entity.MapInstance?.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity) is not { } cooldowns
         || !cooldowns.NextUsableAt.TryGetValue(skill.SkillVnum, out var readyAt)
         || readyAt <= clock.GetCurrentInstant();
 
@@ -481,7 +481,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         var skills = catalog.GetSkills(entity.NpcMonster.NpcMonsterVNum);
         if (skills.Count == 0) return null;
 
-        var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Handle);
+        var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity);
         if (cooldowns == null) return null;
 
         var now = clock.GetCurrentInstant();
@@ -516,7 +516,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         var map = entity.MapInstance;
         if (map == null) return;
 
-        var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Handle);
+        var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity);
         var now = clock.GetCurrentInstant();
         if (cooldowns != null &&
             cooldowns.Value.NextUsableAt.TryGetValue(skill.SkillVnum, out var readyAt) &&
@@ -574,7 +574,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         }
         finally
         {
-            if (entity.MapInstance?.EcsWorld.IsAlive(entity.Handle) == true)
+            if (entity.MapInstance?.EcsWorld.IsAlive(entity.Entity) == true)
             {
                 entity.CastingUntil = Instant.MinValue;
             }

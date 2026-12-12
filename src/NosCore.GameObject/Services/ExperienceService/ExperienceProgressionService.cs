@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             if (jobXpDelta > 0)
             {
                 // Adventurer caps at job level 20 until class-change.
-                var jobCap = player.Class == CharacterClassType.Adventurer ? ClassChangeExtensions.AdventurerMaxJobLevel : MaxJobLevel;
+                var jobCap = player.Class == CharacterClassType.Adventurer ? PlayerComponentBundle.AdventurerMaxJobLevel : MaxJobLevel;
                 player.JobLevelXp += jobXpDelta;
                 while (player.JobLevel < jobCap)
                 {

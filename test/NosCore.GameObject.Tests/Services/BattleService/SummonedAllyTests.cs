@@ -322,7 +322,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var trap = Traps().Single();
             Assert.IsTrue(trap.FightsForPlayers());
-            Assert.AreEqual(Player.Handle, trap.CreditedHandle());
+            Assert.AreEqual(Player.Entity, trap.CreditedHandle());
         }
 
         private void TheTrapShouldHaveThePlayersLevel() => Assert.AreEqual(Player.Level, Traps().Single().Level);
@@ -384,7 +384,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(count, mines.Count);
             Assert.IsTrue(mines.TrueForAll(m => Math.Abs(m.PositionX - Player.PositionX) <= 1
                 && Math.Abs(m.PositionY - Player.PositionY) <= 1));
-            Assert.IsTrue(mines.TrueForAll(m => m.FightsForPlayers() && m.Summoner()?.Handle == Player.Handle));
+            Assert.IsTrue(mines.TrueForAll(m => m.FightsForPlayers() && m.Summoner()?.Entity == Player.Entity));
             CollectionAssert.AreEquivalent(mines.Select(m => m.VisualId).ToList(),
                 _map.LastPackets.OfType<InPacket>().Where(i => i.VNum == FireMine.ToString()).Select(i => i.VisualId).ToList());
         }
@@ -474,10 +474,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Task TheAllyIsBroughtDownByThePlayer()
         {
-            _ally.HitList[Player.Handle] = 25;
+            _ally.HitList[Player.Entity] = 25;
             _experience = World.Freeze<Mock<IExperienceProgressionService>>();
             return World.Create<RewardService>().DistributeAsync(_ally, Player,
-                new Dictionary<Arch.Core.Entity, int> { [Player.Handle] = 25 });
+                new Dictionary<Arch.Core.Entity, int> { [Player.Entity] = 25 });
         }
 
         private static SkillInfo BasicAttack() =>
@@ -530,8 +530,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheMonstersHitListShouldCredit_ToThePartner(int damage)
         {
-            Assert.AreEqual(damage, _enemy.HitList[Partner.Handle]);
-            Assert.IsFalse(_enemy.HitList.ContainsKey(_ally.Handle));
+            Assert.AreEqual(damage, _enemy.HitList[Partner.Entity]);
+            Assert.IsFalse(_enemy.HitList.ContainsKey(_ally.Entity));
         }
 
         private void TheAllyShouldBeAlive() => Assert.IsTrue(_ally.IsAlive);

@@ -278,8 +278,8 @@ public class ComponentBundleGenerator : IIncrementalGenerator
         }
         else
         {
-            sb.AppendLine("    public readonly Entity Entity;");
-            sb.AppendLine("    public readonly MapWorld World;");
+            sb.AppendLine("    public Entity Entity { get; }");
+            sb.AppendLine("    public MapWorld World { get; }");
             sb.AppendLine("    public (Entity Entity, MapWorld World) At => (Entity, World);");
             sb.AppendLine();
             sb.AppendLine($"    public {bundle.Name}(Entity entity, MapWorld world)");

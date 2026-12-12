@@ -34,7 +34,7 @@ namespace NosCore.PacketHandlers.Group
             }
 
             var members = group.MembersInJoiningOrder
-                .Where(s => s.VisualType == VisualType.Player && s.VisualId != character.VisualId)
+                .Where(s => s.VisualId != character.VisualId)
                 .Where(s => string.IsNullOrEmpty(packet.CharacterName) || s.Name == packet.CharacterName);
             foreach (var member in members)
             {

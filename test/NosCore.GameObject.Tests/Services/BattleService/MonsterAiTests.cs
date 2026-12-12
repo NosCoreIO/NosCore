@@ -1100,7 +1100,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void Hurt(MonsterComponentBundle monster, IAliveEntity attacker, int damage)
         {
-            monster.HitList[attacker.Handle] = damage;
+            monster.HitList[attacker.Entity] = damage;
             _aggro.AddThreat(monster, attacker, damage);
         }
 

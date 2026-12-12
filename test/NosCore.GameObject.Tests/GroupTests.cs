@@ -95,15 +95,6 @@ namespace NosCore.GameObject.Tests
                 Group.GeneratePst().Select(bar => (bar.VisualId, bar.GroupOrder)).ToList());
 
         [TestMethod]
-        public void PetsCannotJoinGroups()
-        {
-            new Spec("Pets cannot join groups")
-                .When(APetAttemptsToJoin)
-                .Then(GroupShouldRemainEmpty)
-                .Execute();
-        }
-
-        [TestMethod]
         public async Task LeaderShouldTransferWhenOriginalLeaderLeaves()
         {
             await new Spec("Leader should transfer when original leader leaves")
@@ -140,19 +131,6 @@ namespace NosCore.GameObject.Tests
         private void GroupShouldBeEmpty()
         {
             Assert.AreEqual(0, Group.Count);
-        }
-
-        private void APetAttemptsToJoin()
-        {
-            var pet = new Mock<INamedEntity>();
-            pet.SetupGet(s => s.VisualType).Returns(VisualType.Monster);
-            pet.SetupGet(s => s.VisualId).Returns(1);
-            Group.JoinGroup(pet.Object);
-        }
-
-        private void GroupShouldRemainEmpty()
-        {
-            Assert.IsTrue(Group.IsEmpty);
         }
 
         private async Task AFullGroupWithALeader()

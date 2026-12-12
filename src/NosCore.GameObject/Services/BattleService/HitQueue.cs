@@ -94,7 +94,7 @@ public sealed class HitQueue(
 
     private Task ApplyOnMapAsync(MapInstance map, HitRequest request)
     {
-        if (!map.EcsWorld.IsAlive(request.Target.Handle))
+        if (!map.EcsWorld.IsAlive(request.Target.Entity))
         {
             Cancel(request);
             return Task.CompletedTask;
@@ -263,8 +263,7 @@ public sealed class HitQueue(
                 var creditedHandle = request.Origin.CreditedHandle();
                 target.HitList.AddOrUpdate(creditedHandle, credited, (_, existing) => existing + credited);
                 if (target.FirstHitCharacterId == null
-                    && target.MapInstance?.EcsWorld.TryGetComponent<EntityIdentityComponent>(creditedHandle) is
-                        { VisualType: VisualType.Player } firstHitter)
+                    && target.MapInstance?.EcsWorld.TryGetComponent<PlayerComponent>(creditedHandle) is { } firstHitter)
                 {
                     target.FirstHitCharacterId = firstHitter.CharacterId;
                 }
@@ -326,7 +325,7 @@ public sealed class HitQueue(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, logLanguage[LogLanguageKey.HIT_APPLY_FAILED], request.Target.Handle);
+            logger.LogError(ex, logLanguage[LogLanguageKey.HIT_APPLY_FAILED], request.Target.Entity);
             request.Completion.TrySetException(ex);
         }
     }

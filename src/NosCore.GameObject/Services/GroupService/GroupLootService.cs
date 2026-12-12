@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Services.GroupService
         private const int LootTurnRange = 50;
 
         public GroupSharingType GetSharingType(Group group) =>
-            group.Leader is PlayerComponentBundle { GroupSharing: true }
+            group.Leader is { GroupSharing: true }
                 ? GroupSharingType.Everyone
                 : GroupSharingType.ByOrder;
 
@@ -45,11 +45,8 @@ namespace NosCore.GameObject.Services.GroupService
             }
 
             var world = victim.MapInstance.EcsWorld;
-            var eligible = group.Values
-                .OrderBy(s => s.Item1)
-                .Select(s => s.Item2)
-                .OfType<PlayerComponentBundle>()
-                .Where(member => member.World == world && world.IsAlive(member.Handle)
+            var eligible = group.MembersInJoiningOrder
+                .Where(member => member.World == world && world.IsAlive(member.Entity)
                     && distanceCalculator.GetDistance((member.PositionX, member.PositionY),
                         (victim.PositionX, victim.PositionY)) <= LootTurnRange)
                 .ToList();

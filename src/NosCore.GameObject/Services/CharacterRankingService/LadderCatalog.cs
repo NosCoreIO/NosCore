@@ -6,12 +6,11 @@
 
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Infastructure;
-using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace NosCore.GameObject.Ecs;
+namespace NosCore.GameObject.Services.CharacterRankingService;
 
 public sealed class LadderCatalog : ISingletonService
 {

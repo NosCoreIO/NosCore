@@ -33,7 +33,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
             return;
         }
 
-        var formerMembers = group.Values.Select(s => s.Item2).OfType<PlayerComponentBundle>().ToList();
+        var formerMembers = group.Values.Select(s => s.Item2).ToList();
         if (group.Count > 2)
         {
             await LeaveLargeGroupAsync(group, character);
@@ -85,7 +85,6 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
     // The ids are read from the group's keys: a member that is leaving the world at the same
     // moment has no entity left to ask.
     private static List<long> PlayersOf(Group group) => group
-        .Where(member => member.Key.Item1 == VisualType.Player)
         .OrderBy(member => member.Value.Item1)
         .Select(member => member.Key.Item2)
         .ToList();

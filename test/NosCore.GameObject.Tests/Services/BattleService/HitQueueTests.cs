@@ -63,8 +63,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             // serializes per-target, final HP must be 200 - 400 = -200 (clamped to 0),
             // with total credited damage in HitList == 200 (not more, overkill clipped).
             var target = new FakeBattleEntity { Hp = 200, MaxHp = 200 };
-            var a = new FakeBattleEntity { VisualId = 1, Handle = Entity.Null };
-            var b = new FakeBattleEntity { VisualId = 2, Handle = Entity.Null };
+            var a = new FakeBattleEntity { VisualId = 1, Entity = Entity.Null };
+            var b = new FakeBattleEntity { VisualId = 2, Entity = Entity.Null };
             var queue = BuildQueue(d => d.Damage = 10);
 
             var tasks = Enumerable.Range(0, 20).Select(async i =>
@@ -398,7 +398,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(100, outcome.Damage);
             Assert.AreEqual(50, outcome.OnyxDamage);
             Assert.AreEqual(450, target.Hp);
-            Assert.AreEqual(150, target.HitList[attacker.Handle]);
+            Assert.AreEqual(150, target.HitList[attacker.Entity]);
         }
 
         [TestMethod]
@@ -447,7 +447,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(480, target.Hp);
             Assert.AreEqual(120, outcome.Damage);
-            Assert.AreEqual(120, target.HitList[attacker.Handle]);
+            Assert.AreEqual(120, target.HitList[attacker.Entity]);
         }
 
         [TestMethod]
@@ -461,7 +461,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var outcome = await QueueDealing(400, absorption: absorption.Object).EnqueueAsync(Request(attacker, target));
 
             Assert.IsTrue(outcome.Killed);
-            Assert.AreEqual(100, target.HitList[attacker.Handle]);
+            Assert.AreEqual(100, target.HitList[attacker.Entity]);
         }
 
         [TestMethod]
@@ -715,10 +715,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         // Minimal in-memory IAliveEntity double: tracks only what HitQueue actually reads
-        // (Hp / IsAlive / HitList / Handle) plus a VisualId for disambiguation.
+        // (Hp / IsAlive / HitList / Entity) plus a VisualId for disambiguation.
         private class FakeBattleEntity : IAliveEntity
         {
-            public Entity Handle { get; set; }
+            public Entity Entity { get; set; }
             public bool IsSitting { get; set; }
             public byte Speed { get; set; }
             public byte Size { get; set; }
@@ -731,8 +731,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             public bool NoAttack => false;
             public bool NoMove => false;
             public bool IsAlive => Hp > 0;
-            public short MapX => 0;
-            public short MapY => 0;
             public int MaxHp { get; set; }
             public int MaxMp { get; set; } = 100;
             public byte Level { get; set; } = 1;

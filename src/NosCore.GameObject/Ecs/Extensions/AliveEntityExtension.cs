@@ -66,19 +66,19 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static PinitSubPacket GenerateSubPinit(this INamedEntity namedEntity, int groupPosition)
+        public static PinitSubPacket GenerateSubPinit(this PlayerComponentBundle player, int groupPosition)
         {
             return new PinitSubPacket
             {
-                VisualType = namedEntity.VisualType,
-                VisualId = namedEntity.VisualId,
+                VisualType = player.VisualType,
+                VisualId = player.VisualId,
                 GroupPosition = groupPosition,
-                Level = namedEntity.Level,
-                Name = namedEntity.Name,
-                Gender = namedEntity is PlayerComponentBundle player ? player.Gender : GenderType.Male,
-                Race = namedEntity.Race,
-                Morph = namedEntity.Morph,
-                HeroLevel = namedEntity.HeroLevel
+                Level = player.Level,
+                Name = player.Name,
+                Gender = player.Gender,
+                Race = player.Race,
+                Morph = player.Morph,
+                HeroLevel = player.HeroLevel
             };
         }
 
@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             var mapX = nonPlayableEntity.PositionX;
             var mapY = nonPlayableEntity.PositionY;
             if (!nonPlayableEntity.MapInstance.Map.TryWanderStep(ref mapX, ref mapY,
-                nonPlayableEntity.MapX, nonPlayableEntity.MapY, random))
+                nonPlayableEntity.FirstX, nonPlayableEntity.FirstY, random))
             {
                 return Task.CompletedTask;
             }
@@ -192,13 +192,6 @@ namespace NosCore.GameObject.Ecs.Extensions
             catch (InvalidOperationException)
             {
             }
-        }
-
-        public static Task RestAsync(this IAliveEntity aliveEntity)
-        {
-            aliveEntity.IsSitting = !aliveEntity.IsSitting;
-            return aliveEntity.MapInstance.SendPacketAsync(
-                aliveEntity.GenerateRest());
         }
 
         public static CondPacket GenerateCond<T>(this T aliveEntity) where T : IAliveEntity
@@ -462,12 +455,12 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static void SetLevel(this INamedEntity experiencedEntity, byte level)
+        public static void SetLevel(this PlayerComponentBundle player, byte level)
         {
-            experiencedEntity.Level = level;
-            experiencedEntity.LevelXp = 0;
-            experiencedEntity.Hp = experiencedEntity.MaxHp;
-            experiencedEntity.Mp = experiencedEntity.MaxMp;
+            player.Level = level;
+            player.LevelXp = 0;
+            player.Hp = player.MaxHp;
+            player.Mp = player.MaxMp;
         }
     }
 }

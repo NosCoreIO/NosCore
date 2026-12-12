@@ -183,8 +183,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         private Task TheFirstDeals_AndTheSecondDeals_(int first, int second) =>
             _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int>
             {
-                [_first.Character.Handle] = first,
-                [_second.Character.Handle] = second,
+                [_first.Character.Entity] = first,
+                [_second.Character.Entity] = second,
             });
 
         private long CharacterId(string who) => (who == "first" ? _first : _second).Character.CharacterId;

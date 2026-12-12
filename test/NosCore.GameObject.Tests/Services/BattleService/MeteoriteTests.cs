@@ -184,7 +184,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 && System.Math.Abs(m.PositionX - AimX) <= 5 && System.Math.Abs(m.PositionY - AimY) <= 5));
 
         private void TheMeteoritesShouldFightForThePlayer() =>
-            Assert.IsTrue(Meteorites().All(m => m.FightsForPlayers() && m.CreditedHandle() == Player.Handle));
+            Assert.IsTrue(Meteorites().All(m => m.FightsForPlayers() && m.CreditedHandle() == Player.Entity));
 
         private void EveryMeteoriteShouldBe_FallingWith_(short vnum, short skill) =>
             Assert.IsTrue(Meteorites().All(m => m.VNum == vnum

@@ -44,7 +44,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await character.UseUpOneAsync(evt.InventoryItem);
             var members = team.MembersInJoiningOrder
-                .Where(m => m.VisualType == VisualType.Player)
                 .Select(m => sessionRegistry.GetSessionByCharacterId(m.VisualId))
                 .OfType<Networking.ClientSession.ClientSession>()
                 .Where(s => s.HasPlayerEntity)

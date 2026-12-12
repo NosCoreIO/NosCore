@@ -405,7 +405,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         }
 
         public bool RemoveMonster(MonsterComponentBundle monster) =>
-            _monsters.TryRemove((int)monster.VisualId, out _) && EcsWorld.DestroyEntity(monster.Handle);
+            _monsters.TryRemove((int)monster.VisualId, out _) && EcsWorld.DestroyEntity(monster.Entity);
 
         public NpcComponentBundle SummonNpc(NpcMonsterDto npcMonster, short x, short y)
         {
@@ -420,7 +420,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         }
 
         public bool RemoveNpc(NpcComponentBundle npc) =>
-            _npcs.TryRemove((int)npc.VisualId, out _) && EcsWorld.DestroyEntity(npc.Handle);
+            _npcs.TryRemove((int)npc.VisualId, out _) && EcsWorld.DestroyEntity(npc.Entity);
 
         public NpcComponentBundle? GetNpcById(int mapNpcId) =>
             _npcs.TryGetValue(mapNpcId, out var n) ? n : null;

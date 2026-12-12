@@ -1100,7 +1100,7 @@ namespace NosCore.GameObject.Services.RaidService
             player.UseSp || player.IsVehicled ? player.Morph : null;
 
         private IEnumerable<ClientSession> Sessions(Group team) =>
-            team.MembersInJoiningOrder.Where(s => s.VisualType == VisualType.Player)
+            team.MembersInJoiningOrder
                 .Select(s => sessionRegistry.GetSessionByCharacterId(s.VisualId))
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity);

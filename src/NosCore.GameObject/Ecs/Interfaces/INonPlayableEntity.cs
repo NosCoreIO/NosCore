@@ -15,6 +15,10 @@ namespace NosCore.GameObject.Ecs.Interfaces
     {
         bool IsMoving { get; }
 
+        short FirstX { get; }
+
+        short FirstY { get; }
+
         short Effect { get; }
 
         short EffectDelay { get; }

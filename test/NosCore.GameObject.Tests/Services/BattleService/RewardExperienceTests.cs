@@ -281,7 +281,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var snapshot = new Dictionary<Entity, int>();
             foreach (var (session, damage) in hits)
             {
-                snapshot[session.Character.Handle] = damage;
+                snapshot[session.Character.Entity] = damage;
             }
 
             return _service.DistributeAsync(_monster, null, snapshot);

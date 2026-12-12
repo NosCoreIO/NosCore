@@ -29,6 +29,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Data.WebApi;
