@@ -282,6 +282,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task ItemParser_EreniasBlessingGrantsItsCard()
+        {
+            CreateTestFile(CreateItemData(vnum: 1284, indexType: 1, indexSubType: 4, data: "209\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(ItemEffectType.EreniasBlessing, _savedItems.Single().Effect);
+            var granted = _savedBCards.Single(b => b.ItemVNum == 1284);
+            Assert.AreEqual(BCardType.CardType.Buff, granted.Type);
+            Assert.AreEqual(485, granted.SecondData);
+        }
+
+        [TestMethod]
         [DataRow((short)1285)]
         [DataRow((short)1499)]
         [DataRow((short)5210)]

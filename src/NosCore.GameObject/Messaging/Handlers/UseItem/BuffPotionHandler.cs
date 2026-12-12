@@ -17,6 +17,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.BuffPotions)]
+    [OnItemEffect(ItemEffectType.EreniasBlessing)]
     public sealed class BuffPotionHandler(IBuffService buffService, ICardCatalog cardCatalog, IVitalityService vitalityService)
     {
         [UsedImplicitly]
