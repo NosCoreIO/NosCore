@@ -135,7 +135,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         baseDamage -= monsterDefence;
 
-        baseDamage = CloseRangePenalty(attacker, skill, baseDamage);
+        baseDamage = ByDistance(attacker, CloseRangePenalty(attacker, skill, baseDamage));
 
         var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
@@ -181,7 +181,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         attack += weapon + PlayerFlatAttack + SkillAttackBonus(skill, context.Kind, attacker.Level) + RaceAttackBonus(attacker, defender, skill);
 
-        var damage = CloseRangePenalty(attacker, skill, attack - defence);
+        var damage = ByDistance(attacker, CloseRangePenalty(attacker, skill, attack - defence));
         var levelDifference = morale - defender.Level;
         var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
@@ -490,6 +490,11 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             && !skill.BCards.Any(b => b.Effect() == BCardEffect.GuarantedDodgeRangedAttackNoPenalty)
             ? (int)(damage * 0.85)
             : damage;
+
+    private static int ByDistance(CombatStats attacker, int damage) =>
+        attacker.DamagePerCellPercent == 0 || attacker.TargetDistance == int.MaxValue || damage <= 0
+            ? damage
+            : (int)((long)damage * Math.Max(0, 100 + attacker.DamagePerCellPercent * attacker.TargetDistance) / 100);
 
     private static int ComputeElementalDamage(CombatStats attacker, CombatStats defender, SkillInfo skill, int attack)
     {

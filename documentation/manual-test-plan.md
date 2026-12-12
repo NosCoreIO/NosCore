@@ -465,6 +465,10 @@ Boss skills declaring 90% should take most of a bar in one hit.
       three such hits, then lands in full
 - [ ] Kill a player who carries Lethal Mandra Poison (card 575, 73/42): your HP rises by 30% of what
       you were missing; killing a monster carrying it does nothing
+- [ ] Under Hawk Eye (card 74, 62/21) each cell between you and the target adds 3% to the hit;
+      Solar Spear and Firenado carry their own 2% and 5%
+- [ ] With Gravitational Equilibrium (card 1469) active, Hyper-Gravity (card 1484, 81/51) raises the
+      worn fairy's element by 10; without it, it does not
 
 ### Dodge and hit-rate cards — BCard types 107, 108 and 110
 

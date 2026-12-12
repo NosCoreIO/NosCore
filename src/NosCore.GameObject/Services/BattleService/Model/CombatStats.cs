@@ -128,6 +128,8 @@ public readonly record struct CombatStats(
     bool NoCloseRangePenalty = false,
     // Cells between this entity and the target of the hit being rolled; far unless the caller knows.
     int TargetDistance = int.MaxValue,
+    // Type 62 subtype 21: percent added to this entity's hits for each cell between it and the target.
+    int DamagePerCellPercent = 0,
     // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
     // hits leave the target at 1 HP at least.
     bool CannotDie = false,
