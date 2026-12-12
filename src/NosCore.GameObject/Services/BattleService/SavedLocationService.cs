@@ -101,7 +101,7 @@ public sealed class SavedLocationService(IBuffService buffService) : ISavedLocat
                 await mapInstance.SendPacketAsync(entity.GenerateOut());
                 entity.PositionX = x;
                 entity.PositionY = y;
-                await mapInstance.SendPacketAsync(mate.GenerateIn(member.AccountLanguage, x, y));
+                await mapInstance.SendPacketAsync(entity.GenerateIn(member.AccountLanguage));
                 await mapInstance.SendPacketAsync(entity.GenerateEff(ArrivalEffect));
             }
         }

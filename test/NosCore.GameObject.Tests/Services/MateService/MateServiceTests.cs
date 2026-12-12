@@ -4,6 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -69,6 +71,15 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             return new MateServiceImpl(dao.Object, new NpcMonsterCatalog(creatures.ToList()),
                 new IdService<Mate>(2000000), new MateStatsService(new MateExperienceService(), new MateHpService(), new MateMpService(), new MateStatService()), NullLogger<MateServiceImpl>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+        }
+
+        // The map packets come from the mate's entity, so the mate has to be out on a map.
+        private static async Task<MateComponentBundle> OutAsync(Mate mate, short x = 0, short y = 0)
+        {
+            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
+            var entity = new MateComponentBundle(map.EcsWorld.CreateMate((int)mate.MateTransportId, mate, map, x, y, 2), map.EcsWorld);
+            mate.Entity = entity;
+            return entity;
         }
 
         [TestMethod]
@@ -197,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = (await service.LoadAsync(CharacterId))[0];
             mate.Hp = mate.MaxHp / 2;
-            var packet = mate.GenerateIn(RegionType.EN, 26, 26);
+            var packet = (await OutAsync(mate, 26, 26)).GenerateIn(RegionType.EN);
 
             Assert.AreEqual(VisualType.Npc, packet.VisualType);
             Assert.AreEqual(CharacterId, packet.InNonPlayerSubPacket.NotNull().Owner);
@@ -220,10 +231,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mates = await service.LoadAsync(CharacterId);
 
-            Assert.AreEqual(MateVisualType.Pet, mates.Single(s => s.MateType == MateType.Pet)
-                .GenerateIn(RegionType.EN, 0, 0).InNonPlayerSubPacket.NotNull().MateType);
-            Assert.AreEqual(MateVisualType.Partner, mates.Single(s => s.MateType == MateType.Partner)
-                .GenerateIn(RegionType.EN, 0, 0).InNonPlayerSubPacket.NotNull().MateType);
+            Assert.AreEqual(MateVisualType.Pet, (await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
+                .GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().MateType);
+            Assert.AreEqual(MateVisualType.Partner, (await OutAsync(mates.Single(s => s.MateType == MateType.Partner)))
+                .GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().MateType);
         }
 
         [TestMethod]
@@ -337,7 +348,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = (await service.LoadAsync(CharacterId))[0];
 
-            Assert.AreEqual("Joyeux Mouton", mate.GenerateIn(RegionType.EN, 0, 0).InNonPlayerSubPacket.NotNull().Name);
+            Assert.AreEqual("Joyeux Mouton", (await OutAsync(mate)).GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().Name);
             Assert.AreEqual("Joyeux Mouton", mate.GenerateScp(RegionType.EN).Name);
             Assert.AreEqual("Joyeux Mouton", mate.GenerateScn(RegionType.EN, new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
         }

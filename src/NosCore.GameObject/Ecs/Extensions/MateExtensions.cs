@@ -168,41 +168,30 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static InPacket GenerateIn(this Mate mate, RegionType language, short x, short y,
+        // The NPC shape every non-player entity shares, filled in with what marks it as someone's mate.
+        public static InPacket GenerateIn(this MateComponentBundle entity, RegionType language,
             IReadOnlyList<SkillDto>? skills = null)
         {
-            return new InPacket
+            var mate = entity.Mate;
+            var packet = entity.GenerateIn(SpawnEffectType.NoEffect);
+            packet.Direction = mate.Direction;
+            if (packet.InNonPlayerSubPacket is { } npc)
             {
-                VisualType = VisualType.Npc,
-                VNum = mate.VNum.ToString(CultureInfo.InvariantCulture),
-                VisualId = mate.MateTransportId,
-                PositionX = x,
-                PositionY = y,
-                Direction = mate.Direction,
-                InNonPlayerSubPacket = new InNonPlayerSubPacket
-                {
-                    InAliveSubPacket = new InAliveSubPacket
-                    {
-                        Hp = Percent(mate.CurrentHp, mate.MaxHp, 100),
-                        Mp = Percent(mate.CurrentMp, mate.MaxMp, 100)
-                    },
-                    Dialog = 0,
-                    Faction = 0,
-                    GroupEffect = 3,
-                    Owner = mate.CharacterId,
-                    SpawnEffect = SpawnEffectType.NoEffect,
-                    IsSitting = false,
-                    Morph = mate.Morph,
-                    Name = mate.DisplayName(language),
-                    Title = mate.SpecialistName,
-                    // The client fires a pet's skill bar only when it is marked.
-                    MateType = mate.MateType == MateType.Partner ? MateVisualType.Partner : MateVisualType.Pet,
-                    Skill1 = SkillAt(skills, 0),
-                    Skill2 = SkillAt(skills, 1),
-                    Skill3 = SkillAt(skills, 2),
-                    Unknow7 = mate.StarRating
-                }
-            };
+                npc.GroupEffect = 3;
+                npc.Owner = mate.CharacterId;
+                npc.IsSitting = false;
+                npc.Morph = mate.Morph;
+                npc.Name = mate.DisplayName(language);
+                npc.Title = mate.SpecialistName;
+                // The client fires a pet's skill bar only when it is marked.
+                npc.MateType = mate.MateType == MateType.Partner ? MateVisualType.Partner : MateVisualType.Pet;
+                npc.Skill1 = SkillAt(skills, 0);
+                npc.Skill2 = SkillAt(skills, 1);
+                npc.Skill3 = SkillAt(skills, 2);
+                npc.Unknow7 = mate.StarRating;
+            }
+
+            return packet;
         }
 
         public static PinitSubPacket GenerateSubPinit(this Mate mate, RegionType language)
@@ -283,10 +272,11 @@ namespace NosCore.GameObject.Ecs.Extensions
             short x, short y)
         {
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
-            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
+            var entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
+            mate.Entity = entity;
 
             // A hidden owner's pet would put the owner back on screen.
-            var spawn = mate.GenerateIn(owner.AccountLanguage, x, y);
+            var spawn = entity.GenerateIn(owner.AccountLanguage);
             return owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn);
         }
 
