@@ -199,12 +199,7 @@ namespace NosCore.MasterServer
                 .SingleInstance()
                 .AutoActivate();
 
-            var registerDatabaseObject = typeof(MasterServerBootstrap).GetMethod(nameof(RegisterDatabaseObject));
-            foreach (var mapping in Database.Hosting.PersistenceModule.DiscoverDaoMappings())
-            {
-                registerDatabaseObject?.MakeGenericMethod(mapping.DtoType, mapping.DbType, mapping.PkType)
-                    .Invoke(null, new object?[] { containerBuilder });
-            }
+            DaoPairs.Visit(new DaoRegistration(containerBuilder));
 
             containerBuilder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>().As<IDao<IItemInstanceDto?, Guid>>().SingleInstance();
             containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
@@ -245,9 +240,12 @@ namespace NosCore.MasterServer
                 .SingleInstance();
         }
 
-        public static void RegisterDatabaseObject<TDto, TDb, TPk>(ContainerBuilder containerBuilder) where TDb : class where TPk : struct
+        private sealed class DaoRegistration(ContainerBuilder containerBuilder) : IDaoPairVisitor
         {
-            containerBuilder.RegisterType<Dao<TDb, TDto, TPk>>().As<IDao<TDto, TPk>>().As<IDao<IDto>>().SingleInstance();
+            public void Visit<TDto, TDb, TPk>(bool isStatic)
+                where TDb : class
+                where TPk : struct =>
+                containerBuilder.RegisterType<Dao<TDb, TDto, TPk>>().As<IDao<TDto, TPk>>().As<IDao<IDto>>().SingleInstance();
         }
 
         private static void ConfigurePipeline(WebApplication app)

@@ -48,13 +48,7 @@ public sealed class PersistenceModule : Autofac.Module
             .SingleInstance()
             .AutoActivate();
 
-        var registerMethod = typeof(PersistenceModule).GetMethod(nameof(RegisterDatabaseObject), BindingFlags.Public | BindingFlags.Static)
-            ?? throw new MissingMethodException(nameof(PersistenceModule), nameof(RegisterDatabaseObject));
-        foreach (var mapping in DiscoverDaoMappings())
-        {
-            registerMethod.MakeGenericMethod(mapping.DtoType, mapping.DbType, mapping.PkType)
-                .Invoke(null, new[] { builder, (object)mapping.IsStatic });
-        }
+        DaoPairs.Visit(new AutofacRegistration(builder));
 
         builder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>()
             .As<IDao<IItemInstanceDto?, Guid>>().SingleInstance();
@@ -81,68 +75,9 @@ public sealed class PersistenceModule : Autofac.Module
         }
         services.AddSingleton<IDaoTransactionScope>(sp =>
             new DaoTransactionScope(() => sp.GetRequiredService<DbContext>()));
-
-        foreach (var mapping in DiscoverDaoMappings())
-        {
-            var daoType = typeof(Dao<,,>).MakeGenericType(mapping.DbType, mapping.DtoType, mapping.PkType);
-            var idaoType = typeof(IDao<,>).MakeGenericType(mapping.DtoType, mapping.PkType);
-            services.AddSingleton(idaoType, daoType);
-            if (mapping.IsStatic)
-            {
-                var listType = typeof(List<>).MakeGenericType(mapping.DtoType);
-                // The runtime IServiceProvider is Autofac-backed and has the populated list;
-                // forwarding here lets Wolverine's planner see the type without duplicating
-                // the load-all + i18n-injection logic.
-                services.AddSingleton(listType, sp => sp.GetRequiredService(listType));
-            }
-        }
+        DaoPairs.Visit(new ServiceCollectionMirror(services));
 
         services.AddSingleton<IDao<IItemInstanceDto?, Guid>, Dao<ItemInstance, IItemInstanceDto?, Guid>>();
-    }
-
-    // One real Npgsql model shared by every primary-key lookup at startup. Model
-    // building never opens a connection, and the InMemory provider this replaces
-    // produced a model without relational conventions while dragging a test-only
-    // package into every server.
-    private static readonly Lazy<Microsoft.EntityFrameworkCore.Metadata.IModel> DesignModel = new(() =>
-    {
-        var options = new DbContextOptionsBuilder<NosCoreContext>()
-            .UseNosCoreDatabase("Host=design-time-only").Options;
-        using var context = new NosCoreContext(options);
-        return context.Model;
-    });
-
-    public static PropertyInfo? FindPrimaryKeyProperty(Type entityType)
-    {
-        var primaryKey = DesignModel.Value.FindEntityType(entityType)?.FindPrimaryKey();
-        return primaryKey == null
-            ? null
-            : entityType.GetProperties()
-                .FirstOrDefault(p => primaryKey.Properties.Any(k => k.Name == p.Name));
-    }
-
-    public static IEnumerable<DaoMapping> DiscoverDaoMappings()
-    {
-        var assemblyDto = typeof(IStaticDto).Assembly.GetTypes();
-        var assemblyDb = typeof(Account).Assembly.GetTypes();
-
-        foreach (var dto in assemblyDto.Where(p =>
-            typeof(IDto).IsAssignableFrom(p) &&
-            !typeof(IItemInstanceDto).IsAssignableFrom(p) && p.IsClass))
-        {
-            var db = assemblyDb.FirstOrDefault(tgo =>
-                string.Compare(dto.Name, $"{tgo.Name}Dto", StringComparison.OrdinalIgnoreCase) == 0);
-            if (db == null)
-            {
-                continue;
-            }
-            var pk = FindPrimaryKeyProperty(db);
-            if (pk == null)
-            {
-                continue;
-            }
-            yield return new DaoMapping(dto, db, pk.PropertyType, typeof(IStaticDto).IsAssignableFrom(dto));
-        }
     }
 
     public static void RegisterDatabaseObject<TDto, TDb, TPk>(ContainerBuilder builder, bool isStatic)
@@ -192,5 +127,27 @@ public sealed class PersistenceModule : Autofac.Module
             .AutoActivate();
     }
 
-    public sealed record DaoMapping(Type DtoType, Type DbType, Type PkType, bool IsStatic);
+    private sealed class AutofacRegistration(ContainerBuilder builder) : IDaoPairVisitor
+    {
+        public void Visit<TDto, TDb, TPk>(bool isStatic)
+            where TDb : class
+            where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(builder, isStatic);
+    }
+
+    // The runtime IServiceProvider is Autofac-backed and has the populated static lists;
+    // forwarding them here lets Wolverine's planner see the type without duplicating the
+    // load-all + i18n-injection logic.
+    private sealed class ServiceCollectionMirror(IServiceCollection services) : IDaoPairVisitor
+    {
+        public void Visit<TDto, TDb, TPk>(bool isStatic)
+            where TDb : class
+            where TPk : struct
+        {
+            services.AddSingleton<IDao<TDto, TPk>, Dao<TDb, TDto, TPk>>();
+            if (isStatic)
+            {
+                services.AddSingleton(sp => sp.GetRequiredService<List<TDto>>());
+            }
+        }
+    }
 }
