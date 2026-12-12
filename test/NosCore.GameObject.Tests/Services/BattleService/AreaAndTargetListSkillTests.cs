@@ -28,7 +28,6 @@ using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
-using FakeEntity = NosCore.GameObject.Tests.Services.BattleService.BattleServiceTests.FakeEntity;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 
@@ -49,7 +48,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IHitQueue> _hitQueue;
         private GameObject.Services.BattleService.BattleService _service;
         private readonly List<IAliveEntity> _hitEntities = new();
-        private FakeEntity _origin;
+        private IAliveEntity _origin;
+        private readonly Dictionary<long, IAliveEntity> _named = new();
         private bool _accepted;
 
         [TestInitialize]
@@ -62,32 +62,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _caster.Character.MapInstance = _map;
             _bystander.Character.MapInstance = _map;
 
-            _skillResolver = new Mock<ISkillResolver>();
-            _targetResolver = new Mock<ITargetResolver>();
-            _hitQueue = new Mock<IHitQueue>();
+            _skillResolver = World.Freeze<Mock<ISkillResolver>>();
+            _targetResolver = World.Freeze<Mock<ITargetResolver>>();
+            _hitQueue = World.Freeze<Mock<IHitQueue>>();
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
                 .Callback<HitRequest>(r => _hitEntities.Add(r.Target))
                 .ReturnsAsync(new HitOutcome(HitStatus.Landed, 10, SuPacketHitMode.SuccessAttack, false));
-            _service = new GameObject.Services.BattleService.BattleService(
-                _skillResolver.Object,
-                _targetResolver.Object,
-                _hitQueue.Object,
-                new Mock<IGameEventDispatcher>().Object,
-                new Mock<GameObject.Services.BroadcastService.ISessionRegistry>().Object,
-                World.Clock,
-                new Mock<ICaptureService>().Object,
-                new Mock<NosCore.GameObject.Services.BattleService.ICastDelayService>().Object,
-                new Mock<NosCore.GameObject.Services.BattleService.IBuffService>().Object,
-                new NosCore.GameObject.Services.BattleService.SkillCastService(World.Clock, new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object, new Mock<NosCore.GameObject.Services.BattleService.IBuffService>().Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, new Mock<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>().Object),
-                new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
-                new Mock<ISummonService>().Object,
-                new Mock<IFollowUpSkillService>().Object,
-                new Mock<IOnyxDragonService>().Object,
-                new Mock<ISavedLocationService>().Object,
-                new Mock<IBattleStatsProvider>().Object,
-                new Mock<IRandomProvider>().Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
-            _origin = new FakeEntity { Hp = 100, VisualId = 1 };
+            _service = World.Create<GameObject.Services.BattleService.BattleService>();
+            _origin = _caster.Character;
         }
 
         private static SkillInfo GroundSkill(byte targetRange) => new(
@@ -311,13 +293,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillResolves()
         {
-            _origin.MapInstance = _map;
             _skillResolver.Setup(r => r.Resolve(_origin, 1L)).Returns(GroundSkill(2));
         }
 
         private void TheSkillResolvesWithEffect_AndCastEffect_(short effect, short castEffect)
         {
-            _origin.MapInstance = _map;
             _skillResolver.Setup(r => r.Resolve(_origin, 1L))
                 .Returns(GroundSkill(2) with { Effect = effect, CastEffect = castEffect });
         }
@@ -332,7 +312,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillResolvesWithCards_(BCardDto[] cards)
         {
-            _origin.MapInstance = _map;
             _origin.PositionX = 2;
             _origin.PositionY = 2;
             _skillResolver.Setup(r => r.Resolve(_origin, 1L)).Returns(GroundSkill(0) with
@@ -360,7 +339,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillResolvesAsSingleTarget()
         {
-            _origin.MapInstance = _map;
             _skillResolver.Setup(r => r.Resolve(_origin, 1L))
                 .Returns(GroundSkill(0) with { HitType = TargetHitType.SingleTargetHit });
         }
@@ -368,14 +346,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheAreaHolds_Targets(int count)
         {
             var targets = Enumerable.Range(0, count)
-                .Select(i => (IAliveEntity)new FakeEntity { Hp = 100, VisualId = 10 + i, VisualType = VisualType.Monster })
+                .Select(i => (IAliveEntity)World.SpawnMonster())
                 .ToList();
             _targetResolver.Setup(r => r.ResolveArea(_origin, _map, 10, 10, It.IsAny<SkillInfo>())).Returns(targets);
         }
 
         private void TheCasterIsDead()
         {
-            _origin.Hp = 0;
+            _caster.Character.Hp = 0;
+            _caster.Character.IsAlive = false;
         }
 
         private async Task CastingAtACell()
@@ -383,23 +362,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _accepted = await _service.HitArea(_origin, 10, 10, new HitArguments { SkillId = 1 });
         }
 
-        private FakeEntity Monster(long id, int hp = 100, bool onOtherMap = false) => new()
+        // Monsters are named by a number of the test's own; the map hands out their real ids.
+        private IAliveEntity Monster(long name, int hp = 100, bool onOtherMap = false)
         {
-            Hp = hp,
-            VisualId = id,
-            VisualType = VisualType.Monster,
-            MapInstance = onOtherMap ? null : _map,
-        };
+            if (!_named.TryGetValue(name, out var monster))
+            {
+                monster = World.SpawnMonster(hp, map: onOtherMap ? World.GetBaseMap(TestWorld.ShopMapId) : _map);
+                _named[name] = monster;
+            }
+            return monster;
+        }
 
-        private FakeEntity Player(long id) => new()
-        {
-            Hp = 100,
-            VisualId = id,
-            VisualType = VisualType.Player,
-            MapInstance = _map,
-        };
+        private IAliveEntity Player(long name) => _named[name] = _bystander.Character;
 
-        private async Task CastingOnMonster1Listing_(FakeEntity[] listed)
+        private async Task CastingOnMonster1Listing_(IAliveEntity[] listed)
         {
             var main = Monster(1);
             _targetResolver.Setup(r => r.Resolve(_origin, main, It.IsAny<SkillInfo>())).Returns(new List<IAliveEntity> { main });
@@ -431,7 +407,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheTargetsHitShouldBe_(long[] ids)
         {
-            CollectionAssert.AreEqual(ids, _hitEntities.Select(t => t.VisualId).ToArray());
+            CollectionAssert.AreEqual(ids.Select(id => _named[id].VisualId).ToArray(), _hitEntities.Select(t => t.VisualId).ToArray());
         }
     }
 }

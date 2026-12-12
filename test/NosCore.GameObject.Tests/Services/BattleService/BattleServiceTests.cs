@@ -5,22 +5,20 @@
 //
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using Arch.Core;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
-using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
@@ -45,47 +43,32 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IRandomProvider> _random;
         private GameObject.Services.BattleService.BattleService _service;
 
+        private TestWorld World;
+
         [TestInitialize]
-        public void Setup()
+        public async Task SetupAsync()
         {
-            _skillResolver = new Mock<ISkillResolver>();
-            _targetResolver = new Mock<ITargetResolver>();
-            _hitQueue = new Mock<IHitQueue>();
-            _gameEvents = new Mock<IGameEventDispatcher>();
-            _castDelay = new Mock<ICastDelayService>();
+            World = await TestWorld.CreateAsync();
+            _skillResolver = World.Freeze<Mock<ISkillResolver>>();
+            _targetResolver = World.Freeze<Mock<ITargetResolver>>();
+            _hitQueue = World.Freeze<Mock<IHitQueue>>();
+            _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
+            _castDelay = World.Freeze<Mock<ICastDelayService>>();
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>())).Returns(Task.CompletedTask);
-            _buffs = new Mock<IBuffService>();
-            _summons = new Mock<ISummonService>();
-            _stats = new Mock<IBattleStatsProvider>();
+            _buffs = World.Freeze<Mock<IBuffService>>();
+            _summons = World.Freeze<Mock<ISummonService>>();
+            _stats = World.Freeze<Mock<IBattleStatsProvider>>();
             _stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
-            _random = new Mock<IRandomProvider>();
-            _service = new GameObject.Services.BattleService.BattleService(
-                _skillResolver.Object,
-                _targetResolver.Object,
-                _hitQueue.Object,
-                _gameEvents.Object,
-                new Mock<GameObject.Services.BroadcastService.ISessionRegistry>().Object,
-                new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)),
-                new Mock<NosCore.GameObject.Services.BattleService.ICaptureService>().Object,
-                _castDelay.Object,
-                _buffs.Object,
-                new NosCore.GameObject.Services.BattleService.SkillCastService(new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)), new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object, new Mock<NosCore.GameObject.Services.BattleService.IBuffService>().Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, new Mock<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>().Object),
-                new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
-                _summons.Object,
-                new Mock<IFollowUpSkillService>().Object,
-                new Mock<IOnyxDragonService>().Object,
-                new Mock<ISavedLocationService>().Object,
-                _stats.Object,
-                _random.Object,
-                NullLogger<NosCore.GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
+            _random = World.Random;
+            _service = World.Create<GameObject.Services.BattleService.BattleService>();
         }
 
-        private async Task<(FakeEntity Origin, FakeEntity Target, FakeEntity Bystander)> SurroundedAsync(int chance, int roll, byte skillArea = 0)
+        private async Task<(IAliveEntity Origin, IAliveEntity Target, IAliveEntity Bystander)> SurroundedAsync(int chance, int roll, byte skillArea = 0)
         {
-            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 1, MapInstance = map };
-            var bystander = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 2, MapInstance = map };
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
+            var bystander = Monster(100);
             var skill = MakeSkill(TargetHitType.SingleTargetHit) with { TargetRange = skillArea };
             SetupLanding(origin, target, skill);
             _stats.Setup(s => s.GetStats(origin))
@@ -122,7 +105,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public async Task ASkillThatAlreadyHitsSeveralTargetsDoesNotSplash()
         {
             var (origin, target, bystander) = await SurroundedAsync(chance: 100, roll: 0);
-            var other = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 3 };
+            var other = Monster(100);
             _targetResolver.Setup(r => r.Resolve(origin, target, It.IsAny<SkillInfo>())).Returns(new IAliveEntity[] { target, other });
 
             await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
@@ -156,8 +139,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ASkillWithACastTimeHitsOnlyOnceTheCastEnds()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
             var cast = new TaskCompletionSource();
             _castDelay.Setup(d => d.WaitAsync(NodaTime.Duration.FromSeconds(1))).Returns(cast.Task);
@@ -173,8 +156,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AnAttackRevealsAHiddenAttacker()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
@@ -186,7 +169,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AnAttackFromHidingCarriesTheAmbushDamageOfTheSkillAndTheCaster()
         {
-            var (origin, target) = AmbushScene(hidden: true);
+            var (origin, target) = await AmbushSceneAsync(hidden: true);
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
 
@@ -196,7 +179,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AnAttackInTheOpenCarriesNoAmbushDamage()
         {
-            var (origin, target) = AmbushScene(hidden: false);
+            var (origin, target) = await AmbushSceneAsync(hidden: false);
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
 
@@ -206,9 +189,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AnAreaAttackFromHidingCarriesTheAmbushToEveryBlow()
         {
-            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
-            var (origin, target) = AmbushScene(hidden: true);
-            origin.MapInstance = map;
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            var (origin, target) = await AmbushSceneAsync(hidden: true);
             var ground = MakeSkill(TargetHitType.ZoneHit, range: 8, targetType: SkillReach.GroundSkill) with
             {
                 BCards = AmbushCards,
@@ -231,10 +213,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             },
         };
 
-        private (FakeEntity Origin, FakeEntity Target) AmbushScene(bool hidden)
+        private async Task<(IAliveEntity Origin, IAliveEntity Target)> AmbushSceneAsync(bool hidden)
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             var skill = MakeSkill(TargetHitType.SingleTargetHit) with { BCards = AmbushCards };
             SetupLanding(origin, target, skill);
             _targetResolver.Setup(r => r.Resolve(origin, target, It.IsAny<SkillInfo>())).Returns(new[] { target });
@@ -246,8 +228,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACastSummonsItsAddsOnlyAfterItsHitsLanded()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             var skill = MakeSkill(TargetHitType.SingleTargetHit);
             SetupLanding(origin, target, skill);
             var order = new List<string>();
@@ -263,8 +245,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACastGivesItsCasterItsOwnCardsOnceItsHitsLanded()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             var skill = MakeSkill(TargetHitType.SingleTargetHit);
             SetupLanding(origin, target, skill);
             var order = new List<string>();
@@ -281,11 +263,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ACastWhoseTargetDiesMeanwhileLandsNothing()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
-                .Callback(() => target.Hp = 0)
+                .Callback(() => Kill(target))
                 .Returns(Task.CompletedTask);
 
             Assert.IsFalse(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
@@ -295,8 +277,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AStunnedAttackerLandsNothing()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
             _buffs.Setup(b => b.HasEffect(origin, NosCore.Data.Enumerations.Buff.BCardEffect.SpecialAttackNoAttack)).Returns(true);
 
@@ -307,8 +289,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AStunLandingDuringTheWindUpCancelsTheCast()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
             var stunned = false;
             _buffs.Setup(b => b.HasEffect(origin, NosCore.Data.Enumerations.Buff.BCardEffect.SpecialAttackNoAttack)).Returns(() => stunned);
@@ -323,8 +305,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ASkillWithoutACastTimeDoesNotWait()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
 
             await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
@@ -335,8 +317,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task CannotAttackWhenAttackerIsDead()
         {
-            var origin = new FakeEntity { Hp = 0 };
-            var target = new FakeEntity { Hp = 100 };
+            var origin = await PlayerAsync(0);
+            var target = await PlayerAsync(100);
 
             await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
 
@@ -348,8 +330,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             // NPCs expose NoAttack=true — attempting to damage them must cancel the
             // cast without dispatching anything to the hit queue.
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, NoAttackOverride = true };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100, noAttack: true);
 
             await _service.Hit(origin, target, new HitArguments { SkillId = 1 });
 
@@ -359,8 +341,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task SingleTargetSkillEnqueuesOneHit()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             var skill = MakeSkill(TargetHitType.SingleTargetHit);
 
             _skillResolver.Setup(r => r.Resolve(origin, 1L)).Returns(skill);
@@ -376,10 +358,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AoeSkillEnqueuesPerTarget()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var t1 = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
-            var t2 = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
-            var t3 = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var t1 = Monster(100);
+            var t2 = Monster(100);
+            var t3 = Monster(100);
             var skill = MakeSkill(TargetHitType.AoeTargetHit);
 
             _skillResolver.Setup(r => r.Resolve(origin, 1L)).Returns(skill);
@@ -396,8 +378,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AKillRaisesEntityDiedEvent()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 1, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(1);
             var skill = MakeSkill(TargetHitType.SingleTargetHit);
 
             _skillResolver.Setup(r => r.Resolve(origin, 1L)).Returns(skill);
@@ -413,9 +395,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AHitFromOutsideTheMapRaisesItsEventInTheSameHoldOfTheMap()
         {
-            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 1, MapInstance = map };
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
             var appliedOnMap = false;
             var raisedOnMap = false;
@@ -435,9 +417,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task HitsFromOutsideTheMapRaiseTheirEventsInTheOrderTheyLanded()
         {
-            var map = (await TestWorld.CreateAsync()).GetBaseMap(TestWorld.TestMapId);
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 1, MapInstance = map };
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
             var hpLeft = 100;
             _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
@@ -473,8 +455,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task UnresolvedSkillSkipsQueue()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100 };
+            var origin = await PlayerAsync(100);
+            var target = await PlayerAsync(100);
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<long>())).Returns((SkillInfo?)null);
 
             await _service.Hit(origin, target, new HitArguments { SkillId = 42 });
@@ -485,22 +467,44 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task RefusedCastsReportFalse()
         {
-            var dead = new FakeEntity { Hp = 0 };
-            var target = new FakeEntity { Hp = 100 };
+            var dead = await PlayerAsync(0);
+            var target = await PlayerAsync(100);
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), It.IsAny<long>())).Returns((SkillInfo?)null);
 
             Assert.IsFalse(await _service.Hit(dead, target, new HitArguments { SkillId = 1 }));
-            Assert.IsFalse(await _service.Hit(new FakeEntity { Hp = 100 }, target, new HitArguments { SkillId = 1 }));
+            Assert.IsFalse(await _service.Hit(await PlayerAsync(100), target, new HitArguments { SkillId = 1 }));
         }
 
         [TestMethod]
         public async Task AcceptedCastReportsTrue()
         {
-            var origin = new FakeEntity { Hp = 100 };
-            var target = new FakeEntity { Hp = 100, VisualType = VisualType.Monster };
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+        }
+
+        private async Task<IAliveEntity> PlayerAsync(int hp)
+        {
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Hp = hp;
+            character.IsAlive = hp > 0;
+            return character;
+        }
+
+        private static void Kill(IAliveEntity monster)
+        {
+            var bundle = (MonsterComponentBundle)monster;
+            bundle.Hp = 0;
+            bundle.IsAlive = false;
+        }
+
+        private IAliveEntity Monster(int hp, bool noAttack = false)
+        {
+            var monster = World.SpawnMonster(hp);
+            monster.NoAttack = noAttack;
+            return monster;
         }
 
         private void SetupLanding(IAliveEntity origin, IAliveEntity target, SkillInfo skill)
@@ -515,42 +519,5 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: hitType, Range: range, TargetRange: 2, TargetType: targetType,
             Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
-
-        internal class FakeEntity : IAliveEntity
-        {
-            public Entity Entity { get; set; }
-            public bool IsSitting { get; set; }
-            public byte Speed { get; set; }
-            public byte Size { get; set; }
-            public int Mp { get; set; } = 100;
-            public int Hp { get; set; }
-            public short Morph => 0;
-            public byte MorphUpgrade => 0;
-            public short MorphDesign => 0;
-            public byte MorphBonus => 0;
-            public bool NoAttackOverride { get; set; }
-            public bool NoAttack => NoAttackOverride;
-            public bool NoMove => false;
-            public bool IsAlive => Hp > 0;
-            public int MaxHp => 100;
-            public int MaxMp => 100;
-            public byte Level { get; set; } = 1;
-            public byte HeroLevel => 0;
-            public short Race => 0;
-            public Shop? Shop { get; set; }
-            public ConcurrentDictionary<Entity, int> HitList { get; } = new();
-            public long? FirstHitCharacterId { get; set; }
-            public VisualType VisualType { get; set; } = VisualType.Player;
-            public short VNum => 0;
-            public long VisualId { get; set; }
-            public byte Direction { get; set; }
-            public Guid MapInstanceId { get; }
-            // Off any map, which the services handle although the interface does not say so.
-#nullable disable
-            public NosCore.GameObject.Services.MapInstanceGenerationService.MapInstance MapInstance { get; set; }
-#nullable restore
-            public short PositionX { get; set; }
-            public short PositionY { get; set; }
-        }
     }
 }

@@ -36,6 +36,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     public class HitQueueTests
     {
         private TestWorld World;
+
+        [TestInitialize]
+        public async Task SetupAsync() => World = await TestWorld.CreateAsync();
         private static SkillInfo MakeSkill() => new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
@@ -44,8 +47,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task EnqueueLandedHitSubtractsDamage()
         {
-            var target = new FakeBattleEntity { Hp = 100, MaxHp = 100 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(100, maxHp: 100);
+            var attacker = Fighter();
             var queue = BuildQueue(d => d.Damage = 40);
 
             var outcome = await queue.EnqueueAsync(Request(attacker, target));
@@ -62,9 +65,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             // Two attackers fire twenty 10-damage hits in parallel. Since the queue
             // serializes per-target, final HP must be 200 - 400 = -200 (clamped to 0),
             // with total credited damage in HitList == 200 (not more, overkill clipped).
-            var target = new FakeBattleEntity { Hp = 200, MaxHp = 200 };
-            var a = new FakeBattleEntity { VisualId = 1, Entity = Entity.Null };
-            var b = new FakeBattleEntity { VisualId = 2, Entity = Entity.Null };
+            var target = Fighter(200, maxHp: 200);
+            var a = Fighter();
+            var b = Fighter();
             var queue = BuildQueue(d => d.Damage = 10);
 
             var tasks = Enumerable.Range(0, 20).Select(async i =>
@@ -83,8 +86,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task HitsToDeadTargetAreCancelled()
         {
-            var target = new FakeBattleEntity { Hp = 0, MaxHp = 100 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(0, maxHp: 100);
+            var attacker = Fighter();
             var queue = BuildQueue(d => d.Damage = 50);
 
             var outcome = await queue.EnqueueAsync(Request(attacker, target));
@@ -96,8 +99,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task LandedHitAppliesSkillBuffsWhenSkillHasDuration()
         {
-            var target = new FakeBattleEntity { Hp = 100, MaxHp = 100 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(100, maxHp: 100);
+            var attacker = Fighter();
             var buffs = new Mock<IBuffService>();
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
@@ -124,8 +127,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ALandedHitDoesNotFinishBeforeTheCardIsApplied()
         {
-            var target = new FakeBattleEntity { Hp = 100, MaxHp = 100 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(100, maxHp: 100);
+            var attacker = Fighter();
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
                 .Returns(new DamageResult(10, SuPacketHitMode.SuccessAttack));
@@ -175,8 +178,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task KillingHitSkipsBuffApplication()
         {
-            var target = new FakeBattleEntity { Hp = 5, MaxHp = 100 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(5, maxHp: 100);
+            var attacker = Fighter();
             var buffs = new Mock<IBuffService>();
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
@@ -198,8 +201,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AFixedDamageBlowTakesExactlyItsDamageWhateverTheRoll()
         {
-            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(1000, maxHp: 1000);
+            var attacker = Fighter();
             var queue = BuildQueue(d => { d.Damage = 0; d.HitMode = SuPacketHitMode.Miss; });
 
             var outcome = await queue.EnqueueAsync(Request(attacker, target) with
@@ -215,8 +218,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task MissHitsDoNotAffectHpOrHitList()
         {
-            var target = new FakeBattleEntity { Hp = 100, MaxHp = 100 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(100, maxHp: 100);
+            var attacker = Fighter();
             var queue = BuildQueue(d => { d.Damage = 0; d.HitMode = SuPacketHitMode.Miss; });
 
             var outcome = await queue.EnqueueAsync(Request(attacker, target));
@@ -259,8 +262,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ALimitedDodgeThatLandsMakesTheDefenderDodgeAndALimitedHitBeatsIt()
         {
-            var target = new FakeBattleEntity { Hp = 500, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(500, maxHp: 1000);
+            var attacker = Fighter();
             var seen = new List<(CombatStats Attacker, CombatStats Defender)>();
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
@@ -288,8 +291,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ALandedBlowIsReportedForTheRaidRankingBeforeTheHitCompletes()
         {
-            var target = new FakeBattleEntity { Hp = 50, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(50, maxHp: 1000);
+            var attacker = Fighter();
             var raidDamage = new Mock<IRaidDamageService>();
             var request = Request(attacker, target);
             raidDamage.Setup(r => r.Landed(attacker, target, 100))
@@ -304,10 +307,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ABlowFromAnEnemyEndsTheEffectsThatStopOnDamage()
         {
-            var target = new FakeBattleEntity { Hp = 500, MaxHp = 1000 };
+            var target = Fighter(500, maxHp: 1000);
             var buffs = new Mock<IBuffService>();
 
-            await QueueDealing(100, buffs: buffs.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
+            await QueueDealing(100, buffs: buffs.Object).EnqueueAsync(Request(Fighter(), target));
 
             buffs.Verify(b => b.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Once);
         }
@@ -315,10 +318,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AMissIsNotReportedForTheRaidRanking()
         {
-            var target = new FakeBattleEntity { Hp = 500, MaxHp = 1000 };
+            var target = Fighter(500, maxHp: 1000);
             var raidDamage = new Mock<IRaidDamageService>();
 
-            await QueueDealing(0, raidDamage: raidDamage.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
+            await QueueDealing(0, raidDamage: raidDamage.Object).EnqueueAsync(Request(Fighter(), target));
 
             raidDamage.Verify(r => r.Landed(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<int>()), Times.Never);
         }
@@ -326,8 +329,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task EveryHitOnAMonsterThatLosesAFixedShareTakesThatShareOfItsMaximumHp()
         {
-            var target = new FakeBattleEntity { Hp = 400, MaxHp = 400 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(400, maxHp: 400);
+            var attacker = Fighter();
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { MaxHpPercentPerHit = 25 });
             var queue = QueueDealing(9999, statsProvider: stats.Object);
@@ -341,8 +344,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADebuffOnlySkillLandsItsCardsWithoutDamage()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(600, maxHp: 1000);
+            var attacker = Fighter();
             var buffs = new Mock<IBuffService>();
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
@@ -370,7 +373,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ADodgeHandsTheTargetToTheDodgeRecovery()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var target = Fighter(600, maxHp: 1000);
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             var calc = new Mock<IDamageCalculator>();
@@ -381,7 +384,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, leech.Object, new Mock<IDamageReflectionService>().Object,
                 ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
 
-            var outcome = await queue.EnqueueAsync(Request(new FakeBattleEntity(), target));
+            var outcome = await queue.EnqueueAsync(Request(Fighter(), target));
 
             Assert.AreEqual(HitStatus.Missed, outcome.Status);
             leech.Verify(l => l.DodgedAsync(target), Times.Once);
@@ -390,8 +393,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheOnyxDragonTakesHalfTheHitAgain()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(600, maxHp: 1000);
+            var attacker = Fighter();
 
             var outcome = await QueueDealing(100, onyxDragon: true).EnqueueAsync(Request(attacker, target));
 
@@ -404,9 +407,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheOnyxDragonsShareCanKill()
         {
-            var target = new FakeBattleEntity { Hp = 120, MaxHp = 1000 };
+            var target = Fighter(120, maxHp: 1000);
 
-            var outcome = await QueueDealing(100, onyxDragon: true).EnqueueAsync(Request(new FakeBattleEntity(), target));
+            var outcome = await QueueDealing(100, onyxDragon: true).EnqueueAsync(Request(Fighter(), target));
 
             Assert.IsTrue(outcome.Killed);
             Assert.AreEqual(0, target.Hp);
@@ -415,9 +418,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task WithoutTheDragonTheHitIsAlone()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var target = Fighter(600, maxHp: 1000);
 
-            var outcome = await QueueDealing(100).EnqueueAsync(Request(new FakeBattleEntity(), target));
+            var outcome = await QueueDealing(100).EnqueueAsync(Request(Fighter(), target));
 
             Assert.AreEqual(0, outcome.OnyxDamage);
             Assert.AreEqual(500, target.Hp);
@@ -426,11 +429,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task WhatTheManaShieldPaysNeverReachesHp()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var target = Fighter(600, maxHp: 1000);
             var shield = new Mock<IManaShieldService>();
             shield.Setup(s => s.AbsorbAsync(target, 100)).ReturnsAsync(75);
 
-            await QueueDealing(100, shield: shield.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
+            await QueueDealing(100, shield: shield.Object).EnqueueAsync(Request(Fighter(), target));
 
             Assert.AreEqual(525, target.Hp);
         }
@@ -438,8 +441,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AShareTakenFromHpInsteadOfTheBlowIsWhatTheAttackerDealt()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(600, maxHp: 1000);
+            var attacker = Fighter();
             var absorption = new Mock<IDamageAbsorptionService>();
             absorption.Setup(a => a.Absorb(target, 400)).Returns(120);
 
@@ -453,8 +456,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AShareTakenFromHpThatKillsCreditsTheAttacker()
         {
-            var target = new FakeBattleEntity { Hp = 100, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(100, maxHp: 1000);
+            var attacker = Fighter();
             var absorption = new Mock<IDamageAbsorptionService>();
             absorption.Setup(a => a.Absorb(target, 400)).Returns(120);
 
@@ -467,11 +470,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AnAbsorbedBlowThatHealsShowsNoDamage()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
+            var target = Fighter(600, maxHp: 1000);
             var absorption = new Mock<IDamageAbsorptionService>();
             absorption.Setup(a => a.Absorb(target, 400)).Returns(-120);
 
-            var outcome = await QueueDealing(400, absorption: absorption.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
+            var outcome = await QueueDealing(400, absorption: absorption.Object).EnqueueAsync(Request(Fighter(), target));
 
             Assert.AreEqual(720, target.Hp);
             Assert.AreEqual(0, outcome.Damage);
@@ -480,8 +483,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheAttackerLeechesOnWhatTheTargetActuallyLost()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(600, maxHp: 1000);
+            var attacker = Fighter();
             var leech = new Mock<IDamageLeechService>();
 
             await QueueDealing(10, leech.Object).EnqueueAsync(Request(attacker, target) with
@@ -495,8 +498,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AKillingBlowLeechesOnlyOnTheHpThatWasLeft()
         {
-            var target = new FakeBattleEntity { Hp = 200, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(200, maxHp: 1000);
+            var attacker = Fighter();
             var leech = new Mock<IDamageLeechService>();
 
             await QueueDealing(1, leech.Object).EnqueueAsync(Request(attacker, target) with
@@ -519,7 +522,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private async Task<(PlayerComponentBundle Attacker, PlayerComponentBundle Target)> TwoPlayersAsync()
         {
-            World = await TestWorld.CreateAsync();
             var attacker = (await World.CreateSessionAsync()).Character;
             var target = (await World.CreateSessionAsync()).Character;
             target.MaxHp = 1000;
@@ -530,7 +532,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task AKnockedOutMateIsNoLongerAlive()
         {
-            World = await TestWorld.CreateAsync();
             var session = await World.CreateSessionAsync();
             var pet = TestMates.Pet(session.Character.CharacterId);
             session.Character.Mates[pet.MateTransportId] = pet;
@@ -538,7 +539,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var mate = pet.Entity.NotNull();
             mate.Hp = 50;
 
-            var outcome = await QueueDealing(100).EnqueueAsync(Request(new FakeBattleEntity(), mate));
+            var outcome = await QueueDealing(100).EnqueueAsync(Request(Fighter(), mate));
 
             Assert.IsTrue(outcome.Killed);
             Assert.IsFalse(mate.IsAlive);
@@ -549,8 +550,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             // Half of the maximum is 500. Off the current 600 it would be 300, and the target
             // would end at 290 instead of 90.
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(600, maxHp: 1000);
+            var attacker = Fighter();
 
             await QueueDealing(10).EnqueueAsync(Request(attacker, target) with
             {
@@ -563,8 +564,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task WithoutTheEffectOnlyTheOrdinaryDamageLands()
         {
-            var target = new FakeBattleEntity { Hp = 600, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(600, maxHp: 1000);
+            var attacker = Fighter();
 
             await QueueDealing(10).EnqueueAsync(Request(attacker, target) with { Skill = MakeSkill() });
 
@@ -575,8 +576,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TwoDeclarationsOnOneSkillBothCount()
         {
-            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(1000, maxHp: 1000);
+            var attacker = Fighter();
 
             // One point of ordinary damage, not zero: a blow that rolls zero is already a miss
             // by the guard above, and the percentage rides along with a blow that landed.
@@ -592,8 +593,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ThePercentageDamageCanKillAndTheDeathIsTheOrdinaryOne()
         {
-            var target = new FakeBattleEntity { Hp = 200, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(200, maxHp: 1000);
+            var attacker = Fighter();
 
             var outcome = await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
             {
@@ -610,8 +611,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task TheSelfInflictedSubtypeIsNotReadAsIfItHitTheTarget()
         {
-            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000 };
-            var attacker = new FakeBattleEntity();
+            var target = Fighter(1000, maxHp: 1000);
+            var attacker = Fighter();
             var selfInflicted = new BCardDto
             {
                 Type = BCardEffect.RecoveryAndDamagePercentDecreaseSelfHp.Type(),
@@ -641,8 +642,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow((short)7, 999)]
         public async Task TheFarStrikeTakesItsShareOnlyBeyondItsDistance(short distance, int hpLeft)
         {
-            var attacker = new FakeBattleEntity { PositionX = 10, PositionY = 10 };
-            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000, PositionX = 10, PositionY = (short)(10 + distance) };
+            var attacker = Fighter(x: 10, y: 10);
+            var target = Fighter(1000, maxHp: 1000, x: 10, y: (short)(10 + distance));
 
             await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
             {
@@ -657,8 +658,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow((short)5, 999)]
         public async Task TheCloseStrikeTakesItsShareOnlyWithinItsDistance(short distance, int hpLeft)
         {
-            var attacker = new FakeBattleEntity { PositionX = 10, PositionY = 10 };
-            var target = new FakeBattleEntity { Hp = 1000, MaxHp = 1000, PositionX = (short)(10 + distance), PositionY = 10 };
+            var attacker = Fighter(x: 10, y: 10);
+            var target = Fighter(1000, maxHp: 1000, x: (short)(10 + distance), y: 10);
 
             await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
             {
@@ -673,8 +674,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(false, true)]
         public async Task ABlowThatWouldKillLeavesOneHpWhenTheVictimCannotDieOrTheAttackerCannotKill(bool cannotKill, bool cannotDie)
         {
-            var attacker = new FakeBattleEntity();
-            var target = new FakeBattleEntity { Hp = 50, MaxHp = 1000 };
+            var attacker = Fighter();
+            var target = Fighter(50, maxHp: 1000);
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(attacker)).Returns(new CombatStats { CannotKill = cannotKill });
             stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { CannotDie = cannotDie });
@@ -714,42 +715,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             public SuPacketHitMode HitMode;
         }
 
-        // Minimal in-memory IAliveEntity double: tracks only what HitQueue actually reads
-        // (Hp / IsAlive / HitList / Entity) plus a VisualId for disambiguation.
-        private class FakeBattleEntity : IAliveEntity
-        {
-            public Entity Entity { get; set; }
-            public bool IsSitting { get; set; }
-            public byte Speed { get; set; }
-            public byte Size { get; set; }
-            public int Mp { get; set; } = 100;
-            public int Hp { get; set; }
-            public short Morph => 0;
-            public byte MorphUpgrade => 0;
-            public short MorphDesign => 0;
-            public byte MorphBonus => 0;
-            public bool NoAttack => false;
-            public bool NoMove => false;
-            public bool IsAlive => Hp > 0;
-            public int MaxHp { get; set; }
-            public int MaxMp { get; set; } = 100;
-            public byte Level { get; set; } = 1;
-            public byte HeroLevel => 0;
-            public short Race => 0;
-            public NosCore.GameObject.Services.ShopService.Shop? Shop { get; set; }
-            public ConcurrentDictionary<Entity, int> HitList { get; } = new();
-            public long? FirstHitCharacterId { get; set; }
-            public VisualType VisualType => VisualType.Player;
-            public short VNum => 0;
-            public long VisualId { get; set; }
-            public byte Direction { get; set; }
-            public Guid MapInstanceId { get; }
-            // Off any map, which the services handle although the interface does not say so.
-#nullable disable
-            public NosCore.GameObject.Services.MapInstanceGenerationService.MapInstance MapInstance { get; set; }
-#nullable restore
-            public short PositionX { get; set; }
-            public short PositionY { get; set; }
-        }
+        private IAliveEntity Fighter(int hp = 100, int maxHp = 100, short x = 1, short y = 1) =>
+            World.SpawnMonster(hp, x, y, maxHp: maxHp);
     }
 }

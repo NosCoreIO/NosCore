@@ -348,6 +348,19 @@ namespace NosCore.Tests.Shared
 
         public IItemGenerationService GenerateItemProvider() => Create<ItemGenerationService>();
 
+        /// <summary>A standing monster, on the test map unless another is given, for tests that need a real fighter.</summary>
+        public MonsterComponentBundle SpawnMonster(int hp = 100, short x = 1, short y = 1, MapInstance? map = null, int maxHp = 100)
+        {
+            var monster = (map ?? GetBaseMap(TestMapId)).SpawnMonster(
+                new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = Math.Max(hp, maxHp), MaxMp = 100, Level = 1 }, x, y, isMoving: false);
+            monster.Hp = hp;
+            monster.IsAlive = hp > 0;
+            return monster;
+        }
+
+        public NpcComponentBundle SpawnNpc(short x = 1, short y = 1, MapInstance? map = null) =>
+            (map ?? GetBaseMap(TestMapId)).PlaceNpc(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, MaxMp = 100, Level = 1 }, x, y);
+
         /// <summary>An item generator over <paramref name="items"/> instead of <see cref="ItemList"/>.</summary>
         public ItemGenerationService CreateItemGenerator(List<ItemDto> items) => CreateItemGenerator(new ItemCatalog(items));
 
