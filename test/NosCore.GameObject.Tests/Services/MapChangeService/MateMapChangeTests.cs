@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             _destination = World.GetBaseMap(1);
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
-            await _pet.SpawnAsync(_session.Character, _start, 2, 2);
+            await _pet.SpawnAsync(_session.Character, _start, 2, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private Task ChangeMapAsync() =>
