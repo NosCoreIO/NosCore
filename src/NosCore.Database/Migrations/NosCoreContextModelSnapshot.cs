@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212021605_AddStaticBuffItemVNum";
+    public override string LastMigrationId => "20261212031657_AddQuestCardReward";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3104,6 +3104,27 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("Quest");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.QuestCardReward", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<short>("CardId")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("QuestId")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CardId");
+
+                b.HasIndex("QuestId", "CardId")
+                    .IsUnique();
+
+                b.ToTable("QuestCardReward");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.QuestObjective", b =>
             {
                 b.Property<Guid>("QuestObjectiveId")
@@ -4978,6 +4999,25 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Map1");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.QuestCardReward", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Card", "Card")
+                    .WithMany("QuestCardReward")
+                    .HasForeignKey("CardId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Quest", "Quest")
+                    .WithMany("QuestCardReward")
+                    .HasForeignKey("QuestId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Card");
+
+                b.Navigation("Quest");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.QuestObjective", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Quest", "Quest")
@@ -5387,6 +5427,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
             {
                 b.Navigation("BCards");
 
+                b.Navigation("QuestCardReward");
+
                 b.Navigation("StaticBuff");
             });
 
@@ -5567,6 +5609,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("NosCore.Database.Entities.Quest", b =>
             {
                 b.Navigation("CharacterQuest");
+
+                b.Navigation("QuestCardReward");
 
                 b.Navigation("QuestObjective");
 

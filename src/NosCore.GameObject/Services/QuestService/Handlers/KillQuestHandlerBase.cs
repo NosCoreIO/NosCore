@@ -24,6 +24,9 @@ public abstract class KillQuestHandlerBase : IQuestTypeHandler
     protected virtual bool Counts(PlayerComponentBundle character, NpcMonsterDto mob, QuestObjectiveDto objective) =>
         objective.FirstData == mob.NpcMonsterVNum;
 
+    // Whether each kill is announced with the hunted monster's name and the count.
+    protected virtual bool NamesTheMonster => true;
+
     public async Task OnMonsterKilledAsync(PlayerComponentBundle character, NpcMonsterDto mob, CharacterQuest quest)
     {
         var progressSnapshots = new List<(short MobVNum, int Current, int Required)>();
@@ -33,7 +36,7 @@ public abstract class KillQuestHandlerBase : IQuestTypeHandler
             {
                 continue;
             }
-            var required = objective.SecondData ?? 0;
+            var required = objective.RequiredAmount(QuestType);
             var previous = quest.ObjectiveProgress.TryGetValue(objective.QuestObjectiveId, out var p) ? p : 0;
             if (required > 0 && previous >= required)
             {
@@ -53,7 +56,7 @@ public abstract class KillQuestHandlerBase : IQuestTypeHandler
             return;
         }
 
-        foreach (var (mobVNum, current, required) in progressSnapshots)
+        foreach (var (mobVNum, current, required) in NamesTheMonster ? progressSnapshots : [])
         {
             await character.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, Game18NConstString.Hunting, 6, mobVNum, $"{current}/{required}"));
         }

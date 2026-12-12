@@ -45,7 +45,7 @@ namespace NosCore.Parser.Tests
 
         [TestMethod] public void Quest() => RegenerateFor(new QuestParser(
             Mock<QuestDto, short>(), Mock<QuestObjectiveDto, Guid>(),
-            Mock<QuestRewardDto, short>(), Mock<QuestQuestRewardDto, Guid>(), NullLoggerFactory.Instance, LogLang())
+            Mock<QuestRewardDto, short>(), Mock<QuestQuestRewardDto, Guid>(), Mock<QuestCardRewardDto, Guid>(), NullLoggerFactory.Instance, LogLang())
             .BuildParser("."));
 
         [TestMethod] public void Team() => RegenerateFor(new TeamBlessingParser(

@@ -37,7 +37,8 @@ namespace NosCore.Parser.Parsers
     //#=======
 
     public class QuestParser(IDao<QuestDto, short> questDao, IDao<QuestObjectiveDto, Guid> questObjectiveDao,
-        IDao<QuestRewardDto, short> questRewardDao, IDao<QuestQuestRewardDto, Guid> questQuestRewardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<QuestRewardDto, short> questRewardDao, IDao<QuestQuestRewardDto, Guid> questQuestRewardDao,
+        IDao<QuestCardRewardDto, Guid> questCardRewardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         private readonly ILogger<QuestParser> _logger = loggerFactory.CreateLogger<QuestParser>();
         private readonly string _fileQuestDat = $"{Path.DirectorySeparatorChar}quest.dat";
@@ -68,6 +69,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.InterimDialogId, chunk => Convert.ToInt32(chunk["TALK"][0][4]) is > 0 and var dialog ? dialog : null)
                 .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] == "-1" ? (short?)null : Convert.ToInt16(chunk["LINK"][0][1]))
                 .Field(x => x.QuestQuestReward, chunk => ImportQuestQuestRewards(chunk))
+                .Field(x => x.QuestCardReward, chunk => ImportQuestCardRewards(chunk),
+                    source: "QuestCardRewards", description: "Cards the quest ends with, one picked at random")
                 .Field(x => x.QuestObjective, chunk => ImportQuestObjectives(chunk));
         }
 
@@ -82,6 +85,7 @@ namespace NosCore.Parser.Parsers
             await questDao.TryInsertOrUpdateAsync(quests).OrThrowAsync();
             await questQuestRewardDao.TryInsertOrUpdateAsync(quests.Where(s => s.QuestQuestReward != null).SelectMany(s => s.QuestQuestReward)).OrThrowAsync();
             await questObjectiveDao.TryInsertOrUpdateAsync(quests.Where(s => s.QuestObjective != null).SelectMany(s => s.QuestObjective)).OrThrowAsync();
+            await questCardRewardDao.TryInsertOrUpdateAsync(quests.Where(s => s.QuestCardReward != null).SelectMany(s => s.QuestCardReward)).OrThrowAsync();
 
             _logger.LogInformation(logLanguage[LogLanguageKey.QUESTS_PARSED], quests.Count);
         }
@@ -120,6 +124,8 @@ namespace NosCore.Parser.Parsers
         {
             var links = questQuestRewardDao.LoadAll()
                 .ToDictionary(l => (l.QuestId, l.QuestRewardId), l => l.Id);
+            var cards = questCardRewardDao.LoadAll()
+                .ToDictionary(c => (c.QuestId, c.CardId), c => c.Id);
             var objectives = questObjectiveDao.LoadAll()
                 .ToDictionary(o => (o.QuestId, o.FirstData, o.SecondData, o.ThirdData, o.FourthData), o => o.QuestObjectiveId);
 
@@ -130,6 +136,14 @@ namespace NosCore.Parser.Parsers
                     if (links.TryGetValue((link.QuestId, link.QuestRewardId), out var id))
                     {
                         link.Id = id;
+                    }
+                }
+
+                foreach (var card in quest.QuestCardReward ?? [])
+                {
+                    if (cards.TryGetValue((card.QuestId, card.CardId), out var id))
+                    {
+                        card.Id = id;
                     }
                 }
 
@@ -165,6 +179,14 @@ namespace NosCore.Parser.Parsers
             }
 
             return currentRewards;
+        }
+
+        private static List<QuestCardRewardDto> ImportQuestCardRewards(Dictionary<string, string[][]> chunk)
+        {
+            var questId = Convert.ToInt16(chunk["VNUM"][0][1]);
+            return QuestCardRewards.All.TryGetValue(questId, out var cards)
+                ? cards.Select(card => new QuestCardRewardDto { Id = Guid.NewGuid(), QuestId = questId, CardId = card }).ToList()
+                : [];
         }
 
         private List<QuestObjectiveDto> ImportQuestObjectives(Dictionary<string, string[][]> chunk)

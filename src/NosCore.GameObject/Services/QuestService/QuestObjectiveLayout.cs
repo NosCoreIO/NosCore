@@ -32,6 +32,7 @@ public static class QuestObjectiveLayout
             or QuestType.CollectMapEntity => objective.ThirdData ?? 0,
         // A time-space without a count is cleared once.
         QuestType.TimesSpace => objective.SecondData ?? 1,
+        QuestType.FlowerQuest => objective.FirstData,
         _ => objective.SecondData ?? 0
     };
 }

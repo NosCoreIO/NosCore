@@ -180,6 +180,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     World.Create<NumberOfKillQuestHandler>(),
                     World.Create<DefeatEnemiesQuestHandler>(),
                     World.Create<GoToQuestHandler>(),
+                    World.Create<FlowerQuestHandler>(),
                     new NpcButtonQuestHandler(new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives)),
                 },
                 GameEvents.Object,
@@ -1277,6 +1278,58 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             Assert.AreEqual(1, Session.Character.Quests.Count);
         }
+
+        [TestMethod]
+        public async Task AnyKillCountsTowardsTheFlowerQuest()
+        {
+            await new Spec("Every monster killed counts one step of a Sound Flower quest")
+                .Given(AFlowerQuestNeedingFiveKills)
+                .WhenAsync(Killing_DifferentMonsters, 4)
+                .Then(TheFlowerQuestShows_Kills, 4)
+                .And(TheFlowerQuestIsDone_, false)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFifthKillCompletesTheFlowerQuest()
+        {
+            await new Spec("The fifth kill completes a Sound Flower quest")
+                .Given(AFlowerQuestNeedingFiveKills)
+                .WhenAsync(Killing_DifferentMonsters, 5)
+                .Then(TheFlowerQuestIsDone_, true)
+                .And(QuestCompletedShouldBeRaisedFor_, FlowerQuestId)
+                .ExecuteAsync();
+        }
+
+        private void AFlowerQuestNeedingFiveKills()
+        {
+            var objective = new QuestObjectiveDto { QuestObjectiveId = Guid.NewGuid(), QuestId = FlowerQuestId, FirstData = 5 };
+            _trackedQuest = new CharacterQuest
+            {
+                QuestId = FlowerQuestId,
+                Quest = new Quest
+                {
+                    QuestId = FlowerQuestId,
+                    QuestType = QuestType.FlowerQuest,
+                    IsSecondary = true,
+                    QuestObjectives = new List<QuestObjectiveDto> { objective }
+                },
+            };
+            Session.Character.Quests.TryAdd(Guid.NewGuid(), _trackedQuest);
+        }
+
+        private async Task Killing_DifferentMonsters(int kills)
+        {
+            for (short i = 0; i < kills; i++)
+            {
+                await Service.OnMonsterKilledAsync(Session.Character, new NpcMonsterDto { NpcMonsterVNum = (short)(100 + i) });
+            }
+        }
+
+        private void TheFlowerQuestShows_Kills(int kills) =>
+            Assert.AreEqual(kills, _trackedQuest.ObjectiveProgress.Values.Single());
+
+        private void TheFlowerQuestIsDone_(bool done) => Assert.AreEqual(done, _trackedQuest.CompletedOn is not null);
 
         private void AFlowerQuestIsFinished() => AFlowerQuestWith(World.Clock.GetCurrentInstant());
 

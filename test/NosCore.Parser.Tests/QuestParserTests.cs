@@ -29,6 +29,7 @@ namespace NosCore.Parser.Tests
         private Mock<IDao<QuestObjectiveDto, Guid>> _questObjectiveDaoMock;
         private Mock<IDao<QuestRewardDto, short>> _questRewardDaoMock;
         private Mock<IDao<QuestQuestRewardDto, Guid>> _questQuestRewardDaoMock;
+        private Mock<IDao<QuestCardRewardDto, Guid>> _questCardRewardDaoMock;
         private string _tempFolder;
         private List<QuestDto> _savedQuests;
         private List<QuestObjectiveDto> _savedObjectives;
@@ -59,6 +60,11 @@ namespace NosCore.Parser.Tests
             _questQuestRewardDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuestQuestRewardDto>>()))
                 .Callback<IEnumerable<QuestQuestRewardDto>>(rewards => _savedQuestRewards.AddRange(rewards))
+                .ReturnsAsync(true);
+
+            _questCardRewardDaoMock = new Mock<IDao<QuestCardRewardDto, Guid>>();
+            _questCardRewardDaoMock
+                .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuestCardRewardDto>>()))
                 .ReturnsAsync(true);
 
             _questRewardDaoMock
@@ -121,7 +127,7 @@ namespace NosCore.Parser.Tests
             var content = CreateQuestData(questId: 1, title: "FirstQuest", levelMin: 10, levelMax: 50);
             CreateTestFile(content);
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(1, _savedQuests.Count);
@@ -139,7 +145,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 2001, interim: interim));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(npc, _savedQuests.Single().InterimNpcVNum);
@@ -155,7 +161,7 @@ namespace NosCore.Parser.Tests
             });
             CreateTestFile(CreateQuestData(questId: 2007, questType: 12));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(-2007, _savedQuestRewards.Single(r => r.QuestId == 2007).QuestRewardId);
@@ -169,7 +175,7 @@ namespace NosCore.Parser.Tests
                           CreateQuestData(questId: 3, title: "Quest3");
             CreateTestFile(content);
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(3, _savedQuests.Count);
@@ -181,7 +187,7 @@ namespace NosCore.Parser.Tests
             var content = CreateQuestData(questId: 1, autoFinish: true);
             CreateTestFile(content);
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(1, _savedQuests.Count);
@@ -193,7 +199,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 7516, questLineId: 1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.IsTrue(_savedQuests.Single().IsDaily);
@@ -207,7 +213,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: questId, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.IsTrue(_savedQuests.Single().IsDaily);
@@ -218,7 +224,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 100, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.IsFalse(_savedQuests.Single().IsDaily);
@@ -229,7 +235,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 5515, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(NrunRunnerType.GetDailyQuestAkamurMerchantMilitaryEngineerEliminateMonsters,
@@ -266,7 +272,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: questId, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(button, _savedQuests.Single().OfferedBy);
@@ -278,7 +284,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 903, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(NrunRunnerType.GetQuestHigherTimeSpaceScore, _savedQuests.Single().OfferedBy);
@@ -290,7 +296,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 6036, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(NrunRunnerType.GetQuestGingsengDagger, _savedQuests.Single().OfferedBy);
@@ -302,7 +308,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile(CreateQuestData(questId: 100, questLineId: -1));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.IsNull(_savedQuests.Single().OfferedBy);
@@ -314,7 +320,7 @@ namespace NosCore.Parser.Tests
             var content = CreateQuestData(questId: 1, nextQuestId: 2);
             CreateTestFile(content);
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(1, _savedQuests.Count);
@@ -329,7 +335,7 @@ namespace NosCore.Parser.Tests
                            CreateQuestData(questId: 2102) + "\n#=======\n" +
                            CreateQuestData(questId: 5905));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             CollectionAssert.AreEqual(new short[] { 2100, 2100, 2100, 5905 },
@@ -342,7 +348,7 @@ namespace NosCore.Parser.Tests
             CreateTestFile(CreateQuestData(questId: 5030, nextQuestId: 5006) + "\n#=======\n" +
                            CreateQuestData(questId: 5006, nextQuestId: 5030));
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.IsTrue(_savedQuests.All(q => q.QuestLineId == 5006));
@@ -353,7 +359,7 @@ namespace NosCore.Parser.Tests
         {
             CreateTestFile("");
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(0, _savedQuests.Count);
@@ -376,7 +382,7 @@ namespace NosCore.Parser.Tests
                 new() { Id = linkId, QuestId = 7, QuestRewardId = 4 },
             });
 
-            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ImportQuestsAsync(_tempFolder);
 
             Assert.AreEqual(objectiveId, _savedObjectives.Single().QuestObjectiveId);

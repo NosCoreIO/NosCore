@@ -54,6 +54,7 @@ namespace NosCore.Parser.Tests
             World.Inject(_objectives);
             _questRewards = World.Create<Dao<QuestQuestReward, QuestQuestRewardDto, Guid>>();
             World.Inject(_questRewards);
+            World.Inject<IDao<QuestCardRewardDto, Guid>>(World.Create<Dao<QuestCardReward, QuestCardRewardDto, Guid>>());
             var rewards = World.Create<Dao<QuestReward, QuestRewardDto, short>>();
             World.Inject<IDao<QuestRewardDto, short>>(rewards);
             await rewards.TryInsertOrUpdateAsync(new[] { new QuestRewardDto { QuestRewardId = 4 }, new QuestRewardDto { QuestRewardId = 6 } }).OrThrowAsync();

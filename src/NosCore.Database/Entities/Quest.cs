@@ -22,6 +22,7 @@ namespace NosCore.Database.Entities
             QuestObjective = new HashSet<QuestObjective>();
             CharacterQuest = new HashSet<CharacterQuest>();
             QuestQuestReward = new HashSet<QuestQuestReward>();
+            QuestCardReward = new HashSet<QuestCardReward>();
         }
 
         [Key]
@@ -33,6 +34,8 @@ namespace NosCore.Database.Entities
         public virtual ICollection<CharacterQuest> CharacterQuest { get; set; }
 
         public virtual ICollection<QuestQuestReward> QuestQuestReward { get; set; }
+
+        public virtual ICollection<QuestCardReward> QuestCardReward { get; set; }
 
         public byte LevelMin { get; set; }
 

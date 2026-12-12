@@ -166,6 +166,8 @@ namespace NosCore.Database
 
         public virtual DbSet<QuestReward>? QuestReward { get; set; }
 
+        public virtual DbSet<QuestCardReward>? QuestCardReward { get; set; }
+
         public virtual DbSet<QuicklistEntry>? QuicklistEntry { get; set; }
 
         public virtual DbSet<Recipe>? Recipe { get; set; }
@@ -280,6 +282,10 @@ namespace NosCore.Database
 
             modelBuilder.Entity<QuestQuestReward>()
                 .HasIndex(e => new { e.QuestId, e.QuestRewardId })
+                .IsUnique();
+
+            modelBuilder.Entity<QuestCardReward>()
+                .HasIndex(e => new { e.QuestId, e.CardId })
                 .IsUnique();
 
             modelBuilder.Entity<I18NActDesc>()
@@ -922,6 +928,18 @@ namespace NosCore.Database
                 .HasOne(e => e.QuestReward)
                 .WithMany(e => e.QuestQuestReward)
                 .HasForeignKey(e => e.QuestRewardId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<QuestCardReward>()
+                .HasOne(e => e.Quest)
+                .WithMany(e => e.QuestCardReward)
+                .HasForeignKey(e => e.QuestId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<QuestCardReward>()
+                .HasOne(e => e.Card)
+                .WithMany(e => e.QuestCardReward)
+                .HasForeignKey(e => e.CardId)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<NpcMonster>()
