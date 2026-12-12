@@ -24,7 +24,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.UpgradeService;
-using NosCore.PacketHandlers.Mates;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Mates;
@@ -34,10 +33,10 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
-namespace NosCore.PacketHandlers.Tests.Mates
+namespace NosCore.GameObject.Tests.Services.MateService
 {
     [TestClass]
-    public class PsopPacketHandlerTests
+    public class PartnerSpecialistLearningTests
     {
         private TestWorld World;
         private const short PartnerSpecialist = 900;
@@ -47,7 +46,6 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private ItemGenerationService _items;
         private PartnerSpecialistService _specialists;
         private PartnerEquipmentService _equipment;
-        private PsopPacketHandler _handler;
         private Mock<NosCore.GameObject.Services.BattleService.IRandomProvider> _random;
         private Mate _partner;
 
@@ -75,7 +73,6 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _random = World.Random;
             _specialists = World.Create<PartnerSpecialistService>();
             _equipment = new PartnerEquipmentService(_specialists, World.Create<PartnerSkillCatalog>());
-            _handler = new PsopPacketHandler(_specialists);
         }
 
         [TestMethod]
@@ -247,13 +244,13 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private Task TheOwnerLearnsSkill_(byte slot)
         {
             _session.LastPackets.Clear();
-            return _handler.ExecuteAsync(new PsopPacket { PetSlot = _partner.PetSlot, SkillSlot = slot }, _session);
+            return _specialists.LearnSkillAsync(_session.Character, _partner.PetSlot, slot);
         }
 
         private Task TheOwnerLearnsSkill_OnAnEmptySlot(byte slot)
         {
             _session.LastPackets.Clear();
-            return _handler.ExecuteAsync(new PsopPacket { PetSlot = (byte)(_partner.PetSlot + 1), SkillSlot = slot }, _session);
+            return _specialists.LearnSkillAsync(_session.Character, (byte)(_partner.PetSlot + 1), slot);
         }
 
         private void NothingShouldBeSaid() =>

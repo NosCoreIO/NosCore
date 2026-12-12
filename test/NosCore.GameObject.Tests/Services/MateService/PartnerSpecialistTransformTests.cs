@@ -24,7 +24,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Networking.SessionGroup;
-using NosCore.PacketHandlers.Mates;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -40,10 +39,10 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
-namespace NosCore.PacketHandlers.Tests.Mates
+namespace NosCore.GameObject.Tests.Services.MateService
 {
     [TestClass]
-    public class PslPacketHandlerTests
+    public class PartnerSpecialistTransformTests
     {
         private TestWorld World;
         private const short PartnerSpecialist = 900;
@@ -55,7 +54,6 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private ItemGenerationService _items;
         private PartnerSpecialistService _specialists;
         private PartnerEquipmentService _equipment;
-        private PslPacketHandler _handler;
         private Mate _partner;
         private Mock<ISessionGroup> _onlookers;
 
@@ -91,7 +89,6 @@ namespace NosCore.PacketHandlers.Tests.Mates
             });
             _specialists = World.Create<PartnerSpecialistService>();
             _equipment = new PartnerEquipmentService(_specialists, World.Create<PartnerSkillCatalog>());
-            _handler = new PslPacketHandler(_specialists);
         }
 
         [TestMethod]
@@ -122,7 +119,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("Calling up a partner's specialist starts a five-second bar, and the partner dances once the client draws it")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .AndAsync(TheClientDrawsThePartnersBar)
                 .Then(AFiveSecondBarEndingInPsl1ShouldStart)
                 .And(ThePartnerShouldDance)
@@ -136,9 +133,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("Once the bar has run, psl 1 transforms the partner into its specialist with its effect and animation")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 5000)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
+                .WhenAsync(TheBarHasRun)
                 .Then(ThePartnerShouldLookLike_, SpecialistMorph)
                 .And(TheTransformationEffectAndAnimationShouldPlay)
                 .ExecuteAsync();
@@ -150,10 +147,10 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("psl 1 sends the owner cond, sc_n, pski, then a pinit drawing the partner with its card's look")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 5000)
                 .And(TheOwnersEarlierPacketsAreSetAside)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
+                .WhenAsync(TheBarHasRun)
                 .Then(TheOwnerShouldGetCondScnPskiPinitInOrder)
                 .And(ThePartyPanelShouldDrawThePartnerAs_, SpecialistMorph)
                 .ExecuteAsync();
@@ -165,9 +162,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("A transformed partner carries its card's name as its title, for onlookers, in sc_n and in the party panel")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 5000)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
+                .WhenAsync(TheBarHasRun)
                 .Then(ThePartnerShouldBeNamed_, Game18NConstString.Foxy)
                 .ExecuteAsync();
         }
@@ -179,7 +176,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(ThePartnerShouldBeNamed_, (Game18NConstString)0)
                 .ExecuteAsync();
         }
@@ -190,9 +187,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("Transforming fills the partner skill bar with its card's three skills in slot order")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 5000)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
+                .WhenAsync(TheBarHasRun)
                 .Then(TheSkillBarShouldHold_, new short[] { 1315, 1316, 1317 })
                 .And(TheOnlookersShouldSeeTheSkills_, new short[] { 1315, 1316, 1317 })
                 .ExecuteAsync();
@@ -205,7 +202,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(TheSkillBarShouldBeCleared)
                 .ExecuteAsync();
         }
@@ -216,9 +213,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("Finishing before the bar has run its length does not transform the partner")
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 1000)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Wear)
+                .WhenAsync(TheBarHasRun)
                 .Then(ThePartnerShouldNotBeTransformed)
                 .ExecuteAsync();
         }
@@ -230,7 +227,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(ThePartnerShouldLookLike_, (short)-1)
                 .And(TheCooldownShouldBeShownFor_Seconds, 30)
                 .ExecuteAsync();
@@ -243,9 +240,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 10000)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(TheOwnerShouldBeTold_, Game18NConstString.CantTrasformWithSideEffect)
                 .And(NoBarShouldStart)
                 .ExecuteAsync();
@@ -258,9 +255,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .AndAsync(ThePartnerIsTransformed)
-                .AndAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
                 .And(_MillisecondsPass, 30000)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(AFiveSecondBarEndingInPsl1ShouldStart)
                 .ExecuteAsync();
         }
@@ -270,7 +267,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         {
             await new Spec("Calling up a partner without a specialist card says none is equipped")
                 .GivenAsync(APartnerIsOut)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(TheOwnerShouldBeTold_, Game18NConstString.NoSpecialistCardEquipped)
                 .And(NoBarShouldStart)
                 .ExecuteAsync();
@@ -283,7 +280,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 .GivenAsync(APartnerIsOut)
                 .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
                 .And(TheOwnerIsMounted)
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(NoBarShouldStart)
                 .ExecuteAsync();
         }
@@ -292,7 +289,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         public async Task AnOwnerWithoutAPartnerOutGetsNoBar()
         {
             await new Spec("Calling up a specialist with no partner out does nothing")
-                .WhenAsync(TheOwnerSendsPsl_, PslPacketType.Unwear)
+                .WhenAsync(TheOwnerCallsUpTheSpecialist)
                 .Then(NoBarShouldStart)
                 .And(NothingShouldBeSaid)
                 .ExecuteAsync();
@@ -330,9 +327,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
 
         private async Task ThePartnerIsTransformed()
         {
-            await TheOwnerSendsPsl_(PslPacketType.Unwear);
+            await TheOwnerCallsUpTheSpecialist();
             _MillisecondsPass(5000);
-            await TheOwnerSendsPsl_(PslPacketType.Wear);
+            await TheBarHasRun();
             _session.LastPackets.Clear();
             _onlookers.Invocations.Clear();
         }
@@ -342,8 +339,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private void NothingShouldBeSaid() =>
             Assert.IsFalse(_session.LastPackets.Any(p => p is MsgiPacket or SayiPacket));
 
-        private Task TheOwnerSendsPsl_(PslPacketType type) =>
-            _handler.ExecuteAsync(new PslPacket { Type = type }, _session);
+        private Task TheOwnerCallsUpTheSpecialist() => _specialists.ToggleAsync(_session.Character);
+
+        private Task TheBarHasRun() => _specialists.TransformAsync(_session.Character);
 
         private Task TheClientDrawsThePartnersBar() =>
             World.Create<DelayBarHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session,
