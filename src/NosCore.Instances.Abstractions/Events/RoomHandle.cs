@@ -76,15 +76,52 @@ namespace NosCore.Instances.Abstractions
             return handle;
         }
 
+        public IButton LeverOnOneOf(Spot[] oneOf, short offVNum = 1000, short onVNum = 1045)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(oneOf.Length, nameof(oneOf));
+            return Button(_ => oneOf[Random.Shared.Next(oneOf.Length)], offVNum, onVNum, ButtonKind.Lever);
+        }
+
         public IButton Sculpture(Spot at, short offVNum, short onVNum) => Button(at, offVNum, onVNum, ButtonKind.Sculpture);
 
+        public IButton KeyAt(Spot at, short vNum) => Button(at, vNum, vNum, ButtonKind.Key);
+
         public IButton KeyAnywhere(short vNum) => Button(run => run.RandomCell(Key), vNum, vNum, ButtonKind.Key);
+
+        public IButton[] KeysAnywhere(short vNum, int count)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(count, 1);
+            var keys = new List<ButtonHandle>();
+            for (var i = 0; i < count; i++)
+            {
+                var key = new ButtonHandle(Key, _buttons.Count + 1);
+                _buttons.Add(run => key.Used(new RoomEvent(run, this)));
+                keys.Add(key);
+            }
+
+            script.Setup(run =>
+            {
+                var taken = new List<Spot>();
+                foreach (var key in keys)
+                {
+                    var cell = run.RandomCell(Key);
+                    for (var tries = 0; taken.Contains(cell) && tries < 20; tries++)
+                    {
+                        cell = run.RandomCell(Key);
+                    }
+
+                    taken.Add(cell);
+                    run.PlaceButton(Key, key.Id, cell, vNum, vNum, kind: ButtonKind.Key);
+                }
+            });
+            return [.. keys];
+        }
 
         private ButtonHandle Button(Spot at, short offVNum, short onVNum, ButtonKind kind) => Button(_ => at, offVNum, onVNum, kind);
 
         private ButtonHandle Button(Func<IInstanceRun, Spot> at, short offVNum, short onVNum, ButtonKind kind)
         {
-            var button = new ButtonHandle(_buttons.Count + 1);
+            var button = new ButtonHandle(Key, _buttons.Count + 1);
             _buttons.Add(run => button.Used(new RoomEvent(run, this)));
             script.Setup(run => run.PlaceButton(Key, button.Id, at(run), offVNum, onVNum, kind: kind));
             return button;
@@ -258,11 +295,16 @@ namespace NosCore.Instances.Abstractions
             portal as PortalHandle ?? throw new ArgumentException($"{portal} is not a portal of this script.", nameof(portal));
     }
 
-    internal sealed class ButtonHandle(int id) : IButton
+    internal sealed class ButtonHandle(int room, int id) : IButton
     {
         private Action<RoomEvent>? _used;
 
+        public int Room => room;
+
         public int Id => id;
+
+        internal static ButtonHandle Of(IButton button) =>
+            button as ButtonHandle ?? throw new ArgumentException($"{button} is not a lever of this script.", nameof(button));
 
         public IButton OnUse(Action<RoomEvent> step)
         {
