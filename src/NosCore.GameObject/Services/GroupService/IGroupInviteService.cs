@@ -28,6 +28,8 @@ public interface IGroupInviteService
 {
     Task<GroupInviteRefusal?> CanInviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited);
 
+    Task InviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited);
+
     void RegisterInvite(PlayerComponentBundle inviter, long invitedId);
 
     bool TakeInvite(PlayerComponentBundle inviter, long invitedId);

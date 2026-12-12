@@ -13,7 +13,10 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.Networking;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService;
@@ -72,6 +75,62 @@ public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub,
         }
 
         return null;
+    }
+
+    // Sends the refusal, or records the invite and puts the question to the invited player.
+    public async Task InviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited)
+    {
+        if (invited.CharacterId == inviter.CharacterId)
+        {
+            return;
+        }
+
+        if (await CanInviteAsync(inviter, invited) is { } refusal)
+        {
+            if (refusal.Message == Game18NConstString.TargetGroupBlocked)
+            {
+                await inviter.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal.Message });
+            }
+            else if (refusal.WaitSeconds > 0)
+            {
+                await inviter.SendPacketAsync(new InfoiPacket
+                {
+                    Message = refusal.Message,
+                    ArgumentType = 4,
+                    Game18NArguments = { refusal.WaitSeconds }
+                });
+            }
+            else
+            {
+                await inviter.SendPacketAsync(new InfoiPacket { Message = refusal.Message });
+            }
+
+            return;
+        }
+
+        RegisterInvite(inviter, invited.CharacterId);
+        await inviter.SendPacketAsync(new Infoi2Packet
+        {
+            Message = Game18NConstString.YouInvitedToGroup,
+            ArgumentType = 1,
+            Game18NArguments = { invited.Name ?? "" }
+        });
+        await invited.SendPacketAsync(new Dlgi2Packet
+        {
+            Question = Game18NConstString.GroupInvite,
+            ArgumentType = 1,
+            Game18NArguments = { inviter.Name },
+            YesPacket = new PjoinPacket
+            {
+                CharacterId = inviter.CharacterId,
+                RequestType = GroupRequestType.Accepted
+            },
+            NoPacket = new PjoinPacket
+            {
+                CharacterId = inviter.CharacterId,
+                RequestType = GroupRequestType.Declined
+            }
+        });
     }
 
     public void RegisterInvite(PlayerComponentBundle inviter, long invitedId)

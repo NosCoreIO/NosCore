@@ -50,11 +50,7 @@ namespace NosCore.PacketHandlers.Group
             {
                 case GroupRequestType.Requested:
                 case GroupRequestType.Invited:
-                    if (target.CharacterId != character.CharacterId)
-                    {
-                        await InviteAsync(character, target);
-                    }
-
+                    await groupInviteService.InviteAsync(character, target);
                     break;
                 case GroupRequestType.Accepted:
                     await AcceptAsync(character, target);
@@ -92,56 +88,6 @@ namespace NosCore.PacketHandlers.Group
                     logger.LogError(logLanguage[LogLanguageKey.GROUPREQUESTTYPE_UNKNOWN]);
                     break;
             }
-        }
-
-        private async Task InviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited)
-        {
-            if (await groupInviteService.CanInviteAsync(inviter, invited) is { } refusal)
-            {
-                if (refusal.Message == Game18NConstString.TargetGroupBlocked)
-                {
-                    await inviter.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal.Message });
-                }
-                else if (refusal.WaitSeconds > 0)
-                {
-                    await inviter.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = refusal.Message,
-                        ArgumentType = 4,
-                        Game18NArguments = { refusal.WaitSeconds }
-                    });
-                }
-                else
-                {
-                    await inviter.SendPacketAsync(new InfoiPacket { Message = refusal.Message });
-                }
-
-                return;
-            }
-
-            groupInviteService.RegisterInvite(inviter, invited.CharacterId);
-            await inviter.SendPacketAsync(new Infoi2Packet
-            {
-                Message = Game18NConstString.YouInvitedToGroup,
-                ArgumentType = 1,
-                Game18NArguments = { invited.Name ?? "" }
-            });
-            await invited.SendPacketAsync(new Dlgi2Packet
-            {
-                Question = Game18NConstString.GroupInvite,
-                ArgumentType = 1,
-                Game18NArguments = { inviter.Name },
-                YesPacket = new PjoinPacket
-                {
-                    CharacterId = inviter.CharacterId,
-                    RequestType = GroupRequestType.Accepted
-                },
-                NoPacket = new PjoinPacket
-                {
-                    CharacterId = inviter.CharacterId,
-                    RequestType = GroupRequestType.Declined
-                }
-            });
         }
 
         private async Task AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)

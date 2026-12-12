@@ -7,15 +7,15 @@
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.ClientPackets.Commands;
-using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Group
 {
-    public class GroupInvitePacketHandler(ISessionRegistry sessionRegistry)
+    public class GroupInvitePacketHandler(ISessionRegistry sessionRegistry, IGroupInviteService groupInviteService)
         : PacketHandler<GroupInvitePacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(GroupInvitePacket packet, ClientSession session)
@@ -29,14 +29,11 @@ namespace NosCore.PacketHandlers.Group
                 return;
             }
 
-            await session.HandlePacketsAsync(new[]
+            // The invitation itself is refused while trading, though the command is not.
+            if (!session.Character.InExchangeOrShop)
             {
-                new PjoinPacket
-                {
-                    RequestType = GroupRequestType.Requested,
-                    CharacterId = target.VisualId
-                }
-            });
+                await groupInviteService.InviteAsync(session.Character, target);
+            }
         }
     }
 }
