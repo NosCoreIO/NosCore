@@ -420,10 +420,11 @@ namespace NosCore.Parser.Parsers
 
             for (var i = 2; i < chunk["ITEM"][0].Length - 3; i += 3)
             {
+                // An emptied slot keeps its chance, and the slots after it still drop.
                 var vnum = Convert.ToInt16(chunk["ITEM"][0][i]);
                 if (vnum == -1)
                 {
-                    break;
+                    continue;
                 }
 
                 if (_dropdb?.ContainsKey(monstervnum) == true && (_dropdb[monstervnum].Count(s => s.VNum == vnum) != 0))

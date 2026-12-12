@@ -82,7 +82,7 @@ namespace NosCore.Parser.Tests
             string weaponModifiers = "0\t0\t0\t0\t0", string armorModifiers = "0\t0\t0\t0", byte attackClass = 0,
             long etc = 0, string winfo = "0\t0\t0", string ainfo = "0\t0", string preatt = "0\t0\t0\t0\t0\t0",
             string setting = "0\t0\t0\t0\t0\t0", string? mode = null, string? basic = null, string? card = null,
-            string petInfo = "0\t0\t0\t0\t0")
+            string petInfo = "0\t0\t0\t0\t0", string? item = null)
         {
             var zeros50 = string.Join("\t", Enumerable.Repeat("0", 50));
             var zeros20 = string.Join("\t", Enumerable.Repeat("0", 20));
@@ -112,7 +112,7 @@ namespace NosCore.Parser.Tests
                 $"\tBASIC\t{basic ?? zeros50}\r\n" +
                 $"\tCARD\t{card ?? zeros20}\r\n" +
                 $"\tMODE\t{mode ?? zeros32}\r\n" +
-                $"\tITEM\t{zeros60}\r\n" +
+                $"\tITEM\t{item ?? zeros60}\r\n" +
                 "#========================================================\r\n";
         }
 
@@ -127,6 +127,25 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(1, _savedMonsters.Count);
             Assert.AreEqual(1, _savedMonsters[0].NpcMonsterVNum);
             Assert.AreEqual("testmob", _savedMonsters[0].NameI18NKey);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_AnEmptyDropSlotDoesNotHideTheSlotsAfterIt()
+        {
+            var item = string.Join("\t", new[] { "-1", "12000", "1", "1076", "70000", "1" }
+                .Concat(Enumerable.Repeat("-1\t0\t0", 18)));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(140, "zts140e", 28, item: item));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            var drops = new List<DropDto>();
+            _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
+                .Callback<IEnumerable<DropDto>>(d => drops.AddRange(d))
+                .ReturnsAsync(true);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            var drop = drops.Single();
+            Assert.AreEqual(1076, drop.VNum);
+            Assert.AreEqual(70000, drop.DropChance);
         }
 
         [TestMethod]
