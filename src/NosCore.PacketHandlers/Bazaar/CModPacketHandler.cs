@@ -10,6 +10,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
@@ -26,7 +27,7 @@ namespace NosCore.PacketHandlers.Bazaar
 {
     public class CModPacketHandler(IBazaarHub bazaarHttpClient, ILogger<CModPacketHandler> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            INpcDialogService npcDialogService)
+            INpcDialogService npcDialogService, IBazaarListService bazaarList)
         : PacketHandler<CModPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CModPacket packet, ClientSession clientSession)
@@ -68,7 +69,7 @@ namespace NosCore.PacketHandlers.Bazaar
 
                     if ((bzMod != null) && (bzMod.BazaarItem?.Price == packet.NewPrice))
                     {
-                        await clientSession.HandlePacketsAsync(new[] { new CSListPacket { Index = 0, Filter = BazaarStatusType.Default } });
+                        await bazaarList.SendOwnListingsAsync(clientSession, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
                         await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewSellingPrice,
                             4, bzMod.BazaarItem?.Price ?? 0));
                         return;

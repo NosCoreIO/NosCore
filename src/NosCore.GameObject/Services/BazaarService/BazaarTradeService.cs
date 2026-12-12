@@ -44,11 +44,9 @@ namespace NosCore.GameObject.Services.BazaarService
     {
         Task ListAsync(ClientSession session, CRegPacket listing);
 
-        /// <summary>False when the offer was gone, so the buyer's list is out of date.</summary>
-        Task<bool> BuyAsync(ClientSession session, CBuyPacket purchase);
+        Task BuyAsync(ClientSession session, CBuyPacket purchase);
 
-        /// <summary>True once the claim is settled, so the seller's list changed.</summary>
-        Task<bool> ClaimAsync(ClientSession session, CScalcPacket claim);
+        Task ClaimAsync(ClientSession session, CScalcPacket claim);
     }
 
     // The channel side of a trade: reserve on the master, compensate when the master cannot be
@@ -57,7 +55,8 @@ namespace NosCore.GameObject.Services.BazaarService
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, ISaveService saveService,
             ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
-            IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer)
+            IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer,
+            IBazaarListService bazaarList)
         : IBazaarTradeService
     {
         private enum TradeState
@@ -233,11 +232,11 @@ namespace NosCore.GameObject.Services.BazaarService
             }
         }
 
-        public async Task<bool> BuyAsync(ClientSession session, CBuyPacket purchase)
+        public async Task BuyAsync(ClientSession session, CBuyPacket purchase)
         {
             if (purchase.Amount <= 0)
             {
-                return true;
+                return;
             }
 
             var bz = (await bazaarHub.GetBazaar(purchase.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
@@ -245,20 +244,20 @@ namespace NosCore.GameObject.Services.BazaarService
                 || (purchase.Price != bz.BazaarItem.Price) || (bz.ItemInstance.Amount < purchase.Amount))
             {
                 await SendOfferUpdatedAsync(session);
-                return true;
+                return;
             }
 
             if ((bz.BazaarItem.IsPackage && (bz.BazaarItem.Amount != purchase.Amount))
                 || (purchase.Price > long.MaxValue / purchase.Amount))
             {
-                return true;
+                return;
             }
 
             var price = bz.BazaarItem.Price * purchase.Amount;
             if (!session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
             {
                 await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
-                return true;
+                return;
             }
 
             if (session.Character.Gold < price)
@@ -269,7 +268,7 @@ namespace NosCore.GameObject.Services.BazaarService
                     Type = 1,
                     Message = Game18NConstString.InsufficientGoldAvailable
                 });
-                return true;
+                return;
             }
 
             // The bought amount is delivered from a copy taken now: once claimed, the listing only
@@ -280,7 +279,7 @@ namespace NosCore.GameObject.Services.BazaarService
             if (listed == null)
             {
                 await SendOfferUpdatedAsync(session);
-                return true;
+                return;
             }
 
             var item = itemProvider.Convert(listed);
@@ -331,7 +330,7 @@ namespace NosCore.GameObject.Services.BazaarService
                         Rarity = (byte)bz.ItemInstance.Rare
                     });
                     await TellTheSellerAsync(bz, purchase.Amount);
-                    return true;
+                    return;
 
                 case TradeState.NotApplied:
                     if (BazaarHubOperations.CanApply(session))
@@ -339,17 +338,18 @@ namespace NosCore.GameObject.Services.BazaarService
                         await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
                     }
 
-                    return true;
+                    return;
 
                 default:
                     // Someone else took it first, most likely from another channel.
                     logger.LogInformation(logLanguage[LogLanguageKey.BAZAAR_BUY_ERROR]);
                     await SendOfferUpdatedAsync(session);
-                    return false;
+                    await bazaarList.SearchAsync(session, new CBListPacket { Index = 0, ItemVNumFilter = new List<short>() });
+                    return;
             }
         }
 
-        public async Task<bool> ClaimAsync(ClientSession session, CScalcPacket claimPacket)
+        public async Task ClaimAsync(ClientSession session, CScalcPacket claimPacket)
         {
             var bz = (await bazaarHub.GetBazaar(claimPacket.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
             if ((bz?.BazaarItem == null) || (bz.ItemInstance == null) ||
@@ -357,7 +357,7 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 await session.SendPacketAsync(new RCScalcPacket
                 { Type = VisualType.Player, Price = 0, RemainingAmount = 0, Amount = 0, Taxes = 0, Total = 0 });
-                return false;
+                return;
             }
 
             // Sales can still land until the claim, so the checks assume the best case for gold
@@ -367,7 +367,7 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
                 await SendClaimFailureAsync(session, bz.BazaarItem);
-                return false;
+                return;
             }
 
             var maxGold = configuration.Value.MaxGoldAmount;
@@ -379,7 +379,7 @@ namespace NosCore.GameObject.Services.BazaarService
                     Message = Game18NConstString.MaxGoldReached
                 });
                 await SendClaimFailureAsync(session, bz.BazaarItem);
-                return false;
+                return;
             }
 
             List<InventoryItemInstance>? newInv = null;
@@ -426,7 +426,7 @@ namespace NosCore.GameObject.Services.BazaarService
                     await SendClaimFailureAsync(session, bz.BazaarItem);
                 }
 
-                return false;
+                return;
             }
 
             var listing = claim.Listing;
@@ -449,7 +449,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 Taxes = (short)claim.Taxes,
                 Total = claim.Gold + claim.Taxes
             });
-            return true;
+            await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
         }
 
         private long Payout(BazaarItemDto listing, short soldAmount)

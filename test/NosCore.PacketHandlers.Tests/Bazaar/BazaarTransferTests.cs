@@ -342,7 +342,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             new(World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
                 NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
                 World.GenerateItemProvider(), World.PubSubHub.Object,
-                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object);
+                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock));
 
         private CBuyPacketHandler NewCBuy() => new(World.NpcDialogService, NewTrade(_failingOptions ?? _options));
 
@@ -467,7 +467,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private Task TheBuyerChangesThePriceTo_(long price) =>
             new CModPacketHandler(_hub, NullLogger<CModPacketHandler>.Instance, World.LogLanguageLocalizer,
-                    World.NpcDialogService)
+                    World.NpcDialogService, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock))
                 .ExecuteAsync(new CModPacket { BazaarId = _listingId, Amount = 10, NewPrice = price, VNum = ItemVNum },
                     _buyer);
 
