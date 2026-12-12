@@ -318,6 +318,11 @@ namespace NosCore.GameObject.Services.MapChangeService
                             yield return effect;
                         }
 
+                        foreach (var shadow in otherCharacter.GenerateShadows(arrivedAt))
+                        {
+                            yield return shadow;
+                        }
+
                         foreach (var mate in otherCharacter.Mates.Values)
                         {
                             if (mate.Entity is { } entity)
@@ -363,6 +368,11 @@ namespace NosCore.GameObject.Services.MapChangeService
                         {
                             await newMapInstance.SendPacketAsync(effect, new EveryoneBut(channelId));
                         }
+
+                        foreach (var shadow in character.GenerateShadows(arrivedAt))
+                        {
+                            await newMapInstance.SendPacketAsync(shadow, new EveryoneBut(channelId));
+                        }
                     }
                 }
 
@@ -392,6 +402,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 await session.SendPacketAsync(character.GeneratePinit());
                 await session.SendPacketsAsync(character.GenerateLastingEffects(arrivedAt));
+                await session.SendPacketsAsync(character.GenerateShadows(arrivedAt));
                 if (group is { IsEmpty: false })
                 {
                     await session.SendPacketsAsync(group.GeneratePst());

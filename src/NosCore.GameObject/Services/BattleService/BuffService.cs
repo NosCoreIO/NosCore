@@ -100,6 +100,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 await target.MapInstance.SendPacketAsync(target.GenerateBfe(card.CardId, Duration.Zero));
                 await target.MapInstance.SendPacketAsync(target.GenerateBfe(card.CardId, Duration.FromMilliseconds(durationMs)));
             }
+
+            if (target.GenerateShadow(buff, true) is { } shadow)
+            {
+                await target.MapInstance.SendPacketAsync(shadow);
+            }
         }
 
         if (!alreadyRunning)
@@ -402,6 +407,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     // Cards cleared by a death go without a line.
     private async Task SendIconRemovalAsync(IAliveEntity target, BuffInstance buff, bool announce = true)
     {
+        if (target.MapInstance != null && target.GenerateShadow(buff, false) is { } shadow)
+        {
+            await target.MapInstance.SendPacketAsync(shadow);
+        }
+
         if (announce)
         {
             await AnnounceAsync(target, buff, Game18NConstString.LostSideEffect);
@@ -701,6 +711,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         {
             await NotifyMovementAsync(target, started);
             await AnnounceAsync(target, started, Game18NConstString.SideEffectStarted);
+            if (target.MapInstance != null && target.GenerateShadow(started, true) is { } shadow)
+            {
+                await target.MapInstance.SendPacketAsync(shadow);
+            }
         }
 
         if ((hpGainPercent == 0 && hpLossPercent == 0 && mpGainPercent == 0 && mpLossPercent == 0

@@ -25,6 +25,7 @@ using NosCore.Packets.ServerPackets.Movement;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using System;
@@ -328,6 +329,27 @@ namespace NosCore.GameObject.Ecs.Extensions
             aliveEntity.BuffState()?.Values
                 .Where(b => b.HasLastingEffect && b.ExpiresAt > now)
                 .Select(b => aliveEntity.GenerateBfe(b.CardId, b.ExpiresAt == Instant.MaxValue ? Duration.Zero : b.ExpiresAt - now))
+                .ToList() ?? [];
+
+        // A shadow card (27/5) draws afterimages behind its bearer; its first value is how many, and
+        // a count of 0 takes them off.
+        public static GuriPacket? GenerateShadow(this IAliveEntity aliveEntity, BuffInstance buff, bool shown) =>
+            buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.SpecialEffectsShadowAppears) is { } shadow
+                ? new GuriPacket
+                {
+                    Type = GuriPacketType.Shadow,
+                    Argument = (uint)aliveEntity.VisualType,
+                    EntityId = aliveEntity.VisualId,
+                    Value = shown ? (uint)shadow.FirstData : 0,
+                    SecondValue = (uint)shadow.SecondData,
+                }
+                : null;
+
+        public static IEnumerable<GuriPacket> GenerateShadows(this IAliveEntity aliveEntity, Instant now) =>
+            aliveEntity.BuffState()?.Values
+                .Where(b => b.ExpiresAt > now)
+                .Select(b => aliveEntity.GenerateShadow(b, true))
+                .OfType<GuriPacket>()
                 .ToList() ?? [];
 
         // No time left ends the effect.
