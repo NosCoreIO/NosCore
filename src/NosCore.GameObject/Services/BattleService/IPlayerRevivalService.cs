@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
@@ -16,6 +17,9 @@ public interface IPlayerRevivalService
     Task ReviveHereAsync(ClientSession session, int percent);
 
     Task ReviveAtSavePointAsync(ClientSession session);
+
+    // The fallen player's answer to the revive question: on the spot, at the save point, or in an arena.
+    Task AnswerAsync(ClientSession session, RevivalType type);
 
     // A revive question left unanswered sends the fallen player to the save point once it times out.
     void ReviveAtSavePointUnlessAnswered(PlayerComponentBundle player);

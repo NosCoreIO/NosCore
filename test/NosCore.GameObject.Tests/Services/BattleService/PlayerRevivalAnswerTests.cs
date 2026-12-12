@@ -24,7 +24,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
-using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -41,10 +40,10 @@ using SpecLight;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 
-namespace NosCore.PacketHandlers.Tests.Battle
+namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
-    public class RevivalPacketHandlerTests
+    public class PlayerRevivalAnswerTests
     {
         private TestWorld World;
         private const short SeedOfPowerVNum = 1012;
@@ -54,7 +53,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 Definition = NosCore.Instances.Abstractions.InstanceDefinitionBuilder.Named(1, "timespace", "timespace").Build();
         }
 
-        private RevivalPacketHandler _handler;
+        private PlayerRevivalService _service;
         private ClientSession _session;
         private Mock<IMapChangeService> _mapChangeService;
         private Mock<IRespawnService> _respawnService;
@@ -90,8 +89,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
             World.Inject(UpgradeMaterials.Catalog());
             World.Inject(_landOfDeath.Object);
             World.Inject(_scriptedInstances.Object);
-            World.Inject<IPlayerRevivalService>(World.Create<PlayerRevivalService>());
-            _handler = CreateHandler(_buffs, catalog.Object);
+            _service = CreateService(_buffs, catalog.Object);
         }
 
         [TestMethod]
@@ -475,14 +473,14 @@ namespace NosCore.PacketHandlers.Tests.Battle
             var catalog = new Mock<ICardCatalog>();
             catalog.Setup(c => c.GetTriggeredCard(CardTrigger.ArenaRevival)).Returns(RevivalProtectionCard.Card);
             catalog.Setup(c => c.GetCardBCards(RevivalProtectionCard.CardId)).Returns(RevivalProtectionCard.BCards);
-            _handler = CreateHandler(buffs.Object, catalog.Object);
+            _service = CreateService(buffs.Object, catalog.Object);
         }
 
-        private RevivalPacketHandler CreateHandler(IBuffService buffs, ICardCatalog catalog)
+        private PlayerRevivalService CreateService(IBuffService buffs, ICardCatalog catalog)
         {
             World.Inject(buffs);
             World.Inject(catalog);
-            return World.Create<RevivalPacketHandler>();
+            return World.Create<PlayerRevivalService>();
         }
 
         private void TheLowLevelBuffShouldBeRefreshed() =>
@@ -591,7 +589,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
 
         private async Task SendingRevivalOfType_(RevivalType type)
         {
-            await _handler.ExecuteAsync(new RevivalPacket { Type = type }, _session);
+            await _service.AnswerAsync(_session, type);
         }
 
         private void ReturningToTheEntranceFails() =>
