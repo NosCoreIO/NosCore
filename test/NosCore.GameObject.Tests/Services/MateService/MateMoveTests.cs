@@ -14,20 +14,18 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
-using NosCore.PacketHandlers.Mates;
-using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.PacketHandlers.Tests.Mates
+namespace NosCore.GameObject.Tests.Services.MateService
 {
     [TestClass]
-    public class PtctlPacketHandlerTests
+    public class MateMoveTests
     {
         private TestWorld World;
-        private PtctlPacketHandler _handler;
+        private MateControlService _service;
         private ClientSession _session;
         private ClientSession _otherSession;
         private MapInstance _map;
@@ -44,7 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _map = World.GetBaseMap(0);
             _session.Character.MapInstance = _map;
             _otherSession.Character.MapInstance = _map;
-            _handler = World.UseReal<IMateControlService, MateControlService>().Create<PtctlPacketHandler>();
+            _service = World.Create<MateControlService>();
         }
 
         [TestMethod]
@@ -61,7 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         [TestMethod]
         public async Task EveryMateInTheOrderMoves()
         {
-            await new Spec("A ptctl naming the pet and the partner moves both")
+            await new Spec("Ordering the pet and then the partner moves both")
                 .GivenAsync(APetOutAt_, (short)5, (short)5)
                 .AndAsync(APartnerOutAt_, (short)4, (short)5)
                 .WhenAsync(OrderingBothMates)
@@ -73,7 +71,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         [TestMethod]
         public async Task AnotherPlayersPetIsIgnored()
         {
-            await new Spec("A ptctl naming another player's pet leaves that pet where it is")
+            await new Spec("An order naming another player's pet leaves that pet where it is")
                 .GivenAsync(AnotherPlayersPetOutAt_, (short)5, (short)5)
                 .WhenAsync(OrderingTheOtherPlayersPetTo_, (short)6, (short)4)
                 .Then(TheOtherPlayersPetShouldStandAt_, (short)5, (short)5)
@@ -151,7 +149,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         [TestMethod]
         public async Task AnEscortLedByAnotherPlayerIsIgnored()
         {
-            await new Spec("A ptctl naming an escort that follows another player leaves it where it is")
+            await new Spec("An order naming an escort that follows another player leaves it where it is")
                 .Given(AnEscortLedBy_At_, _otherSession, (short)5, (short)5)
                 .WhenAsync(OrderingTheEscortTo_, (short)6, (short)4)
                 .Then(TheEscortShouldStandAt_, (short)5, (short)5)
@@ -162,7 +160,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         [TestMethod]
         public async Task ANpcNobodyLeadsIsIgnored()
         {
-            await new Spec("A ptctl naming an npc that follows nobody leaves it where it is")
+            await new Spec("An order naming an npc that follows nobody leaves it where it is")
                 .Given(AnEscortLedBy_At_, (ClientSession?)null, (short)5, (short)5)
                 .WhenAsync(OrderingTheEscortTo_, (short)6, (short)4)
                 .Then(TheEscortShouldStandAt_, (short)5, (short)5)
@@ -240,20 +238,13 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private Task OrderingBothMates() =>
             Order(_session, (_pet.MateTransportId, 6, 5), (_partner.MateTransportId, 5, 4));
 
-        private Task Order(ClientSession session, params (long Id, short X, short Y)[] orders) =>
-            _handler.ExecuteAsync(new PtctlPacket
+        private async Task Order(ClientSession session, params (long Id, short X, short Y)[] orders)
+        {
+            foreach (var (id, x, y) in orders)
             {
-                MapType = 1,
-                Amount = (short)orders.Length,
-                Mates = orders.Select(o => (PtctlSubPacket?)new PtctlSubPacket
-                {
-                    VisualId = o.Id,
-                    PositionX = o.X,
-                    PositionY = o.Y
-                }).ToList(),
-                VisualId = orders[0].Id,
-                Speed = 10
-            }, session);
+                await _service.MoveAsync(session.Character, id, x, y);
+            }
+        }
 
         private void ThePetShouldStandAt_(short x, short y) => AssertStandsAt(_pet, x, y);
 

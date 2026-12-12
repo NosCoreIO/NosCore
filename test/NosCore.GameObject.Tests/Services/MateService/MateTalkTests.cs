@@ -11,20 +11,18 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
-using NosCore.PacketHandlers.Mates;
-using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.PacketHandlers.Tests.Mates
+namespace NosCore.GameObject.Tests.Services.MateService
 {
     [TestClass]
-    public class SayPPacketHandlerTests
+    public class MateTalkTests
     {
         private TestWorld World;
-        private SayPPacketHandler _handler;
+        private MateControlService _service;
         private ClientSession _session;
         private ClientSession _otherSession;
         private MapInstance _map;
@@ -39,7 +37,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _map = World.GetBaseMap(0);
             _session.Character.MapInstance = _map;
             _otherSession.Character.MapInstance = _map;
-            _handler = World.UseReal<IMateControlService, MateControlService>().Create<SayPPacketHandler>();
+            _service = World.Create<MateControlService>();
         }
 
         [TestMethod]
@@ -55,7 +53,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         [TestMethod]
         public async Task AnotherPlayersPetStaysQuiet()
         {
-            await new Spec("A say_p naming another player's pet says nothing")
+            await new Spec("A line for another player's pet says nothing")
                 .GivenAsync(APetOf_IsOut, "other player")
                 .WhenAsync(TheOwnerMakesItSay_, "good boy")
                 .Then(NothingShouldBeSaid)
@@ -116,7 +114,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
         }
 
         private Task TheOwnerMakesItSay_(string message) =>
-            _handler.ExecuteAsync(new SayPPacket { PetId = _pet.MateTransportId, Message = message }, _session);
+            _service.TalkAsync(_session.Character, _pet.MateTransportId, message);
 
         private void TheMapShouldSeeThePetSay_(string message)
         {
