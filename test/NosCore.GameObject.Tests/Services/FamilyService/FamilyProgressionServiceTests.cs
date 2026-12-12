@@ -306,5 +306,16 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.IsNull(Quest(GinsengRaids));
             Assert.AreEqual(MissionReward, (await FamilyAsync()).NotNull().FamilyExperience);
         }
+
+        [TestMethod]
+        public async Task ATeamCountsEachOfItsMembersInOneRequest()
+        {
+            var gain = (await _service.AdvanceMembersQuestsAsync(_familyId, [MemberId, OtherMemberId, MemberId],
+                FamilyQuestObjective.InstantCombat, null)).NotNull();
+
+            CollectionAssert.AreEqual(new[] { InstantCombats }, gain.CompletedQuestIds.ToArray());
+            Assert.AreEqual(2, Quest(InstantCombats).NotNull().Progress);
+            Assert.AreEqual(MissionReward, (await FamilyAsync()).NotNull().FamilyExperience);
+        }
     }
 }

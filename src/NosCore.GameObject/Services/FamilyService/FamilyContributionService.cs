@@ -80,37 +80,24 @@ namespace NosCore.GameObject.Services.FamilyService
         public async Task RaidWonAsync(long familyId, IReadOnlyCollection<long> characterIds, IReadOnlyCollection<long> helperIds,
             short raidId, bool isHeroic, bool withoutLoss, bool bossInFiveMinutes)
         {
-            foreach (var characterId in characterIds)
+            await AdvanceMembersAsync(familyId, characterIds, isHeroic ? FamilyQuestObjective.HeroicRaid : FamilyQuestObjective.Raid, raidId);
+            if (isHeroic && withoutLoss)
             {
-                await AdvanceAsync(familyId, characterId, isHeroic ? FamilyQuestObjective.HeroicRaid : FamilyQuestObjective.Raid, raidId);
-                if (isHeroic && withoutLoss)
-                {
-                    await AdvanceAsync(familyId, characterId, FamilyQuestObjective.HeroicRaidWithoutLoss);
-                }
-
-                if (isHeroic && bossInFiveMinutes)
-                {
-                    await AdvanceAsync(familyId, characterId, FamilyQuestObjective.HeroicRaidBossInFiveMinutes);
-                }
+                await AdvanceMembersAsync(familyId, characterIds, FamilyQuestObjective.HeroicRaidWithoutLoss);
             }
 
-            foreach (var helperId in helperIds)
+            if (isHeroic && bossInFiveMinutes)
             {
-                await AdvanceAsync(familyId, helperId, FamilyQuestObjective.RaidHelper);
+                await AdvanceMembersAsync(familyId, characterIds, FamilyQuestObjective.HeroicRaidBossInFiveMinutes);
             }
+
+            await AdvanceMembersAsync(familyId, helperIds, FamilyQuestObjective.RaidHelper);
         }
 
         public async Task RainbowBattleEndedAsync(long familyId, IReadOnlyCollection<long> finisherIds, IReadOnlyCollection<long> winnerIds)
         {
-            foreach (var characterId in finisherIds)
-            {
-                await AdvanceAsync(familyId, characterId, FamilyQuestObjective.RainbowBattle);
-            }
-
-            foreach (var characterId in winnerIds)
-            {
-                await AdvanceAsync(familyId, characterId, FamilyQuestObjective.RainbowBattleWon);
-            }
+            await AdvanceMembersAsync(familyId, finisherIds, FamilyQuestObjective.RainbowBattle);
+            await AdvanceMembersAsync(familyId, winnerIds, FamilyQuestObjective.RainbowBattleWon);
         }
 
         // One win per family run, whoever of the family is still inside.
@@ -133,6 +120,18 @@ namespace NosCore.GameObject.Services.FamilyService
         private async Task AdvanceAsync(long familyId, long? characterId, FamilyQuestObjective objective, int? parameter = null)
         {
             var gain = await familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter);
+            await AnnounceAsync(familyId, gain ?? new FamilyExperienceGain(0, false));
+        }
+
+        private async Task AdvanceMembersAsync(long familyId, IReadOnlyCollection<long> characterIds, FamilyQuestObjective objective,
+            int? parameter = null)
+        {
+            if (characterIds.Count == 0)
+            {
+                return;
+            }
+
+            var gain = await familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter);
             await AnnounceAsync(familyId, gain ?? new FamilyExperienceGain(0, false));
         }
 

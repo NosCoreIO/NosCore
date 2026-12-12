@@ -47,6 +47,33 @@ namespace NosCore.GameObject.Services.FamilyService
             FamilyQuestObjective objective, int amount, int? parameter)
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
+            return await AdvanceLockedAsync(familyId, characterId, objective, amount, parameter);
+        }
+
+        public async Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
+            FamilyQuestObjective objective, int? parameter)
+        {
+            using var _ = await FamilyRowLock.Instance.AcquireAsync();
+            FamilyExperienceGain? total = null;
+            foreach (var characterId in characterIds)
+            {
+                if (await AdvanceLockedAsync(familyId, characterId, objective, 1, parameter) is not { } gain)
+                {
+                    continue;
+                }
+
+                total = new FamilyExperienceGain(gain.FamilyLevel, gain.LeveledUp || total?.LeveledUp == true)
+                {
+                    CompletedQuestIds = [.. total?.CompletedQuestIds ?? [], .. gain.CompletedQuestIds]
+                };
+            }
+
+            return total;
+        }
+
+        private async Task<FamilyExperienceGain?> AdvanceLockedAsync(long familyId, long? characterId,
+            FamilyQuestObjective objective, int amount, int? parameter)
+        {
             var family = await familyDao.FirstOrDefaultAsync(s => s.FamilyId == familyId);
             if (family == null || amount <= 0)
             {

@@ -298,17 +298,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void EachOf_And_ShouldAdvance_With_(int first, int second, FamilyQuestObjective objective, int? parameter)
         {
-            foreach (var characterId in new long[] { first, second })
-            {
-                _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, 1, parameter), Times.Once);
-            }
+            _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { first, second })),
+                objective, parameter), Times.Once);
         }
 
         private void Member_ShouldAdvance_Once(int characterId, FamilyQuestObjective objective) =>
-            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, 1, null), Times.Once);
+            _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.Count(id => id == characterId) == 1),
+                objective, null), Times.Once);
 
         private void Member_ShouldNotAdvance_(int characterId, FamilyQuestObjective objective) =>
-            _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
+            _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.Contains(characterId)),
+                objective, It.IsAny<int?>()), Times.Never);
 
         private void TheDailyMessageCompletesQuest_(short questId) =>
             _hub.Setup(s => s.AdvanceQuestsAsync(FamilyId, null, FamilyQuestObjective.DailyMessage, 1, null))
@@ -333,8 +333,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private void TheFamilyShouldAdvance_With_Once(FamilyQuestObjective objective, int? parameter) =>
             _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, null, objective, 1, parameter), Times.Once);
 
-        private void TheFamilyShouldNotAdvance_(FamilyQuestObjective objective) =>
+        private void TheFamilyShouldNotAdvance_(FamilyQuestObjective objective)
+        {
             _hub.Verify(s => s.AdvanceQuestsAsync(It.IsAny<long>(), It.IsAny<long?>(), objective, It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
+            _hub.Verify(s => s.AdvanceMembersQuestsAsync(It.IsAny<long>(), It.IsAny<IReadOnlyList<long>>(), objective, It.IsAny<int?>()), Times.Never);
+        }
 
         private Task Members_And_WinRaid_HelpedBy_(int first, int second, int raidId, int helper) =>
             _service.RaidWonAsync(FamilyId, new long[] { first, second }, new long[] { helper }, (short)raidId, false, false, false);
@@ -346,10 +349,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void EachOf_And_ShouldAdvanceRaid_(int first, int second, int raidId)
         {
-            foreach (var characterId in new long[] { first, second })
-            {
-                _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, FamilyQuestObjective.Raid, 1, raidId), Times.Once);
-            }
+            _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.SequenceEqual(new long[] { first, second })),
+                FamilyQuestObjective.Raid, raidId), Times.Once);
         }
 
         private void AGainOf_TakesTheFamilyToLevel_(int experience, int level) =>
