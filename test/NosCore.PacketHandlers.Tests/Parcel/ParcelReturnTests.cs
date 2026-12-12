@@ -49,6 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IParcelClaimService, ParcelClaimService>();
             World.ItemList.Add(new Item { VNum = WeaponVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon });
             World.ItemList.Add(new Item { VNum = BeadVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Box });
             World.Inject<IItemCatalog>(new ItemCatalog(World.ItemList));
@@ -177,7 +178,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         public async Task AParcelThatCannotBeRemovedAfterItsWeaponWasUsedIsLogged()
         {
             var mail = await AWeaponWaitingInTheParcelBoxAsync();
-            var logger = World.Freeze<Mock<ILogger<PclPacketHandler>>>();
+            var logger = World.Freeze<Mock<ILogger<ParcelClaimService>>>();
             var hub = ParcelBox(onDelete: UseTheWeapon, deleteThrows: true);
 
             await ClaimAsync(hub, mail);
