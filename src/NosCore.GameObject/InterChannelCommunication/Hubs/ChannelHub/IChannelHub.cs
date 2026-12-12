@@ -10,14 +10,20 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 
+[MasterHub]
 public interface IChannelHub
 {
+    [CallerChannel]
     Task Bind(Channel data);
 
     Task<List<ChannelInfo>> GetCommunicationChannels();
+
+    [CallerChannel]
     Task SetMaintenance(bool isGlobal, bool value);
 
+    [HandWritten]
     Task<bool> Ping();
 
+    [CallerChannel]
     Task<bool> IsInMaintenanceAsync();
 }

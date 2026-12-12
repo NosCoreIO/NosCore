@@ -117,7 +117,6 @@ namespace NosCore.MasterServer
             DatabaseReadiness.EnsureUpToDate(masterConfiguration.Database.ConnectionString);
             services.AddNosCoreContext(masterConfiguration.Database.ConnectionString);
             services.AddMasterHubs();
-            services.AddTransient(static provider => ActivatorUtilities.CreateInstance<AuthHub>(provider));
             services.AddTransient(static provider => ActivatorUtilities.CreateInstance<PubSubHub>(provider));
             services.AddSingleton(static provider => ActivatorUtilities.CreateInstance<ChannelHub>(provider));
             services.AddSingleton<IChannelHub>(static provider => provider.GetRequiredService<ChannelHub>());
@@ -130,7 +129,6 @@ namespace NosCore.MasterServer
             {
                 opts.Discovery.DisableConventionalDiscovery();
                 opts.IncludeMasterHubReceivers();
-                opts.Discovery.IncludeType<AuthHub>();
                 opts.Discovery.IncludeType<ChannelHub>();
                 opts.Discovery.IncludeType<PubSubHub>();
             });

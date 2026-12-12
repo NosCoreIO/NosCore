@@ -165,7 +165,12 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         {
             var client = "global::" + hub.ContainingNamespace.ToDisplayString() + "." + MasterHubGenerator.ClientName(hub);
             registrations.Add(new Registration(Display(hub), client, Lifetime.Singleton));
-            registrations.Add(new Registration(client, client, Lifetime.Singleton));
+            // A client with a hand-written partial part was already met by the HubClient scan.
+            var self = new Registration(client, client, Lifetime.Singleton);
+            if (!registrations.Contains(self))
+            {
+                registrations.Add(self);
+            }
         }
 
         // Metadata order is not reproducible at compile time, so order by name and let

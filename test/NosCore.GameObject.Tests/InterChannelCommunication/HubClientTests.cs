@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await new Spec("Redeeming a channel change names the channel queue")
                 .Given(TheMasterReplies_, (object?)null)
                 .WhenAsync(TheChannelRedeemsAChangeFor_, "account")
-                .Then(TheRequestShouldBe_, (object)new RedeemChannelChangeRequest(Node.QueueName, "account"))
+                .Then(TheRequestShouldBe_, (object)new AuthRedeemChannelChangeRequest(Node.QueueName, "account"))
                 .ExecuteAsync();
         }
 
@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await new Spec("A channel asks about its own maintenance")
                 .Given(TheMasterReplies_, (object)true)
                 .WhenAsync(TheChannelAsksWhetherItIsInMaintenance)
-                .Then(TheRequestShouldBe_, (object)new IsInMaintenanceRequest(Node.QueueName))
+                .Then(TheRequestShouldBe_, (object)new ChannelIsInMaintenanceRequest(Node.QueueName))
                 .And(TheAnswerShouldBe_, (object)true)
                 .ExecuteAsync();
         }
@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             await new Spec("A channel requests global maintenance")
                 .Given(TheMasterAcceptsCommands)
                 .WhenAsync(TheChannelSetsGlobalMaintenance)
-                .Then(TheRequestShouldBe_, (object)new SetMaintenanceRequest(Node.QueueName, true, true))
+                .Then(TheRequestShouldBe_, (object)new ChannelSetMaintenanceRequest(Node.QueueName, true, true))
                 .ExecuteAsync();
         }
 

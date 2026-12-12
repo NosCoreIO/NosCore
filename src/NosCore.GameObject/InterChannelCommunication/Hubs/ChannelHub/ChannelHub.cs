@@ -30,8 +30,8 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
 
         public Task<bool> IsInMaintenanceAsync() => throw new InvalidOperationException("The master server is not a channel");
 
-        public bool IsChannelInMaintenance(string channelKey) =>
-            masterClientList.Channels.TryGetValue(channelKey, out var channel) && channel.IsMaintenance;
+        public Task<bool> IsInMaintenanceAsync(string channelKey) =>
+            Task.FromResult(masterClientList.Channels.TryGetValue(channelKey, out var channel) && channel.IsMaintenance);
 
         public Task<List<ChannelInfo>> GetCommunicationChannels()
         {
@@ -53,7 +53,7 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             return Task.CompletedTask;
         }
 
-        public void BindChannel(string channelKey, Channel data)
+        public Task Bind(string channelKey, Channel data)
         {
             var id = ++masterClientList.ConnectionCounter;
             logger.LogDebug(logLanguage[LogLanguageKey.AUTHENTICATED_SUCCESS],
@@ -76,14 +76,22 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
             };
             masterClientList.Channels.AddOrUpdate(channelKey, serv, (_, _) => serv);
             masterClientList.LastSeen[channelKey] = clock.GetCurrentInstant();
+            return Task.CompletedTask;
         }
 
-        public void SetChannelMaintenance(string channelKey, bool value)
+        public Task SetMaintenance(string channelKey, bool isGlobal, bool value)
         {
+            if (isGlobal)
+            {
+                return SetMaintenance(true, value);
+            }
+
             if (masterClientList.Channels.TryGetValue(channelKey, out var channel))
             {
                 channel.IsMaintenance = value;
             }
+
+            return Task.CompletedTask;
         }
 
         public bool PingChannel(string channelKey)
@@ -116,26 +124,6 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub
                     masterClientList.AccountClaims.TryRemove(claim);
                 }
             }
-        }
-
-        public static void Handle(BindChannelRequest request, ChannelHub hub) =>
-            hub.BindChannel(request.ChannelKey, request.Channel);
-
-        public static Reply<bool> Handle(IsInMaintenanceRequest request, ChannelHub hub) =>
-            new(hub.IsChannelInMaintenance(request.ChannelKey));
-
-        public static async Task<Reply<List<ChannelInfo>>> Handle(GetCommunicationChannelsRequest _, ChannelHub hub) =>
-            new(await hub.GetCommunicationChannels());
-
-        public static Task Handle(SetMaintenanceRequest request, ChannelHub hub)
-        {
-            if (request.IsGlobal)
-            {
-                return hub.SetMaintenance(true, request.Value);
-            }
-
-            hub.SetChannelMaintenance(request.ChannelKey, request.Value);
-            return Task.CompletedTask;
         }
 
         [WolverineLogging(telemetryEnabled: false, successLogLevel: LogLevel.None, executionLogLevel: LogLevel.None)]

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 
+[MasterHub]
 public interface IAuthHub
 {
     Task<string?> GetAwaitingConnectionAsync(string? name, string? packetPassword, int clientSessionSessionId);
@@ -17,6 +18,7 @@ public interface IAuthHub
 
     Task SetAwaitingChannelChangeAsync(string accountName, long channelId, bool mfaValidated);
 
+    [CallerChannel]
     Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName);
 
     /// <summary>
