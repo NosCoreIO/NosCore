@@ -574,6 +574,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With title 13006 (39/41, 3%) active, the maximum HP grows by 3% (5650 to 5819 at level 90 mage)
 - [ ] With title 13065 (49/41, 5) active and the specialist worn, each of the card's four point groups counts 5 more
 
+### Monsters that ignore the bearer — BCard types 46/51 and 47/51
+
+- [ ] Under card 848 (46/51) on a normal map, a hostile monster next to the character does not attack it until the
+      character hits it; inside an instance it notices the character as usual
+- [ ] Under card 560 (47/51) a hostile monster notices the character only within 5 cells, even with a wider notice range
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers

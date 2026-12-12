@@ -284,6 +284,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SwingsAtThePlayer(Times.Once());
         }
 
+        private Task HoldAsync(BCardEffect effect) =>
+            _buffs.ApplyAsync(_session.Character, new CardDto { CardId = 30, Duration = 600 },
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType() }], null);
+
+        [TestMethod]
+        public async Task APlayerMonstersIgnoreIsOnlyFoughtOnceItAttacks()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+            await HoldAsync(BCardEffect.SpecialBehaviourMonstersIgnoreUntilAttacked);
+
+            Assert.IsFalse(await _ai.TickAsync(monster));
+            SwingsAtThePlayer(Times.Never());
+
+            _aggro.AddThreat(monster, _session.Character, 5);
+
+            Assert.IsTrue(await _ai.TickAsync(monster));
+            SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task APlayerUnseenBeyondFiveSpacesIsNoticedOnlyWithinThem()
+        {
+            var monster = SpawnMonster(4, 1, m => m.NoticeRange = 10);
+            PlacePlayer(4, 8);
+            await HoldAsync(BCardEffect.QuestInvisibleBeyondFiveSpaces);
+
+            Assert.IsFalse(await _ai.TickAsync(monster));
+
+            PlacePlayer(4, 2);
+
+            Assert.IsTrue(await _ai.TickAsync(monster));
+        }
+
         [TestMethod]
         public async Task PeacefulMonsterIgnoresAPlayerUntilItIsThreatened()
         {
@@ -646,6 +680,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(await _ai.TickAsync(idle));
             SwingsAtThePlayerFrom(idle, Times.Once());
+        }
+
+        [TestMethod]
+        public async Task AGroupMemberDoesNotJoinAgainstABearerUnseenBeyondFiveSpaces()
+        {
+            var (fighting, idle) = SpawnGroup(GroupAttackType.SameRace, m => m.Race = 2, m => { m.Race = 2; m.NoticeRange = 10; });
+            PlacePlayer(10, 5);
+            await HoldAsync(BCardEffect.QuestInvisibleBeyondFiveSpaces);
+            _aggro.AddThreat(fighting, _session.Character, 5);
+
+            Assert.IsFalse(await _ai.TickAsync(idle));
+            SwingsAtThePlayerFrom(idle, Times.Never());
         }
 
         [TestMethod]

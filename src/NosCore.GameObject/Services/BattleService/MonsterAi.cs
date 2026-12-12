@@ -24,6 +24,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PathfindingService;
 using NosCore.Networking;
 using NosCore.PathFinder.Interfaces;
@@ -182,6 +183,14 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         return true;
     }
 
+    // Only the monster's own notice is skipped: a player who hits it still draws its aggro.
+    private bool IgnoredUntilAttacked(MapInstance map, PlayerComponentBundle player, double distance) =>
+        map.MapInstanceType == MapInstanceType.BaseMapInstance
+            && buffService.HasEffect(player, BCardEffect.SpecialBehaviourMonstersIgnoreUntilAttacked)
+        || distance > UnseenBeyond && buffService.HasEffect(player, BCardEffect.QuestInvisibleBeyondFiveSpaces);
+
+    private const int UnseenBeyond = 5;
+
     private bool IsHiddenFrom(INonPlayableEntity entity, IAliveEntity target) =>
         target is PlayerComponentBundle { Invisible: true }
         && !catalog.GetNpcBCards(entity.NpcMonster.NpcMonsterVNum)
@@ -338,7 +347,8 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         {
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
-            if (!Closer(player, out var d) || !player.IsAlive || IsHiddenFrom(entity, player)) continue;
+            if (!Closer(player, out var d) || !player.IsAlive || IsHiddenFrom(entity, player)
+                || IgnoredUntilAttacked(map, player, d)) continue;
             bestDistance = d;
             best = player;
         }
@@ -393,6 +403,12 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         var d = distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
+        if (d > UnseenBeyond && target is PlayerComponentBundle player
+            && buffService.HasEffect(player, BCardEffect.QuestInvisibleBeyondFiveSpaces))
+        {
+            return null;
+        }
+
         return d <= range ? target : null;
     }
 
