@@ -965,7 +965,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         {
             return GetActiveBuffs(target).SelectMany(buff => buff.BCards).Any(bCard =>
                 bCard.Effect() is BCardEffect.NegateGoodEffect or BCardEffect.AngerSkillBlockGoodEffect
-                && card.Level < bCard.SecondData && Rolls(bCard.FirstData));
+                && card.Level < bCard.SecondData && randomProvider.RollsPercent(bCard.FirstData));
         }
 
         if (card.BuffType != BuffType.Bad)
