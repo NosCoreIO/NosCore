@@ -192,6 +192,8 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
             Fixture.UseReal<GameObject.Services.FriendService.IFriendRequestService, GameObject.Services.FriendService.FriendRequestService>();
             Fixture.UseReal<GameObject.Services.BlackListService.IBlacklistRequestService, GameObject.Services.BlackListService.BlacklistRequestService>();
+            Fixture.UseReal<GameObject.Services.CharacterService.ICharacterListService, GameObject.Services.CharacterService.CharacterListService>();
+            Fixture.UseReal<GameObject.Services.CharacterService.ICharacterSelectionService, GameObject.Services.CharacterService.CharacterSelectionService>();
             Fixture.UseReal<GameObject.Services.MateService.IPartnerSkillCatalog, GameObject.Services.MateService.PartnerSkillCatalog>();
             Fixture.Freeze<Mock<IMinilandService>>()
                 .Setup(s => s.GetMinilandPortals(It.IsAny<long>())).Returns(new List<GameObject.Map.Portal>());

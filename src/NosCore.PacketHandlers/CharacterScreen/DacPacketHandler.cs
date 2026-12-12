@@ -11,6 +11,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Networking.SessionRef;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.ClientPackets.Infrastructure;
@@ -24,7 +25,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
     public class DacPacketHandler(IDao<AccountDto, long> accountDao,
             ILogger<DacPacketHandler> logger, IAuthHub authHttpClient,
             IChannelHub channelHub, IPenaltyService penaltyService, ISessionRefHolder sessionRefHolder,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, ICharacterSelectionService characterSelection)
         : PacketHandler<DacPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(DacPacket packet, ClientSession clientSession)
@@ -40,8 +41,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             {
                 return;
             }
-            await clientSession.HandlePacketsAsync(new[] { new SelectPacket { Slot = packet.Slot } })
-                ;
+            await characterSelection.SelectAsync(clientSession, packet.Slot);
 
             logger.LogInformation(logLanguage[LogLanguageKey.ACCOUNT_ARRIVED],
                 clientSession.Account.Name);

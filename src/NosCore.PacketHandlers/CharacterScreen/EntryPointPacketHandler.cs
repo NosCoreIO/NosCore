@@ -19,6 +19,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
@@ -37,17 +38,13 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.CharacterScreen
 {
-    public class EntryPointPacketHandler(IDao<CharacterDto, long> characterDao,
-            IDao<AccountDto, long> accountDao,
-            IDao<MateDto, long> mateDao, IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao,
-            IDao<IItemInstanceDto?, Guid> itemInstanceDao, IItemGenerationService itemProvider,
+    public class EntryPointPacketHandler(IDao<AccountDto, long> accountDao,
             ILogger<EntryPointPacketHandler> logger, IAuthHub authHttpClient,
-            IChannelHub channelHub, IPenaltyService penaltyService, IOptions<WorldConfiguration> configuration,
-            ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher)
+            IChannelHub channelHub, IPenaltyService penaltyService,
+            ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher,
+            ICharacterListService characterList)
         : PacketHandler<EntryPointPacket>, IWorldPacketHandler
     {
-        private const int PetListLength = 26;
-
         public static async Task VerifyConnectionAsync(ClientSession clientSession, ILogger _logger, IAuthHub authHttpClient,
             IDao<AccountDto, long> accountDao, IChannelHub channelHub, IPenaltyService penaltyService, string accountName, Func<AccountDto, Task<bool>> authorize, ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         {
@@ -147,67 +144,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                 }
             }
 
-            var characters = characterDao.Where(s =>
-                (s.AccountId == clientSession.Account.AccountId) && (s.State == CharacterState.Active) && s.ServerId == configuration.Value.ServerId) ?? [];
-
-            // load characterlist packet for each character in Character
-            await clientSession.SendPacketAsync(new ClistStartPacket { AllClassesAvailable = configuration.Value.AllClassAvailableOnCreate });
-            foreach (var character in characters)
-            {
-                var equipment = LoadWornItems(character.CharacterId);
-                var petlist = (mateDao.Where(s => s.CharacterId == character.CharacterId) ?? [])
-                    .SelectMany(mate => new short?[] { mate.Skin, mate.VNum })
-                    .Take(PetListLength)
-                    .ToList();
-                petlist.AddRange(Enumerable.Repeat<short?>(null, PetListLength - petlist.Count));
-
-                // 1 1 before long string of -1.-1 = act completion
-                await clientSession.SendPacketAsync(new ClistPacket
-                {
-                    Slot = character.Slot,
-                    Name = character.Name,
-                    Unknown = 0,
-                    Gender = character.Gender,
-                    HairStyle = character.HairStyle,
-                    HairColor = character.HairColor,
-                    Unknown1 = 0,
-                    Class = character.Class,
-                    Level = character.Level,
-                    HeroLevel = character.HeroLevel,
-                    Equipments = new List<short?>
-                    {
-                        equipment.GetValueOrDefault(EquipmentType.Hat)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.Armor)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.WeaponSkin)?.LookVNum() ??
-                        equipment.GetValueOrDefault(EquipmentType.MainWeapon)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.SecondaryWeapon)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.Mask)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.Fairy)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.CostumeSuit)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum()
-                    },
-                    JobLevel = character.JobLevel,
-                    QuestCompletion = 1,
-                    QuestPart = 1,
-                    Pets = petlist,
-                    Design = equipment.GetValueOrDefault(EquipmentType.Hat) is { Item.IsColored: true } hat ? hat.Design : 0,
-                    Rename = character.ShouldRename
-                });
-            }
-
-            await clientSession.SendPacketAsync(new ClistEndPacket());
-        }
-
-        private Dictionary<EquipmentType, IItemInstance> LoadWornItems(long characterId)
-        {
-            var worn = (inventoryItemInstanceDao.Where(s => s.CharacterId == characterId && s.Type == NoscorePocketType.Wear) ?? [])
-                .ToList();
-            var ids = worn.Select(s => s.ItemInstanceId).ToList();
-            var instances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>()
-                .ToDictionary(s => s.Id);
-            return worn.Where(s => instances.ContainsKey(s.ItemInstanceId))
-                .GroupBy(s => (EquipmentType)s.Slot)
-                .ToDictionary(g => g.Key, g => itemProvider.Convert(instances[g.First().ItemInstanceId]));
+            await characterList.SendAsync(clientSession);
         }
     }
 }
