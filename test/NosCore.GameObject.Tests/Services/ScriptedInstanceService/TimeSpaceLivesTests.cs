@@ -25,6 +25,7 @@ using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
+using NosCore.Shared.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
@@ -156,6 +157,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .WhenAsync(ThePlayerAnswersTheRevival)
                 .Then(ThePlayerShouldBeAlive)
                 .And(ThePlayerShouldHaveHalfTheirHpAndMp)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRevivalMovesTheMissionWindowsLifeMarker()
+        {
+            await new Spec("The revival carries the lives left, which the mission window marks as the current life")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)3)
+                .AndAsync(ThePlayerDies)
+                .WhenAsync(ThePlayerAnswersTheRevival)
+                .Then(TheRoomShouldSeeTheRevivalWith_LivesLeft, 2)
                 .ExecuteAsync();
         }
 
@@ -530,6 +542,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var effect = sent.FindIndex(p => p is EffObPacket);
             Assert.IsTrue(stat >= 0 && stat < revivals && revivals < effect, string.Join(", ", sent.Select(p => p?.GetType().Name)));
             PacketAssert.AreEqual(new EffObPacket { IsVisible = false, EffectId = 4269 }, sent.OfType<EffObPacket>().Single());
+        }
+
+        private void TheRoomShouldSeeTheRevivalWith_LivesLeft(int livesLeft)
+        {
+            var broadcast = _roomSessions.Invocations.SelectMany(call => call.Arguments.OfType<IPacket[]>()).SelectMany(packets => packets);
+            PacketAssert.AreEqual(new RevivePacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = _session.Character.VisualId,
+                Data = livesLeft,
+            }, broadcast.OfType<RevivePacket>().Single());
         }
 
         private void TheRoomShouldSeeTheRunningScoreReset()

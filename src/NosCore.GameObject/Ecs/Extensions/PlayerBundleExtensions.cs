@@ -57,8 +57,9 @@ namespace NosCore.GameObject.Ecs.Extensions;
 public static class PlayerBundleExtensions
 {
 
-    // Back on their feet where they fell, either with full HP and MP or with one of each.
-    public static async Task ReviveInPlaceAsync(this PlayerComponentBundle player, int percent)
+    // Back on their feet where they fell, either with full HP and MP or with one of each. In a run with lives,
+    // livesLeft moves the mission window's life marker; the client ignores it while that window is closed.
+    public static async Task ReviveInPlaceAsync(this PlayerComponentBundle player, int percent, int livesLeft = 0)
     {
         await player.OnMapAsync(() =>
         {
@@ -77,7 +78,7 @@ public static class PlayerBundleExtensions
             {
                 VisualType = VisualType.Player,
                 VisualId = player.VisualId,
-                Data = 0,
+                Data = livesLeft,
             });
         }
 
