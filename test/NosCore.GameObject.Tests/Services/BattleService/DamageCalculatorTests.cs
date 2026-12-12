@@ -489,6 +489,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ASealedVesselBonusRaisesHitsOnReleasedMonstersOnly()
+        {
+            var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, SealedVesselDamagePercent = 20 };
+            Func<CombatStats, int> hit = defender =>
+                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                    .Calculate(attacker, defender, MeleeSkill).Damage;
+
+            var full = hit(StatsBuilder.Default() with { IsMonster = true });
+
+            Assert.AreEqual(full * 6 / 5, hit(StatsBuilder.Default() with { IsMonster = true, IsSealedVesselMonster = true }));
+        }
+
+        [TestMethod]
         public void AHugeHitWithAMapBossBonusDoesNotWrap()
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 1_000_000_000, MaxHit = 1_000_000_000, MapBossDamagePercent = 200 };
