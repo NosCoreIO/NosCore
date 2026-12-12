@@ -1,0 +1,93 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.Tests.Shared;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    // BCard type 23: shares of the HP or MP lost or left, and flat amounts, once when the card lands
+    // or at each interval when ThirdData sets one.
+    [TestClass]
+    public class HpmpCardTests
+    {
+        private TestWorld World;
+        private ClientSession Session;
+        private BuffService Buffs;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            World.Freeze<Mock<IEquipmentStatsService>>()
+                .Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            Session = await World.CreateSessionAsync();
+            Session.Character.Level = 50;
+            Session.Character.MaxHp = 1000;
+            Session.Character.MaxMp = 1000;
+            Session.Character.Hp = 1000;
+            Session.Character.Mp = 1000;
+            Buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(Buffs);
+        }
+
+        private Task HoldAsync(BCardEffect effect, int first, int interval = 0) =>
+            Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, ThirdData = interval }], null);
+
+        [TestMethod]
+        public async Task ACardRestoresAShareOfTheHpLostWhenItLands()
+        {
+            Session.Character.Hp = 500;
+
+            await HoldAsync(BCardEffect.HpmpRestoreDecreasedHp, 10);
+
+            Assert.AreEqual(550, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task ACardTakesAShareOfTheMpLeftWhenItLands()
+        {
+            Session.Character.Mp = 800;
+
+            await HoldAsync(BCardEffect.HpmpDecreaseRemainingMp, 50);
+
+            Assert.AreEqual(400, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task AFlatHpLossNeverTakesTheLastPoint()
+        {
+            Session.Character.Hp = 5;
+
+            await HoldAsync(BCardEffect.HpmpHpReduced, 100);
+
+            Assert.AreEqual(1, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task ALineWithAnIntervalActsAtEachIntervalAndNotWhenItLands()
+        {
+            await HoldAsync(BCardEffect.HpmpDecreaseRemainingHp, 10, 2);
+
+            Assert.AreEqual(1000, Session.Character.Hp);
+
+            World.Clock.Advance(Duration.FromSeconds(4));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.IsTrue(Session.Character.Hp < 1000);
+        }
+    }
+}
