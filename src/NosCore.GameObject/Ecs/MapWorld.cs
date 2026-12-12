@@ -526,6 +526,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, new EntityLocationComponent(new EntityLocation(this, entity)));
         _world.Add(entity, default(Act4RecordComponent));
         _world.Add(entity, default(ArenaRecordComponent));
+        _world.Add(entity, default(ArenaScoreComponent));
         _world.Add(entity, default(MateSlotsComponent));
         _world.Add(entity, default(CharacterRecordComponent));
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));

@@ -4197,6 +4197,21 @@ Two characters with at least 1 000 gold each, in different groups, next to the a
 - [ ] A character whose saved map is an arena (an account saved there before the arena became an
       instance) can be selected and logs in next to the arena NPC in NosVille
 
+### Battle record board
+
+Same setup as above. "K" is kills, "D" is deaths and "CK" is the current kill streak.
+
+- [ ] Enter the Individual Arena: the board in the bottom right shows "All battle records" and
+      "Battle Record in Arena", both at 0 K, 0 D, 0 CK
+- [ ] Kill the other player: the killer's board reads 1 K, 0 D, 1 CK on both lines and the
+      fallen player's reads 0 K, 1 D, 0 CK; another kill raises CK to 2
+- [ ] Leave and enter again: the arena line starts over at 0 while "All battle records" keeps
+      the kills and deaths since login
+- [ ] In a group, the board adds "Battle Record in Party" with the group's kills and deaths in the
+      arena
+- [ ] Walk out of the arena: the board closes
+- [ ] Not verifiable yet: the Family Arena board label (type 2) has not been checked in the client
+
 ### Revival protection
 
 Same setup as above, with both players inside the arena.
