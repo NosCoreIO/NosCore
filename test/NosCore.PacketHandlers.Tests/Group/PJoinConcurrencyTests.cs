@@ -18,6 +18,8 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking.SessionGroup;
 using NosCore.PacketHandlers.Group;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -47,8 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             var groups = new Mock<ISessionGroupFactory>();
             groups.Setup(g => g.Create()).Returns(() => new Mock<ISessionGroup>().Object);
             _groups = groups.Object;
-            _handler = new PjoinPacketHandler(NullLogger<PjoinPacketHandler>.Instance, new Mock<IBlacklistHub>().Object,
-                World.Clock, new IdService<GroupOfPlayers>(1), World.LogLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()), World.GroupLootService);
+            _handler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
         }
 
         private void EveryoneAlone()
@@ -62,7 +63,7 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         private void Invites(ClientSession inviter, ClientSession invited) =>
-            inviter.Character.GroupRequestCharacterIds.TryAdd(invited.Character.CharacterId, invited.Character.CharacterId);
+            inviter.Character.GroupRequestCharacterIds.TryAdd(invited.Character.CharacterId, World.Clock.GetCurrentInstant());
 
         private Task AcceptsAsync(ClientSession invited, ClientSession inviter) =>
             _handler.ExecuteAsync(new PjoinPacket

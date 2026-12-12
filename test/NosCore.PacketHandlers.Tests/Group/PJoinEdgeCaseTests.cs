@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.PacketHandlers.Group;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -50,9 +51,7 @@ namespace NosCore.PacketHandlers.Tests.Group
                 _sessions.Add(session);
             }
 
-            _handler = new PjoinPacketHandler(new Mock<ILogger<PjoinPacketHandler>>().Object, new Mock<IBlacklistHub>().Object, World.Clock,
-                new IdService<NosCore.GameObject.Services.GroupService.Group>(1), World.LogLanguageLocalizer, World.SessionRegistry,
-                new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, Respawns(), World.GroupLootService);
+            _handler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
         }
 
         private static RespawnService Respawns() => new(new(), new(), new(), new RandomProvider());
@@ -64,7 +63,7 @@ namespace NosCore.PacketHandlers.Tests.Group
 
         private async Task PartyAsync(int leader, int member)
         {
-            _sessions[leader].Character.GroupRequestCharacterIds.TryAdd(_sessions[member].Character.CharacterId, _sessions[member].Character.CharacterId);
+            _sessions[leader].Character.GroupRequestCharacterIds.TryAdd(_sessions[member].Character.CharacterId, World.Clock.GetCurrentInstant());
             await SendAsync(member, GroupRequestType.Accepted, leader);
             foreach (var session in _sessions)
             {

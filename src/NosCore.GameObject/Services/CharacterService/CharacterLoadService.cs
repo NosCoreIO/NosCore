@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 new List<TitleDto>(),
                 new List<RespawnDto>()));
             world.AddComponent(playerEntity, new PlayerSocialComponent(
-                new ConcurrentDictionary<long, long>(),
+                new ConcurrentDictionary<long, Instant>(),
                 null,
                 null,
                 new ConcurrentDictionary<long, long>(),
