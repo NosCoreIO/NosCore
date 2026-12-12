@@ -6,7 +6,6 @@
 
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -15,22 +14,15 @@ using NosCore.Algorithm.MateHpService;
 using NosCore.Algorithm.MateMpService;
 using NosCore.Algorithm.MonsterStatService;
 using NosCore.Core;
-using NosCore.Dao;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Database;
-using NosCore.Database.Entities;
-using NosCore.Database.Mapping;
-using NosCore.Database.Entities.Base;
+using NosCore.Database.Hosting;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Helpers;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using Serilog;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser
@@ -39,26 +31,6 @@ namespace NosCore.Parser
     {
         private const string Title = "NosCore - Parser";
         private const string ConsoleText = "PARSER - NosCoreIO";
-
-        public static void RegisterDatabaseObject<TDto, TDb, TPk>(ContainerBuilder containerBuilder, bool isStatic)
-        where TDb : class where TPk : struct
-        {
-            containerBuilder.RegisterType<Dao<TDb, TDto, TPk>>().As<IDao<TDto, TPk>>().SingleInstance();
-            if (isStatic)
-            {
-                containerBuilder.Register(c => c.Resolve<IDao<TDto, TPk>>().LoadAll().ToList())
-                    .As<List<TDto>>()
-                    .SingleInstance()
-                    .AutoActivate();
-            }
-        }
-
-        private sealed class DaoRegistration(ContainerBuilder containerBuilder) : IDaoPairVisitor
-        {
-            public void Visit<TDto, TDb, TPk>(bool isStatic)
-                where TDb : class
-                where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(containerBuilder, isStatic);
-        }
 
         private static void InitializeConfiguration(string[] args, IServiceCollection services)
         {
@@ -74,12 +46,11 @@ namespace NosCore.Parser
 
         private static void InitializeContainer(ContainerBuilder containerBuilder)
         {
-            containerBuilder.RegisterType<NosCoreContext>().As<DbContext>()
-                .OnActivated(c =>
-                {
-                    c.Instance.Database.AdoptSquashedHistory();
-                    c.Instance.Database.Migrate();
-                });
+            containerBuilder.RegisterModule(new PersistenceModule
+            {
+                LoadsStaticList = static _ => false,
+                MigratesOnActivation = true,
+            });
             containerBuilder.RegisterAssemblyTypes(typeof(CardParser).Assembly)
                 .Where(t => t.Name.EndsWith("Parser") && !t.IsGenericType)
                 .AsSelf();
@@ -89,11 +60,6 @@ namespace NosCore.Parser
             containerBuilder.RegisterType<MonsterStatService>().As<IMonsterStatService>().SingleInstance();
             containerBuilder.RegisterType<ImportFactory>();
             containerBuilder.RegisterType<PacketTrace>();
-            DaoPairs.Visit(new DaoRegistration(containerBuilder));
-
-            containerBuilder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>().As<IDao<IItemInstanceDto?, Guid>>()
-                .SingleInstance();
-            containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
         }
 
         public static async Task Main(string[] args)

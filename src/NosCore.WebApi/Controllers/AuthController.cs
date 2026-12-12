@@ -13,6 +13,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.Core;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.Enumerations;
@@ -23,7 +24,6 @@ using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
-using System.Text;
 using System.Threading.Tasks;
 using TwoFactorAuthNet;
 
@@ -73,17 +73,13 @@ namespace NosCore.WebApi.Controllers
                 new Claim(ClaimTypes.Sid, platformGameAccountId.ToString()),
                 new Claim(ClaimTypes.Role, account.Authority.ToString())
             });
-            var password = hasher.Hash(apiConfiguration.Value.Password ?? throw new InvalidOperationException("The web API password is not configured."), apiConfiguration.Value.Salt);
-
-            var keyByteArray = Encoding.Default.GetBytes(password);
-            var signinKey = new SymmetricSecurityKey(keyByteArray);
             var handler = new JwtSecurityTokenHandler();
             var securityToken = handler.CreateToken(new SecurityTokenDescriptor
             {
                 Subject = claims,
-                Issuer = "Issuer",
-                Audience = "Audience",
-                SigningCredentials = new SigningCredentials(signinKey, SecurityAlgorithms.HmacSha256Signature)
+                Issuer = JwtSigning.Issuer,
+                Audience = JwtSigning.Audience,
+                SigningCredentials = new SigningCredentials(JwtSigning.Key(hasher, apiConfiguration.Value), SecurityAlgorithms.HmacSha256Signature)
             });
             logger.LogInformation(logLanguage[LogLanguageKey.AUTH_API_SUCCESS],
                 session.Identity, platformGameAccountId, session.Locale);

@@ -10,7 +10,6 @@ using Microsoft.IdentityModel.Tokens;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using System;
-using System.Text;
 
 namespace NosCore.Core
 {
@@ -24,17 +23,15 @@ namespace NosCore.Core
                 throw new ArgumentNullException(nameof(options));
             }
 
-            var password = hasher.Hash(webApiConfiguration.Value.Password ?? throw new InvalidOperationException("The web API password is not configured."), webApiConfiguration.Value.Salt);
             if (name == JwtBearerDefaults.AuthenticationScheme)
             {
                 options.RequireHttpsMetadata = false;
                 options.SaveToken = true;
                 options.TokenValidationParameters = new TokenValidationParameters
                 {
-                    IssuerSigningKey = new SymmetricSecurityKey(
-                        Encoding.Default.GetBytes(password)),
-                    ValidAudience = "Audience",
-                    ValidIssuer = "Issuer",
+                    IssuerSigningKey = JwtSigning.Key(hasher, webApiConfiguration.Value),
+                    ValidAudience = JwtSigning.Audience,
+                    ValidIssuer = JwtSigning.Issuer,
                     ValidateIssuerSigningKey = true,
                     ValidateLifetime = true
                 };

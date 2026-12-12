@@ -29,9 +29,25 @@ namespace NosCore.Database.Hosting;
 
 public sealed class PersistenceModule : Autofac.Module
 {
+    // The static lists loaded with their translations at startup; the others stay behind their DAO.
+    public Func<Type, bool> LoadsStaticList { get; init; } = static _ => true;
+
+    // For the parser, which brings the schema up to date instead of refusing an old one.
+    public bool MigratesOnActivation { get; init; }
+
     protected override void Load(ContainerBuilder builder)
     {
-        builder.RegisterType<NosCoreContext>().As<DbContext>();
+        var context = builder.RegisterType<NosCoreContext>().As<DbContext>();
+        if (MigratesOnActivation)
+        {
+            context.OnActivated(c =>
+            {
+                c.Instance.Database.AdoptSquashedHistory();
+                c.Instance.Database.Migrate();
+            });
+            builder.RegisterBuildCallback(scope => scope.Resolve<DbContext>());
+        }
+
         builder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
         builder.Register(c =>
             {
@@ -45,10 +61,9 @@ public sealed class PersistenceModule : Autofac.Module
                     .ToDictionary(x => x.Key,
                         x => x.ToList().ToDictionary(o => o.RegionType, o => o))))
             .AsImplementedInterfaces()
-            .SingleInstance()
-            .AutoActivate();
+            .SingleInstance();
 
-        DaoPairs.Visit(new AutofacRegistration(builder));
+        DaoPairs.Visit(new AutofacRegistration(builder, LoadsStaticList));
 
         builder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>()
             .As<IDao<IItemInstanceDto?, Guid>>().SingleInstance();
@@ -127,11 +142,11 @@ public sealed class PersistenceModule : Autofac.Module
             .AutoActivate();
     }
 
-    private sealed class AutofacRegistration(ContainerBuilder builder) : IDaoPairVisitor
+    private sealed class AutofacRegistration(ContainerBuilder builder, Func<Type, bool> loadsStaticList) : IDaoPairVisitor
     {
         public void Visit<TDto, TDb, TPk>(bool isStatic)
             where TDb : class
-            where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(builder, isStatic);
+            where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(builder, isStatic && loadsStaticList(typeof(TDto)));
     }
 
     // The runtime IServiceProvider is Autofac-backed and has the populated static lists;

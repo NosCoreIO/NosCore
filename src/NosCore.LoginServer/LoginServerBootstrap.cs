@@ -4,10 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Database.Mapping;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -15,18 +13,14 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NodaTime;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Core.Encryption;
-using NosCore.Core.Time;
+using NosCore.Core.Hosting;
 using NosCore.Core.Observability;
 using NosCore.Core.Services.IdService;
-using NosCore.Dao;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Database;
-using NosCore.Database.Entities;
+using NosCore.Database.Hosting;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Hosting.Modules;
 using NosCore.GameObject.Infastructure;
@@ -72,6 +66,7 @@ namespace NosCore.LoginServer
                 ?? throw new InvalidOperationException("The LoginConfiguration section could not be read.");
             DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
             services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
+            services.AddSystemClock();
             services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
             services.AddOptions<WebApiConfiguration>().Bind(conf.GetSection(nameof(LoginConfiguration.MasterCommunication))).ValidateDataAnnotations();
@@ -84,14 +79,7 @@ namespace NosCore.LoginServer
         {
             containerBuilder.RegisterModule<NetworkingModule>();
 
-            containerBuilder.RegisterType<NosCoreContext>().As<DbContext>();
-            containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
-            containerBuilder.RegisterType<Dao<Account, AccountDto, long>>().As<IDao<AccountDto, long>>()
-                .SingleInstance();
-            containerBuilder.RegisterType<Dao<Database.Entities.Character, CharacterDto, long>>().As<IDao<CharacterDto, long>>()
-                .SingleInstance();
-            containerBuilder.RegisterType<Dao<PenaltyLog, PenaltyLogDto, int>>().As<IDao<PenaltyLogDto, int>>()
-                .SingleInstance();
+            containerBuilder.RegisterModule(new PersistenceModule { LoadsStaticList = static _ => false });
             containerBuilder.RegisterType<PenaltyService>().As<IPenaltyService>();
             containerBuilder.RegisterType<LoginDecoder>().AsImplementedInterfaces();
             containerBuilder.RegisterType<LoginEncoder>().AsImplementedInterfaces();
@@ -107,8 +95,6 @@ namespace NosCore.LoginServer
 
             containerBuilder.RegisterType<SpamRequestFilter>().SingleInstance().AsImplementedInterfaces();
 
-            containerBuilder.RegisterInstance(TimeProvider.System).As<TimeProvider>();
-            containerBuilder.Register(c => new TimeProviderClock(c.Resolve<TimeProvider>())).As<IClock>().SingleInstance();
             containerBuilder.RegisterType<LoginService>().AsImplementedInterfaces();
             containerBuilder.RegisterType<ChannelHubClient>().AsImplementedInterfaces().SingleInstance();
             containerBuilder.RegisterType<PubSubHubClient>().AsImplementedInterfaces();

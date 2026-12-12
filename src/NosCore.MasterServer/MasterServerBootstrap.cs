@@ -4,14 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Database.Mapping;
-using NosCore.Data;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Diagnostics.HealthChecks;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -19,21 +16,16 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NodaTime;
 using NosCore.Core;
 using NosCore.Core.Encryption;
-using NosCore.Core.Time;
+using NosCore.Core.Hosting;
 using NosCore.GameObject.Messaging;
 using NosCore.Core.Observability;
 using NosCore.Core.Services.IdService;
-using NosCore.Dao;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.DataAttributes;
 using NosCore.Data.Dto;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Database;
-using NosCore.Database.Entities;
+using NosCore.Database.Hosting;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
@@ -61,11 +53,9 @@ using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.ItemGenerationService;
 using Serilog;
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using NosCore.GameObject.Generated;
 using System.Linq;
-using System.Reflection;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
 
@@ -116,6 +106,7 @@ namespace NosCore.MasterServer
             services.Configure<KestrelServerOptions>(options => options.ListenAnyIP(masterConfiguration.WebApi.Port));
             DatabaseReadiness.EnsureUpToDate(masterConfiguration.Database.ConnectionString);
             services.AddNosCoreContext(masterConfiguration.Database.ConnectionString);
+            services.AddSystemClock();
             services.AddMasterHubs();
             services.AddTransient(static provider => ActivatorUtilities.CreateInstance<PubSubHub>(provider));
             services.AddSingleton(static provider => ActivatorUtilities.CreateInstance<ChannelHub>(provider));
@@ -155,12 +146,11 @@ namespace NosCore.MasterServer
                     ClientType = ServerType.MasterServer,
                 };
             });
-            containerBuilder.RegisterType<NosCoreContext>().As<DbContext>();
-            containerBuilder.Register(c => new DaoTransactionScope(c.Resolve<Func<DbContext>>()))
-                .As<IDaoTransactionScope>().SingleInstance();
+            containerBuilder.RegisterModule(new PersistenceModule
+            {
+                LoadsStaticList = static type => type == typeof(ItemDto) || type == typeof(FamilyQuestDto),
+            });
             containerBuilder.Register<IIdService<ChannelInfo>>(_ => new IdService<ChannelInfo>(1)).SingleInstance();
-            containerBuilder.RegisterInstance(TimeProvider.System).As<TimeProvider>();
-            containerBuilder.Register(c => new TimeProviderClock(c.Resolve<TimeProvider>())).As<IClock>().SingleInstance();
 
             containerBuilder.RegisterType<BazaarRegistry>().As<IBazaarRegistry>().SingleInstance();
             containerBuilder.RegisterType<FriendRequestRegistry>().As<IFriendRequestRegistry>().SingleInstance();
@@ -183,67 +173,6 @@ namespace NosCore.MasterServer
             containerBuilder.RegisterType<RarityPointService>().As<IRarityPointService>().SingleInstance();
             containerBuilder.RegisterType<BazaarFeeService>().As<IBazaarFeeService>().SingleInstance();
             containerBuilder.RegisterType<RandomProvider>().As<IRandomProvider>().SingleInstance();
-
-            RegisterDto(containerBuilder);
-        }
-
-        private static void RegisterDto(ContainerBuilder containerBuilder)
-        {
-            containerBuilder.Register(c => c.Resolve<IEnumerable<IDao<IDto>>>().OfType<IDao<II18NDto>>().ToDictionary(
-                    x => x.GetType().GetGenericArguments()[1], y => y.LoadAll().GroupBy(x => x.Key ?? "")
-                        .ToDictionary(x => x.Key,
-                            x => x.ToList().ToDictionary(o => o.RegionType, o => o))))
-                .AsImplementedInterfaces()
-                .SingleInstance()
-                .AutoActivate();
-
-            DaoPairs.Visit(new DaoRegistration(containerBuilder));
-
-            containerBuilder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>().As<IDao<IItemInstanceDto?, Guid>>().SingleInstance();
-            containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
-
-            containerBuilder.Register(c =>
-            {
-                var dic = c.Resolve<IDictionary<Type, Dictionary<string, Dictionary<RegionType, II18NDto>>>>();
-                var items = c.Resolve<IDao<ItemDto, short>>().LoadAll().ToList();
-                var props = StaticDtoExtension.GetI18NProperties(typeof(ItemDto));
-
-                var regions = Enum.GetValues(typeof(RegionType));
-                var accessors = MemberAccessor.For(typeof(ItemDto));
-                Parallel.ForEach(items, s => s.InjectI18N(props, dic, regions, accessors));
-                var staticMetaDataAttribute = typeof(ItemDto).GetCustomAttribute<StaticMetaDataAttribute>();
-                if ((items.Count != 0) || (staticMetaDataAttribute == null) ||
-                    (staticMetaDataAttribute.EmptyMessage == LogLanguageKey.UNKNOWN))
-                {
-                    if ((items.Count != 0) && (staticMetaDataAttribute != null))
-                    {
-                        c.Resolve<ILoggerFactory>().CreateLogger(nameof(MasterServerBootstrap)).LogInformation(c.Resolve<ILogLanguageLocalizer<LogLanguageKey>>()[staticMetaDataAttribute.LoadedMessage],
-                            items.Count);
-                    }
-                }
-                else
-                {
-                    c.Resolve<ILoggerFactory>().CreateLogger(nameof(MasterServerBootstrap))
-                        .LogError(c.Resolve<ILogLanguageLocalizer<LogLanguageKey>>()[staticMetaDataAttribute.EmptyMessage]);
-                }
-
-                return items;
-            })
-                .As<List<ItemDto>>()
-                .SingleInstance()
-                .AutoActivate();
-
-            containerBuilder.Register(c => c.Resolve<IDao<FamilyQuestDto, short>>().LoadAll().ToList())
-                .As<List<FamilyQuestDto>>()
-                .SingleInstance();
-        }
-
-        private sealed class DaoRegistration(ContainerBuilder containerBuilder) : IDaoPairVisitor
-        {
-            public void Visit<TDto, TDb, TPk>(bool isStatic)
-                where TDb : class
-                where TPk : struct =>
-                containerBuilder.RegisterType<Dao<TDb, TDto, TPk>>().As<IDao<TDto, TPk>>().As<IDao<IDto>>().SingleInstance();
         }
 
         private static void ConfigurePipeline(WebApplication app)
@@ -251,8 +180,7 @@ namespace NosCore.MasterServer
             app.UseRouting();
             CultureInfo.DefaultThreadCurrentCulture = new(app.Services.GetRequiredService<IOptions<MasterConfiguration>>().Value.Language.ToString());
 
-            app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false });
-            app.MapHealthChecks("/health/ready");
+            app.MapHealthEndpoints();
         }
     }
 }
