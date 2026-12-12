@@ -71,7 +71,7 @@ public interface IBuffService
     bool HasEffect(IAliveEntity target, BCardEffect effect);
 
     // The HP the caster's buffs take each time it casts a skill.
-    Task ApplyCastingEffectsAsync(IAliveEntity caster);
+    Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0);
 
     // Drops buffs whose ExpiresAt is past `now` and takes their icons down itself.
     Task<IReadOnlyList<BuffInstance>> TickAsync(IAliveEntity target);

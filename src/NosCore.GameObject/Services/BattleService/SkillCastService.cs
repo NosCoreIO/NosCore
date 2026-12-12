@@ -95,13 +95,14 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             await ShootAsync(character, weapon);
         }
 
+        var mpSpent = Math.Clamp(mpCost, 0, character.Mp);
         if (mpCost > 0)
         {
-            character.Mp = Math.Max(0, character.Mp - mpCost);
+            character.Mp -= mpSpent;
             await character.SendPacketAsync(character.GenerateStat());
         }
 
-        await buffService.ApplyCastingEffectsAsync(character);
+        await buffService.ApplyCastingEffectsAsync(character, mpSpent);
     }
 
     // Buffs that change a cooldown can end before it does, so the length is fixed when the skill is cast.

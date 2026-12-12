@@ -49,8 +49,46 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var cards = HeldCards(target);
-        await RecoverAsync(target, CappedShare(cards, BCardEffect.LordHatusRestoreHpFromDamageTaken, damageTaken),
-            CappedShare(cards, BCardEffect.LordHatusRestoreMpFromDamageTaken, damageTaken));
+        var (hpPercent, mpPercent) = CountHitRecovery(target, buffService.GetActiveBuffs(target).Select(b => b.CardId).ToHashSet());
+        await RecoverAsync(target,
+            CappedShare(cards, BCardEffect.LordHatusRestoreHpFromDamageTaken, damageTaken) + (long)target.MaxHp * hpPercent / 100,
+            CappedShare(cards, BCardEffect.LordHatusRestoreMpFromDamageTaken, damageTaken) + (long)target.MaxMp * mpPercent / 100);
+    }
+
+    // FirstData is the share of the maximum restored per hit taken, SecondData how many hits a buff rewards.
+    private static (long Hp, long Mp) CountHitRecovery(IAliveEntity target, IReadOnlySet<short> active)
+    {
+        long hp = 0, mp = 0;
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return (0, 0);
+        }
+
+        foreach (var (cardId, buff) in buffs)
+        {
+            var cards = buff.BCards.Where(c => c.Effect() is BCardEffect.DamageHpPerAttackReceived
+                or BCardEffect.DamageMpPerAttackReceived).ToList();
+            if (cards.Count == 0 || !active.Contains(cardId) || buff.HitsRecovered >= cards.Max(c => c.SecondData)
+                || !buffs.TryUpdate(cardId, buff with { HitsRecovered = buff.HitsRecovered + 1 }, buff))
+            {
+                continue;
+            }
+
+            foreach (var card in cards.Where(c => buff.HitsRecovered < c.SecondData))
+            {
+                if (card.Effect() == BCardEffect.DamageHpPerAttackReceived)
+                {
+                    hp += card.FirstData;
+                }
+                else
+                {
+                    mp += card.FirstData;
+                }
+            }
+        }
+
+        return (hp, mp);
     }
 
     public async Task DodgedAsync(IAliveEntity target)

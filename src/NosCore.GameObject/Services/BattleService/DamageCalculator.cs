@@ -215,7 +215,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     // A hit that lands always does some damage: anything under 5 becomes 1 to 5.
     private DamageResult Land(CombatStats attacker, CombatStats defender, AttackKind kind, byte element, int damage, bool isCritical)
     {
-        var totalDamage = RollChanceDamageTaken(defender, kind, element,
+        var totalDamage = RollChanceDamageTaken(attacker, defender, kind, element,
             RollChanceDamage(attacker, defender, element, ApplyRaceDamage(attacker, defender, damage)));
         if (isCritical)
         {
@@ -298,9 +298,17 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     private static byte HitElement(CombatStats attacker, SkillInfo skill) =>
         skill.Element != 0 && skill.Element == attacker.Element ? attacker.Element : (byte)0;
 
-    private int RollChanceDamageTaken(CombatStats defender, AttackKind kind, byte element, int damage)
+    private int RollChanceDamageTaken(CombatStats attacker, CombatStats defender, AttackKind kind, byte element, int damage)
     {
         var percent = defender.DamageTakenPercent;
+        foreach (var lowLevel in defender.LowLevelDamageTaken ?? [])
+        {
+            if (attacker.Level < defender.Level + lowLevel.LevelMargin)
+            {
+                percent += lowLevel.Percent;
+            }
+        }
+
         foreach (var effect in defender.ChanceDamageTaken ?? [])
         {
             if ((effect.Kind == null || effect.Kind == kind) && (effect.Element == null || effect.Element == element)

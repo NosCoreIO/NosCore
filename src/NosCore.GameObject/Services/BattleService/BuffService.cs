@@ -753,7 +753,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         return successes;
     }
 
-    public Task ApplyCastingEffectsAsync(IAliveEntity caster) => caster.OnMapAsync(async () =>
+    public Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0) => caster.OnMapAsync(async () =>
     {
         long loss = 0;
         foreach (var buff in GetActiveBuffs(caster))
@@ -763,6 +763,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 if (bCard.Effect() == BCardEffect.HealingBurningAndCastingDecreaseHpWhenCasting)
                 {
                     loss += BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? caster.Level);
+                }
+                else if (bCard.Effect() == BCardEffect.HealingBurningAndCastingHpDecreasedByConsumingMp)
+                {
+                    loss += (long)mpSpent * bCard.FirstData / 100;
                 }
             }
         }

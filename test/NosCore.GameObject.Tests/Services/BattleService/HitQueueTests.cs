@@ -242,14 +242,14 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private HitQueue QueueDealing(int ordinaryDamage, IDamageLeechService? leech = null, IManaShieldService? shield = null,
             bool onyxDragon = false, IBattleStatsProvider? statsProvider = null, IRaidDamageService? raidDamage = null,
-            IDamageAbsorptionService? absorption = null)
+            IDamageAbsorptionService? absorption = null, IBuffService? buffs = null)
         {
             var calc = new Mock<IDamageCalculator>();
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
                 .Returns(new DamageResult(ordinaryDamage, SuPacketHitMode.SuccessAttack, onyxDragon));
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
-            return new HitQueue(calc.Object, statsProvider ?? stats.Object, new Mock<IBuffService>().Object,
+            return new HitQueue(calc.Object, statsProvider ?? stats.Object, buffs ?? new Mock<IBuffService>().Object,
                 new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object,
                 leech ?? new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, shield ?? ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
                 absorption ?? new Mock<IDamageAbsorptionService>().Object,
@@ -270,6 +270,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(outcome.Killed);
             raidDamage.Verify(r => r.Landed(attacker, target, 100), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ABlowFromAnEnemyEndsTheEffectsThatStopOnDamage()
+        {
+            var target = new FakeBattleEntity { Hp = 500, MaxHp = 1000 };
+            var buffs = new Mock<IBuffService>();
+
+            await QueueDealing(100, buffs: buffs.Object).EnqueueAsync(Request(new FakeBattleEntity(), target));
+
+            buffs.Verify(b => b.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Once);
         }
 
         [TestMethod]

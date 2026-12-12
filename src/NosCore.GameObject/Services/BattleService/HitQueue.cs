@@ -253,6 +253,11 @@ public sealed class HitQueue(
 
             var dealt = Math.Max(0, hpBefore - newHp);
             raidDamage.Landed(request.Origin, target, dealt + overkill);
+            if (!killed && dealt > 0 && !ReferenceEquals(request.Origin, target))
+            {
+                await buffService.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken);
+            }
+
             if (!killed)
             {
                 await damageReflectionService.ReflectAsync(target, request.Origin, dealt, damage.HitMode == SuPacketHitMode.CriticalAttack);

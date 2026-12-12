@@ -543,6 +543,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With a lion, eagle, snake or bear loa card (109/11-41) about the card's chance of hits deal half again
       as much damage
 
+### Recovery per hit, HP cost of MP, effects ending on damage and low-level attackers — BCard types 12/1, 15/5, 22/52 and 55/11
+
+- [ ] Under card 1457 (15/51, 5% x 10) each hit a monster lands gives back 5% of the maximum HP, for the first
+      10 hits only
+- [ ] Under a card with 22/52 (150%) a skill costing 10 MP also takes 15 HP
+- [ ] A buff with 55/11 ends as soon as an enemy's blow lands, and not before
+- [ ] A monster with 12/12 (+4, 30%) takes 30% less damage from a character below its level plus 4
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers
