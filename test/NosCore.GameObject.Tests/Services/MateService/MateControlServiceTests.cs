@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -57,6 +58,80 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsFalse(await _service.AttackAsync(_session.Character, (long)int.MaxValue + 1, monster));
             _attacks.Verify(s => s.BasicAttackAsync(It.IsAny<INonPlayableEntity>(), It.IsAny<IAliveEntity>()), Times.Never);
         }
+
+        [TestMethod]
+        public async Task AnOwnPetIsSentAtTheTarget()
+        {
+            var pet = await AnOwnPetOutAsync();
+            var monster = AMonster();
+
+            Assert.IsTrue(await _service.AttackAsync(_session.Character, pet.MateTransportId, monster));
+            _attacks.Verify(s => s.BasicAttackAsync(It.Is<INonPlayableEntity>(e => e.VisualId == pet.MateTransportId), monster), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnotherPlayersPetIsNotSentToAttack()
+        {
+            var other = await World.CreateSessionAsync();
+            other.Character.MapInstance = _session.Character.MapInstance;
+            var pet = TestMates.Pet(other.Character.CharacterId);
+            other.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(other.Character, other.Character.MapInstance, 5, 5);
+
+            Assert.IsFalse(await _service.AttackAsync(_session.Character, pet.MateTransportId, AMonster()));
+            NothingShouldBeSentToAttack();
+        }
+
+        [TestMethod]
+        public async Task AMateKeptInTheMinilandIsNotSentToAttack()
+        {
+            var pet = TestMates.Pet(_session.Character.CharacterId, isTeamMember: false);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+
+            Assert.IsFalse(await _service.AttackAsync(_session.Character, pet.MateTransportId, AMonster()));
+            NothingShouldBeSentToAttack();
+        }
+
+        [TestMethod]
+        public async Task AnEscortIsSentAtTheTargetItsLeaderPoints()
+        {
+            var escort = AnEscortLedBy(_session.Character.CharacterId);
+            var monster = AMonster();
+
+            Assert.IsTrue(await _service.AttackAsync(_session.Character, escort.VisualId, monster));
+            _attacks.Verify(s => s.BasicAttackAsync(It.Is<INonPlayableEntity>(e => e.VisualId == escort.VisualId), monster), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnEscortLedByAnotherPlayerIsNotSentToAttack()
+        {
+            var escort = AnEscortLedBy(_session.Character.CharacterId + 1);
+
+            Assert.IsFalse(await _service.AttackAsync(_session.Character, escort.VisualId, AMonster()));
+            NothingShouldBeSentToAttack();
+        }
+
+        private async Task<Mate> AnOwnPetOutAsync()
+        {
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            return pet;
+        }
+
+        private IAliveEntity AMonster() =>
+            _session.Character.MapInstance.SummonMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 10 }, 6, 5, true);
+
+        private NpcComponentBundle AnEscortLedBy(long leaderId)
+        {
+            var escort = _session.Character.MapInstance.SummonNpc(new NpcMonsterDto { NpcMonsterVNum = 318, MaxHp = 10, Speed = 10 }, 5, 5);
+            escort.IsEscort = true;
+            escort.LeaderId = leaderId;
+            return escort;
+        }
+
+        private void NothingShouldBeSentToAttack() =>
+            _attacks.Verify(s => s.BasicAttackAsync(It.IsAny<INonPlayableEntity>(), It.IsAny<IAliveEntity>()), Times.Never);
 
         [TestMethod]
         public async Task AnEmptyLineIsNotSaidByTheMate()

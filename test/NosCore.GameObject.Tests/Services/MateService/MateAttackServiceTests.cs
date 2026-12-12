@@ -1,0 +1,138 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
+using SpecLight;
+
+namespace NosCore.GameObject.Tests.Services.MateService
+{
+    [TestClass]
+    public class MateAttackServiceTests
+    {
+        private TestWorld World;
+        private ClientSession _session;
+        private MapInstance _map;
+        private Mock<IBattleService> _battleService;
+        private MateComponentBundle _pet;
+        private MonsterComponentBundle _monster;
+        private bool _attacked;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _session = await World.CreateSessionAsync();
+            _map = World.GetBaseMap(0);
+            _session.Character.MapInstance = _map;
+            _battleService = World.Freeze<Mock<IBattleService>>();
+            _battleService.Setup(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
+                .ReturnsAsync(true);
+
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+            pet.NpcMonster.BasicRange = 1;
+            pet.NpcMonster.BasicCooldown = 10;
+            _session.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_session.Character, _map, 5, 5);
+            _pet = pet.Entity.NotNull();
+        }
+
+        [TestMethod]
+        public async Task APetHitsAMonsterInReachWithItsBasicAttack()
+        {
+            await new Spec("A pet's basic attack on a monster in reach goes through the battle service as a basic attack")
+                .Given(AMonsterAt_, (short)6, (short)5)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .And(ThePetShouldHaveHit_Times, 1)
+                .And(TheHitShouldBeABasicAttack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterOutOfReachIsRefused()
+        {
+            await new Spec("A monster beyond the pet's basic range is not hit")
+                .Given(AMonsterAt_, (short)0, (short)0)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .And(ThePetShouldHaveHit_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMonsterOnAnotherMapIsRefused()
+        {
+            await new Spec("A monster on another map is not hit")
+                .Given(AMonsterOnAnotherMap)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .And(ThePetShouldHaveHit_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAttackWaitsForTheBasicCooldown()
+        {
+            await new Spec("A pet cannot hit again before its basic cooldown is over")
+                .Given(AMonsterAt_, (short)6, (short)5)
+                .AndAsync(ThePetAttacks)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, false)
+                .And(ThePetShouldHaveHit_Times, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAttackIsBackAfterTheBasicCooldown()
+        {
+            await new Spec("A pet hits again once its basic cooldown is over")
+                .Given(AMonsterAt_, (short)6, (short)5)
+                .AndAsync(ThePetAttacks)
+                .And(_SecondsPass, 1)
+                .WhenAsync(ThePetAttacks)
+                .Then(TheAttackShouldBe_, true)
+                .And(ThePetShouldHaveHit_Times, 2)
+                .ExecuteAsync();
+        }
+
+        private void AMonsterAt_(short x, short y) =>
+            _monster = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100 }, x, y, false);
+
+        private void AMonsterOnAnotherMap() =>
+            _monster = World.GetBaseMap(TestWorld.ShopMapId)
+                .SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100 }, 6, 5, false);
+
+        private void _SecondsPass(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
+
+        private async Task ThePetAttacks() =>
+            _attacked = await World.Create<MateAttackService>().BasicAttackAsync(_pet, _monster);
+
+        private void TheAttackShouldBe_(bool attacked) => Assert.AreEqual(attacked, _attacked);
+
+        private void ThePetShouldHaveHit_Times(int times) =>
+            _battleService.Verify(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()),
+                Times.Exactly(times));
+
+        private void TheHitShouldBeABasicAttack() =>
+            _battleService.Verify(s => s.Hit(
+                It.Is<IAliveEntity>(e => e.VisualType == VisualType.Npc && e.VisualId == _pet.VisualId),
+                It.Is<IAliveEntity>(e => e.VisualType == VisualType.Monster && e.VisualId == _monster.VisualId),
+                It.Is<HitArguments>(a => a.BasicAttack && a.Skill == null)), Times.Once);
+    }
+}
