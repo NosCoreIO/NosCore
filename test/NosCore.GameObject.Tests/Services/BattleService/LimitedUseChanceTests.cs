@@ -85,5 +85,37 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(before + 6, provider.GetStats(Bearer).FinalCriticalDamagePercent);
         }
+
+        [TestMethod]
+        public void CriticalHitsTakenLowerTheFinalCriticalDamageTakenUpToTheCap()
+        {
+            Carry(BCard(BCardEffect.BlockCriticalDamageReducedPerHit, 4, 3));
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(() => Bearer.BuffState().NotNull().Values.ToList());
+            var equipment = new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>();
+            equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(NosCore.GameObject.Services.EquipmentService.EquipmentStats.None);
+            var provider = BattleStats.Provider(buffs.Object, equipment.Object);
+            var before = provider.GetStats(Bearer).FinalCriticalDamageTakenPercent;
+
+            Service.CountCriticalHitTaken(Bearer);
+            Assert.AreEqual(before - 4, provider.GetStats(Bearer).FinalCriticalDamageTakenPercent);
+
+            for (var i = 0; i < 4; i++)
+            {
+                Service.CountCriticalHitTaken(Bearer);
+            }
+
+            Assert.AreEqual(before - 12, provider.GetStats(Bearer).FinalCriticalDamageTakenPercent);
+        }
+
+        [TestMethod]
+        public void CriticalHitsLandedDoNotCountAsTaken()
+        {
+            Carry(BCard(BCardEffect.BlockCriticalDamageReducedPerHit, 4, 3));
+
+            Service.CountCriticalHit(Bearer);
+
+            Assert.AreEqual(0, Bearer.BuffState().NotNull().Values.Single().CriticalHitsTaken);
+        }
     }
 }

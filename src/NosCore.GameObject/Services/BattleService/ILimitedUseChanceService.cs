@@ -18,4 +18,7 @@ public interface ILimitedUseChanceService
 
     /// <summary>Counts a critical hit on each of the bearer's 108/31 cards still below their cap.</summary>
     void CountCriticalHit(IAliveEntity bearer);
+
+    /// <summary>Counts a critical hit taken on each of the bearer's 11/51 cards still below their cap.</summary>
+    void CountCriticalHitTaken(IAliveEntity bearer);
 }

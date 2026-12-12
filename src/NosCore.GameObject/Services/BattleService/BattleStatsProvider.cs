@@ -267,12 +267,21 @@ public sealed class BattleStatsProvider(
 
         var totals = new CardTotals();
 
-        // 108/31: the final critical damage grows with each critical hit landed while the card lasts.
+        // 108/31 and 11/51: the final critical damage dealt grows, and taken shrinks, with each
+        // critical hit landed or taken while the card lasts.
         foreach (var buff in buffs)
         {
-            foreach (var card in buff.BCards.Where(b => b.Effect() == BCardEffect.IncreaseCritDamageWithCount))
+            foreach (var card in buff.BCards)
             {
-                totals.FinalCrit += card.FirstData * Math.Min(buff.CriticalHitsLanded, card.SecondData);
+                switch (card.Effect())
+                {
+                    case BCardEffect.IncreaseCritDamageWithCount:
+                        totals.FinalCrit += card.FirstData * Math.Min(buff.CriticalHitsLanded, card.SecondData);
+                        break;
+                    case BCardEffect.BlockCriticalDamageReducedPerHit:
+                        totals.FinalCritTaken -= card.FirstData * Math.Min(buff.CriticalHitsTaken, card.SecondData);
+                        break;
+                }
             }
         }
 
@@ -413,7 +422,7 @@ public sealed class BattleStatsProvider(
             DistanceCriticalRate = stats.DistanceCriticalRate + totals.CritDamage,
             Defence = totals.DefenceNullified || totals.MeleeDefenceNullified ? 0 : ByPercent(ByFactor(stats.Defence + totals.DefenceAll + totals.DefenceMelee, totals.FactorDefenceAll + totals.FactorDefenceMelee), totals.DefencePercent + totals.DefenceMeleePercent),
             DistanceDefence = totals.DefenceNullified || totals.RangedDefenceNullified ? 0 : ByPercent(ByFactor(stats.DistanceDefence + totals.DefenceAll + totals.DefenceRanged, totals.FactorDefenceAll + totals.FactorDefenceRanged), totals.DefencePercent + totals.DefenceRangedPercent),
-            MagicDefence = totals.DefenceNullified || totals.MagicDefenceNullified ? 0 : ByPercent(ByFactor(stats.MagicDefence + totals.DefenceAll + totals.DefenceMagical, totals.FactorDefenceAll + totals.FactorDefenceMagical), totals.DefencePercent),
+            MagicDefence = totals.DefenceNullified || totals.MagicDefenceNullified ? 0 : ByPercent(ByFactor(stats.MagicDefence + totals.DefenceAll + totals.DefenceMagical, totals.FactorDefenceAll + totals.FactorDefenceMagical), totals.DefencePercent + totals.DefenceMagicPercent),
             DefenceDodge = ByPercent(stats.DefenceDodge + totals.Dodge + totals.DodgeMelee, totals.DodgePercent),
             DistanceDefenceDodge = ByPercent(stats.DistanceDefenceDodge + totals.Dodge + totals.DodgeRanged, totals.DodgePercent),
             // "All" adds to each of the four rather than living in a fifth field: the
@@ -562,7 +571,7 @@ public sealed class BattleStatsProvider(
         public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
         public int FinalCrit, FinalCritTaken;
-        public int DefencePercent, DefenceMeleePercent, DefenceRangedPercent, MaxHpPercentPerHit;
+        public int DefencePercent, DefenceMeleePercent, DefenceRangedPercent, DefenceMagicPercent, MaxHpPercentPerHit;
         public List<ChanceDamage>? ChanceDamage;
         public List<ChanceDamageTaken>? ChanceDamageTaken;
         public List<LowLevelDamageTaken>? LowLevelDamageTaken;
@@ -778,6 +787,8 @@ public sealed class BattleStatsProvider(
             [BCardEffect.CalculatingLevelMeleeDefenceReduced] = (t, v) => t.DefenceMeleePercent -= v,
             [BCardEffect.CalculatingLevelRangedDefenceIncreased] = (t, v) => t.DefenceRangedPercent += v,
             [BCardEffect.CalculatingLevelRangedDefenceReduced] = (t, v) => t.DefenceRangedPercent -= v,
+            [BCardEffect.CalculatingLevelMagicDefenceIncreased] = (t, v) => t.DefenceMagicPercent += v,
+            [BCardEffect.CalculatingLevelMagicDefenceReduced] = (t, v) => t.DefenceMagicPercent -= v,
 
             [BCardEffect.ItemAttackIncreased] = (t, v) => t.DamageAll += v,
             [BCardEffect.IncreaseAllAttack] = (t, v) => t.DamageAll += v,

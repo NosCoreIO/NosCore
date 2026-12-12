@@ -326,6 +326,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMagicDefencePercentTouchesOnlyTheMagicDefence()
+        {
+            var stats = StatsWith(Card(BCardEffect.CalculatingLevelMagicDefenceIncreased, 10));
+            var lowered = StatsWith(Card(BCardEffect.CalculatingLevelMagicDefenceReduced, 50));
+
+            Assert.AreEqual(BaseMagicDefence * 110 / 100, stats.MagicDefence);
+            Assert.AreEqual(BaseMagicDefence * 50 / 100, lowered.MagicDefence);
+            Assert.AreEqual(100, stats.Defence);
+        }
+
+        [TestMethod]
         public void AMagicFactorMultipliesOnlyTheMagicAttack()
         {
             var plain = StatsWith();

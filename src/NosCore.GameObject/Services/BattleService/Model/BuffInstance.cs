@@ -59,6 +59,9 @@ public sealed record BuffInstance(
     // Critical hits the bearer landed while 108/31 lasts.
     public int CriticalHitsLanded { get; init; }
 
+    // Critical hits the bearer took while 11/51 lasts.
+    public int CriticalHitsTaken { get; init; }
+
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
     public byte? CasterLevel { get; init; }
 
