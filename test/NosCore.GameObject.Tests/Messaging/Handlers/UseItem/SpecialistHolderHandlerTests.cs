@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private Task TheHolderIsUsed() =>
-            _handler.Handle(new ItemUsedEvent(Session, _holder, new UseItemPacket
+            _handler.HandleRoutedAsync(new ItemUsedEvent(Session, _holder, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = Session.Character.CharacterId,

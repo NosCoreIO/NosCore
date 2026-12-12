@@ -652,7 +652,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         private Task TheCharacterUses_(short vNum)
         {
             var item = _session.Character.InventoryService.Values.First(s => s.ItemInstance.ItemVNum == vNum);
-            return _handler.Handle(new ItemUsedEvent(_session, item, new UseItemPacket
+            return _handler.HandleRoutedAsync(new ItemUsedEvent(_session, item, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

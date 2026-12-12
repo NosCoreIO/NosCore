@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
@@ -17,6 +18,7 @@ using NosCore.Networking;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
 [UsedImplicitly]
+[OnItemEffect(ItemEffectType.CookingStation)]
 public sealed class CookingStationHandler(INpcMonsterCatalog npcMonsters, IClock clock)
 {
     // Every kit's description gives three minutes; its data row has no duration.
@@ -26,7 +28,7 @@ public sealed class CookingStationHandler(INpcMonsterCatalog npcMonsters, IClock
     public async Task Handle(ItemUsedEvent evt)
     {
         var item = evt.InventoryItem.ItemInstance.Item;
-        if (item.ItemType != ItemType.Special || item.Effect != ItemEffectType.CookingStation
+        if (item.ItemType != ItemType.Special
             || npcMonsters.GetNpcMonster(item.EffectValue) is not { } station)
         {
             return;

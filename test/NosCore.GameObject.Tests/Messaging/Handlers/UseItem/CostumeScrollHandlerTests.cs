@@ -135,7 +135,7 @@ public class CostumeScrollHandlerTests
         Assert.AreEqual((short)2, _scroll.ItemInstance.Amount);
     }
 
-    private Task UseAsync() => _handler.Handle(new ItemUsedEvent(_session, _scroll,
+    private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _scroll,
         new UseItemPacket { Type = PocketType.Main, Slot = 0 }));
 
     private sealed class ScrollInstance : NosCore.Data.Dto.ItemInstanceDto, IItemInstance

@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -19,6 +20,8 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.AncelloansBlessing)]
+    [OnItemEffect(ItemEffectType.GuardianAngelsBlessing)]
     public sealed class BlessingHandler(IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
@@ -27,8 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if (item.Effect is not (ItemEffectType.AncelloansBlessing or ItemEffectType.GuardianAngelsBlessing)
-                || cardCatalog.GetItemCard(item.VNum) is not { } card
+            if (cardCatalog.GetItemCard(item.VNum) is not { } card
                 || buffService.HasBuff(character, card.CardId))
             {
                 return;

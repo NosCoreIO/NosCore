@@ -143,7 +143,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int ScrollsLeft() => _session.Character.InventoryService.CountItem(_scroll.ItemInstance.ItemVNum);
 
         private Task UseAsync(short mode, PocketType? targetType, short? targetSlot) =>
-            _handler.Handle(new ItemUsedEvent(_session, _scroll, new UseItemPacket
+            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _scroll, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

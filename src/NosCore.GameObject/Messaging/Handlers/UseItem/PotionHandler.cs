@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.PotionService;
@@ -21,6 +22,8 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Potion)]
+    [OnItemType(ItemType.Event)]
     public sealed class PotionHandler(IPotionCooldownService potionCooldown, IRecoveryBonusService recoveryBonus,
         IBuffService buffService)
     {
@@ -28,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Potion && (item.ItemType != ItemType.Event || item is { Hp: 0, Mp: 0 }))
+            if (item.ItemType == ItemType.Event && item is { Hp: 0, Mp: 0 })
             {
                 return;
             }

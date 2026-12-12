@@ -9,6 +9,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.SessionMatchers;
@@ -20,13 +21,14 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.TextInput)]
     public sealed class EmoticonHandler(ISessionRegistry sessionRegistry, IBlacklistCacheService blacklistCache)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.TextInput || packet.Data < 973 || packet.Data > 999)
+            if (packet.Data < 973 || packet.Data > 999)
             {
                 return;
             }

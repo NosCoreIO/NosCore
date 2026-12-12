@@ -11,6 +11,7 @@ using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -18,6 +19,7 @@ using NosCore.Packets.ServerPackets.Chats;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.TextInputReply)]
     public sealed class SpeechBubbleHandler(IClock clock)
     {
         // The window the bubble opens, which the client's reply repeats.
@@ -27,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.TextInputReply || packet.Argument != TextInputArgument
+            if (packet.Argument != TextInputArgument
                 || string.IsNullOrWhiteSpace(packet.Value))
             {
                 return;

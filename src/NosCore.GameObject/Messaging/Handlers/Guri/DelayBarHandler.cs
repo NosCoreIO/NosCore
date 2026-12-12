@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.Networking;
@@ -21,6 +22,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // The client reports each bar it starts drawing, guri 2 for the player's own and guri 6 for
     // the partner's, and the map then sees whoever the bar belongs to busy until it ends.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.Dance)]
+    [OnGuri(GuriPacketType.CharacterAnimation)]
     public sealed class DelayBarHandler
     {
         [UsedImplicitly]

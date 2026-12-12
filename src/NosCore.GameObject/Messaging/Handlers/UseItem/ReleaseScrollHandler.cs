@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -21,6 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ReleaseScroll)]
     public sealed class ReleaseScrollHandler
     {
         private const int ReleaseEffect = 3003;
@@ -29,8 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var scroll = evt.InventoryItem;
-            if (scroll.ItemInstance.Item.Effect != ItemEffectType.ReleaseScroll
-                || evt.Packet.TargetType is not { } targetType || evt.Packet.TargetSlot is not { } targetSlot)
+            if (evt.Packet.TargetType is not { } targetType || evt.Packet.TargetSlot is not { } targetSlot)
             {
                 return;
             }

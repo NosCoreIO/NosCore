@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -23,6 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // A shell dropped on a weapon or armour copies its options onto it and binds it.
     [UsedImplicitly]
+    [OnItemType(ItemType.Shell)]
     public sealed class ShellHandler(IShellOptionService shellOptionService, IRandomProvider random,
         IBattleStatsProvider battleStatsProvider)
     {

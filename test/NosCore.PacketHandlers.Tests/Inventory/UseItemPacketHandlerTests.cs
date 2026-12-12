@@ -70,7 +70,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             GameEvents = new InlineGameEvents<ItemUsedEvent>(evt =>
             {
                 _raised.Enqueue(evt);
-                return boxHandler.Handle(evt);
+                return boxHandler.HandleRoutedAsync(evt);
             });
             Buffs = new Mock<IBuffService>();
             Handler = new UseItemPacketHandler(GameEvents.Object, Buffs.Object);

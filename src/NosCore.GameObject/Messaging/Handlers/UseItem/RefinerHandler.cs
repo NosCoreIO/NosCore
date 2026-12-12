@@ -12,6 +12,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.BattleService;
@@ -25,6 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // Each roll group of a refiner is its own draw; a drawn row with no amount gives nothing.
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.Refiner)]
     public sealed class RefinerHandler(IItemCatalog itemCatalog, IItemGenerationService itemProvider,
         IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, IRandomProvider random)
     {
@@ -35,7 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var refiner = evt.InventoryItem;
-            if (refiner.ItemInstance.Item is not { ItemType: ItemType.Main, Effect: ItemEffectType.Refiner })
+            if (refiner.ItemInstance.Item.ItemType != ItemType.Main)
             {
                 return;
             }

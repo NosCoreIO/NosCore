@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -26,6 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // The Wing of Return asks whether to save where it was used, then sends the character to its place
     // of revival either way; the Amulet of Return marks the saved point and brings it back there.
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.Teleport)]
     public sealed class ReturnItemHandler(IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock)
     {
         private const byte SaveAnswered = 1;
@@ -39,9 +41,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.Effect != ItemEffectType.Teleport
-                || (item.EffectValue != (short)TeleportEffectValue.WingOfReturn
-                    && item.EffectValue != (short)TeleportEffectValue.AmuletOfReturn))
+            if (item.EffectValue != (short)TeleportEffectValue.WingOfReturn
+                && item.EffectValue != (short)TeleportEffectValue.AmuletOfReturn)
             {
                 return;
             }

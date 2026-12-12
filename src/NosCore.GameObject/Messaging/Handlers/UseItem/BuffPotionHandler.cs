@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;
@@ -15,6 +16,7 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.BuffPotions)]
     public sealed class BuffPotionHandler(IBuffService buffService, ICardCatalog cardCatalog, IVitalityService vitalityService)
     {
         [UsedImplicitly]
@@ -23,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if (item.Effect != ItemEffectType.BuffPotions || !character.IsAlive)
+            if (!character.IsAlive)
             {
                 return;
             }

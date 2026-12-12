@@ -11,6 +11,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
@@ -20,6 +21,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.CuarryBankVipMedal)]
     public sealed class CuarryBankVipMedalHandler(IClock clock)
     {
         [UsedImplicitly]
@@ -27,11 +29,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var itemInstance = evt.InventoryItem;
             var item = itemInstance.ItemInstance.Item;
-            if (item.Effect != ItemEffectType.CuarryBankVipMedal)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var character = session.Character;
             if (character.HasBankVip)

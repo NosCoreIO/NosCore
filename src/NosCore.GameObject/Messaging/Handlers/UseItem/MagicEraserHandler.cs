@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -21,14 +22,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // Dropped on a weapon or armour, removes every shell option from it.
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ShellOptionRemoval)]
     public sealed class MagicEraserHandler(IShellOptionService shellOptionService, IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var packet = evt.Packet;
-            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.ShellOptionRemoval
-                || packet.TargetType is not { } targetType || packet.TargetSlot is not { } targetSlot)
+            if (packet.TargetType is not { } targetType || packet.TargetSlot is not { } targetSlot)
             {
                 return;
             }

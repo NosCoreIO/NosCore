@@ -220,7 +220,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = 1,
                 Parameter = 0,
             };
-            await _handler.Handle(new ItemUsedEvent(_session, _recharger, packet));
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _recharger, packet));
         }
 
         private void RechargerStackCountShouldBe_(short expected) =>

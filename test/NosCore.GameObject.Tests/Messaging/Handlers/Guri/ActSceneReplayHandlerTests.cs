@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task TheClientSends_(GuriPacketType type) =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = type }));
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = type }));
 
         private void TheServerShouldPlayScene_(byte sceneId) =>
             PacketAssert.AreEqual(new ScenePacket { SceneId = sceneId }, _session.LastPackets.OfType<ScenePacket>().Single());

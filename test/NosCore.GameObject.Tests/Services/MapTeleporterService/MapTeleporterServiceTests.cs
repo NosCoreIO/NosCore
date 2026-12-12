@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Tests.Services.MapTeleporterService
         {
             _session.Character.MapInstance.LastPackets.Clear();
             return new MapTeleporterHandler(World.Create<GameObject.Services.MapTeleporterService.MapTeleporterService>())
-                .Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+                .HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
                 {
                     Type = GuriPacketType.MapTeleporter, Argument = x, VisualId = y, Data = StoneId
                 }));

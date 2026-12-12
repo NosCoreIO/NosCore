@@ -418,7 +418,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private Task UseOnAsync(Mate mate) => UseAsync(VisualType.Npc, mate.MateTransportId);
 
         private Task UseAsync(VisualType visualType, long visualId) =>
-            _handler.Handle(new ItemUsedEvent(_session, _item, new UseItemPacket
+            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
             {
                 VisualType = visualType,
                 VisualId = visualId,

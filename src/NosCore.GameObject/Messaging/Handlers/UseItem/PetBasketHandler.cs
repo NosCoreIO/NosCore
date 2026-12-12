@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
@@ -24,6 +25,10 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.PetBasketUpgrade)]
+    [OnItemEffect(ItemEffectType.PermanentPetBasket)]
+    [OnItemEffect(ItemEffectType.PetBackpackUpgrade)]
+    [OnItemEffect(ItemEffectType.PermanentPartnerBackpack)]
     public sealed class PetBasketHandler(IOptions<WorldConfiguration> conf, IClock clock, IPersonalWarehouseService warehouseService)
     {
         [UsedImplicitly]

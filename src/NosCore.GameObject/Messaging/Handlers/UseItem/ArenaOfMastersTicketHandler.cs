@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Networking;
@@ -18,16 +19,12 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ArenaOfMastersTicket)]
     public sealed class ArenaOfMastersTicketHandler(IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
-            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.ArenaOfMastersTicket)
-            {
-                return;
-            }
-
             var character = evt.ClientSession.Character;
             character.ResetMasterArenaIfDue(clock.GetCurrentInstant());
             character.MasterTicket++;

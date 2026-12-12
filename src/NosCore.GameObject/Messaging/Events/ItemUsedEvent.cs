@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -12,11 +13,17 @@ using NosCore.Packets.ClientPackets.Inventory;
 namespace NosCore.GameObject.Messaging.Events
 {
     // Invoked inline by UseItemPacketHandler, so every handler runs under the session's packet lock.
-    // Each handler filters by ItemType/Effect internally.
-    public sealed record ItemUsedEvent(ClientSession ClientSession, InventoryItemInstance InventoryItem, UseItemPacket Packet) : IGameEvent, IPlayerEvent
+    // Routed by the item's effect and type (OnItemEffect, OnItemType).
+    public sealed record ItemUsedEvent(ClientSession ClientSession, InventoryItemInstance InventoryItem, UseItemPacket Packet) : IKeyedGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => ClientSession.HasPlayerEntity ? ClientSession.Character : null;
 
         public bool PlayerHasLeft => !ClientSession.HasPlayerEntity;
+
+        public IEnumerable<GameEventKey> RouteKeys =>
+        [
+            new(typeof(OnItemEffectAttribute), (long)InventoryItem.ItemInstance.Item.Effect),
+            new(typeof(OnItemTypeAttribute), (long)InventoryItem.ItemInstance.Item.ItemType),
+        ];
     }
 }

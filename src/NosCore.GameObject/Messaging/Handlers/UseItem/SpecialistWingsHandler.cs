@@ -10,6 +10,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Networking;
@@ -19,13 +20,14 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ChangeSpecialistWings)]
     public sealed class SpecialistWingsHandler(ISpecialistWingsService specialistWingsService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Special || item.Effect != ItemEffectType.ChangeSpecialistWings)
+            if (item.ItemType != ItemType.Special)
             {
                 return;
             }

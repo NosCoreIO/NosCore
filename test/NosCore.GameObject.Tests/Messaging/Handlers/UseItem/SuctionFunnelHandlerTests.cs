@@ -130,7 +130,7 @@ public class SuctionFunnelHandlerTests
     {
         _monster.Hp = 1;
 
-        await _handler.Handle(new ItemUsedEvent(_session, _item, new UseItemPacket
+        await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
         {
             Type = PocketType.Main, Slot = 0, VisualType = VisualType.Player, VisualId = _session.Character.CharacterId,
         }));
@@ -157,7 +157,7 @@ public class SuctionFunnelHandlerTests
     private MonsterComponentBundle Spawn(short vnum) =>
         _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = vnum, MaxHp = 10000, Level = 44, IsHostile = true }, 5, 5, false);
 
-    private Task UseOnAsync(MonsterComponentBundle monster) => _handler.Handle(new ItemUsedEvent(_session, _item,
+    private Task UseOnAsync(MonsterComponentBundle monster) => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item,
         new UseItemPacket { Type = PocketType.Main, Slot = 0, VisualType = VisualType.Monster, VisualId = monster.VisualId }));
 
     private sealed class FunnelInstance : NosCore.Data.Dto.ItemInstanceDto, IItemInstance

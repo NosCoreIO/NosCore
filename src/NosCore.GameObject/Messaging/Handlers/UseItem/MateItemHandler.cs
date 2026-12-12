@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MateService;
@@ -24,6 +25,8 @@ using MateModel = NosCore.GameObject.Services.MateService.Mate;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Teacher)]
+    [OnItemEffect(ItemEffectType.ApplySkinPartner)]
     public sealed class MateItemHandler(IMateService mateService, IMateStatsService mateStatsService,
         IMateProgressionService mateProgressionService, IPartnerSkillCatalog partnerSkillCatalog)
     {

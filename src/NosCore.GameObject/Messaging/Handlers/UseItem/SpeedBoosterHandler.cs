@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -26,6 +27,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SpeedBooster)]
     public sealed class SpeedBoosterHandler(IBuffService buffService, ICardCatalog cardCatalog,
         ISpeedCalculationService speedCalculationService, IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds,
         IRandomProvider random)
@@ -37,11 +39,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var session = evt.ClientSession;
             var character = session.Character;
-            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.SpeedBooster)
-            {
-                return;
-            }
-
             if (!character.IsVehicled)
             {
                 await session.SendPacketAsync(new MsgiPacket

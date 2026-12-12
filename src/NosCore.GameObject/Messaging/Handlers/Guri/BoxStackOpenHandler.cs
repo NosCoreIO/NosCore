@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -19,13 +20,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // Opening a stack of raid boxes asks how many to open, then sends the box's effect, slot, vnum
     // and that count; each one opens as if it had been used on its own.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.UseBoxItem)]
     public sealed class BoxStackOpenHandler(IGameEventDispatcher gameEvents)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.UseBoxItem || packet.VisualId is not (>= 0 and <= short.MaxValue) || packet.Data is not { } vnum
+            if (packet.VisualId is not (>= 0 and <= short.MaxValue) || packet.Data is not { } vnum
                 || !int.TryParse(packet.Value, out var count) || count <= 0)
             {
                 return;

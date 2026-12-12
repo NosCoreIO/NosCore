@@ -153,6 +153,60 @@ namespace NosCore.GameObject.Tests.Messaging
             CollectionAssert.DoesNotContain(_handled.Names, "on its map nowhere");
         }
 
+        [TestMethod]
+        public async Task AKeyedEventReachesOnlyTheHandlersOfItsKeyAndThoseWithoutAKey()
+        {
+            await _dispatcher.RaiseAsync(new KeyedProbe(2));
+
+            CollectionAssert.AreEqual(new List<string> { "any 2", "blue or red 2" }, _handled.Names);
+        }
+
+        [TestMethod]
+        public async Task AKeyedEventWithNoMatchingKeyReachesOnlyTheHandlersWithoutAKey()
+        {
+            await _dispatcher.RaiseAsync(new KeyedProbe(9));
+
+            CollectionAssert.AreEqual(new List<string> { "any 9" }, _handled.Names);
+        }
+
+        [TestMethod]
+        public void EveryHandlerOfAKeyedEventIsStillListed()
+        {
+            CollectionAssert.AreEquivalent(
+                new[] { typeof(AnyColourHandler), typeof(BlueOrRedHandler), typeof(GreenHandler) },
+                GameEventDispatcher.HandlerTypesOf<KeyedProbe>().ToList());
+        }
+
+        public sealed record KeyedProbe(int Colour) : IKeyedGameEvent
+        {
+            public IAliveEntity? Subject => null;
+
+            public IEnumerable<GameEventKey> RouteKeys => [new(typeof(OnColourAttribute), Colour)];
+        }
+
+        public sealed class OnColourAttribute(int colour) : GameEventKeyAttribute<KeyedProbe>
+        {
+            public int Colour { get; } = colour;
+        }
+
+        public sealed class AnyColourHandler(Handled handled)
+        {
+            public void Handle(KeyedProbe probe) => handled.Names.Add("any " + probe.Colour);
+        }
+
+        [OnColour(1)]
+        [OnColour(2)]
+        public sealed class BlueOrRedHandler(Handled handled)
+        {
+            public void Handle(KeyedProbe probe) => handled.Names.Add("blue or red " + probe.Colour);
+        }
+
+        [OnColour(3)]
+        public sealed class GreenHandler(Handled handled)
+        {
+            public void Handle(KeyedProbe probe) => handled.Names.Add("green " + probe.Colour);
+        }
+
         public sealed record Probe(string Name, bool PlayerHasLeft, IAliveEntity? Subject = null) : IGameEvent, IPlayerEvent;
 
         public sealed class Handled

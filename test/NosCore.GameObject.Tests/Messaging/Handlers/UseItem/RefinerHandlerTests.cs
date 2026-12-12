@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheRefinerHasAnotherEffect() => _refiner.ItemInstance.Item.Effect = ItemEffectType.ItemPack;
 
-        private Task UsingTheRefiner() => _handler.Handle(new ItemUsedEvent(_session, _refiner, new UseItemPacket
+        private Task UsingTheRefiner() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _refiner, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

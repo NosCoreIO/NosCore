@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
@@ -24,6 +25,10 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.InventoryUpgrade)]
+    [OnItemEffect(ItemEffectType.PermanentInventoryUpgrade)]
+    [OnItemEffect(ItemEffectType.InventoryTicketUpgrade)]
+    [OnItemEffect(ItemEffectType.PermanentInventoryTicketUpgrade)]
     public sealed class BackPackHandler(IOptions<WorldConfiguration> conf, IClock clock)
     {
         [UsedImplicitly]

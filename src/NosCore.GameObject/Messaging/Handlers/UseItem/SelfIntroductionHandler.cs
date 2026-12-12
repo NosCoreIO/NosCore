@@ -7,6 +7,7 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -14,13 +15,14 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SelfIntroduction)]
     public sealed class SelfIntroductionHandler
     {
         [UsedImplicitly]
         public Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Special || item.Effect != ItemEffectType.SelfIntroduction
+            if (item.ItemType != ItemType.Special
                 || evt.ClientSession.Character.IsVehicled)
             {
                 return Task.CompletedTask;

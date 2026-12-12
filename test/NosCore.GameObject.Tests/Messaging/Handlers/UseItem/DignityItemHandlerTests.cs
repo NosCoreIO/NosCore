@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = 1,
                 Parameter = 0,
             };
-            await _handler.Handle(new ItemUsedEvent(_session, _dignityItem, packet));
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _dignityItem, packet));
         }
 
         private void DignityShouldBe_(short expected) => Assert.AreEqual(expected, _session.Character.Dignity);

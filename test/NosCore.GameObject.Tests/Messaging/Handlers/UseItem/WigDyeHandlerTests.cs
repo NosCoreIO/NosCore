@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             return instance;
         }
 
-        private Task UsingTheBomb() => _handler.Handle(new ItemUsedEvent(_session, _bomb, new UseItemPacket
+        private Task UsingTheBomb() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _bomb, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

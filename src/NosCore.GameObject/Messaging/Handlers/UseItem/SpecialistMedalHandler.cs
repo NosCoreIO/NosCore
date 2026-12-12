@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Packets.Enumerations;
@@ -19,6 +20,7 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SpecialistMedal)]
     public sealed class SpecialistMedalHandler(IOptions<WorldConfiguration> worldConfiguration)
     {
         private const int AdditionalPointsPerBasicPoint = 3;
@@ -27,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Special || item.Effect != ItemEffectType.SpecialistMedal)
+            if (item.ItemType != ItemType.Special)
             {
                 return;
             }

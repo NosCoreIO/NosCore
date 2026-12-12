@@ -408,11 +408,11 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
 
         private Task DroppingTheShellOnItself() =>
             World.Create<ShellHandler>()
-                .Handle(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, 1, _shell)));
+                .HandleRoutedAsync(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, 1, _shell)));
 
         private Task UsingTheEraserWithoutATarget() =>
             World.Create<MagicEraserHandler>()
-                .Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
+                .HandleRoutedAsync(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
 
         private void NoShellPickerShouldOpen() =>
             Assert.IsFalse(_session.LastPackets.OfType<ServerGuriPacket>().Any());
@@ -442,11 +442,11 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         private void EveryRollIs_(double roll) => _bench.Random.Setup(r => r.NextDouble()).Returns(roll);
 
         private Task UsingThePearl() =>
-            World.Create<RainbowPearlHandler>().Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
+            World.Create<RainbowPearlHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0)));
 
         private Task PickingTheShellToIdentify() =>
             World.Create<ShellIdentificationHandler>()
-                .Handle(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
+                .HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
                     Type = GuriPacketType.ShellIdentification,
                     Argument = 0,
@@ -455,11 +455,11 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
 
         private Task DroppingTheShellWithMode_(short mode) =>
             World.Create<ShellHandler>()
-                .Handle(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, mode, _equipment)));
+                .HandleRoutedAsync(new ItemUsedEvent(_session, _shell, Use(PocketType.Equipment, _shell.Slot, mode, _equipment)));
 
         private Task DroppingTheEraser() =>
             World.Create<MagicEraserHandler>()
-                .Handle(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0, _equipment)));
+                .HandleRoutedAsync(new ItemUsedEvent(_session, _consumable, Use(PocketType.Main, _consumable.Slot, 0, _equipment)));
 
         private UseItemPacket Use(PocketType type, short slot, short mode, InventoryItemInstance? target = null) => new()
         {

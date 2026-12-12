@@ -8,6 +8,7 @@ using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
@@ -17,6 +18,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // The story window shows one button per act the player has reached; each asks for that act's
     // opening scene, which the client plays from scene 40 for act 1 onwards.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.ReplayAct1Scene)]
+    [OnGuri(GuriPacketType.ReplayAct2Scene)]
+    [OnGuri(GuriPacketType.ReplayAct3Scene)]
+    [OnGuri(GuriPacketType.ReplayAct4Scene)]
+    [OnGuri(GuriPacketType.ReplayAct5Scene)]
     public sealed class ActSceneReplayHandler
     {
         private const byte FirstActScene = 40;

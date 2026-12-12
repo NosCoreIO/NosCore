@@ -148,7 +148,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private Task TheBeadIsUsed() =>
-            World.Create<FairyBeadHandler>().Handle(new ItemUsedEvent(Session, _bead.NotNull(), new UseItemPacket
+            World.Create<FairyBeadHandler>().HandleRoutedAsync(new ItemUsedEvent(Session, _bead.NotNull(), new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = Session.Character.CharacterId,
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private Task TheClientConfirms() =>
-            World.Create<FairyBeadStoreHandler>().Handle(new GuriPacketReceivedEvent(Session, new ClientGuriPacket
+            World.Create<FairyBeadStoreHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(Session, new ClientGuriPacket
             {
                 Type = GuriPacketType.StoreFairyInPearl,
                 Argument = 0,

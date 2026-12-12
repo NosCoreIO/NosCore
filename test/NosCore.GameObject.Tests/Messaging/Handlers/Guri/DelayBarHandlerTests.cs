@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             }, 1L, World.Clock.GetCurrentInstant());
 
         private Task TheClientReportsAsync(GuriPacketType type) =>
-            World.Create<DelayBarHandler>().Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket { Type = type }));
+            World.Create<DelayBarHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket { Type = type }));
 
         private IEnumerable<IPacket> Broadcast() =>
             _onlookers.Invocations.SelectMany(i => i.Arguments)

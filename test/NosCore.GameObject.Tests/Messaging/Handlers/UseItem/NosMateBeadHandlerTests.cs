@@ -312,7 +312,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             return instance;
         }
 
-        private Task UseOnAsync(Mate mate, byte mode) => _handler.Handle(new ItemUsedEvent(_session, _bead, new UseItemPacket
+        private Task UseOnAsync(Mate mate, byte mode) => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _bead, new UseItemPacket
         {
             VisualType = VisualType.Npc,
             VisualId = mate.MateTransportId,
@@ -347,7 +347,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService[_bead.ItemInstanceId] = _bead;
         }
 
-        private Task UseAsync(byte mode) => _handler.Handle(new ItemUsedEvent(_session, _bead, new UseItemPacket
+        private Task UseAsync(byte mode) => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _bead, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

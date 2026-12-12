@@ -10,6 +10,7 @@ using JetBrains.Annotations;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -19,6 +20,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.RestoreDignity)]
     public sealed class DignityItemHandler
     {
         [UsedImplicitly]
@@ -27,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if (item.ItemType != ItemType.Magical || item.Effect != ItemEffectType.RestoreDignity
+            if (item.ItemType != ItemType.Magical
                 || character.Ladders.MaxDignity is not { } maximum)
             {
                 return;

@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void WearingHairStyle_(HairStyleType style) => _session.Character.HairStyle = style;
 
-        private Task UsingTheDyes() => _handler.Handle(new ItemUsedEvent(_session, _dyes, new UseItemPacket
+        private Task UsingTheDyes() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _dyes, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

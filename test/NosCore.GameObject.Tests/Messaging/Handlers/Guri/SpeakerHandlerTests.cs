@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void ListenerAllowsHeroChat() => _listener.Character.HeroChatBlocked = false;
 
         private Task SpeakerIsUsed() =>
-            _handler.Handle(new GuriPacketReceivedEvent(_speaker, new GuriPacket
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_speaker, new GuriPacket
             {
                 Type = GuriPacketType.TextInput,
                 Argument = 3,
@@ -175,7 +175,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task SpeakerIsUsedWithTheLinkedItem() =>
-            _handler.Handle(new GuriPacketReceivedEvent(_speaker, new GuriPacket
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_speaker, new GuriPacket
             {
                 Type = GuriPacketType.TextInput,
                 Argument = 3,

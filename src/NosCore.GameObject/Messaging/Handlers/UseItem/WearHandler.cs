@@ -28,6 +28,11 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Weapon)]
+    [OnItemType(ItemType.Jewelery)]
+    [OnItemType(ItemType.Armor)]
+    [OnItemType(ItemType.Fashion)]
+    [OnItemType(ItemType.Specialist)]
     public sealed class WearHandler(
         IClock clock,
         IOptions<WorldConfiguration> worldConfiguration,
@@ -38,16 +43,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
-            var itemType = evt.InventoryItem.ItemInstance.Item.ItemType;
-            if (itemType != ItemType.Weapon
-                && itemType != ItemType.Jewelery
-                && itemType != ItemType.Armor
-                && itemType != ItemType.Fashion
-                && itemType != ItemType.Specialist)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var itemInstance = evt.InventoryItem;
             var packet = evt.Packet;

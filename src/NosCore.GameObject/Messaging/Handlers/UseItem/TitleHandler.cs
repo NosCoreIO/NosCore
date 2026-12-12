@@ -7,6 +7,7 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -14,16 +15,12 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Title)]
     public sealed class TitleHandler
     {
         [UsedImplicitly]
         public Task Handle(ItemUsedEvent evt)
         {
-            if (evt.InventoryItem.ItemInstance.Item.ItemType != ItemType.Title)
-            {
-                return Task.CompletedTask;
-            }
-
             return evt.ClientSession.SendPacketAsync(new QnaiPacket
             {
                 YesPacket = new GuriPacket

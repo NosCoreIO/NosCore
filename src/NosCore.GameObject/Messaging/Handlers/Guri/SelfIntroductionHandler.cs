@@ -10,6 +10,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -17,6 +18,7 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.TextInputReply)]
     public sealed class SelfIntroductionHandler
     {
         // The window the item opens, which the client's reply repeats.
@@ -29,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.TextInputReply || packet.Argument != TextInputArgument
+            if (packet.Argument != TextInputArgument
                 || string.IsNullOrWhiteSpace(packet.Value))
             {
                 return;

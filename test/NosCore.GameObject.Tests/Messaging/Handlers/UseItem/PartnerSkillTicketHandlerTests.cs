@@ -246,7 +246,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private Task TheTicketIsDroppedOnSkill_WithMode_(int skillSlot, short mode)
         {
             _session.LastPackets.Clear();
-            return _handler.Handle(new ItemUsedEvent(_session, _ticket, new UseItemPacket
+            return _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _ticket, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

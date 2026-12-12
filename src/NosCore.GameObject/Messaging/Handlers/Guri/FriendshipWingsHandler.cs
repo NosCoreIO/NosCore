@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -26,6 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // Argument 1 is the friend list's Go button; argument 2 comes back after the delay bar.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.FriendshipWings)]
     public sealed class FriendshipWingsHandler(IFriendHub friendHub, ISessionRegistry sessionRegistry,
         IMapChangeService mapChangeService, IClock clock)
     {
@@ -36,8 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.FriendshipWings
-                || (packet.Argument != Request && packet.Argument != Travel)
+            if ((packet.Argument != Request && packet.Argument != Travel)
                 || packet.VisualId is not { } friendId)
             {
                 return;

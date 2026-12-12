@@ -340,7 +340,7 @@ public class FactionEggHandlerTests
         _familyService.Verify(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
             It.IsAny<IReadOnlyList<FamilyMemberChange>>()), Times.Never);
 
-    private Task UseAsync(byte mode) => _handler.Handle(new ItemUsedEvent(_session, _item,
+    private Task UseAsync(byte mode) => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item,
         new UseItemPacket { Type = PocketType.Main, Slot = 0, Mode = mode }));
 
     private void AssertUnchanged(FactionType faction = FactionType.Neutral)

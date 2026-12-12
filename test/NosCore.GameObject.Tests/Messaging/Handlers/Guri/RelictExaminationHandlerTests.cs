@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _session.WithWindowOpenedAt(Archaeologist, NpcDialogWindow.RelictExamination);
 
         private Task ExaminingFor_Gold(int fee) =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.ActVRelic, Argument = fee }));
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.ActVRelic, Argument = fee }));
 
         private void TheCharacterHolds_Relicts(int count) =>
             Assert.AreEqual(count, _session.Character.InventoryService.CountItem(UnknownRelict));

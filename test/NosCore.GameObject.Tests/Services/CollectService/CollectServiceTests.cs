@@ -248,7 +248,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         private Task SendingTheCollectGuri() =>
-            new CollectItemHandler(_service).Handle(new GuriPacketReceivedEvent(_session,
+            new CollectItemHandler(_service).HandleRoutedAsync(new GuriPacketReceivedEvent(_session,
                 new ClientGuriPacket { Type = GuriPacketType.CollectItem, Argument = MapNpcId }));
 
         private void SecondsPass_(int seconds) => World.Clock.AdvanceSeconds(seconds);

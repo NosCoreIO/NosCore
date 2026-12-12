@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheMedal()
         {
-            await _handler.Handle(new ItemUsedEvent(_session, _medal, new UseItemPacket
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _medal, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

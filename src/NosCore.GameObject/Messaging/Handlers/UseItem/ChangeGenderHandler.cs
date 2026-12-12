@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.Networking;
@@ -20,17 +21,12 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ChangeGender)]
     public sealed class ChangeGenderHandler
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
-            var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.Effect != ItemEffectType.ChangeGender)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var character = session.Character;
 

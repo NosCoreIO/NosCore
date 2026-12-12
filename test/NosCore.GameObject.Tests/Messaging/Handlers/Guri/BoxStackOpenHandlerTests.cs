@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private Task Opening_Boxes(string count) => Opening_BoxesOfVnum_(count, BoxVNum);
 
         private Task Opening_BoxesOfVnum_(string count, long vnum) =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.UseBoxItem,
                 Argument = 304,

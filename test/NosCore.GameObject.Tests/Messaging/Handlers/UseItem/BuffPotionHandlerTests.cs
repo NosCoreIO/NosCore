@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService[_potion.ItemInstanceId] = _potion;
         }
 
-        private Task UseAsync() => _handler.Handle(new ItemUsedEvent(_session, _potion, new UseItemPacket
+        private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _potion, new UseItemPacket
         {
             VisualType = NosCore.Shared.Enumerations.VisualType.Player,
             VisualId = _session.Character.CharacterId,

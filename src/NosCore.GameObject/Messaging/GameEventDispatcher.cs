@@ -22,7 +22,8 @@ namespace NosCore.GameObject.Messaging
         Task RaiseAsync<TEvent>(TEvent gameEvent) where TEvent : IGameEvent;
     }
 
-    // Every class with a public Handle or HandleAsync taking one event handles it (see GameEventRoutes).
+    // Every class with a public Handle or HandleAsync taking one event handles it (see GameEventRoutes);
+    // a keyed event reaches only the handlers of its keys and those without any.
     // Each raise builds the handlers from the container, like a message handler, and runs them one
     // after another; one that throws is logged and the next still runs. Like a packet handler,
     // they run on the subject's map unless the raiser already holds one.
@@ -60,7 +61,7 @@ namespace NosCore.GameObject.Messaging
 
         private async Task HandleAsync<TEvent>(TEvent gameEvent) where TEvent : IGameEvent
         {
-            foreach (var handler in GameEventRoutes.For<TEvent>())
+            foreach (var handler in GameEventRoutes.For(gameEvent))
             {
                 try
                 {
