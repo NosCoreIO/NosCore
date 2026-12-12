@@ -230,8 +230,16 @@ namespace NosCore.PacketHandlers.Game
 
             await buffService.ShowStaticAsync(session.Character);
             await expiredItemService.RemoveExpiredAsync(session.Character);
+            await session.SendPacketAsync(GenerateNowTime());
 
 
+        }
+
+        // The client runs the server's clock from here in its clock window, next to the channel.
+        private NowTimePacket GenerateNowTime()
+        {
+            var now = clock.GetCurrentInstant().InZone(DateTimeZoneProviders.Tzdb.GetSystemDefault()).TimeOfDay;
+            return new NowTimePacket { Hour = (byte)now.Hour, Minute = (byte)now.Minute, Second = (byte)now.Second };
         }
 
         // A character that left the world dead is back on its feet at its save point, barely alive.
