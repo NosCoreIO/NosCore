@@ -5,6 +5,8 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations.Miniland;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.PacketHandlers.Warehouse;
@@ -41,6 +43,17 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
         }
 
         [TestMethod]
+        public async Task StashEndClosesBothWarehouses()
+        {
+            await new Spec("Closing the stash window closes the warehouse and the partner backpack, so neither takes deposits")
+                .Given(CharacterIsOnMap)
+                .And(BothWarehousesAreOpen)
+                .WhenAsync(ClosingWarehouse)
+                .Then(NoWarehouseShouldBeOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task StashEndPacketShouldNotThrowWhenWarehouseNotOpen()
         {
             await new Spec("Stash end packet should not throw when warehouse not open")
@@ -63,6 +76,18 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
         private void CharacterIsOnMap()
         {
             Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private void BothWarehousesAreOpen()
+        {
+            Session.Character.OpenWarehouse(WarehouseType.Warehouse);
+            Session.Character.OpenWarehouse(WarehouseType.PetWarehouse);
+        }
+
+        private void NoWarehouseShouldBeOpen()
+        {
+            Assert.IsFalse(Session.Character.IsWarehouseOpen(WarehouseType.Warehouse));
+            Assert.IsFalse(Session.Character.IsWarehouseOpen(WarehouseType.PetWarehouse));
         }
 
         private async Task ClosingWarehouse()

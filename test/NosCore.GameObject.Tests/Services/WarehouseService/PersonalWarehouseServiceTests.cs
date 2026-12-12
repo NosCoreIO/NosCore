@@ -26,8 +26,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
-using NosCore.PacketHandlers.Warehouse;
-using NosCore.Packets.ClientPackets.Warehouse;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
@@ -39,10 +37,10 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Warehouse
+namespace NosCore.GameObject.Tests.Services.WarehouseService
 {
     [TestClass]
-    public class PersonalWarehouseTests
+    public class PersonalWarehouseServiceTests
     {
         private readonly Mock<NosCore.GameObject.Services.SaveService.ISaveService> _saves = new();
         private TestWorld World;
@@ -188,7 +186,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
 
-            World.UseReal<IShellOptionService, ShellOptionService>();
+            World.UseReal<IShellOptionService, GameObject.Services.ShellOptionService.ShellOptionService>();
             World.Inject<IItemDeliveryService>(_delivery ??= World.Create<ItemDeliveryService>());
             World.Inject(hub.Object);
             World.Inject(instances.Object);
@@ -227,10 +225,8 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             _instances[_stored.Single(s => s.Type == type && s.Slot == slot).ItemInstanceId];
 
         private Task DepositAsync(short amount, short newSlot, bool partnerBackpack = false) =>
-            new DepositPacketHandler(Service()).ExecuteAsync(new DepositPacket
-            {
-                Inventory = PocketType.Main, Slot = 0, Amount = amount, NewSlot = (byte)newSlot, PartnerBackpack = partnerBackpack
-            }, _session);
+            Service().DepositAsync(_session, partnerBackpack ? WarehouseType.PetWarehouse : WarehouseType.Warehouse,
+                PocketType.Main, 0, amount, newSlot);
 
         [TestMethod]
         public async Task TheMinilandWarehouseOpensWithTheSizeOfTheWarehouseOwned()
@@ -270,18 +266,6 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
 
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1012));
-        }
-
-        [TestMethod]
-        public async Task ClosingTheWarehouseWindowStopsDeposits()
-        {
-            OwnsAMinilandWarehouse();
-            Holds(1012, 10);
-
-            await new StashEndPacketHandler().ExecuteAsync(new StashEndPacket(), _session);
-            await DepositAsync(4, 2);
-
-            Assert.AreEqual(0, _stored.Count);
         }
 
         [TestMethod]
@@ -469,8 +453,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             weapon.BoundCharacterId = _session.Character.CharacterId;
             _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(weapon, _session.Character.CharacterId));
 
-            await new DepositPacketHandler(Service()).ExecuteAsync(
-                new DepositPacket { Inventory = PocketType.Equipment, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, WarehouseType.Warehouse, PocketType.Equipment, 0, 1, 0);
 
             Assert.AreEqual(1, At(WarehouseType.Warehouse, 0).ItemVNum);
         }
@@ -499,8 +482,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(await AWeaponWithOptionsAsync(), _session.Character.CharacterId));
 
-            await new DepositPacketHandler(Service()).ExecuteAsync(
-                new DepositPacket { Inventory = PocketType.Equipment, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, WarehouseType.Warehouse, PocketType.Equipment, 0, 1, 0);
 
             HasTheShellOptions(At(WarehouseType.Warehouse, 0).Id);
         }
@@ -513,7 +495,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             _instances[weapon.Id] = weapon;
             _stored.Add((Guid.NewGuid(), WarehouseType.Warehouse, 0, weapon.Id));
 
-            await new WithdrawPacketHandler(Service()).ExecuteAsync(new WithdrawPacket { Slot = 0, Amount = 1 }, _session);
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
 
             HasTheShellOptions(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull()
                 .ItemInstanceId);
@@ -532,7 +514,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             _instances[weapon.Id] = weapon;
             _stored.Add((Guid.NewGuid(), WarehouseType.Warehouse, 0, weapon.Id));
 
-            await new WithdrawPacketHandler(Service()).ExecuteAsync(new WithdrawPacket { Slot = 0, Amount = 1 }, _session);
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
 
             HasTheShellOptions(At(WarehouseType.Warehouse, 0).Id);
         }
@@ -551,7 +533,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             _stored.Add((Guid.NewGuid(), WarehouseType.Warehouse, 0, weapon.Id));
             _writesBeforeRefusing = 1;
 
-            await new WithdrawPacketHandler(Service()).ExecuteAsync(new WithdrawPacket { Slot = 0, Amount = 1 }, _session);
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 0, 1);
 
             HasTheShellOptions(At(WarehouseType.Warehouse, 0).Id);
         }
@@ -562,7 +544,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             OwnsAMinilandWarehouse();
             Store(WarehouseType.Warehouse, 1012, 5, 3);
 
-            await new WithdrawPacketHandler(Service()).ExecuteAsync(new WithdrawPacket { Slot = 3, Amount = 2 }, _session);
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 3, 2);
 
             Assert.AreEqual(3, At(WarehouseType.Warehouse, 3).Amount);
             Assert.AreEqual(2, _session.Character.InventoryService.CountItem(1012));
@@ -576,7 +558,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             Store(WarehouseType.Warehouse, 1012, 5, 3);
             Store(WarehouseType.Warehouse, 1, 1, 4);
 
-            await new ReposPacketHandler(Service()).ExecuteAsync(new ReposPacket { OldSlot = 3, Amount = 5, NewSlot = 4 }, _session);
+            await Service().MoveAsync(_session, WarehouseType.Warehouse, 3, 5, 4);
 
             Assert.AreEqual(1012, At(WarehouseType.Warehouse, 4).ItemVNum);
             Assert.AreEqual(1, At(WarehouseType.Warehouse, 3).ItemVNum);
@@ -627,8 +609,7 @@ namespace NosCore.PacketHandlers.Tests.Warehouse
             Store(WarehouseType.PetWarehouse, 1012, 5, 3);
             Store(WarehouseType.Warehouse, 1012, 7, 3);
 
-            await new WithdrawPacketHandler(Service()).ExecuteAsync(
-                new WithdrawPacket { Slot = 3, Amount = 5, PetBackpack = true }, _session);
+            await Service().WithdrawAsync(_session, WarehouseType.PetWarehouse, 3, 5);
 
             Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
             Assert.AreEqual(7, At(WarehouseType.Warehouse, 3).Amount);
