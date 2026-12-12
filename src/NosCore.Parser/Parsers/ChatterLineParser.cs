@@ -19,6 +19,7 @@ namespace NosCore.Parser.Parsers
 {
     // monster.dat ETC c2 groups monsters that shout alike. No client file holds what they say:
     // groups heard in packet traces shout the traced lines, the others the client's own cries.
+    // The traces are French, so only the French text of a line is the game's; the others are translations.
     public class ChatterLineParser(IDao<ChatterLineDto, short> chatterLineDao, ILogger<ChatterLineParser> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
@@ -45,6 +46,8 @@ namespace NosCore.Parser.Parsers
                 LanguageKey.CHATTER_KOVOLTS_ARE_FREE,
                 LanguageKey.CHATTER_SHOW_US,
                 LanguageKey.CHATTER_ATTACK_ATTACK,
+                LanguageKey.CHATTER_EXCELLENT_FIGHTERS_TOO,
+                LanguageKey.CHATTER_GRR_KOARENS,
             ],
             [4] =
             [
@@ -52,11 +55,18 @@ namespace NosCore.Parser.Parsers
                 LanguageKey.CHATTER_LONG_GROWL,
                 LanguageKey.CHATTER_PREPARE_TO_DIE,
                 LanguageKey.CHATTER_GRRRR_TRAILING,
+                LanguageKey.CHATTER_GRRRRR_TRAILING,
+                LanguageKey.CHATTER_GRRRRRR_TRAILING,
             ],
             [5] =
             [
                 LanguageKey.CHATTER_GROWL_WOOF,
                 LanguageKey.CHATTER_SNIFF_HEHE,
+                LanguageKey.CHATTER_GRR,
+                LanguageKey.CHATTER_GRRR,
+                LanguageKey.CHATTER_WOOF_WOOF,
+                LanguageKey.CHATTER_HEHE,
+                LanguageKey.CHATTER_PANTING_HEHE,
             ],
             [8] =
             [
@@ -80,6 +90,7 @@ namespace NosCore.Parser.Parsers
                 LanguageKey.CHATTER_ATTACK,
                 LanguageKey.CHATTER_YOU_GOT_LUCKY,
             ],
+            [93] = [LanguageKey.CHATTER_FOR_KORRKOAREN],
             [94] =
             [
                 LanguageKey.CHATTER_ATTACK,
