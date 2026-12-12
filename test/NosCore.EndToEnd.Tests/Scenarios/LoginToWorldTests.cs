@@ -16,6 +16,7 @@ using NosCore.Packets.ServerPackets.Login;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
 namespace NosCore.EndToEnd.Tests.Scenarios
@@ -70,6 +71,19 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var at = entry.OfType<AtPacket>().Single();
             Assert.AreEqual((player.CharacterId, WorldData.Town, (short)85, (short)120), (at.CharacterId, at.MapId, at.PositionX, at.PositionY));
             Assert.IsTrue(entry.OfType<StatPacket>().Any(), "the character's HP and MP are sent");
+        }
+
+        [TestMethod]
+        public async Task EnteringTheWorldSetsTheClientsClockToTheServersTime()
+        {
+            const int ownClock = 1;
+            var before = (await Harness.Stack.AdvanceClockAsync(ownClock, TimeSpan.FromSeconds(1))).ToLocalTime().TimeOfDay;
+
+            await using var client = await Harness.EnterAsync("Alice", channel: ownClock);
+
+            var sent = await client.ExpectAsync<NowTimePacket>(null, "the server's clock");
+            var behind = (new TimeSpan(sent.Hour, sent.Minute, sent.Second) - before + TimeSpan.FromDays(1)).TotalSeconds % 86400;
+            Assert.IsTrue(behind < 30, $"the clock sent is {sent.Hour}:{sent.Minute}:{sent.Second}, the server's was {before}");
         }
 
         [TestMethod]

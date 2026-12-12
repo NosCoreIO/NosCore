@@ -72,6 +72,8 @@ compute and will mask a regression.
 ### Connections
 
 - [ ] Log in, pick a character and play for a few minutes: nothing disconnects
+- [ ] Enter the game: the clock window at the top right, above "Channel : N", shows the server's
+      time and keeps running
 - [ ] Leave the client on the character list for ten minutes, then pick a character: the
       session is still open
 - [ ] Stand still in the world for six minutes: the keep-alive holds the session open
