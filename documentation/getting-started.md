@@ -79,7 +79,7 @@ dotnet NosCore.Parser.dll --folder /path/to/output/parser
 ```
 
 The parser creates the `noscore` database if it is missing, applies every migration, and
-imports the data. It takes a minute or two. Run it again after pulling: the servers do not
+imports the data. It takes about a minute. Run it again after pulling: the servers do not
 migrate, and each of them stops with "The database is N migrations behind this build" when it
 meets an older schema. A change to what the parser imports needs the same run and has no
 such message. Running it again on a database it already filled is safe: it updates the game
