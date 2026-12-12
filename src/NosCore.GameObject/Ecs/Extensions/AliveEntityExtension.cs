@@ -476,13 +476,5 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Flag = aliveEntity.Shop?.ShopId ?? 0
             };
         }
-
-        public static void SetLevel(this PlayerComponentBundle player, byte level)
-        {
-            player.Level = level;
-            player.LevelXp = 0;
-            player.Hp = player.MaxHp;
-            player.Mp = player.MaxMp;
-        }
     }
 }

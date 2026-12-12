@@ -44,13 +44,4 @@ public static class NpcInfoExtensions
             Name = npc.Name[language],
         };
     }
-
-    public static EInfoNpcMonsterPacket GenerateMateInfo(this MateDto mate, NpcMonsterDto npcMonster)
-    {
-        var packet = npcMonster.GenerateNpcInfo(RegionType.EN);
-        packet.Level = mate.Level;
-        packet.MaxHp = npcMonster.MaxHp;
-        packet.MaxMp = npcMonster.MaxMp;
-        return packet;
-    }
 }

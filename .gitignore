@@ -509,3 +509,4 @@ Log.txt
 
 # Claude Code
 .claude/
+coverage*.xml
