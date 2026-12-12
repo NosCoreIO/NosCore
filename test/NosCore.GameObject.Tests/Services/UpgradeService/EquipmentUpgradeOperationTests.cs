@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
+        private Mock<IUpgradeAnnouncementService> _announcements;
         private UpgradeItemOperation _unprotected;
         private UpgradeItemProtectedOperation _protected;
         private InventoryItemInstance _wearable;
@@ -55,10 +56,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
+            _announcements = new Mock<IUpgradeAnnouncementService>();
             _unprotected = new UpgradeItemOperation(_random.Object,
-                new EquipmentUpgradeService(), UpgradeMaterials.Catalog());
+                new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
             _protected = new UpgradeItemProtectedOperation(_random.Object,
-                new EquipmentUpgradeService(), UpgradeMaterials.Catalog());
+                new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
         }
 
         [TestMethod]
@@ -76,6 +78,34 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(SmallGemRemainingShouldBe_, (short)9)
                 .And(GoldShouldBe_, 99_500L)
                 .And(PaymentSendsNoChatLine)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemReachingTenIsAnnouncedToEveryone()
+        {
+            await new Spec("An item upgraded to +10 is announced to every player")
+                .Given(WearableAtUpgrade_, (byte)9)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 10_000_000L)
+                .And(NextRollWillBe_, 0.99999)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)10)
+                .And(TheUpgradeShouldBeAnnouncedAt_, (byte)10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemBelowTenIsNotAnnounced()
+        {
+            await new Spec("An item upgraded to +9 is not announced")
+                .Given(WearableAtUpgrade_, (byte)8)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 10_000_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)9)
+                .And(NothingShouldBeAnnounced)
                 .ExecuteAsync();
         }
 
@@ -553,6 +583,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void ScrollShouldHaveBeenConsumed() =>
             Assert.AreEqual(4, _session.Character.InventoryService.CountItem(ScrollVNum));
+
+        private void TheUpgradeShouldBeAnnouncedAt_(byte upgrade) =>
+            _announcements.Verify(a => a.AnnounceAsync(_session, _wearable.ItemInstance, upgrade), Times.Once);
+
+        private void NothingShouldBeAnnounced() => _announcements.VerifyNoOtherCalls();
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 

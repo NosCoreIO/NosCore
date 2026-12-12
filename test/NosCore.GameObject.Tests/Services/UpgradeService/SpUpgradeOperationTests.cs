@@ -33,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private TestWorld World;
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
+        private Mock<IUpgradeAnnouncementService> _announcements;
         private SpUpgradeOperation _unprotected;
         private SpUpgradeProtectedOperation _protected;
         private SpecialistInstance _card;
@@ -44,10 +45,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
+            _announcements = new Mock<IUpgradeAnnouncementService>();
             _unprotected = new SpUpgradeOperation(_random.Object,
-                new SpUpgradeService(), UpgradeMaterials.Catalog());
+                new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
             _protected = new SpUpgradeProtectedOperation(_random.Object,
-                new SpUpgradeService(), UpgradeMaterials.Catalog());
+                new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
             _session.Character.Gold = 10_000_000;
         }
 
@@ -213,6 +215,45 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual((byte)16, _card.Upgrade);
             Assert.AreEqual(100 - 2, Count(UpgradeMaterials.VNum(MaterialType.DragonGem)));
             Assert.AreEqual(100 - 1, Count(UpgradeMaterials.VNum(MaterialType.DimensiolithShard)));
+        }
+
+        [TestMethod]
+        public async Task ACardReachingFifteenIsAnnouncedToEveryone()
+        {
+            PlaceCard(upgrade: 14, spLevel: 99);
+            AddMaterials();
+            Roll(0.99);
+
+            await UpgradeAsync(_unprotected);
+
+            Assert.AreEqual((byte)15, _card.Upgrade);
+            _announcements.Verify(a => a.AnnounceAsync(_session, _card, 15), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ACardBelowFifteenIsNotAnnounced()
+        {
+            PlaceCard(upgrade: 13, spLevel: 99);
+            AddMaterials();
+            Roll(0.99);
+
+            await UpgradeAsync(_unprotected);
+
+            Assert.AreEqual((byte)14, _card.Upgrade);
+            _announcements.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task AFailedUpgradeIsNotAnnounced()
+        {
+            PlaceCard(upgrade: 14, spLevel: 99);
+            AddMaterials();
+            Roll(0.5);
+
+            await UpgradeAsync(_protected);
+
+            Assert.AreEqual((byte)14, _card.Upgrade);
+            _announcements.VerifyNoOtherCalls();
         }
 
         private void PlaceCard(byte upgrade, byte spLevel, SpecialistUpgradeMaterial materials = SpecialistUpgradeMaterial.Souls)

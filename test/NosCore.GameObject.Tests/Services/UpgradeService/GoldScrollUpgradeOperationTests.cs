@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _operation = new UpgradeItemGoldScrollOperation(_random.Object, new EquipmentUpgradeService(), UpgradeMaterials.Catalog());
+            _operation = new UpgradeItemGoldScrollOperation(_random.Object, new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), Mock.Of<IUpgradeAnnouncementService>());
         }
 
         [TestMethod]

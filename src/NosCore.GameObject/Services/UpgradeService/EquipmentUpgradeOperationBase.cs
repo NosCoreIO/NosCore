@@ -35,9 +35,12 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
 // attempt; a success releases the fixed level. It does not protect against destruction.
 public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
-        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog)
+        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
     : UpgradeOperation(random)
 {
+    // Every player is told of an item reaching this level or above.
+    private const byte AnnouncedFrom = 10;
+
     public override NpcService? Service => NpcService.EquipmentUpgrade;
 
     protected abstract bool IsProtected { get; }
@@ -170,6 +173,11 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
         UpgradeOutcome outcome, List<IPacket> playerPackets)
     {
         await base.EmitOutcomeEffectsAsync(session, ctx, outcome, playerPackets);
+        if (outcome == UpgradeOutcome.Success && ctx.Source.ItemInstance is WearableInstance { Upgrade: >= AnnouncedFrom } wearable)
+        {
+            await announcements.AnnounceAsync(session, wearable, wearable.Upgrade);
+        }
+
         if (ctx.ExtraData is ReinforcementState { AmuletExpired: true })
         {
             await AnnounceExpiredAmuletAsync(session, playerPackets);

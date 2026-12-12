@@ -16,8 +16,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
 public sealed class SpUpgradeOperation(IRandomProvider random,
-        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpNoProtection;
 
@@ -28,8 +28,8 @@ public sealed class SpUpgradeOperation(IRandomProvider random,
 
 [UsedImplicitly]
 public sealed class SpUpgradeProtectedOperation(IRandomProvider random,
-        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected;
 
@@ -40,8 +40,8 @@ public sealed class SpUpgradeProtectedOperation(IRandomProvider random,
 
 [UsedImplicitly]
 public sealed class SpUpgradeProtected2Operation(IRandomProvider random,
-        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog)
+        ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected2;
 
