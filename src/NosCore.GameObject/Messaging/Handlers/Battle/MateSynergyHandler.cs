@@ -40,12 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
         private async Task MonsterDefeatedAsync(IAliveEntity killer)
         {
-            PlayerComponentBundle? owner = killer switch
-            {
-                PlayerComponentBundle player => player,
-                MateComponentBundle mate when sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var found) => found,
-                _ => null,
-            };
+            var owner = killer.ControllingPlayer(sessionRegistry);
 
             var killerCards = Cards(killer);
             foreach (var card in killerCards.Where(c => c.Effect() == BCardEffect.MateSynergyBuffOnSelfOnMonsterKillChance))
@@ -70,7 +65,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
         private async Task MateDefeatedAsync(MateComponentBundle fallen)
         {
-            if (!sessionRegistry.TryGetCharacter(s => s.CharacterId == fallen.OwnerId, out var owner))
+            if (fallen.Owner(sessionRegistry) is not { } owner)
             {
                 return;
             }

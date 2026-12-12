@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -31,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 : Task.CompletedTask;
 
         private (PlayerComponentBundle Owner, MateModel Mate)? Owner(IAliveEntity entity) =>
-            entity is MateComponentBundle mate && sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner)
+            entity is MateComponentBundle mate && mate.Owner(sessionRegistry) is { } owner
                 ? (owner, mate.Mate)
                 : null;
     }

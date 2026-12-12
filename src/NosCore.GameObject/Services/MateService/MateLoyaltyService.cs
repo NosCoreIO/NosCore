@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Services.MateService
         public async Task TickAsync(MapInstance mapInstance)
         {
             if (minilandRegistry.GetByMapInstanceId(mapInstance.MapInstanceId) is not { } miniland
-                || !sessionRegistry.TryGetCharacter(s => s.CharacterId == miniland.OwnerId, out var owner)
+                || sessionRegistry.Character(miniland.OwnerId) is not { } owner
                 || owner.MapInstanceId != mapInstance.MapInstanceId)
             {
                 return;

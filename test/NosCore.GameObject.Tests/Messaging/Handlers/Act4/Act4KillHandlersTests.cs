@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -63,6 +64,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Act4
             await pet.SpawnAsync(_session.Character, _glacernon, 5, 5);
 
             await KillAsync(Spawn(Monster), pet.Entity.NotNull());
+
+            Assert.AreEqual(_session.Character.CharacterId, _credited.NotNull().CharacterId);
+        }
+
+        [TestMethod]
+        public async Task ASummonsKillCountsForItsSummoner()
+        {
+            var summon = Spawn(Monster);
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(_session.Character.Handle, true, null));
+
+            await KillAsync(Spawn(Monster), summon);
 
             Assert.AreEqual(_session.Character.CharacterId, _credited.NotNull().CharacterId);
         }

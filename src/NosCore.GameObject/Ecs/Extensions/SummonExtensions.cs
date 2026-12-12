@@ -7,6 +7,7 @@
 using Arch.Core;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Extensions;
@@ -49,4 +50,26 @@ public static class SummonExtensions
             _ => null,
         };
     }
+
+    // The character a player, a pet or partner, or a player's summon acts for.
+    public static long? ControllingCharacterId(this IAliveEntity? entity) => entity switch
+    {
+        PlayerComponentBundle player => player.CharacterId,
+        MateComponentBundle mate => mate.OwnerId,
+        MonsterComponentBundle monster => monster.Summoner().ControllingCharacterId(),
+        _ => null,
+    };
+
+    // Null when that character is not logged in.
+    public static PlayerComponentBundle? ControllingPlayer(this IAliveEntity? entity, ISessionRegistry sessions) =>
+        entity is PlayerComponentBundle player ? player : sessions.Character(entity.ControllingCharacterId());
+
+    public static PlayerComponentBundle? Owner(this MateComponentBundle mate, ISessionRegistry sessions) =>
+        sessions.Character(mate.OwnerId);
+
+    public static PlayerComponentBundle? Character(this ISessionRegistry sessions, long? characterId) =>
+        characterId is { } id && sessions.GetSessionByCharacterId(id) is { } session
+            && session.TryGetCharacter(out var character)
+                ? character
+                : null;
 }

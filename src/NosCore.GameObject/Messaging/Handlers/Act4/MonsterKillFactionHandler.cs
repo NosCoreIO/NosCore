@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
@@ -28,14 +29,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Act4
                 return Task.CompletedTask;
             }
 
-            return Killer(evt) is { } killer ? factionWarService.RecordMonsterKillAsync(killer) : Task.CompletedTask;
+            return evt.Killer.ControllingPlayer(sessionRegistry) is { } killer
+                ? factionWarService.RecordMonsterKillAsync(killer)
+                : Task.CompletedTask;
         }
-
-        private PlayerComponentBundle? Killer(EntityDiedEvent evt) => evt.Killer switch
-        {
-            PlayerComponentBundle player => player,
-            MateComponentBundle mate when sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner) => owner,
-            _ => null,
-        };
     }
 }

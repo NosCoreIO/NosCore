@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
@@ -22,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         public Task Handle(EntityDiedEvent evt)
         {
             if (evt.Victim is not MateComponentBundle mate
-                || !sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner))
+                || mate.Owner(sessionRegistry) is not { } owner)
             {
                 return Task.CompletedTask;
             }
