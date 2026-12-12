@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         [TestMethod]
         public async Task OpeningACollectableObjectStartsTheBar()
         {
-            await new Spec("Opening a collectable map object starts a five second bar that sends guri 400 back")
+            await new Spec("Opening a collectable map object starts a four second bar that sends guri 400 back")
                 .Given(AMapObjectWhoseCollectFlagIs_, true)
                 .WhenAsync(OpeningTheObject)
                 .Then(TheCollectBarShouldBeSent)
@@ -82,15 +82,16 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         [TestMethod]
-        public async Task FinishingTheBarGivesTheItemAndHidesTheObject()
+        public async Task FinishingTheBarGivesTheItemAndLeavesTheObject()
         {
-            await new Spec("Once the bar has run the object's item is given and the object goes out until it respawns")
+            await new Spec("Once the bar has run the object's item is given and the object stays on the map")
                 .Given(AMapObjectWhoseCollectFlagIs_, true)
                 .AndAsync(OpeningTheObject)
                 .And(SecondsPass_, 5)
                 .WhenAsync(SendingTheCollectGuri)
                 .Then(ThePlayerShouldHave_OfTheItem, 1)
-                .And(TheObjectShouldBeOut)
+                .And(TheObjectShouldStillStand)
+                .And(TheReceivedItemShouldBeAnnouncedInTheMiddleOfTheScreen)
                 .And(TheCollectShouldBeRaised)
                 .ExecuteAsync();
         }
@@ -159,15 +160,15 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         [TestMethod]
-        public async Task ACollectedObjectCannotBeCollectedAgainBeforeItRespawns()
+        public async Task ACollectedObjectCanBeCollectedAgain()
         {
-            await new Spec("Opening an object that was just collected starts no new bar")
+            await new Spec("Opening an object that was just collected starts a new bar")
                 .Given(AMapObjectWhoseCollectFlagIs_, true)
                 .AndAsync(OpeningTheObject)
                 .And(SecondsPass_, 5)
                 .AndAsync(SendingTheCollectGuri)
                 .WhenAsync(OpeningTheObject)
-                .Then(TheOpeningShouldBeRefused)
+                .Then(TheCollectBarShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -256,7 +257,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private void TheCollectBarShouldBeSent()
         {
             var delay = _session.LastPackets.OfType<DelayPacket>().Single();
-            Assert.AreEqual(5000, delay.Delay);
+            Assert.AreEqual(4000, delay.Delay);
             Assert.AreEqual(DelayPacketType.InUse, delay.Type);
             var guri = ((ClientGuriPacket)delay.Packet.NotNull()).NotNull();
             Assert.AreEqual(GuriPacketType.CollectItem, guri.Type);
@@ -278,23 +279,15 @@ namespace NosCore.GameObject.Tests.Services.CollectService
             Assert.AreEqual(amount, Convert.ToInt32(message.Game18NArguments[1]));
         }
 
-        private void TheOpeningShouldBeRefused()
-        {
-            Assert.IsFalse(_started);
-            NoBarShouldBeSent();
-        }
-
         private void ThePlayerShouldHave_OfTheItem(int amount)
         {
             Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(ItemVNum));
         }
 
-        private void TheObjectShouldBeOut()
+        private void TheReceivedItemShouldBeAnnouncedInTheMiddleOfTheScreen()
         {
-            Assert.IsFalse(_session.Character.MapInstance.GetNpcById(MapNpcId).NotNull().IsAlive);
-            var removed = _session.Character.MapInstance.LastPackets.OfType<OutPacket>().Single();
-            Assert.AreEqual(VisualType.Npc, removed.VisualType);
-            Assert.AreEqual(MapNpcId, removed.VisualId);
+            var message = _session.LastPackets.OfType<MsgiPacket>().Single(p => p.Message == Game18NConstString.ReceivedThisItem);
+            Assert.AreEqual(ItemVNum, Convert.ToInt32(message.Game18NArguments[0]));
         }
 
         private void TheObjectShouldStillStand()
