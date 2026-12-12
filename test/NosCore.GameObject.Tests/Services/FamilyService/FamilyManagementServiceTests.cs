@@ -272,6 +272,30 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task APartyOfTwoCannotFoundAFamily()
+        {
+            await new Spec("A party of two is told three members are needed")
+                .Given(TheSessionIsInAPartyWithTheSecondFounderOnly)
+                .WhenAsync(TheSessionOffersToCreateAFamily)
+                .Then(TheSessionShouldBeToldThreeMembersAreNeeded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFoundersAreCheckedAgainWhenTheNameIsGiven()
+        {
+            await new Spec("A founder who joined another family before the name was given blocks the creation")
+                .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
+                .And(TheSessionHas_Gold, CreationPrice)
+                .And(TheSecondFounderHasAFamily)
+                .WhenAsync(TheSessionCreatesTheFamily_, "Testers")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.OneMemberAlreadyHaveAFamily)
+                .And(NoFamilyShouldBeCreated)
+                .And(TheSessionShouldHave_Gold, CreationPrice)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AFounderAlreadyInAFamilyBlocksTheCreation()
         {
             await new Spec("No founder may already have a family")
@@ -336,12 +360,14 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
-        public async Task AFamilyNameHasNoSpace()
+        [DataRow("Two Words")]
+        [DataRow("Tab\tName")]
+        public async Task AFamilyNameHasNoSpace(string name)
         {
             await new Spec("A family name with a character names cannot hold is refused")
                 .Given(TheSessionIsInAPartyOfThreeEligibleFounders)
                 .And(TheSessionHas_Gold, CreationPrice)
-                .WhenAsync(TheSessionCreatesTheFamily_, "Two Words")
+                .WhenAsync(TheSessionCreatesTheFamily_, name)
                 .Then(TheSessionShouldBeTold_, Game18NConstString.InvalidCharacterInName)
                 .And(NoFamilyShouldBeCreated)
                 .ExecuteAsync();
@@ -433,6 +459,29 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Then(TheNoticeShouldBeStoredAs_, "welcome")
                 .And(TheNoticeShouldBe_, "welcome")
                 .And(TheFamilyShouldBeRefreshedForEveryone)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AKeeperSetsTheNoticeWhenTheFamilyAllowsIt()
+        {
+            await new Spec("A keeper the family lets write the notice sets it")
+                .Given(TheSessionIs_, FamilyAuthority.Manager)
+                .And(KeepersMayWriteTheNotice)
+                .WhenAsync(TheSessionSetsTheNotice_, "welcome")
+                .Then(TheNoticeShouldBeStoredAs_, "welcome")
+                .And(TheNoticeShouldBe_, "welcome")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AKeeperCannotSetTheNoticeUnlessTheFamilyAllowsIt()
+        {
+            await new Spec("A keeper the family does not let write the notice is told so")
+                .Given(TheSessionIs_, FamilyAuthority.Manager)
+                .WhenAsync(TheSessionSetsTheNotice_, "welcome")
+                .Then(TheSessionShouldBeTold_, Game18NConstString.NotAuthorizedToChangeNoticed)
+                .And(NothingShouldBeStored)
                 .ExecuteAsync();
         }
 
@@ -622,6 +671,19 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 founder.Character.JoinGroup(party);
             }
         }
+
+        private void TheSessionIsInAPartyWithTheSecondFounderOnly()
+        {
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            foreach (var founder in new[] { _session, _secondFounder })
+            {
+                founder.Character.Family = null;
+                founder.Character.Class = CharacterClassType.Swordsman;
+                founder.Character.JoinGroup(party);
+            }
+        }
+
+        private void KeepersMayWriteTheNotice() => _family.ManagerCanNotice = true;
 
         private void TheSecondFounderHasAFamily() => _secondFounder.Character.Family = new Family { FamilyId = 77 };
 

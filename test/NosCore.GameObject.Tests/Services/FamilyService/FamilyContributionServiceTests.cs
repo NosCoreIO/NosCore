@@ -179,6 +179,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ADailyMessageCountsTowardsTheFamilyMissions()
+        {
+            await new Spec("A daily message advances the family's daily message missions and shares the completed ones")
+                .Given(TheDailyMessageCompletesQuest_, (short)9037)
+                .WhenAsync(AMemberWritesTheDailyMessage)
+                .Then(TheFamilyShouldAdvance_With_Once, FamilyQuestObjective.DailyMessage, (int?)null)
+                .And(QuestCompletionOf_ShouldBeShared, (short)9037)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AGlacernonEnemyDefeatedCountsForTheMember()
         {
             await new Spec("A member defeating an enemy in Glacernon advances the family's enemy missions once, without a history line")
@@ -298,6 +309,15 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void Member_ShouldNotAdvance_(int characterId, FamilyQuestObjective objective) =>
             _hub.Verify(s => s.AdvanceQuestsAsync(FamilyId, characterId, objective, It.IsAny<int>(), It.IsAny<int?>()), Times.Never);
+
+        private void TheDailyMessageCompletesQuest_(short questId) =>
+            _hub.Setup(s => s.AdvanceQuestsAsync(FamilyId, null, FamilyQuestObjective.DailyMessage, 1, null))
+                .ReturnsAsync(new FamilyExperienceGain(1, false) { CompletedQuestIds = [questId] });
+
+        private Task AMemberWritesTheDailyMessage() => _service.DailyMessageWrittenAsync(FamilyId);
+
+        private void QuestCompletionOf_ShouldBeShared(short questId) =>
+            CollectionAssert.AreEqual(new[] { questId }, _published.OfType<FamilyChangedData>().Single().CompletedQuestIds);
 
         private Task TheMemberDefeatsAnEnemyInGlacernon() => _service.GlacernonEnemyDefeatedAsync(FamilyId, CharacterId);
 

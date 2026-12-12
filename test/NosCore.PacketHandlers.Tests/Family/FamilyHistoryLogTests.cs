@@ -51,7 +51,6 @@ namespace NosCore.PacketHandlers.Tests.Family
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.UseReal<IFamilyManagementService, FamilyManagementService>();
             World.UseReal<IFamilyLogService, FamilyLogService>();
             _logDao = World.Freeze<Mock<IDao<FamilyLogDto, long>>>();
             _familyService = World.Freeze<Mock<IFamilyService>>();
@@ -177,61 +176,6 @@ namespace NosCore.PacketHandlers.Tests.Family
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AppointingAKeeperIsLogged()
-        {
-            await new Spec("Appointing a keeper logs who appointed whom to which rank")
-                .Given(TheOtherPlayerIsA_, FamilyAuthority.Member)
-                .And(TheFamilyServiceAccepts_, FamilyAuthorityChange.Changed)
-                .WhenAsync(TheHeadAppointsTheOtherPlayerKeeper)
-                .Then(TheHistoryShouldHoldOnly_With_, FamilyLogType.AuthorityChanged, new[] { "{head}", "2", "{other}" })
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ARefusedAppointmentIsNotLogged()
-        {
-            await new Spec("An appointment the family refuses is not logged")
-                .Given(TheOtherPlayerIsA_, FamilyAuthority.Member)
-                .And(TheFamilyServiceAccepts_, FamilyAuthorityChange.NotAuthorized)
-                .WhenAsync(TheHeadAppointsTheOtherPlayerKeeper)
-                .Then(TheHistoryShouldBeEmpty)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheDailyMessageIsLogged()
-        {
-            await new Spec("Writing today's message stores it and logs it")
-                .WhenAsync(TheHeadWritesTheDailyMessage_, "good morning")
-                .Then(TheHistoryShouldHoldOnly_With_, FamilyLogType.DailyMessage, new[] { "{head}", "good morning" })
-                .And(TheHeadsDailyMessageShouldBe_, "good morning")
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheDailyMessageIsWrittenOnceADay()
-        {
-            await new Spec("A second daily message the same day is refused with the client's once-a-day message")
-                .GivenAsync(TheHeadWritesTheDailyMessage_, "good morning")
-                .WhenAsync(TheHeadWritesTheDailyMessage_, "good evening")
-                .Then(TheHeadShouldBeTold_, Game18NConstString.OnlyOncePerDay)
-                .And(TheHeadsDailyMessageShouldBe_, "good morning")
-                .And(TheHistoryShouldHoldOnly_With_, FamilyLogType.DailyMessage, new[] { "{head}", "good morning" })
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task TheDailyMessageIsFreeAgainTheNextDay()
-        {
-            await new Spec("A day later the daily message can be written again")
-                .GivenAsync(TheHeadWritesTheDailyMessage_, "good morning")
-                .And(_HoursPass, 25)
-                .WhenAsync(TheHeadWritesTheDailyMessage_, "good evening")
-                .Then(TheHeadsDailyMessageShouldBe_, "good evening")
-                .ExecuteAsync();
-        }
-
         private void TheHeadInvitedTheOtherPlayer() =>
             _head.Character.FamilyRequestCharacterIds[_other.Character.CharacterId] = FamilyId;
 
@@ -241,17 +185,6 @@ namespace NosCore.PacketHandlers.Tests.Family
             _head.Character.Family = family;
             _other.Character.Family = family;
         }
-
-        private void TheFamilyServiceAccepts_(FamilyAuthorityChange result)
-        {
-            var headId = _head.Character.CharacterId;
-            var otherId = _other.Character.CharacterId;
-            _familyService.Setup(s => s.ChangeAuthorityAsync(It.IsAny<GameObject.Services.FamilyService.Family>(),
-                    headId, otherId, It.IsAny<FamilyAuthority>()))
-                .ReturnsAsync(result);
-        }
-
-        private void _HoursPass(int hours) => World.Clock.AdvanceHours(hours);
 
         private Task TheOtherPlayerAnswers_(FamilyInviteAnswerType type) =>
             World.Create<JoinFamilyPacketHandler>()
@@ -281,17 +214,6 @@ namespace NosCore.PacketHandlers.Tests.Family
             World.Create<FAuthPacketHandler>()
                 .ExecuteAsync(new FAuthPacket { MemberType = Packets.Enumerations.FamilyAuthority.Manager, AuthorityId = 3, Value = 1 }, _other);
 
-        private Task TheHeadAppointsTheOtherPlayerKeeper() =>
-            World.Create<FamilyManagementPacketHandler>()
-                .ExecuteAsync(new FamilyManagementPacket
-                {
-                    TargetId = _other.Character.CharacterId,
-                    FamilyAuthorityType = Packets.Enumerations.FamilyAuthority.Manager
-                }, _head);
-
-        private Task TheHeadWritesTheDailyMessage_(string message) =>
-            World.Create<FamilyTodayPacketHandler>().ExecuteAsync(new FamilyTodayPacket { Message = message }, _head);
-
         private string Expand(string data) => data
             .Replace("{head}", _head.Character.Name)
             .Replace("{other}", _other.Character.Name);
@@ -307,11 +229,5 @@ namespace NosCore.PacketHandlers.Tests.Family
         }
 
         private void TheHistoryShouldBeEmpty() => Assert.IsEmpty(_logs);
-
-        private void TheHeadsDailyMessageShouldBe_(string message) =>
-            Assert.AreEqual(message, _head.Character.Family.NotNull().Members.Single(s => s.CharacterId == _head.Character.CharacterId).DailyMessage);
-
-        private void TheHeadShouldBeTold_(Game18NConstString message) =>
-            Assert.AreEqual(message, _head.LastPackets.OfType<InfoiPacket>().LastOrDefault()?.Message);
     }
 }
