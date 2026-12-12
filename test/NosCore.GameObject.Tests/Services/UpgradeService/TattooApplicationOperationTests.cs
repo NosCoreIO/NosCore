@@ -248,7 +248,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         private void TheSkillListShouldInclude_(short vnum) =>
-            CollectionAssert.Contains(_result.OfType<SkiPacket>().Single().SkillVnums, vnum);
+            CollectionAssert.Contains(_result.OfType<SkiPacket>().Single().Skills?.Select(s => s?.SkillVnum).ToList() ?? [], (short?)vnum);
 
         private void TheAppliedMessageShouldName_(short vnum)
         {

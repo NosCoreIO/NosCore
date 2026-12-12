@@ -208,6 +208,20 @@ namespace NosCore.GameObject.Services.SkillService
             character.Skills[tattoo.SkillVNum] = entry;
         }
 
+        public async Task SetTattooLevelAsync(CharacterSkill tattoo, byte level)
+        {
+            var row = GameObjectMapper.ToCharacterSkillDto(tattoo);
+            row.Level = level;
+            await characterSkillDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
+            tattoo.Level = level;
+        }
+
+        public async Task RemoveTattooAsync(PlayerComponentBundle character, CharacterSkill tattoo)
+        {
+            await characterSkillDao.TryDeleteAsync(tattoo.Id).OrThrowAsync();
+            character.Skills.TryRemove(tattoo.SkillVNum, out _);
+        }
+
         public async Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum)
         {
             var skill = skillCatalog.GetSkill(skillVNum);
