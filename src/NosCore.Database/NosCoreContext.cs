@@ -17,19 +17,6 @@ namespace NosCore.Database
     {
         public NosCoreContext(DbContextOptions options) : base(options)
         {
-            typeof(NosCoreContext).Assembly
-                .GetTypes()
-                .Where(t => t.IsEnum && t.IsPublic)
-                .ToList().ForEach(t =>
-                {
-#pragma warning disable CS0618
-                    var method = NpgsqlConnection.GlobalTypeMapper.GetType().GetMethods().First(o => o.Name == nameof(NpgsqlConnection.GlobalTypeMapper.MapEnum));
-#pragma warning restore CS0618
-                    var generic = method.MakeGenericMethod(t);
-#pragma warning disable CS0618
-                    generic.Invoke(NpgsqlConnection.GlobalTypeMapper, new object?[] { null, null });
-#pragma warning restore CS0618
-                });
         }
 
         public virtual DbSet<Account>? Account { get; set; }
