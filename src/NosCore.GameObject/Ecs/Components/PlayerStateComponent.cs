@@ -35,5 +35,7 @@ public record struct PlayerStateComponent(
     // The run step whose teleport question is open, until the player answers it.
     ScriptDto? OfferedScriptTeleport = null,
     // A raid won since login: the next seal used offers to invite that team again.
-    bool HasWonRaid = false
+    bool HasWonRaid = false,
+    // The Etc slot of the speaker whose message window is open: the client's answer leaves it out.
+    short? OpenSpeakerSlot = null
 );

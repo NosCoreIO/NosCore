@@ -73,6 +73,29 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task TheAnswerUsesUpTheSpeakerWhoseWindowWasOpen()
+        {
+            await new Spec("The client's answer uses up the speaker whose window was open")
+                .Given(ListenerAllowsHeroChat)
+                .WhenAsync(SpeakerIsUsed)
+                .Then(ListenerShouldHearIt)
+                .And(TheSpeakerItemIsUsedUp)
+                .And(NoSpeakerWindowIsOpen)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAnswerWithoutAnOpenSpeakerWindowIsIgnored()
+        {
+            await new Spec("An answer without an open speaker window reaches nobody")
+                .Given(ListenerAllowsHeroChat)
+                .WhenAsync(AnswerIsReceived)
+                .Then(ListenerShouldNotHearIt)
+                .And(TheSpeakerItemIsStillThere)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ALinkedItemReachesTheListenerWithItsInfo()
         {
             await new Spec("A speaker message with a linked item reaches the listener with the item's info")
@@ -116,6 +139,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void TheSpeakerItemIsStillThere() =>
             Assert.IsNotNull(_speaker.Character.InventoryService.LoadBySlotAndType(SpeakerSlot, NoscorePocketType.Etc));
 
+        private void TheSpeakerItemIsUsedUp() =>
+            Assert.IsNull(_speaker.Character.InventoryService.LoadBySlotAndType(SpeakerSlot, NoscorePocketType.Etc));
+
+        private void NoSpeakerWindowIsOpen() =>
+            Assert.IsNull(_speaker.Character.OpenSpeakerSlot);
+
         private void TheSpeakerIsToldThePunishmentLeft()
         {
             var told = _speaker.LastPackets.OfType<SayiPacket>().Single();
@@ -155,12 +184,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void ListenerAllowsHeroChat() => _listener.Character.HeroChatBlocked = false;
 
-        private Task SpeakerIsUsed() =>
+        private Task SpeakerIsUsed()
+        {
+            _speaker.Character.OpenSpeakerSlot = SpeakerSlot;
+            return AnswerIsReceived();
+        }
+
+        private Task AnswerIsReceived() =>
             _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_speaker, new GuriPacket
             {
-                Type = GuriPacketType.TextInput,
+                Type = GuriPacketType.TextInputReply,
                 Argument = 3,
-                VisualId = SpeakerSlot,
+                VisualId = 0,
                 Data = 0,
                 Value = "hello",
             }));
@@ -174,18 +209,21 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _speaker.Character.InventoryService[inventoryItem.ItemInstanceId] = inventoryItem;
         }
 
-        private Task SpeakerIsUsedWithTheLinkedItem() =>
-            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_speaker, new GuriPacket
+        private Task SpeakerIsUsedWithTheLinkedItem()
+        {
+            _speaker.Character.OpenSpeakerSlot = SpeakerSlot;
+            return _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_speaker, new GuriPacket
             {
-                Type = GuriPacketType.TextInput,
+                Type = GuriPacketType.TextInputReply,
                 Argument = 3,
-                VisualId = SpeakerSlot,
+                VisualId = 0,
                 Data = 999,
                 // The speaker line has no typed shape yet (NosCoreIO/NosCore.Packets#704).
 #pragma warning disable NosCorePacketWireFormat
                 Value = $"{(byte)NoscorePocketType.Etc} {LinkedSlot} WTS {{%s}} cheap",
 #pragma warning restore NosCorePacketWireFormat
             }));
+        }
 
         private void ListenerShouldSeeTheLinkedItem()
         {

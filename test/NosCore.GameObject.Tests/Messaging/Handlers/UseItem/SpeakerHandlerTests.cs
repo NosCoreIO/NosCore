@@ -70,6 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Given(ItemWith_, ItemType.Magical, ItemEffectType.Speaker)
                 .WhenAsync(UsingTheItem)
                 .Then(GuriTextInputShouldBeSentForCurrentSlot)
+                .And(TheOpenSpeakerSlotIsKept)
                 .ExecuteAsync();
         }
 
@@ -118,6 +119,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(1u, guri.SecondArgument);
             Assert.AreEqual(7L, guri.EntityId);
         }
+
+        private void TheOpenSpeakerSlotIsKept() =>
+            Assert.AreEqual((short)7, _session.Character.OpenSpeakerSlot);
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

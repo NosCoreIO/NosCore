@@ -27,10 +27,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return Task.CompletedTask;
             }
 
+            evt.ClientSession.Character.OpenSpeakerSlot = evt.InventoryItem.Slot;
             return evt.ClientSession.SendPacketAsync(new GuriPacket
             {
                 Type = GuriPacketType.TextInput,
-                Argument = 3,
+                Argument = Guri.SpeakerHandler.TextInputArgument,
                 SecondArgument = 1,
                 EntityId = evt.InventoryItem.Slot
             });
