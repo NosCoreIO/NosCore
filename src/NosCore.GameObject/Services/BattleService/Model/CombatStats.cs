@@ -132,6 +132,10 @@ public readonly record struct CombatStats(
     int TargetDistance = int.MaxValue,
     // Type 62 subtype 21: percent added to this entity's hits for each cell between it and the target.
     int DamagePerCellPercent = 0,
+    // Type 78 subtype 31: the chance that a basic attack strikes again, and the share of a normal
+    // blow that second strike deals.
+    int SecondBasicAttackChance = 0,
+    int SecondBasicAttackPercent = 0,
     // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
     // hits leave the target at 1 HP at least.
     bool CannotDie = false,

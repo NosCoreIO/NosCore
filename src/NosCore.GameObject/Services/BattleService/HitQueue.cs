@@ -175,6 +175,10 @@ public sealed class HitQueue(
             var damage = debuffOnly ? new DamageResult(0, SuPacketHitMode.NoDamageSuccess)
                 : request.Skill.FixedDamage is { } fixedDamage ? new DamageResult(fixedDamage, SuPacketHitMode.SuccessAttack)
                 : damageCalculator.Calculate(attackerStats, defenderStats, request.Skill);
+            if (request.Skill.DamagePercent != 100 && request.Skill.FixedDamage == null)
+            {
+                damage = damage with { Damage = (int)((long)damage.Damage * request.Skill.DamagePercent / 100) };
+            }
             if (damage.HitMode == SuPacketHitMode.CriticalAttack)
             {
                 limitedUseChance.CountCriticalHit(request.Origin);

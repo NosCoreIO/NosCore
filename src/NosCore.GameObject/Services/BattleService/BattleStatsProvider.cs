@@ -386,6 +386,11 @@ public sealed class BattleStatsProvider(
                 {
                     (totals.SkillBonuses ??= []).Add(skillBonus);
                 }
+                else if (effect == BCardEffect.TeamArenaBuffSecondBasicAttackChance)
+                {
+                    totals.SecondBasicAttackChance += card.FirstData;
+                    totals.SecondBasicAttackPercent = Math.Max(totals.SecondBasicAttackPercent, card.SecondData);
+                }
                 else if (effect == BCardEffect.AbsorbedSpiritFairyElementWhenActive)
                 {
                     if (buffs.Any(buff => buff.CardId == card.SecondData))
@@ -473,6 +478,8 @@ public sealed class BattleStatsProvider(
             ExplosionRadius = Math.Max(stats.ExplosionRadius, totals.ExplosionRadius),
             ExplosionDamage = stats.ExplosionDamage + totals.ExplosionDamage,
             AmbushDamage = stats.AmbushDamage + totals.Ambush,
+            SecondBasicAttackChance = stats.SecondBasicAttackChance + totals.SecondBasicAttackChance,
+            SecondBasicAttackPercent = Math.Max(stats.SecondBasicAttackPercent, totals.SecondBasicAttackPercent),
             DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
             FinalCriticalDamagePercent = stats.FinalCriticalDamagePercent + totals.FinalCrit,
             FinalCriticalDamageTakenPercent = stats.FinalCriticalDamageTakenPercent + totals.FinalCritTaken,
@@ -620,7 +627,7 @@ public sealed class BattleStatsProvider(
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
         public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
         public int MonsterDamage, MonsterDamageTakenReduced;
-        public int FairyElement, DamagePerCell;
+        public int FairyElement, DamagePerCell, SecondBasicAttackChance, SecondBasicAttackPercent;
         public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
         public int FinalCrit, FinalCritTaken;

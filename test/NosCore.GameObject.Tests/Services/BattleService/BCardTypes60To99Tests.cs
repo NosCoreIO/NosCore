@@ -230,5 +230,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(ElementRateWith(hyperGravity) + 10, ElementRateWith(hyperGravity, equilibrium));
         }
+    
+        [TestMethod]
+        public void SecondBasicAttackCardsAddTheirChancesAndKeepTheLargestShare()
+        {
+            var stats = StatsWith(1000, Card(BCardEffect.TeamArenaBuffSecondBasicAttackChance, 10, 50),
+                Card(BCardEffect.TeamArenaBuffSecondBasicAttackChance, 5, 40));
+
+            Assert.AreEqual(15, stats.SecondBasicAttackChance);
+            Assert.AreEqual(50, stats.SecondBasicAttackPercent);
+        }
     }
 }
