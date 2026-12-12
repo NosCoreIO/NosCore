@@ -93,11 +93,8 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 NullLogger<ExchangeService>.Instance,
                 World.LogLanguageLocalizer, World.SessionRegistry, Clock);
 
-            RequestHandler = new ExchangeRequestPackettHandler(Exchange, NullLogger<ExchangeRequestPackettHandler>.Instance,
-                Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry,
-                CreateTransferService(), Clock, World.Create<IBankService>());
-            ListHandler = new ExcListPacketHandler(Exchange, NullLogger<ExcListPacketHandler>.Instance,
-                World.LogLanguageLocalizer, World.SessionRegistry);
+            RequestHandler = RequestHandlerWith(CreateTransferService());
+            ListHandler = new ExcListPacketHandler(TradeWith(CreateTransferService()));
 
             ItemProvider = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
             {
@@ -109,6 +106,13 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 }
             }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
         }
+
+        private TradeService TradeWith(ITransferService transfer) =>
+            new(Exchange, NullLogger<TradeService>.Instance, Blacklist.Object, World.LogLanguageLocalizer,
+                World.SessionRegistry, transfer, Clock, World.Create<IBankService>());
+
+        private ExchangeRequestPackettHandler RequestHandlerWith(ITransferService transfer) =>
+            new(TradeWith(transfer), NullLogger<ExchangeRequestPackettHandler>.Instance, World.LogLanguageLocalizer, World.SessionRegistry);
 
         private TransferService CreateTransferService()
         {
@@ -518,9 +522,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             transfer.Setup(t => t.TransferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>(),
                     It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
                 .Returns(_heldTransfer.Task);
-            _heldHandler = new ExchangeRequestPackettHandler(Exchange, NullLogger<ExchangeRequestPackettHandler>.Instance,
-                Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry,
-                transfer.Object, Clock, World.Create<IBankService>());
+            _heldHandler = RequestHandlerWith(transfer.Object);
         }
 
         private void RequesterConfirmsWhileTheTransferIsHeld()
@@ -565,8 +567,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             transfer.Setup(t => t.TransferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>(),
                     It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
                 .ThrowsAsync(new InvalidOperationException());
-            RequestHandler = new ExchangeRequestPackettHandler(Exchange, NullLogger<ExchangeRequestPackettHandler>.Instance,
-                Blacklist.Object, World.LogLanguageLocalizer, World.SessionRegistry, transfer.Object, Clock, World.Create<IBankService>());
+            RequestHandler = RequestHandlerWith(transfer.Object);
         }
 
         private async Task BothConfirmAndTheBugSurfaces()

@@ -58,7 +58,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             ItemProvider = new ItemGenerationService(new ItemCatalog(items),
                 NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
 
-            Handler = World.Create<ExcListPacketHandler>();
+            Handler = World.UseReal<ITradeService, TradeService>().Create<ExcListPacketHandler>();
         }
 
         [TestMethod]
