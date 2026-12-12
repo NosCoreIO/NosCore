@@ -167,7 +167,7 @@
     <value>Corrupted Keepalive on client {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Packet with Header {0} is corrupt or PacketDefinition is invalid. Content: {1}</value>
+    <value>Packet without a header is corrupt. Content: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>Database has been initialized.</value>
@@ -197,7 +197,7 @@
     <value>Please enter the directory of files to parse</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>Character changed while changing map. Do not abuse Commands. {0}</value>
+    <value>Character changed while changing map. Do not abuse Commands.</value>
   </data>
   <data name="GROUPREQUESTTYPE_UNKNOWN" xml:space="preserve">
     <value>Unknown Group request type</value>
@@ -532,10 +532,10 @@
     <value>Failed to modify bazaar item.</value>
   </data>
   <data name="DIRECT_ACCESS_OBJECT_DETECTED" xml:space="preserve">
-    <value>Direct access object detected.</value>
+    <value>Direct access object detected: {0} - {1}.</value>
   </data>
   <data name="TRY_OLD_AUTH" xml:space="preserve">
-    <value>Trying old authentication method.</value>
+    <value>Trying old authentication method for {0}.</value>
   </data>
   <data name="SHOPSKILLS_LOADED" xml:space="preserve">
     <value>{0} Shop Skills loaded.</value>
@@ -544,7 +544,7 @@
     <value>Invalid chunk format.</value>
   </data>
   <data name="ITEM_NOT_FOUND" xml:space="preserve">
-    <value>Item not found.</value>
+    <value>Item not found. Pocket {0}, slot {1}.</value>
   </data>
   <data name="QUEST_PRIZES_PARSED" xml:space="preserve">
     <value>{0} Quest Prizes Parsed!</value>

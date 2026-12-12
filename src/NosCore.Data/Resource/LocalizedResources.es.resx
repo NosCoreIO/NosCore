@@ -130,7 +130,7 @@
     <value>Al menos uno de los archivos necesarios no esta presente.</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Â¡Autentificado exitoso!</value>
+    <value>¡Cliente {0} : {1} autenticado con éxito!</value>
   </data>
   <data name="AUTH_ERROR" xml:space="preserve">
     <value>Error de autentificaciÃ³n.</value>
@@ -157,7 +157,7 @@
     <value>Cliente ha llegado con SessionId = {0}</value>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>ConexiÃ³n cerrada.</value>
+    <value>Cliente desconectado. ClientId = {SessionId}</value>
   </data>
   <data name="CONNECTION_LOST" xml:space="preserve">
     <value>ConexiÃ³n perdida.</value>
@@ -166,7 +166,7 @@
     <value>"KeepAlive" corrupto en el cliente: {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Paquete con "cabezera" (Handler) {0} es corrupto o "la definiciÃ³n del paquete" (PaketDefinition) es invalida. Contenido: {1}</value>
+    <value>Paquete sin cabecera corrupto. Contenido: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>La base de datos ha sido inicializada.</value>
@@ -196,7 +196,7 @@
     <value>Por favor, introduzca el directorio de los archivos para comenzar el anÃ¡lisis.</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>El personaje cambio mientras se estaba cambiando el mapa. No abuse de los comandos. {0}</value>
+    <value>El personaje cambió mientras se cambiaba de mapa. No abuse de los comandos.</value>
   </data>
   <data name="GROUPREQUESTTYPE_UNKNOWN" xml:space="preserve">
     <value>GroupRequestType desconocida</value>

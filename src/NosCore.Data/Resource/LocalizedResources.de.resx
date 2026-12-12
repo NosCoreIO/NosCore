@@ -133,7 +133,7 @@
     <value>Mindestens eine der erforderlichen Dateien fehlen</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Authentifizierung erfolgreich!</value>
+    <value>Client {0} : {1} erfolgreich authentifiziert!</value>
     <comment>check</comment>
   </data>
   <data name="AUTH_API_SUCCESS" xml:space="preserve">
@@ -179,7 +179,7 @@
     <value>Client verbunden, SessionId: {0}</value>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>Verbindung geschlossen!</value>
+    <value>Client getrennt. ClientId = {SessionId}</value>
   </data>
   <data name="CONNECTION_LOST" xml:space="preserve">
     <value>Verbindung verloren!</value>
@@ -188,7 +188,7 @@
     <value>Beschädigtes Keepalive auf dem Client {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Paket mit Header {0} ist beschädigt oder besitzt eine ungültige PaketDefinition. Content: {1}</value>
+    <value>Paket ohne Header ist beschädigt. Inhalt: {0}</value>
     <comment>Packet with Header {0} is corrupt or PacketDefinition is invalid. Content: {1}</comment>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
@@ -207,7 +207,7 @@
     <value>{0} DignityLevels wurden geparsed!</value>
   </data>
   <data name="DIRECT_ACCESS_OBJECT_DETECTED" xml:space="preserve">
-    <value>Direkter Objekt Zugriff erkannt.</value>
+    <value>Direkter Objektzugriff erkannt: {0} - {1}.</value>
   </data>
   <data name="DONE" xml:space="preserve">
     <value>Laden abgeschlossen!</value>
@@ -222,13 +222,13 @@
     <value>Bitte gib das Verzeichnis mit den Dateien zum laden an.</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>Charakter während des Kartenwechseln geändert. Missbrauche keine Befehle.{0}</value>
+    <value>Charakter während des Kartenwechsels geändert. Missbrauche keine Befehle.</value>
   </data>
   <data name="FRIEND_REQUEST_DISCONNECTED" xml:space="preserve">
     <value>Deine Freundschaftsanfrage wurde nicht gesendet, da der Spieler nicht Online ist.</value>
   </data>
   <data name="GROUPREQUESTTYPE_UNKNOWN" xml:space="preserve">
-    <value>Unbekannter Gruppeneinladungs Typ {0}</value>
+    <value>Unbekannter Gruppeneinladungstyp</value>
     <comment>insert missing type data</comment>
   </data>
   <data name="HANDLER_NOT_FOUND" xml:space="preserve">
@@ -277,7 +277,7 @@
     <value>Falsches Password!</value>
   </data>
   <data name="INVITETYPE_UNKNOWN" xml:space="preserve">
-    <value>Unbekannter Einladungs typ {0}.</value>
+    <value>Unbekannter Einladungstyp</value>
     <comment>insert missing type data</comment>
   </data>
   <data name="ITEMS_LOADED" xml:space="preserve">
@@ -287,7 +287,7 @@
     <value>{0} items geladen!</value>
   </data>
   <data name="ITEM_NOT_FOUND" xml:space="preserve">
-    <value>Item wurde nicht gefunden!</value>
+    <value>Item nicht gefunden. Tasche {0}, Slot {1}.</value>
   </data>
   <data name="LOADING_MAPINSTANCES" xml:space="preserve">
     <value>Lade MapInstanzen</value>
@@ -497,7 +497,7 @@
     <value>Supporter</value>
   </data>
   <data name="TRY_OLD_AUTH" xml:space="preserve">
-    <value>Alte Authentikation versuchen</value>
+    <value>Alte Authentifizierungsmethode für {0} wird versucht.</value>
   </data>
   <data name="UNABLE_TO_REQUEST_GROUP" xml:space="preserve">
     <value>Die Gruppe kann nicht erriecht werden</value>
@@ -513,7 +513,7 @@
     <value>Unbekannter PicketTyp</value>
   </data>
   <data name="UNKWNOWN_RECEIVERTYPE" xml:space="preserve">
-    <value>Unbekannter Empfänger typ: {0}</value>
+    <value>Unbekannter Empfängertyp</value>
     <comment>insert missing type data</comment>
   </data>
   <data name="USER_IS_NOT_A_FRIEND" xml:space="preserve">

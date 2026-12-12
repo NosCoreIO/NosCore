@@ -235,13 +235,13 @@
     <value>Enregistré sur MasterServer.</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Authentification avec succès.</value>
+    <value>Client {0} : {1} authentifié avec succès !</value>
   </data>
   <data name="DATABASE_NOT_UPTODATE" xml:space="preserve">
     <value>La base de données n'est pas à jour.</value>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>Client déconnecté.</value>
+    <value>Client déconnecté. ClientId = {SessionId}</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
     <value>Erreur lors d'un passage à une map.</value>
@@ -253,10 +253,10 @@
     <value>Erreur d'authentification.</value>
   </data>
   <data name="CLIENT_ARRIVED" xml:space="preserve">
-    <value>Client arrivé.</value>
+    <value>Client connecté, SessionId : {0}</value>
   </data>
   <data name="CORRUPTED_KEEPALIVE" xml:space="preserve">
-    <value>Keepalive corrompu.</value>
+    <value>Keepalive corrompu sur le client {0}</value>
   </data>
   <data name="INVALID_PASSWORD" xml:space="preserve">
     <value>Mot de passe invalide.</value>
@@ -271,19 +271,19 @@
     <value>Aucune Map n'a été trouvée.</value>
   </data>
   <data name="MAPMONSTERS_LOADED" xml:space="preserve">
-    <value>Les monstres ont été chargés avec succès !</value>
+    <value>{0} monstres chargés !</value>
   </data>
   <data name="ACCOUNT_ARRIVED" xml:space="preserve">
     <value>Le compte {0} s'est connecté.</value>
   </data>
   <data name="HANDLER_NOT_FOUND" xml:space="preserve">
-    <value>Gestionnaire introuvable.</value>
+    <value>Aucune implémentation de handler trouvée pour le paquet d'en-tête {0}</value>
   </data>
   <data name="MAPS_LOADED" xml:space="preserve">
-    <value>Les maps ont été chargées avec succès !</value>
+    <value>{0} maps chargées !</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Paquet corrompu.</value>
+    <value>Paquet sans en-tête corrompu. Contenu : {0}</value>
   </data>
   <data name="I18N_ACTDESC_PARSED" xml:space="preserve">
     <value>{0} i18n ActDesc parser. Region : {1}</value>
@@ -340,7 +340,7 @@
     <value>{0} PNJ ont été analysés avec succès !</value>
   </data>
   <data name="PARSE_DROPS" xml:space="preserve">
-    <value>{0} Drops ont été analysés avec succès !</value>
+    <value>Voulez-vous analyser les drops ?</value>
   </data>
   <data name="RESPAWNTYPE_PARSED" xml:space="preserve">
     <value>{0} RespawnType ont été analysés avec succès !</value>
@@ -355,7 +355,7 @@
     <value>Canal</value>
   </data>
   <data name="MAPNPCS_LOADED" xml:space="preserve">
-    <value>Les PNJ ont été chargés avec succès !</value>
+    <value>{0} PNJ chargés !</value>
   </data>
   <data name="BAD_DROP_AMOUNT" xml:space="preserve">
     <value>Valeur d'objet incorrect.</value>
@@ -370,7 +370,7 @@
     <value>Vous ne pouvez pas sanctionner un compte d'autorité égale ou supérieure, ni le vôtre.</value>
   </data>
   <data name="ITEMS_LOADED" xml:space="preserve">
-    <value>Les objets ont été chargés avec succès !</value>
+    <value>{0} objets chargés !</value>
   </data>
   <data name="NOT_IN_BLACKLIST" xml:space="preserve">
     <value>Pas présent dans votre liste noire.</value>
@@ -409,13 +409,13 @@
     <value>Pas de propriété speciale sur l'équipement.</value>
   </data>
   <data name="UNKNOWN_EQUIPMENTTYPE" xml:space="preserve">
-    <value>Type d'équipement inconnu.</value>
+    <value>Type d'équipement inconnu : {0}</value>
   </data>
   <data name="UNKWNOWN_RECEIVERTYPE" xml:space="preserve">
     <value>Type de destinataire inconnu.</value>
   </data>
   <data name="VISUALTYPE_UNKNOWN" xml:space="preserve">
-    <value>Type Visuel inconnu.</value>
+    <value>Type visuel inconnu : {0}</value>
   </data>
   <data name="CONNECTION_LOST" xml:space="preserve">
     <value>La connexion au serveur a été perdue.</value>
@@ -451,7 +451,7 @@
     <value>Une carte SP invalide a été détéctée.</value>
   </data>
   <data name="VISUALENTITY_DOES_NOT_EXIST" xml:space="preserve">
-    <value>la visualentity n'existe pas.</value>
+    <value>La VisualEntity n'existe pas : {0}</value>
   </data>
   <data name="CANNOT_TRADE_NOT_TRADABLE_ITEM" xml:space="preserve">
     <value>Vous ne pouvez pas échanger des objets liés a votre compte.</value>
@@ -469,7 +469,7 @@
     <value>Le joueur {0} est en mode magasin privé.</value>
   </data>
   <data name="USER_NOT_IN_EXCHANGE" xml:space="preserve">
-    <value>{0} a annulé l'échange.</value>
+    <value>Le joueur n'est pas en échange.</value>
   </data>
   <data name="FRIEND_REQUEST_DISCONNECTED" xml:space="preserve">
     <value>Ta demande d'ami n'a pu être aboutie car l'utilisateur est déconnecté.</value>
@@ -499,7 +499,7 @@
     <value>Format de bloc invalide.</value>
   </data>
   <data name="DIRECT_ACCESS_OBJECT_DETECTED" xml:space="preserve">
-    <value>Un accès direct à l'objet a été détecté: {0} - {1}.</value>
+    <value>Accès direct à l'objet détecté : {0} - {1}.</value>
   </data>
   <data name="NOT_IN_FRIENDLIST" xml:space="preserve">
     <value>L'utilisateur n'est pas dans la liste d'amis.</value>
@@ -508,7 +508,7 @@
     <value>{0} ShopSkills chargés !</value>
   </data>
   <data name="TRY_OLD_AUTH" xml:space="preserve">
-    <value>Essayez d'utiliser l'ancienne méthode d'autorisation {0}.</value>
+    <value>Essai de l'ancienne méthode d'authentification pour {0}.</value>
   </data>
   <data name="UNKNOWN" xml:space="preserve">
     <value>Inconnu</value>
