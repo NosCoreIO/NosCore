@@ -53,6 +53,9 @@ public interface IBuffService
 
     Task RemoveBadAsync(IAliveEntity target, byte maxLevel);
 
+    // 57/21: each hit taken may strip one random debuff up to the card's level.
+    Task ShakeOffDebuffAsync(IAliveEntity target);
+
     // Ends every buff that carries the effect.
     Task RemoveEffectAsync(IAliveEntity target, BCardEffect effect);
 
@@ -74,7 +77,7 @@ public interface IBuffService
     bool HasEffect(IAliveEntity target, BCardEffect effect);
 
     // The HP the caster's buffs take each time it casts a skill.
-    Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0);
+    Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0, bool attackSkill = false);
 
     // Drops buffs whose ExpiresAt is past `now` and takes their icons down itself.
     Task<IReadOnlyList<BuffInstance>> TickAsync(IAliveEntity target);

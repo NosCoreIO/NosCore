@@ -627,6 +627,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] As an archer, hit a monster from 2 cells with a plain ranged skill: the damage drops; with a skill that
       carries 16/31 (for example skill 1067) it does not
 
+### Waterfall cards — BCard types 56/31 and 57/21
+
+- [ ] Under card 923 (Waterfall Anger, 3%), cast an attack skill: the HP drops by 3% of what was left and a damage number
+      shows over the character; a support skill costs no HP
+- [ ] Under card 899 (Under the Waterfall, 57/21) with a level 4 or lower debuff on, take a hit: one such debuff goes
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

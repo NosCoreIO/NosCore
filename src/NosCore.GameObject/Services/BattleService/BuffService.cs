@@ -317,6 +317,35 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     public Task RemoveBadAsync(IAliveEntity target, byte maxLevel) => RemoveUpToLevelAsync(target, BuffType.Bad, maxLevel);
 
+    public async Task ShakeOffDebuffAsync(IAliveEntity target)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return;
+        }
+
+        var now = clock.GetCurrentInstant();
+        foreach (var bCard in GetActiveBuffs(target).SelectMany(b => b.BCards)
+                     .Where(b => b.Effect() == BCardEffect.SummonedMonsterAttackRemoveDebuffOnHitChance).ToList())
+        {
+            if (!Rolls(bCard.SecondData))
+            {
+                continue;
+            }
+
+            var removable = buffs
+                .Where(b => !b.Value.FromSkill && b.Value.BuffType == BuffType.Bad && b.Value.ExpiresAt > now
+                    && cardCatalog.GetCard(b.Key) is { } card && card.Level <= bCard.FirstData)
+                .Select(b => b.Key)
+                .ToList();
+            if (removable.Count > 0 && buffs.TryRemove(removable[randomProvider.Next(0, removable.Count)], out var removed))
+            {
+                await SendIconRemovalAsync(target, removed);
+            }
+        }
+    }
+
     private Task RemoveUpToLevelAsync(IAliveEntity target, BuffType buffType, int maxLevel) =>
         RemoveWhereAsync(target, (buff, card) =>
             buff.BuffType == buffType && !(buff.Static && buffType == BuffType.Good) && card.Level <= maxLevel);
@@ -838,7 +867,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         return successes;
     }
 
-    public Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0) => caster.OnMapAsync(async () =>
+    public Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0, bool attackSkill = false) => caster.OnMapAsync(async () =>
     {
         long loss = 0;
         foreach (var buff in GetActiveBuffs(caster))
@@ -852,6 +881,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 else if (bCard.Effect() == BCardEffect.HealingBurningAndCastingHpDecreasedByConsumingMp)
                 {
                     loss += (long)mpSpent * bCard.FirstData / 100;
+                }
+                else if (attackSkill && bCard.Effect() == BCardEffect.FourthGlacernonFamilyRaidHpCostOnAttackSkill)
+                {
+                    loss += (long)caster.Hp * bCard.FirstData / 100;
                 }
             }
         }

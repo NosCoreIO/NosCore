@@ -58,6 +58,27 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private short[] Active() => _buffs.GetActiveBuffs(_session.Character).Select(b => b.CardId).OrderBy(i => i).ToArray();
 
         [TestMethod]
+        public async Task AHitTakenMayShakeOffOneDebuffUpToTheCardsLevel()
+        {
+            await ApplyAsync(Card(9, BuffType.Good, 1), Effect(BCardEffect.SummonedMonsterAttackRemoveDebuffOnHitChance, 4, 50));
+
+            await _buffs.ShakeOffDebuffAsync(_session.Character);
+
+            CollectionAssert.AreEqual(new short[] { 2, 3, 4, 9 }, Active());
+        }
+
+        [TestMethod]
+        public async Task AFailedRollShakesOffNothing()
+        {
+            await ApplyAsync(Card(9, BuffType.Good, 1), Effect(BCardEffect.SummonedMonsterAttackRemoveDebuffOnHitChance, 4, 50));
+            _roll = 60;
+
+            await _buffs.ShakeOffDebuffAsync(_session.Character);
+
+            CollectionAssert.AreEqual(new short[] { 1, 2, 3, 4, 9 }, Active());
+        }
+
+        [TestMethod]
         public async Task ASkillRemovesEveryBadEffectUpToItsLevel()
         {
             await _buffs.InflictCardsAsync(_session.Character, null, [Effect(BCardEffect.LightAndShadowRemoveBadEffects, 4)]);

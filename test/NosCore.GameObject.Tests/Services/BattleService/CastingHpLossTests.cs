@@ -7,6 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -103,6 +104,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(CastingASkillAsync)
                 .Then(TheCharacterShouldHaveLost_Hp, 0)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAttackSkillCostsAShareOfTheHpLeft()
+        {
+            await new Spec("Under Waterfall Anger an attack skill cast at 1000 HP costs 3% of it")
+                .Given(TheCharacterHas_Hp, 1000)
+                .AndAsync(ALevel_MonsterInflicts_, (byte)10, HpCostOnAttack(3))
+                .WhenAsync(CastingASkillAsync)
+                .Then(TheCharacterShouldHaveLost_Hp, 30)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASupportSkillCostsNoShareOfTheHp()
+        {
+            await new Spec("Under Waterfall Anger a support skill costs no HP")
+                .Given(TheCharacterHas_Hp, 1000)
+                .AndAsync(ALevel_MonsterInflicts_, (byte)10, HpCostOnAttack(3))
+                .WhenAsync(CastingASupportSkillAsync)
+                .Then(TheCharacterShouldHaveLost_Hp, 0)
+                .ExecuteAsync();
+        }
+
+        private static BCardDto HpCostOnAttack(int percent) => new()
+        {
+            Type = BCardEffect.FourthGlacernonFamilyRaidHpCostOnAttackSkill.Type(),
+            SubType = BCardEffect.FourthGlacernonFamilyRaidHpCostOnAttackSkill.SubType(),
+            FirstData = percent,
+        };
+
+        private Task CastingASupportSkillAsync()
+        {
+            var skill = new CharacterSkill
+            {
+                CharacterId = Session.Character.CharacterId,
+                SkillVNum = 1,
+                Skill = new SkillDto { SkillVNum = 1, CastId = 1, MpCost = 10, Kind = SkillKind.Support },
+            };
+            return World.Create<SkillCastService>().SpendAsync(Session.Character, skill, 10);
         }
 
         private static BCardDto LossWhileCasting(int value, bool levelScaled = false) => new()

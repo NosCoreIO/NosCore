@@ -279,6 +279,7 @@ public sealed class HitQueue(
 
             if (!killed)
             {
+                await buffService.ShakeOffDebuffAsync(target);
                 await damageReflectionService.ReflectAsync(target, request.Origin, dealt, damage.HitMode == SuPacketHitMode.CriticalAttack);
             }
 
