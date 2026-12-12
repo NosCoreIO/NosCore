@@ -176,6 +176,9 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(ShopTypeServices);
             Fixture.Inject<INpcServiceCatalog>(NpcServiceCatalog);
             Fixture.UseReal<IItemGenerationService, ItemGenerationService>();
+            Fixture.UseReal<GameObject.Services.ExperienceService.ILevelService, GameObject.Services.ExperienceService.LevelService>();
+            Fixture.UseReal<GameObject.Services.CharacterService.IClassChangeService, GameObject.Services.CharacterService.ClassChangeService>();
+            Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
             // Its pocket expansions are state, not a dependency to invent.
             Fixture.Customize<InventoryService>(c => c.OmitAutoProperties());
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();

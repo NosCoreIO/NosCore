@@ -8,12 +8,8 @@ using Microsoft.Extensions.Options;
 using NosCore.Algorithm.BankService;
 using NosCore.Algorithm.DignityService;
 using NosCore.Algorithm.ReputationService;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
 using NosCore.Algorithm.SkillPointService;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Algorithm.JobExperienceService;
 using NosCore.Core.Configuration;
 using NosCore.Core.I18N;
 using NosCore.Data.Dto;
@@ -31,7 +27,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
@@ -57,8 +52,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.GameObject.Services.ShopService;
-using NosCore.GameObject.Services.ShellOptionService;
-using NosCore.Dao.Interfaces;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.Mates;
@@ -266,65 +259,6 @@ public static class PlayerBundleExtensions
         await player.MapInstance.SendPacketAsync(player.GenerateIn(""));
     }
 
-    public static async Task SetLevelAsync(this PlayerComponentBundle player, byte level,
-        IExperienceService experienceService, IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService, ISessionRegistry sessionRegistry,
-        IGameLanguageLocalizer localizer)
-    {
-        player.Level = level;
-        player.LevelXp = 0;
-        player.Hp = player.MaxHp;
-        player.Mp = player.MaxMp;
-
-        await player.SendPacketAsync(player.GenerateStat());
-        await player.SendPacketAsync(player.GenerateStatInfo());
-        await player.SendPacketAsync(player.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
-
-        var visualId = player.VisualId;
-        var authority = player.Authority;
-        var supportPrefix = authority == AuthorityType.Moderator
-            ? localizer[LanguageKey.SUPPORT, player.AccountLanguage] : string.Empty;
-        var inPacket = player.GenerateIn(supportPrefix);
-        var eff6 = player.GenerateEff(6);
-        var eff198 = player.GenerateEff(198);
-
-        var mapInstance = player.MapInstance;
-        var mapSessions = sessionRegistry.GetCharacters(s => s.MapInstance == mapInstance).ToList();
-        await Task.WhenAll(mapSessions.Select(async s =>
-        {
-            if (s.VisualId != visualId)
-            {
-                await s.SendPacketAsync(inPacket);
-            }
-            await s.SendPacketAsync(eff6);
-            await s.SendPacketAsync(eff198);
-        }));
-
-        var group = player.Group;
-        if (group != null)
-        {
-            foreach (var member in group.Keys)
-            {
-                if (member.Item1 != VisualType.Player)
-                {
-                    continue;
-                }
-
-                if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.Item2, out var groupMember))
-                {
-                    await groupMember.SendPacketAsync(groupMember.GeneratePinit());
-                }
-            }
-            await player.SendPacketAsync(player.GeneratePinit());
-        }
-
-        await player.SendPacketAsync(new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = Game18NConstString.LevelIncreased
-        });
-    }
-
     /// <summary>
     /// Builds the player's map appearance packet, including faction and visible equipment.
     /// </summary>
@@ -393,34 +327,6 @@ public static class PlayerBundleExtensions
 
     public static long GetBankWithdrawalFee(this PlayerComponentBundle player, IBankService bankService) =>
         player.HasBankVip ? 0 : bankService.GetWithdrawalFee(player.ReputIcon);
-
-    public static LevPacket GenerateLev(this PlayerComponentBundle player,
-        IExperienceService experienceService,
-        IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService,
-        ISkillPointService skillPointService)
-    {
-        // While transformed the job slots carry the worn specialist card's level instead.
-        var sp = player.UseSp
-            ? player.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance as SpecialistInstance
-            : null;
-        return new LevPacket
-        {
-            Level = player.Level,
-            LevelXp = player.LevelXp,
-            JobLevel = sp?.SpLevel ?? player.JobLevel,
-            JobLevelXp = sp == null ? player.JobLevelXp : sp.Xp ?? 0,
-            XpLoad = experienceService.GetExperience(player.Level),
-            JobXpLoad = sp == null
-                ? jobExperienceService.GetJobExperience(player.Class, player.JobLevel)
-                : spExperienceService.GetSpExperience(sp.SpLevel, isSecondarySp: false),
-            Reputation = player.Reputation,
-            SkillCp = player.RemainingSkillPoints(skillPointService),
-            HeroXp = player.HeroLevelXp,
-            HeroLevel = player.HeroLevel,
-            HeroXpLoad = player.HeroLevel == 0 ? 0 : heroExperienceService.GetHeroExperience(player.HeroLevel)
-        };
-    }
 
     // The dignity a death or a failed instance costs, less the armour shells' reduction.
     public static short DignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,
@@ -795,34 +701,6 @@ public static class PlayerBundleExtensions
         };
     }
 
-    public static async Task SetJobLevelAsync(this PlayerComponentBundle characterEntity, byte jobLevel,
-        IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService)
-    {
-        characterEntity.JobLevel = (byte)((characterEntity.Class == CharacterClassType.Adventurer) && (jobLevel > PlayerComponentBundle.AdventurerMaxJobLevel) ? PlayerComponentBundle.AdventurerMaxJobLevel : jobLevel);
-        characterEntity.JobLevelXp = 0;
-        await characterEntity.SendPacketAsync(characterEntity.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
-        await characterEntity.SendPacketAsync(new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = Game18NConstString.JobLevelIncreased
-        });
-    }
-
-    public static async Task SetHeroLevelAsync(this PlayerComponentBundle characterEntity, byte level,
-        IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService)
-    {
-        characterEntity.HeroLevel = level;
-        characterEntity.HeroLevelXp = 0;
-        await characterEntity.SendPacketAsync(characterEntity.GenerateStat());
-        await characterEntity.SendPacketAsync(characterEntity.GenerateStatInfo());
-        await characterEntity.SendPacketAsync(characterEntity.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
-        await characterEntity.SendPacketAsync(new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = Game18NConstString.HeroLevelIncreased
-        });
-    }
-
     public static void JoinGroup(this PlayerComponentBundle characterEntity, Group group)
     {
         characterEntity.Group = group;
@@ -869,7 +747,7 @@ public static class PlayerBundleExtensions
             ? requester.SendPacketAsync(owner.GenerateNInv(shop, 0, 0))
             : Task.CompletedTask;
 
-    private static void CloseShop(PlayerComponentBundle characterEntity, Shop shop)
+    internal static void CloseShop(this PlayerComponentBundle characterEntity, Shop shop)
     {
         shop.IsClosed = true;
         if (ReferenceEquals(characterEntity.Shop, shop))
@@ -878,7 +756,7 @@ public static class PlayerBundleExtensions
         }
     }
 
-    private static async Task SendShopClosedAsync(PlayerComponentBundle characterEntity)
+    internal static async Task SendShopClosedAsync(this PlayerComponentBundle characterEntity)
     {
         await characterEntity.MapInstance.SendPacketAsync(characterEntity.GenerateShop(characterEntity.AccountLanguage));
         await characterEntity.MapInstance.SendPacketAsync(characterEntity.GeneratePFlag());
@@ -886,261 +764,6 @@ public static class PlayerBundleExtensions
         characterEntity.IsSitting = false;
         await characterEntity.SendPacketAsync(characterEntity.GenerateCond());
         await characterEntity.MapInstance.SendPacketAsync(characterEntity.GenerateRest());
-    }
-
-    public static async Task BuyAsync(this PlayerComponentBundle characterEntity, Shop shop, short slot, short amount,
-        Microsoft.Extensions.Options.IOptions<NosCore.Core.Configuration.WorldConfiguration> worldConfiguration,
-        IItemGenerationService itemProvider, IDignityService dignityService,
-        IShellOptionService? shellOptionService = null,
-        IDao<IItemInstanceDto?, Guid>? itemInstanceDao = null)
-    {
-        if (amount <= 0)
-        {
-            return;
-        }
-
-        var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
-        if (item == null)
-        {
-            return;
-        }
-
-        var itemPrice = item.Price ?? item.ItemInstance.Item.Price;
-        if (itemPrice < 0 || itemPrice > long.MaxValue / amount)
-        {
-            return;
-        }
-        var price = itemPrice * amount;
-
-        var itemReputPrice = item.Price == null ? item.ItemInstance.Item.ReputPrice : 0;
-        if (itemReputPrice < 0 || itemReputPrice > long.MaxValue / amount)
-        {
-            return;
-        }
-        var reputprice = itemReputPrice * amount;
-
-        var percent = shop.OwnerCharacter == null ? dignityService.GetShopPriceMultiplier(characterEntity.DignityIcon,
-            characterEntity.MapInstance.IsAct4) : 1;
-        if (amount > item.Amount)
-        {
-            return;
-        }
-
-        if ((reputprice == 0) && !await characterEntity.CanPayAsync((long)(price * percent),
-                new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 }))
-        {
-            return;
-        }
-
-        if (reputprice > characterEntity.Reputation)
-        {
-            await characterEntity.SendPacketAsync(new SMemoiPacket
-            {
-                Type = SMemoType.FailNpc,
-                Message = Game18NConstString.ReputationNotHighEnough
-            });
-            return;
-        }
-
-        if (shop.OwnerCharacter is { } owner)
-        {
-            await BuyFromPlayerShopAsync(characterEntity, shop, owner, slot, amount, (long)(price * percent), price,
-                worldConfiguration, shellOptionService, itemInstanceDao);
-            return;
-        }
-
-        var bought = item.ItemInstance.Item.Type is NoscorePocketType.Main or NoscorePocketType.Etc
-            ? [itemProvider.Create(item.ItemInstance.ItemVNum, amount)]
-            : Enumerable.Range(0, amount).Select(_ => itemProvider.Create(item.ItemInstance.ItemVNum, 1)).ToList();
-        var inv = characterEntity.InventoryService.AddItemsToPocket(bought
-            .Select(it => InventoryItemInstance.Create(it, characterEntity.CharacterId)).ToList());
-
-        if (inv?.Count > 0)
-        {
-            inv.ForEach(it => it.CharacterId = characterEntity.CharacterId);
-            if (reputprice == 0)
-            {
-                await characterEntity.SpendGoldAsync((long)(price * percent));
-            }
-            else
-            {
-                characterEntity.Reputation -= reputprice;
-                await characterEntity.SendPacketAsync(characterEntity.GenerateFd());
-                await characterEntity.SendPacketAsync(characterEntity.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced,
-                    4, reputprice));
-            }
-
-            await characterEntity.SendPacketsAsync(inv.Select(invItem => invItem.GeneratePocketChange(invItem.Type.ToPocketType(), invItem.Slot)));
-            await characterEntity.SendPacketAsync(new SMemoiPacket
-            {
-                Type = SMemoType.SuccessNpc,
-                Message = Game18NConstString.TradeSuccessfull
-            });
-        }
-        else
-        {
-            await characterEntity.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.NotEnoughSpace
-            });
-        }
-    }
-
-    private static async Task BuyFromPlayerShopAsync(PlayerComponentBundle buyer, Shop shop, PlayerComponentBundle owner, short slot, short amount,
-        long cost, long sellAmount, Microsoft.Extensions.Options.IOptions<NosCore.Core.Configuration.WorldConfiguration> worldConfiguration,
-        IShellOptionService? shellOptionService, IDao<IItemInstanceDto?, Guid>? itemInstanceDao)
-    {
-        if (owner.CharacterId == buyer.CharacterId)
-        {
-            return;
-        }
-
-        IPacket? failure = null;
-        var sold = false;
-        var closed = false;
-        InventoryItemInstance? sellerSlot = null;
-        NoscorePocketType sellerType = default;
-        short sellerSlotIndex = 0;
-        SellListSubPacket? soldLine = null;
-        List<InventoryItemInstance>? delivered = null;
-        IItemInstance? persisted = null;
-        using (await shop.Lock.AcquireAsync())
-        {
-            var item = shop.ShopItems.Values.FirstOrDefault(it => it.Slot == slot);
-            if (shop.IsClosed || item?.ItemInstance == null || amount > item.Amount)
-            {
-                return;
-            }
-
-            if (cost > buyer.Gold)
-            {
-                failure = new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 };
-            }
-            else if (sellAmount + owner.Gold > worldConfiguration.Value.MaxGoldAmount)
-            {
-                failure = new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.TradeFailedMaxMoney };
-            }
-            else if (!owner.InventoryService.TryGetValue(item.ItemInstance.Id, out var live)
-                || live.ItemInstance == null || live.ItemInstance.ItemVNum != item.ItemInstance.ItemVNum
-                || live.ItemInstance.Amount < amount)
-            {
-                return;
-            }
-            else
-            {
-                // The buyer gets a copy under a new id: an instance id belongs to exactly one inventory.
-                var copy = (IItemInstance)live.ItemInstance.Clone();
-                copy.Id = Guid.NewGuid();
-                copy.Amount = amount;
-                if (copy is WearableInstance wearable)
-                {
-                    // Options are stored per instance id; the copy gets its own rows below.
-                    wearable.EquipmentOptions = null;
-                    if ((shellOptionService != null) && (itemInstanceDao != null))
-                    {
-                        var carried = false;
-                        try
-                        {
-                            carried = (await itemInstanceDao.TryInsertOrUpdateAsync(copy) != null)
-                                && await shellOptionService.CopyAsync(live.ItemInstance.Id, copy.Id);
-                        }
-                        catch
-                        {
-                            _ = await itemInstanceDao.TryDeleteAsync(copy.Id);
-                            throw;
-                        }
-
-                        if (!carried)
-                        {
-                            _ = await itemInstanceDao.TryDeleteAsync(copy.Id);
-                            return;
-                        }
-
-                        persisted = copy;
-                    }
-                }
-
-                // The owner's bag can change while the copy is written, so the amount is taken only if still held.
-                if (!owner.InventoryService.TryConsume(live, amount))
-                {
-                    if (persisted != null && itemInstanceDao != null)
-                    {
-                        _ = await itemInstanceDao.TryDeleteAsync(persisted.Id);
-                    }
-
-                    return;
-                }
-
-                buyer.Gold -= cost;
-                var wholeStack = !owner.InventoryService.ContainsKey(live.ItemInstanceId);
-                delivered = buyer.InventoryService.AddItemToPocket(
-                    InventoryItemInstance.Create(copy, buyer.CharacterId));
-                if (delivered is not { Count: > 0 })
-                {
-                    owner.InventoryService.RestoreConsumed(live, amount);
-                    buyer.Gold += cost;
-                    if (persisted != null && itemInstanceDao != null)
-                    {
-                        _ = await itemInstanceDao.TryDeleteAsync(persisted.Id);
-                    }
-
-                    failure = new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace };
-                }
-                else
-                {
-                    owner.Gold += sellAmount;
-                    shop.Sell += sellAmount;
-                    item.Amount = (short)((item.Amount ?? 0) - amount);
-                    soldLine = new SellListSubPacket { Slot = item.Slot, Amount = amount, SellAmount = item.Amount ?? 0 };
-                    if (item.Amount <= 0)
-                    {
-                        shop.ShopItems.TryRemove(item.Slot, out _);
-                    }
-
-                    sellerSlot = wholeStack ? null : live;
-                    sellerType = live.Type;
-                    sellerSlotIndex = live.Slot;
-                    sold = true;
-                    if (shop.ShopItems.IsEmpty)
-                    {
-                        CloseShop(owner, shop);
-                        closed = true;
-                    }
-                }
-            }
-        }
-
-        if (failure != null)
-        {
-            await buyer.SendPacketAsync(failure);
-            return;
-        }
-
-        if (!sold || delivered == null)
-        {
-            return;
-        }
-
-        await owner.SendPacketAsync(sellerSlot.GeneratePocketChange(sellerType.ToPocketType(), sellerSlotIndex));
-        await owner.SendPacketAsync(owner.GenerateGold());
-        await owner.SendPacketAsync(new SellListPacket { ValueSold = shop.Sell, SellListSubPacket = [soldLine] });
-        if (closed)
-        {
-            await SendShopClosedAsync(owner);
-        }
-        else
-        {
-            await buyer.SendPacketAsync(owner.GenerateNInv(shop, 1, 0));
-        }
-
-        await buyer.SendPacketsAsync(delivered.Select(invItem => invItem.GeneratePocketChange(invItem.Type.ToPocketType(), invItem.Slot)));
-        await buyer.SendPacketAsync(new SMemoiPacket
-        {
-            Type = SMemoType.SuccessNpc,
-            Message = Game18NConstString.TradeSuccessfull
-        });
-        await buyer.SendPacketAsync(buyer.GenerateGold());
     }
 }
 
@@ -1153,120 +776,5 @@ public static class ClientSessionMailExtensions
         {
             await session.SendPacketAsync(mail.GeneratePost(mail.BoxOf(playerName)));
         }
-    }
-
-    public static async Task ChangeClassAsync(this ClientSession session, CharacterClassType classType,
-        IOptions<WorldConfiguration> worldConfiguration,
-        IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService,
-        IItemGenerationService itemProvider, Services.SkillService.ISkillService skillService)
-    {
-        var character = session.Character;
-        var inventoryService = character.InventoryService;
-        var characterId = character.CharacterId;
-        var mapInstance = character.MapInstance;
-        var group = character.Group;
-
-        if (inventoryService.Any(s => s.Value.Type == NoscorePocketType.Wear))
-        {
-            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RemoveEquipment));
-            return;
-        }
-
-        character = session.Character;
-        character.JobLevel = 1;
-        character.JobLevelXp = 0;
-        await session.SendPacketAsync(new NpInfoPacket());
-        await session.SendPacketAsync(new PclearPacket());
-
-        if (classType == CharacterClassType.Adventurer)
-        {
-            character = session.Character;
-            var currentHairStyle = character.HairStyle;
-            character.HairStyle = currentHairStyle > HairStyleType.HairStyleB ? 0 : currentHairStyle;
-        }
-
-        character = session.Character;
-        character.Class = classType;
-        character.Hp = character.MaxHp;
-        character.Mp = character.MaxMp;
-
-        // The old class's skills are no longer usable and the new one's are not there yet:
-        // without this you change job and keep the previous bar, full of icons the client
-        // refuses to cast because they do not belong to the class.
-        character.Skills.Clear();
-
-        // Emptying the list is not enough - the rows behind it survive, and the next login loads
-        // them straight back on top of the new class's. LearnClassSkillsAsync then grants what
-        // the job level allows, and the change has just put that back to 1, so it starts from
-        // the first skill.
-        await skillService.ForgetUnlearnableSkillsAsync(character);
-        await skillService.LearnClassSkillsAsync(character);
-
-        var itemsToAdd = worldConfiguration.Value.BasicEquipments.TryGetValue(classType.ToString(), out var byOrigin)
-            && byOrigin.TryGetValue(StarterOrigin.CreateAndUpgrade, out var pack)
-            ? pack
-            : new List<BasicEquipment>();
-
-        foreach (var itemToAdd in itemsToAdd)
-        {
-            var inv = inventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(itemProvider.Create(itemToAdd.VNum, itemToAdd.Amount), characterId),
-                itemToAdd.NoscorePocketType);
-            if (inv != null)
-            {
-                await session.SendPacketsAsync(
-                    inv.Select(invItem => invItem.GeneratePocketChange(invItem.Type.ToPocketType(), invItem.Slot)));
-            }
-        }
-
-        character = session.Character;
-        var titPacket = character.GenerateTit();
-        var statPacket = character.GenerateStat();
-        var eqPacket = character.GenerateEq();
-        var effPacket8 = character.GenerateEff(8);
-        var condPacket = character.GenerateCond();
-        var levPacket = character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService);
-        var cmodePacket = character.GenerateCMode();
-        var msgiPacket = new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = Game18NConstString.ClassChanged
-        };
-
-        await session.SendPacketAsync(titPacket);
-        await session.SendPacketAsync(statPacket);
-        await mapInstance.SendPacketAsync(eqPacket);
-        await mapInstance.SendPacketAsync(effPacket8);
-        await session.SendPacketAsync(condPacket);
-        await session.SendPacketAsync(levPacket);
-        await session.SendPacketAsync(cmodePacket);
-        await session.SendPacketAsync(msgiPacket);
-
-        character = session.Character;
-        character.QuicklistEntries = new List<QuicklistEntryDto>
-        {
-            new()
-            {
-                Id = Guid.NewGuid(),
-                CharacterId = characterId,
-                QuickListIndex = 0,
-                Slot = 9,
-                Type = 1,
-                IconType = 3,
-                IconVNum = 1
-            }
-        };
-
-        character = session.Character;
-        var channelId = session.ConnectedChannel.Id;
-        var inPacket = character.GenerateIn("");
-        var pidxPacket = group.GeneratePidx(character);
-        var effPacket6 = character.GenerateEff(6);
-        var effPacket198 = character.GenerateEff(198);
-
-        await mapInstance.SendPacketAsync(inPacket, new EveryoneBut(channelId));
-        await mapInstance.SendPacketAsync(pidxPacket);
-        await mapInstance.SendPacketAsync(effPacket6);
-        await mapInstance.SendPacketAsync(effPacket198);
     }
 }

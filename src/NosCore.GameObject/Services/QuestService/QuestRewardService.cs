@@ -39,9 +39,9 @@ namespace NosCore.GameObject.Services.QuestService;
 public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQuestRewardDto> questQuestRewards,
         IItemCatalog itemCatalog, IItemGenerationService itemGenerationService,
         IExperienceProgressionService experienceProgression, IExperienceService experienceService,
-        IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService,
-        ISkillPointService skillPointService, IMonsterGoldService monsterGoldService, INpcMonsterCatalog npcMonsters,
-        ISessionRegistry sessionRegistry, IGameLanguageLocalizer localizer, IItemDeliveryService itemDeliveryService,
+        IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ILevelService levelService,
+        IMonsterGoldService monsterGoldService, INpcMonsterCatalog npcMonsters,
+        IItemDeliveryService itemDeliveryService,
         IOptions<WorldConfiguration> worldConfiguration, ILogger<QuestRewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random,
         IPenaltyService penaltyService)
     : IQuestRewardService
@@ -160,13 +160,11 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
             case QuestRewardType.LevelAndJobLevel:
                 if (character.Level < reward.Data)
                 {
-                    await character.SetLevelAsync((byte)reward.Data, experienceService, jobExperienceService,
-                        heroExperienceService, spExperienceService, skillPointService, sessionRegistry, localizer);
+                    await levelService.SetLevelAsync(character, (byte)reward.Data);
                 }
                 if (reward.RewardType == QuestRewardType.LevelAndJobLevel && reward.SecondData is { } jobLevel && character.JobLevel < jobLevel)
                 {
-                    await character.SetJobLevelAsync((byte)jobLevel, experienceService,
-                        jobExperienceService, heroExperienceService, spExperienceService, skillPointService);
+                    await levelService.SetJobLevelAsync(character, (byte)jobLevel);
                 }
                 return (reward.RewardType, reward.Data, reward.SecondData ?? 0);
 

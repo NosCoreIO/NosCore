@@ -139,9 +139,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             _session.Character.MapInstance = World.GetBaseMap(1);
 
-            await _session.ChangeClassAsync(CharacterClassType.Swordsman, _configuration, new ExperienceService(),
-                new JobExperienceService(), new HeroExperienceService(), new NosCore.Algorithm.SpExperienceService.SpExperienceService(), new NosCore.Algorithm.SkillPointService.SkillPointService(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object);
+            await new ClassChangeService(_configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
+                new Mock<ISkillService>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsTrue(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
@@ -156,9 +155,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 NoscorePocketType.Equipment).NotNull().First();
             Assert.IsNotNull(_session.Character.InventoryService.MoveInPocket(worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
 
-            await _session.ChangeClassAsync(CharacterClassType.Swordsman, _configuration, new ExperienceService(),
-                new JobExperienceService(), new HeroExperienceService(), new NosCore.Algorithm.SpExperienceService.SpExperienceService(), new NosCore.Algorithm.SkillPointService.SkillPointService(), World.GenerateItemProvider(),
-                new Mock<ISkillService>().Object);
+            await new ClassChangeService(_configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
+                new Mock<ISkillService>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreNotEqual(CharacterClassType.Swordsman, _session.Character.Class);
             Assert.IsFalse(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));

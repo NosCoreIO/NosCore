@@ -6,17 +6,11 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Options;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.SkillPointService;
-using NosCore.Algorithm.JobExperienceService;
-using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -32,12 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     public sealed class ChangeClassHandler(
         ILogger<ChangeClassHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> languageLocalizer,
-        IOptions<WorldConfiguration> worldConfiguration,
-        IExperienceService experienceService,
-        IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService,
-        NosCore.GameObject.Services.ItemGenerationService.IItemGenerationService itemProvider,
-        Services.SkillService.ISkillService skillService) : INrunEventHandler
+        IClassChangeService classChangeService) : INrunEventHandler
     {
         public NrunRunnerType Runner => NrunRunnerType.ChangeClass;
 
@@ -79,8 +68,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            await session.ChangeClassAsync(classType, worldConfiguration, experienceService,
-                jobExperienceService, heroExperienceService, spExperienceService, skillPointService, itemProvider, skillService);
+            await classChangeService.ChangeClassAsync(session, classType);
         }
     }
 }

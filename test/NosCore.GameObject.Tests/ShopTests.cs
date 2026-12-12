@@ -15,6 +15,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceAccessService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -174,20 +175,23 @@ namespace NosCore.GameObject.Tests
         {
             var itemBuilder = CreateItemBuilder(price: long.MaxValue);
             var shop = CreateShop(itemBuilder, amount: 5);
-            await Session.Character.BuyAsync(shop, 0, 2, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 2);
         }
 
         private async Task AttemptingToBuyTwoOfExtremeReputPricedItemAsync()
         {
             var itemBuilder = CreateItemBuilder(price: 0, reputPrice: long.MaxValue);
             var shop = CreateShop(itemBuilder, amount: 5);
-            await Session.Character.BuyAsync(shop, 0, 2, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 2);
         }
 
         private void GoldShouldBeUnchangedAt_(long expected)
         {
             Assert.AreEqual(expected, Session.Character.Gold);
         }
+
+        private ShopPurchaseService Purchases(IItemGenerationService items) => new(World.WorldConfiguration, items,
+            World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao);
 
         private Shop CreateShop(ItemGenerationService itemBuilder, short amount = -1, long? price = null, byte slot = 0)
         {
@@ -233,7 +237,7 @@ namespace NosCore.GameObject.Tests
         {
             var itemBuilder = CreateItemBuilder();
             var shop = CreateShop(itemBuilder);
-            await Session.Character.BuyAsync(shop, 1, 99, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 1, 99);
         }
 
 
@@ -249,7 +253,7 @@ namespace NosCore.GameObject.Tests
                 Amount = 98
             });
             var shop = new Shop { ShopItems = list };
-            await Session.Character.BuyAsync(shop, 0, 99, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 99);
         }
 
         private async Task AttemptingToBuy_ItemsAsync(int value)
@@ -257,7 +261,7 @@ namespace NosCore.GameObject.Tests
             var itemBuilder = CreateItemBuilder();
             var shop = CreateShop(itemBuilder);
 
-            await Session.Character.BuyAsync(shop, 0, 99, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 99);
         }
 
         private async Task AttemptingToBuyFromAShopOwnerAtTheGoldCapAsync()
@@ -268,7 +272,7 @@ namespace NosCore.GameObject.Tests
             owner.Gold = World.WorldConfiguration.Value.MaxGoldAmount;
             shop.OwnerCharacter = owner;
             Session.LastPackets.Clear();
-            await Session.Character.BuyAsync(shop, 0, 1, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 1);
         }
 
         private void ShouldReceiveShopOwnerTooRichMessage()
@@ -290,7 +294,7 @@ namespace NosCore.GameObject.Tests
         {
             var itemBuilder = CreateItemBuilder(0, 500000);
             var shop = CreateShop(itemBuilder);
-            await Session.Character.BuyAsync(shop, 0, 99, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 99);
         }
 
         private void ShouldReceiveReputationError()
@@ -319,7 +323,7 @@ namespace NosCore.GameObject.Tests
         private async Task AttemptingToBuyWithFullInventoryAsync()
         {
             var shop = CreateShop(ItemBuilder, -1, 1);
-            await Session.Character.BuyAsync(shop, 0, 999, World.WorldConfiguration, ItemBuilder, World.Create<DignityService>());
+            await Purchases(ItemBuilder).BuyAsync(Session.Character, shop, 0, 999);
         }
 
         private void ShouldReceiveNotEnoughSpaceMessage()
@@ -346,7 +350,7 @@ namespace NosCore.GameObject.Tests
         private async Task Buying998ItemsAt1GoldEachAsync()
         {
             var shop = CreateShop(ItemBuilder);
-            await Session.Character.BuyAsync(shop, 0, 998, World.WorldConfiguration, ItemBuilder, World.Create<DignityService>());
+            await Purchases(ItemBuilder).BuyAsync(Session.Character, shop, 0, 998);
         }
 
         private void AllInventorySlotsShouldHave_Items(int value)
@@ -380,7 +384,7 @@ namespace NosCore.GameObject.Tests
             var list = new ConcurrentDictionary<int, ShopItem>();
             list.TryAdd(0, new ShopItem { Slot = 0, ItemInstance = ItemBuilder.Create(1), Type = 0 });
             var shop = new Shop { ShopItems = list };
-            await Session.Character.BuyAsync(shop, 0, 998, World.WorldConfiguration, ItemBuilder, World.Create<DignityService>());
+            await Purchases(ItemBuilder).BuyAsync(Session.Character, shop, 0, 998);
         }
 
         private async Task Buying_WeaponsAt1000GoldEachAsync(int amount)
@@ -390,7 +394,7 @@ namespace NosCore.GameObject.Tests
                     new Item { Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, VNum = 1, IsSoldable = true, Price = 1000 }
                 });
             var shop = CreateShop(itemBuilder);
-            await Session.Character.BuyAsync(shop, 0, (short)amount, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, (short)amount);
         }
 
         private void TheEquipmentPocketShouldHold_SingleWeapons(int count)
