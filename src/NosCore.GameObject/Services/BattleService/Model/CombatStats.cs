@@ -202,9 +202,20 @@ public readonly record struct RaceDamage(MonsterRace Race, byte? RaceType, int P
     public bool Matches(MonsterRace race, byte raceType) =>
         Race == race && (RaceType == null || RaceType == raceType);
 
-    // Type 100 names one subtype each: the angel, the demon among the people, and the low-level undead and spirit.
+    // Types 99 and 100 name one subtype each: low-level plants, animals and monsters, Kovolts and Catsies, the angel,
+    // the demon among the people, and the low-level undead and spirit.
     public static RaceDamage? FromBCard(BCardDto card) => card.Effect() switch
     {
+        BCardEffect.IncreaseDamageToLowLevelPlant => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Plant, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelPlant => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Plant, -card.FirstData),
+        BCardEffect.IncreaseDamageToLowLevelAnimal => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Animal, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelAnimal => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Animal, -card.FirstData),
+        BCardEffect.IncreaseDamageToLowLevelMonster => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Monster, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelMonster => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Monster, -card.FirstData),
+        BCardEffect.IncreaseDamageToKovolt => new(MonsterRace.Furry, (byte)FurryRaceType.Kovolt, card.FirstData),
+        BCardEffect.DecreaseDamageToKovolt => new(MonsterRace.Furry, (byte)FurryRaceType.Kovolt, -card.FirstData),
+        BCardEffect.IncreaseDamageToCatsie => new(MonsterRace.Furry, (byte)FurryRaceType.Catsy, card.FirstData),
+        BCardEffect.DecreaseDamageToCatsie => new(MonsterRace.Furry, (byte)FurryRaceType.Catsy, -card.FirstData),
         BCardEffect.IncreaseDamageToLowLevelSpirit => new(MonsterRace.Spirit, 0, card.FirstData),
         BCardEffect.DecreaseDamageToLowLevelSpirit => new(MonsterRace.Spirit, 0, -card.FirstData),
         BCardEffect.IncreaseDamageToAngel => new(MonsterRace.Celestial, 0, card.FirstData),

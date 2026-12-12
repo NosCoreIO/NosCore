@@ -13,6 +13,7 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
@@ -158,6 +159,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(25, named.CriticalChance);
             Assert.AreEqual(0, other.DamageDealtPercent);
             Assert.AreEqual(5, other.CriticalChance);
+        }
+    
+        [TestMethod]
+        public void RaceCardsNameOneSubtype()
+        {
+            var stats = StatsWith(1000, Card(BCardEffect.IncreaseDamageToLowLevelAnimal, 3), Card(BCardEffect.IncreaseDamageToCatsie, 2));
+
+            CollectionAssert.AreEqual(new[] { new RaceDamage(MonsterRace.LowLevel, (byte)MonsterRaceType.Animal, 3), new RaceDamage(MonsterRace.Furry, (byte)FurryRaceType.Catsy, 2) },
+                stats.RaceDamage?.ToArray());
+        }
+
+        [TestMethod]
+        public void ARaceCardOnlyCountsAgainstItsSubtype()
+        {
+            var calculator = Calculator();
+            var attacker = Attacker with { RaceDamage = [new RaceDamage(MonsterRace.Furry, (byte)FurryRaceType.Kovolt, 10)] };
+            var kovolt = new CombatStats { Level = 50, Race = MonsterRace.Furry, RaceType = (byte)FurryRaceType.Kovolt };
+
+            var plain = calculator.Calculate(Attacker, kovolt, Skill).Damage;
+
+            Assert.AreEqual(plain * 110 / 100, calculator.Calculate(attacker, kovolt, Skill).Damage);
+            Assert.AreEqual(plain, calculator.Calculate(attacker, kovolt with { RaceType = (byte)FurryRaceType.Catsy }, Skill).Damage);
         }
     }
 }

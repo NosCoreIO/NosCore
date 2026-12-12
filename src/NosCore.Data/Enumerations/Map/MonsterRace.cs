@@ -41,6 +41,14 @@ namespace NosCore.Data.Enumerations.Map
         Robot = 4,
     }
 
+    // RaceType of the Furry group.
+    public enum FurryRaceType : byte
+    {
+        Kovolt = 0,
+        Bushtail = 1,
+        Catsy = 2,
+    }
+
     // RaceType of the Object group.
     public enum ObjectRaceType : byte
     {

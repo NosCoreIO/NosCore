@@ -437,6 +437,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Under 97/51 (card 751) each debuff on you raises your attack and defence by its percent
 - [ ] Under 88/32 (card 657) an attack that starts from hiding deals its percent less to you; 88/31
       (card 4370) deals more; 88/21 adds its value to hits on a hidden target
+- [ ] Under 99/11, 99/21 or 99/31 hits on low-level plants, animals or monsters gain the percent,
+      and high-level ones of the same kind do not; 99/41 counts only on Kovolts, 99/51 only on Catsies
 
 ### Dodge and hit-rate cards — BCard types 107, 108 and 110
 
