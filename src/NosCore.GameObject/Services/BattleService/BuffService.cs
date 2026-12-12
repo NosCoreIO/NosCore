@@ -920,6 +920,43 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await ShowVitalsAsync(caster, hpChange);
     });
 
+    public Task ApplyOnceAsync(IAliveEntity target, IReadOnlyList<BCardDto> bCards) => target.OnMapAsync(async () =>
+    {
+        if (!target.IsAlive)
+        {
+            return;
+        }
+
+        long hpChange = 0, mpChange = 0;
+        foreach (var bCard in bCards)
+        {
+            var amount = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
+            switch (bCard.Effect())
+            {
+                case BCardEffect.RecoveryAndDamagePercentHpRecovered: hpChange += target.MaxHp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentHpReduced: hpChange -= target.MaxHp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentMpRecovered: mpChange += target.MaxMp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentMpReduced: mpChange -= target.MaxMp * amount / 100; break;
+                case BCardEffect.HealingBurningAndCastingRestoreHp: hpChange += amount; break;
+                case BCardEffect.HealingBurningAndCastingDecreaseHp: hpChange -= amount; break;
+                case BCardEffect.HealingBurningAndCastingRestoreMp: mpChange += amount; break;
+                case BCardEffect.HealingBurningAndCastingDecreaseMp: mpChange -= amount; break;
+            }
+        }
+
+        var hp = (int)Math.Clamp(target.Hp + hpChange, Math.Min(1, target.Hp), target.MaxHp);
+        var mp = (int)Math.Clamp(target.Mp + mpChange, 0, target.MaxMp);
+        if (hp == target.Hp && mp == target.Mp)
+        {
+            return;
+        }
+
+        var shownHpChange = hp - target.Hp;
+        target.Hp = hp;
+        target.Mp = mp;
+        await ShowVitalsAsync(target, shownHpChange);
+    });
+
     private static async Task ShowVitalsAsync(IAliveEntity entity, int hpChange)
     {
         if (entity is PlayerComponentBundle player)

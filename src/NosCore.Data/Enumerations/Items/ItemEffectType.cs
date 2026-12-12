@@ -14,6 +14,8 @@ namespace NosCore.Data.Enumerations.Items
         // On a Main item: refines a Gillion Stone. EffectValue is the RefinerType.
         Refiner = 10,
         ApplyHairStyle = 11,
+        // A map item that puts its BCards on whoever picks it up, then is gone.
+        PickUpBCards = 12,
         RestoreDignity = 14,
         Speaker = 15,
         // EffectValue is how many minutes the bubble stays up.
