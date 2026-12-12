@@ -39,7 +39,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
     public class CScalcPacketHandlerTests
     {
         private TestWorld World;
-        private static readonly ILogger<CScalcPacketHandler> Logger = new Mock<ILogger<CScalcPacketHandler>>().Object;
+        private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
         private CScalcPacketHandler CScalcPacketHandler;
         private Mock<IItemGenerationService> ItemProvider;
@@ -54,12 +54,12 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = new Mock<IBazaarHub>();
             ItemProvider = new Mock<IItemGenerationService>();
-            CScalcPacketHandler = new CScalcPacketHandler(World.WorldConfiguration,
-                BazaarHttpClient.Object, ItemProvider.Object, Logger, World.LogLanguageLocalizer,
-                new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
-                new Mock<IDao<IItemInstanceDto?, Guid>>().Object, World.NpcDialogService,
+            CScalcPacketHandler = new CScalcPacketHandler(World.NpcDialogService, new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
+                BazaarHttpClient.Object, new Mock<IDao<IItemInstanceDto?, Guid>>().Object,
+                new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
-                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService());
+                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, World.PubSubHub.Object,
+                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object));
 
             var ownListing = new BazaarLink
             {

@@ -6,11 +6,21 @@
 
 using NodaTime;
 using NosCore.Data.Dto;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
     public static class BazaarListingLifetime
     {
+        public static short? Hours(this BazaarListingDuration duration) => duration switch
+        {
+            BazaarListingDuration.OneDay => 24,
+            BazaarListingDuration.SevenDays => 168,
+            BazaarListingDuration.FifteenDays => 360,
+            BazaarListingDuration.ThirtyDays => 720,
+            _ => null
+        };
+
         public static Instant ExpiresAt(this BazaarItemDto listing) =>
             listing.DateStart.Plus(Duration.FromHours(listing.Duration));
 

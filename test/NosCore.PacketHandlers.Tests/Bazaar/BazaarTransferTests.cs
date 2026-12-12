@@ -338,16 +338,15 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private void TheBuyerShouldHoldNoWeapon() =>
             Assert.IsFalse(_buyer.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == 1));
 
-        private CBuyPacketHandler NewCBuy() =>
-            new(_hub, World.GenerateItemProvider(), NullLogger<CBuyPacketHandler>.Instance,
-                World.LogLanguageLocalizer, _saveService.Object, _master.ItemInstanceDao,
-                World.NpcDialogService, _failingOptions ?? _options, World.PubSubHub.Object,
+        private NosCore.GameObject.Services.BazaarService.BazaarTradeService NewTrade(IShellOptionService options) =>
+            new(World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
+                NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
+                World.GenerateItemProvider(), World.PubSubHub.Object,
                 new Mock<NosCore.Packets.Interfaces.ISerializer>().Object);
 
-        private CScalcPacketHandler NewCScalc() =>
-            new(World.WorldConfiguration, _hub, World.GenerateItemProvider(),
-                NullLogger<CScalcPacketHandler>.Instance, World.LogLanguageLocalizer, _saveService.Object,
-                _master.ItemInstanceDao, World.NpcDialogService, _options, new BazaarFeeService());
+        private CBuyPacketHandler NewCBuy() => new(World.NpcDialogService, NewTrade(_failingOptions ?? _options));
+
+        private CScalcPacketHandler NewCScalc() => new(World.NpcDialogService, NewTrade(_options));
 
         private async Task AListingOf_At_(short amount, long price) =>
             _listingId = await _master.ListAsync(_seller.Character.CharacterId, _seller.Character.Name, ItemVNum,
@@ -398,9 +397,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         }
 
         private Task TheSellerListsTheWeapon() =>
-            new CRegPacketHandler(World.WorldConfiguration, _hub, _master.ItemInstanceDao,
-                    _saveService.Object, NullLogger<CRegPacketHandler>.Instance, World.LogLanguageLocalizer,
-                    World.NpcDialogService, _options, new BazaarFeeService())
+            new CRegPacketHandler(World.NpcDialogService, NewTrade(_options))
                 .ExecuteAsync(new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Equipment, Slot = 0, Amount = 1, Price = 10,
@@ -475,9 +472,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                     _buyer);
 
         private Task TheSellerLists_(short amount) =>
-            new CRegPacketHandler(World.WorldConfiguration, _hub, _master.ItemInstanceDao,
-                    _saveService.Object, NullLogger<CRegPacketHandler>.Instance, World.LogLanguageLocalizer,
-                    World.NpcDialogService, _options, new BazaarFeeService())
+            new CRegPacketHandler(World.NpcDialogService, NewTrade(_options))
                 .ExecuteAsync(new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Main, Slot = 0, Amount = amount, Price = 10,
