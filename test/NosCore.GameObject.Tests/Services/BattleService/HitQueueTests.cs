@@ -125,6 +125,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AFollowUpBlowDealsItsShareOfTheDamage()
+        {
+            var target = Fighter(1000, maxHp: 1000);
+            var calc = new Mock<IDamageCalculator>();
+            calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
+                .Returns(new DamageResult(200, SuPacketHitMode.SuccessAttack));
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
+            var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
+
+            var outcome = await queue.EnqueueAsync(Request(Fighter(), target) with { Skill = MakeSkill() with { DamagePercent = 50 } });
+
+            Assert.AreEqual(100, outcome.Damage);
+        }
+
+        [TestMethod]
         public async Task ALandedHitDoesNotFinishBeforeTheCardIsApplied()
         {
             var target = Fighter(100, maxHp: 100);

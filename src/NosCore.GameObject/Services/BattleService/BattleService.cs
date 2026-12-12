@@ -627,6 +627,14 @@ namespace NosCore.GameObject.Services.BattleService
                     });
                 }
                 await gameEvents.RaiseAsync(new EntityDiedEvent(target, origin));
+                return;
+            }
+
+            if (isPrimary && skill.CastId == 0 && skill.DamagePercent == 100 && outcome.Status == HitStatus.Landed
+                && statsProvider.GetStats(origin) is { SecondBasicAttackChance: > 0 } stats
+                && random.Next(0, 100) < stats.SecondBasicAttackChance)
+            {
+                await ProcessHitOnMapAsync(origin, target, skill with { DamagePercent = stats.SecondBasicAttackPercent }, true, presentation);
             }
         }
 

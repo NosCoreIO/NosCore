@@ -457,6 +457,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
       (card 4370) deals more; 88/21 adds its value to hits on a hidden target
 - [ ] Under 99/11, 99/21 or 99/31 hits on low-level plants, animals or monsters gain the percent,
       and high-level ones of the same kind do not; 99/41 counts only on Kovolts, 99/51 only on Catsies
+- [ ] Under 78/31 (card 882) a landed basic attack is sometimes followed by a second blow for half
+      its damage (about 15 % of hits); skills and missed attacks never trigger it
 
 ### Shields against effects and cards that break on hits — BCard types 61, 82, 86 and 89
 

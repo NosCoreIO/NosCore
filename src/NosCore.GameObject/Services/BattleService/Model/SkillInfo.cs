@@ -44,7 +44,9 @@ public sealed record SkillInfo(
     // Added to every landed blow because the caster struck from hiding.
     int AmbushDamage = 0,
     // The caster was hidden when the attack started, before it was revealed.
-    bool FromHiding = false)
+    bool FromHiding = false,
+    // A follow-up blow, such as the second basic attack of 78/31, deals this share of a normal one.
+    int DamagePercent = 100)
 {
     private const byte ChargeType = 4;
     private const byte DashType = 5;
