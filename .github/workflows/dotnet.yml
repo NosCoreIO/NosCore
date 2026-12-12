@@ -5,6 +5,9 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  # The merge queue tests each group of pull requests on top of master before it lands, so two
+  # changes that pass apart but not together never reach master.
+  merge_group:
 
 permissions:
   contents: read
