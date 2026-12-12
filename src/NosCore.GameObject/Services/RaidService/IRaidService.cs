@@ -37,5 +37,7 @@ namespace NosCore.GameObject.Services.RaidService
         Task UnlistAsync(ClientSession leader);
 
         Task JoinListedAsync(ClientSession joiner, string leaderName);
+
+        Task ReinviteAsync(ClientSession leader);
     }
 }
