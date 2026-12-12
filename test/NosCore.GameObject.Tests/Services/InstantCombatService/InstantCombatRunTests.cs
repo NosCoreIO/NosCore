@@ -20,6 +20,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using InstantCombat = NosCore.GameObject.Services.InstantCombatService.InstantCombatService;
@@ -239,6 +240,25 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             await _run.NotNull().Host.ReturnAsync(_fighter);
 
             _mapChange.Verify(s => s.ChangeMapAsync(_fighter, mapId, mapX, mapY), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task OnlyAHitSinceTheLastPrizeEarnsTheNextOne()
+        {
+            World.Inject(new List<InstantCombatDropDto>
+            {
+                new() { InstantCombatDropId = 1, LevelMinimum = 1, Wave = 0, ItemVNum = 1015, Amount = 3 },
+                new() { InstantCombatDropId = 2, LevelMinimum = 1, Wave = 1, ItemVNum = 1015, Amount = 4 },
+            });
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+
+            host.PlayerHitMonster(_fighter.Character.CharacterId);
+            await host.DropWaveAsync(_map, 0);
+            await host.DropWaveAsync(_map, 1);
+
+            Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
         }
     }
 }

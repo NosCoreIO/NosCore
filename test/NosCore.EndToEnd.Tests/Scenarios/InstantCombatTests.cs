@@ -102,7 +102,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.ExpectSinceAsync<NpcReqPacket>(talked, p => p.TargetId == WorldData.Broker, "the broker's answer");
             var closed = client.Mark();
             await Harness.Stack.AdvanceClockAsync(Channel, SignUp + TimeSpan.FromSeconds(1));
-            await client.ExpectSinceAsync<AtPacket>(closed, p => p.MapId == WorldData.InstantCombatArena, "the player in the arena",
+            var arrived = await client.ExpectSinceAsync<AtPacket>(closed, p => p.MapId == WorldData.InstantCombatArena, "the player in the arena",
                 TimeSpan.FromSeconds(20));
             var signedUpAt = await client.ExpectSinceAsync<AtPacket>(0, p => p.MapId == WorldData.Town, "where the player signed up");
 
@@ -116,10 +116,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(1));
             }
 
-            await client.ExpectSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, "the first wave");
+            var wave = await client.ExpectSinceAsync<InPacket>(beforeFirstWave, IsFirstWave, "the first wave");
             await client.ExpectSinceAsync<MsgiPacket>(beforeFirstWave, p => p.Message == Game18NConstString.MonsterHaveAppeared);
             Assert.AreEqual(2, client.Since<MsgiPacket>(beforeFirstWave).Count(p => p.Message == Game18NConstString.MonstersAreApproaching),
                 "the horde is announced twice before it lands");
+
+            // Only a player who has hit a monster of the wave earns its prize.
+            await Steps.WalkToAsync(client, arrived.PositionX, arrived.PositionY, wave.PositionX, wave.PositionY);
+            await Steps.HitUntilAsync(client, client, wave.VisualId, hit => hit.Damage > 0);
 
             var beforePrize = client.Mark();
             await Harness.Stack.AdvanceClockAsync(Channel, TimeSpan.FromSeconds(130));
