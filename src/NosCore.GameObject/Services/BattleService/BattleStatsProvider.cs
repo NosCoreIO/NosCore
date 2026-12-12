@@ -267,6 +267,15 @@ public sealed class BattleStatsProvider(
 
         var totals = new CardTotals();
 
+        // 108/31: the final critical damage grows with each critical hit landed while the card lasts.
+        foreach (var buff in buffs)
+        {
+            foreach (var card in buff.BCards.Where(b => b.Effect() == BCardEffect.IncreaseCritDamageWithCount))
+            {
+                totals.FinalCrit += card.FirstData * Math.Min(buff.CriticalHitsLanded, card.SecondData);
+            }
+        }
+
         foreach (var source in CardSources(buffs, equipment, passives))
         {
             foreach (var card in source)

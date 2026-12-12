@@ -37,7 +37,8 @@ public sealed class OnHitBuffService(IBuffService buffService, IEquipmentStatsSe
             await InflictAsync(defender, defender, defenderCards, BCardEffect.ChanceReceivingXBuffOnDefence);
         }
 
-        await InflictAsync(attacker, attacker, attackerCards, BCardEffect.ChanceReceivingXBuffOnAttack);
+        await InflictAsync(attacker, attacker, attackerCards, BCardEffect.ChanceReceivingXBuffOnAttack,
+            BCardEffect.TriggerOnAttackChance);
         await InflictMonsterSelfCardsAsync(attacker, skillBCards);
         await InflictAsync(attacker, defender, defenderCards, BCardEffect.ChanceCausingXBuffOnEnemyOnDefence,
             BCardEffect.SecondSpCardCastBuffOnAttacker, BCardEffect.SecondSpCardChanceCausingXBuffOnAttacker);
