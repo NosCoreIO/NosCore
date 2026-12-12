@@ -6373,8 +6373,13 @@ out of the bag onto the ground.
       the ground, without a message
 - [ ] A flower still in a bag (from `$CreateItem`, never dropped) starts the quest when used and
       is used up; below level 20 it stays in the bag
-- [ ] Give the quest up, or set its `CompletedOn` in `CharacterQuest` with the server stopped,
-      then pick up another flower: the quest is handed out again
+- [ ] With the quest held, kill monsters of any kind: the quest window counts 1/5, 2/5, ... and
+      no "Hunting" line names the monster
+- [ ] The fifth kill completes it: "Quest complete", the quest leaves the window and one card shows
+      in the buff bar, either Sound Flower's Blessing for 10 minutes or Sound Flower's Fever for 1
+      minute. Repeat a few times to see both
+- [ ] After completing it, pick up another flower: the quest is handed out again
+- [ ] Give the quest up, then pick up another flower: the quest is handed out again
 
 ### Story chapters from "Get Quest"
 
@@ -6906,10 +6911,6 @@ Recorded so nobody spends time hunting for them:
   collection flow (`guri 400`) that is not wired yet.
 - **Reputation target quests** (TargetReput) — no quest in the current client data uses this
   type, so there is nothing to implement or to check.
-- **Finishing a Sound Flower quest** — the flower starts quest 5981, but nothing counts its
-  objective or hands out the Sound Flower's Blessing yet, so the quest stays open until given up.
-  Once it can be finished, the next flower should hand it out again; only the database edit in
-  "Sound Flowers" shows that today.
 - **A passive monster summoned by a script** — no script in `instances/` summons a monster with
   `IsHostile: false`, so this is only reachable from a script written for it. Copy
   `timespace-sample.csx` and give one of the first room's monsters `IsHostile: false`

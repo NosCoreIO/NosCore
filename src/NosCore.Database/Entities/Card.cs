@@ -18,6 +18,7 @@ namespace NosCore.Database.Entities
         {
             BCards = new HashSet<BCard>();
             StaticBuff = new HashSet<StaticBuff>();
+            QuestCardReward = new HashSet<QuestCardReward>();
         }
 
         [Key]
@@ -58,5 +59,7 @@ namespace NosCore.Database.Entities
         public virtual ICollection<BCard> BCards { get; set; }
 
         public virtual ICollection<StaticBuff> StaticBuff { get; set; }
+
+        public virtual ICollection<QuestCardReward> QuestCardReward { get; set; }
     }
 }

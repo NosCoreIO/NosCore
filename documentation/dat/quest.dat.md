@@ -19,6 +19,7 @@
 | NextQuestId | Nullable`1 |  |  |
 | OfferedBy | Nullable`1 |  |  |
 | OfferOption | Nullable`1 |  |  |
+| QuestCardReward | ICollection`1 | QuestCardRewards | Cards the quest ends with, one picked at random |
 | QuestId | Int16 |  |  |
 | QuestObjective | ICollection`1 |  |  |
 | QuestQuestReward | ICollection`1 |  |  |

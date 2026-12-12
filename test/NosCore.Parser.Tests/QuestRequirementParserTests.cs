@@ -49,6 +49,7 @@ namespace NosCore.Parser.Tests
             World.Inject(_quests);
             World.Inject<IDao<QuestObjectiveDto, Guid>>(World.Create<Dao<QuestObjective, QuestObjectiveDto, Guid>>());
             World.Inject<IDao<QuestQuestRewardDto, Guid>>(World.Create<Dao<QuestQuestReward, QuestQuestRewardDto, Guid>>());
+            World.Inject<IDao<QuestCardRewardDto, Guid>>(World.Create<Dao<QuestCardReward, QuestCardRewardDto, Guid>>());
             World.Inject<IDao<QuestRewardDto, short>>(World.Create<Dao<QuestReward, QuestRewardDto, short>>());
 
             _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
