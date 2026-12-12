@@ -263,6 +263,7 @@ public sealed class BattleStatsProvider(
         EquipmentService.EquipmentStats gear, IReadOnlyList<BCardDto> passives, IAliveEntity target)
     {
         var equipment = gear.BCards;
+        stats = stats with { Buffs = buffs };
         if (buffs.Count == 0 && equipment.Count == 0 && passives.Count == 0) return stats;
 
         var totals = new CardTotals();

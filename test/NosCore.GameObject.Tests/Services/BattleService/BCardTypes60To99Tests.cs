@@ -108,6 +108,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(StatsWith(1000, Card(BCardEffect.SpecialActionsHide, 0)).IsHidden);
         }
 
+        private static BuffInstance Leveled(BuffType type, byte level) => Buff(type) with { Level = level };
+
+        [TestMethod]
+        public void ASkillDealsFlatDamagePerDebuffAboveItsLevelUpToTheCap()
+        {
+            var skill = Skill with
+            {
+                BCards = [Card(BCardEffect.DamagePerDebuffStack, 1500, 9000), Card(BCardEffect.HideBarrelSkillOnlyEnemiesWithDebuffsAbove, 1)],
+            };
+            var target = new CombatStats { Buffs = [Leveled(BuffType.Bad, 1), Leveled(BuffType.Bad, 3), Leveled(BuffType.Bad, 5), Leveled(BuffType.Good, 5)] };
+
+            Assert.AreEqual(3000, DamageCalculator.BuffStackDamage(skill, target));
+            Assert.AreEqual(9000, DamageCalculator.BuffStackDamage(skill, target with { Buffs = Enumerable.Repeat(Leveled(BuffType.Bad, 4), 8).ToList() }));
+            Assert.AreEqual(0, DamageCalculator.BuffStackDamage(Skill, target));
+        }
+
+        [TestMethod]
+        public void ASkillDealsFlatDamagePerGoodCardTheTargetBears()
+        {
+            var skill = Skill with { BCards = [Card(BCardEffect.DamagePerBuffStack, 100, 1000)] };
+            var target = new CombatStats { Buffs = [Leveled(BuffType.Good, 1), Leveled(BuffType.Good, 2), Leveled(BuffType.Bad, 2)] };
+
+            Assert.AreEqual(200, DamageCalculator.BuffStackDamage(skill, target));
+        }
+
+        [TestMethod]
+        public void TheTargetsCardsReachItsCombatStats()
+        {
+            var stats = StatsOf(1000, [Leveled(BuffType.Bad, 3)]);
+
+            Assert.AreEqual(1, stats.Buffs?.Count);
+        }
+
         [TestMethod]
         public void HitsOnAHiddenTargetGainTheFlatBonus()
         {
