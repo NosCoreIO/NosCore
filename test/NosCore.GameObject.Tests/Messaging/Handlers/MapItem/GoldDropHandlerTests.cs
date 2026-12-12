@@ -17,6 +17,11 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Shared.Enumerations;
+using Moq;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.ServerPackets.Chats;
+using System.Linq;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -31,6 +36,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         private const short GoldAmount = 1000;
         private ClientSession _session;
         private GoldDropHandler _handler;
+        private Mock<IRewardService> _rewards;
         private MapItemPickedUpEvent _event;
 
         [TestInitialize]
@@ -45,7 +51,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 Effect = ItemEffectType.Gold,
                 Name = new I18NString { [RegionType.EN] = "Gold" }
             };
-            _handler = new GoldDropHandler(World.WorldConfiguration, new ItemCatalog(new List<ItemDto> { gold }));
+            World.Inject<IItemCatalog>(new ItemCatalog(new List<ItemDto> { gold }));
+            _rewards = World.Freeze<Mock<IRewardService>>();
+            _handler = World.Create<GoldDropHandler>();
             var mapItem = World.MapItemProvider.NotNull().Create(_session.Character.MapInstance,
                 new ItemInstance(gold) { Amount = GoldAmount }, _session.Character.PositionX, _session.Character.PositionY);
             _event = new MapItemPickedUpEvent(_session, mapItem.VisualId, GoldVNum, GoldAmount, mapItem.ItemInstance,
@@ -60,6 +68,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .WhenAsync(TheGoldIsPickedUpTwice)
                 .Then(TheCharacterHas_Gold, (long)GoldAmount)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGoldBonusIsAddedAndShownApart()
+        {
+            _session.Character.Gold = 0;
+            _rewards.Setup(r => r.GoldBonus(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), GoldAmount)).Returns(200);
+
+            await _handler.Handle(_event);
+
+            Assert.AreEqual(GoldAmount + 200, _session.Character.Gold);
+            PacketAssert.AreEqual(_session.Character.GenerateGoldReceived(GoldAmount, "Gold", 200),
+                _session.LastPackets.OfType<Sayi2Packet>().Single());
         }
 
         private void TheCharacterHasNoGold() => _session.Character.Gold = 0;

@@ -265,8 +265,11 @@ namespace NosCore.GameObject.Ecs.Extensions
             return packet;
         }
 
-        public static Sayi2Packet GenerateGoldReceived(this IAliveEntity aliveEntity, long amount, string goldName) =>
-            aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount, goldName);
+        // The client prints the arguments as they come, so a bonus reads "<amount> + <bonus> Gold".
+        public static Sayi2Packet GenerateGoldReceived(this IAliveEntity aliveEntity, long amount, string goldName, long bonus = 0) =>
+            bonus > 0
+                ? aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount, "+", bonus, goldName)
+                : aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount + bonus, goldName);
 
         public static ShopPacket GenerateShop(this IAliveEntity visualEntity, RegionType language)
         {

@@ -21,12 +21,14 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
-    public sealed class GoldDropHandler(IOptions<WorldConfiguration> worldConfiguration, IItemCatalog itemCatalog)
+    public sealed class GoldDropHandler(IOptions<WorldConfiguration> worldConfiguration, IItemCatalog itemCatalog,
+        IRewardService rewardService)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -48,7 +50,8 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 return;
             }
 
-            if (character.Gold + amount <= maxGold)
+            var bonus = rewardService.GoldBonus(character, amount);
+            if (character.Gold + amount + bonus <= maxGold)
             {
                 if (evt.Packet.PickerType == VisualType.Npc)
                 {
@@ -56,11 +59,11 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 }
 
                 character = session.Character;
-                character.Gold += amount;
+                character.Gold += amount + bonus;
 
                 if (itemCatalog.GetItem(vnum) is { } goldItem)
                 {
-                    await session.SendPacketAsync(character.GenerateGoldReceived(amount, goldItem.Name[session.Account.Language]));
+                    await session.SendPacketAsync(character.GenerateGoldReceived(amount, goldItem.Name[session.Account.Language], bonus));
                 }
             }
             else
