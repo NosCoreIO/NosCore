@@ -671,6 +671,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Uppercut (skill 650, 97/12) lands Shadow of Death more often the less HP the target has left, and never on a
       target at full HP
 
+### Thick skin, blood drain and purity — BCard types 12/51, 37/41 and 37/51
+
+- [ ] Under card 1549 (Thick-Skinned +9, 20%), let a hostile monster hit the character: the first hits leave the HP
+      bar alone until 20% of the maximum HP has been absorbed, then the card icon goes and the hits land in full
+- [ ] Land Blood Drain (card 998, 37/51) on a monster: it loses twice the caster's level once, and the caster gains
+      that much HP
+- [ ] Under Power of Purity (card 1978) with two debuffs on, the HP rises by 2% of the maximum every 4 seconds; with
+      five debuffs on it still rises by 4% only
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

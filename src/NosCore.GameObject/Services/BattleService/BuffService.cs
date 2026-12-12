@@ -115,10 +115,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await ApplyOnceAsync(target, buff);
     }
 
-    // Type 23 lines without an interval act once, when the card lands.
+    // Type 23 lines and 37/51 without an interval act once, when the card lands.
     private async Task ApplyOnceAsync(IAliveEntity target, BuffInstance buff)
     {
-        long hpGain = 0, hpLoss = 0, mpGain = 0, mpLoss = 0;
+        long hpGain = 0, hpLoss = 0, mpGain = 0, mpLoss = 0, drained = 0, casterShare = 0;
         foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0))
         {
             var amount = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
@@ -133,9 +133,14 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 case BCardEffect.HpmpDecreaseRemainingHp: hpLoss += (long)target.Hp * amount / 100; break;
                 case BCardEffect.HpmpRestoreDecreasedMp: mpGain += (long)(target.MaxMp - target.Mp) * amount / 100; break;
                 case BCardEffect.HpmpDecreaseRemainingMp: mpLoss += (long)target.Mp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentEnemyHpDrained:
+                    drained += fixedAmount;
+                    casterShare = Math.Max(casterShare, bCard.SecondData);
+                    break;
             }
         }
 
+        hpLoss += drained;
         if ((hpGain == 0 && hpLoss == 0 && mpGain == 0 && mpLoss == 0) || !target.IsAlive)
         {
             return;
@@ -160,6 +165,12 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         if (mpRanOut)
         {
             await gameEvents.RaiseAsync(new MpDepletedEvent(target));
+        }
+
+        var taken = Math.Min(drained, -hpChange);
+        if (taken > 0 && buff.Caster is { } caster && target.MapInstance is { } map && IsOn(caster, map))
+        {
+            await GiveAsync(caster, (int)(taken * casterShare / 100), 0);
         }
     }
 
@@ -660,6 +671,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
         List<int>? mpLosses = null;
         List<BuffInstance>? startedSideEffects = null;
+        var debuffs = buffs.Values.Count(b => b.BuffType == BuffType.Bad && b.ExpiresAt > now);
         foreach (var (cardId, buff) in buffs)
         {
             if (buff.FromSkill || buff.ExpiresAt <= now || buff.PulsedUntil >= now)
@@ -708,6 +720,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 switch (bCard.Effect())
                 {
                     case BCardEffect.RecoveryAndDamagePercentHpRecovered: hpGainPercent += amount; break;
+                    case BCardEffect.RecoveryAndDamagePercentHpPerDebuffStackIncreased:
+                        hpGainPercent += times * Math.Min((long)bCard.FirstData * debuffs, bCard.SecondData);
+                        break;
                     case BCardEffect.RecoveryAndDamagePercentHpReduced: hpLossPercent += amount; break;
                     case BCardEffect.RecoveryAndDamagePercentMpRecovered: mpGainPercent += amount; break;
                     case BCardEffect.RecoveryAndDamagePercentMpReduced: mpLossPercent += amount; break;

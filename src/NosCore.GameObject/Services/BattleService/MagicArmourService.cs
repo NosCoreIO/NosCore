@@ -11,10 +11,12 @@ using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-// The armour prevents damage until it has taken its whole amount, then breaks.
+// The armour prevents damage until it has taken its whole amount, then breaks: a flat amount
+// for 107/11, a percentage of the bearer's maximum HP for 12/51.
 public sealed class MagicArmourService(IBuffService buffService, IClock clock) : IMagicArmourService
 {
     public async Task<int> AbsorbAsync(IAliveEntity target, int damage)
@@ -28,8 +30,7 @@ public sealed class MagicArmourService(IBuffService buffService, IClock clock) :
         var now = clock.GetCurrentInstant();
         foreach (var (cardId, buff) in buffs)
         {
-            var left = buff.BCards.Where(b => b.Effect() == BCardEffect.MagicArmourFlat).Sum(b => b.FirstData)
-                - buff.ArmourDamagePrevented;
+            var left = Pool(buff, target.MaxHp) - buff.ArmourDamagePrevented;
             if (buff.ExpiresAt <= now || left <= 0)
             {
                 continue;
@@ -55,4 +56,12 @@ public sealed class MagicArmourService(IBuffService buffService, IClock clock) :
 
         return damage;
     }
+
+    private static int Pool(BuffInstance buff, int maxHp) =>
+        buff.BCards.Sum(b => b.Effect() switch
+        {
+            BCardEffect.MagicArmourFlat => b.FirstData,
+            BCardEffect.AbsorptionMaxHpAsDamage => (int)((long)maxHp * b.FirstData / 100),
+            _ => 0,
+        });
 }

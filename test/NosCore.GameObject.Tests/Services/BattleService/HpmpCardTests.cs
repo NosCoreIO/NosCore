@@ -138,5 +138,39 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(130, Session.Character.Hp);
             Assert.AreEqual(200, Session.Character.Mp);
         }
+
+        [TestMethod]
+        public async Task ABloodDrainTakesItsLevelScaledAmountAndTheCasterGainsItsShare()
+        {
+            var caster = (await World.CreateSessionAsync()).Character;
+            caster.Level = 50;
+            caster.MaxHp = 1000;
+            caster.Hp = 500;
+            var drain = BCardEffect.RecoveryAndDamagePercentEnemyHpDrained;
+
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 20 },
+                [new BCardDto { Type = drain.Type(), SubType = drain.SubType(), FirstData = 2, SecondData = 50, IsLevelScaled = true }], caster);
+
+            Assert.AreEqual(900, Session.Character.Hp);
+            Assert.AreEqual(550, caster.Hp);
+        }
+
+        [TestMethod]
+        public async Task PurityHealsAShareOfTheMaxHpPerDebuffUpToItsCap()
+        {
+            Session.Character.Hp = 500;
+            foreach (short card in new short[] { 2, 3, 4 })
+            {
+                await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = card, Duration = 600, BuffType = BuffType.Bad }, [], null);
+            }
+
+            var purity = BCardEffect.RecoveryAndDamagePercentHpPerDebuffStackIncreased;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [new BCardDto { Type = purity.Type(), SubType = purity.SubType(), FirstData = 1, SecondData = 2, ThirdData = 2 }], null);
+            World.Clock.Advance(Duration.FromSeconds(4));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(520, Session.Character.Hp);
+        }
     }
 }
