@@ -634,6 +634,17 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With card 1018 (111/51) each kill by the character has that chance to heal the NosMates by
       the second value; with card 1009 (111/31) a kill by the bearer can add card 1035 to it
 
+### Partner skill cards on the partner and its owner — BCard type 126 subtype 11
+
+- [ ] Put partner SP card 8718 on a partner, transform it and cast its first skill (Blood-Sucking) on a
+      monster: card 3063 lands on the partner and on its owner, both icons show
+- [ ] A skill without the row leaves the owner's buff bar unchanged
+
+### Extra raid box from worn items — BCard type 126 subtype 41
+
+- [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its
+      chance a second raid box comes, as it does for the Collector's Guide
+
 ### Explosions — BCard type 29 subtype 21 on a monster or its skill, and monsters that disappear after hitting
 
 - [ ] Kill a Wiggy Wiggler (226) or a Wiggler (227) on a map that has them: a Small Wiggler (229)

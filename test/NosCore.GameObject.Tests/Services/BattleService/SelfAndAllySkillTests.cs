@@ -371,6 +371,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APartnerSkillCardForSelfAndOwnerAlsoReachesTheOwner()
+        {
+            await new Spec("A skill card meant for the NosMate and its owner goes on the owner as well")
+                .GivenAsync(ThePetOfTheCasterHasASkillWithASelfAndOwnerCard)
+                .WhenAsync(ThePetAttacksAMonster)
+                .Then(TheSelfAndOwnerCardShouldGoOnTheCaster)
+                .ExecuteAsync();
+        }
+
+        private static readonly BCardDto SelfAndOwnerCard = new()
+        {
+            Type = BCardEffect.TriggerOnSelfAndOwnerChance.Type(), SubType = BCardEffect.TriggerOnSelfAndOwnerChance.SubType(),
+            FirstData = 100, SecondData = 3063, AppliesToCaster = true
+        };
+
+        private async Task ThePetOfTheCasterHasASkillWithASelfAndOwnerCard()
+        {
+            await ThePetOfTheCasterOnlyHasABasicAttack();
+            IAliveEntity attacker = _pet;
+            _skillResolver.Setup(r => r.Resolve(attacker, It.IsAny<long>())).Returns(new SkillInfo(
+                SkillVnum: 1880, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 1, TargetRange: 0, TargetType: 1,
+                Element: 0, Duration: 0, MpCost: 0, BCards: new[] { SelfAndOwnerCard }));
+        }
+
+        private bool IsTheCaster(IAliveEntity entity) =>
+            entity is PlayerComponentBundle player && player.CharacterId == _caster.Character.CharacterId;
+
+        private void TheSelfAndOwnerCardShouldGoOnTheCaster() =>
+            _buffService.Verify(b => b.InflictCasterCardsAsync(
+                It.Is<IAliveEntity>(e => IsTheCaster(e)),
+                It.Is<IReadOnlyList<BCardDto>>(c => c.Count == 1 && c[0].SecondData == 3063)), Times.Once);
+
+        [TestMethod]
         public async Task ATeleportSkillJumpsItsRadiusTheWayTheCasterFaces()
         {
             await new Spec("A teleport skill moves the caster its radius in the direction it faces")

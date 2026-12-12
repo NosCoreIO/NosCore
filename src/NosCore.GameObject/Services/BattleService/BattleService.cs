@@ -760,9 +760,23 @@ namespace NosCore.GameObject.Services.BattleService
         }
 
         // After the hits, so a cast never lands on the adds it calls.
+        // 126/11 on a partner's skill: the card goes on the partner and on its owner too.
+        private Task ShareWithOwnerAsync(IAliveEntity origin, SkillInfo skill)
+        {
+            if (origin is not MateComponentBundle mate
+                || !sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner))
+            {
+                return Task.CompletedTask;
+            }
+
+            var shared = skill.BCards.Where(b => b.Effect() == BCardEffect.TriggerOnSelfAndOwnerChance).ToList();
+            return shared.Count == 0 ? Task.CompletedTask : buffService.InflictCasterCardsAsync(owner, shared);
+        }
+
         private async Task FinishCastAsync(IAliveEntity origin, SkillInfo skill)
         {
             await buffService.InflictCasterCardsAsync(origin, skill.BCards);
+            await ShareWithOwnerAsync(origin, skill);
             await summonService.SummonAsync(origin, skill.BCards);
             await summonService.SetTrapsAsync(origin, skill.BCards);
             await summonService.PlantMinesAsync(origin, skill.BCards);

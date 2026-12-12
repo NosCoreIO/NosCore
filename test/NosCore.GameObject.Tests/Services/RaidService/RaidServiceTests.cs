@@ -15,6 +15,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
 using NosCore.GameObject.Networking.ClientSession;
@@ -168,6 +169,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.UseReal<IRaidHelpService, RaidHelpService>();
             _random = World.Freeze<Mock<IRandomProvider>>();
             _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => min);
+            _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
             _raids = World.Create<ServiceUnderTest>();
         }
 
@@ -673,6 +675,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await new Spec("A member who knows the Collector's Guide gets a second box when its chance comes up")
                 .GivenAsync(AStartedRaidOf_Async, 2)
                 .And(Player_KnowsTheCollectorsGuide, 0)
+                .And(TheNextRollIs_, 0)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Holds_BoxesInAll, 0, (int)(2 * BoxesWon))
+                .And(Player_Holds_BoxesInAll, 1, (int)BoxesWon)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWornPieceCanGiveASecondBox()
+        {
+            await new Spec("A member wearing a piece with a raid box chance gets a second box when its chance comes up")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_WearsAPieceWithARaidBoxChance, 0)
                 .And(TheNextRollIs_, 0)
                 .WhenAsync(TheBossDiesAsync)
                 .Then(Player_Holds_BoxesInAll, 0, (int)(2 * BoxesWon))
@@ -1905,6 +1920,22 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             });
             var guide = new SkillDto { SkillVNum = CollectorsGuide, SkillType = 0, CastId = 39 };
             _players[player].Character.Skills[CollectorsGuide] = new CharacterSkill { SkillVNum = CollectorsGuide, Skill = guide };
+        }
+
+        private Mock<IEquipmentStatsService> _equipment;
+
+        private void Player_WearsAPieceWithARaidBoxChance(int player)
+        {
+            var characterId = _players[player].Character.CharacterId;
+            _equipment.Setup(e => e.Resolve(It.Is<IAliveEntity>(a => a is PlayerComponentBundle && ((PlayerComponentBundle)a).CharacterId == characterId)))
+                .Returns(default(EquipmentStats) with
+                {
+                    BCards = [new BCardDto
+                    {
+                        Type = BCardEffect.ExtraRaidBoxChance.Type(), SubType = BCardEffect.ExtraRaidBoxChance.SubType(),
+                        FirstData = CollectorsGuideChance
+                    }]
+                });
         }
 
         private void TheNextRollIs_(int roll) =>
