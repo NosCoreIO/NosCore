@@ -90,9 +90,12 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Connect(at, to, arrival, locked, backLocked)` | A portal each way, at leading to arrival and arrival back to at, returned as the pair `(There, Back)` to unlock later; the way back is locked like the way there unless `backLocked` says otherwise |
 | `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most |
 | `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button |
+| `LeverOnOneOf(cells)` | A lever on one of those cells, picked anew for each run |
 | `Switch(at, off, on)` | A lever each use switches back and forth, with `OnSwitchedOn(step)`, `OnFirstSwitchedOn(step)` (after `OnSwitchedOn`, the first time only) and `OnSwitchedOff(step)` |
 | `Sculpture(at, off, on)` | A sculpture, moved without a word, with `OnUse(step)` |
 | `KeyAnywhere(vnum)` | A key on a walkable cell picked anew for each run, taken by whoever uses it |
+| `KeysAnywhere(vnum, n)` | That many keys, each on its own walkable cell picked anew for each run, such as a choice between two keys |
+| `KeyAt(at, vnum)` | A key on a fixed cell |
 | `ClearedAfter(kills, vnum)` | The room counts as cleared once that many of its monsters of that vnum fall |
 | `Exit(at, locked)` | The way out, at most one per room, with `OnReached(step)`; reaching it wins the run, or with `WinsAfterDialog(id)` opens that talk and wins once it is closed |
 | `OnEnter(step)` | The first time anyone enters |
@@ -140,6 +143,10 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Lock(portals…)` | Shuts them again |
 | `AddTime(length)` | More time on the run's clock, doubled in Loser Mode |
 | `Succeed()`, `Fail()` | Ends the run |
+| `StartClock(length)` | Starts the run's clock now, for a time-space whose clock waits for a room further in instead of `Clock` |
+| `CompleteKillAll()` | Marks the kill-everything goal met, as the last fight's room clears |
+| `Remove(lever)` | Takes a lever or key off the map, such as the key not chosen |
+| `IsOpen(portal)`, `WasUsed(lever)`, `WasCleared(room)` | What the run has done so far, for a step that depends on another room; a room is not yet cleared while its own `OnCleared` steps run |
 | `Spawn(monsters…)` | Brings monsters into the room |
 | `Dialog(id)` | Opens that NPC dialog for the players in the room |
 | `Objective(key)` | The room's line in the mission panel until it is cleared |
@@ -152,6 +159,20 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `IfAnyoneInside(step)` | Only while someone stands in the room |
 | `In(room)` | The same verbs, acting in another room |
 | `ClockScale` | How many times longer the run's clock is: 2 in Loser Mode, for a line that names the time added |
+
+A step that depends on what the run has done elsewhere uses a statement body. From
+`instances/timespace-520.csx`, where the way north needs both the sculpture moved and the survival room run out:
+
+```csharp
+var northSculpture = room4.Sculpture(new(15, 15), 1048, 1049).OnUse(r =>
+{
+    r.Unlock(room4ToRoom3).Say(Game18NConstString.ObjectHasBeenMoved);
+    if (r.IsOpen(room6ToRoom5))
+    {
+        r.Unlock(room10ToRoom11);
+    }
+});
+```
 
 A room held for a minute while waves come through it, from `instances/timespace-18.csx`:
 

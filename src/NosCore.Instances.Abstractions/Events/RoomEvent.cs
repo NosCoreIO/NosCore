@@ -74,6 +74,43 @@ namespace NosCore.Instances.Abstractions
             return (TSelf)this;
         }
 
+        // Starts the run's clock now, for a time-space whose clock waits until a room further in.
+        public TSelf StartClock(TimeSpan length)
+        {
+            Run.StartClock(length);
+            return (TSelf)this;
+        }
+
+        // Marks the kill-everything goal met, as the last fight's room clears.
+        public TSelf CompleteKillAll()
+        {
+            Run.CompleteKillAll();
+            return (TSelf)this;
+        }
+
+        // Takes a lever or key off the map, such as the key not chosen.
+        public TSelf Remove(IButton button)
+        {
+            var handle = ButtonHandle.Of(button);
+            Run.RemoveButton(handle.Room, handle.Id);
+            return (TSelf)this;
+        }
+
+        public bool IsOpen(IPortal portal)
+        {
+            var (from, to) = PortalHandle.Of(portal);
+            return Run.IsPortalOpen(from, to);
+        }
+
+        public bool WasUsed(IButton button)
+        {
+            var handle = ButtonHandle.Of(button);
+            return Run.IsButtonOn(handle.Room, handle.Id);
+        }
+
+        // False while the room's own OnCleared steps run.
+        public bool WasCleared(IRoom room) => Run.WasCleared(RoomHandle.Of(room).Key);
+
         public TSelf Succeed()
         {
             Run.Succeed();

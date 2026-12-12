@@ -502,6 +502,71 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void ALeverOnOneOfSeveralCellsStandsOnOneOfThem()
+        {
+            Spot[] cells = [new(3, 3), new(9, 9)];
+            _first.LeverOnOneOf(cells);
+
+            Script.OnFirstEnter(_run);
+
+            Assert.IsTrue(_run.Calls.Single() is "button(1,1,3,3,1000,1045,False)" or "button(1,1,9,9,1000,1045,False)");
+        }
+
+        [TestMethod]
+        public void KeysAnywhereEachGetTheirOwnCellAndId()
+        {
+            _first.KeysAnywhere(1057, 2);
+            _first.KeyAt(new Spot(4, 4), 1057);
+
+            Script.OnFirstEnter(_run);
+
+            CollectionAssert.AreEqual(
+                new[] { "button(1,1,10,5,1057,1057,False)", "button(1,2,10,6,1057,1057,False)", "button(1,3,4,4,1057,1057,False)" },
+                _run.Calls);
+        }
+
+        [TestMethod]
+        public void TakingOneKeyRemovesTheOther()
+        {
+            var keys = _first.KeysAnywhere(1057, 2);
+            keys[0].OnUse(r => r.Remove(keys[1]));
+            Script.OnFirstEnter(_run);
+
+            Script.OnButtonUsed(_run, 1, 1);
+
+            Assert.AreEqual("removebutton(1,2)", _run.Calls.Last());
+        }
+
+        [TestMethod]
+        public void ARoomCanStartTheRunsClockAndMeetTheKillAllGoal()
+        {
+            _second.OnEnter(r => r.StartClock(TimeSpan.FromMinutes(5)));
+            _second.OnCleared(r => r.CompleteKillAll());
+
+            Script.OnRoomEntered(_run, 2);
+            Script.OnRoomCleared(_run, 2);
+
+            CollectionAssert.AreEqual(new[] { "clock(5m)", "killedAll" }, _run.Calls);
+        }
+
+        [TestMethod]
+        public void AStepCanAskWhatTheRunHasDoneElsewhere()
+        {
+            var door = _first.Portal(new Spot(17, 9), _second, new Spot(0, 9));
+            var lever = _second.Lever(new Spot(5, 5));
+            var answers = new List<bool>();
+            _second.OnEnter(r => answers.AddRange([r.IsOpen(door), r.WasUsed(lever), r.WasCleared(_first)]));
+            Script.OnFirstEnter(_run);
+            _run.Unlocked.Add((1, 2));
+            _run.Used.Add((2, 1));
+            _run.Cleared.Add(1);
+
+            Script.OnRoomEntered(_run, 2);
+
+            CollectionAssert.AreEqual(new[] { true, true, true }, answers);
+        }
+
+        [TestMethod]
         public void AnywherePlacesEachCopyOnItsOwn()
         {
             new Spec("Copies sent anywhere each get a cell drawn for them")

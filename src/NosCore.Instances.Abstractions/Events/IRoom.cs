@@ -32,11 +32,20 @@ namespace NosCore.Instances.Abstractions
         // A lever that each use switches between offVNum and onVNum, saying each time it has been pulled.
         ISwitch Switch(Spot at, short offVNum, short onVNum);
 
+        // A lever on one of these cells, picked anew for each run.
+        IButton LeverOnOneOf(Spot[] oneOf, short offVNum = 1000, short onVNum = 1045);
+
         // Moved without a word when it is used.
         IButton Sculpture(Spot at, short offVNum, short onVNum);
 
         // A key on a walkable cell of the room picked anew for each run, taken off the map by whoever uses it.
         IButton KeyAnywhere(short vNum);
+
+        // A key at a fixed cell, taken off the map by whoever uses it.
+        IButton KeyAt(Spot at, short vNum);
+
+        // That many keys, each on its own walkable cell picked anew for each run.
+        IButton[] KeysAnywhere(short vNum, int count);
 
         // The room counts as cleared once that many of its monsters of that vnum have fallen.
         IRoom ClearedAfter(short kills, short vNum);
