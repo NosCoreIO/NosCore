@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.LogLanguageLocalizer,
                 handlers,
                 new Mock<IGameEventDispatcher>().Object,
-                new Mock<IQuestRewardService>().Object,
+                new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object,
                 World.Clock);
             Handler = new OnScriptedInstanceSucceededHandler(questService, handlers);
         }

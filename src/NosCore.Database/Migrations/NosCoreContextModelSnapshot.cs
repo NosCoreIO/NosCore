@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261212060749_EreniasBlessingEffect";
+    public override string LastMigrationId => "20261212083842_AddScriptRunReward";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3535,6 +3535,49 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("ScriptOffer");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.ScriptRunReward", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<short>("Amount")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("ItemVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("Line")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("Notice")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Order")
+                    .HasColumnType("smallint");
+
+                b.Property<short>("Rare")
+                    .HasColumnType("smallint");
+
+                b.Property<Guid>("ScriptId")
+                    .HasColumnType("uuid");
+
+                b.Property<short?>("SkillVNum")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Upgrade")
+                    .HasColumnType("smallint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ItemVNum");
+
+                b.HasIndex("ScriptId");
+
+                b.HasIndex("SkillVNum");
+
+                b.ToTable("ScriptRunReward");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.ScriptedInstance", b =>
             {
                 var scriptedInstanceId = b.Property<short>("ScriptedInstanceId")
@@ -5169,6 +5212,31 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("ItemGenerated");
 
                 b.Navigation("OriginalItem");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.ScriptRunReward", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Item", "Item")
+                    .WithMany()
+                    .HasForeignKey("ItemVNum")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("NosCore.Database.Entities.Script", "Script")
+                    .WithMany()
+                    .HasForeignKey("ScriptId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("NosCore.Database.Entities.Skill", "Skill")
+                    .WithMany()
+                    .HasForeignKey("SkillVNum")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.Navigation("Item");
+
+                b.Navigation("Script");
+
+                b.Navigation("Skill");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.ScriptedInstance", b =>

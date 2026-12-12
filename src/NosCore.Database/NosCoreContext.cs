@@ -27,6 +27,8 @@ namespace NosCore.Database
 
         public virtual DbSet<ScriptOffer>? ScriptOffer { get; set; }
 
+        public virtual DbSet<ScriptRunReward>? ScriptRunReward { get; set; }
+
         public virtual DbSet<ChatterLine>? ChatterLine { get; set; }
 
         public virtual DbSet<BazaarItem>? BazaarItem { get; set; }
@@ -915,6 +917,24 @@ namespace NosCore.Database
                 .HasOne(e => e.QuestReward)
                 .WithMany(e => e.QuestQuestReward)
                 .HasForeignKey(e => e.QuestRewardId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ScriptRunReward>()
+                .HasOne(e => e.Script)
+                .WithMany()
+                .HasForeignKey(e => e.ScriptId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ScriptRunReward>()
+                .HasOne(e => e.Skill)
+                .WithMany()
+                .HasForeignKey(e => e.SkillVNum)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            modelBuilder.Entity<ScriptRunReward>()
+                .HasOne(e => e.Item)
+                .WithMany()
+                .HasForeignKey(e => e.ItemVNum)
                 .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<QuestCardReward>()

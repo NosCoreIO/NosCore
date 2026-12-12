@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             Service = new GameObject.Services.QuestService.QuestService(Scripts, [], World.WorldConfiguration,
                 new GameObject.Services.QuestService.QuestCatalog(Quests, Objectives),
                 NullLogger<GameObject.Services.QuestService.QuestService>.Instance, World.Clock, World.LogLanguageLocalizer,
-                Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object, World.Clock);
+                Handlers, new Mock<IGameEventDispatcher>().Object, new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object, World.Clock);
         }
 
         [TestMethod]

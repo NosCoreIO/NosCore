@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.LogLanguageLocalizer,
                 handlers,
                 new Mock<IGameEventDispatcher>().Object,
-                new Mock<IQuestRewardService>().Object,
+                new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object,
                 World.Clock);
             TalkedHandler = new OnNpcTalkedHandler(questService, handlers);
             DialogHandler = new QuestDialogHandler(questService, handlers);
