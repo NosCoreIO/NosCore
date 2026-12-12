@@ -4,26 +4,22 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Database.Mapping;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Serilog;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Diagnostics.HealthChecks;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
+using NosCore.Core;
 using NosCore.Core.Encryption;
+using NosCore.Core.Hosting;
 using NosCore.Core.Observability;
-using NosCore.Dao;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Database;
-using NosCore.Database.Entities;
+using NosCore.Database.Hosting;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.Messaging;
@@ -31,12 +27,18 @@ using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using System;
+using System.Threading.Tasks;
 
 namespace NosCore.WebApi
 {
     public class WebApiBootstrap
     {
-        public static void Main(string[] args)
+        public static async Task Main(string[] args)
+        {
+            await ProcessBoundary.RunAsync<DatabaseNotReadyException>(() => BuildApp(args).RunAsync(), false);
+        }
+
+        private static WebApplication BuildApp(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
             builder.Services.AddControllers();
@@ -47,16 +49,7 @@ namespace NosCore.WebApi
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "api.yml" });
             var loginConfiguration = conf.Get<ApiConfiguration>()
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
-            try
-            {
-                DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
-            }
-            catch (DatabaseNotReadyException notReady)
-            {
-                Console.WriteLine(notReady.Message);
-                Environment.ExitCode = 1;
-                return;
-            }
+            DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
 
             builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
@@ -80,9 +73,7 @@ namespace NosCore.WebApi
                     // otherwise codes stored here never reach the LoginServer
                     // process that has to validate them.
                     containerBuilder.RegisterType<AuthHubClient>().AsImplementedInterfaces();
-                    containerBuilder.RegisterType<NosCoreContext>().As<DbContext>();
-                    containerBuilder.RegisterType<Dao<Account, AccountDto, long>>().As<IDao<AccountDto, long>>().SingleInstance();
-                    containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
+                    containerBuilder.RegisterModule(new PersistenceModule { LoadsStaticList = static _ => false });
 
                     containerBuilder.RegisterHasher();
                 });
@@ -104,9 +95,8 @@ namespace NosCore.WebApi
 
             app.MapRazorPages();
             app.MapControllers();
-            app.MapHealthChecks("/health/live", new HealthCheckOptions { Predicate = _ => false }).AllowAnonymous();
-            app.MapHealthChecks("/health/ready").AllowAnonymous();
-            app.Run();
+            app.MapHealthEndpoints();
+            return app;
         }
     }
 }

@@ -14,12 +14,12 @@ using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NodaTime;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Core.Time;
 using NosCore.Core.Encryption;
+using NosCore.Core.Hosting;
 using NosCore.Core.I18N;
 using NosCore.Core.Observability;
 using NosCore.Core.Services.IdService;
@@ -207,15 +207,13 @@ namespace NosCore.WorldServer
                     {
                         var adjustable = new AdjustableTimeProvider();
                         services.AddSingleton(adjustable);
-                        services.AddSingleton<TimeProvider>(adjustable);
+                        services.AddClock(adjustable);
                         services.AddHostedService<ClockCommandReader>();
                     }
                     else
                     {
-                        services.AddSingleton(TimeProvider.System);
+                        services.AddSystemClock();
                     }
-
-                    services.AddSingleton<IClock>(s => new TimeProviderClock(s.GetRequiredService<TimeProvider>()));
 
                     // ID services, session/map registries, hub clients, pathfinder and the
                     // combat pipeline live behind a single registrar. Registering them once
