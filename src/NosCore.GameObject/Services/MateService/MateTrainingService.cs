@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Services.MateService
             var mate = pet.Mate;
             if (mate.MateType != MateType.Pet || (attack ? mate.Attack : mate.Defence) >= MaxTrainingLevel
                 || random.Next(0, 100) >= TrainingChance
-                || !sessionRegistry.TryGetCharacter(s => s.CharacterId == pet.OwnerId, out var owner))
+                || pet.Owner(sessionRegistry) is not { } owner)
             {
                 return;
             }

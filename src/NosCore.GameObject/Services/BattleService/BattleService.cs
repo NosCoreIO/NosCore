@@ -635,7 +635,7 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 case PlayerComponentBundle player:
                     return player.SendPacketAsync(player.GenerateStat());
-                case MateComponentBundle mate when sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner):
+                case MateComponentBundle mate when mate.Owner(sessionRegistry) is { } owner:
                     return owner.SendPacketAsync(mate.Mate.GeneratePst());
                 default:
                     return Task.CompletedTask;
@@ -764,7 +764,7 @@ namespace NosCore.GameObject.Services.BattleService
         private Task ShareWithOwnerAsync(IAliveEntity origin, SkillInfo skill)
         {
             if (origin is not MateComponentBundle mate
-                || !sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner))
+                || mate.Owner(sessionRegistry) is not { } owner)
             {
                 return Task.CompletedTask;
             }

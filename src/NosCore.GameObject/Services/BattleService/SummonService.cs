@@ -373,7 +373,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     private Task ShowHpAsync(IAliveEntity entity) => entity switch
     {
         PlayerComponentBundle player => player.SendPacketAsync(player.GenerateStat()),
-        MateComponentBundle mate when sessionRegistry.TryGetCharacter(s => s.CharacterId == mate.OwnerId, out var owner)
+        MateComponentBundle mate when mate.Owner(sessionRegistry) is { } owner
             => owner.SendPacketAsync(mate.Mate.GeneratePst()),
         _ => Task.CompletedTask,
     };
