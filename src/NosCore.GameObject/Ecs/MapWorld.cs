@@ -12,6 +12,7 @@ using Arch.Core;
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -529,6 +530,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, default(ArenaScoreComponent));
         _world.Add(entity, default(MateSlotsComponent));
         _world.Add(entity, default(CharacterRecordComponent));
+        _world.Add(entity, new EffectComponent(0, PlayerBundleExtensions.WornEffectInterval));
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));
         return entity;
     }

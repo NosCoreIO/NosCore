@@ -70,6 +70,12 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class PlayerBundleExtensions
 {
+    public const short WornEffectInterval = 5000;
+
+    // The worn amulet's effect replays on its wearer for as long as it stays on.
+    public static void RefreshWornEffect(this PlayerComponentBundle player) =>
+        player.Effect = player.InventoryService.LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear)
+            ?.ItemInstance.Item.WornEffect ?? 0;
 
     // Back on their feet where they fell, either with full HP and MP or with one of each. In a run with lives,
     // livesLeft moves the mission window's life marker; the client ignores it while that window is closed.
