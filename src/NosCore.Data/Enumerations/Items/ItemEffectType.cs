@@ -61,6 +61,7 @@ namespace NosCore.Data.Enumerations.Items
         MedalOfFriendship = 205,
         MimisMedal = 206,
         AncelloansBlessing = 208,
+        EreniasBlessing = 209,
         GuardianAngelsBlessing = 210,
         FairyBooster = 250,
         FriendshipWings = 199,

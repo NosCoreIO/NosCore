@@ -68,6 +68,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task UsingEreniasBlessingAppliesItsCardAndUsesItUp()
+        {
+            GivePotion(ItemEffectType.EreniasBlessing);
+
+            await UseAsync();
+
+            _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), PotionBCards),
+                Times.Once);
+            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(AttackPotionVNum));
+        }
+
+        [TestMethod]
         public async Task DrinkingAPotionRefreshesTheMaximumHpAndMp()
         {
             GivePotion(ItemEffectType.BuffPotions);
