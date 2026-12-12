@@ -279,7 +279,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task RevivePastTwentyWithoutSeedsFallsBackToSavePoint()
         {
-            await new Spec("Level>20 without enough seeds emits NotEnoughPowerSeed and warps to the save point")
+            await new Spec("Level>20 without enough seeds emits NotEnoughSeedOfPower and warps to the save point")
                 .Given(CharacterIsDeadAtLevel_, (byte)30)
                 .And(CharacterHasSeedsInInventory_, (short)9)
                 .WhenAsync(SendingRevivalOfType_, RevivalType.InPlace)
@@ -621,7 +621,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void NotEnoughPowerSeedMessageShouldBeSent() =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>()
-                .Any(p => p.Message == Game18NConstString.NotEnoughPowerSeed));
+                .Any(p => p.Message == Game18NConstString.NotEnoughSeedOfPower));
 
         private void MapChangeShouldNotBeCalled() =>
             _mapChangeService.Verify(m => m.ChangeMapAsync(
