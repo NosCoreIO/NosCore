@@ -55,18 +55,18 @@ namespace NosCore.PacketHandlers.Tests.Shops
         {
             World = await TestWorld.CreateAsync();
             World.Inject<IMinilandRegistry>(_minilands);
-            // Register ShoppingPacketHandler so the shop-no-dialog branch can dispatch
-            // a ShoppingPacket through HandlePacketsAsync and we can observe the n_inv.
-            var shoppingHandler = World.Create<ShoppingPacketHandler>();
-            _session = await World.CreateSessionAsync(new List<IPacketHandler> { shoppingHandler });
-            _requestNpcPacketHandler = new RequestNpcPacketHandler(
-                NullLogger<RequestNpcPacketHandler>.Instance,
+            _session = await World.CreateSessionAsync();
+            _requestNpcPacketHandler = NewHandler(World.Create<NosCore.GameObject.Services.ShopService.ShopOpeningService>());
+        }
+
+        private RequestNpcPacketHandler NewHandler(NosCore.GameObject.Services.ShopService.IShopOpeningService shopOpening) =>
+            new(NullLogger<RequestNpcPacketHandler>.Instance,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
                 GameEvents.Object, World.NpcDialogService, new Mock<IRainbowBattleService>().Object,
                 World.Create<NosCore.GameObject.Services.MapTeleporterService.MapTeleporterService>(),
-                World.Create<MinilandSignpostService>());
-        }
+                World.Create<MinilandSignpostService>(),
+                shopOpening);
 
         [TestMethod]
         public async Task TalkingToASignpostSendsTheCharacterIntoItsOwnersMiniland()
@@ -267,8 +267,13 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private Task _request = Task.CompletedTask;
         private Exception? _requestFailure;
 
-        private async Task TheShopListIsHeldBack() =>
-            _heldSession = await World.CreateSessionAsync(new List<IPacketHandler> { new HeldShoppingPacketHandler(_shopList.Task) });
+        private async Task TheShopListIsHeldBack()
+        {
+            _heldSession = await World.CreateSessionAsync();
+            var held = new Mock<NosCore.GameObject.Services.ShopService.IShopOpeningService>();
+            held.Setup(s => s.OpenAsync(It.IsAny<ClientSession>(), It.IsAny<ShoppingPacket>())).Returns(_shopList.Task);
+            _requestNpcPacketHandler = NewHandler(held.Object);
+        }
 
         private void TheHeldCharacterStartsTalkingToTheNpc() =>
             _request = _requestNpcPacketHandler.ExecuteAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = 100 }, _heldSession);
@@ -296,10 +301,6 @@ namespace NosCore.PacketHandlers.Tests.Shops
 
         private void TheRequestShouldHaveThrownTheError() => Assert.AreEqual("shop list", _requestFailure?.Message);
 
-        private sealed class HeldShoppingPacketHandler(Task shopList) : PacketHandler<ShoppingPacket>
-        {
-            public override Task ExecuteAsync(ShoppingPacket packet, ClientSession clientSession) => shopList;
-        }
 
         private void AMonsterStandsBesideTheCharacter() =>
             _session.Character.MapInstance.LoadMonsters(

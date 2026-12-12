@@ -70,7 +70,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             var miniland = _minilandProvider.GetMiniland(_session.Character.CharacterId);
             var mapInstance = World.GetMap(miniland.MapInstanceId);
             _session.Character.MapInstance = mapInstance;
-            _rmvobjPacketHandler = new RmvobjPacketHandler(_minilandProvider);
+            _rmvobjPacketHandler = new RmvobjPacketHandler(new MinilandObjectService(_minilandProvider));
             _itemProvider = World.CreateItemGenerator(MinilandItems);
         }
 

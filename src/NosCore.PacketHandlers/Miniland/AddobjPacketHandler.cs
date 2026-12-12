@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Miniland
 {
-    public class AddobjPacketHandler(IMinilandService minilandProvider) : PacketHandler<AddobjPacket>,
+    public class AddobjPacketHandler(IMinilandService minilandProvider, IMinilandObjectService minilandObjects) : PacketHandler<AddobjPacket>,
         IWorldPacketHandler
     {
         public override async Task ExecuteAsync(AddobjPacket addobjPacket, ClientSession clientSession)
@@ -68,7 +68,7 @@ namespace NosCore.PacketHandlers.Miniland
                             minilandobject.ItemInstance.Item.ItemSubType)).Value;
                 if (min != null)
                 {
-                    await clientSession.HandlePacketsAsync(new[] { new RmvobjPacket { Slot = min.InventoryItemInstance?.Slot ?? 0 } });
+                    await minilandObjects.RemoveAsync(clientSession, min.InventoryItemInstance?.Slot ?? 0);
                 }
             }
 

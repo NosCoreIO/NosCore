@@ -73,7 +73,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 return boxHandler.HandleRoutedAsync(evt);
             });
             Buffs = new Mock<IBuffService>();
-            Handler = new UseItemPacketHandler(GameEvents.Object, Buffs.Object);
+            Handler = new UseItemPacketHandler(new NosCore.GameObject.Services.InventoryService.ItemUseService(GameEvents.Object, Buffs.Object));
         }
 
         [TestMethod]

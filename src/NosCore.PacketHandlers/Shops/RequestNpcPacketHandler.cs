@@ -11,6 +11,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapTeleporterService;
 using NosCore.GameObject.Services.MinilandService;
@@ -28,7 +29,7 @@ namespace NosCore.PacketHandlers.Shops
 {
     public class RequestNpcPacketHandler(ILogger<RequestNpcPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
             IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IRainbowBattleService rainbowBattleService,
-            IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService)
+            IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening)
         : PacketHandler<RequestNpcPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(RequestNpcPacket requestNpcPacket, ClientSession clientSession)
@@ -79,7 +80,7 @@ namespace NosCore.PacketHandlers.Shops
                             return;
                         }
 
-                        await found.AnswerRequestAsync(clientSession);
+                        await found.AnswerRequestAsync(clientSession, shopOpening);
                         return;
                     }
                     break;
