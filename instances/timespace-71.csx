@@ -28,19 +28,16 @@ public class TimeSpace71 : TimeSpaceScript
         var leverRoom = Room(2101, 6, 2);
         var lair = Room(2101, 7, 3);
 
-        entrance.Portal(new(20, 5), firstPassage, new(20, 35), locked: false);
+        entrance.Connect(new(20, 5), firstPassage, new(20, 35), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        firstPassage.Portal(new(20, 5), secondPassage, new(20, 35), locked: false);
-        firstPassage.Portal(new(20, 35), entrance, new(20, 5), locked: false);
+        firstPassage.Connect(new(20, 5), secondPassage, new(20, 35), locked: false);
         firstPassage.OnEnter(r => r.Dialog(7128).Say(Game18NConstString.NewGoal));
 
-        secondPassage.Portal(new(20, 5), hub, new(20, 35), locked: false);
-        secondPassage.Portal(new(20, 35), firstPassage, new(20, 5), locked: false);
+        var (_, hubSouth) = secondPassage.Connect(new(20, 5), hub, new(20, 35), locked: false, backLocked: true);
 
-        var hubEast = hub.Portal(new(35, 20), eastCrossing, new(5, 20));
-        var hubSouth = hub.Portal(new(20, 35), secondPassage, new(20, 5));
-        var hubWest = hub.Portal(new(5, 20), westCrossing, new(35, 20));
+        var (hubEast, _) = hub.Connect(new(35, 20), eastCrossing, new(5, 20), backLocked: false);
+        var (hubWest, westCrossingEast) = hub.Connect(new(5, 20), westCrossing, new(35, 20));
         hub.OnEnter(r => r.Dialog(7129))
             .OnDialogClosed(7129, r => r
                 .Spawn(
@@ -63,16 +60,14 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .Unlock(hubEast, hubSouth, hubWest)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(hubEast, hubSouth, hubWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Its doors open as the holdouts end: the south one after the north holdout, the north and east
         // ones once the south den, which fills after the south holdout, is cleared.
-        var eastCrossingNorth = eastCrossing.Portal(new(20, 5), leverRoom, new(20, 35));
-        var eastCrossingEast = eastCrossing.Portal(new(35, 20), lair, new(5, 20));
-        var eastCrossingSouth = eastCrossing.Portal(new(20, 35), southHoldout, new(20, 5));
-        eastCrossing.Portal(new(5, 20), hub, new(35, 20), locked: false);
+        var (eastCrossingNorth, leverRoomDoor) = eastCrossing.Connect(new(20, 5), leverRoom, new(20, 35));
+        var (eastCrossingEast, _) = eastCrossing.Connect(new(35, 20), lair, new(5, 20), backLocked: false);
+        var (eastCrossingSouth, southHoldoutDoor) = eastCrossing.Connect(new(20, 35), southHoldout, new(20, 5));
         eastCrossing.Spawn(
             Monster(377).At(7, 23),
             Monster(377).At(32, 23),
@@ -80,10 +75,9 @@ public class TimeSpace71 : TimeSpaceScript
             Monster(377).At(25, 27),
             Monster(377).At(32, 18).Bonus());
 
-        var westCrossingNorth = westCrossing.Portal(new(20, 5), northHoldout, new(20, 35));
-        var westCrossingEast = westCrossing.Portal(new(35, 20), hub, new(5, 20));
-        var westCrossingSouth = westCrossing.Portal(new(20, 35), southDen, new(20, 5));
-        var westCrossingWest = westCrossing.Portal(new(5, 20), westDen, new(35, 20));
+        var (westCrossingNorth, northHoldoutDoor) = westCrossing.Connect(new(20, 5), northHoldout, new(20, 35));
+        var (westCrossingSouth, _) = westCrossing.Connect(new(20, 35), southDen, new(20, 5), backLocked: false);
+        var (westCrossingWest, _) = westCrossing.Connect(new(5, 20), westDen, new(35, 20), backLocked: false);
         westCrossing.OnEnter(r => r.Dialog(7130))
             .OnDialogClosed(7130, r => r
                 .Spawn(
@@ -101,20 +95,16 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .Unlock(westCrossingNorth, westCrossingEast, westCrossingSouth, westCrossingWest)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(westCrossingNorth, westCrossingEast, westCrossingSouth, westCrossingWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Empty until the south holdout ends.
-        southDen.Portal(new(20, 5), westCrossing, new(20, 35), locked: false);
         southDen.OnCleared(r => r
             .Say(Game18NConstString.QuickMissionComplete)
             .In(eastCrossing)
-            .Unlock(eastCrossingNorth, eastCrossingEast)
-            .Say(Game18NConstString.ADoorHasOpened));
+            .OpenDoor(eastCrossingNorth, eastCrossingEast));
 
         // A second pack comes as the first one is down.
-        westDen.Portal(new(35, 20), westCrossing, new(5, 20), locked: false);
         westDen.Spawn(
                 Monster(377).At(26, 21).Bonus(),
                 Monster(377).At(30, 18),
@@ -142,7 +132,6 @@ public class TimeSpace71 : TimeSpaceScript
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r.Say(Game18NConstString.QuickMissionComplete));
 
-        var northHoldoutDoor = northHoldout.Portal(new(20, 35), westCrossing, new(20, 5));
         northHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(150)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(377).Anywhere().Count(8))
@@ -152,14 +141,12 @@ public class TimeSpace71 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements), from: TimeSpan.FromSeconds(60), times: 3)
             .OnClockOut(r => r
                 .Dismiss()
-                .Unlock(northHoldoutDoor)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(northHoldoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .In(eastCrossing)
                 .Unlock(eastCrossingSouth));
 
-        var southHoldoutDoor = southHoldout.Portal(new(20, 5), eastCrossing, new(20, 35));
         southHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
             .Every(TimeSpan.FromSeconds(30), r => r
                 .Spawn(Monster(377).Anywhere().Count(8))
@@ -169,8 +156,7 @@ public class TimeSpace71 : TimeSpaceScript
                 .Say(Game18NConstString.EnemiesReinforcements), from: TimeSpan.FromSeconds(120), times: 3)
             .OnClockOut(r => r
                 .Dismiss()
-                .Unlock(southHoldoutDoor)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(southHoldoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(Game18NConstString.NewGoal)
                 .In(southDen)
@@ -191,7 +177,6 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES));
 
         // Its lever brings the pack.
-        var leverRoomDoor = leverRoom.Portal(new(20, 35), eastCrossing, new(20, 5));
         leverRoom.Lever(new(20, 20))
             .OnUse(r => r
                 .Spawn(
@@ -213,12 +198,10 @@ public class TimeSpace71 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal));
         leverRoom.OnCleared(r => r
-            .Unlock(leverRoomDoor)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .OpenDoor(leverRoomDoor)
             .Say(Game18NConstString.QuickMissionComplete));
 
         // The pack is there as the lair is first entered.
-        lair.Portal(new(5, 20), eastCrossing, new(35, 20), locked: false);
         lair.OnEnter(r => r
                 .Spawn(
                     Monster(377).At(21, 21),

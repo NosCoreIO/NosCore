@@ -29,20 +29,17 @@ public class TimeSpace18 : TimeSpaceScript
         var barracks = Room(4102, 1, 11);
         var hideout = Room(4102, 2, 11);
 
-        entrance.Portal(new(14, 28), meeting, new(14, 1), locked: false);
+        entrance.Connect(new(14, 28), meeting, new(14, 1), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        meeting.Portal(new(14, 1), entrance, new(14, 28), locked: false);
-        meeting.Portal(new(28, 15), passage, new(1, 15), locked: false);
+        meeting.Connect(new(28, 15), passage, new(1, 15), locked: false);
         meeting.Spawn(Npc(311).At(16, 12), Npc(311).At(15, 10), Npc(311).At(12, 12));
         meeting.OnEnter(r => r.Dialog(6089));
 
-        passage.Portal(new(28, 15), firstAmbush, new(1, 15), locked: false);
-        passage.Portal(new(1, 15), meeting, new(28, 15), locked: false);
+        var (_, firstAmbushToPassage) = passage.Connect(new(28, 15), firstAmbush, new(1, 15), locked: false, backLocked: true);
 
-        var firstAmbushToEastTurn = firstAmbush.Portal(new(28, 15), eastTurn, new(1, 15));
-        firstAmbush.Portal(new(14, 28), hall, new(14, 1));
-        var firstAmbushToPassage = firstAmbush.Portal(new(1, 15), passage, new(28, 15));
+        var (firstAmbushToEastTurn, _) = firstAmbush.Connect(new(28, 15), eastTurn, new(1, 15), backLocked: false);
+        firstAmbush.Connect(new(14, 28), hall, new(14, 1), backLocked: false);
         firstAmbush.OnEnter(r => r.Dialog(6090))
             .OnDialogClosed(6090, r => r.Spawn(
                 Monster(338).At(21, 14).Bonus(),
@@ -54,11 +51,9 @@ public class TimeSpace18 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6091));
 
-        eastTurn.Portal(new(14, 28), secondAmbush, new(14, 1), locked: false);
-        eastTurn.Portal(new(1, 15), firstAmbush, new(28, 15), locked: false);
+        var (_, secondAmbushToEastTurn) = eastTurn.Connect(new(14, 28), secondAmbush, new(14, 1), locked: false, backLocked: true);
 
-        var secondAmbushToEastTurn = secondAmbush.Portal(new(14, 1), eastTurn, new(14, 28));
-        var secondAmbushToHall = secondAmbush.Portal(new(1, 15), hall, new(28, 15));
+        var (secondAmbushToHall, _) = secondAmbush.Connect(new(1, 15), hall, new(28, 15), backLocked: false);
         secondAmbush.OnEnter(r => r.Dialog(6092))
             .OnDialogClosed(6092, r => r.Spawn(
                 Monster(338).At(19, 10).Bonus().OnDeath(r => r.Spawn(
@@ -73,12 +68,9 @@ public class TimeSpace18 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6093));
 
-        hall.Portal(new(14, 1), firstAmbush, new(14, 28), locked: false);
-        hall.Portal(new(28, 15), secondAmbush, new(1, 15), locked: false);
-        hall.Portal(new(1, 15), thirdAmbush, new(28, 15), locked: false);
+        var (_, thirdAmbushToHall) = hall.Connect(new(1, 15), thirdAmbush, new(28, 15), locked: false, backLocked: true);
 
-        var thirdAmbushToHall = thirdAmbush.Portal(new(28, 15), hall, new(1, 15));
-        var thirdAmbushToWestTurn = thirdAmbush.Portal(new(1, 15), westTurn, new(28, 15));
+        var (thirdAmbushToWestTurn, _) = thirdAmbush.Connect(new(1, 15), westTurn, new(28, 15), backLocked: false);
         thirdAmbush.OnEnter(r => r.Dialog(6094))
             .OnDialogClosed(6094, r => r.Spawn(
                 Monster(338).At(17, 11),
@@ -92,11 +84,9 @@ public class TimeSpace18 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6095));
 
-        westTurn.Portal(new(28, 15), thirdAmbush, new(1, 15), locked: false);
-        westTurn.Portal(new(14, 28), fourthAmbush, new(14, 1), locked: false);
+        var (_, fourthAmbushToWestTurn) = westTurn.Connect(new(14, 28), fourthAmbush, new(14, 1), locked: false, backLocked: true);
 
-        var fourthAmbushToWestTurn = fourthAmbush.Portal(new(14, 1), westTurn, new(14, 28));
-        var fourthAmbushToCrossing = fourthAmbush.Portal(new(28, 15), crossing, new(1, 15));
+        var (fourthAmbushToCrossing, _) = fourthAmbush.Connect(new(28, 15), crossing, new(1, 15));
         fourthAmbush.OnEnter(r => r.Dialog(6096))
             .OnDialogClosed(6096, r => r
                 .Spawn(
@@ -113,12 +103,10 @@ public class TimeSpace18 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        crossing.Portal(new(28, 15), holdout, new(1, 15), locked: false);
-        var crossingToDescent = crossing.Portal(new(14, 28), descent, new(14, 1));
-        crossing.Portal(new(1, 15), fourthAmbush, new(28, 15));
+        var (_, holdoutToCrossing) = crossing.Connect(new(28, 15), holdout, new(1, 15), locked: false, backLocked: true);
+        var (crossingToDescent, _) = crossing.Connect(new(14, 28), descent, new(14, 1));
 
         holdout.Exit(new(28, 15));
-        var holdoutToCrossing = holdout.Portal(new(1, 15), crossing, new(28, 15));
         holdout.OnEnter(r => r.Dialog(6097))
             .OnDialogClosed(6097, r => r
                 .Spawn(Monster(338).At(20, 15))
@@ -136,12 +124,10 @@ public class TimeSpace18 : TimeSpaceScript
                     Monster(338).At(15, 10),
                     Monster(338).At(16, 20)))
             .OnClockOut(r => r
-                .Unlock(holdoutToCrossing, crossingToDescent)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(holdoutToCrossing, crossingToDescent)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        descent.Portal(new(14, 1), crossing, new(14, 28));
-        descent.Portal(new(14, 28), barracks, new(14, 1), locked: false);
+        descent.Connect(new(14, 28), barracks, new(14, 1), locked: false);
         descent.OnEnter(r => r.Dialog(6098));
         descent.Spawn(
             Monster(338).At(14, 12).Talk(6098),
@@ -161,8 +147,7 @@ public class TimeSpace18 : TimeSpaceScript
             Monster(338).At(6, 11),
             Monster(338).At(6, 9));
 
-        barracks.Portal(new(14, 1), descent, new(14, 28), locked: false);
-        barracks.Portal(new(28, 14), hideout, new(1, 14), locked: false);
+        barracks.Connect(new(28, 14), hideout, new(1, 14), locked: false);
         barracks.OnEnter(r => r.Dialog(6099));
         barracks.Spawn(
             Monster(338).At(18, 21),
@@ -181,7 +166,6 @@ public class TimeSpace18 : TimeSpaceScript
             Monster(338).At(8, 15).Count(2));
 
         hideout.Exit(new(28, 14), locked: false);
-        hideout.Portal(new(1, 14), barracks, new(28, 14), locked: false);
         hideout.Spawn(Npc(318).At(14, 14));
         hideout.OnEnter(r => r.Dialog(6100));
     }

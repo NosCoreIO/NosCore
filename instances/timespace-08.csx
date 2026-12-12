@@ -29,14 +29,12 @@ public class TimeSpace8 : TimeSpaceScript
         var hallway = Room(4112, 4, 11);
         var way = Room(4100, 5, 11);
 
-        entrance.Portal(new(14, 28), passage, new(14, 1), locked: false);
+        entrance.Connect(new(14, 28), passage, new(14, 1), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        passage.Portal(new(14, 1), entrance, new(14, 28), locked: false);
-        passage.Portal(new(14, 28), firstNest, new(14, 1), locked: false);
+        var (_, firstToPassage) = passage.Connect(new(14, 28), firstNest, new(14, 1), locked: false, backLocked: true);
 
-        var firstToPassage = firstNest.Portal(new(14, 1), passage, new(14, 28));
-        var firstToSecond = firstNest.Portal(new(28, 15), secondNest, new(1, 14));
+        var (firstToSecond, _) = firstNest.Connect(new(28, 15), secondNest, new(1, 14), backLocked: false);
         firstNest.ClearedAfter(1, SmallImp);
         firstNest.OnEnter(r => r.Dialog(6038))
             .OnDialogClosed(6038, r => r
@@ -47,12 +45,10 @@ public class TimeSpace8 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_IMPS_ATTACK))
             .OnCleared(r => r
                 .Dismiss(ImpGuards)
-                .Unlock(firstToSecond, firstToPassage)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstToSecond, firstToPassage)
                 .Dialog(6039));
 
-        var secondToThird = secondNest.Portal(new(28, 14), thirdNest, new(1, 15));
-        secondNest.Portal(new(1, 14), firstNest, new(28, 15), locked: false);
+        var (secondToThird, _) = secondNest.Connect(new(28, 14), thirdNest, new(1, 15));
         secondNest.ClearedAfter(1, SmallImp);
         secondNest.OnEnter(r => r.Dialog(6040))
             .OnDialogClosed(6040, r => r
@@ -69,9 +65,8 @@ public class TimeSpace8 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6041));
 
-        var thirdToLever = thirdNest.Portal(new(28, 15), leverRoom, new(1, 15));
-        var thirdToGuard = thirdNest.Portal(new(14, 28), guardRoom, new(14, 1));
-        thirdNest.Portal(new(1, 15), secondNest, new(28, 14));
+        var (thirdToLever, leverToThird) = thirdNest.Connect(new(28, 15), leverRoom, new(1, 15));
+        var (thirdToGuard, _) = thirdNest.Connect(new(14, 28), guardRoom, new(14, 1));
         thirdNest.ClearedAfter(1, SmallImp);
         thirdNest.OnEnter(r => r.Dialog(6042))
             .OnDialogClosed(6042, r => r
@@ -87,15 +82,12 @@ public class TimeSpace8 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6043));
 
-        var leverToThird = leverRoom.Portal(new(1, 15), thirdNest, new(28, 15));
         leverRoom.Lever(new(15, 14)).OnUse(r => r.Unlock(thirdToGuard));
         leverRoom.OnEnter(r => r
-            .Unlock(leverToThird)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .OpenDoor(leverToThird)
             .Dialog(6044));
 
-        guardRoom.Portal(new(14, 1), thirdNest, new(14, 28));
-        var guardToFourth = guardRoom.Portal(new(28, 15), fourthNest, new(1, 15));
+        var (guardToFourth, _) = guardRoom.Connect(new(28, 15), fourthNest, new(1, 15));
         guardRoom.Spawn(
             Monster(63).At(8, 16).Bonus(),
             Monster(72).At(15, 14).OnDeath(r => r.Spawn(
@@ -110,8 +102,7 @@ public class TimeSpace8 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6045));
 
-        var fourthToHallway = fourthNest.Portal(new(28, 15), hallway, new(1, 15));
-        fourthNest.Portal(new(1, 15), guardRoom, new(28, 15));
+        var (fourthToHallway, _) = fourthNest.Connect(new(28, 15), hallway, new(1, 15));
         fourthNest.ClearedAfter(2, SmallImp);
         fourthNest.OnEnter(r => r.Dialog(6048))
             .OnDialogClosed(6048, r => r.Spawn(
@@ -127,18 +118,15 @@ public class TimeSpace8 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Dialog(6049));
 
-        hallway.Portal(new(28, 14), way, new(1, 15), locked: false);
-        hallway.Portal(new(1, 15), fourthNest, new(28, 15));
+        hallway.Connect(new(28, 14), way, new(1, 15), locked: false, backLocked: true);
 
         var exit = way.Exit(new(28, 15));
-        way.Portal(new(1, 15), hallway, new(28, 14));
         way.Spawn(Monster(72).At(17, 12).OnDeath(r => r.Spawn(Monster(72).At(17, 14))));
         way.ClearedAfter(2, SmallImp);
         way.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_IMPS_ATTACK))
             .OnCleared(r => r
                 .Dismiss(ImpGuards)
-                .Unlock(exit)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(exit)
                 .Dialog(6051));
     }
 }

@@ -45,6 +45,11 @@ namespace NosCore.Instances.Abstractions
             return (TSelf)this;
         }
 
+        // Unlocks them and tells everyone in the run that a door has opened.
+        public TSelf OpenDoor(params IPortal[] portals) => Unlock(portals).Say(Game18NConstString.ADoorHasOpened);
+
+        public TSelf OpenDoor(IExit exit) => Unlock(exit).Say(Game18NConstString.ADoorHasOpened);
+
         public TSelf Lock(params IPortal[] portals)
         {
             foreach (var portal in portals)

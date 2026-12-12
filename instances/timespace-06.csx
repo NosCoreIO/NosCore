@@ -28,26 +28,23 @@ public class TimeSpace6 : TimeSpaceScript
         var way = Room(4105, 3, 10);
         var southEast = Room(4105, 4, 10);
 
-        entrance.Portal(new(28, 15), mazeEntrance, new(1, 14), locked: false);
+        entrance.Connect(new(28, 15), mazeEntrance, new(1, 14), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        mazeEntrance.Portal(new(28, 15), firstCorridor, new(1, 14), locked: false);
-        mazeEntrance.Portal(new(14, 28), westCorridor, new(14, 1), locked: false);
-        mazeEntrance.Portal(new(1, 14), entrance, new(28, 15), locked: false);
+        mazeEntrance.Connect(new(28, 15), firstCorridor, new(1, 14), locked: false);
+        mazeEntrance.Connect(new(14, 28), westCorridor, new(14, 1), locked: false);
         mazeEntrance.OnEnter(r => r.Say(LanguageKey.TIMESPACE_LABYRINTH_ENTRANCE));
 
-        firstCorridor.Portal(new(28, 14), northCorridor, new(1, 15), locked: false);
-        firstCorridor.Portal(new(14, 28), keyRoom, new(14, 1), locked: false);
-        firstCorridor.Portal(new(1, 14), mazeEntrance, new(28, 15), locked: false);
+        firstCorridor.Connect(new(28, 14), northCorridor, new(1, 15), locked: false);
+        firstCorridor.Connect(new(14, 28), keyRoom, new(14, 1), locked: false);
         firstCorridor.Spawn(
             Monster(33).At(17, 15),
             Monster(33).At(14, 13).OnDeath(r => r.Spawn(Monster(63).At(21, 14).Bonus())),
             Monster(33).At(5, 14).OnDeath(r => r.Spawn(Monster(63).At(14, 19))));
         firstCorridor.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
-        northCorridor.Portal(new(28, 15), northEast, new(1, 15), locked: false);
-        northCorridor.Portal(new(14, 28), middle, new(14, 1), locked: false);
-        northCorridor.Portal(new(1, 15), firstCorridor, new(28, 14), locked: false);
+        northCorridor.Connect(new(28, 15), northEast, new(1, 15), locked: false);
+        northCorridor.Connect(new(14, 28), middle, new(14, 1), locked: false);
         northCorridor.Spawn(
             Monster(64).At(20, 14),
             Monster(28).At(20, 15).OnDeath(r => r.Spawn(Monster(64).At(13, 11))),
@@ -56,12 +53,10 @@ public class TimeSpace6 : TimeSpaceScript
             Monster(28).At(11, 18));
         northCorridor.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
-        northEast.Portal(new(14, 28), holdout, new(14, 1), locked: false);
-        northEast.Portal(new(1, 15), northCorridor, new(28, 15), locked: false);
+        var (_, holdoutToNorthEast) = northEast.Connect(new(14, 28), holdout, new(14, 1), locked: false, backLocked: true);
 
-        var holdoutToNorthEast = holdout.Portal(new(14, 1), northEast, new(14, 28));
-        var holdoutToSouthEast = holdout.Portal(new(14, 28), southEast, new(14, 1));
-        var holdoutToMiddle = holdout.Portal(new(1, 15), middle, new(28, 15));
+        var (holdoutToSouthEast, _) = holdout.Connect(new(14, 28), southEast, new(14, 1), backLocked: false);
+        var (holdoutToMiddle, _) = holdout.Connect(new(1, 15), middle, new(28, 15), backLocked: false);
         holdout.Spawn(
             Monster(18).At(20, 19),
             Monster(130).At(12, 18),
@@ -77,15 +72,11 @@ public class TimeSpace6 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_LOCKED_DOORS_OPENED));
 
-        middle.Portal(new(14, 1), northCorridor, new(14, 28), locked: false);
-        middle.Portal(new(28, 15), holdout, new(1, 15), locked: false);
-        middle.Portal(new(1, 14), keyRoom, new(28, 15), locked: false);
+        middle.Connect(new(1, 14), keyRoom, new(28, 15), locked: false);
         middle.OnEnter(r => r.Say(LanguageKey.TIMESPACE_CAN_YOU_SEE_THE_EXIT));
 
-        keyRoom.Portal(new(14, 1), firstCorridor, new(14, 28), locked: false);
-        keyRoom.Portal(new(28, 15), middle, new(1, 14), locked: false);
-        keyRoom.Portal(new(14, 28), leverRoom, new(14, 1), locked: false);
-        keyRoom.Portal(new(1, 15), westCorridor, new(28, 15), locked: false);
+        keyRoom.Connect(new(14, 28), leverRoom, new(14, 1), locked: false);
+        keyRoom.Connect(new(1, 15), westCorridor, new(28, 15), locked: false);
         keyRoom.KeyAnywhere(1057)
             .OnUse(r => r
                 .AddTime(TimeSpan.FromSeconds(91))
@@ -98,17 +89,14 @@ public class TimeSpace6 : TimeSpaceScript
             Monster(130).At(12, 15).Bonus());
         keyRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_FIND_KEY_FOR_BONUS_TIME));
 
-        westCorridor.Portal(new(14, 1), mazeEntrance, new(14, 28), locked: false);
-        westCorridor.Portal(new(28, 15), keyRoom, new(1, 15), locked: false);
-        westCorridor.Portal(new(14, 28), southWest, new(14, 1));
-        westCorridor.Portal(new(1, 15), westEnd, new(28, 15), locked: false);
+        westCorridor.Connect(new(14, 28), southWest, new(14, 1), backLocked: false);
+        westCorridor.Connect(new(1, 15), westEnd, new(28, 15), locked: false);
         westCorridor.Spawn(
             Monster(98).At(23, 13).OnDeath(r => r.Spawn(Monster(63).At(10, 18), Monster(63).At(21, 19))),
             Monster(98).At(13, 11),
             Monster(98).At(11, 17).Bonus());
 
-        westEnd.Portal(new(28, 15), westCorridor, new(1, 15), locked: false);
-        westEnd.Portal(new(14, 28), bonusRoom, new(14, 1), locked: false);
+        var (_, bonusToWestEnd) = westEnd.Connect(new(14, 28), bonusRoom, new(14, 1), locked: false, backLocked: true);
         westEnd.Spawn(
             Monster(19).At(25, 13),
             Monster(57).At(22, 15),
@@ -117,8 +105,7 @@ public class TimeSpace6 : TimeSpaceScript
             Monster(19).At(19, 7));
         westEnd.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
-        var bonusToWestEnd = bonusRoom.Portal(new(14, 1), westEnd, new(14, 28));
-        var bonusToSouthWest = bonusRoom.Portal(new(28, 15), southWest, new(1, 15));
+        var (bonusToSouthWest, _) = bonusRoom.Connect(new(28, 15), southWest, new(1, 15), backLocked: false);
         bonusRoom.Spawn(
             Monster(10).At(12, 19).Bonus(),
             Monster(10).At(10, 11).OnDeath(r => r.Spawn(
@@ -131,9 +118,7 @@ public class TimeSpace6 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_BONUS_TIME_ROOM)
                 .Say(LanguageKey.TIMESPACE_BONUS_TIME_EARNED, 150 * r.ClockScale));
 
-        southWest.Portal(new(14, 1), westCorridor, new(14, 28), locked: false);
-        southWest.Portal(new(28, 15), leverRoom, new(1, 15), locked: false);
-        southWest.Portal(new(1, 15), bonusRoom, new(28, 15), locked: false);
+        southWest.Connect(new(28, 15), leverRoom, new(1, 15), locked: false);
         southWest.Spawn(Monster(10).At(18, 16).OnDeath(r => r.Spawn(
             Monster(55).At(8, 15),
             Monster(55).At(10, 11),
@@ -145,23 +130,19 @@ public class TimeSpace6 : TimeSpaceScript
             Monster(55).At(23, 16))));
         southWest.OnEnter(r => r.Say(LanguageKey.TIMESPACE_NO_SHAME_IN_FLEEING));
 
-        leverRoom.Portal(new(14, 1), keyRoom, new(14, 28), locked: false);
-        var leverToWay = leverRoom.Portal(new(28, 15), way, new(1, 14));
-        leverRoom.Portal(new(1, 15), southWest, new(28, 15), locked: false);
+        var (leverToWay, _) = leverRoom.Connect(new(28, 15), way, new(1, 14), backLocked: false);
         leverRoom.Lever(new(14, 15))
             .OnUse(r => r
                 .AddTime(TimeSpan.FromSeconds(-60))
-                .Unlock(leverToWay)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(leverToWay)
                 .Say(LanguageKey.TIMESPACE_LEVER_TOO_DANGEROUS));
         leverRoom.Spawn(
             Monster(27).At(10, 20),
             Monster(27).At(10, 11).OnDeath(r => r.Spawn(Monster(0).At(18, 16))));
         leverRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_LEVER_TOO_DANGEROUS));
 
-        way.Portal(new(28, 15), southEast, new(1, 14), locked: false);
+        way.Connect(new(28, 15), southEast, new(1, 14), locked: false);
         var exit = way.Exit(new(14, 28));
-        way.Portal(new(1, 14), leverRoom, new(28, 15), locked: false);
         way.Lever(new(15, 15))
             .OnUse(r => r
                 .Dialog(6028)
@@ -172,12 +153,9 @@ public class TimeSpace6 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_WATCH_OUT_ENEMIES));
         way.OnEnter(r => r.Say(LanguageKey.TIMESPACE_ROOM_WITH_A_WAY_OUT))
             .OnCleared(r => r
-                .Unlock(exit)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(exit)
                 .Dialog(6029));
 
-        southEast.Portal(new(14, 1), holdout, new(14, 28), locked: false);
-        southEast.Portal(new(1, 14), way, new(28, 15), locked: false);
         southEast.Spawn(
             Monster(101).At(12, 17).OnDeath(r => r.Spawn(
                 Monster(130).At(13, 16).OnDeath(r => r.Spawn(Monster(101).At(20, 16))),

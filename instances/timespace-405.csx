@@ -43,8 +43,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(182).At(13, 12)), from: TimeSpan.FromSeconds(60))
             .Every(thirtySeconds, r => r.Spawn(Monster(184).At(17, 13), Monster(182).At(31, 30)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .Unlock(stumpHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(stumpHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -62,8 +61,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(26, 28)), from: TimeSpan.FromSeconds(60), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(7, 13)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .Unlock(lizardHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(lizardHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -80,18 +78,16 @@ public class TimeSpace405 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .Unlock(kupeiFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(kupeiFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Then asks for help and follows the party to the end.
-        kupeiMeeting.Portal(new(21, 5), wildPath, new(22, 37), locked: false);
+        kupeiMeeting.Connect(new(21, 5), wildPath, new(22, 37), locked: false);
         kupeiMeeting.Portal(new(22, 37), kupeiFight, new(21, 5), locked: false);
         kupeiMeeting.Spawn(Npc(515).At(21, 22).Escort());
         kupeiMeeting.OnEnter(r => r.Dialog(7326));
 
         wildPath.Portal(new(21, 5), birdHoldout, new(22, 37), locked: false);
-        wildPath.Portal(new(22, 37), kupeiMeeting, new(21, 5), locked: false);
         wildPath.OnEnter(r => r.Dialog(7327));
 
         var birdHoldoutDoors = new[]
@@ -106,8 +102,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(182).At(12, 31), Monster(179).At(30, 7)), from: TimeSpan.FromSeconds(60))
             .Every(thirtySeconds, r => r.Spawn(Monster(179).At(12, 19), Monster(182).At(30, 21)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .Unlock(birdHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(birdHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -121,8 +116,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(6, 26), Monster(447).At(27, 29)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(447).At(8, 12)), from: TimeSpan.FromSeconds(60), times: 3)
             .OnClockOut(r => r
-                .Unlock(yakHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(yakHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -143,8 +137,7 @@ public class TimeSpace405 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(179).At(23, 28)), from: TimeSpan.FromSeconds(60), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(446).At(7, 16), Monster(447).At(30, 28)), from: TimeSpan.FromSeconds(120))
             .OnClockOut(r => r
-                .Unlock(lastHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(lastHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
@@ -161,8 +154,7 @@ public class TimeSpace405 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .Unlock(angelRoomDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(angelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         exitRoom.Portal(new(22, 37), angelRoom, new(22, 4), locked: false);

@@ -22,11 +22,10 @@ public class TimeSpace26 : TimeSpaceScript
         var approach = Room(5208, 3, 10);
         var stand = Room(5201, 4, 10);
 
-        entrance.Portal(new(23, 12), battlefield, new(1, 27), locked: false);
+        entrance.Connect(new(23, 12), battlefield, new(1, 27), locked: false, backLocked: true);
         entrance.OnEnter(r => r.SayToRoom(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        var battlefieldToPassage = battlefield.Portal(new(25, 48), passage, new(12, 1));
-        battlefield.Portal(new(1, 27), entrance, new(23, 12));
+        var (battlefieldToPassage, _) = battlefield.Connect(new(25, 48), passage, new(12, 1), backLocked: false);
         battlefield.Spawn(Npc(311).At(25, 34), Npc(311).At(22, 45), Npc(311).At(22, 42), Npc(311).At(22, 39), Npc(311).At(22, 36), Npc(311).At(22, 33), Npc(311).At(22, 29), Npc(311).At(22, 26), Npc(311).At(20, 45), Npc(311).At(20, 42), Npc(311).At(20, 39), Npc(311).At(20, 36), Npc(311).At(20, 33), Npc(311).At(20, 29), Npc(311).At(20, 26));
         battlefield.OnEnter(r => r.Dialog(6125))
             .OnDialogClosed(6125, r => r.Spawn(
@@ -50,32 +49,27 @@ public class TimeSpace26 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6126));
 
-        passage.Portal(new(12, 1), battlefield, new(25, 48), locked: false);
-        passage.Portal(new(23, 12), hall, new(1, 12), locked: false);
+        passage.Connect(new(23, 12), hall, new(1, 12), locked: false);
         passage.Spawn(Monster(145).At(11, 5).OnDeath(r => r.Spawn(Monster(145).At(14, 6), Monster(145).At(14, 10).Bonus())));
         passage.Spawn(Npc(311).At(21, 12), Npc(311).At(15, 13), Npc(311).At(17, 8), Npc(311).At(16, 15), Npc(311).At(18, 10));
 
-        hall.Portal(new(23, 12), corner, new(1, 12), locked: false);
-        hall.Portal(new(1, 12), passage, new(23, 12), locked: false);
+        hall.Connect(new(23, 12), corner, new(1, 12), locked: false);
         hall.Spawn(
             Monster(148).At(19, 11).OnDeath(r => r.Spawn(Monster(148).At(20, 14).Bonus())),
             Monster(148).At(13, 13));
 
-        corner.Portal(new(12, 23), approach, new(12, 1), locked: false);
-        corner.Portal(new(1, 12), hall, new(23, 12), locked: false);
+        corner.Connect(new(12, 23), approach, new(12, 1), locked: false);
         corner.Spawn(
             Monster(145).At(8, 13).OnDeath(r => r.Spawn(Monster(148).At(10, 17))),
             Monster(145).At(10, 10).Bonus().OnDeath(r => r.Spawn(Monster(148).At(10, 18))));
 
-        approach.Portal(new(12, 1), corner, new(12, 23), locked: false);
-        approach.Portal(new(23, 12), stand, new(1, 27), locked: false);
+        approach.Connect(new(23, 12), stand, new(1, 27), locked: false, backLocked: true);
         approach.Spawn(
             Monster(151).At(21, 13).Bonus().OnDeath(r => r.Spawn(Monster(145).At(17, 8))),
             Monster(148).At(11, 9),
             Monster(145).At(12, 10).OnDeath(r => r.Spawn(Monster(151).At(17, 14))));
 
         var way = stand.Exit(new(48, 25));
-        stand.Portal(new(1, 27), approach, new(23, 12));
         stand.Spawn(Npc(312).At(32, 15), Npc(311).At(25, 6), Npc(312).At(23, 44), Npc(312).At(23, 39), Npc(312).At(23, 34), Npc(312).At(23, 26), Npc(311).At(21, 26), Npc(311).At(20, 44), Npc(311).At(20, 34), Npc(311).At(20, 29), Npc(311).At(19, 38), Npc(312).At(17, 22));
         stand.OnEnter(r => r.Dialog(6127).SayToRoom(Game18NConstString.EnemiesReinforcements))
             .OnDialogClosed(6127, r => r

@@ -28,31 +28,24 @@ public class TimeSpace38 : TimeSpaceScript
         var lastHall = Room(4405, 4, 9);
         var sanctum = Room(4408, 3, 9);
 
-        entrance.Portal(new(28, 16), meadow, new(2, 16), locked: false);
+        entrance.Connect(new(28, 16), meadow, new(2, 16), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        meadow.Portal(new(28, 16), firstTrail, new(2, 16), locked: false);
-        meadow.Portal(new(2, 16), entrance, new(28, 16), locked: false);
+        meadow.Connect(new(28, 16), firstTrail, new(2, 16), locked: false);
         meadow.OnEnter(r => r.Dialog(6161));
 
-        firstTrail.Portal(new(28, 16), secondTrail, new(2, 16), locked: false);
-        firstTrail.Portal(new(2, 16), meadow, new(28, 16), locked: false);
+        firstTrail.Connect(new(28, 16), secondTrail, new(2, 16), locked: false);
 
-        secondTrail.Portal(new(28, 16), thirdTrail, new(2, 16), locked: false);
-        secondTrail.Portal(new(2, 16), firstTrail, new(28, 16), locked: false);
+        secondTrail.Connect(new(28, 16), thirdTrail, new(2, 16), locked: false);
 
-        thirdTrail.Portal(new(28, 16), forestEdge, new(2, 16), locked: false);
-        thirdTrail.Portal(new(2, 16), secondTrail, new(28, 16), locked: false);
+        thirdTrail.Connect(new(28, 16), forestEdge, new(2, 16), locked: false);
 
-        forestEdge.Portal(new(28, 16), gate, new(1, 12), locked: false);
-        forestEdge.Portal(new(2, 16), thirdTrail, new(28, 16), locked: false);
+        forestEdge.Connect(new(28, 16), gate, new(1, 12), locked: false);
 
-        gate.Portal(new(12, 23), firstHall, new(12, 1), locked: false);
-        gate.Portal(new(1, 12), forestEdge, new(28, 16), locked: false);
+        gate.Connect(new(12, 23), firstHall, new(12, 1), locked: false, backLocked: true);
         gate.OnEnter(r => r.Dialog(6162));
 
-        firstHall.Portal(new(12, 1), gate, new(12, 23));
-        var firstHallOut = firstHall.Portal(new(1, 12), secondHall, new(23, 12));
+        var (firstHallOut, _) = firstHall.Connect(new(1, 12), secondHall, new(23, 12));
         firstHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
@@ -71,8 +64,7 @@ public class TimeSpace38 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        secondHall.Portal(new(23, 12), firstHall, new(1, 12));
-        var secondHallOut = secondHall.Portal(new(12, 23), thirdHall, new(12, 1));
+        var (secondHallOut, _) = secondHall.Connect(new(12, 23), thirdHall, new(12, 1));
         secondHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
@@ -90,8 +82,7 @@ public class TimeSpace38 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        thirdHall.Portal(new(12, 1), secondHall, new(12, 23));
-        var thirdHallOut = thirdHall.Portal(new(1, 12), storeroom, new(23, 12));
+        var (thirdHallOut, _) = thirdHall.Connect(new(1, 12), storeroom, new(23, 12));
         thirdHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
@@ -110,8 +101,7 @@ public class TimeSpace38 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var storeroomOut = storeroom.Portal(new(12, 1), lastHall, new(12, 23));
-        storeroom.Portal(new(23, 12), thirdHall, new(1, 12));
+        var (storeroomOut, _) = storeroom.Connect(new(12, 1), lastHall, new(12, 23));
         storeroom.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
@@ -131,8 +121,7 @@ public class TimeSpace38 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        lastHall.Portal(new(12, 23), storeroom, new(12, 1));
-        var lastHallOut = lastHall.Portal(new(1, 12), sanctum, new(23, 12));
+        var (lastHallOut, _) = lastHall.Connect(new(1, 12), sanctum, new(23, 12), backLocked: false);
         lastHall.OnEnter(r => r.Dialog(6163))
             .OnDialogClosed(6163, r => r
                 .Spawn(
@@ -146,12 +135,10 @@ public class TimeSpace38 : TimeSpaceScript
                         Monster(147).At(8, 12))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(lastHallOut)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(lastHallOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         sanctum.Exit(new(12, 23), locked: false);
-        sanctum.Portal(new(23, 12), lastHall, new(1, 12), locked: false);
         sanctum.OnEnter(r => r.Dialog(6164));
     }
 }

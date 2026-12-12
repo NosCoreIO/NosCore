@@ -19,11 +19,10 @@ public class TimeSpace27 : TimeSpaceScript
         var stand = Room(2101, 3, 10);
         var lair = Room(4208, 2, 10);
 
-        entrance.Portal(new(28, 15), hunt, new(5, 20), locked: false);
+        entrance.Connect(new(28, 15), hunt, new(5, 20), locked: false);
         entrance.OnEnter(r => r.SayToRoom(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        hunt.Portal(new(35, 20), den, new(1, 15), locked: false);
-        hunt.Portal(new(5, 20), entrance, new(28, 15), locked: false);
+        var (_, denToHunt) = hunt.Connect(new(35, 20), den, new(1, 15), locked: false, backLocked: true);
         hunt.OnEnter(r => r
                 .StartRoomClock(TimeSpan.FromSeconds(180))
                 .Objective(LanguageKey.TIMESPACE_GOAL_HUNT_FOR_THREE_MINUTES)
@@ -62,8 +61,7 @@ public class TimeSpace27 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.QuickMissionComplete)
                 .IfAnyoneInside(r => r.AddTime(TimeSpan.FromSeconds(300))));
 
-        var denToHunt = den.Portal(new(1, 15), hunt, new(35, 20));
-        var denToStand = den.Portal(new(14, 28), stand, new(20, 5));
+        var (denToStand, standToDen) = den.Connect(new(14, 28), stand, new(20, 5));
         den.Spawn(
             Monster(22).At(16, 17),
             Monster(22).At(16, 10).Bonus(),
@@ -77,8 +75,7 @@ public class TimeSpace27 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
-        var standToDen = stand.Portal(new(20, 5), den, new(14, 28));
-        var standToLair = stand.Portal(new(5, 20), lair, new(28, 15));
+        var (standToLair, _) = stand.Connect(new(5, 20), lair, new(28, 15), backLocked: false);
         stand.OnEnter(r => r
                 .StartRoomClock(TimeSpan.FromSeconds(180))
                 .Objective(LanguageKey.TIMESPACE_GOAL_SURVIVE_THREE_MINUTES_DOOR)
@@ -105,7 +102,6 @@ public class TimeSpace27 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .SayToRoom(Game18NConstString.QuickMissionComplete));
 
-        lair.Portal(new(28, 15), stand, new(5, 20), locked: false);
         lair.Exit(new(14, 28), locked: false);
         lair.Spawn(
             Monster(142).At(18, 9).OnDeath(r => r.Spawn(

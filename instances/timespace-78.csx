@@ -32,11 +32,10 @@ public class TimeSpace78 : TimeSpaceScript
         var sixthBattle = Room(4677, 6, 10);
         var lastRoom = Room(4677, 6, 9);
 
-        entrance.Portal(new(26, 7), camp, new(26, 34), locked: false);
+        entrance.Connect(new(26, 7), camp, new(26, 34), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         camp.Portal(new(26, 7), firstFight, new(26, 34), locked: false);
-        camp.Portal(new(26, 34), entrance, new(26, 7), locked: false);
         camp.Spawn(Npc(460).At(27, 25).Ally(), Npc(464).At(24, 25).Ally());
         camp.OnEnter(r => r.Dialog(7165).Say(Game18NConstString.NewGoal));
 
@@ -64,8 +63,7 @@ public class TimeSpace78 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .Unlock(firstFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondFightDoors = new[]
@@ -89,8 +87,7 @@ public class TimeSpace78 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
-                .Unlock(secondFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The battles ask to defeat the opponents from the start; clearing one opens both its doors and talks.
@@ -107,8 +104,7 @@ public class TimeSpace78 : TimeSpaceScript
                 Monster(486).At(23, 17).OnDeath(r => r.Spawn(Monster(486).At(37, 20))))));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(firstBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstBattleDoors)
                 .Dialog(7168));
 
         crossing.Portal(new(43, 16), secondBattle, new(9, 16), locked: false);
@@ -132,8 +128,7 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(483).At(24, 26));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(secondBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondBattleDoors)
                 .Dialog(7170));
 
         var thirdBattleDoors = new[]
@@ -150,8 +145,7 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(483).At(26, 23).OnDeath(r => r.Spawn(Monster(485).At(37, 18))));
         thirdBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(thirdBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(thirdBattleDoors)
                 .Dialog(7171));
 
         var fourthBattleDoors = new[]
@@ -172,8 +166,7 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(485).At(17, 24).Bonus());
         fourthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(fourthBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fourthBattleDoors)
                 .Dialog(7172));
 
         var fifthBattleDoors = new[]
@@ -194,8 +187,7 @@ public class TimeSpace78 : TimeSpaceScript
                         Monster(485).At(43, 17))))))));
         fifthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(fifthBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fifthBattleDoors)
                 .Dialog(7173));
 
         var sixthBattleDoors = new[]
@@ -217,8 +209,7 @@ public class TimeSpace78 : TimeSpaceScript
             Monster(485).At(15, 15).Bonus());
         sixthBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(sixthBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(sixthBattleDoors)
                 .Dialog(7174));
 
         // The last fight talks first; clearing it opens the exit and talks again.
@@ -244,8 +235,7 @@ public class TimeSpace78 : TimeSpaceScript
                 .Say(Game18NConstString.NewGoal))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
-                .Unlock(exit)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(exit)
                 .Dialog(7176))
             .OnDialogClosed(7176, r => r.Say(Game18NConstString.NewGoal));
     }

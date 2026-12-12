@@ -29,11 +29,10 @@ public class TimeSpace77 : TimeSpaceScript
         var thirdFight = Room(4653, 5, 6);
         var lastRoom = Room(4675, 5, 5);
 
-        entrance.Portal(new(22, 4), camp, new(22, 38), locked: false);
+        entrance.Connect(new(22, 4), camp, new(22, 38), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         camp.Portal(new(22, 4), firstFight, new(22, 38), locked: false);
-        camp.Portal(new(22, 38), entrance, new(22, 4), locked: false);
         camp.Spawn(Npc(464).At(21, 31).Ally(), Npc(460).At(17, 33).Ally());
 
         // Each fight room talks as it is entered, sends its monsters as the talk is closed and opens both its doors
@@ -57,8 +56,7 @@ public class TimeSpace77 : TimeSpaceScript
                     Monster(485).At(12, 20).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(firstFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondFightDoors = new[]
@@ -81,8 +79,7 @@ public class TimeSpace77 : TimeSpaceScript
                                 Monster(485).At(29, 11))))))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(secondFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         path.Portal(new(22, 4), thirdFight, new(22, 38), locked: false);
@@ -117,8 +114,7 @@ public class TimeSpace77 : TimeSpaceScript
                         Monster(485).At(31, 18).OnDeath(r => r.Spawn(Monster(485).At(32, 27))))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(thirdFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(thirdFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The last fight asks to defeat the opponents; clearing it opens the exit and talks instead of calling the
@@ -147,8 +143,7 @@ public class TimeSpace77 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
-                .Unlock(exit)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(exit)
                 .Dialog(7164));
     }
 }
