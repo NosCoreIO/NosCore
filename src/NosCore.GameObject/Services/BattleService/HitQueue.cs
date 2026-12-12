@@ -180,6 +180,11 @@ public sealed class HitQueue(
                 limitedUseChance.CountCriticalHit(request.Origin);
                 limitedUseChance.CountCriticalHitTaken(target);
             }
+            if (request.IsPrimaryTarget && !debuffOnly)
+            {
+                await buffService.CountAttackMadeAsync(request.Origin);
+            }
+
             if (isPvp && !debuffOnly && request.Skill.FixedDamage == null)
             {
                 damage = damage with { Damage = PvpDamage(damage.Damage, attackerStats, defenderStats) };

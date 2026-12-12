@@ -69,6 +69,8 @@ public sealed record BuffInstance(
 
     public int HitsTaken { get; init; }
 
+    public int AttacksMade { get; init; }
+
     public long DamageTaken { get; init; }
 
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.

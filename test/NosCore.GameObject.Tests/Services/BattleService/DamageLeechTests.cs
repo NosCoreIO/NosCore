@@ -56,6 +56,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<DamageLeechService>().DrainAsync(Attacker, Target, skillCards);
 
         [TestMethod]
+        public async Task TheShareOfDamageHealedGrowsWithTheMissingHp()
+        {
+            Attacker.Hp = Attacker.MaxHp * 60 / 100;
+            var before = Attacker.Hp;
+            var missingPercent = (Attacker.MaxHp - before) * 100 / Attacker.MaxHp;
+            Under(BCardEffect.SummonedMonsterAttackHpFromDamageByMissingHp, 4);
+
+            await HitFor(100);
+
+            Assert.AreEqual(before + 100 * missingPercent / 4 / 100, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task EachHitTakenRestoresAShareOfTheMaximumUpToItsCount()
         {
             var recovery = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,

@@ -34,7 +34,8 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
 
         var cards = HeldCards(attacker);
         var gain = (long)damageDealt * Sum(cards, BCardEffect.ReflectionHpIncreased, attacker.Level) / 100
-            + CappedShare(cards, BCardEffect.QuestRestoreHpFromDamage, damageDealt);
+            + CappedShare(cards, BCardEffect.QuestRestoreHpFromDamage, damageDealt)
+            + MissingHpShare(cards, attacker, damageDealt);
         var loss = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpDecreased, attacker.Level) / 100,
             (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
         var mpGain = CappedShare(cards, BCardEffect.QuestRestoreMpFromDamage, damageDealt)
@@ -130,6 +131,19 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         {
             await player.SendPacketAsync(player.GenerateStat());
         }
+    }
+
+    // The share of the damage grows with the missing HP: a quarter of the HP gone at FirstData 5 gives back 5%.
+    private static long MissingHpShare(List<BCardDto> cards, IAliveEntity attacker, int damage)
+    {
+        if (attacker.MaxHp <= 0)
+        {
+            return 0;
+        }
+
+        var missingPercent = (long)(attacker.MaxHp - attacker.Hp) * 100 / attacker.MaxHp;
+        return cards.Where(c => c.Effect() == BCardEffect.SummonedMonsterAttackHpFromDamageByMissingHp && c.FirstData > 0)
+            .Sum(c => damage * missingPercent / c.FirstData / 100);
     }
 
     // FirstData is the share of the damage in percent, SecondData the most one hit can give back.

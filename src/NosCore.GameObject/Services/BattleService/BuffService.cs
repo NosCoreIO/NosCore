@@ -1089,6 +1089,35 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
+    public async Task CountAttackMadeAsync(IAliveEntity attacker)
+    {
+        var buffs = attacker.BuffState();
+        if (buffs == null)
+        {
+            return;
+        }
+
+        foreach (var (cardId, buff) in buffs)
+        {
+            var limits = buff.BCards.Where(b => b.Effect() == BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks).ToList();
+            if (limits.Count == 0)
+            {
+                continue;
+            }
+
+            var counted = buff with { AttacksMade = buff.AttacksMade + 1 };
+            if (!buffs.TryUpdate(cardId, counted, buff))
+            {
+                continue;
+            }
+
+            foreach (var limit in limits.Where(l => counted.AttacksMade >= l.FirstData))
+            {
+                await RemoveAsync(attacker, (short)limit.SecondData);
+            }
+        }
+    }
+
     public async Task ApplyKillerHpCardsAsync(IAliveEntity victim, IAliveEntity killer)
     {
         var percent = GetActiveBuffs(victim).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
