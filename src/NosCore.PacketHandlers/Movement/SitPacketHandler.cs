@@ -40,7 +40,7 @@ namespace NosCore.PacketHandlers.Movement
                         {
                             logger.LogError(
                                 logLanguage[LogLanguageKey.DIRECT_ACCESS_OBJECT_DETECTED],
-                                clientSession.Character, sitpacket);
+                                clientSession.Character.VisualId, sitpacket);
                             return Task.CompletedTask;
                         }
                         if (!player.IsSitting && !player.CanSitDown(clock.GetCurrentInstant()))

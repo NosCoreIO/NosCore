@@ -97,7 +97,7 @@ namespace NosCore.PacketHandlers.Shops
                         itemProvider, dignityService, shellOptionService, itemInstanceDao);
             }
 
-            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST]);
+            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], buyPacket.VisualId);
             return Task.CompletedTask;
 
         }

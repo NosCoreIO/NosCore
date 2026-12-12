@@ -216,7 +216,7 @@ namespace NosCore.PacketHandlers.Battle
             var candidate = FindTarget(packet.TargetVisualType, packet.TargetId, clientSession);
             if (candidate == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST]);
+                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], packet.TargetId);
                 return null;
             }
             return candidate;

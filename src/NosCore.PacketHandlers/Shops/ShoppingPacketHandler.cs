@@ -56,7 +56,7 @@ namespace NosCore.PacketHandlers.Shops
 
             if (aliveEntity == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST]);
+                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], shoppingPacket.VisualId);
                 return;
             }
 

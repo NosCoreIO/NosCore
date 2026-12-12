@@ -74,7 +74,7 @@ namespace NosCore.PacketHandlers.Mates
 
             if (candidate == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST]);
+                logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], packet.TargetId);
             }
 
             return candidate;
