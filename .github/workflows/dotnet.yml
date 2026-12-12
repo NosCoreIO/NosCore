@@ -26,8 +26,8 @@ env:
     2 NosCore.Persistence.Tests
     3 NosCore.PacketHandlers.Tests
   # Scenarios are dealt out one test at a time in this repeating order. Shard 0 runs the slowest unit
-  # test project, so it takes a third as many.
-  E2E_SLOTS: 0 1 2 3 1 2 3 1 2 3
+  # test project, so it takes two thirds as many; with a third it finished about two minutes early.
+  E2E_SLOTS: 0 1 2 3 1 2 3 0 1 2 3
   # End-to-end processes each shard runs at once, each with its own database and servers.
   E2E_WORKERS: 2
 
