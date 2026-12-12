@@ -197,8 +197,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var calculator = Calculator();
             var near = Attacker with { TargetDistance = 0 };
 
-            var plain = calculator.Calculate(near, new CombatStats { Level = 50 }, Skill).Damage;
-            var far = calculator.Calculate(Attacker with { TargetDistance = 5, DamagePerCellPercent = 3 }, new CombatStats { Level = 50 }, Skill).Damage;
+            var plain = calculator.Calculate(near, new CombatStats { Level = 50, Morale = 50 }, Skill).Damage;
+            var far = calculator.Calculate(Attacker with { TargetDistance = 5, DamagePerCellPercent = 3 }, new CombatStats { Level = 50, Morale = 50 }, Skill).Damage;
 
             Assert.AreEqual(plain * 115 / 100, far);
             Assert.AreEqual(3, StatsWith(1000, Card(BCardEffect.HideBarrelSkillDamageByDistanceIncreased, 3)).DamagePerCellPercent);
