@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -118,6 +119,28 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
             });
 
             Assert.AreEqual(11, SpeedCalculationService.CalculateSpeed(character));
+        }
+
+        [TestMethod]
+        public async Task RainbowBlessingSpeedsUpOnlyInTheRainbowBattle()
+        {
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            Buffs.Setup(b => b.GetActiveBuffs(character)).Returns(new[]
+            {
+                Buff(739, new BCardDto
+                {
+                    Type = BCardEffect.RainbowBattleDamageAndSpeedBoost.Type(),
+                    SubType = BCardEffect.RainbowBattleDamageAndSpeedBoost.SubType(), FirstData = 10, SecondData = 2,
+                }),
+            });
+
+            Assert.AreEqual(12, SpeedCalculationService.CalculateSpeed(character));
+
+            character.MapInstance.MapInstanceType = MapInstanceType.RainbowBattleInstance;
+
+            Assert.AreEqual(14, SpeedCalculationService.CalculateSpeed(character));
         }
 
         [TestMethod]

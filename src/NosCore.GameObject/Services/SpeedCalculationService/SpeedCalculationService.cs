@@ -14,6 +14,7 @@ using NosCore.Algorithm.SpeedService;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
 using NosCore.Data.Enumerations;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
@@ -38,9 +39,10 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
 
             var bonus = 0;
             var percent = 0;
+            var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
-                bonus += SpeedBonus(buff.BCards);
+                bonus += SpeedBonus(buff.BCards, inRainbowBattle);
                 percent += SpeedPercent(buff.BCards);
             }
 
@@ -52,7 +54,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                         is { } worn)
                     {
                         var cards = cardCatalog.GetItemBCards(worn.ItemVNum);
-                        bonus += SpeedBonus(cards);
+                        bonus += SpeedBonus(cards, inRainbowBattle);
                         percent += SpeedPercent(cards);
                     }
                 }
@@ -61,11 +63,13 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             return (byte)Math.Clamp((baseSpeed + bonus) * Math.Max(0, 100 + percent) / 100, 0, maxSpeed);
         }
 
-        private static int SpeedBonus(IEnumerable<BCardDto> bCards) =>
+        private static int SpeedBonus(IEnumerable<BCardDto> bCards, bool inRainbowBattle) =>
             bCards.Sum(bCard => bCard.Effect() switch
             {
                 BCardEffect.MoveMovementSpeedIncreased => bCard.FirstData,
                 BCardEffect.MoveMovementSpeedDecreased => -bCard.FirstData,
+                BCardEffect.RainbowBattleDamageAndSpeedBoost when inRainbowBattle => bCard.SecondData,
+                BCardEffect.RainbowBattleDamageAndSpeedReduced when inRainbowBattle => -bCard.SecondData,
                 _ => 0,
             });
 

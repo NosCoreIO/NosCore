@@ -183,7 +183,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         attack += weapon + PlayerFlatAttack + SkillAttackBonus(skill, context.Kind, attacker.Level) + RaceAttackBonus(attacker, defender, skill);
 
         var damage = ByDistance(attacker, CloseRangePenalty(attacker, skill, attack - defence));
-        var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
+        var elementalDamage = ComputeElementalDamage(WithFairySurge(attacker), defender, skill, attack);
 
         var criticalBonus = RollCriticalBonus(skill, context, attacker, defender);
         if (criticalBonus is { } bonus)
@@ -284,6 +284,10 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         ChanceDamageScope.MonsterOfHigherLevel => defender.IsMonster && defender.Level > attacker.Level,
         _ => true,
     };
+
+    private CombatStats WithFairySurge(CombatStats attacker) => attacker.FairyElementChance is { Count: > 0 } chances
+        ? attacker with { ElementRate = attacker.ElementRate + RollPercent(chances, int.MinValue, int.MaxValue) }
+        : attacker;
 
     // The sum of the percentages whose chance rolled, kept within [min, max].
     private int RollPercent(IReadOnlyList<ChanceDamage>? effects, int min, int max)

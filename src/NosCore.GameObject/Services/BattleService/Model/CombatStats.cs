@@ -165,7 +165,9 @@ public readonly record struct CombatStats(
     // Type 88 subtype 3: percent added to hits this entity takes from a hidden attacker.
     int HiddenAttackerDamageTakenPercent = 0,
     // Type 70 subtypes 4 and 5: damage and critical chance added to one skill of this entity.
-    IReadOnlyList<SkillBonus>? SkillBonuses = null);
+    IReadOnlyList<SkillBonus>? SkillBonuses = null,
+    // Type 96 subtype 2: each roll that lands adds Percent points to the worn fairy's element for that hit.
+    IReadOnlyList<ChanceDamage>? FairyElementChance = null);
 
 public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 

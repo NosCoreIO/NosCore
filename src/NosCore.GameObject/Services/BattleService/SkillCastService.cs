@@ -22,6 +22,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Services.BattleService.Model;
 
 namespace NosCore.GameObject.Services.BattleService;
@@ -83,6 +84,11 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             skill.LastUse = null;
             skill.CommittedCooldown = null;
             character.PendingResets[used.CastId] = now;
+        }
+
+        if (skill.Skill is { } reset)
+        {
+            ResetNamedCooldowns(character, reset, now);
         }
 
         if (skill.Skill is { ItemVNum: > 0 } withReagent)
@@ -150,6 +156,26 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     private IReadOnlySet<short> GrantedCards(SkillDto skill) =>
         catalog.GetSkillBCards(skill.SkillVNum).Where(b => b.Effect() == BCardEffect.BuffChanceCausing)
             .Select(b => (short)b.SecondData).ToHashSet();
+
+    // Type 89 subtype 21 on a skill or one of its learned upgrades: each cast rolls to clear the cooldown
+    // of the skill it names, which can be the cast skill itself.
+    private void ResetNamedCooldowns(PlayerComponentBundle character, SkillDto cast, Instant now)
+    {
+        var resets = character.Skills.Values.Select(s => s.Skill).OfType<SkillDto>()
+            .Where(s => s.UpgradeSkill == cast.SkillVNum && s.IsUpgrade())
+            .Prepend(cast)
+            .SelectMany(s => catalog.GetSkillBCards(s.SkillVNum))
+            .Where(b => b.Effect() == BCardEffect.SkillCooldownResetChance && random.RollsPercent(b.FirstData));
+        foreach (var bCard in resets)
+        {
+            if (character.Skills.Values.FirstOrDefault(s => s.Skill?.SkillVNum == bCard.SecondData) is { Skill: { } namedSkill } named)
+            {
+                named.LastUse = null;
+                named.CommittedCooldown = null;
+                character.PendingResets[namedSkill.CastId] = now;
+            }
+        }
+    }
 
     private bool RollsCooldownReset(PlayerComponentBundle character)
     {

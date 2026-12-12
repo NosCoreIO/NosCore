@@ -295,6 +295,11 @@ public sealed class BattleStatsProvider(
                     var percent = chance.Increased ? card.SecondData : -card.SecondData;
                     (totals.ChanceDamage ??= []).Add(new ChanceDamage(card.FirstData, percent, chance.Scope, chance.Element));
                 }
+                else if (effect is BCardEffect.IncreaseFairyElementOnAttack or BCardEffect.DecreaseFairyElementOnAttack)
+                {
+                    var points = effect == BCardEffect.IncreaseFairyElementOnAttack ? card.SecondData : -card.SecondData;
+                    (totals.FairyElementChance ??= []).Add(new ChanceDamage(card.FirstData, points));
+                }
                 else if (effect == BCardEffect.StealBuffIgnoreDefenceChance)
                 {
                     (totals.DefenceIgnoredChance ??= []).Add(new ChanceDamage(card.FirstData, card.SecondData));
@@ -316,6 +321,13 @@ public sealed class BattleStatsProvider(
                 else if (LocationDamage(effect, card, target) is { } locationDamage)
                 {
                     totals.MonsterDamage += locationDamage;
+                }
+                else if (effect is BCardEffect.RainbowBattleDamageAndSpeedBoost or BCardEffect.RainbowBattleDamageAndSpeedReduced)
+                {
+                    if (target.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance)
+                    {
+                        totals.PvpAttack += effect == BCardEffect.RainbowBattleDamageAndSpeedBoost ? card.FirstData : -card.FirstData;
+                    }
                 }
                 else if (GlacernonPvp.TryGetValue(effect, out var glacernonPvp))
                 {
@@ -508,6 +520,7 @@ public sealed class BattleStatsProvider(
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
             MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,
             DefenceIgnoredChance = totals.DefenceIgnoredChance ?? stats.DefenceIgnoredChance,
+            FairyElementChance = gear.FairyWorn ? totals.FairyElementChance ?? stats.FairyElementChance : null,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
             DamageTakenPercent = stats.DamageTakenPercent + totals.DamageTaken,
             CriticalDamageReceivedChance = totals.CriticalDamageReceivedChance ?? stats.CriticalDamageReceivedChance,
@@ -636,6 +649,7 @@ public sealed class BattleStatsProvider(
         public List<ChanceDamageTaken>? ChanceDamageTaken;
         public List<LowLevelDamageTaken>? LowLevelDamageTaken;
         public List<ChanceDamage>? DefenceIgnoredChance;
+        public List<ChanceDamage>? FairyElementChance;
         public List<ChanceDamage>? CriticalDamageReceivedChance;
         public List<RaceAttack>? RaceAttack;
         public List<RaceDamage>? RaceDamage;

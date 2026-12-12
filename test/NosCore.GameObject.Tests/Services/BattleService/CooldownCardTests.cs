@@ -156,6 +156,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnUpgradeCanResetTheCooldownOfTheSkillItStrengthens()
+        {
+            await new Spec("A learned upgrade that names its base skill can clear that skill's cooldown on a cast")
+                .Given(TheSkillIsA_, SkillKind.Attack)
+                .And(TheCharacterKnowsAnUpgradeResettingTheSkill_Percent, 50)
+                .And(TheRollIs_, 49)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.None)
+                .And(TheClientShouldBeToldTheSkillIsReady)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUpgradeResetMissesOnAHighRoll()
+        {
+            await new Spec("A roll above the upgrade's chance keeps the cooldown")
+                .Given(TheSkillIsA_, SkillKind.Attack)
+                .And(TheCharacterKnowsAnUpgradeResettingTheSkill_Percent, 50)
+                .And(TheRollIs_, 50)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.OnCooldown)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterKnowsAnUpgradeResettingTheSkill_Percent(int percent)
+        {
+            var upgrade = new SkillDto { SkillVNum = 2, CastId = 3, UpgradeSkill = Dto.SkillVNum, SkillType = 2 };
+            Session.Character.Skills[Dto.SkillVNum] = Skill;
+            Session.Character.Skills[upgrade.SkillVNum] = new CharacterSkill { SkillVNum = upgrade.SkillVNum, Skill = upgrade };
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(upgrade.SkillVNum)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.SkillCooldownResetChance.Type(), SubType = BCardEffect.SkillCooldownResetChance.SubType(),
+                    FirstData = percent, SecondData = Dto.SkillVNum,
+                },
+            ]);
+        }
+
         private static BCardDto Card(BCardEffect effect, int value) => new()
         {
             Type = effect.Type(), SubType = effect.SubType(), FirstData = value,

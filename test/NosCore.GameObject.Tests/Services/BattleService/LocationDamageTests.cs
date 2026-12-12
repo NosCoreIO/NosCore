@@ -136,6 +136,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void RainbowBlessingRaisesPvpAttackOnlyInTheRainbowBattle()
+        {
+            Assert.AreEqual(0, StatsWith(BCardEffect.RainbowBattleDamageAndSpeedBoost, 10, 2).PvpAttackPercent);
+
+            Character.MapInstance.MapInstanceType = MapInstanceType.RainbowBattleInstance;
+
+            Assert.AreEqual(10, StatsWith(BCardEffect.RainbowBattleDamageAndSpeedBoost, 10, 2).PvpAttackPercent);
+            Assert.AreEqual(-10, StatsWith(BCardEffect.RainbowBattleDamageAndSpeedReduced, 10, 2).PvpAttackPercent);
+        }
+
+        [TestMethod]
         public void GlacernonPvpBonusesOnlyCountInGlacernon()
         {
             Assert.AreEqual(0, StatsWith(BCardEffect.GlacernonPvpAttackIncreased, 40).PvpAttackPercent);
