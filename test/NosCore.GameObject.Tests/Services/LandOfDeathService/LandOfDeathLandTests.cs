@@ -78,7 +78,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
             _second = await JoinAsync(1);
             var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_service.TryStart());
-            Assert.IsTrue(SpinWait.SpinUntil(() => World.Clock.ArmedTimers > armed, TimeSpan.FromSeconds(5)));
+            await World.Clock.WhenArmedAsync(armed);
         }
 
         private async Task<ClientSession> JoinAsync(long familyId)
@@ -165,7 +165,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
             _first.Character.IsAlive = false;
             var armed = World.Clock.ArmedTimers;
             await _service.AskReviveAsync(_first.Character);
-            Assert.IsTrue(SpinWait.SpinUntil(() => World.Clock.ArmedTimers > armed, TimeSpan.FromSeconds(5)));
+            await World.Clock.WhenArmedAsync(armed);
 
             World.Clock.Advance(NodaTime.Duration.FromTimeSpan(LandOfDeath.ReviveTimeout));
 
@@ -182,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.LandOfDeathService
             _first.Character.IsAlive = false;
             var armed = World.Clock.ArmedTimers;
             await _service.AskReviveAsync(_first.Character);
-            Assert.IsTrue(SpinWait.SpinUntil(() => World.Clock.ArmedTimers > armed, TimeSpan.FromSeconds(5)));
+            await World.Clock.WhenArmedAsync(armed);
             _first.Character.Hp = 10;
 
             World.Clock.Advance(NodaTime.Duration.FromTimeSpan(LandOfDeath.ReviveTimeout));

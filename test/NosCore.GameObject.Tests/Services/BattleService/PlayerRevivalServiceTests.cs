@@ -85,12 +85,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private async Task TheQuestionTimesOut()
         {
-            // The timeout is armed from a background task, so it may not exist yet when the clock moves.
+            await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
             var watch = Stopwatch.StartNew();
-            while (World.Clock.ArmedTimers <= _armedBeforeQuestion && watch.Elapsed < TimeSpan.FromSeconds(10))
-            {
-                await Task.Delay(10);
-            }
 
             World.Clock.AdvanceSeconds((long)PlayerRevivalService.AnswerTimeout.TotalSeconds);
             while (!_answered && _mapChange.Invocations.Count == 0 && watch.Elapsed < TimeSpan.FromSeconds(10))
