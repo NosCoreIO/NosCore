@@ -410,9 +410,24 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             Assert.AreEqual(_session.Character.CharacterId, dance.VisualId);
         }
 
-        private void SetBoxes(int tier, byte amount) => _mapObject.SetBoxAmount(tier, amount);
+        private void SetBoxes(int tier, byte amount)
+        {
+            switch (tier)
+            {
+                case 1: _mapObject.Level2BoxAmount = amount; break;
+                case 2: _mapObject.Level3BoxAmount = amount; break;
+                case 3: _mapObject.Level4BoxAmount = amount; break;
+                default: _mapObject.Level5BoxAmount = amount; break;
+            }
+        }
 
-        private int BoxesAt(int tier) => _mapObject.BoxAmount(tier);
+        private int BoxesAt(int tier) => tier switch
+        {
+            1 => _mapObject.Level2BoxAmount,
+            2 => _mapObject.Level3BoxAmount,
+            3 => _mapObject.Level4BoxAmount,
+            _ => _mapObject.Level5BoxAmount
+        };
 
         [TestMethod]
         public async Task OpeningAGiftBatchOfAnotherPlayersObjectGrantsNothing()
