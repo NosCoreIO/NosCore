@@ -559,22 +559,6 @@ public static class PlayerBundleExtensions
         };
     }
 
-    public static void LoadExpensions(this PlayerComponentBundle player)
-    {
-        var expension = (byte)player.StaticBonusList.Sum(s => s.StaticBonusType switch
-        {
-            StaticBonusType.BackPack => 12,
-            StaticBonusType.InventoryTicketUpgrade => 60,
-            StaticBonusType.MedalOfErenia => 8,
-            StaticBonusType.AdventurersMedal => 4,
-            _ => 0,
-        });
-
-        player.InventoryService.Expensions[NoscorePocketType.Main] = expension;
-        player.InventoryService.Expensions[NoscorePocketType.Equipment] = expension;
-        player.InventoryService.Expensions[NoscorePocketType.Etc] = expension;
-    }
-
     public static void AddSpPoints(this PlayerComponentBundle player, int spPointToAdd, IOptions<WorldConfiguration> worldConfiguration)
     {
         var newValue = player.SpPoint + spPointToAdd;

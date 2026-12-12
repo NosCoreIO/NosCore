@@ -9,6 +9,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Core.Configuration;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using Microsoft.Extensions.Logging;
@@ -24,45 +25,31 @@ using NosCore.GameObject.Services.ItemGenerationService;
 namespace NosCore.GameObject.Services.InventoryService
 {
     public class InventoryService(IItemCatalog itemCatalog, IOptions<WorldConfiguration> configuration, ILogger<InventoryService> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage, Func<IEnumerable<StaticBonusDto>> staticBonuses)
         : ConcurrentDictionary<Guid, InventoryItemInstance>, IInventoryService
     {
         // Every write, and every read that spans several entries, goes through this lock, so a
         // writer on another character's behalf cannot interleave with the owner's own.
         private readonly Lock _gate = new();
 
-        public int GetMaxSlots(NoscorePocketType pocket)
+        public int GetMaxSlots(NoscorePocketType pocket) => pocket switch
         {
-            //TODO make this configurable
-            return (byte)(pocket switch
-            {
-                NoscorePocketType.Miniland => 50 + Expensions[pocket],
-                NoscorePocketType.Specialist => 45 + Expensions[pocket],
-                NoscorePocketType.Costume => 60 + Expensions[pocket],
-                NoscorePocketType.Wear => (int)EquipmentType.MiniPet + 1,
-                NoscorePocketType.FirstPartnerInventory
-                    or NoscorePocketType.SecondPartnerInventory or NoscorePocketType.ThirdPartnerInventory => 17,
-                NoscorePocketType.Mount => 20 + Expensions[pocket],
-                NoscorePocketType.Raid => 63 + Expensions[pocket],
-                _ => configuration.Value.BackpackSize + Expensions[pocket]
-            });
-        }
-
-        public Dictionary<NoscorePocketType, byte> Expensions { get; set; } = new()
-        {
-            { NoscorePocketType.Costume, 0 },
-            { NoscorePocketType.Equipment, 0 },
-            { NoscorePocketType.Etc, 0 },
-            { NoscorePocketType.Miniland, 0 },
-            { NoscorePocketType.Main, 0 },
-            { NoscorePocketType.Specialist, 0 },
-            { NoscorePocketType.Wear, 0 },
-            { NoscorePocketType.Mount, 0 },
-            { NoscorePocketType.Raid, 0 },
-            { NoscorePocketType.FirstPartnerInventory, 0 },
-            { NoscorePocketType.SecondPartnerInventory, 0 },
-            { NoscorePocketType.ThirdPartnerInventory, 0 },
+            NoscorePocketType.Wear => (int)EquipmentType.MiniPet + 1,
+            NoscorePocketType.FirstPartnerInventory
+                or NoscorePocketType.SecondPartnerInventory or NoscorePocketType.ThirdPartnerInventory => 17,
+            NoscorePocketType.Main or NoscorePocketType.Equipment or NoscorePocketType.Etc
+                => configuration.Value.BackpackSize + BonusSlots(),
+            _ => configuration.Value.PocketSizes.GetValueOrDefault(pocket),
         };
+
+        public int BonusSlots() => staticBonuses().Sum(s => s.StaticBonusType switch
+        {
+            StaticBonusType.BackPack => 12,
+            StaticBonusType.InventoryTicketUpgrade => 60,
+            StaticBonusType.MedalOfErenia => 8,
+            StaticBonusType.AdventurersMedal => 4,
+            _ => 0,
+        });
 
         public InventoryItemInstance? LoadBySlotAndType(short slot, NoscorePocketType type)
         {

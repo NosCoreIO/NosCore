@@ -20,6 +20,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.GameObject.Ecs;
@@ -107,7 +108,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         }
 
         private TradeService TradeWith(ITransferService transfer) =>
-            new(Exchange, NullLogger<TradeService>.Instance, Blacklist.Object, World.LogLanguageLocalizer,
+            new(Exchange, NullLogger<TradeService>.Instance, new BlacklistCacheService(Blacklist.Object, World.Clock), World.LogLanguageLocalizer,
                 World.SessionRegistry, transfer, Clock, World.Create<IBankService>());
 
         private ExchangeRequestPackettHandler RequestHandlerWith(ITransferService transfer) =>

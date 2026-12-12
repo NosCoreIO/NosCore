@@ -79,7 +79,8 @@ namespace NosCore.GameObject.Services.CharacterService
             var ids = inventories.Select(o => o.ItemInstanceId).ToList();
             var itemInstances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>().ToList();
 
-            var inventoryService = new InventoryService.InventoryService(itemCatalog, configuration, loggerFactory.CreateLogger<InventoryService.InventoryService>(), logLanguage);
+            var inventoryService = new InventoryService.InventoryService(itemCatalog, configuration, loggerFactory.CreateLogger<InventoryService.InventoryService>(), logLanguage,
+                () => session.Character.StaticBonusList);
             inventories.ForEach(k => inventoryService[k.ItemInstanceId] =
                 InventoryItemInstance.Create(itemProvider.Convert(itemInstances.First(s => s.Id == k.ItemInstanceId)),
                     characterId, k));

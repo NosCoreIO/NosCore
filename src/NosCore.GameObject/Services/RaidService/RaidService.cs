@@ -36,7 +36,7 @@ using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.RaidService
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
             IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
-            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistHub blacklistHub,
+            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache,
             IEquipmentStatsService equipmentStatsService)
         : IRaidService
     {
@@ -165,7 +165,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
+            if (await blacklistCache.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
             {
                 await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
                 return;

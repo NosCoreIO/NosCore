@@ -126,6 +126,7 @@ namespace NosCore.Tests.Shared
             FriendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
             BlacklistHub = Fixture.Freeze<Mock<IBlacklistHub>>();
             BlacklistHub.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>())).ReturnsAsync(new List<CharacterRelationStatus>());
+            Fixture.UseReal<GameObject.Services.BlackListService.IBlacklistCacheService, GameObject.Services.BlackListService.BlacklistCacheService>();
             // Every roll lands on its lowest value unless a test scripts its own.
             Random = Fixture.Freeze<Mock<GameObject.Services.BattleService.IRandomProvider>>();
             Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int _) => min);
@@ -179,8 +180,8 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.ExperienceService.ILevelService, GameObject.Services.ExperienceService.LevelService>();
             Fixture.UseReal<GameObject.Services.CharacterService.IClassChangeService, GameObject.Services.CharacterService.ClassChangeService>();
             Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
-            // Its pocket expansions are state, not a dependency to invent.
-            Fixture.Customize<InventoryService>(c => c.OmitAutoProperties());
+            // A built inventory has no backpack or medal adding slots.
+            Fixture.Inject<Func<IEnumerable<StaticBonusDto>>>(() => []);
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
@@ -508,7 +509,8 @@ namespace NosCore.Tests.Shared
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerNetworkComponent(session, session.Channel));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerContextComponent(mapInstance, group, null, Ladders));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerInventoryComponent(
-                new InventoryService(new ItemCatalog(ItemList), WorldConfiguration, NullLogger<InventoryService>.Instance, TestLocalizers.Log),
+                new InventoryService(new ItemCatalog(ItemList), WorldConfiguration, NullLogger<InventoryService>.Instance, TestLocalizers.Log,
+                    () => session.Character.StaticBonusList),
                 new ConcurrentDictionary<short, GameObject.Services.BattleService.CharacterSkill>(),
                 new ConcurrentDictionary<Guid, GameObject.Services.QuestService.CharacterQuest>(),
                 new List<QuicklistEntryDto>(),

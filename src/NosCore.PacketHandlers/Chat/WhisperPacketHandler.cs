@@ -94,9 +94,7 @@ namespace NosCore.PacketHandlers.Chat
                 return;
             }
 
-            var blacklisteds = await blacklistCache.GetBlacklistedAsync(session.Character.VisualId);
-            if (receiverId != null && (blacklisteds.Any(s => s.CharacterId == receiverId)
-                || (await blacklistCache.GetBlacklistedAsync(receiverId.Value)).Any(s => s.CharacterId == session.Character.VisualId)))
+            if (receiverId != null && await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, receiverId.Value))
             {
                 await session.SendPacketAsync(new InfoiPacket
                 {
