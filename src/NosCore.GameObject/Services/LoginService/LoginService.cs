@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.AuthService;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
@@ -69,7 +70,7 @@ namespace NosCore.GameObject.Services.LoginService
                 var acc = await accountDao.FirstOrDefaultAsync(s => s.Name == username);
 
                 if ((acc == null)
-                    || (!useApiAuth && !string.Equals(acc.Password?.ToUpper(), passwordToken, StringComparison.Ordinal)))
+                    || (!useApiAuth && !acc.MatchesPasswordHash(passwordToken)))
                 {
                     await clientSession.SendPacketAsync(new FailcPacket
                     {

@@ -4,9 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.AuthService;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
-using NosCore.Core.Encryption;
+using NosCore.Shared.Authentication;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Dto;
@@ -42,7 +43,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, IItemGenerationService itemProvider,
             ILogger<EntryPointPacketHandler> logger, IAuthHub authHttpClient,
             IChannelHub channelHub, IPenaltyService penaltyService, IOptions<WorldConfiguration> configuration,
-            ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher)
         : PacketHandler<EntryPointPacket>, IWorldPacketHandler
     {
         private const int PetListLength = 26;
@@ -125,7 +126,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                             clientSession.MfaValidated = grant?.MfaValidated ?? false;
                             return grant != null;
                         }
-                        : account => Task.FromResult(account.Password?.Equals(new Sha512Hasher().Hash(password), StringComparison.OrdinalIgnoreCase) == true),
+                        : account => Task.FromResult(account.MatchesPassword(hasher, password)),
                     sessionRefHolder, logLanguage);
                 if (!clientSession.HasAccount)
                 {
