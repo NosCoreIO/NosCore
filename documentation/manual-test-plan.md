@@ -4911,6 +4911,8 @@ dropping their `MaxHp` makes the run quick.
       four for time-space 9. Time-space 1 also shows the exit as its goal; time-space 9 shows
       "0/1" against its boss and no exit
 - [ ] Die with a life to spare: the window shows one heart fewer for the whole party
+- [ ] In time-space 2 (3 lives), `$Kill` and answer the question: "Remaining HP" goes from 2/2 to
+      1/2 and one heart greys out, never a negative count
 - [ ] Kill time-space 9's boss: its counter reads "1/1"
 - [ ] The minimap turns into the "Mission Map": every room of the time-space is drawn, the one
       you stand in as found, with your marker on it. Walking into a new room fills it in and moves

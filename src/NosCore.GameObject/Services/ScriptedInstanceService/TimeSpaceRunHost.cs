@@ -302,7 +302,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public async Task RevivalAnsweredAsync(ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             run.StoodUp(player.CharacterId);
-            await player.ReviveInPlaceAsync(percent: 50);
+            await player.ReviveInPlaceAsync(percent: 50, livesLeft: (entrance.Definition?.Lives ?? 0) - _livesLost);
         }
     }
 }
