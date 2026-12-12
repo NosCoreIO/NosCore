@@ -13,7 +13,7 @@ using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;

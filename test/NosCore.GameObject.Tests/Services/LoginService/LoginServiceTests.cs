@@ -13,7 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
 using NosCore.Core.Configuration;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using NosCore.Core.Encryption;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;

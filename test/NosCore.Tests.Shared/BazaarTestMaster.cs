@@ -6,7 +6,6 @@
 
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
-using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Moq;
 using NosCore.Dao;

@@ -5,7 +5,6 @@
 //
 
 using NosCore.Database.Mapping;
-using NosCore.Core.Dao;
 using NosCore.Algorithm.DignityService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
