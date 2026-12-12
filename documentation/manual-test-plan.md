@@ -1501,7 +1501,9 @@ with Volcanic Roar on the quicklist:
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
       one kill in twenty
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
-      level 30 monster's gold goes above the 359 it can drop without them, up to 574
+      level 30 monster still drops at most 359 gold on the ground; picking it up adds the
+      bonus and the chat reads "You have received: <dropped> + <bonus> Gold"
+- [ ] Without a gold bonus the line reads "You have received: <amount> Gold"
 
 ### Items left on the ground
 

@@ -453,7 +453,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task WornGoldBonusesRaiseTheGoldDropped()
+        public async Task WornGoldBonusesAreLeftForThePickUp()
         {
             _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
             {
@@ -463,7 +463,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             var gold = _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum);
-            Assert.IsTrue(gold.Amount is >= 180 and <= 360, $"60..120 tripled, got {gold.Amount}");
+            Assert.IsTrue(gold.Amount is >= 60 and <= 120, $"the base 60..120, got {gold.Amount}");
+            Assert.AreEqual(200, _service.GoldBonus(_first.Character, 100));
         }
 
         [TestMethod]

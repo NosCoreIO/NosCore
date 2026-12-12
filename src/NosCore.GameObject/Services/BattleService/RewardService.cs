@@ -282,6 +282,9 @@ public sealed class RewardService(
         return (doubleChance, noDropChance);
     }
 
+    public long GoldBonus(PlayerComponentBundle player, long amount) =>
+        (long)(amount * (1 + GoldBonusPercent(player) / 100d)) - amount;
+
     private int GoldBonusPercent(PlayerComponentBundle player)
     {
         var percent = 0;
@@ -456,15 +459,16 @@ public sealed class RewardService(
     private async Task GiveGoldAsync(PlayerComponentBundle player, ItemDto gold, long amount)
     {
         var maxGold = worldConfiguration.Value.MaxGoldAmount;
-        if (player.Gold + amount > maxGold)
+        var bonus = GoldBonus(player, amount);
+        if (player.Gold + amount + bonus > maxGold)
         {
             player.Gold = maxGold;
             await player.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MaxGoldReached });
         }
         else
         {
-            player.Gold += amount;
-            await player.SendPacketAsync(player.GenerateGoldReceived(amount, gold.Name[player.AccountLanguage]));
+            player.Gold += amount + bonus;
+            await player.SendPacketAsync(player.GenerateGoldReceived(amount, gold.Name[player.AccountLanguage], bonus));
         }
 
         await player.SendPacketAsync(player.GenerateGold());
@@ -492,15 +496,10 @@ public sealed class RewardService(
         {
             foreach (var attacker in Attackers(victim, hitSnapshot))
             {
-                await GiveGoldAsync(attacker, gold, (long)(goldAmount * (1 + GoldBonusPercent(attacker) / 100d)));
+                await GiveGoldAsync(attacker, gold, goldAmount);
             }
 
             return;
-        }
-
-        if (topDamageDealer is { } hunter)
-        {
-            goldAmount = (int)(goldAmount * (1 + GoldBonusPercent(hunter) / 100d));
         }
 
         try
