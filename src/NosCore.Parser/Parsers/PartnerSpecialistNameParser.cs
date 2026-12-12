@@ -15,8 +15,10 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.Parser.Parsers
 {
-    public class PartnerSpecialistNameParser(IDao<ItemDto, short> itemDao, ILogger<PartnerSpecialistNameParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class PartnerSpecialistNameParser(IDao<ItemDto, short> itemDao, ILogger<PartnerSpecialistNameParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertPartnerSpecialistNamesAsync();
+
         public async Task InsertPartnerSpecialistNamesAsync()
         {
             var named = new List<ItemDto>();

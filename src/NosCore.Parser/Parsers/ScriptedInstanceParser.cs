@@ -23,8 +23,10 @@ namespace NosCore.Parser.Parsers
 {
     public class ScriptedInstanceParser(ILogger<ScriptedInstanceParser> logger,
         IDao<MapDto, short> mapDao, IDao<ScriptedInstanceDto, short> scriptedInstanceDao,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertScriptedInstancesAsync(input.Packets);
+
         private static readonly PortalType[] RaidPortals =
             [PortalType.Raid, PortalType.BlueRaid, PortalType.DarkRaid];
 

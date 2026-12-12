@@ -24,8 +24,10 @@ namespace NosCore.Parser.Parsers
     // Family missions and achievements are quest.dat rows 9000-9199 and 9400-9499, laid out as
     // VNUM {id} {name item} {kind} {category} {sub-type} {?}.
     public class FamilyQuestParser(IDao<FamilyQuestDto, short> familyQuestDao, ILoggerFactory loggerFactory,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertFamilyQuestsAsync(input.Folder);
+
         private readonly ILogger<FamilyQuestParser> _logger = loggerFactory.CreateLogger<FamilyQuestParser>();
         private readonly string _fileQuestDat = $"{Path.DirectorySeparatorChar}quest.dat";
         private readonly string _fileItemDat = $"{Path.DirectorySeparatorChar}Item.dat";

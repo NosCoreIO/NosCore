@@ -19,8 +19,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class ScriptParser(IDao<ScriptDto, Guid> scriptDao, ILogger<ScriptParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class ScriptParser(IDao<ScriptDto, Guid> scriptDao, ILogger<ScriptParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertScriptsAsync(input.Folder);
+
         //script {ScriptId}	
         //{ScriptStepId}	{StepType} {Argument}
         private readonly string _fileCardDat = $"{Path.DirectorySeparatorChar}tutorial.dat";

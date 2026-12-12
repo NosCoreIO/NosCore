@@ -23,8 +23,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class MapMonsterParser(IDao<MapMonsterDto, int> mapMonsterDao, IDao<NpcMonsterDto, short> npcMonsterDao,
-        ILogger<MapMonsterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<MapMonsterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMapMonsterAsync(input.Packets);
+
         public async Task InsertMapMonsterAsync(IReadOnlyList<IPacket> packets)
         {
             short map = 0;

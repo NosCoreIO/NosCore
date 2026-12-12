@@ -13,8 +13,10 @@ using System.Linq;
 using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
-    public class DropParser(IDao<DropDto, short> dropDao)
+    public class DropParser(IDao<DropDto, short> dropDao) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertDropAsync();
+
         public DropDto GenerateDropDto(short vnum, int amount, short? monsterVNum, int dropChance, MapTypeType mapTypeId)
         {
             return new DropDto

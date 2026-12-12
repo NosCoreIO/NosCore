@@ -21,8 +21,10 @@ namespace NosCore.Parser.Parsers
     // groups heard in packet traces shout the traced lines, the others the client's own cries.
     // The traces are French, so only the French text of a line is the game's; the others are translations.
     public class ChatterLineParser(IDao<ChatterLineDto, short> chatterLineDao, ILogger<ChatterLineParser> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertChatterLinesAsync();
+
         public static readonly IReadOnlyDictionary<byte, ChatterText[]> Lines = new Dictionary<byte, ChatterText[]>
         {
             [1] = [Game18NConstString.Grrrrrrrrrrr, Game18NConstString.KeeeKeeee, Game18NConstString.Ggggggggggrrrrrrrrrrrrrrrr],

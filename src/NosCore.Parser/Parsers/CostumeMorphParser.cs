@@ -16,8 +16,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class CostumeMorphParser(IDao<ItemDto, short> itemDao, IDao<NpcMonsterDto, short> npcMonsterDao,
-        IDao<CostumeMorphDto, int> costumeMorphDao, ILogger<CostumeMorphParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<CostumeMorphDto, int> costumeMorphDao, ILogger<CostumeMorphParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertCostumeMorphsAsync();
+
         // The client draws a player morph of 1000000 + a monster vnum as that monster: packet traces show
         // Halloween scroll users as c_mode/in morphs 1000404, 1000405, 1000446 and 1000249.
         private const int MonsterMorphOffset = 1_000_000;

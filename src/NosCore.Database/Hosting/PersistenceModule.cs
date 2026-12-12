@@ -33,24 +33,24 @@ public sealed class PersistenceModule : Autofac.Module
     public Func<Type, bool> LoadsStaticList { get; init; } = static _ => true;
 
     // For the parser, which brings the schema up to date instead of refusing an old one.
-    public bool MigratesOnActivation { get; init; }
+    public bool MigratesOnStart { get; init; }
 
     protected override void Load(ContainerBuilder builder)
     {
-        var context = builder.RegisterType<NosCoreContext>().As<DbContext>();
-        if (MigratesOnActivation)
+        builder.RegisterType<NosCoreContext>().As<DbContext>();
+        if (MigratesOnStart)
         {
-            context.OnActivated(c =>
+            builder.RegisterBuildCallback(scope =>
             {
-                c.Instance.Database.AdoptSquashedHistory();
+                using var context = scope.Resolve<DbContext>();
+                context.Database.AdoptSquashedHistory();
                 // Migrate() diffs the whole model against the snapshot before it looks at the history,
                 // which costs seconds on every start of an up-to-date database.
-                if (c.Instance.Database.GetPendingMigrations().Any())
+                if (context.Database.GetPendingMigrations().Any())
                 {
-                    c.Instance.Database.Migrate();
+                    context.Database.Migrate();
                 }
             });
-            builder.RegisterBuildCallback(scope => scope.Resolve<DbContext>());
         }
 
         builder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();

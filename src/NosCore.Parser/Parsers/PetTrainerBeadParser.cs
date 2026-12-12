@@ -15,8 +15,10 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.Parser.Parsers
 {
-    public class PetTrainerBeadParser(IDao<ItemDto, short> itemDao, ILogger<PetTrainerBeadParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class PetTrainerBeadParser(IDao<ItemDto, short> itemDao, ILogger<PetTrainerBeadParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertPetTrainerBeadsAsync();
+
         public async Task InsertPetTrainerBeadsAsync()
         {
             var beads = new List<ItemDto>();

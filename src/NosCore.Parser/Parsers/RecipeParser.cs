@@ -29,8 +29,10 @@ namespace NosCore.Parser.Parsers
     // window lists what it makes; showing one recipe answers with the amount made and the materials.
     public class RecipeParser(IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<RecipeParser> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertRecipesAsync(input.Packets);
+
         public async Task InsertRecipesAsync(IReadOnlyList<IPacket> packets)
         {
             var npcIds = mapNpcDao.LoadAll().Select(s => s.MapNpcId).ToHashSet();

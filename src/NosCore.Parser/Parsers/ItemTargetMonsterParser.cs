@@ -16,8 +16,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class ItemTargetMonsterParser(IDao<ItemDto, short> itemDao, IDao<NpcMonsterDto, short> npcMonsterDao,
-        IDao<ItemTargetMonsterDto, int> itemTargetMonsterDao, ILogger<ItemTargetMonsterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<ItemTargetMonsterDto, int> itemTargetMonsterDao, ILogger<ItemTargetMonsterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertItemTargetMonstersAsync();
+
         public async Task InsertItemTargetMonstersAsync()
         {
             var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();

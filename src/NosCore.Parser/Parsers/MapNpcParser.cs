@@ -29,8 +29,10 @@ namespace NosCore.Parser.Parsers
     public class MapNpcParser(IDao<MapNpcDto, int> mapNpcDao, IDao<NpcMonsterDto, short> npcMonsterDao, IDao<NpcTalkDto, short> npcTalkDao,
         IDao<ShopDto, int> shopDao, IDao<ShopItemDto, int> shopItemDao, IDao<ShopSkillDto, int> shopSkillDao,
         IDao<TeleporterDto, short> teleporterDao, IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
-        ILogger<MapNpcParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<MapNpcParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMapNpcsAsync(input.Packets);
+
         // Packet traces number the NPCs standing on a map up to five digits (the soulstones are
         // 40673 and 40712, the arena's NPCs 54047 to 54050); player shops, pets and time-space NPCs the
         // server spawns take six or seven, or have an owner.

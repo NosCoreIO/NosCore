@@ -15,8 +15,10 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.Parser.Parsers
 {
-    public class SpeedBoostParser(IDao<ItemDto, short> itemDao, ILogger<SpeedBoostParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class SpeedBoostParser(IDao<ItemDto, short> itemDao, ILogger<SpeedBoostParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertSpeedBoostsAsync();
+
         private const short RandomTeleportEffect = 3625;
 
         public async Task InsertSpeedBoostsAsync()

@@ -14,8 +14,10 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Parser.Parsers
 {
     // The accounts a fresh database starts with, so a local server can be played without creating one.
-    public class AccountParser(IDao<AccountDto, long> accountDao)
+    public class AccountParser(IDao<AccountDto, long> accountDao) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertAccountsAsync();
+
         private const string Password = "test";
 
         public async Task InsertAccountsAsync()

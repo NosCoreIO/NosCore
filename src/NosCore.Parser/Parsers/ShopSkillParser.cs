@@ -21,8 +21,10 @@ namespace NosCore.Parser.Parsers
     // A skill shop's n_inv lists bare skill vnums after the tab it answers, where an item
     // shop lists dotted item entries.
     public class ShopSkillParser(IDao<ShopSkillDto, int> shopSkillDao, IDao<ShopDto, int> shopDao,
-        ILogger<ShopSkillParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<ShopSkillParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertShopSkillsAsync(input.Packets);
+
         public async Task InsertShopSkillsAsync(IReadOnlyList<IPacket> packets)
         {
             var shopdb = shopDao.LoadAll().ToList();

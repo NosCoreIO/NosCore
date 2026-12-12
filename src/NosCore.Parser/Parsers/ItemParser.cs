@@ -26,8 +26,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class ItemParser(IDao<ItemDto, short> itemDao, IDao<BCardDto, int> bCardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class ItemParser(IDao<ItemDto, short> itemDao, IDao<BCardDto, int> bCardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => ParseAsync(input.Folder);
+
         private readonly ILogger<ItemParser> _logger = loggerFactory.CreateLogger<ItemParser>();
         private readonly ConditionalWeakTable<Dictionary<string, string[][]>, ItemRow> _rows = new();
         //  VNUM	{VNum}	{Price}
@@ -47,17 +49,17 @@ namespace NosCore.Parser.Parsers
         public FluentParserBuilder<ItemDto> BuildParser(string folder)
         {
             return FluentParserBuilder<ItemDto>.Create(folder + _itemCardDto, "END", 1)
-                .Field(x => x.VNum, "VNUM", 0, 2, s => Convert.ToInt16(s), "Item vnum")
-                .Field(x => x.Price, "VNUM", 0, 3, s => Convert.ToInt64(s), "NPC shop sell price")
+                .Field(x => x.VNum, "VNUM", 0, 2, "Item vnum")
+                .Field(x => x.Price, "VNUM", 0, 3, "NPC shop sell price")
                 .Field(x => x.ReputPrice, chunk => chunk["FLAG"][0][21] == "1" ? Convert.ToInt64(chunk["VNUM"][0][3]) : 0,
                     source: "FLAG[20] + VNUM[1]", description: "Reputation price when FLAG[20] is set")
-                .Field(x => x.NameI18NKey, "NAME", 0, 2, s => s, "Localization key (zts##e)")
+                .Field(x => x.NameI18NKey, "NAME", 0, 2, "Localization key (zts##e)")
                 .Field(x => x.Type, chunk => ImportType(chunk),
                     source: "DATA[0] + INDEX[0,1]",
                     description: "Pocket type: DATA[0]==1000 && INDEX[1]==4 -> Mount, else legacy INDEX[0] map")
                 .Field(x => x.ItemType, chunk => ImportItemType(chunk),
                     source: "INDEX[0,1]", description: "ItemType composite enum, built from the INDEX pocket even for Raid and Mount items")
-                .Field(x => x.ItemSubType, "INDEX", 0, 4, s => Convert.ToByte(s), "Subtype within item category")
+                .Field(x => x.ItemSubType, "INDEX", 0, 4, "Subtype within item category")
                 .Field(x => x.EquipmentSlot, chunk => ImportEquipmentType(chunk),
                     source: "INDEX[3]", description: "Equipment slot")
                 .Field(x => x.Morph, chunk => ImportEffect(chunk) is ItemEffectType.ApplySkinPartner or ItemEffectType.SpecialistSkin ? Convert.ToInt16(chunk["DATA"][0][4]) :
@@ -65,23 +67,23 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[4] (partner or specialist skin) or INDEX[7]", description: "Morph id: a skin's look, else the item's own")
                 .Field(x => x.Class, chunk => ImportEquipmentType(chunk) == EquipmentType.Fairy ? (byte)15 : Convert.ToByte(chunk["TYPE"][0][3]),
                     source: "TYPE[1] (fairy override: 15)", description: "Class restriction bitmask")
-                .Field(x => x.Flag8, "FLAG", 0, 24, s => s == "1", "Variant of another item (INDEX[6] holds the original's icon); the client appends a fixed word to its name")
-                .Field(x => x.Flag7, "FLAG", 0, 23, s => s == "1", "Headgear that also hides the mask; only changes what the client draws")
-                .Field(x => x.IsHeroic, "FLAG", 0, 22, s => s == "1", "Heroic item")
+                .Field(x => x.Flag8, "FLAG", 0, 24, "Variant of another item (INDEX[6] holds the original's icon); the client appends a fixed word to its name")
+                .Field(x => x.Flag7, "FLAG", 0, 23, "Headgear that also hides the mask; only changes what the client draws")
+                .Field(x => x.IsHeroic, "FLAG", 0, 22, "Heroic item")
                 .Field(x => x.OnlyForBoundItems, chunk => BoundItemsOnly.VNums.Contains(Convert.ToInt16(chunk["VNUM"][0][2])),
                     source: "BoundItemsOnly", description: "Only works on equipment bound to its user's character")
-                .Field(x => x.Flag6, "FLAG", 0, 20, s => s == "1", "Set on 17 upgrade materials (soul gems, dragon parts, completion stones, guardian angels); the client never reads it")
+                .Field(x => x.Flag6, "FLAG", 0, 20, "Set on 17 upgrade materials (soul gems, dragon parts, completion stones, guardian angels); the client never reads it")
                 .Field(x => x.Sex, chunk => chunk["FLAG"][0][18] == "1" ? (byte)1 : chunk["FLAG"][0][17] == "1" ? (byte)2 : (byte)0,
                     source: "FLAG[16] + FLAG[17]", description: "Genders allowed, one bit per GenderType: 1=male only, 2=female only, 0=any")
-                .Field(x => x.IsColored, "FLAG", 0, 16, s => s == "1", "Uses design slot for color")
-                .Field(x => x.RequireBinding, "FLAG", 0, 15, s => s == "1", "Binds to character on use/equip")
-                .Field(x => x.Flag4, "FLAG", 0, 14, s => s == "1", "Used on another item: double-clicking it picks a target item instead of sending u_i")
-                .Field(x => x.Flag3, "FLAG", 0, 13, s => s == "1", "On a miniland object the tooltip shows \"In use\" or \"Not used\"; set on 1418 items, most of them mall goods")
-                .Field(x => x.Flag2, "FLAG", 0, 12, s => s == "1", "FLAG bit 11 (set on mounts + raid items + partner equipment)")
-                .Field(x => x.Flag1, "FLAG", 0, 11, s => s == "1", "Set on Mysterious Box (1098) only")
-                .Field(x => x.Flag9, "FLAG", 0, 10, s => s == "1", "FLAG bit 9 (appears on beads, medals, raid seals)")
-                .Field(x => x.IsWarehouse, "FLAG", 0, 9, s => s == "1", "Miniland object that works as a warehouse")
-                .Field(x => x.IsMinilandActionable, "FLAG", 0, 8, s => s == "1", "Miniland-actionable object")
+                .Field(x => x.IsColored, "FLAG", 0, 16, "Uses design slot for color")
+                .Field(x => x.RequireBinding, "FLAG", 0, 15, "Binds to character on use/equip")
+                .Field(x => x.Flag4, "FLAG", 0, 14, "Used on another item: double-clicking it picks a target item instead of sending u_i")
+                .Field(x => x.Flag3, "FLAG", 0, 13, "On a miniland object the tooltip shows \"In use\" or \"Not used\"; set on 1418 items, most of them mall goods")
+                .Field(x => x.Flag2, "FLAG", 0, 12, "FLAG bit 11 (set on mounts + raid items + partner equipment)")
+                .Field(x => x.Flag1, "FLAG", 0, 11, "Set on Mysterious Box (1098) only")
+                .Field(x => x.Flag9, "FLAG", 0, 10, "FLAG bit 9 (appears on beads, medals, raid seals)")
+                .Field(x => x.IsWarehouse, "FLAG", 0, 9, "Miniland object that works as a warehouse")
+                .Field(x => x.IsMinilandActionable, "FLAG", 0, 8, "Miniland-actionable object")
                 .Field(x => x.IsTradable, "FLAG", 0, 7, s => s == "0", "Inverted: dat=0 -> tradable")
                 .Field(x => x.IsDroppable, "FLAG", 0, 6, s => s == "0", "Inverted: dat=0 -> droppable")
                 .Field(x => x.IsSoldable, "FLAG", 0, 5, s => s == "0", "Inverted: dat=0 -> soldable")

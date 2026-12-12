@@ -14,8 +14,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 
 {
-    public class MapTypeMapParser(IDao<MapTypeMapDto, short> mapTypeMapDao, IDao<MapDto, short> mapDao)
+    public class MapTypeMapParser(IDao<MapTypeMapDto, short> mapTypeMapDao, IDao<MapDto, short> mapDao) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMapTypeMapsAsync();
+
         public Task InsertMapTypeMapsAsync()
         {
             var maptypemaps = new List<MapTypeMapDto>();

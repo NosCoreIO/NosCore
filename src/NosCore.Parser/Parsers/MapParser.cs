@@ -23,8 +23,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class MapParser(IDao<MapDto, short> mapDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class MapParser(IDao<MapDto, short> mapDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertOrUpdateMapsAsync(input.Folder, input.Packets);
+
         // startMapId endMapId worldMap worldMapIndex name, then a DATA line holding the world region.
         // One line names every map from startMapId to endMapId.
 

@@ -17,8 +17,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class RespawnMapTypeParser(IDao<RespawnMapTypeDto, RespawnType> respawnMapTypeDao, ILogger<RespawnMapTypeParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class RespawnMapTypeParser(IDao<RespawnMapTypeDto, RespawnType> respawnMapTypeDao, ILogger<RespawnMapTypeParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertRespawnMapTypeAsync();
+
         public async Task InsertRespawnMapTypeAsync()
         {
             var respawnmaptypemaps = new List<RespawnMapTypeDto>

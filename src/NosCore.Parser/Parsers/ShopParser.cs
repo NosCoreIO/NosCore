@@ -21,8 +21,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class ShopParser(IDao<ShopDto, int> shopDao, IDao<ShopItemDto, int> shopItemDao, IDao<ShopSkillDto, int> shopSkillDao,
-        IDao<MapNpcDto, int> mapNpcDao, ILogger<ShopParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<MapNpcDto, int> mapNpcDao, ILogger<ShopParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertShopsAsync(input.Packets);
+
         public async Task InsertShopsAsync(IReadOnlyList<IPacket> packets)
         {
             var npcIds = mapNpcDao.LoadAll().Select(s => s.MapNpcId).ToHashSet();

@@ -24,8 +24,10 @@ namespace NosCore.Parser.Parsers
     // Celestial Spire ranking prizes, which nothing hands out yet.
     public class TeamBlessingParser(IDao<CardDto, short> cardDao, IDao<NpcMonsterDto, short> npcMonsterDao,
         IDao<TeamBlessingDto, short> teamBlessingDao, IDao<TeamBlessingMemberDto, int> teamBlessingMemberDao,
-        ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertTeamBlessingsAsync(input.Folder);
+
         private const short FirstPrizeRow = 1000;
         private readonly ILogger<TeamBlessingParser> _logger = loggerFactory.CreateLogger<TeamBlessingParser>();
         private readonly string _fileTeamDat = $"{Path.DirectorySeparatorChar}team.dat";
