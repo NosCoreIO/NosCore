@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ICaptureService>().Object,
                 new Mock<ICastDelayService>().Object,
                 _buffService.Object,
-                new SkillCastService(World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, _buffService.Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, new Mock<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>().Object),
+                new SkillCastService(World.Clock, new Mock<GameObject.Services.EquipmentService.IEquipmentStatsService> { DefaultValue = DefaultValue.Empty }.Object, _buffService.Object, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
                 new Mock<NosCore.GameObject.Services.BattleService.ISkillComboService>().Object,
                 new Mock<ISummonService>().Object,
                 new Mock<IFollowUpSkillService>().Object,

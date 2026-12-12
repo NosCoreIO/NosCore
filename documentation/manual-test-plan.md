@@ -682,6 +682,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Under Power of Purity (card 1978) with two debuffs on, the HP rises by 2% of the maximum every 4 seconds; with
       five debuffs on it still rises by 4% only
 
+### Cooldown resets, Rainbow Battle blessing and fairy surges — BCard types 89/21, 90/31 and 96/21
+
+- [ ] As a Martial Artist knowing Roundhouse Kick (1531) and Reactive Roundhouse Kick (1569, 89/21, 50%), kick a
+      monster repeatedly: about every second kick is ready again at once instead of waiting 25 seconds
+- [ ] Under card 739 (Rainbow Blessing, 90/31, 10% and 2) inside the Rainbow Battle, hits on players grow by 10% and
+      the character walks 2 faster; outside the Rainbow Battle nothing changes
+- [ ] Wearing Tropical Costume Wings (4530, 96/21, 10% and 40) with a fairy, about one hit in ten with an elemental
+      skill carries 40 more fairy element; without a fairy nothing changes
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

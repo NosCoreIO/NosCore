@@ -48,7 +48,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 .ReturnsAsync(true);
             _handler = new UseAoeSkillPacketHandler(
                 _battleService.Object,
-                new SkillCastService(World.Clock, _gear.Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, new Mock<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>().Object),
+                new SkillCastService(World.Clock, _gear.Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
                 World.DistanceCalculator,
                 World.Create<BuffService>());
         }

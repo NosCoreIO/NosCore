@@ -60,7 +60,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 World.LogLanguageLocalizer,
                 BattleService.Object,
                 World.SessionRegistry,
-                new SkillCastService(World.Clock, Gear.Object, Buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, new Mock<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>().Object),
+                new SkillCastService(World.Clock, Gear.Object, Buffs, new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
                 World.DistanceCalculator,
                 World.Create<WalkService>(),
                 Buffs);

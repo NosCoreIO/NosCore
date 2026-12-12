@@ -5,6 +5,11 @@
 //
 
 using System;
+using System.Linq;
+using NosCore.Algorithm.DodgeChanceService;
+using NosCore.Algorithm.MonsterLevelDamageService;
+using NosCore.Algorithm.UpgradeBonusService;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.GameObject.Ecs;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -101,6 +106,61 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheElementRateShouldBe_, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task GearRollingAFairySurgeCarriesItsChanceAndPoints()
+        {
+            await new Spec("Wings with a chance to raise the fairy's element on attack carry that chance into combat")
+                .Given(AWornFairyOfRate_, FairyRate)
+                .And(WornGearWith_Of_And_, BCardEffect.IncreaseFairyElementOnAttack, (short)10, 40)
+                .WhenAsync(ResolvingTheCharactersStatsAsync)
+                .Then(TheFairySurgeShouldBe_, new ChanceDamage(10, 40))
+                .And(TheElementRateShouldBe_, FairyRate)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutAFairyThereIsNoSurge()
+        {
+            await new Spec("Without a fairy the on-attack surge has nothing to raise")
+                .Given(NoFairy)
+                .And(WornGearWith_Of_And_, BCardEffect.IncreaseFairyElementOnAttack, (short)10, 40)
+                .WhenAsync(ResolvingTheCharactersStatsAsync)
+                .Then(ThereShouldBeNoFairySurge)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public void ASurgeThatRollsAddsItsPointsToTheHit()
+        {
+            var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
+                TargetType: 0, Element: 1, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            int Hit(double roll, ChanceDamage[]? surge)
+            {
+                var random = new Mock<IRandomProvider>();
+                random.Setup(r => r.NextDouble()).Returns(roll);
+                random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int _) => min);
+                var attacker = new CombatStats
+                {
+                    Level = 1, Class = CharacterClassType.Mage, MinHit = 1000, MaxHit = 1000,
+                    IsPlayer = true, Element = 1, ElementRate = 30, FairyElementChance = surge,
+                };
+                return new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(),
+                    new DodgeChanceService()).Calculate(attacker, new CombatStats { Level = 1 }, skill).Damage;
+            }
+
+            Assert.IsTrue(Hit(0.05, [new ChanceDamage(10, 40)]) > Hit(0.05, null));
+            Assert.AreEqual(Hit(0.5, null), Hit(0.5, [new ChanceDamage(10, 40)]));
+        }
+
+        private void WornGearWith_Of_And_(BCardEffect effect, short first, int second) =>
+            Gear = Gear with { BCards = new[] { new BCardDto { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second } } };
+
+        private void TheFairySurgeShouldBe_(ChanceDamage expected) =>
+            CollectionAssert.AreEqual(new[] { expected }, Stats.FairyElementChance?.ToArray());
+
+        private void ThereShouldBeNoFairySurge() => Assert.IsNull(Stats.FairyElementChance);
 
         private void TheFairyBoosterIsActive() =>
             Buffs.Add(new BuffInstance(CardId: 131, BuffType: BuffType.Good, Caster: null,
