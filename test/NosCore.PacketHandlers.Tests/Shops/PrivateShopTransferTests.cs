@@ -17,6 +17,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.ShopService;
 using NosCore.PacketHandlers.Shops;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Shops;
@@ -29,7 +30,6 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ShellOptionService;
-using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.UpgradeService;
 using EquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using NosCore.Tests.Shared;
@@ -76,7 +76,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 new Item { Type = NoscorePocketType.Etc, VNum = ItemVNum, IsTradable = true },
                 new Item { Type = NoscorePocketType.Equipment, VNum = WeaponVNum, ItemType = ItemType.Weapon, IsTradable = true }
             });
-            _mShop = World.Create<MShopPacketHandler>();
+            _mShop = World.UseReal<IPersonalShopService, PersonalShopService>().Create<MShopPacketHandler>();
 
             _owner.Character.MapInstance = World.GetBaseMap(1);
             _owner.Character.PositionX = 7;
