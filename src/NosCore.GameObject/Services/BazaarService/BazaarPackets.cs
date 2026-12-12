@@ -22,8 +22,8 @@ public static class BazaarPackets
             Type = WindowType.NosBazaar,
             Argument = medal == null ? (byte)0
                 : medal.StaticBonusType == StaticBonusType.BazaarMedalGold ? (byte)MedalType.Gold : (byte)MedalType.Silver,
-            Argument2 = medal == null ? (byte)0
-                : (byte)(int)(medal.DateEnd == null ? 720 : (medal.DateEnd.Value - clock.GetCurrentInstant()).TotalHours),
+            Argument2 = medal == null ? 0
+                : (int)(medal.DateEnd == null ? 720 : (medal.DateEnd.Value - clock.GetCurrentInstant()).TotalHours),
         };
     }
 }
