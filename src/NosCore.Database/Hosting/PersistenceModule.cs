@@ -35,6 +35,9 @@ public sealed class PersistenceModule : Autofac.Module
     // For the parser, which brings the schema up to date instead of refusing an old one.
     public bool MigratesOnActivation { get; init; }
 
+    // For the parser, which replaces whole tables: batch upserts go through COPY.
+    public bool WritesInBulk { get; init; }
+
     protected override void Load(ContainerBuilder builder)
     {
         var context = builder.RegisterType<NosCoreContext>().As<DbContext>();
@@ -68,7 +71,7 @@ public sealed class PersistenceModule : Autofac.Module
             .AsImplementedInterfaces()
             .SingleInstance();
 
-        DaoPairs.Visit(new AutofacRegistration(builder, LoadsStaticList));
+        DaoPairs.Visit(new AutofacRegistration(builder, LoadsStaticList, WritesInBulk));
 
         builder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>()
             .As<IDao<IItemInstanceDto?, Guid>>().SingleInstance();
@@ -100,11 +103,20 @@ public sealed class PersistenceModule : Autofac.Module
         services.AddSingleton<IDao<IItemInstanceDto?, Guid>, Dao<ItemInstance, IItemInstanceDto?, Guid>>();
     }
 
-    public static void RegisterDatabaseObject<TDto, TDb, TPk>(ContainerBuilder builder, bool isStatic)
+    public static void RegisterDatabaseObject<TDto, TDb, TPk>(ContainerBuilder builder, bool isStatic, bool writesInBulk = false)
         where TDb : class
         where TPk : struct
     {
-        builder.RegisterType<Dao<TDb, TDto, TPk>>().As<IDao<IDto>>().As<IDao<TDto, TPk>>().SingleInstance();
+        if (writesInBulk)
+        {
+            builder.RegisterType<Dao<TDb, TDto, TPk>>().AsSelf().SingleInstance();
+            builder.RegisterType<BulkDao<TDb, TDto, TPk>>().As<IDao<IDto>>().As<IDao<TDto, TPk>>().SingleInstance();
+        }
+        else
+        {
+            builder.RegisterType<Dao<TDb, TDto, TPk>>().As<IDao<IDto>>().As<IDao<TDto, TPk>>().SingleInstance();
+        }
+
         if (!isStatic)
         {
             return;
@@ -147,11 +159,11 @@ public sealed class PersistenceModule : Autofac.Module
             .AutoActivate();
     }
 
-    private sealed class AutofacRegistration(ContainerBuilder builder, Func<Type, bool> loadsStaticList) : IDaoPairVisitor
+    private sealed class AutofacRegistration(ContainerBuilder builder, Func<Type, bool> loadsStaticList, bool writesInBulk) : IDaoPairVisitor
     {
         public void Visit<TDto, TDb, TPk>(bool isStatic)
             where TDb : class
-            where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(builder, isStatic && loadsStaticList(typeof(TDto)));
+            where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(builder, isStatic && loadsStaticList(typeof(TDto)), writesInBulk);
     }
 
     // The runtime IServiceProvider is Autofac-backed and has the populated static lists;

@@ -51,6 +51,7 @@ namespace NosCore.Parser
             {
                 LoadsStaticList = static _ => false,
                 MigratesOnActivation = true,
+                WritesInBulk = true,
             });
             containerBuilder.RegisterAssemblyTypes(typeof(CardParser).Assembly)
                 .Where(t => t.Name.EndsWith("Parser") && !t.IsGenericType)
