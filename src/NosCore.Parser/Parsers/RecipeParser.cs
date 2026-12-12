@@ -132,11 +132,10 @@ namespace NosCore.Parser.Parsers
             var storedByKey = stored.GroupBy(s => (s.MapNpcId, s.ScrollVNum, s.ItemVNum)).ToDictionary(g => g.Key, g => g.First());
             var storedItems = (recipeItemDao.LoadAll() ?? []).ToLookup(s => s.RecipeId);
 
-            var count = 0;
-            var recipeItems = new List<RecipeItemDto>();
+            var written = new List<(RecipeDto Recipe, List<RecipeItemDto> Materials)>();
+            var replacedMaterials = new List<short>();
             foreach (var (key, (amount, isExchange, materials)) in desired)
             {
-                RecipeDto? recipe;
                 if (storedByKey.TryGetValue(key, out var row))
                 {
                     var current = storedItems[row.RecipeId].ToList();
@@ -145,34 +144,32 @@ namespace NosCore.Parser.Parsers
                         continue;
                     }
 
-                    await recipeItemDao.TryDeleteAsync(current.Select(s => s.RecipeItemId).ToList()).OrThrowAsync();
+                    replacedMaterials.AddRange(current.Select(s => s.RecipeItemId));
                     row.Amount = amount;
                     row.IsExchange = isExchange;
-                    recipe = await recipeDao.TryInsertOrUpdateAsync(row);
-                }
-                else
-                {
-                    recipe = await recipeDao.TryInsertOrUpdateAsync(new RecipeDto
-                    {
-                        MapNpcId = key.MapNpcId,
-                        ScrollVNum = key.ScrollVNum,
-                        ItemVNum = key.ItemVNum,
-                        Amount = amount,
-                        IsExchange = isExchange
-                    });
-                }
-
-                if (recipe == null)
-                {
+                    written.Add((row, materials));
                     continue;
                 }
 
-                materials.ForEach(s => s.RecipeId = recipe.RecipeId);
-                recipeItems.AddRange(materials);
-                count++;
+                written.Add((new RecipeDto
+                {
+                    MapNpcId = key.MapNpcId,
+                    ScrollVNum = key.ScrollVNum,
+                    ItemVNum = key.ItemVNum,
+                    Amount = amount,
+                    IsExchange = isExchange
+                }, materials));
             }
 
+            await recipeItemDao.TryDeleteAsync(replacedMaterials).OrThrowAsync();
+            await recipeDao.TryInsertOrUpdateAsync(written.Select(s => s.Recipe)).OrThrowAsync();
+            var recipeItems = written.SelectMany(s => s.Materials.Select(m =>
+            {
+                m.RecipeId = s.Recipe.RecipeId;
+                return m;
+            })).ToList();
             await recipeItemDao.TryInsertOrUpdateAsync(recipeItems).OrThrowAsync();
+            var count = written.Count;
             logger.LogInformation(logLanguage[LogLanguageKey.RECIPES_PARSED], count);
         }
 
