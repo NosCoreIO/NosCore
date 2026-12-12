@@ -10,6 +10,10 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Algorithm.RecoveryRateService;
+using NosCore.Data.Enumerations.Battle;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.Shared.Enumerations;
 using Arch.Core;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -115,6 +119,37 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Session.Character.IsSitting = sitting;
             await Session.Character.MapInstance.Executor.RunAsync(() => Regeneration.RegenerateAsync(Session.Character));
             return Session.Character.Hp;
+        }
+
+        [TestMethod]
+        public async Task AnMpRecoveryPercentScalesEachTick()
+        {
+            var without = await MpAfterOneTickAsync(0);
+            var with = await MpAfterOneTickAsync(100);
+
+            Assert.IsTrue(without > 1);
+            Assert.AreEqual(1 + 2 * (without - 1), with);
+        }
+
+        private async Task<int> MpAfterOneTickAsync(int percent)
+        {
+            var cards = new[]
+            {
+                new BCardDto
+                {
+                    Type = BCardEffect.RecoveryMpRecoveryPercentIncreased.Type(),
+                    SubType = BCardEffect.RecoveryMpRecoveryPercentIncreased.SubType(),
+                    FirstData = percent
+                }
+            };
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
+            {
+                new(1, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, cards)
+            });
+            Session.Character.MaxMp = 100_000;
+            Session.Character.Mp = 1;
+            await Session.Character.MapInstance.Executor.RunAsync(() => Regeneration.RegenerateAsync(Session.Character));
+            return Session.Character.Mp;
         }
     }
 }

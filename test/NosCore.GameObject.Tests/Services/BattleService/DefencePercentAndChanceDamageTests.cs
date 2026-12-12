@@ -305,5 +305,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(plain * 50 / 100, Hit(0.2, new ChanceDamage(30, -50)));
         }
+
+        [TestMethod]
+        public void MeleeAndRangedDefencePercentsTouchOnlyTheirOwnDefence()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.CalculatingLevelMeleeDefenceIncreased, 10),
+                Card(BCardEffect.CalculatingLevelRangedDefenceReduced, 50));
+
+            Assert.AreEqual(110, stats.Defence);
+            Assert.AreEqual(100, stats.DistanceDefence);
+            Assert.AreEqual(BaseMagicDefence, stats.MagicDefence);
+        }
+
+        [TestMethod]
+        public void AMagicFactorMultipliesOnlyTheMagicAttack()
+        {
+            var plain = StatsWith();
+            var stats = StatsWith(Card(BCardEffect.MultAttackMagicalAttackIncreased, 3));
+            var all = StatsWith(Card(BCardEffect.MultAttackAllAttackIncreased, 3));
+
+            Assert.AreEqual(all.MinMagic, stats.MinMagic);
+            Assert.AreNotEqual(plain.MinMagic, stats.MinMagic);
+            Assert.AreEqual(plain.MinHit, stats.MinHit);
+        }
+
+        [TestMethod]
+        public void ALowLevelWeakeningKeepsItsAttackKind()
+        {
+            var stats = StatsWith(
+                Card(BCardEffect.AbsorptionMagicalAttacksDecreased, 4, 30),
+                Card(BCardEffect.AbsorptionMeleeAttacklDecreased, 2, 10));
+
+            CollectionAssert.AreEqual(
+                new[] { new LowLevelDamageTaken(4, -30, AttackKind.Magical), new LowLevelDamageTaken(2, -10, AttackKind.Melee) },
+                stats.LowLevelDamageTaken?.ToArray());
+        }
     }
 }

@@ -37,7 +37,9 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             + CappedShare(cards, BCardEffect.QuestRestoreHpFromDamage, damageDealt);
         var loss = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpDecreased, attacker.Level) / 100,
             (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
-        var mpGain = CappedShare(cards, BCardEffect.QuestRestoreMpFromDamage, damageDealt);
+        var mpGain = CappedShare(cards, BCardEffect.QuestRestoreMpFromDamage, damageDealt)
+            + (long)damageDealt * (Sum(cards, BCardEffect.ReflectionMpIncreased, attacker.Level)
+                - Sum(cards, BCardEffect.ReflectionMpDecreased, attacker.Level)) / 100;
         await RecoverAsync(attacker, gain - loss, mpGain);
     }
 

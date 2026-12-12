@@ -303,7 +303,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         var percent = defender.DamageTakenPercent;
         foreach (var lowLevel in defender.LowLevelDamageTaken ?? [])
         {
-            if (attacker.Level < defender.Level + lowLevel.LevelMargin)
+            if ((lowLevel.Kind == null || lowLevel.Kind == kind) && attacker.Level < defender.Level + lowLevel.LevelMargin)
             {
                 percent += lowLevel.Percent;
             }

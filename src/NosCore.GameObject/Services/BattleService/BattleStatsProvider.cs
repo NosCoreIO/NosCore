@@ -319,10 +319,10 @@ public sealed class BattleStatsProvider(
                     var percent = taken.Increased ? card.SecondData : -card.SecondData;
                     (totals.ChanceDamageTaken ??= []).Add(new ChanceDamageTaken(card.FirstData, percent, taken.Kind, taken.Element));
                 }
-                else if (effect is BCardEffect.AbsorptionAllAttackIncreased or BCardEffect.AbsorptionAllAttackDecreased)
+                else if (LowLevelDamageTakenCards.TryGetValue(effect, out var lowLevel))
                 {
-                    var percent = effect == BCardEffect.AbsorptionAllAttackIncreased ? card.SecondData : -card.SecondData;
-                    (totals.LowLevelDamageTaken ??= []).Add(new LowLevelDamageTaken(card.FirstData, percent));
+                    var percent = lowLevel.Increased ? card.SecondData : -card.SecondData;
+                    (totals.LowLevelDamageTaken ??= []).Add(new LowLevelDamageTaken(card.FirstData, percent, lowLevel.Kind));
                 }
                 else if (effect is BCardEffect.MultAttackDamageTakenReducedByMissingHp or BCardEffect.MultAttackDamageDealtIncreasedByMissingHp)
                 {
@@ -382,8 +382,8 @@ public sealed class BattleStatsProvider(
             MaxHit = ByFactor((int)((stats.MaxHit + totals.AttackAll + totals.AttackMelee) * (1 + (totals.DamageAll + totals.DamageMelee) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMelee),
             MinDistance = ByFactor((int)((stats.MinDistance + totals.AttackAll + totals.AttackRanged) * (1 + (totals.DamageAll + totals.DamageRanged) / 100.0)), totals.FactorAttackAll + totals.FactorAttackRanged),
             MaxDistance = ByFactor((int)((stats.MaxDistance + totals.AttackAll + totals.AttackRanged) * (1 + (totals.DamageAll + totals.DamageRanged) / 100.0)), totals.FactorAttackAll + totals.FactorAttackRanged),
-            MinMagic = ByFactor((int)(((stats.MinMagic ?? stats.MinHit) + totals.AttackAll + totals.AttackMagical) * (1 + (totals.DamageAll + totals.DamageMagical) / 100.0)), totals.FactorAttackAll),
-            MaxMagic = ByFactor((int)(((stats.MaxMagic ?? stats.MaxHit) + totals.AttackAll + totals.AttackMagical) * (1 + (totals.DamageAll + totals.DamageMagical) / 100.0)), totals.FactorAttackAll),
+            MinMagic = ByFactor((int)(((stats.MinMagic ?? stats.MinHit) + totals.AttackAll + totals.AttackMagical) * (1 + (totals.DamageAll + totals.DamageMagical) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMagical),
+            MaxMagic = ByFactor((int)(((stats.MaxMagic ?? stats.MaxHit) + totals.AttackAll + totals.AttackMagical) * (1 + (totals.DamageAll + totals.DamageMagical) / 100.0)), totals.FactorAttackAll + totals.FactorAttackMagical),
             EnemyFireResistance = stats.EnemyFireResistance + totals.FoeAll + totals.FoeFire,
             EnemyWaterResistance = stats.EnemyWaterResistance + totals.FoeAll + totals.FoeWater,
             EnemyLightResistance = stats.EnemyLightResistance + totals.FoeAll + totals.FoeLight,
@@ -394,8 +394,8 @@ public sealed class BattleStatsProvider(
             CriticalRate = stats.CriticalRate + totals.CritDamage,
             DistanceCriticalChance = stats.DistanceCriticalChance + totals.CritInflicting,
             DistanceCriticalRate = stats.DistanceCriticalRate + totals.CritDamage,
-            Defence = totals.DefenceNullified || totals.MeleeDefenceNullified ? 0 : ByPercent(ByFactor(stats.Defence + totals.DefenceAll + totals.DefenceMelee, totals.FactorDefenceAll + totals.FactorDefenceMelee), totals.DefencePercent),
-            DistanceDefence = totals.DefenceNullified || totals.RangedDefenceNullified ? 0 : ByPercent(ByFactor(stats.DistanceDefence + totals.DefenceAll + totals.DefenceRanged, totals.FactorDefenceAll + totals.FactorDefenceRanged), totals.DefencePercent),
+            Defence = totals.DefenceNullified || totals.MeleeDefenceNullified ? 0 : ByPercent(ByFactor(stats.Defence + totals.DefenceAll + totals.DefenceMelee, totals.FactorDefenceAll + totals.FactorDefenceMelee), totals.DefencePercent + totals.DefenceMeleePercent),
+            DistanceDefence = totals.DefenceNullified || totals.RangedDefenceNullified ? 0 : ByPercent(ByFactor(stats.DistanceDefence + totals.DefenceAll + totals.DefenceRanged, totals.FactorDefenceAll + totals.FactorDefenceRanged), totals.DefencePercent + totals.DefenceRangedPercent),
             MagicDefence = totals.DefenceNullified || totals.MagicDefenceNullified ? 0 : ByPercent(ByFactor(stats.MagicDefence + totals.DefenceAll + totals.DefenceMagical, totals.FactorDefenceAll + totals.FactorDefenceMagical), totals.DefencePercent),
             DefenceDodge = ByPercent(stats.DefenceDodge + totals.Dodge + totals.DodgeMelee, totals.DodgePercent),
             DistanceDefenceDodge = ByPercent(stats.DistanceDefenceDodge + totals.Dodge + totals.DodgeRanged, totals.DodgePercent),
@@ -517,7 +517,7 @@ public sealed class BattleStatsProvider(
         public int DamageAll, DamageMelee, DamageRanged, DamageMagical;
         public int CritInflicting, CritDamage, CritReceived, CritReceivedChance;
         public int DefenceAll, DefenceMelee, DefenceRanged, DefenceMagical;
-        public int FactorAttackAll, FactorAttackMelee, FactorAttackRanged;
+        public int FactorAttackAll, FactorAttackMelee, FactorAttackRanged, FactorAttackMagical;
         public int FactorDefenceAll, FactorDefenceMelee, FactorDefenceRanged, FactorDefenceMagical;
         public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
         public int AttackLevel, DefenceLevel;
@@ -535,7 +535,7 @@ public sealed class BattleStatsProvider(
         public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
         public int FinalCrit, FinalCritTaken;
-        public int DefencePercent, MaxHpPercentPerHit;
+        public int DefencePercent, DefenceMeleePercent, DefenceRangedPercent, MaxHpPercentPerHit;
         public List<ChanceDamage>? ChanceDamage;
         public List<ChanceDamageTaken>? ChanceDamageTaken;
         public List<LowLevelDamageTaken>? LowLevelDamageTaken;
@@ -590,6 +590,21 @@ public sealed class BattleStatsProvider(
             [BCardEffect.LightDamageTakenReducedChance] = (null, 3, false),
             [BCardEffect.ShadowDamageTakenIncreasedChance] = (null, 4, true),
             [BCardEffect.ShadowDamageTakenReducedChance] = (null, 4, false),
+        }.ToFrozenDictionary();
+
+    // FirstData is the level margin, SecondData the percentage: an attacker below the bearer's level
+    // plus the margin deals that much more or less.
+    private static readonly FrozenDictionary<BCardEffect, (AttackKind? Kind, bool Increased)> LowLevelDamageTakenCards =
+        new Dictionary<BCardEffect, (AttackKind? Kind, bool Increased)>
+        {
+            [BCardEffect.AbsorptionAllAttackIncreased] = (null, true),
+            [BCardEffect.AbsorptionAllAttackDecreased] = (null, false),
+            [BCardEffect.AbsorptionMeleeAttackIncreased] = (AttackKind.Melee, true),
+            [BCardEffect.AbsorptionMeleeAttacklDecreased] = (AttackKind.Melee, false),
+            [BCardEffect.AbsorptionRangedAttackIncreased] = (AttackKind.Ranged, true),
+            [BCardEffect.AbsorptionRangedAttackDecreased] = (AttackKind.Ranged, false),
+            [BCardEffect.AbsorptionMagicalAttackIncreased] = (AttackKind.Magical, true),
+            [BCardEffect.AbsorptionMagicalAttacksDecreased] = (AttackKind.Magical, false),
         }.ToFrozenDictionary();
 
     // PvP bonuses that only count while the holder is in Glacernon.
@@ -680,6 +695,8 @@ public sealed class BattleStatsProvider(
             [BCardEffect.MultAttackMeleeAttackDecreased] = (t, v) => t.FactorAttackMelee -= v,
             [BCardEffect.MultAttackRangedAttackIncreased] = (t, v) => t.FactorAttackRanged += v,
             [BCardEffect.MultAttackRangedAttackDecreased] = (t, v) => t.FactorAttackRanged -= v,
+            [BCardEffect.MultAttackMagicalAttackIncreased] = (t, v) => t.FactorAttackMagical += v,
+            [BCardEffect.MultAttackMagicalAttackDecreased] = (t, v) => t.FactorAttackMagical -= v,
 
             [BCardEffect.MultDefenceAllDefenceIncreased] = (t, v) => t.FactorDefenceAll += v,
             [BCardEffect.MultDefenceAllDefenceDecreased] = (t, v) => t.FactorDefenceAll -= v,
@@ -727,6 +744,10 @@ public sealed class BattleStatsProvider(
             [BCardEffect.DecreaseHitRate] = (t, v) => t.HitRatePercent -= v,
             [BCardEffect.DodgeAndDefencePercentDefenceIncreased] = (t, v) => t.DefencePercent += v,
             [BCardEffect.DodgeAndDefencePercentDefenceReduced] = (t, v) => t.DefencePercent -= v,
+            [BCardEffect.CalculatingLevelMeleeDefenceIncreased] = (t, v) => t.DefenceMeleePercent += v,
+            [BCardEffect.CalculatingLevelMeleeDefenceReduced] = (t, v) => t.DefenceMeleePercent -= v,
+            [BCardEffect.CalculatingLevelRangedDefenceIncreased] = (t, v) => t.DefenceRangedPercent += v,
+            [BCardEffect.CalculatingLevelRangedDefenceReduced] = (t, v) => t.DefenceRangedPercent -= v,
 
             [BCardEffect.ItemAttackIncreased] = (t, v) => t.DamageAll += v,
             [BCardEffect.IncreaseAllAttack] = (t, v) => t.DamageAll += v,

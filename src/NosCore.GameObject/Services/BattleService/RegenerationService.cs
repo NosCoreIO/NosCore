@@ -25,10 +25,10 @@ public sealed class RegenerationService(
 {
     // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
     // armour shells' resting options only while sitting.
-    private (int Hp, int Mp) RecoveryBonus(PlayerComponentBundle character)
+    private (int Hp, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
     {
         var gear = equipmentStatsService.Resolve(character);
-        int hp = 0, mp = 0;
+        int hp = 0, mp = 0, mpPercent = 0;
         if (character.IsSitting)
         {
             hp += gear.RestingHpRecovery;
@@ -46,10 +46,12 @@ public sealed class RegenerationService(
                 case BCardEffect.RecoveryHpRecoveryDecreased: hp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
                 case BCardEffect.RecoveryMpRecoveryIncreased: mp += BattleStatsProvider.ScaleByLevel(card, character.Level); break;
                 case BCardEffect.RecoveryMpRecoveryDecreased: mp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
+                case BCardEffect.RecoveryMpRecoveryPercentIncreased: mpPercent += card.FirstData; break;
+                case BCardEffect.RecoveryMpRecoveryPercentReduced: mpPercent -= card.FirstData; break;
             }
         }
 
-        return (hp, mp);
+        return (hp, mp, mpPercent);
     }
 
     public void NotifyDamaged(PlayerComponentBundle character)
@@ -72,9 +74,9 @@ public sealed class RegenerationService(
             mpRate = recoveryRates.GetStandingRate(mpRate, character.Level);
         }
 
-        var (hpBonus, mpBonus) = RecoveryBonus(character);
+        var (hpBonus, mpBonus, mpPercent) = RecoveryBonus(character);
         hpRate += hpBonus;
-        mpRate += mpBonus;
+        mpRate = (mpRate + mpBonus) * (100 + mpPercent) / 100;
 
         if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery))
         {

@@ -141,5 +141,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEqual(new[] { new LowLevelDamageTaken(4, -30) },
                 StatsWith(1000, Card(BCardEffect.AbsorptionAllAttackDecreased, 4, 30)).LowLevelDamageTaken?.ToArray());
         }
+
+        [TestMethod]
+        public void ALowLevelWeakeningOfOneKindLeavesTheOtherKindsAlone()
+        {
+            World.Random.Setup(r => r.NextDouble()).Returns(0.99);
+            World.Random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
+            var calculator = World.Create<DamageCalculator>();
+            var attacker = new CombatStats { Level = 50, MinHit = 1000, MaxHit = 1000, HitRate = 5000, Morale = 50, IsPlayer = true };
+            var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
+                TargetType: 0, Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            var plain = calculator.Calculate(attacker, new CombatStats { Level = 50 }, skill).Damage;
+
+            Assert.AreEqual(plain, calculator.Calculate(attacker,
+                new CombatStats { Level = 50, LowLevelDamageTaken = [new(4, -30, AttackKind.Magical)] }, skill).Damage);
+            Assert.AreEqual(plain * 70 / 100, calculator.Calculate(attacker,
+                new CombatStats { Level = 50, LowLevelDamageTaken = [new(4, -30, AttackKind.Melee)] }, skill).Damage);
+        }
     }
 }
