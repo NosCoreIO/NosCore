@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Act4
         public async Task ASummonsKillCountsForItsSummoner()
         {
             var summon = Spawn(Monster);
-            summon.World.AddComponent(summon.Entity, new SummonerComponent(_session.Character.Handle, true, null));
+            summon.World.AddComponent(summon.Entity, new SummonerComponent(_session.Character.Entity, true, null));
 
             await KillAsync(Spawn(Monster), summon);
 
