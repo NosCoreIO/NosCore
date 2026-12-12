@@ -33,7 +33,8 @@ namespace NosCore.PacketHandlers.Tests.Group
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            Session = await World.CreateSessionAsync(new List<GameObject.Infastructure.IPacketHandler> { World.Create<PjoinPacketHandler>() });
+            World.UseReal<NosCore.GameObject.Services.GroupService.IGroupInviteService, NosCore.GameObject.Services.GroupService.GroupInviteService>();
+            Session = await World.CreateSessionAsync();
             TargetSession = await World.CreateSessionAsync();
             foreach (var session in new[] { Session, TargetSession })
             {

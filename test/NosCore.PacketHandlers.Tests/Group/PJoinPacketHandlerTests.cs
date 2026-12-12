@@ -16,6 +16,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.PacketHandlers.Group;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Chats;
@@ -57,8 +59,8 @@ namespace NosCore.PacketHandlers.Tests.Group
                 session.Character.Group.JoinGroup(session.Character);
             }
 
-            BlacklistHub = new Mock<IBlacklistHub>();
-            PJoinPacketHandler = new PjoinPacketHandler(Logger, BlacklistHub.Object, World.Clock, idServer, World.LogLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()), World.GroupLootService);
+            BlacklistHub = World.Freeze<Mock<IBlacklistHub>>();
+            PJoinPacketHandler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
         }
 
         [TestMethod]
@@ -219,6 +221,40 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .WhenAsync(Session0DeclinesSession1RequestAsync)
                 .Then(Session1ReadsThatSession0Rejected)
                 .And(Session0IsNotToldOfARejection)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnInvitationAcceptedAfterItExpiredDoesNothing()
+        {
+            await new Spec("An invitation accepted after it expired does nothing")
+                .Given(Session1HasGroupRequestFromSession0)
+                .And(TheInvitationExpires)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(BothSessionsShouldBeAlone)
+                .And(Session1ShouldHaveNoPendingInvitation)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnInvitationAcceptedJustBeforeItExpiresStillJoins()
+        {
+            await new Spec("An invitation accepted just before it expires still joins")
+                .Given(Session1HasGroupRequestFromSession0)
+                .And(TheInvitationIsAboutToExpire)
+                .WhenAsync(Session0AcceptsSession1RequestAsync)
+                .Then(BothSessionsShouldBeInSameGroup)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DecliningAnExpiredInvitationTellsNoOne()
+        {
+            await new Spec("Declining an expired invitation tells no one")
+                .Given(Session1HasGroupRequestFromSession0)
+                .And(TheInvitationExpires)
+                .WhenAsync(Session0DeclinesSession1RequestAsync)
+                .Then(Session1IsNotToldOfARefusal)
                 .ExecuteAsync();
         }
 
@@ -435,7 +471,7 @@ namespace NosCore.PacketHandlers.Tests.Group
         private void Session1HasGroupRequestFromSession0()
         {
             Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
         }
 
         private async Task GroupIsFullAsync()
@@ -443,7 +479,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             for (var i = 1; i < 3; i++)
             {
                 Sessions[i].Character.GroupRequestCharacterIds
-                    .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                    .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
                 var pjoinPacket = new PjoinPacket
                 {
@@ -489,7 +525,7 @@ namespace NosCore.PacketHandlers.Tests.Group
         private async Task Session_RequestsToJoinAsync(int value)
         {
             Sessions[3].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
             var pjoinPacket = new PjoinPacket
             {
@@ -556,7 +592,7 @@ namespace NosCore.PacketHandlers.Tests.Group
 
         private void Session2HasGroupRequestFromSession1() =>
             Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[2].Character.CharacterId, Sessions[2].Character.CharacterId);
+                .TryAdd(Sessions[2].Character.CharacterId, World.Clock.GetCurrentInstant());
 
         private async Task Session2AcceptsSession1RequestAsync() =>
             await PJoinPacketHandler.ExecuteAsync(new PjoinPacket
@@ -567,7 +603,7 @@ namespace NosCore.PacketHandlers.Tests.Group
 
         private void Session2HasGroupRequestFromSession0() =>
             Sessions[2].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
         private async Task Session0AcceptsSession2RequestAsync() =>
             await PJoinPacketHandler.ExecuteAsync(new PjoinPacket
@@ -624,6 +660,18 @@ namespace NosCore.PacketHandlers.Tests.Group
         {
             Assert.IsTrue(Sessions[3].Character.Group.Count == 1);
         }
+
+        private void TheInvitationExpires() =>
+            World.Clock.Advance(GroupInviteService.InviteLifetime + NodaTime.Duration.FromSeconds(1));
+
+        private void TheInvitationIsAboutToExpire() =>
+            World.Clock.Advance(GroupInviteService.InviteLifetime - NodaTime.Duration.FromSeconds(1));
+
+        private void Session1ShouldHaveNoPendingInvitation() =>
+            Assert.IsTrue(Sessions[1].Character.GroupRequestCharacterIds.IsEmpty);
+
+        private void Session1IsNotToldOfARefusal() =>
+            Assert.IsFalse(Sessions[1].LastPackets.OfType<Sayi2Packet>().Any());
 
         private void BothSessionsShouldBeAlone()
         {

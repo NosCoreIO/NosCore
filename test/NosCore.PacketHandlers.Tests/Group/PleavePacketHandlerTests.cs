@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.PacketHandlers.Group;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Groups;
@@ -69,8 +70,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             PLeavePacketHandler = new PleavePacketHandler(groupLeaveService);
             DisconnectHandler = new GroupDisconnectHandler(groupLeaveService);
 
-            var mock = new Mock<IBlacklistHub>();
-            PJoinPacketHandler = new PjoinPacketHandler(Logger, mock.Object, World.Clock, idServer, World.LogLanguageLocalizer, World.SessionRegistry, new Mock<GameObject.Services.GroupService.ICoupleBuffService>().Object, new NosCore.GameObject.Services.BattleService.RespawnService(new(), new(), new(), new NosCore.GameObject.Services.BattleService.RandomProvider()), World.GroupLootService);
+            PJoinPacketHandler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
         }
 
         [TestMethod]
@@ -199,7 +199,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             for (var i = 1; i < 3; i++)
             {
                 Sessions[i].Character.GroupRequestCharacterIds
-                    .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                    .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
                 var pjoinPacket = new PjoinPacket
                 {
@@ -214,13 +214,13 @@ namespace NosCore.PacketHandlers.Tests.Group
         private void Session1HasGroupRequestFromSession0()
         {
             Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
         }
 
         private async Task TwoSessionsAreGroupedAsync()
         {
             Sessions[1].Character.GroupRequestCharacterIds
-                .TryAdd(Sessions[0].Character.CharacterId, Sessions[0].Character.CharacterId);
+                .TryAdd(Sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
             var pjoinPacket = new PjoinPacket
             {

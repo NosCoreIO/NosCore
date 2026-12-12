@@ -4,22 +4,15 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NodaTime;
-using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Ecs;
-using NosCore.Core.I18N;
-using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infastructure;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
-using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
@@ -32,19 +25,22 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Group
 {
-    public class PjoinPacketHandler(ILogger<PjoinPacketHandler> logger, IBlacklistHub blacklistHttpCLient, IClock clock,
-            IIdService<GameObject.Services.GroupService.Group> groupIdService,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService, IRespawnService respawnService,
+    public class PjoinPacketHandler(ILogger<PjoinPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+            ISessionRegistry sessionRegistry, IGroupInviteService groupInviteService,
+            IReturnPointShareService returnPointShareService, ICoupleBuffService coupleBuffService,
             IGroupLootService groupLootService)
         : PacketHandler<PjoinPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PjoinPacket pjoinPacket, ClientSession clientSession)
         {
-            var hasTargetSession = sessionRegistry.TryGetCharacter(s =>
-                s.VisualId == pjoinPacket.CharacterId, out var targetSession);
+            var character = clientSession.Character;
+            if (pjoinPacket.RequestType == GroupRequestType.Sharing)
+            {
+                await ShareAsync(character);
+                return;
+            }
 
-            if (!hasTargetSession && (pjoinPacket.RequestType != GroupRequestType.Sharing))
+            if (!sessionRegistry.TryGetCharacter(s => s.VisualId == pjoinPacket.CharacterId, out var target))
             {
                 logger.LogError(logLanguage[LogLanguageKey.UNABLE_TO_REQUEST_GROUP]);
                 return;
@@ -54,330 +50,38 @@ namespace NosCore.PacketHandlers.Group
             {
                 case GroupRequestType.Requested:
                 case GroupRequestType.Invited:
-                    if (pjoinPacket.CharacterId == clientSession.Character.CharacterId)
-                    {
-                        return;
-                    }
-
-                    if (clientSession.Character.Group.Type != GroupType.Group)
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.CantPartyAsTeamMember
-                        });
-                        return;
-                    }
-
-                    if (hasTargetSession && targetSession.Group.Type != GroupType.Group)
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.PlayerIsRaidMember
-                        });
-                        return;
-                    }
-
-                    if (!hasTargetSession || targetSession.Group.IsGroupFull)
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.GroupIsFull
-                        });
-                        return;
-                    }
-
-                    if ((targetSession.Group.Count > 1) && (clientSession.Character.Group.Count > 1))
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.AlreadyInAnotherGroup
-                        });
-                        return;
-                    }
-
-                    if (await blacklistHttpCLient.IsBlacklistedEitherWayAsync(clientSession.Character.VisualId, pjoinPacket.CharacterId))
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.AlreadyBlacklisted
-                        });
-                        return;
-                    }
-
-                    if (AreEnemies(clientSession.Character, targetSession))
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.NoPartyWithOtherFaction
-                        });
-                        return;
-                    }
-
-                    if (targetSession.GroupRequestBlocked)
-                    {
-                        await clientSession.SendPacketAsync(new MsgiPacket
-                        {
-                            Type = MessageType.Default,
-                            Message = Game18NConstString.TargetGroupBlocked
-                        });
-                        return;
-                    }
-
-                    if (clientSession.Character.LastGroupRequest != null)
-                    {
-                        var diffTimeSpan = ((Instant)clientSession.Character.LastGroupRequest).Plus(Duration.FromSeconds(5)) - clock.GetCurrentInstant();
-                        if (diffTimeSpan.Seconds > 0 && diffTimeSpan.Seconds <= 5)
-                        {
-                            await clientSession.SendPacketAsync(new InfoiPacket
-                            {
-                                Message = Game18NConstString.CannotSendInvite,
-                                ArgumentType = 4,
-                                Game18NArguments = { diffTimeSpan.Seconds }
-                            });
-                            return;
-                        }
-                    }
-
-                    clientSession.Character.GroupRequestCharacterIds.TryAdd(pjoinPacket.CharacterId, pjoinPacket.CharacterId);
-                    clientSession.Character.LastGroupRequest = clock.GetCurrentInstant();
-
-                    if (((clientSession.Character.Group.Count == 1) ||
-                            (clientSession.Character.Group.Type == GroupType.Group))
-                        && ((targetSession.Group.Count == 1) || (targetSession.Group.Type == GroupType.Group)))
-                    {
-                        await clientSession.SendPacketAsync(new Infoi2Packet
-                        {
-                            Message = Game18NConstString.YouInvitedToGroup,
-                            ArgumentType = 1,
-                            Game18NArguments = { targetSession.Name ?? "" }
-                        });
-                        await targetSession.SendPacketAsync(new Dlgi2Packet
-                        {
-                            Question = Game18NConstString.GroupInvite,
-                            ArgumentType = 1,
-                            Game18NArguments = { clientSession.Character.Name },
-                            YesPacket = new PjoinPacket
-                            {
-                                CharacterId = clientSession.Character.CharacterId,
-                                RequestType = GroupRequestType.Accepted
-                            },
-                            NoPacket = new PjoinPacket
-                            {
-                                CharacterId = clientSession.Character.CharacterId,
-                                RequestType = GroupRequestType.Declined
-                            }
-                        });
-                    }
-
-                    break;
-                case GroupRequestType.Sharing:
-
-                    if (clientSession.Character.Group.Count == 1)
-                    {
-                        return;
-                    }
-
-                    if (respawnService.GetReturnPoint(clientSession.Character, clientSession.Character.MapInstance.Map.MapId) == null)
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.CantSharePoint
-                        });
-                        return;
-                    }
-
-                    await clientSession.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.RequestedSharePointOfReturn
-                    });
-
-                    var sharer = clientSession.Character;
-                    await Task.WhenAll(clientSession.Character.Group.Values
-                        .Where(s => s.Item2.VisualId != clientSession.Character.CharacterId)
-                        .Select(s =>
-                        {
-                            if (!sessionRegistry.TryGetCharacter(v =>
-                                v.VisualId == s.Item2.VisualId, out var session))
-                            {
-                                return Task.CompletedTask;
-                            }
-
-                            sharer.ReturnPointShareCharacterIds.TryAdd(s.Item2.VisualId, s.Item2.VisualId);
-                            return session.SendPacketAsync(new Dlgi2Packet
-                            {
-                                Question = Game18NConstString.ConfirmSetPointOfReturn,
-                                ArgumentType = 1,
-                                Game18NArguments = { sharer.Name ?? "" },
-                                YesPacket = new PjoinPacket
-                                {
-                                    CharacterId = clientSession.Character.CharacterId,
-                                    RequestType = GroupRequestType.AcceptedShare
-                                },
-                                NoPacket = new PjoinPacket
-                                {
-                                    CharacterId = clientSession.Character.CharacterId,
-                                    RequestType = GroupRequestType.DeclinedShare
-                                }
-                            });
-                        }));
-
+                    await groupInviteService.InviteAsync(character, target);
                     break;
                 case GroupRequestType.Accepted:
-                    var groupWasFull = false;
-                    var formedGroup = false;
-                    var joined = false;
-                    var joiner = clientSession.Character;
-                    // Accepts are taken one at a time across the server: the checks below read two
-                    // groups and the joins write them, so two accepts at once could both take the
-                    // last place, or both pull the same leader into a group of their own.
-                    using (await GameObject.Services.GroupService.Group.MembershipLock.AcquireAsync())
-                    {
-                        if (!hasTargetSession || !targetSession.GroupRequestCharacterIds.Values.Contains(clientSession.Character.CharacterId))
-                        {
-                            return;
-                        }
-
-                        targetSession.GroupRequestCharacterIds.TryRemove(clientSession.Character.CharacterId, out _);
-
-                        if ((clientSession.Character.Group.Count > 1) && (targetSession.Group.Count > 1)
-                            || AreEnemies(clientSession.Character, targetSession))
-                        {
-                            return;
-                        }
-
-                        if (clientSession.Character.Group.IsGroupFull || targetSession.Group.IsGroupFull)
-                        {
-                            groupWasFull = true;
-                        }
-                        else if (clientSession.Character.Group.Count > 1)
-                        {
-                            targetSession.JoinGroup(clientSession.Character.Group);
-                            joiner = targetSession;
-                            joined = true;
-                        }
-                        else if (targetSession.Group.Count > 1)
-                        {
-                            if (targetSession.Group.Type == GroupType.Group)
-                            {
-                                clientSession.Character.JoinGroup(targetSession.Group);
-                                joined = true;
-                            }
-                        }
-                        else
-                        {
-                            // The one who invited holds the first place, and the first place leads.
-                            targetSession.Group.GroupId = groupIdService.GetNextId();
-                            clientSession.Character.JoinGroup(targetSession.Group);
-                            clientSession.Character.GroupRequestCharacterIds.Clear();
-                            formedGroup = true;
-                        }
-                    }
-
-                    if (groupWasFull)
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.GroupIsFull
-                        });
-
-                        await targetSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.GroupIsFull
-                        });
-                        return;
-                    }
-
-                    if (clientSession.Character.Group.Type != GroupType.Group)
-                    {
-                        return;
-                    }
-
-                    if (joined || formedGroup)
-                    {
-                        await groupLootService.WelcomeAsync(joiner, formedGroup, targetSession);
-                    }
-
-                    var currentGroup = clientSession.Character.Group;
-
-                    foreach (var member in currentGroup.Values)
-                    {
-                        if (sessionRegistry.TryGetCharacter(s =>
-                            s.VisualId == member.Item2.VisualId, out var session))
-                        {
-                            await session.SendPacketAsync(session.GeneratePinit());
-                            await session.SendPacketsAsync(currentGroup.GeneratePst().Where(p => p.VisualId != session.VisualId));
-                        }
-                    }
-
-                    groupIdService.Items[currentGroup.GroupId] = currentGroup;
-                    await clientSession.Character.MapInstance.SendPacketAsync(
-                        clientSession.Character.Group.GeneratePidx(clientSession.Character));
-                    await coupleBuffService.RefreshAsync(currentGroup.Values.Select(s => s.Item2));
-
+                    await AcceptAsync(character, target);
                     break;
                 case GroupRequestType.Declined:
-                    if (!hasTargetSession || !targetSession.GroupRequestCharacterIds.Values.Contains(clientSession.Character.CharacterId))
+                    if (groupInviteService.TakeInvite(target, character.CharacterId))
                     {
-                        return;
+                        await target.SendPacketAsync(target.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, character.Name ?? ""));
                     }
 
-                    targetSession.GroupRequestCharacterIds.TryRemove(clientSession.Character.CharacterId, out _);
-                    await targetSession.SendPacketAsync(targetSession.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, clientSession.Character.Name ?? ""));
                     break;
                 case GroupRequestType.AcceptedShare:
-                    if (!hasTargetSession || !targetSession.ReturnPointShareCharacterIds.Values.Contains(clientSession.Character.CharacterId))
-                    {
-                        return;
-                    }
-
-                    if (clientSession.Character.Group.Count == 1)
-                    {
-                        return;
-                    }
-
-                    targetSession.ReturnPointShareCharacterIds.TryRemove(clientSession.Character.CharacterId, out _);
-                    if (targetSession.MapInstance?.Map is not { } sharerMap
-                        || respawnService.GetReturnPoint(targetSession, sharerMap.MapId) is not { } shared)
-                    {
-                        await clientSession.SendPacketAsync(new InfoiPacket
-                        {
-                            Message = Game18NConstString.CantSharePoint
-                        });
-                        return;
-                    }
-
-                    respawnService.SetReturnPoint(clientSession.Character, shared.MapId, shared.X, shared.Y);
-                    await clientSession.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.ChangedSamePointOfReturn
-                    });
-                    await targetSession.SendPacketAsync(new Msgi2Packet
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SomeoneChangedPointOfReturn,
-                        ArgumentType = 1,
-                        Game18NArguments = { clientSession.Character.Name ?? "" }
-                    });
+                    await AcceptShareAsync(character, target);
                     break;
                 case GroupRequestType.DeclinedShare:
-                    if (!hasTargetSession || !targetSession.ReturnPointShareCharacterIds.Values.Contains(clientSession.Character.CharacterId))
+                    if (!returnPointShareService.TakeOffer(target, character.CharacterId))
                     {
                         return;
                     }
 
-                    targetSession.ReturnPointShareCharacterIds.TryRemove(clientSession.Character.CharacterId, out _);
-                    await clientSession.SendPacketAsync(new MsgiPacket
+                    await character.SendPacketAsync(new MsgiPacket
                     {
                         Type = MessageType.Default,
                         Message = Game18NConstString.RefusedSharePointOfReturn
                     });
-                    await targetSession.SendPacketAsync(new Msgi2Packet
+                    await target.SendPacketAsync(new Msgi2Packet
                     {
                         Type = MessageType.Default,
                         Message = Game18NConstString.SomeoneRefusedToSharePointOfReturn,
                         ArgumentType = 1,
-                        Game18NArguments = { clientSession.Character.Name ?? "" }
+                        Game18NArguments = { character.Name ?? "" }
                     });
                     break;
                 default:
@@ -386,10 +90,95 @@ namespace NosCore.PacketHandlers.Group
             }
         }
 
-        // In Glacernon an angel and a demon fight each other, so neither can bring the other into a party.
-        private static bool AreEnemies(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
-            (inviter.MapInstance is { IsAct4: true } || invited.MapInstance is { IsAct4: true })
-            && inviter.Faction != FactionType.Neutral && invited.Faction != FactionType.Neutral
-            && inviter.Faction != invited.Faction;
+        private async Task AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
+        {
+            var result = await groupInviteService.AcceptAsync(invited, inviter);
+            switch (result.Outcome)
+            {
+                case GroupAcceptOutcome.GroupFull:
+                    await invited.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.GroupIsFull });
+                    await inviter.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.GroupIsFull });
+                    return;
+                case GroupAcceptOutcome.Ignored:
+                    return;
+            }
+
+            if (result.Joiner is { } joiner)
+            {
+                await groupLootService.WelcomeAsync(joiner, result.Outcome == GroupAcceptOutcome.Formed, inviter);
+            }
+
+            var group = invited.Group;
+            foreach (var member in group.Values.Select(s => s.Item2))
+            {
+                if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var session))
+                {
+                    await session.SendPacketAsync(session.GeneratePinit());
+                    await session.SendPacketsAsync(group.GeneratePst().Where(p => p.VisualId != session.VisualId));
+                }
+            }
+
+            await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
+            await coupleBuffService.RefreshAsync(group.Values.Select(s => s.Item2));
+        }
+
+        private async Task ShareAsync(PlayerComponentBundle sharer)
+        {
+            if (sharer.Group.Count == 1)
+            {
+                return;
+            }
+
+            if (!returnPointShareService.HasReturnPoint(sharer))
+            {
+                await sharer.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CantSharePoint });
+                return;
+            }
+
+            await sharer.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.RequestedSharePointOfReturn });
+            await Task.WhenAll(returnPointShareService.Offer(sharer).Select(member => member.SendPacketAsync(new Dlgi2Packet
+            {
+                Question = Game18NConstString.ConfirmSetPointOfReturn,
+                ArgumentType = 1,
+                Game18NArguments = { sharer.Name ?? "" },
+                YesPacket = new PjoinPacket
+                {
+                    CharacterId = sharer.CharacterId,
+                    RequestType = GroupRequestType.AcceptedShare
+                },
+                NoPacket = new PjoinPacket
+                {
+                    CharacterId = sharer.CharacterId,
+                    RequestType = GroupRequestType.DeclinedShare
+                }
+            })));
+        }
+
+        private async Task AcceptShareAsync(PlayerComponentBundle member, PlayerComponentBundle sharer)
+        {
+            if (member.Group.Count == 1 || !returnPointShareService.TakeOffer(sharer, member.CharacterId))
+            {
+                return;
+            }
+
+            if (!returnPointShareService.Accept(member, sharer))
+            {
+                await member.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CantSharePoint });
+                return;
+            }
+
+            await member.SendPacketAsync(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.ChangedSamePointOfReturn
+            });
+            await sharer.SendPacketAsync(new Msgi2Packet
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.SomeoneChangedPointOfReturn,
+                ArgumentType = 1,
+                Game18NArguments = { member.Name ?? "" }
+            });
+        }
     }
 }

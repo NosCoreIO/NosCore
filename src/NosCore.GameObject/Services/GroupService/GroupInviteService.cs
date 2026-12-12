@@ -1,0 +1,210 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Threading.Tasks;
+using NodaTime;
+using NosCore.Core.Services.IdService;
+using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.Networking;
+using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.GameObject.Services.GroupService;
+
+public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub, IIdService<Group> groupIdService)
+    : IGroupInviteService, ISingletonService
+{
+    public static readonly Duration InviteLifetime = Duration.FromSeconds(30);
+
+    public static readonly Duration InviteCooldown = Duration.FromSeconds(5);
+
+    public async Task<GroupInviteRefusal?> CanInviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited)
+    {
+        if (inviter.Group.Type != GroupType.Group)
+        {
+            return new GroupInviteRefusal(Game18NConstString.CantPartyAsTeamMember);
+        }
+
+        if (invited.Group.Type != GroupType.Group)
+        {
+            return new GroupInviteRefusal(Game18NConstString.PlayerIsRaidMember);
+        }
+
+        if (invited.Group.IsGroupFull)
+        {
+            return new GroupInviteRefusal(Game18NConstString.GroupIsFull);
+        }
+
+        if (invited.Group.Count > 1 && inviter.Group.Count > 1)
+        {
+            return new GroupInviteRefusal(Game18NConstString.AlreadyInAnotherGroup);
+        }
+
+        if (await blacklistHub.IsBlacklistedEitherWayAsync(inviter.VisualId, invited.VisualId))
+        {
+            return new GroupInviteRefusal(Game18NConstString.AlreadyBlacklisted);
+        }
+
+        if (AreEnemies(inviter, invited))
+        {
+            return new GroupInviteRefusal(Game18NConstString.NoPartyWithOtherFaction);
+        }
+
+        if (invited.GroupRequestBlocked)
+        {
+            return new GroupInviteRefusal(Game18NConstString.TargetGroupBlocked);
+        }
+
+        if (inviter.LastGroupRequest is { } last)
+        {
+            var remaining = last + InviteCooldown - clock.GetCurrentInstant();
+            if (remaining > Duration.Zero)
+            {
+                return new GroupInviteRefusal(Game18NConstString.CannotSendInvite, (long)Math.Ceiling(remaining.TotalSeconds));
+            }
+        }
+
+        return null;
+    }
+
+    // Sends the refusal, or records the invite and puts the question to the invited player.
+    public async Task InviteAsync(PlayerComponentBundle inviter, PlayerComponentBundle invited)
+    {
+        if (invited.CharacterId == inviter.CharacterId)
+        {
+            return;
+        }
+
+        if (await CanInviteAsync(inviter, invited) is { } refusal)
+        {
+            if (refusal.Message == Game18NConstString.TargetGroupBlocked)
+            {
+                await inviter.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal.Message });
+            }
+            else if (refusal.WaitSeconds > 0)
+            {
+                await inviter.SendPacketAsync(new InfoiPacket
+                {
+                    Message = refusal.Message,
+                    ArgumentType = 4,
+                    Game18NArguments = { refusal.WaitSeconds }
+                });
+            }
+            else
+            {
+                await inviter.SendPacketAsync(new InfoiPacket { Message = refusal.Message });
+            }
+
+            return;
+        }
+
+        RegisterInvite(inviter, invited.CharacterId);
+        await inviter.SendPacketAsync(new Infoi2Packet
+        {
+            Message = Game18NConstString.YouInvitedToGroup,
+            ArgumentType = 1,
+            Game18NArguments = { invited.Name ?? "" }
+        });
+        await invited.SendPacketAsync(new Dlgi2Packet
+        {
+            Question = Game18NConstString.GroupInvite,
+            ArgumentType = 1,
+            Game18NArguments = { inviter.Name },
+            YesPacket = new PjoinPacket
+            {
+                CharacterId = inviter.CharacterId,
+                RequestType = GroupRequestType.Accepted
+            },
+            NoPacket = new PjoinPacket
+            {
+                CharacterId = inviter.CharacterId,
+                RequestType = GroupRequestType.Declined
+            }
+        });
+    }
+
+    public void RegisterInvite(PlayerComponentBundle inviter, long invitedId)
+    {
+        var now = clock.GetCurrentInstant();
+        inviter.GroupRequestCharacterIds[invitedId] = now;
+        inviter.LastGroupRequest = now;
+    }
+
+    public bool TakeInvite(PlayerComponentBundle inviter, long invitedId) =>
+        inviter.GroupRequestCharacterIds.TryRemove(invitedId, out var invitedAt)
+        && clock.GetCurrentInstant() - invitedAt <= InviteLifetime;
+
+    public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
+    {
+        // Accepts are taken one at a time across the server: the checks below read two groups and
+        // the joins write them, so two accepts at once could both take the last place, or both
+        // pull the same leader into a group of their own.
+        using (await Group.MembershipLock.AcquireAsync())
+        {
+            if (!TakeInvite(inviter, invited.CharacterId))
+            {
+                return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+            }
+
+            if (invited.Group.Count > 1 && inviter.Group.Count > 1 || AreEnemies(invited, inviter))
+            {
+                return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+            }
+
+            if (invited.Group.IsGroupFull || inviter.Group.IsGroupFull)
+            {
+                return new GroupAcceptResult(GroupAcceptOutcome.GroupFull);
+            }
+
+            if (invited.Group.Count > 1)
+            {
+                if (invited.Group.Type != GroupType.Group)
+                {
+                    return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+                }
+
+                inviter.JoinGroup(invited.Group);
+                return Registered(new GroupAcceptResult(GroupAcceptOutcome.Joined, inviter), invited.Group);
+            }
+
+            if (inviter.Group.Count > 1)
+            {
+                if (inviter.Group.Type != GroupType.Group)
+                {
+                    return new GroupAcceptResult(GroupAcceptOutcome.Ignored);
+                }
+
+                invited.JoinGroup(inviter.Group);
+                return Registered(new GroupAcceptResult(GroupAcceptOutcome.Joined, invited), inviter.Group);
+            }
+
+            // The one who invited holds the first place, and the first place leads.
+            inviter.Group.GroupId = groupIdService.GetNextId();
+            invited.JoinGroup(inviter.Group);
+            invited.GroupRequestCharacterIds.Clear();
+            return Registered(new GroupAcceptResult(GroupAcceptOutcome.Formed, invited), inviter.Group);
+        }
+    }
+
+    private GroupAcceptResult Registered(GroupAcceptResult result, Group group)
+    {
+        groupIdService.Items[group.GroupId] = group;
+        return result;
+    }
+
+    // In Glacernon an angel and a demon fight each other, so neither can bring the other into a party.
+    private static bool AreEnemies(PlayerComponentBundle inviter, PlayerComponentBundle invited) =>
+        (inviter.MapInstance is { IsAct4: true } || invited.MapInstance is { IsAct4: true })
+        && inviter.Faction != FactionType.Neutral && invited.Faction != FactionType.Neutral
+        && inviter.Faction != invited.Faction;
+}
