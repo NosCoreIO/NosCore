@@ -2686,6 +2686,10 @@ Have a pet with a skill of its own (an Otter, 683) and a partner in the team, an
       back to stand beside you, the pet skill bar is there with Sushi Party still greyed out and counting
       down, and it is usable again 70 seconds after the cast
 - [ ] Die and choose to go back to the save point: the team arrives with you, as on any map change
+- [ ] Transform the partner with its specialist card, die and continue on the spot: the partner comes
+      back still transformed, its three skills stay on the bar, and Shift+Q makes it cast on a target
+- [ ] With the partner transformed, change map: a second player already on the new map sees the
+      partner transformed, and its skills still cast
 
 ### Dignity restored by quests and time-spaces
 
