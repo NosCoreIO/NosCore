@@ -551,6 +551,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] A buff with 55/11 ends as soon as an enemy's blow lands, and not before
 - [ ] A monster with 12/12 (+4, 30%) takes 30% less damage from a character below its level plus 4
 
+### Magic factor, MP from damage, defence by kind, MP recovery and low-level attackers by kind — BCard types 12/2-4, 20/2, 31/3-4, 32/3 and 34/4
+
+- [ ] Under card 457 (34/41, x2) a mage's magic hits on a monster with no defence grow (340 to 516 at level 90);
+      melee and ranged attack stay the same in the character window
+- [ ] Under card 416 (20/21, 15%) each hit adds 15% of the damage dealt to the attacker's MP
+- [ ] Under card 1472 (31/32, 15%) the character window shows melee defence 15% lower, ranged and magic unchanged
+- [ ] A card with 32/31 raises the MP gained per regeneration tick by its percentage
+- [ ] A card with 12/42 weakens only magic attacks from characters below the bearer's level plus its margin
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers

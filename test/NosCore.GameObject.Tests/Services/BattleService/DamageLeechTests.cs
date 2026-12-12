@@ -305,5 +305,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(25, Target.Mp);
         }
+
+        [TestMethod]
+        public async Task AShareOfTheDamageDealtFillsTheAttackersMp()
+        {
+            Attacker.Mp = 0;
+            Under(BCardEffect.ReflectionMpIncreased, 20);
+
+            await HitFor(100);
+
+            Assert.AreEqual(20, Attacker.Mp);
+        }
     }
 }

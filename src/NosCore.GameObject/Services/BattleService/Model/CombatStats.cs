@@ -164,7 +164,7 @@ public enum ChanceDamageScope
 // Types 11 and 114: each hit taken of the given kind, or of any kind when Kind is null, and of the
 // given element when Element is set, rolls Chance percent to change its damage by Percent.
 // An attacker below the bearer's level plus LevelMargin deals Percent more (or less) damage.
-public readonly record struct LowLevelDamageTaken(int LevelMargin, int Percent);
+public readonly record struct LowLevelDamageTaken(int LevelMargin, int Percent, AttackKind? Kind = null);
 
 public readonly record struct ChanceDamageTaken(int Chance, int Percent, AttackKind? Kind, byte? Element = null);
 
