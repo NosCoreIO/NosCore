@@ -7135,6 +7135,8 @@ A character with a few Sealed Vessels (1945) in the Main bag.
       Slade Golem, level 70) on the character's cell, and the stack drops by one
 - [ ] The released monster does not come back once killed
 - [ ] In Glacernon the vessel is refused with "That cannot be used here." and the stack is kept
+- [ ] Wear an item with 90/21 or 90/41 and hit the released monster: the numbers grow by the card's
+      first value. Hitting an ordinary monster of the same kind (a Pink Jelly) shows the usual numbers
 
 ### Suction Funnel
 

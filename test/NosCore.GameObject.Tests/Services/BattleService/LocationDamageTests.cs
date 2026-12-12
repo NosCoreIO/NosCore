@@ -120,6 +120,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void TheSealedVesselShareCountsOutsideAnyInstance()
+        {
+            Assert.AreEqual(10, StatsWith(BCardEffect.IncreaseDamageVsSealed, 10, 5).SealedVesselDamagePercent);
+            Assert.AreEqual(10, StatsWith(BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters, 10, 5).SealedVesselDamagePercent);
+            Assert.AreEqual(10, StatsWith(BCardEffect.AttackInSealedVesselsAndGlacernon, 10, 5).SealedVesselDamagePercent);
+            Assert.AreEqual(-10, StatsWith(BCardEffect.AttackReducedInSealedVesselsAndGlacernon, 10, 5).SealedVesselDamagePercent);
+            Assert.AreEqual(0, StatsWith(BCardEffect.RaidAttackIncreased, 10).SealedVesselDamagePercent);
+        }
+
+        [TestMethod]
         public void HardcoreRaidBonusesOnlyCountInAHardcoreRaid()
         {
             Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;

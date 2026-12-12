@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -52,6 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await session.SendPacketAsync(inventoryItem.GeneratePocketChange(inventoryItem.Type.ToPocketType(), inventoryItem.Slot));
             var map = character.MapInstance;
             var monster = map.SpawnMonster(released, character.PositionX, character.PositionY, true, released.IsHostile);
+            monster.World.AddComponent(monster.Entity, new SealedVesselComponent());
             await map.SendPacketAsync(monster.GenerateIn());
         }
     }

@@ -97,6 +97,9 @@ public readonly record struct CombatStats(
     IReadOnlyList<RaceDamage>? RaceDamage = null,
     // Percentage added to hits on map bosses.
     int MapBossDamagePercent = 0,
+    // Types 90 subtypes 21 and 41 and 127 subtype 41: percent added to hits on monsters released from a Sealed Vessel.
+    bool IsSealedVesselMonster = false,
+    int SealedVesselDamagePercent = 0,
     PvpShellStats PvpShell = default,
     // Magic hits read these rather than MinHit/MaxHit, which carry the melee bonuses.
     int? MinMagic = null,
