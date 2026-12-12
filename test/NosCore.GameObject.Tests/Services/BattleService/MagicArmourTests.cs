@@ -58,5 +58,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             Assert.AreEqual(400, await Hit(400));
         }
+
+        [TestMethod]
+        public async Task AThickSkinTakesBlowsUpToItsShareOfTheMaximumHp()
+        {
+            var pool = Target.MaxHp * 20 / 100;
+            Target.BuffState().NotNull()[ArmourCard] = new BuffInstance(ArmourCard, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { new BCardDto { Type = BCardEffect.AbsorptionMaxHpAsDamage.Type(), SubType = BCardEffect.AbsorptionMaxHpAsDamage.SubType(), FirstData = 20 } });
+
+            Assert.AreEqual(0, await Hit(pool - 1));
+            Assert.AreEqual(9, await Hit(10));
+            Buffs.Verify(b => b.RemoveAsync(Target, ArmourCard), Times.Once);
+        }
     }
 }
