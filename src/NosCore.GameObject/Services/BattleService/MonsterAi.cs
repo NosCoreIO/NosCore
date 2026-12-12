@@ -403,6 +403,12 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         var d = distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
+        if (d > UnseenBeyond && target is PlayerComponentBundle player
+            && buffService.HasEffect(player, BCardEffect.QuestInvisibleBeyondFiveSpaces))
+        {
+            return null;
+        }
+
         return d <= range ? target : null;
     }
 

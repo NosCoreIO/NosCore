@@ -683,6 +683,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AGroupMemberDoesNotJoinAgainstABearerUnseenBeyondFiveSpaces()
+        {
+            var (fighting, idle) = SpawnGroup(GroupAttackType.SameRace, m => m.Race = 2, m => { m.Race = 2; m.NoticeRange = 10; });
+            PlacePlayer(10, 5);
+            await HoldAsync(BCardEffect.QuestInvisibleBeyondFiveSpaces);
+            _aggro.AddThreat(fighting, _session.Character, 5);
+
+            Assert.IsFalse(await _ai.TickAsync(idle));
+            SwingsAtThePlayerFrom(idle, Times.Never());
+        }
+
+        [TestMethod]
         public async Task AMonsterOfAnotherRaceStaysOutOfTheFight()
         {
             var (fighting, idle) = SpawnGroup(GroupAttackType.SameRace, m => m.Race = 2, m => m.Race = 3);
