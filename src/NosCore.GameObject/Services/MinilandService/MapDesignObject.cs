@@ -27,6 +27,49 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public InventoryItemInstance? InventoryItemInstance { get; set; }
 
+        public const byte HighestBoxTier = 4;
+
+        public byte BoxAmount(int tier) => tier switch
+        {
+            0 => Level1BoxAmount,
+            1 => Level2BoxAmount,
+            2 => Level3BoxAmount,
+            3 => Level4BoxAmount,
+            _ => Level5BoxAmount
+        };
+
+        public void SetBoxAmount(int tier, byte amount)
+        {
+            switch (tier)
+            {
+                case 0:
+                    Level1BoxAmount = amount;
+                    break;
+                case 1:
+                    Level2BoxAmount = amount;
+                    break;
+                case 2:
+                    Level3BoxAmount = amount;
+                    break;
+                case 3:
+                    Level4BoxAmount = amount;
+                    break;
+                default:
+                    Level5BoxAmount = amount;
+                    break;
+            }
+        }
+
+        // The count is stored in a byte: a full stack keeps its boxes instead of wrapping to none.
+        public void AddBox(int tier)
+        {
+            var amount = BoxAmount(tier);
+            if (amount < byte.MaxValue)
+            {
+                SetBoxAmount(tier, (byte)(amount + 1));
+            }
+        }
+
         public GroundEffectPacket GenerateEffect()
         {
             return GenerateEffect(false);

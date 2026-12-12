@@ -1,0 +1,281 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NodaTime;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Miniland;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MailService;
+using NosCore.Networking;
+using NosCore.Packets.ClientPackets.Miniland;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Miniland;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.MinilandService
+{
+    public sealed record MinigameTable(ClientSession Session, MinigamePacket Packet, Miniland Miniland,
+        MapDesignObject Object, IItemInstance Instance, MinigameType Game)
+    {
+        public short MinigameVNum => Instance.ItemVNum;
+    }
+
+    public interface IMinigameService
+    {
+        Task PlayAsync(MinigameTable table);
+
+        Task BroadcastEffectAsync(MinigameTable table);
+
+        Task ShowBoxLevelsAsync(MinigameTable table);
+
+        Task SelectGiftAsync(MinigameTable table);
+
+        Task ShowManagementAsync(MinigameTable table);
+
+        Task RefillAsync(MinigameTable table);
+
+        Task ShowGiftsAsync(MinigameTable table);
+
+        Task OpenGiftBatchAsync(MinigameTable table);
+
+        Task UseCouponAsync(MinigameTable table);
+    }
+
+    public class MinigameService(IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
+        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery) : IMinigameService
+    {
+        private const int GiftSlots = 9;
+
+        public async Task UseCouponAsync(MinigameTable table)
+        {
+            var item = table.Session.Character.InventoryService.Select(s => s.Value)
+                .Where(s => s.ItemInstance?.Item.Effect == ItemEffectType.MinigameDurabilityCoupon).OrderBy(s => s.Slot)
+                .FirstOrDefault();
+            if (item == null)
+            {
+                await table.Session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NoCoupons });
+                return;
+            }
+
+            var point = item.ItemInstance.Item.EffectValue;
+            await table.Session.Character.UseUpOneAsync(item);
+            table.Instance.DurabilityPoint += point;
+            await table.Session.SendPacketAsync(new InfoiPacket
+            {
+                Message = Game18NConstString.ToppedUpPoints,
+                ArgumentType = 4,
+                Game18NArguments = { point }
+            });
+            await ShowManagementAsync(table);
+        }
+
+        public Task ShowManagementAsync(MinigameTable table)
+        {
+            return table.Session.SendPacketAsync(new MloMgPacket
+            {
+                MinigameVNum = table.MinigameVNum,
+                MinilandPoint = table.Miniland.MinilandPoint,
+                Unknown1 = 0,
+                Unknown2 = 0,
+                DurabilityPoint = table.Instance.DurabilityPoint,
+                MinilandObjectPoint = table.Instance.Item.MinilandObjectPoint
+            });
+        }
+
+        public async Task OpenGiftBatchAsync(MinigameTable table)
+        {
+            if (Tier(table.Packet) is not { } tier)
+            {
+                return;
+            }
+
+            var amount = table.Object.BoxAmount(tier);
+            if (amount == 0)
+            {
+                return;
+            }
+
+            var gifts = new List<Gift>();
+            for (var i = 0; i < amount; i++)
+            {
+                var reward = minigameRewards.DrawReward(table.MinigameVNum, tier);
+                if (reward == null)
+                {
+                    return;
+                }
+
+                var existing = gifts.FirstOrDefault(o => o.VNum == reward.ItemVNum);
+                if (existing != null)
+                {
+                    existing.Amount += (byte)reward.Amount;
+                }
+                else
+                {
+                    gifts.Add(new Gift(reward.ItemVNum, (byte)reward.Amount));
+                }
+            }
+
+            table.Object.SetBoxAmount(tier, 0);
+
+            var opened = new List<MloPmgSubPacket>();
+            foreach (var gift in gifts.Take(GiftSlots))
+            {
+                await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(gift.VNum, gift.Amount));
+                opened.Add(new MloPmgSubPacket { BoxVNum = gift.VNum, BoxAmount = gift.Amount });
+            }
+
+            await SendGiftsAsync(table, opened);
+        }
+
+        public Task ShowGiftsAsync(MinigameTable table) => SendGiftsAsync(table, []);
+
+        private Task SendGiftsAsync(MinigameTable table, IReadOnlyCollection<MloPmgSubPacket> opened)
+        {
+            return table.Session.SendPacketAsync(new MloPmgPacket
+            {
+                MinigameVNum = table.MinigameVNum,
+                MinilandPoint = table.Miniland.MinilandPoint,
+                LowDurability = table.Instance.DurabilityPoint < 1000,
+                IsFull = false,
+                MloPmgSubPackets = itemCatalog.GetItemsWithEffect(ItemEffectType.MinigameChest)
+                    .OrderBy(chest => chest.EffectValue)
+                    .Select(chest => new MloPmgSubPacket { BoxVNum = chest.VNum, BoxAmount = table.Object.BoxAmount(chest.EffectValue) })
+                    .Concat(opened)
+                    .Concat(Enumerable.Range(0, GiftSlots - opened.Count).Select(_ => new MloPmgSubPacket { BoxVNum = 0, BoxAmount = 0 }))
+                    .ToArray()
+            });
+        }
+
+        public async Task RefillAsync(MinigameTable table)
+        {
+            var points = (int)((table.Packet.Point ?? 0) / 100);
+            if (points <= 0 || table.Instance.DurabilityPoint + points > table.Instance.Item.MinilandObjectPoint)
+            {
+                return;
+            }
+
+            var cost = points * 100;
+            if (table.Session.Character.Gold < cost)
+            {
+                return;
+            }
+
+            await table.Session.Character.SpendGoldAsync(cost);
+            table.Instance.DurabilityPoint += points;
+            await table.Session.SendPacketAsync(new InfoiPacket
+            {
+                Message = Game18NConstString.ToppedUpPoints,
+                ArgumentType = 4,
+                Game18NArguments = { points }
+            });
+            await ShowManagementAsync(table);
+        }
+
+        public async Task SelectGiftAsync(MinigameTable table)
+        {
+            if (!table.Miniland.CanPayMinigameReward())
+            {
+                await table.Session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.NotEnoughProductionPoints
+                });
+                return;
+            }
+
+            if (Tier(table.Packet) is not { } tier
+                || !table.Session.Character.TryClaimMinigameReward(table.Object.MinilandObjectId, tier))
+            {
+                return;
+            }
+
+            var reward = minigameRewards.DrawReward(table.MinigameVNum, tier);
+            if (reward == null)
+            {
+                return;
+            }
+
+            table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - MinilandPointExtensions.MinigameDurabilityCost(tier));
+            await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
+            table.Miniland.MinilandPoint -= MinilandPointExtensions.MinigameRewardCost;
+            await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
+            await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, reward.Amount));
+
+            if (table.Miniland.MapInstanceId != table.Session.Character.MapInstanceId)
+            {
+                table.Object.AddBox(tier);
+            }
+        }
+
+        public async Task ShowBoxLevelsAsync(MinigameTable table)
+        {
+            await BroadcastEffectAsync(table);
+            var level = table.Session.Character.FinishMinigame(table.Object.MinilandObjectId,
+                minigameRewards.GetLevel(table.Game, table.Packet.Point ?? 0), clock.GetCurrentInstant());
+
+            await table.Session.SendPacketAsync(level is { } reached
+                ? new MloLvPacket { Level = reached }
+                : (IPacket)new MinigamePacket
+                { Type = MinigamePacketType.ShowBoxLevels, Id = (byte)table.Game, MinigameVNum = table.MinigameVNum, Unknown = 0, Point = 0 });
+        }
+
+        public Task BroadcastEffectAsync(MinigameTable table)
+        {
+            return table.Session.Character.MapInstance.SendPacketAsync(new GuriDancePacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = table.Session.Character.CharacterId
+            });
+        }
+
+        public async Task PlayAsync(MinigameTable table)
+        {
+            if (table.Instance.DurabilityPoint <= 0)
+            {
+                await table.Session.SendPacketAsync(table.Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.NeedToRestoreDurability));
+                return;
+            }
+
+            // The client's own Start Game sends no point; the confirmation below sends 1.
+            if (!table.Miniland.CanPayMinigameReward() && table.Packet.Point is null)
+            {
+                await table.Session.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new MinigamePacket
+                    {
+                        Type = MinigamePacketType.Play,
+                        Id = table.Packet.Id,
+                        MinigameVNum = table.Packet.MinigameVNum,
+                        Point = 1,
+                        Unknown = 1
+                    },
+                    Question = Game18NConstString.NotEnoughProductionPointsAskStart
+                });
+                return;
+            }
+
+            await BroadcastEffectAsync(table);
+            table.Session.Character.StartMinigame(table.Object.MinilandObjectId, clock.GetCurrentInstant());
+            await table.Session.SendPacketAsync(new MloStPacket { Game = (short)table.Game });
+        }
+
+        private static byte? Tier(MinigamePacket packet) =>
+            packet.Point is >= 0 and <= MapDesignObject.HighestBoxTier and { } point ? (byte)point : null;
+    }
+}

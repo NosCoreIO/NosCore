@@ -108,8 +108,8 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 NullLoggerFactory.Instance,
                 World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
             World.Inject(_mailHub.Object);
-            _mgPacketHandler = new MgPacketHandler(_minilandProvider, _itemProvider, MinigameRewards, World.Clock,
-                new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>());
+            _mgPacketHandler = new MgPacketHandler(_minilandProvider, new MinigameService(_itemProvider, MinigameRewards,
+                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>()));
         }
 
         [TestMethod]
