@@ -32,10 +32,10 @@ public interface IBuffService
     Task ApplyPermanentAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards);
 
     // Shows in the static buff bar with its time left and survives death, until it runs out.
-    Task ApplyStaticAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration);
+    Task ApplyStaticAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration, short? itemVNum = null);
 
     // The same buff without telling the client, for a character that has not entered the world yet.
-    void RestoreStatic(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration);
+    void RestoreStatic(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards, Duration duration, short? itemVNum = null);
 
     // Fills the static buff bar with every timed static buff and the time each has left.
     Task ShowStaticAsync(PlayerComponentBundle target);

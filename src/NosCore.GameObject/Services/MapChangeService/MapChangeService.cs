@@ -397,6 +397,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 await session.SendPacketsAsync(teamMates.Select(s => s.GenerateCond()));
                 await session.SendPacketsAsync(teamMates.Select(s => s.GeneratePst()));
+                await session.SendPacketsAsync(character.GenerateTimedItemReminders(clock.GetCurrentInstant()));
 
                 await gameEvents.RaiseAsync(new Messaging.Events.MapInstanceEnteredEvent(session, newMapInstance, currentMapInstance));
                 await gameEvents.RaiseAsync(new MovementConditionChangedEvent(character));

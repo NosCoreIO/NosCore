@@ -4,17 +4,15 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System;
-using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
-    // Refreshes the timers the client shows on each bonus item in use: the hours left, -1 for a permanent one.
+    // Refreshes the timers the client shows on each bonus item and item buff in use.
     [UsedImplicitly]
     public sealed class RemindTimedItemsHandler(IClock clock, ISessionRegistry sessionRegistry)
     {
@@ -31,21 +29,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         continue;
                     }
 
-                    var items = session.Character.StaticBonusList
-                        .Where(s => s.DateEnd == null || s.DateEnd > now)
-                        .Select(s => s.ItemVNum is { } vnum ? new UmiSubPacket
-                        {
-                            ItemVNum = vnum,
-                            Time = s.DateEnd is { } end ? (int)Math.Ceiling((end - now).TotalHours) : -1
-                        } : null)
-                        .Where(i => i != null)
-                        .ToList();
-                    if (items.Count == 0)
-                    {
-                        continue;
-                    }
-
-                    await session.SendPacketAsync(new UmiPacket { Items = items });
+                    await session.SendPacketsAsync(session.Character.GenerateTimedItemReminders(now));
                 }
             }
         }

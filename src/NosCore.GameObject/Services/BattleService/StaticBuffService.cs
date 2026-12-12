@@ -25,7 +25,7 @@ public sealed class StaticBuffService(IDao<StaticBuffDto, long> staticBuffDao, I
             if (row.RemainingTime > 0 && cardCatalog.GetCard(row.CardId) is { } card)
             {
                 buffService.RestoreStatic(character, card, cardCatalog.GetCardBCards(row.CardId),
-                    Duration.FromSeconds(row.RemainingTime));
+                    Duration.FromSeconds(row.RemainingTime), row.ItemVNum);
             }
         }
     }
@@ -43,7 +43,8 @@ public sealed class StaticBuffService(IDao<StaticBuffDto, long> staticBuffDao, I
                 StaticBuffId = stored.FirstOrDefault(o => o.CardId == s.CardId)?.StaticBuffId ?? 0,
                 CharacterId = characterId,
                 CardId = s.CardId,
-                RemainingTime = (int)(s.ExpiresAt - now).TotalSeconds
+                RemainingTime = (int)(s.ExpiresAt - now).TotalSeconds,
+                ItemVNum = s.ItemVNum
             })
             .Where(s => s.RemainingTime > 0)
             .ToList();
