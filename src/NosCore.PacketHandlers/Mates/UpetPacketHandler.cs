@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Mates
 {
     public class UpetPacketHandler(
-        IMateAttackService mateAttackService,
+        IMateControlService mateControlService,
         IPetSkillService petSkillService,
         ISessionRegistry sessionRegistry,
         ILogger<UpetPacketHandler> logger,
@@ -42,21 +42,10 @@ namespace NosCore.PacketHandlers.Mates
                 return;
             }
 
-            // Trusting the id would let a client drive somebody else's pet.
-            if (!character.Mates.TryGetValue(packet.MateTransportId, out var mate)
-                || !mate.IsTeamMember
-                || mate.Entity is not { } attacker)
+            if (ResolveTarget(packet, session) is { } target)
             {
-                return;
+                await mateControlService.AttackAsync(character, packet.MateTransportId, target);
             }
-
-            var target = ResolveTarget(packet, session);
-            if (target == null)
-            {
-                return;
-            }
-
-            await mateAttackService.BasicAttackAsync(attacker, target);
         }
 
         private IAliveEntity? ResolveTarget(UpetPacket packet, ClientSession session)
