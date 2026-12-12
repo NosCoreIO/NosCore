@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.MateService
 {
     public sealed class PartnerSpecialistService(IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IBattleService battleService,
             IHeuristic distanceCalculator, IPartnerSkillRankService partnerSkillRankService,
-            IPartnerAgilityService partnerAgilityService, IRandomProvider random)
+            IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider time)
         : IPartnerSpecialistService, ISingletonService
     {
         private const short CooldownSeconds = 30;
@@ -138,7 +138,8 @@ namespace NosCore.GameObject.Services.MateService
 
             partner.SpecialistMorph = null;
             partner.SpecialistName = 0;
-            partner.SpecialistCooldownEndsAt = clock.GetCurrentInstant() + Duration.FromSeconds(CooldownSeconds);
+            var cooldownEndsAt = clock.GetCurrentInstant() + Duration.FromSeconds(CooldownSeconds);
+            partner.SpecialistCooldownEndsAt = cooldownEndsAt;
             await owner.SendPacketAsync(new DpskiPacket());
             if (partner.Entity is { } entity)
             {
@@ -150,6 +151,20 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect,
                 4, CooldownSeconds));
             await owner.SendPacketAsync(new PsdPacket { SpCooldown = CooldownSeconds });
+            _ = EndCooldownAsync(owner, partner, cooldownEndsAt);
+        }
+
+        private async Task EndCooldownAsync(PlayerComponentBundle owner, Mate partner, Instant endsAt)
+        {
+            await Task.Delay(TimeSpan.FromSeconds(CooldownSeconds), time);
+            // A later untransform started a cooldown of its own, which ends on its own timer.
+            if (partner.SpecialistCooldownEndsAt != endsAt)
+            {
+                return;
+            }
+
+            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Red, Game18NConstString.SideEffectTransformationVanished));
+            await owner.SendPacketAsync(new PsdPacket { SpCooldown = 0 });
         }
 
         private async Task RefreshAsync(PlayerComponentBundle owner, Mate partner, MateComponentBundle entity)

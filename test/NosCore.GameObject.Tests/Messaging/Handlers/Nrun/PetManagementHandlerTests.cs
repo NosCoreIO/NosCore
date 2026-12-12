@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -24,6 +25,7 @@ using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -136,6 +138,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
 
             Assert.IsNull(partner.SpecialistMorph);
             Assert.AreEqual(30, _session.LastPackets.OfType<PsdPacket>().Single().SpCooldown);
+        }
+
+        [TestMethod]
+        public async Task TheOwnerIsToldWhenThePartnersSideEffectEnds()
+        {
+            InOwnMiniland();
+            var partner = Add(TestMates.Partner(_session.Character.CharacterId));
+            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7);
+            partner.SpecialistMorph = 2041;
+            await RunAsync(4, partner);
+
+            World.Clock.AdvanceSeconds(30);
+
+            Assert.IsTrue(SpinWait.SpinUntil(() => _session.LastPackets.OfType<PsdPacket>().Any(p => p.SpCooldown == 0),
+                TimeSpan.FromSeconds(30)), "the cooldown bar is cleared");
+            Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.SideEffectTransformationVanished));
         }
 
         [TestMethod]

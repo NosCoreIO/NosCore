@@ -3285,6 +3285,15 @@ Bushi Scarecrow (2478) work the same way.
 - [ ] Double-click the filled holder: the card is back in the bag with its level and upgrade, the holder is gone
       and "The Specialist Card has been removed from the Card Holder." shows
 
+### Partner specialist side effect
+
+Have a partner in the team wearing a partner specialist card.
+
+- [ ] Press the specialist button on the partner's portrait, wait for the transformation, then press it again:
+      "Duration of transformation side effects: 30 seconds" shows in red and the button greys out
+- [ ] 30 seconds later "The side effects of transformation have vanished." shows in red and the button is lit
+      again
+
 ### What others see on a character and a partner
 
 - [ ] Character A wears a visible title and stands on a map; character B enters that map: B sees A's title
