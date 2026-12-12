@@ -691,6 +691,16 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Wearing Tropical Costume Wings (4530, 96/21, 10% and 40) with a fairy, about one hit in ten with an elemental
       skill carries 40 more fairy element; without a fairy nothing changes
 
+### Cards that spread to allies or strip a good card — BCard types 86/21-52 and 87/41
+
+- [ ] Stand next to another player (within 2 cells) on a normal map and give that player card 756 (Poison, 86/51):
+      Weak Poison (757) lands on you at once; a player 3 cells away or more does not get it
+- [ ] The same in Act 4 with a player of the other faction next to you: Weak Poison does not reach you
+- [ ] Whoever holds card 4026 (Holy Totem, 86/21, interval 1) hands Power of the Holy Totem (4020) every 2 seconds to
+      each ally within 5 cells: players and their summons for a player, monsters of its side for a monster
+- [ ] Hold a good card and get hit by skill 1510 (card 2426 Shadowfall, 87/41, 50%): about every second landing takes
+      one of your good cards away
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

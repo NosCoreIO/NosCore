@@ -25,4 +25,7 @@ public interface ITargetResolver
 
     // Everyone on the other side from the holder within range cells of where it stands.
     IReadOnlyList<IAliveEntity> ResolveAround(IAliveEntity holder, MapInstance mapInstance, int range);
+
+    // Players and monsters within range that the holder cannot attack and that fight on its side.
+    IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range);
 }
