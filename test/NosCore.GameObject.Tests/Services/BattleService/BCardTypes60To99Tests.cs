@@ -128,7 +128,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void ASkillDealsFlatDamagePerGoodCardTheTargetBears()
         {
             var skill = Skill with { BCards = [Card(BCardEffect.DamagePerBuffStack, 100, 1000)] };
-            var target = new CombatStats { Buffs = [Leveled(BuffType.Good, 1), Leveled(BuffType.Good, 2), Leveled(BuffType.Bad, 2)] };
+            var target = new CombatStats { Buffs = [Leveled(BuffType.Good, 0), Leveled(BuffType.Good, 2), Leveled(BuffType.Bad, 2)] };
 
             Assert.AreEqual(200, DamageCalculator.BuffStackDamage(skill, target));
         }

@@ -43,6 +43,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static BCardDto Line(BCardEffect effect, int first, int second = 0, int interval = 0) =>
             new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second, ThirdData = interval };
 
+        private static BCardDto SideEffect(BCardEffect effect, int first)
+        {
+            var line = Line(effect, first);
+            line.IsSideEffect = true;
+            return line;
+        }
+
         private Task CurseAsync(short cardId, params BCardDto[] lines) =>
             Buffs.ApplyAsync(Session.Character, new CardDto { CardId = cardId, Duration = 600, BuffType = BuffType.Bad }, lines, null);
 
@@ -71,6 +78,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await CurseAsync(2);
 
             Assert.AreEqual(120, await HpLostOverOneIntervalAsync());
+        }
+
+        [TestMethod]
+        public async Task ADelayedSideEffectThatFiresOnceIsNotScaled()
+        {
+            var delayed = new CardDto { CardId = 1, Duration = 600, Delay = 20, BuffType = BuffType.Bad };
+            await Buffs.ApplyAsync(Session.Character, delayed,
+                [Line(BCardEffect.DebuffDamagePerStackIncreased, 50, 100), SideEffect(BCardEffect.HpmpHpReduced, 100)], null);
+
+            Assert.AreEqual(100, await HpLostOverOneIntervalAsync());
         }
 
         [TestMethod]

@@ -56,7 +56,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     }
 
     // Types 61/5 and 62/5 on a skill: flat damage per card of one kind the target bears, capped,
-    // counting only cards above the level the skill names.
+    // counting only cards above the level the skill names when it names one.
     public static long BuffStackDamage(SkillInfo skill, CombatStats defender)
     {
         long damage = 0;
@@ -76,7 +76,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             var floorEffect = counted == BuffType.Good
                 ? BCardEffect.HideBarrelSkillOnlyEnemiesWithBuffsAbove
                 : BCardEffect.HideBarrelSkillOnlyEnemiesWithDebuffsAbove;
-            var floor = skill.BCards.FirstOrDefault(b => b.Effect() == floorEffect)?.FirstData ?? 0;
+            var floor = skill.BCards.FirstOrDefault(b => b.Effect() == floorEffect)?.FirstData ?? -1;
             var stacks = defender.Buffs?.Count(b => b.BuffType == counted && b.Level > floor) ?? 0;
             damage += Math.Min((long)card.FirstData * stacks, card.SecondData);
         }

@@ -671,6 +671,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     {
         long hpGainPercent = 0, hpLossPercent = 0, mpGainPercent = 0, mpLossPercent = 0;
         long hpGainFixed = 0, hpLossFixed = 0, mpGainFixed = 0, mpLossFixed = 0;
+        // HP loss from side effects that fire once, kept out of the 61/21 and 61/22 scaling.
+        long oneOffHpLossPercent = 0, oneOffHpLossFixed = 0;
         // Shares of what is lost or left compound over several due intervals.
         double hpLostKept = 1, hpLeftKept = 1, mpLostKept = 1, mpLeftKept = 1;
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
@@ -691,10 +693,15 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 Accumulate(bCard, buff.PulsesDue(bCard, now));
             }
 
+            var lossPercentBefore = hpLossPercent;
+            var lossFixedBefore = hpLossFixed;
             foreach (var bCard in activated)
             {
                 Accumulate(bCard, bCard.ThirdData <= 0 ? 1 : 0);
             }
+
+            oneOffHpLossPercent += hpLossPercent - lossPercentBefore;
+            oneOffHpLossFixed += hpLossFixed - lossFixedBefore;
 
             if (drainedHp > 0 || drainedMp > 0)
             {
@@ -781,7 +788,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         var noMpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption);
         var hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0
             : target.MaxHp * hpGainPercent / 100 + hpGainFixed + (long)Math.Round((target.MaxHp - target.Hp) * (1 - hpLostKept));
-        var hpLoss = noHpLoss ? 0 : target.MaxHp * hpLossPercent / 100 + hpLossFixed + (long)Math.Round(target.Hp * (1 - hpLeftKept));
+        var oneOffHpLoss = target.MaxHp * oneOffHpLossPercent / 100 + oneOffHpLossFixed;
+        var hpLoss = noHpLoss ? 0 : target.MaxHp * hpLossPercent / 100 + hpLossFixed + (long)Math.Round(target.Hp * (1 - hpLeftKept)) - oneOffHpLoss;
         // 61/21 and 61/22: the bearer's damage over time grows or shrinks with each debuff it bears.
         var debuffDamagePercent = buffs.Values.Where(b => b.ExpiresAt > now).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
         {
@@ -789,7 +797,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             BCardEffect.DebuffDamagePerStackReduced => -Math.Min((long)b.FirstData * debuffs, b.SecondData),
             _ => 0,
         });
-        hpLoss = Math.Max(0, hpLoss * (100 + debuffDamagePercent) / 100);
+        hpLoss = noHpLoss ? 0 : Math.Max(0, hpLoss * (100 + debuffDamagePercent) / 100) + oneOffHpLoss;
         var mpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) ? 0
             : target.MaxMp * mpGainPercent / 100 + mpGainFixed + (long)Math.Round((target.MaxMp - target.Mp) * (1 - mpLostKept));
         var mpLoss = noMpLoss ? 0 : target.MaxMp * mpLossPercent / 100 + mpLossFixed + (long)Math.Round(target.Mp * (1 - mpLeftKept));
