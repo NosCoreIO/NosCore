@@ -91,6 +91,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ADelayedShareOfTheHpLeftIsNotScaled()
+        {
+            var delayed = new CardDto { CardId = 1, Duration = 600, Delay = 20, BuffType = BuffType.Bad };
+            await Buffs.ApplyAsync(Session.Character, delayed,
+                [Line(BCardEffect.DebuffDamagePerStackIncreased, 50, 100), SideEffect(BCardEffect.HpmpDecreaseRemainingHp, 10)], null);
+
+            Assert.AreEqual(100, await HpLostOverOneIntervalAsync());
+        }
+
+        [TestMethod]
         public async Task TheReducingLineLowersTheDamageOverTime()
         {
             await CurseAsync(1, Line(BCardEffect.HpmpHpReduced, 100, interval: 1),
