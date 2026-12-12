@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using NosCore.GameObject.Services.BazaarService;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
@@ -40,6 +41,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            World.UseReal<IBazaarListingInfoService, BazaarListingInfoService>();
             Session.WithNpcAt(100, 1, 1);
             Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHub = World.Freeze<Mock<IBazaarHub>>();

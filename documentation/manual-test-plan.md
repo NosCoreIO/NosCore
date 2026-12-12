@@ -3681,6 +3681,12 @@ IconVNum = slot puts an inventory slot on it.
 - [ ] Listings come in item-name order (in the client's language), then by the chosen price or
       amount order; an expired or sold-out listing does not show; the last page holds only the
       remainder
+- [ ] List a pet bead holding a pet, a partner bead holding a partner and an empty pet bead: the
+      buy list and the seller's "My listings" show "[pet name] Pet Bead", "[partner name] Partner
+      Bead" and a plain "Pet Bead"
+- [ ] Right-click a filled pet bead in the inventory: the info window shows "<pet> In Custody", its
+      level, 0 % experience, its star rating and its attack and defence levels; a partner bead shows
+      no rating and an empty bead only its name
 
 ### NosBazaar buying and collecting
 

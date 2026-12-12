@@ -7,6 +7,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using NosCore.Algorithm.MateExperienceService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Dao.Interfaces;
@@ -37,8 +38,12 @@ public sealed class ItemInfoService(
     ISpecialistHolderService specialistHolderService,
     IFairyBeadService fairyBeadService,
     IPartnerSkillCatalog partnerSkillCatalog,
+    IMateExperienceService mateExperienceService,
     IClock clock) : IItemInfoService
 {
+    private const byte PetBeadSubType = 0;
+    private const byte PartnerBeadSubType = 1;
+
     private const int ListedSpecialistSkills = 10;
     private const byte PartnerSpecialistSubType = 4;
 
@@ -55,6 +60,8 @@ public sealed class ItemInfoService(
             SpecialistInstance specialist => GenerateSpecialistInfo(specialist),
             BoxInstance holder when specialistHolderService.IsSpecialistHolder(holder) => GenerateHolderInfo(holder),
             BoxInstance bead when fairyBeadService.IsFairyBead(bead) => GenerateFairyBeadInfo(bead),
+            BoxInstance { Item: { ItemType: ItemType.Box, ItemSubType: PetBeadSubType or PartnerBeadSubType } } bead
+                when (BoxItemEffectType)bead.Item.Effect == BoxItemEffectType.NosMateHolder => GenerateNosMateBeadInfo(bead),
             WearableInstance { Item.ItemType: ItemType.Shell } shell => GenerateShellInfo(shell),
             WearableInstance wearable => wearable.Item.EquipmentSlot switch
             {
@@ -283,6 +290,30 @@ public sealed class ItemInfoService(
             IsFull = true,
             HoldingVNum = fairy.ItemVNum,
             ElementRate = (short)(fairy.Item.ElementRate + (fairy.ElementRate ?? 0)),
+        };
+    }
+
+    // A bead keeps its NosMate's level but not its experience, which starts again when the NosMate is released.
+    private EInfoNosMateHolderPacket GenerateNosMateBeadInfo(BoxInstance bead)
+    {
+        if (bead.HoldingVNum is not > 0)
+        {
+            return new EInfoNosMateHolderPacket { ItemVNum = bead.ItemVNum, IsLimited = bead.IsLimited };
+        }
+
+        var isPet = bead.Item.ItemSubType == PetBeadSubType;
+        return new EInfoNosMateHolderPacket
+        {
+            ItemVNum = bead.ItemVNum,
+            IsLimited = bead.IsLimited,
+            IsFull = true,
+            HoldingVNum = bead.HoldingVNum,
+            Level = bead.SpLevel,
+            Xp = 0,
+            XpMaximum = isPet ? mateExperienceService.GetPetExperience(bead.SpLevel) : mateExperienceService.GetPartnerExperience(bead.SpLevel),
+            AttackLevel = bead.SpDamage,
+            DefenceLevel = bead.SpDefence,
+            StarRating = isPet ? bead.HoldingStarRating : null,
         };
     }
 
