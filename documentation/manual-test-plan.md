@@ -435,6 +435,19 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Under 70/12 the absorbed blows take that percent of the blow off your HP instead of the whole
 - [ ] An absorbed blow is not reflected or leeched beyond the HP you actually lost
 
+### Skill bonuses, low-HP cards, debuff growth and hidden fighters — BCard types 70, 78, 88 and 97
+
+- [ ] Under a card with 70/41 (e.g. "Bad Boy's Strike", card 2013) the named skill deals its
+      percent more damage, and other skills do not; 70/51 raises that skill's critical chance only
+- [ ] Under 78/51 (card 872) monster hits shrink by its second value once your HP falls below its
+      first value as a percent, and are unchanged above it; 78/52 (card 873) raises your attacks the
+      same way
+- [ ] Under 97/51 (card 751) each debuff on you raises your attack and defence by its percent
+- [ ] Under 88/32 (card 657) an attack that starts from hiding deals its percent less to you; 88/31
+      (card 4370) deals more; 88/21 adds its value to hits on a hidden target
+- [ ] Under 99/11, 99/21 or 99/31 hits on low-level plants, animals or monsters gain the percent,
+      and high-level ones of the same kind do not; 99/41 counts only on Kovolts, 99/51 only on Catsies
+
 ### Dodge and hit-rate cards — BCard types 107, 108 and 110
 
 - [ ] A card with 107/51 or 107/52 raises or lowers dodge and hit rate by its percent, as 101/51

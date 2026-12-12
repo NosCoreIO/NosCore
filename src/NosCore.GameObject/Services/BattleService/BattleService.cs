@@ -121,7 +121,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            skill = skill with { AmbushDamage = AmbushDamage(origin, skill) };
+            skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
             if (!await CastAsync(origin, target, skill))
             {
                 await CancelAsync(origin, arguments.SkillId, AttackRefusal(origin, target));
@@ -171,8 +171,7 @@ namespace NosCore.GameObject.Services.BattleService
         // Type 43 subtype 4 on the skill or on the caster counts only while the caster is still hidden.
         private int AmbushDamage(IAliveEntity origin, SkillInfo skill)
         {
-            if (!buffService.HasEffect(origin, BCardEffect.SpecialActionsHide)
-                && !buffService.HasEffect(origin, BCardEffect.FalconSkillHide))
+            if (!IsHidden(origin))
             {
                 return 0;
             }
@@ -181,6 +180,10 @@ namespace NosCore.GameObject.Services.BattleService
                 .Where(card => card.Effect() == BCardEffect.LightAndShadowAdditionalDamageWhenHidden)
                 .Sum(card => BattleStatsProvider.ScaleByLevel(card, origin.Level));
         }
+
+        private bool IsHidden(IAliveEntity origin) =>
+            buffService.HasEffect(origin, BCardEffect.SpecialActionsHide)
+            || buffService.HasEffect(origin, BCardEffect.FalconSkillHide);
 
         private async Task RevealAsync(IAliveEntity origin)
         {
@@ -273,7 +276,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            skill = skill with { AmbushDamage = AmbushDamage(origin, skill) };
+            skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
             if (!await CastAsync(origin, null, skill))
             {
                 await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
@@ -365,7 +368,7 @@ namespace NosCore.GameObject.Services.BattleService
             var aroundCaster = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleTargetHitCombo;
             if (aroundCaster)
             {
-                skill = skill with { AmbushDamage = AmbushDamage(origin, skill) };
+                skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
             }
 
             if (mapInstance == null || !recipient.IsAlive || !ReferenceEquals(recipient.MapInstance, mapInstance)

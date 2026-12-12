@@ -150,7 +150,16 @@ public readonly record struct CombatStats(
     // Type 84 subtype 1: each roll that lands ignores Percent of the target's defence.
     IReadOnlyList<ChanceDamage>? DefenceIgnoredChance = null,
     // Type 84 subtype 2: each roll that lands changes the critical damage this entity takes by Percent.
-    IReadOnlyList<ChanceDamage>? CriticalDamageReceivedChance = null);
+    IReadOnlyList<ChanceDamage>? CriticalDamageReceivedChance = null,
+    bool IsHidden = false,
+    // Type 88 subtype 2: damage added to each blow on a hidden target.
+    int HiddenTargetDamage = 0,
+    // Type 88 subtype 3: percent added to hits this entity takes from a hidden attacker.
+    int HiddenAttackerDamageTakenPercent = 0,
+    // Type 70 subtypes 4 and 5: damage and critical chance added to one skill of this entity.
+    IReadOnlyList<SkillBonus>? SkillBonuses = null);
+
+public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 
 // Types 5, 86, 90 and 98: each hit that meets Scope rolls Chance percent to change its damage by
 // Percent. An ElementalHit scope with Element 0 takes any element.
@@ -193,9 +202,20 @@ public readonly record struct RaceDamage(MonsterRace Race, byte? RaceType, int P
     public bool Matches(MonsterRace race, byte raceType) =>
         Race == race && (RaceType == null || RaceType == raceType);
 
-    // Type 100 names one subtype each: the angel, the demon among the people, and the low-level undead and spirit.
+    // Types 99 and 100 name one subtype each: low-level plants, animals and monsters, Kovolts and Catsies, the angel,
+    // the demon among the people, and the low-level undead and spirit.
     public static RaceDamage? FromBCard(BCardDto card) => card.Effect() switch
     {
+        BCardEffect.IncreaseDamageToLowLevelPlant => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Plant, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelPlant => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Plant, -card.FirstData),
+        BCardEffect.IncreaseDamageToLowLevelAnimal => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Animal, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelAnimal => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Animal, -card.FirstData),
+        BCardEffect.IncreaseDamageToLowLevelMonster => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Monster, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelMonster => new(MonsterRace.LowLevel, (byte)MonsterRaceType.Monster, -card.FirstData),
+        BCardEffect.IncreaseDamageToKovolt => new(MonsterRace.Furry, (byte)FurryRaceType.Kovolt, card.FirstData),
+        BCardEffect.DecreaseDamageToKovolt => new(MonsterRace.Furry, (byte)FurryRaceType.Kovolt, -card.FirstData),
+        BCardEffect.IncreaseDamageToCatsie => new(MonsterRace.Furry, (byte)FurryRaceType.Catsy, card.FirstData),
+        BCardEffect.DecreaseDamageToCatsie => new(MonsterRace.Furry, (byte)FurryRaceType.Catsy, -card.FirstData),
         BCardEffect.IncreaseDamageToLowLevelSpirit => new(MonsterRace.Spirit, 0, card.FirstData),
         BCardEffect.DecreaseDamageToLowLevelSpirit => new(MonsterRace.Spirit, 0, -card.FirstData),
         BCardEffect.IncreaseDamageToAngel => new(MonsterRace.Celestial, 0, card.FirstData),

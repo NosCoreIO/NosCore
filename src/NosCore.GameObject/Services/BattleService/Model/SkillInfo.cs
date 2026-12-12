@@ -42,7 +42,9 @@ public sealed record SkillInfo(
     // Damage every blow deals as it is, neither rolled nor reduced.
     int? FixedDamage = null,
     // Added to every landed blow because the caster struck from hiding.
-    int AmbushDamage = 0)
+    int AmbushDamage = 0,
+    // The caster was hidden when the attack started, before it was revealed.
+    bool FromHiding = false)
 {
     private const byte ChargeType = 4;
     private const byte DashType = 5;
