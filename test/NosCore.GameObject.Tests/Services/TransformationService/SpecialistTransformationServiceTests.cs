@@ -49,8 +49,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             Item = World.GenerateItemProvider();
             Session = await World.CreateSessionAsync();
             Service = new SpecialistTransformationService(World.Clock,
-                new GameObject.Services.TransformationService.TransformationService(World.Clock, new Mock<IExperienceService>().Object,
-                    new Mock<IJobExperienceService>().Object, new Mock<IHeroExperienceService>().Object, new NosCore.Algorithm.SpExperienceService.SpExperienceService(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
+                new GameObject.Services.TransformationService.TransformationService(World.Clock,
+                    World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
                     new Mock<ILogger<GameObject.Services.TransformationService.TransformationService>>().Object, World.LogLanguageLocalizer, World.WorldConfiguration,
                     World.Create<NosCore.GameObject.Services.SpeedCalculationService.SpeedCalculationService>(),
                     new Mock<NosCore.GameObject.Services.SkillService.ISkillService>().Object,

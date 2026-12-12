@@ -52,12 +52,9 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 Logger,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
-                World.WorldConfiguration,
-                World.GenerateItemProvider(), World.NpcDialogService,
-                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
-                new Mock<NosCore.Dao.Interfaces.IDao<NosCore.Data.Dto.IItemInstanceDto?, System.Guid>>().Object,
+                World.NpcDialogService,
+                World.Create<NosCore.GameObject.Services.ShopService.ShopPurchaseService>(),
                 new Mock<IFamilyShopService>().Object,
-                World.Create<DignityService>(),
                 SkillService.Object,
                 World.NpcServiceCatalog);
         }

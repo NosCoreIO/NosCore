@@ -1,3 +1,4 @@
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.Core.Dao;
 using NosCore.GameObject.Mapping;
 using NosCore.GameObject.Ecs;
@@ -26,8 +27,7 @@ namespace NosCore.GameObject.Services.SkillService
 {
     public class SkillService(IDao<CharacterSkillDto, Guid> characterSkillDao, List<SkillDto> skills, ISkillCatalog skillCatalog,
         IVitalityService vitalityService, IBattleStatsProvider battleStatsProvider,
-        IExperienceService experienceService, IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService) : ISkillService
+        ILevelService levelService, ISkillPointService skillPointService) : ISkillService
     {
         public async Task LoadSkill(PlayerComponentBundle character)
         {
@@ -270,8 +270,7 @@ namespace NosCore.GameObject.Services.SkillService
                 }
                 else
                 {
-                    await player.SendPacketAsync(player.GenerateLev(experienceService, jobExperienceService,
-                        heroExperienceService, spExperienceService, skillPointService));
+                    await player.SendPacketAsync(levelService.GenerateLev(player));
                 }
             }
 

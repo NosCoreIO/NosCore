@@ -7,14 +7,11 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Algorithm.ExperienceService;
-using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.JobExperienceService;
-using NosCore.Algorithm.SkillPointService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -68,7 +65,6 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             Assert.AreEqual(7, lev.JobLevelXp);
         }
 
-        private LevPacket Lev() => _session.Character.GenerateLev(new ExperienceService(), new JobExperienceService(),
-            new HeroExperienceService(), _spExperience, new SkillPointService());
+        private LevPacket Lev() => World.Create<LevelService>().GenerateLev(_session.Character);
     }
 }

@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.FairyExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SkillPointService;
 using NosCore.Algorithm.JobExperienceService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations;
@@ -36,7 +35,7 @@ namespace NosCore.GameObject.Services.ExperienceService
     public sealed class ExperienceProgressionService(
         IExperienceService experienceService,
         IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ISkillPointService skillPointService,
+        IHeroExperienceService heroExperienceService, ILevelService levelService,
         ISpExperienceService spExperienceService,
         IFairyExperienceService fairyExperienceService,
         ISkillService skillService,
@@ -193,7 +192,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
             if (!characterLeveledUp && !fairyLeveledUp)
             {
-                await player.SendPacketAsync(player.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+                await player.SendPacketAsync(levelService.GenerateLev(player));
                 return;
             }
 
@@ -294,7 +293,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                 await player.SendPacketAsync(player.GeneratePairy(fairy));
             }
 
-            await player.SendPacketAsync(player.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+            await player.SendPacketAsync(levelService.GenerateLev(player));
         }
     }
 }

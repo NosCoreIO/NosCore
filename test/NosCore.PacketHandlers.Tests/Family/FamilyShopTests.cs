@@ -143,11 +143,8 @@ namespace NosCore.PacketHandlers.Tests.Family
             _shopping = new ShoppingPacketHandler(NullLogger<ShoppingPacketHandler>.Instance, dignity.Object,
                 World.LogLanguageLocalizer, World.SessionRegistry, World.NpcDialogService, shop, World.NpcServiceCatalog);
             _buy = new BuyPacketHandler(NullLogger<BuyPacketHandler>.Instance, World.LogLanguageLocalizer,
-                World.SessionRegistry, World.WorldConfiguration,
-                World.GenerateItemProvider(), World.NpcDialogService,
-                new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
-                new Mock<NosCore.Dao.Interfaces.IDao<NosCore.Data.Dto.IItemInstanceDto?, Guid>>().Object, shop,
-                World.Create<DignityService>(),
+                World.SessionRegistry, World.NpcDialogService,
+                World.Create<NosCore.GameObject.Services.ShopService.ShopPurchaseService>(), shop,
                 new Mock<NosCore.GameObject.Services.SkillService.ISkillService>().Object, World.NpcServiceCatalog);
 
             var sessions = new[] { _head, _member };

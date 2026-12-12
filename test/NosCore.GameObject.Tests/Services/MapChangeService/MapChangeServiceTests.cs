@@ -70,9 +70,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
                 .Returns(new System.Collections.Generic.List<Map.Portal>());
 
             Service = new GameObject.Services.MapChangeService.MapChangeService(
-                new Mock<IExperienceService>().Object,
-                new Mock<IJobExperienceService>().Object,
-                new Mock<IHeroExperienceService>().Object, new NosCore.Algorithm.SpExperienceService.SpExperienceService(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
+                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
                 World.MapInstanceAccessorService,
                 World.Clock,
                 World.LogLanguageLocalizer,

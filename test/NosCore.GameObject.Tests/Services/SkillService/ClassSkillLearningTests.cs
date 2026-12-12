@@ -72,8 +72,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _dao = new RememberingSkillDao();
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, Catalog, new NosCore.GameObject.Services.SkillService.SkillCatalog(Catalog),
                 new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
-                new NosCore.Algorithm.ExperienceService.ExperienceService(), new NosCore.Algorithm.JobExperienceService.JobExperienceService(),
-                new NosCore.Algorithm.HeroExperienceService.HeroExperienceService(), new NosCore.Algorithm.SpExperienceService.SpExperienceService(), new NosCore.Algorithm.SkillPointService.SkillPointService());
+                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService());
         }
 
         [TestMethod]

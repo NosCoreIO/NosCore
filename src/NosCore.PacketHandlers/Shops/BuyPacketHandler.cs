@@ -6,8 +6,6 @@
 
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Data.Enumerations.Interaction;
-using Microsoft.Extensions.Options;
-using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -16,14 +14,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Core.I18N;
-using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.SkillService;
-using NosCore.Algorithm.DignityService;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
-using System;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
@@ -34,11 +26,8 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Shops
 {
     public class BuyPacketHandler(ILogger<BuyPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            ISessionRegistry sessionRegistry, IOptions<WorldConfiguration> worldConfiguration,
-            IItemGenerationService itemProvider, INpcDialogService npcDialogService,
-            IShellOptionService shellOptionService, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
-            IFamilyShopService familyShopService, IDignityService dignityService, ISkillService skillService,
-            INpcServiceCatalog npcServices)
+            ISessionRegistry sessionRegistry, INpcDialogService npcDialogService, IShopPurchaseService shopPurchaseService,
+            IFamilyShopService familyShopService, ISkillService skillService, INpcServiceCatalog npcServices)
         : PacketHandler<BuyPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(BuyPacket buyPacket, ClientSession clientSession)
@@ -93,8 +82,7 @@ namespace NosCore.PacketHandlers.Shops
 
                 return buyPacket.VisualType == VisualType.Npc && npcServices.Offers(aliveEntity, NpcService.FamilyManager)
                     ? familyShopService.BuyAsync(clientSession, aliveEntity, buyPacket.Slot)
-                    : clientSession.Character.BuyAsync(shop, buyPacket.Slot, amount, worldConfiguration,
-                        itemProvider, dignityService, shellOptionService, itemInstanceDao);
+                    : shopPurchaseService.BuyAsync(clientSession.Character, shop, buyPacket.Slot, amount);
             }
 
             logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], buyPacket.VisualId);

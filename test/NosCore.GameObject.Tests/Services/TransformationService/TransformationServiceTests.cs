@@ -77,9 +77,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             cards.Setup(c => c.GetCardBCards(RidingCardId)).Returns(new List<NosCore.Data.StaticEntities.BCardDto>());
             Service = new GameObject.Services.TransformationService.TransformationService(
                 World.Clock,
-                new Mock<IExperienceService>().Object,
-                new Mock<IJobExperienceService>().Object,
-                new Mock<IHeroExperienceService>().Object, new NosCore.Algorithm.SpExperienceService.SpExperienceService(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
+                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
                 Logger,
                 World.LogLanguageLocalizer,
                 World.WorldConfiguration,

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.EquipmentService;
@@ -42,8 +43,7 @@ using NosCore.Packets.ServerPackets.Entities;
 
 namespace NosCore.GameObject.Services.TransformationService
 {
-    public class TransformationService(IClock clock, IExperienceService experienceService,
-            IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService, ILogger<TransformationService> logger,
+    public class TransformationService(IClock clock, ILevelService levelService, ILogger<TransformationService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IOptions<WorldConfiguration> worldConfiguration,
             SpeedCalculationService.ISpeedCalculationService speedCalculationService,
             SkillService.ISkillService skillService,
@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await mapInstance.SendPacketAsync(character.GenerateEq(), new EveryoneBut(session.ConnectedChannel.Id));
             await skillService.UnloadSpecialistSkillsAsync(character);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
-            await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+            await session.SendPacketAsync(levelService.GenerateLev(character));
             await session.SendPacketAsync(character.GenerateEq());
             await session.SendPacketAsync(character.GenerateStat());
 
@@ -162,7 +162,7 @@ namespace NosCore.GameObject.Services.TransformationService
             await mapInstance.SendPacketAsync(character.GenerateCMode());
             await skillService.LoadSpecialistSkillsAsync(character, sp.Item.Morph, sp.SpLevel);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
-            await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+            await session.SendPacketAsync(levelService.GenerateLev(character));
             await mapInstance.SendPacketAsync(character.GenerateEq());
             await session.SendPacketAsync(character.GenerateStat());
             await mapInstance.SendPacketAsync(character.GenerateEff(196));

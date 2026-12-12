@@ -1,4 +1,5 @@
 
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.FamilyService;
@@ -46,8 +47,7 @@ using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.MapChangeService
 {
-    public class MapChangeService(IExperienceService experienceService, IJobExperienceService jobExperienceService,
-            IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService, IMapInstanceAccessorService mapInstanceAccessorService,
+    public class MapChangeService(ILevelService levelService, IMapInstanceAccessorService mapInstanceAccessorService,
             IClock clock,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IMinilandService minilandProvider, ILogger<MapChangeService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguageLocalizer, IGameLanguageLocalizer gameLanguageLocalizer,
@@ -247,7 +247,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 await session.SendPacketAsync(character.GenerateCMode());
                 await session.SendPacketAsync(character.GenerateEq());
                 await session.SendPacketAsync(character.GenerateEquipment());
-                await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));
+                await session.SendPacketAsync(levelService.GenerateLev(character));
                 await session.SendPacketAsync(character.GenerateStat());
                 // A map shown on another map's grid (a soulstone room) has the client load that grid, and the
                 // c_map below names the map itself.

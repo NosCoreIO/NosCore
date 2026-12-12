@@ -30,6 +30,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Services.ShellOptionService;
+using NosCore.GameObject.Services.ShopService;
 using NosCore.GameObject.Services.UpgradeService;
 using EquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using NosCore.Tests.Shared;
@@ -311,16 +312,17 @@ namespace NosCore.PacketHandlers.Tests.Shops
             }, _owner);
         }
 
+        private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.WorldConfiguration, _items,
+            World.Create<DignityService>(), options ?? _options, _itemInstanceDao);
+
         private Task TheBuyerBuysTheWeapon() =>
-            _buyer.Character.BuyAsync(_owner.Character.Shop.NotNull(), 0, 1, World.WorldConfiguration, _items,
-                World.Create<DignityService>(), _options, _itemInstanceDao);
+            Purchases(_options).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
 
         private Task TheBuyerBuysTheWeaponButItsOptionsCannotBeCopied()
         {
             var options = new Mock<IShellOptionService>();
             options.Setup(o => o.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>())).ReturnsAsync(false);
-            return _buyer.Character.BuyAsync(_owner.Character.Shop.NotNull(), 0, 1, World.WorldConfiguration,
-                _items, World.Create<DignityService>(), options.Object, _itemInstanceDao);
+            return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
         }
 
         private Task TheBuyerBuysTheWeaponWhileTheOwnerGivesItUp()
@@ -330,8 +332,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .Callback(() => Assert.IsTrue(_owner.Character.InventoryService.TryConsume(
                     _owner.Character.InventoryService[_weaponId], 1)))
                 .ReturnsAsync(true);
-            return _buyer.Character.BuyAsync(_owner.Character.Shop.NotNull(), 0, 1, World.WorldConfiguration,
-                _items, World.Create<DignityService>(), options.Object, _itemInstanceDao);
+            return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
         }
 
         private void TheOwnerShouldStillHoldTheWeapon() =>
@@ -360,8 +361,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
         {
             try
             {
-                await _buyer.Character.BuyAsync(_owner.Character.Shop.NotNull(), slot, amount,
-                    World.WorldConfiguration, _items, World.Create<DignityService>());
+                await Purchases().BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), slot, amount);
             }
             catch (Exception e)
             {
@@ -381,7 +381,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
         {
             try
             {
-                await _buyer.Character.BuyAsync(_keptShop.NotNull(), 1, 3, World.WorldConfiguration, _items, World.Create<DignityService>());
+                await Purchases().BuyAsync(_buyer.Character, _keptShop.NotNull(), 1, 3);
             }
             catch (Exception e)
             {
@@ -415,7 +415,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 barrier.SignalAndWait();
                 try
                 {
-                    await session.Character.BuyAsync(shop, slot, amount, World.WorldConfiguration, _items, World.Create<DignityService>());
+                    await Purchases().BuyAsync(session.Character, shop, slot, amount);
                 }
                 catch (Exception e)
                 {
