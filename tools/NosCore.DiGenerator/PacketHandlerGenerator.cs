@@ -10,6 +10,7 @@ using System.Collections.Immutable;
 using System.Linq;
 using System.Text;
 using Microsoft.CodeAnalysis;
+using Microsoft.CodeAnalysis.CSharp;
 using Microsoft.CodeAnalysis.Text;
 
 namespace NosCore.DiGenerator;
@@ -20,7 +21,9 @@ public class PacketHandlerGenerator : IIncrementalGenerator
     private const string PacketHandlerBase = "NosCore.GameObject.Infastructure.PacketHandler`1";
     private const string WorldMarker = "NosCore.GameObject.Infastructure.IWorldPacketHandler";
     private const string LoginMarker = "NosCore.GameObject.Infastructure.ILoginPacketHandler";
+    private const string MetadataCatalog = "NosCore.GameObject.Services.PacketHandlerService.IPacketMetadataCatalog";
     private const string PacketHeaderAttribute = "NosCore.Packets.Attributes.PacketHeaderAttribute";
+    private const string RefusedWhileAttribute = "NosCore.Packets.Attributes.RefusedWhileAttribute";
 
     private static readonly DiagnosticDescriptor DuplicateHandler = new(
         "NOSDI003",
@@ -67,6 +70,7 @@ public class PacketHandlerGenerator : IIncrementalGenerator
         var worldMarker = compilation.GetTypeByMetadataName(WorldMarker);
         var loginMarker = compilation.GetTypeByMetadataName(LoginMarker);
         var headerAttribute = compilation.GetTypeByMetadataName(PacketHeaderAttribute);
+        var refusedAttribute = compilation.GetTypeByMetadataName(RefusedWhileAttribute);
 
         if (baseType is null || worldMarker is null || loginMarker is null)
         {
@@ -111,7 +115,11 @@ public class PacketHandlerGenerator : IIncrementalGenerator
                 isWorld,
                 isLogin,
                 type.Locations.FirstOrDefault(),
-                type.ToDisplayString()));
+                type.ToDisplayString(),
+                headerAttribute is null ? null : FindHeader(packetType, headerAttribute),
+                refusedAttribute is null
+                    ? ImmutableArray<string>.Empty
+                    : FindRefusals(packetType, refusedAttribute)));
         }
 
         foreach (var scope in new[] { true, false })
@@ -165,6 +173,85 @@ public class PacketHandlerGenerator : IIncrementalGenerator
 
         return false;
     }
+
+    // Both attributes are inherited: the header nearest the packet wins, refusals add up the
+    // chain, as GetCustomAttribute(s)(inherit: true) returned them.
+    private static string? FindHeader(INamedTypeSymbol packetType, INamedTypeSymbol headerAttribute)
+    {
+        for (var current = packetType; current is not null; current = current.BaseType)
+        {
+            foreach (var attribute in current.GetAttributes())
+            {
+                if (attribute.AttributeClass is { } attributeClass && DerivesFrom(attributeClass, headerAttribute))
+                {
+                    return Construction(attribute, attributeClass);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static ImmutableArray<string> FindRefusals(INamedTypeSymbol packetType, INamedTypeSymbol refusedAttribute)
+    {
+        var refusals = ImmutableArray.CreateBuilder<string>();
+        for (var current = packetType; current is not null; current = current.BaseType)
+        {
+            foreach (var attribute in current.GetAttributes())
+            {
+                if (attribute.AttributeClass is { } attributeClass && DerivesFrom(attributeClass, refusedAttribute))
+                {
+                    refusals.Add(Construction(attribute, attributeClass));
+                }
+            }
+        }
+
+        return refusals.ToImmutable();
+    }
+
+    private static bool DerivesFrom(INamedTypeSymbol type, INamedTypeSymbol baseType)
+    {
+        for (INamedTypeSymbol? current = type; current is not null; current = current.BaseType)
+        {
+            if (SymbolEqualityComparer.Default.Equals(current, baseType))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static string Construction(AttributeData attribute, INamedTypeSymbol attributeClass)
+    {
+        var sb = new StringBuilder("new ");
+        sb.Append(Display(attributeClass)).Append('(');
+        sb.Append(string.Join(", ", attribute.ConstructorArguments.Select(Literal)));
+        sb.Append(')');
+
+        if (attribute.NamedArguments.Length > 0)
+        {
+            sb.Append(" { ");
+            sb.Append(string.Join(", ", attribute.NamedArguments.Select(n => n.Key + " = " + Literal(n.Value))));
+            sb.Append(" }");
+        }
+
+        return sb.ToString();
+    }
+
+    private static string Literal(TypedConstant constant)
+        => constant is { Kind: TypedConstantKind.Enum, Type: { } enumType }
+            ? "(" + Display(enumType) + ")(" + Convert.ToString(constant.Value, System.Globalization.CultureInfo.InvariantCulture) + ")"
+            : constant.Value switch
+            {
+                null => "null",
+                string text => SymbolDisplay.FormatLiteral(text, quote: true),
+                bool flag => flag ? "true" : "false",
+                char character => SymbolDisplay.FormatLiteral(character, quote: true),
+                var number when constant.Type is { } type =>
+                    "(" + Display(type) + ")(" + Convert.ToString(number, System.Globalization.CultureInfo.InvariantCulture) + ")",
+                var other => Convert.ToString(other, System.Globalization.CultureInfo.InvariantCulture) ?? "null",
+            };
 
     private static IEnumerable<INamedTypeSymbol> EnumerateTypes(INamespaceSymbol root)
     {
@@ -226,9 +313,50 @@ public class PacketHandlerGenerator : IIncrementalGenerator
         AppendTypeArray(sb, "LoginHandlerTypes", model.Handlers.Where(h => h.IsLogin));
 
         sb.AppendLine("    }");
+        sb.AppendLine();
+        AppendMetadata(sb, model.Handlers);
         sb.AppendLine("}");
 
         context.AddSource("GeneratedPacketHandlers.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
+    }
+
+    private static void AppendMetadata(StringBuilder sb, ImmutableArray<Handler> handlers)
+    {
+        var packets = handlers
+            .GroupBy(h => h.PacketType)
+            .Select(g => g.First())
+            .OrderBy(h => h.PacketType, StringComparer.Ordinal)
+            .ToList();
+
+        sb.AppendLine("    public sealed class GeneratedPacketMetadata : global::" + MetadataCatalog);
+        sb.AppendLine("    {");
+        sb.AppendLine("        public static readonly GeneratedPacketMetadata Instance = new();");
+        sb.AppendLine();
+        sb.AppendLine("        private static readonly global::System.Collections.Generic.Dictionary<Type, global::NosCore.Packets.Attributes.PacketHeaderAttribute> Headers = new()");
+        sb.AppendLine("        {");
+        foreach (var packet in packets.Where(p => p.Header is not null))
+        {
+            sb.Append("            [typeof(").Append(packet.PacketType).Append(")] = ").Append(packet.Header).AppendLine(",");
+        }
+
+        sb.AppendLine("        };");
+        sb.AppendLine();
+        sb.AppendLine("        private static readonly global::System.Collections.Generic.Dictionary<Type, global::NosCore.Packets.Attributes.RefusedWhileAttribute[]> Refusals = new()");
+        sb.AppendLine("        {");
+        foreach (var packet in packets.Where(p => p.Refusals.Length > 0))
+        {
+            sb.Append("            [typeof(").Append(packet.PacketType).Append(")] = new global::NosCore.Packets.Attributes.RefusedWhileAttribute[] { ")
+                .Append(string.Join(", ", packet.Refusals)).AppendLine(" },");
+        }
+
+        sb.AppendLine("        };");
+        sb.AppendLine();
+        sb.AppendLine("        public global::NosCore.Packets.Attributes.PacketHeaderAttribute? GetHeader(Type packetType)");
+        sb.AppendLine("            => Headers.TryGetValue(packetType, out var header) ? header : null;");
+        sb.AppendLine();
+        sb.AppendLine("        public global::System.Collections.Generic.IReadOnlyList<global::NosCore.Packets.Attributes.RefusedWhileAttribute> GetRefusals(Type packetType)");
+        sb.AppendLine("            => Refusals.TryGetValue(packetType, out var refusals) ? refusals : Array.Empty<global::NosCore.Packets.Attributes.RefusedWhileAttribute>();");
+        sb.AppendLine("    }");
     }
 
     private static void AppendTypeArray(StringBuilder sb, string name, IEnumerable<Handler> handlers)
@@ -247,8 +375,10 @@ public class PacketHandlerGenerator : IIncrementalGenerator
     private readonly struct Handler
     {
         public Handler(string handlerType, string packetType, string packetDisplay, bool isWorld, bool isLogin,
-            Location? location, string handlerDisplay)
+            Location? location, string handlerDisplay, string? header, ImmutableArray<string> refusals)
         {
+            Header = header;
+            Refusals = refusals;
             HandlerType = handlerType;
             PacketType = packetType;
             PacketDisplay = packetDisplay;
@@ -265,6 +395,8 @@ public class PacketHandlerGenerator : IIncrementalGenerator
         public bool IsLogin { get; }
         public Location? Location { get; }
         public string HandlerDisplay { get; }
+        public string? Header { get; }
+        public ImmutableArray<string> Refusals { get; }
     }
 
     private readonly struct DiagnosticInfo
