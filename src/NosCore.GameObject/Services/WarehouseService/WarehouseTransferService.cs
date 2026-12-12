@@ -67,11 +67,11 @@ namespace NosCore.GameObject.Services.WarehouseService
         }
 
         public async Task<IItemInstance?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket,
-            short slot, short amount, short warehouseSlot, Func<IItemInstance, bool> canStore)
+            short slot, short amount, short warehouseSlot)
         {
             var inventory = session.Character.InventoryService;
             var source = inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
-            if (source?.ItemInstance == null || !canStore(source.ItemInstance)
+            if (source?.ItemInstance == null
                 || amount <= 0 || amount > source.ItemInstance.Amount
                 || warehouseSlot < 0 || warehouseSlot >= warehouse.Size
                 || (await GetItemsAsync(warehouse.OwnerId, warehouse.Type)).Any(s => s.Slot == warehouseSlot))

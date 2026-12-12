@@ -345,6 +345,24 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task AQuestItemIsRefusedByTheFamilyWarehouseAndStaysInTheBag()
+        {
+            var head = await OwnerAsync(5, chest: false);
+            await Harness.GiveAsync(head, WorldData.QuestItem, 1, pocket: NoscorePocketType.Main);
+            var family = await Harness.AddFamilyAsync(f => f.WarehouseSize = 4, head);
+            await using var alice = await EnterAsync(head);
+            await OpenFamilyWarehouseAsync(alice);
+            var deposited = alice.Mark();
+
+            await alice.SendAsync(new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 1, NewSlot = 0, Unknown = 0 });
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotStoreInWarehouse },
+                await alice.ExpectSinceAsync<MsgiPacket>(deposited, null, "the refusal"));
+            Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(deposited, MovesAnythingOfTheFamily, TimeSpan.FromSeconds(1)), "nothing moves");
+            Assert.AreEqual(0, (await StoredInFamilyWarehouseAsync(family.FamilyId)).Length, "nothing is stored");
+        }
+
+        [TestMethod]
         public async Task AMemberAllowedOnlyToPutCannotTakeFromTheFamilyWarehouse()
         {
             var head = await OwnerAsync(5, chest: false);

@@ -53,6 +53,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         private readonly Dictionary<Guid, IItemInstanceDto> _instances = new();
         private readonly List<(Guid Id, short Slot, Guid ItemInstanceId)> _stored = new();
         private bool _takenElsewhere;
+        private const short QuestItem = 1216;
         private Action? _beforeTheDepositFails;
         private readonly Mock<IFamilyLogService> _log = new();
 
@@ -65,6 +66,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
                 new Item { Type = NoscorePocketType.Main, VNum = 1013 },
+                new Item { Type = NoscorePocketType.Main, VNum = QuestItem, ItemType = ItemType.Quest1, IsTradable = true },
                 new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon, IsTradable = true }
             }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
             JoinFamily(FamilyAuthority.Head, 21);
@@ -414,6 +416,23 @@ namespace NosCore.PacketHandlers.Tests.Family
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1013));
             _log.VerifyNoOtherCalls();
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotPutInWarehouse },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AQuestItemStaysInTheBagAndTheWarehouseSaysWhy()
+        {
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(_items.Create(QuestItem, 1), _session.Character.CharacterId));
+
+            await new FDepositPacketHandler(Service()).ExecuteAsync(
+                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
+
+            Assert.AreEqual(0, _stored.Count);
+            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(QuestItem));
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotStoreInWarehouse },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         [TestMethod]
@@ -427,6 +446,8 @@ namespace NosCore.PacketHandlers.Tests.Family
                 new FDepositPacket { Inventory = PocketType.Equipment, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
 
             Assert.AreEqual(0, _stored.Count);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotPutInWarehouse },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         [TestMethod]
