@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -95,11 +96,11 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
             var context = World.DbContextBuilder;
             _itemInstanceDao = new Dao<DbItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context);
+                NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context, EntityMapper.Instance);
             _inventoryDao = new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(
-                NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context);
+                NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context, EntityMapper.Instance);
             _optionDao = new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, context);
+                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, context, EntityMapper.Instance);
             _service = Create(new DaoTransactionScope(context), _inventoryDao);
         }
 

@@ -37,11 +37,11 @@ namespace NosCore.Tests.Shared.AutoFixture
 
         public NosCoreFixture()
         {
-            TestMapping.EnsureConfigured();
             Customize(new AutoMoqCustomization { GenerateDelegates = true });
             Behaviors.Add(new EmptyMockDefaultsBehavior());
             Customizations.Add(new AlgorithmServiceRelay());
             Customizations.Add(new IdServiceRelay());
+            Customizations.Add(new DaoMapperRelay());
             RepeatCount = 0;
 
             var clock = new TestClock(Epoch);

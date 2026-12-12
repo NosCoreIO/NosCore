@@ -6,7 +6,6 @@
 
 using NosCore.Core.Dao;
 using NosCore.Algorithm.RarityPointService;
-using Mapster;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;

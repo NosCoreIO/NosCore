@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
@@ -74,11 +74,11 @@ namespace NosCore.GameObject.Ecs.Extensions
                 var shopItemsList = new ConcurrentDictionary<int, ShopItem>();
                 foreach (var shopItemDto in shopItemsDto.Where(si => si.ShopId == shopDto.ShopId))
                 {
-                    var shopItem = shopItemDto.Adapt<ShopItem>();
-                    shopItem.ItemInstance = itemProvider.Create(shopItemDto.ItemVNum, -1);
+                    var shopItem = new ShopItem { ItemInstance = itemProvider.Create(shopItemDto.ItemVNum, -1) };
+                    GameObjectMapper.CopyTo(shopItemDto, shopItem);
                     shopItemsList[shopItemDto.ShopItemId] = shopItem;
                 }
-                var shop = shopDto.Adapt<Shop>();
+                var shop = GameObjectMapper.ToShop(shopDto);
                 shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
                 shop.OwnerCharacter = null;
                 shop.ShopItems = shopItemsList;

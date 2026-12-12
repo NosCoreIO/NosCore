@@ -14,7 +14,6 @@ public readonly record struct PlayerSpawn(
     CharacterDto Character,
     AccountDto Account,
     ScriptDto? Script,
-    int ServerId,
     Guid MapInstanceId,
     short PositionX,
     short PositionY,

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -282,6 +283,6 @@ namespace NosCore.Persistence.Tests
         }
 
         private IDao<TDto, TPk> Dao<TEntity, TDto, TPk>() where TEntity : class where TPk : struct =>
-            new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, World.DbContextBuilder);
+            new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, World.DbContextBuilder, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
     }
 }

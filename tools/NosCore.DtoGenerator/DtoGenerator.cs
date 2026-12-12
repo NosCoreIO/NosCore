@@ -116,7 +116,6 @@ namespace NosCore.DtoGenerator
                         {
                             propertyList += $"       [I18NFrom({i18nArguments.Arguments[0].ToString().TrimEnd(')')}Dto))]";
                             propertyList += $"       public I18NString {prop.Identifier} {{ get; set; }} = new I18NString();";
-                            propertyList += $"       [AdaptMember(\"{prop.Identifier}\")]";
                             propertyList += $"       public {prop.Type} {prop.Identifier}I18NKey {{ get; set; }}";
                         }
                         else
@@ -229,7 +228,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.DataAttributes;
 using NosCore.Data.Enumerations.I18N;
 using NodaTime;
-using Mapster;
 using System;
 
 namespace {classNamespace}

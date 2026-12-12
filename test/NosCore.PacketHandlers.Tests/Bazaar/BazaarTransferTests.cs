@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Algorithm.BazaarFeeService;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -72,7 +73,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             _hub = new InterceptingHub(_master.Hub);
             _saveService = new Mock<ISaveService>();
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder);
+                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder, EntityMapper.Instance);
             _options = new ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
         }
 

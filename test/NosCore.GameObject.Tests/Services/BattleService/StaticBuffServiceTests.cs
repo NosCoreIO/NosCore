@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
 using NosCore.Data.Enumerations.Buff;
 using System.Collections.Generic;
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
             _staticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance,
-                World.DbContextBuilder);
+                World.DbContextBuilder, EntityMapper.Instance);
             World.Inject(_staticBuffDao);
             _service = World.Create<StaticBuffService>();
         }

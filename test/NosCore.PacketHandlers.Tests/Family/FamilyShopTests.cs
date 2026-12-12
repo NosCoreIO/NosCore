@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -96,11 +97,11 @@ namespace NosCore.PacketHandlers.Tests.Family
             _published.Clear();
 
             var context = World.DbContextBuilder;
-            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context);
+            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context, EntityMapper.Instance);
             _familyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context);
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context, EntityMapper.Instance);
             var familyUpgradeDao = new Dao<Database.Entities.FamilyUpgrade, FamilyUpgradeDto, short>(
-                NullLogger<Dao<Database.Entities.FamilyUpgrade, FamilyUpgradeDto, short>>.Instance, context);
+                NullLogger<Dao<Database.Entities.FamilyUpgrade, FamilyUpgradeDto, short>>.Instance, context, EntityMapper.Instance);
             await familyUpgradeDao.TryInsertOrUpdateAsync(Upgrades).OrThrowAsync();
 
             _familyId = (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto

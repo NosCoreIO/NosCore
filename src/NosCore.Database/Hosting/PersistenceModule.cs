@@ -20,6 +20,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Database.Entities;
+using NosCore.Database.Mapping;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -28,16 +29,10 @@ namespace NosCore.Database.Hosting;
 
 public sealed class PersistenceModule : Autofac.Module
 {
-    private readonly Action<ContainerBuilder, Type>? _onDtoTypeRegistered;
-
-    public PersistenceModule(Action<ContainerBuilder, Type>? onDtoTypeRegistered = null)
-    {
-        _onDtoTypeRegistered = onDtoTypeRegistered;
-    }
-
     protected override void Load(ContainerBuilder builder)
     {
         builder.RegisterType<NosCoreContext>().As<DbContext>();
+        builder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
         builder.Register(c =>
             {
                 var contextFactory = c.Resolve<Func<DbContext>>();
@@ -52,15 +47,6 @@ public sealed class PersistenceModule : Autofac.Module
             .AsImplementedInterfaces()
             .SingleInstance()
             .AutoActivate();
-
-        if (_onDtoTypeRegistered != null)
-        {
-            foreach (var t in typeof(IStaticDto).Assembly.GetTypes()
-                .Where(p => typeof(IDto).IsAssignableFrom(p) && p.IsClass))
-            {
-                _onDtoTypeRegistered(builder, t);
-            }
-        }
 
         var registerMethod = typeof(PersistenceModule).GetMethod(nameof(RegisterDatabaseObject), BindingFlags.Public | BindingFlags.Static)
             ?? throw new MissingMethodException(nameof(PersistenceModule), nameof(RegisterDatabaseObject));
@@ -89,6 +75,10 @@ public sealed class PersistenceModule : Autofac.Module
     public static void MirrorTo(IServiceCollection services)
     {
         services.AddTransient<DbContext, NosCoreContext>();
+        foreach (var mapperInterface in typeof(EntityMapper).GetInterfaces())
+        {
+            services.AddSingleton(mapperInterface, EntityMapper.Instance);
+        }
         services.AddSingleton<IDaoTransactionScope>(sp =>
             new DaoTransactionScope(() => sp.GetRequiredService<DbContext>()));
 

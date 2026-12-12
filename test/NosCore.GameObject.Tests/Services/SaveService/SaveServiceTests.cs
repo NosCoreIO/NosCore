@@ -4,10 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
+using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
-using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -67,22 +68,22 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             // write through the scope's context.
             var contextBuilder = World.DbContextBuilder;
 
-            var itemInstanceDao = new Dao<ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, contextBuilder);
-            var inventoryItemInstanceDao = new Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, contextBuilder);
-            var staticBonusDao = new Dao<StaticBonus, StaticBonusDto, long>(NullLogger<Dao<StaticBonus, StaticBonusDto, long>>.Instance, contextBuilder);
+            var itemInstanceDao = new Dao<ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<ItemInstance, IItemInstanceDto?, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
+            var inventoryItemInstanceDao = new Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<Database.Entities.InventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
+            var staticBonusDao = new Dao<StaticBonus, StaticBonusDto, long>(NullLogger<Dao<StaticBonus, StaticBonusDto, long>>.Instance, contextBuilder, EntityMapper.Instance);
             StaticBonusDao = staticBonusDao;
-            var quicklistEntriesDao = new Dao<QuicklistEntry, QuicklistEntryDto, Guid>(NullLogger<Dao<QuicklistEntry, QuicklistEntryDto, Guid>>.Instance, contextBuilder);
-            var titleDao = new Dao<Title, TitleDto, Guid>(NullLogger<Dao<Title, TitleDto, Guid>>.Instance, contextBuilder);
-            var characterQuestDao = new Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>>.Instance, contextBuilder);
-            var characterQuestObjectiveDao = new Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>>.Instance, contextBuilder);
+            var quicklistEntriesDao = new Dao<QuicklistEntry, QuicklistEntryDto, Guid>(NullLogger<Dao<QuicklistEntry, QuicklistEntryDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
+            var titleDao = new Dao<Title, TitleDto, Guid>(NullLogger<Dao<Title, TitleDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
+            var characterQuestDao = new Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
+            var characterQuestObjectiveDao = new Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>(NullLogger<Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>>.Instance, contextBuilder, EntityMapper.Instance);
             CharacterQuestObjectiveDao = characterQuestObjectiveDao;
             ItemInstanceDao = itemInstanceDao;
             InventoryItemInstanceDao = inventoryItemInstanceDao;
-            var respawnDao = new Dao<Database.Entities.Respawn, RespawnDto, long>(NullLogger<Dao<Database.Entities.Respawn, RespawnDto, long>>.Instance, contextBuilder);
+            var respawnDao = new Dao<Database.Entities.Respawn, RespawnDto, long>(NullLogger<Dao<Database.Entities.Respawn, RespawnDto, long>>.Instance, contextBuilder, EntityMapper.Instance);
             RespawnDao = respawnDao;
 
             Buffs = World.Create<BuffService>();
-            StaticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance, contextBuilder);
+            StaticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance, contextBuilder, EntityMapper.Instance);
             StaticBuffs = new StaticBuffService(StaticBuffDao, Buffs, new Mock<ICardCatalog>().Object, World.Clock);
 
             var minilandService = new Mock<IMinilandService>();
@@ -226,7 +227,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private async Task<NosCore.GameObject.Services.MateService.Mate> OwnedPetAsync()
         {
             var pet = TestMates.Pet(Session.Character.CharacterId);
-            var row = await World.MateDao.TryInsertOrUpdateAsync(pet.Adapt<MateDto>());
+            var row = await World.MateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(pet));
             pet.MateId = row.MateId;
             Session.Character.Mates[pet.MateTransportId] = pet;
             return pet;

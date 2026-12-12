@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -133,10 +133,10 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             var map = maps.First(s => s.MapId == _entrances.Value.First().DestinationMapId);
-            var miniland = generator.CreateMapInstance(map.Adapt<Map.Map>(), Guid.NewGuid(), map.ShopAllowed,
+            var miniland = generator.CreateMapInstance(GameObjectMapper.ToMap(map), Guid.NewGuid(), map.ShopAllowed,
                 MapInstanceType.NormalInstance);
 
-            var minilandInfo = minilandInfoDto.Adapt<Miniland>();
+            var minilandInfo = GameObjectMapper.ToMiniland(minilandInfoDto);
             minilandInfo.MapInstanceId = miniland.MapInstanceId;
             minilandInfo.CharacterName = player.Name;
 
@@ -150,7 +150,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 .ToList() ?? new List<MinilandObjectDto>();
             foreach (var mlobjdto in minilandObjectsDto)
             {
-                var mlobj = mlobjdto.Adapt<MapDesignObject>();
+                var mlobj = GameObjectMapper.ToMapDesignObject(mlobjdto);
                 AddMinilandObject(mlobj, characterId,
                     listobjects.First(s => s.Id == mlobjdto.InventoryItemInstanceId));
             }

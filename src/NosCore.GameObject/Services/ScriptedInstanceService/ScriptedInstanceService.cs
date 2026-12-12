@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
@@ -25,7 +26,6 @@ using NosCore.Packets.ServerPackets.Portals;
 using System;
 using System.Collections.Concurrent;
 using System.Threading.Tasks;
-using Mapster;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Networking.ClientSession;
@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _npcMonsters = npcMonsters;
 
             _byMap = scriptedInstances
-                .Select(row => row.Adapt<ScriptedInstance>())
+                .Select(GameObjectMapper.ToScriptedInstance)
                 .GroupBy(s => s.MapId)
                 .ToDictionary(s => s.Key, s => s.OrderBy(o => o.PositionY).ThenBy(o => o.PositionX).ToList());
         }
@@ -241,7 +241,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
                 var id = Guid.NewGuid();
                 var mapInstance = _mapInstanceGeneratorService.Value.CreateMapInstance(
-                    map.Adapt<Map.Map>(), id, false, instanceType);
+                    GameObjectMapper.ToMap(map), id, false, instanceType);
                 mapInstance.MapIndexX = room.IndexX;
                 mapInstance.MapIndexY = room.IndexY;
                 mapInstance.ShownMapId = room.ShownMapId;

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
 using NosCore.Data.Enumerations.Interaction;
 using AutoFixture;
@@ -469,7 +470,6 @@ namespace NosCore.Tests.Shared
                 characterDto,
                 account,
                 null,
-                WorldConfiguration.Value.ServerId,
                 mapInstance.MapInstanceId,
                 characterDto.MapX,
                 characterDto.MapY,
@@ -515,7 +515,7 @@ namespace NosCore.Tests.Shared
 
         private IDao<TDto, TPk> Dao<TEntity, TDto, TPk>() where TEntity : class where TPk : struct
         {
-            var dao = new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, DbContextBuilder);
+            var dao = new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, DbContextBuilder, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
             Fixture.Inject<IDao<TDto, TPk>>(dao);
             return dao;
         }

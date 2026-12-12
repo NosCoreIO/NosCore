@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Serilog;
@@ -81,6 +82,7 @@ namespace NosCore.WebApi
                     containerBuilder.RegisterType<AuthHubClient>().AsImplementedInterfaces();
                     containerBuilder.RegisterType<NosCoreContext>().As<DbContext>();
                     containerBuilder.RegisterType<Dao<Account, AccountDto, long>>().As<IDao<AccountDto, long>>().SingleInstance();
+                    containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
 
                     containerBuilder.RegisterHasher();
                 });

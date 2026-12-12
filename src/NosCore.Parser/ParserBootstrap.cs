@@ -6,7 +6,6 @@
 
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +20,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Database;
 using NosCore.Database.Entities;
+using NosCore.Database.Mapping;
 using NosCore.Database.Entities.Base;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Helpers;
@@ -92,6 +92,7 @@ namespace NosCore.Parser
 
             containerBuilder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>().As<IDao<IItemInstanceDto?, Guid>>()
                 .SingleInstance();
+            containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
         }
 
         public static async Task Main(string[] args)
@@ -118,11 +119,6 @@ namespace NosCore.Parser
                     services.AddLogging(builder => builder.AddFilter("Microsoft", LogLevel.Warning));
                     services.Configure<ConsoleLifetimeOptions>(o => o.SuppressStatusMessages = true);
                     services.AddHostedService<Parser>();
-
-                    TypeAdapterConfig.GlobalSettings.Default.IgnoreAttribute(typeof(I18NFromAttribute));
-                    TypeAdapterConfig.GlobalSettings.Default
-                        .IgnoreMember((member, side) => side == MemberSide.Destination && member.Type.GetInterfaces().Contains(typeof(IEntity))
-                            || (member.Type.GetGenericArguments().Any() && member.Type.GetGenericArguments()[0].GetInterfaces().Contains(typeof(IEntity))));
                 })
                 .Build();
         }

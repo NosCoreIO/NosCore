@@ -4,12 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
 using System.Collections.Frozen;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
-using Mapster;
 using NosCore.GameObject.Infastructure;
 
 namespace NosCore.GameObject.Services.ItemGenerationService
@@ -33,13 +33,7 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                 .ToDictionary(g => g.Key, g => g.Min(i => i.VNum));
         }
 
-        // Some hosts map without names, so the definition carries its names over itself.
-        private static Item.Item ToItem(ItemDto dto)
-        {
-            var item = dto.Adapt<Item.Item>();
-            item.Name = dto.Name;
-            return item;
-        }
+        private static Item.Item ToItem(ItemDto dto) => GameObjectMapper.ToItem(dto);
 
         public Item.Item? GetItem(short vnum) => _items.GetValueOrDefault(vnum);
 

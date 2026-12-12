@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -54,7 +55,7 @@ namespace NosCore.Parser.Tests
         private sealed class Database
         {
             private static IDao<TDto, TPk> Dao<TEntity, TDto, TPk>(Func<NosCoreContext> context) where TEntity : class where TPk : struct =>
-                new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, context);
+                new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, context, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
 
             public Database()
             {

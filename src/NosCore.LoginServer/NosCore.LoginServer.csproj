@@ -15,7 +15,6 @@
   <ItemGroup>
     <PackageReference Include="Autofac" />
     <PackageReference Include="Autofac.Extensions.DependencyInjection" />
-    <PackageReference Include="FastExpressionCompiler" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
     <PackageReference Include="Polly" />
     <PackageReference Include="Serilog.Extensions.Logging" />

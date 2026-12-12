@@ -4,10 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
-using FastExpressionCompiler;
-using Mapster;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -86,6 +85,7 @@ namespace NosCore.LoginServer
             containerBuilder.RegisterModule<NetworkingModule>();
 
             containerBuilder.RegisterType<NosCoreContext>().As<DbContext>();
+            containerBuilder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
             containerBuilder.RegisterType<Dao<Account, AccountDto, long>>().As<IDao<AccountDto, long>>()
                 .SingleInstance();
             containerBuilder.RegisterType<Dao<Database.Entities.Character, CharacterDto, long>>().As<IDao<CharacterDto, long>>()
@@ -162,8 +162,6 @@ namespace NosCore.LoginServer
                     services.RemoveAll<IHttpMessageHandlerBuilderFilter>();
                     services.Configure<ConsoleLifetimeOptions>(o => o.SuppressStatusMessages = true);
                     services.AddHostedService<LoginServer>();
-                    TypeAdapterConfig.GlobalSettings.EnableJsonMapping();
-                    TypeAdapterConfig.GlobalSettings.Compiler = exp => exp.CompileFast();
                 })
                 .Build();
         }

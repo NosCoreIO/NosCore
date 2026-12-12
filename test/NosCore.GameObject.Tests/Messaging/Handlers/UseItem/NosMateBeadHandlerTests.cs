@@ -4,11 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Mapping;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Mapster;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -287,7 +287,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task<Mate> OwnedAsync(Mate mate)
         {
-            var saved = await World.MateDao.TryInsertOrUpdateAsync(mate.Adapt<MateDto>());
+            var saved = await World.MateDao.TryInsertOrUpdateAsync(GameObjectMapper.ToMateDto(mate));
             mate.MateId = saved.NotNull().MateId;
             _session.Character.Mates[mate.MateTransportId] = mate;
             return mate;

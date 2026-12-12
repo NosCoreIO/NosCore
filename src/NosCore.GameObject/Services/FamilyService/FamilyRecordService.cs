@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             await using var transaction = daoTransactionScope.Begin();
-            if (family != null && await familyDao.TryInsertOrUpdateAsync(stored.Adapt<FamilyDto>()) == null)
+            if (family != null && await familyDao.TryInsertOrUpdateAsync(GameObjectMapper.ToFamilyDto(stored)) == null)
             {
                 return false;
             }
@@ -243,7 +243,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return null;
             }
 
-            var family = dto.Adapt<Family>();
+            var family = GameObjectMapper.ToFamily(dto);
             family.Members = familyCharacterDao.Where(s => s.FamilyId == familyId)?.ToList() ?? new List<FamilyCharacterDto>();
             return family;
         }

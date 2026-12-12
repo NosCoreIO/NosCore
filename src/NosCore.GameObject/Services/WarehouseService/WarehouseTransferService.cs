@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Mapster;
+using NosCore.GameObject.Mapping;
 using Microsoft.Extensions.Logging;
 using NosCore.Core.Dao;
 using NosCore.Dao.Interfaces;
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 {
                     OwnerId = warehouse.OwnerId,
                     WarehouseType = warehouse.Type,
-                    ItemInstance = stored.Adapt<ItemInstanceDto>(),
+                    ItemInstance = GameObjectMapper.ToItemInstanceDto(stored),
                     Slot = warehouseSlot
                 });
             }
@@ -225,7 +225,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 {
                     // A failed return leaves the taken amount in its own row rather than in the warehouse.
                     await warehouseHub.ReturnWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, warehouseSlot,
-                        taken.Adapt<ItemInstanceDto>()).OrThrowAsync();
+                        GameObjectMapper.ToItemInstanceDto(taken)).OrThrowAsync();
                 }
 
                 await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace });
@@ -268,7 +268,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 }
 
                 if (!await warehouseHub.SplitWarehouseItemAsync(warehouse.OwnerId, warehouse.Type,
-                        sourceSlot, destinationSlot, split.Adapt<ItemInstanceDto>()))
+                        sourceSlot, destinationSlot, GameObjectMapper.ToItemInstanceDto(split)))
                 {
                     _ = await itemInstanceDao.TryDeleteAsync(split.Id);
                     return;

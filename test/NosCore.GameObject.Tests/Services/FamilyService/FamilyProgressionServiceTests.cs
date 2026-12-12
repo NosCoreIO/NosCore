@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -46,9 +47,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             World = await TestWorld.CreateAsync();
             var context = World.DbContextBuilder;
-            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context);
+            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context, EntityMapper.Instance);
             _familyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context);
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context, EntityMapper.Instance);
             _familyId = (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto
             {
                 Name = "Testers", FamilyLevel = 1, MaxSize = 50, FamilyMessage = string.Empty
@@ -58,7 +59,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 FamilyId = _familyId, CharacterId = MemberId, Authority = FamilyAuthority.Head, DailyMessage = string.Empty
             }).OrThrowAsync();
             _questProgressDao = new Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>>.Instance, context);
+                NullLogger<Dao<Database.Entities.FamilyQuestProgress, FamilyQuestProgressDto, long>>.Instance, context, EntityMapper.Instance);
             _quests =
             [
                 Achievement(LevelTwo, FamilyQuestObjective.FamilyLevel, target: 1, parameter: 2),
@@ -83,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             ];
             _service = new FamilyProgressionService(_familyDao, _familyCharacterDao, _questProgressDao,
                 new Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>(
-                    NullLogger<Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>>.Instance, context),
+                    NullLogger<Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>>.Instance, context, EntityMapper.Instance),
                 _quests, _curve,
                 new DaoTransactionScope(context), World.Clock);
         }
