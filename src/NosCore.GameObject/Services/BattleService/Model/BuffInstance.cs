@@ -64,6 +64,9 @@ public sealed record BuffInstance(
 
     public int BadEffectsBlocked { get; init; }
 
+    // Critical hits whose damage 66/51 held down to its cap.
+    public int CriticalDamageCapsSpent { get; init; }
+
     public int HitsTaken { get; init; }
 
     public long DamageTaken { get; init; }

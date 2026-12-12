@@ -117,5 +117,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(0, Bearer.BuffState().NotNull().Values.Single().CriticalHitsTaken);
         }
+
+        [TestMethod]
+        public void ACriticalDamageCapHoldsDownOnlyItsCountOfHeavyCriticals()
+        {
+            Carry(BCard(BCardEffect.VulcanoElementBuffCriticalDamageCap, 7000, 2));
+
+            Assert.IsNull(Service.SpendCriticalDamageCap(Bearer, 5000));
+            Assert.AreEqual(7000, Service.SpendCriticalDamageCap(Bearer, 9000));
+            Assert.AreEqual(7000, Service.SpendCriticalDamageCap(Bearer, 9000));
+            Assert.IsNull(Service.SpendCriticalDamageCap(Bearer, 9000));
+        }
     }
 }

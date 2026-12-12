@@ -1055,6 +1055,31 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
+    public async Task ApplyKillerHpCardsAsync(IAliveEntity victim, IAliveEntity killer)
+    {
+        var percent = GetActiveBuffs(victim).SelectMany(b => b.BCards).Sum(b => b.Effect() switch
+        {
+            BCardEffect.SniperAttackKillerHpIncreasing => b.FirstData,
+            BCardEffect.SniperAttackKillerHpReducing => -b.FirstData,
+            _ => 0,
+        });
+        if (percent == 0 || !killer.IsAlive)
+        {
+            return;
+        }
+
+        var missing = Math.Max(0, killer.MaxHp - killer.Hp);
+        var hp = (int)Math.Clamp(killer.Hp + (long)missing * percent / 100, 1, killer.MaxHp);
+        var hpChange = hp - killer.Hp;
+        if (hpChange == 0)
+        {
+            return;
+        }
+
+        killer.Hp = hp;
+        await ShowVitalsAsync(killer, hpChange);
+    }
+
     private async Task ApplyTimeoutBuffAsync(IAliveEntity target, BuffInstance expired)
     {
         if (expired.FromSkill)

@@ -25,10 +25,10 @@ public sealed class RegenerationService(
 {
     // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
     // armour shells' resting options only while sitting.
-    private (int Hp, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
+    private (int Hp, int HpPercent, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
     {
         var gear = equipmentStatsService.Resolve(character);
-        int hp = 0, mp = 0, mpPercent = 0;
+        int hp = 0, hpPercent = 0, mp = 0, mpPercent = 0;
         if (character.IsSitting)
         {
             hp += gear.RestingHpRecovery;
@@ -48,10 +48,12 @@ public sealed class RegenerationService(
                 case BCardEffect.RecoveryMpRecoveryDecreased: mp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
                 case BCardEffect.RecoveryMpRecoveryPercentIncreased: mpPercent += card.FirstData; break;
                 case BCardEffect.RecoveryMpRecoveryPercentReduced: mpPercent -= card.FirstData; break;
+                case BCardEffect.DamageConvertingSkillHpRecoveryIncreased: hpPercent += card.FirstData; break;
+                case BCardEffect.DamageConvertingSkillHpRecoveryDecreased: hpPercent -= card.FirstData; break;
             }
         }
 
-        return (hp, mp, mpPercent);
+        return (hp, hpPercent, mp, mpPercent);
     }
 
     public void NotifyDamaged(PlayerComponentBundle character)
@@ -74,8 +76,8 @@ public sealed class RegenerationService(
             mpRate = recoveryRates.GetStandingRate(mpRate, character.Level);
         }
 
-        var (hpBonus, mpBonus, mpPercent) = RecoveryBonus(character);
-        hpRate += hpBonus;
+        var (hpBonus, hpPercent, mpBonus, mpPercent) = RecoveryBonus(character);
+        hpRate = (hpRate + hpBonus) * (100 + hpPercent) / 100;
         mpRate = (mpRate + mpBonus) * (100 + mpPercent) / 100;
 
         if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery))
