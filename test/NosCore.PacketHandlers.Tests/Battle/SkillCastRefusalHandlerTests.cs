@@ -4,130 +4,150 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.EquipmentService;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
 namespace NosCore.PacketHandlers.Tests.Battle
 {
+    // Reagents and ammunition are checked and spent by SkillCastService (SkillReagentTests,
+    // SkillAmmunitionTests); these check how both cast handlers act on its answer.
     [TestClass]
-    public class SkillReagentPacketHandlerTests
+    public class SkillCastRefusalHandlerTests
     {
         private const short Bandage = 2087;
         private const short CastId = 16;
+        private const int MpCost = 15;
 
         private TestWorld World;
         private ClientSession _session;
         private ClientSession _ally;
         private Mock<IBattleService> _battleService;
+        private Mock<ISkillCastService> _skillCast;
         private CharacterSkill _skill;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.ItemList.Add(new Item { Type = NoscorePocketType.Etc, VNum = Bandage });
             _session = await World.CreateSessionAsync();
             _ally = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(1);
             _ally.Character.MapInstance = World.GetBaseMap(1);
-            _session.Character.Mp = 100;
-            World.Freeze<Mock<IEquipmentStatsService>>()
-                .Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _battleService = World.Freeze<Mock<IBattleService>>();
             _battleService.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
                 .ReturnsAsync(true);
             _battleService.Setup(b => b.HitArea(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<HitArguments>()))
                 .ReturnsAsync(true);
-            World.UseReal<ISkillCastService, SkillCastService>();
             _skill = new CharacterSkill
             {
-                Skill = new SkillDto { SkillVNum = 238, CastId = CastId, Range = 3, MpCost = 15, Cooldown = 50, SkillType = 1, ItemVNum = Bandage },
+                Skill = new SkillDto { SkillVNum = 238, CastId = CastId, Range = 3, MpCost = MpCost, SkillType = 1, ItemVNum = Bandage },
             };
-            _session.Character.Skills = new ConcurrentDictionary<short, CharacterSkill> { [238] = _skill };
+            _skillCast = World.Freeze<Mock<ISkillCastService>>();
+            _skillCast.Setup(s => s.FindLearned(It.IsAny<PlayerComponentBundle>(), CastId)).Returns(_skill);
+            TheCastIs_(SkillCastRefusal.None);
         }
 
         [TestMethod]
-        public async Task ATargetedCastWithoutTheReagentIsRefusedWithTheClientsMessage()
+        public async Task ATargetedCastMissingItsReagentIsRefusedWithTheClientsMessage()
         {
-            await new Spec("A skill cast on a player without its reagent is cancelled with the missing-item message and costs nothing")
+            await new Spec("A skill cast on a player that lacks its reagent is cancelled with the missing-item message and costs nothing")
+                .Given(TheCastIs_, SkillCastRefusal.MissingItem)
                 .WhenAsync(CastingOnTheAlly)
                 .Then(TheMissingItemMessageShouldNameTheBandage)
                 .And(ACancelShouldBeSent)
-                .And(TheBattleServiceShouldNotBeCalled)
-                .And(TheCharacterShouldHave_Mp, 100)
-                .And(TheSkillShouldNotBeOnCooldown)
+                .And(TheBattleServiceShouldBeAsked_Times, 0)
+                .And(NothingShouldBeSpent)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ATargetedCastWithTheReagentUsesOneUp()
+        public async Task ATargetedCastWithoutAmmunitionIsRefusedWithTheClientsMessage()
         {
-            await new Spec("A skill cast on a player with its reagent goes through and takes one reagent")
-                .Given(TheCharacterCarries_Bandages, (short)2)
+            await new Spec("A shot with no ammunition is cancelled with the no-ammo message")
+                .Given(TheCastIs_, SkillCastRefusal.NoAmmo)
                 .WhenAsync(CastingOnTheAlly)
-                .Then(TheBattleServiceShouldBeCalled)
-                .And(TheCharacterShouldCarry_Bandages, 1)
-                .And(TheBagChangeShouldBeSent)
+                .Then(TheNoAmmoMessageShouldBeSent)
+                .And(ACancelShouldBeSent)
+                .And(TheBattleServiceShouldBeAsked_Times, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAcceptedTargetedCastIsSpent()
+        {
+            await new Spec("A skill cast on a player the battle service accepts is spent once")
+                .WhenAsync(CastingOnTheAlly)
+                .Then(TheBattleServiceShouldBeAsked_Times, 1)
+                .And(TheCastShouldBeSpent)
                 .And(NoMissingItemMessageShouldBeSent)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ACastTheBattleServiceRefusesKeepsTheReagent()
+        public async Task ACastTheBattleServiceRefusesIsNotSpent()
         {
-            await new Spec("A skill cast the battle service refuses keeps its reagent")
-                .Given(TheCharacterCarries_Bandages, (short)2)
-                .And(TheBattleServiceRefuses)
+            await new Spec("A skill cast the battle service refuses keeps its mana, reagent and ammunition")
+                .Given(TheBattleServiceRefuses)
                 .WhenAsync(CastingOnTheAlly)
-                .Then(TheCharacterShouldCarry_Bandages, 2)
+                .Then(NothingShouldBeSpent)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AGroundCastWithoutTheReagentIsRefusedWithTheClientsMessage()
+        public async Task AGroundCastMissingItsReagentIsRefusedWithTheClientsMessage()
         {
-            await new Spec("A skill cast at a cell without its reagent is cancelled with the missing-item message")
+            await new Spec("A skill cast at a cell that lacks its reagent is cancelled with the missing-item message")
+                .Given(TheCastIs_, SkillCastRefusal.MissingItem)
                 .WhenAsync(CastingAtACell)
                 .Then(TheMissingItemMessageShouldNameTheBandage)
+                .And(ACancelShouldBeSent)
+                .And(TheAreaShouldNotBeHit)
+                .And(NothingShouldBeSpent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGroundCastWithoutAmmunitionIsRefusedWithTheClientsMessage()
+        {
+            await new Spec("A shot at a cell with no ammunition is cancelled with the no-ammo message")
+                .Given(TheCastIs_, SkillCastRefusal.NoAmmo)
+                .WhenAsync(CastingAtACell)
+                .Then(TheNoAmmoMessageShouldBeSent)
                 .And(ACancelShouldBeSent)
                 .And(TheAreaShouldNotBeHit)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AGroundCastWithTheReagentUsesOneUp()
+        public async Task AnAcceptedGroundCastIsSpent()
         {
-            await new Spec("A skill cast at a cell with its reagent goes through and takes one reagent")
-                .Given(TheCharacterCarries_Bandages, (short)1)
+            await new Spec("A skill cast at a cell the battle service accepts is spent once")
                 .WhenAsync(CastingAtACell)
-                .Then(TheCharacterShouldCarry_Bandages, 0)
-                .And(TheBagChangeShouldBeSent)
+                .Then(TheCastShouldBeSpent)
                 .ExecuteAsync();
         }
 
-        private void TheCharacterCarries_Bandages(short amount) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
-                World.GenerateItemProvider().Create(Bandage, amount), _session.Character.CharacterId), NoscorePocketType.Etc, 0);
+        private void TheCastIs_(SkillCastRefusal refusal)
+        {
+            var mpCost = MpCost;
+            _skillCast.Setup(s => s.Check(It.IsAny<PlayerComponentBundle>(), _skill, out mpCost)).Returns(refusal);
+        }
 
         private void TheBattleServiceRefuses() =>
             _battleService.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
@@ -163,28 +183,25 @@ namespace NosCore.PacketHandlers.Tests.Battle
         private void NoMissingItemMessageShouldBeSent() =>
             Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.MissingItemForSkill));
 
+        private void TheNoAmmoMessageShouldBeSent() =>
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoAmmo },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+
         private void ACancelShouldBeSent() =>
             PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelAutoAttack, TargetId = CastId },
                 _session.LastPackets.OfType<CancelPacket>().Single());
 
-        private void TheBattleServiceShouldBeCalled() =>
-            _battleService.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Once);
-
-        private void TheBattleServiceShouldNotBeCalled() =>
-            _battleService.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Never);
+        private void TheBattleServiceShouldBeAsked_Times(int times) =>
+            _battleService.Verify(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()),
+                Times.Exactly(times));
 
         private void TheAreaShouldNotBeHit() =>
             _battleService.Verify(b => b.HitArea(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<HitArguments>()), Times.Never);
 
-        private void TheCharacterShouldHave_Mp(int mp) => Assert.AreEqual(mp, _session.Character.Mp);
+        private void TheCastShouldBeSpent() =>
+            _skillCast.Verify(s => s.SpendAsync(It.IsAny<PlayerComponentBundle>(), _skill, MpCost), Times.Once);
 
-        private void TheSkillShouldNotBeOnCooldown() => Assert.IsNull(_skill.LastUse);
-
-        private void TheCharacterShouldCarry_Bandages(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(Bandage));
-
-        private void TheBagChangeShouldBeSent() =>
-            Assert.IsTrue(_session.LastPackets.OfType<IvnPacket>().Any(p => p.Type == PocketType.Etc
-                && p.IvnSubPackets.NotNull().Single().Slot == 0));
+        private void NothingShouldBeSpent() =>
+            _skillCast.Verify(s => s.SpendAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterSkill>(), It.IsAny<int>()), Times.Never);
     }
 }
