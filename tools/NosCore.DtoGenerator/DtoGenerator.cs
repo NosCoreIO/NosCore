@@ -40,6 +40,11 @@ namespace NosCore.DtoGenerator
 
         private static void Execute(SourceProductionContext context, Compilation sourceCompilation, ImmutableArray<AdditionalText> additionalFiles)
         {
+            if (sourceCompilation.AssemblyName != "NosCore.Data")
+            {
+                return;
+            }
+
             var path = Path.GetDirectoryName(additionalFiles.First(f => f.Path.EndsWith(".csproj")).Path);
             var files = Directory.GetFiles(path, "*.cs", SearchOption.AllDirectories);
             var options = (sourceCompilation as CSharpCompilation)?.SyntaxTrees.FirstOrDefault()?.Options as CSharpParseOptions

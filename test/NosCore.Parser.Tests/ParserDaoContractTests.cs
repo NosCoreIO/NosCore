@@ -11,6 +11,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Database;
 using NosCore.Database.Hosting;
+using NosCore.Database.Mapping;
 using NosCore.Database.Entities;
 using NosCore.Parser.Parsers;
 using NosCore.Parser;
@@ -37,7 +38,7 @@ namespace NosCore.Parser.Tests
                 .UseInMemoryDatabase(Guid.NewGuid().ToString()).Options);
             var model = context.Model;
 
-            var registrable = PersistenceModule.DiscoverDaoMappings()
+            var registrable = DaoPairs.All
                 .Select(mapping => mapping.DtoType)
                 .ToHashSet();
             var mismatches = new List<string>();
@@ -70,7 +71,7 @@ namespace NosCore.Parser.Tests
 
                     if (!registrable.Contains(dtoType))
                     {
-                        mismatches.Add($"{parser.Name}: {dtoType.Name} is not registered by DiscoverDaoMappings");
+                        mismatches.Add($"{parser.Name}: {dtoType.Name} is not registered by DaoPairs");
                         continue;
                     }
 

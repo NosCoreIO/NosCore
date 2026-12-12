@@ -10,7 +10,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Database.Entities;
-using NosCore.Database.Hosting;
+using Microsoft.EntityFrameworkCore;
 using NosCore.Database.Mapping;
 
 namespace NosCore.Database.Tests
@@ -19,9 +19,27 @@ namespace NosCore.Database.Tests
     public class EntityMapperTests
     {
         [TestMethod]
-        public void EveryDaoHasAMapper()
+        public void EveryTableWithADtoIsADaoPair()
         {
-            var missing = PersistenceModule.DiscoverDaoMappings()
+            var options = new DbContextOptionsBuilder<NosCoreContext>().UseNosCoreDatabase("Host=design-time-only").Options;
+            using var context = new NosCoreContext(options);
+            var dtos = typeof(IDto).Assembly.GetTypes()
+                .Where(t => t.IsClass && typeof(IDto).IsAssignableFrom(t) && !typeof(IItemInstanceDto).IsAssignableFrom(t))
+                .ToDictionary(t => t.Name.ToLowerInvariant());
+            var expected = context.Model.GetEntityTypes()
+                .Where(e => e.FindPrimaryKey() != null && dtos.ContainsKey($"{e.ClrType.Name}dto".ToLowerInvariant()))
+                .Select(e => $"{e.ClrType.Name}:{e.FindPrimaryKey()?.Properties.Single().ClrType.Name}")
+                .Order()
+                .ToList();
+            var generated = DaoPairs.All.Select(p => $"{p.DbType.Name}:{p.PkType.Name}").Order().ToList();
+
+            CollectionAssert.AreEqual(expected, generated);
+        }
+
+        [TestMethod]
+        public void EveryDaoPairHasAMapper()
+        {
+            var missing = DaoPairs.All
                 .Where(m => !typeof(IDaoMapper<,>).MakeGenericType(m.DbType, m.DtoType).IsInstanceOfType(EntityMapper.Instance))
                 .Select(m => $"{m.DbType.Name} -> {m.DtoType.Name}")
                 .ToList();

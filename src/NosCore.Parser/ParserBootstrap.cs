@@ -53,6 +53,13 @@ namespace NosCore.Parser
             }
         }
 
+        private sealed class DaoRegistration(ContainerBuilder containerBuilder) : IDaoPairVisitor
+        {
+            public void Visit<TDto, TDb, TPk>(bool isStatic)
+                where TDb : class
+                where TPk : struct => RegisterDatabaseObject<TDto, TDb, TPk>(containerBuilder, isStatic);
+        }
+
         private static void InitializeConfiguration(string[] args, IServiceCollection services)
         {
             var conf = ConfiguratorBuilder.InitializeConfiguration(args, new[] { "logger.yml", "parser.yml" });
@@ -82,13 +89,7 @@ namespace NosCore.Parser
             containerBuilder.RegisterType<MonsterStatService>().As<IMonsterStatService>().SingleInstance();
             containerBuilder.RegisterType<ImportFactory>();
             containerBuilder.RegisterType<PacketTrace>();
-            var registerDatabaseObject = typeof(ParserBootstrap).GetMethod(nameof(RegisterDatabaseObject));
-
-            foreach (var mapping in Database.Hosting.PersistenceModule.DiscoverDaoMappings())
-            {
-                registerDatabaseObject?.MakeGenericMethod(mapping.DtoType, mapping.DbType, mapping.PkType).Invoke(null,
-                    new[] { containerBuilder, (object)mapping.IsStatic });
-            }
+            DaoPairs.Visit(new DaoRegistration(containerBuilder));
 
             containerBuilder.RegisterType<Dao<ItemInstance, IItemInstanceDto?, Guid>>().As<IDao<IItemInstanceDto?, Guid>>()
                 .SingleInstance();
