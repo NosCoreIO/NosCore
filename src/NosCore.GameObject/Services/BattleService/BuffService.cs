@@ -963,14 +963,15 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             var effect = bCard.Effect();
             if (bCard.AppliesToCaster != onCaster
                 || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving or BCardEffect.MeditationSkillSacrifice
-                    or BCardEffect.TriggerOnSelfAndOwnerChance))
+                    or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.InflictByCurrentHpChance
+                    or BCardEffect.InflictByMissingHpChance))
             {
                 continue;
             }
 
             // Sacrifice's own card goes to whoever casts it: they take the blows meant for its target.
             var recipient = effect == BCardEffect.MeditationSkillSacrifice ? caster : target;
-            if (recipient == null || !randomProvider.RollsPercent(bCard.FirstData))
+            if (recipient == null || !randomProvider.RollsPercent(Chance(bCard, effect, recipient)))
             {
                 continue;
             }
@@ -1167,6 +1168,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         return bCards.Where(b => b.Chance is 0 or >= 100 || randomProvider.RollsPercent(b.Chance)).ToArray();
     }
+
+    // The HP-scaled ones read the target's share of HP: a skill that marks a foe close to death lands
+    // more often the more HP the foe is missing.
+    private static int Chance(BCardDto bCard, BCardEffect effect, IAliveEntity recipient) => effect switch
+    {
+        BCardEffect.InflictByCurrentHpChance when recipient.MaxHp > 0 => (int)((long)bCard.FirstData * recipient.Hp / recipient.MaxHp),
+        BCardEffect.InflictByMissingHpChance when recipient.MaxHp > 0 =>
+            (int)((long)bCard.FirstData * (recipient.MaxHp - recipient.Hp) / recipient.MaxHp),
+        BCardEffect.InflictByCurrentHpChance or BCardEffect.InflictByMissingHpChance => 0,
+        _ => bCard.FirstData,
+    };
 
     private static BuffType ClassifyBuffType(CardDto card) => card.BuffType;
 

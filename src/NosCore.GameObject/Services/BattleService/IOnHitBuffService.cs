@@ -8,11 +8,15 @@ using System.Collections.Generic;
 using System.Threading.Tasks;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
 public interface IOnHitBuffService
 {
     Task TriggerAsync(IAliveEntity attacker, IAliveEntity defender, bool defenderKilled, IReadOnlyList<BCardDto> skillBCards,
-        bool usesSecondaryWeapon);
+        bool usesSecondaryWeapon, ElementType skillElement = ElementType.Neutral);
+
+    // An attack the defender dodged: its cards that answer a dodge roll their card on the defender.
+    Task DodgedAsync(IAliveEntity defender);
 }

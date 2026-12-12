@@ -639,6 +639,16 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       shows over the character; a support skill costs no HP
 - [ ] Under card 899 (Under the Waterfall, 57/21) with a level 4 or lower debuff on, take a hit: one such debuff goes
 
+### Cards that react to a hit, a dodge or a shadow blow — BCard types 91/11, 92/11, 97/11-12 and 97/41
+
+- [ ] Under card 694 (Withstand, 92/11) let a hostile monster hit the character: card 703 (Opportunity to Attack)
+      lands on the character and its icon shows next to Withstand
+- [ ] Under card 688 (Sidestep, 91/11) dodge a hit: card 689 (Enlightenment) lands on the character
+- [ ] A target under card 747 (Night Terror, 97/41) sometimes gets card 753 (Heart Attack) when hit by a shadow
+      skill, never by a skill of another element
+- [ ] Uppercut (skill 650, 97/12) lands Shadow of Death more often the less HP the target has left, and never on a
+      target at full HP
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile
