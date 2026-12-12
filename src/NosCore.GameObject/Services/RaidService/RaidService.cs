@@ -20,6 +20,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
@@ -55,7 +56,8 @@ namespace NosCore.GameObject.Services.RaidService
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
             IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
-            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistHub blacklistHub)
+            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistHub blacklistHub,
+            IEquipmentStatsService equipmentStatsService)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -806,6 +808,7 @@ namespace NosCore.GameObject.Services.RaidService
             await GiveRaidBoxAsync(member, raid);
             var extraBoxChance = buffService.GetActiveBuffs(member.Character).SelectMany(b => b.BCards)
                 .Concat(passiveSkillService.GetBCards(member.Character))
+                .Concat(equipmentStatsService.Resolve(member.Character).BCards ?? [])
                 .Where(b => b.Effect() == BCardEffect.ExtraRaidBoxChance)
                 .Sum(b => b.FirstData);
             if (extraBoxChance > 0 && random.Next(0, 100) < extraBoxChance)

@@ -248,6 +248,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASelfAndOwnerCardGoesOnTheCaster()
+        {
+            RollGives(0);
+            var selfAndOwner = Declares(BCardEffect.TriggerOnSelfAndOwnerChance, 100, BlessingCardId);
+            selfAndOwner.AppliesToCaster = true;
+
+            await _service.InflictCasterCardsAsync(_caster, new[] { selfAndOwner });
+
+            Assert.IsTrue(_service.HasBuff(_caster, BlessingCardId));
+        }
+
+        [TestMethod]
         public async Task AMonsterImmuneToDebuffsResistsABadCard()
         {
             RollGives(0);

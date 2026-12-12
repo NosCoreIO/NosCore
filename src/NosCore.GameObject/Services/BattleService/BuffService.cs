@@ -913,7 +913,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             var bCard = skillBCards[i];
             var effect = bCard.Effect();
             if (bCard.AppliesToCaster != onCaster
-                || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving or BCardEffect.MeditationSkillSacrifice))
+                || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving or BCardEffect.MeditationSkillSacrifice
+                    or BCardEffect.TriggerOnSelfAndOwnerChance))
             {
                 continue;
             }
