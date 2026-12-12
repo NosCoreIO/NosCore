@@ -5557,6 +5557,8 @@ Before each clear whose `lev` is compared, set the level and the job level again
 `$SetJobLevel`: both bars then start empty, so one clear's gain cannot reach the next level. Keep the
 job level under its cap (20 for an Adventurer, 80 for the other classes), where job experience is
 thrown away. A level-up or a capped job level leaves `lev` short of the gain and proves nothing.
+Take off every experience bonus except Tart Hapendam's Martial Arts (buff 684): gear, medals and
+other buffs.
 
 - [ ] Clear it killing every monster, walking into all seven rooms and keeping both guards alive:
       Mission Clear shows the points, the monsters killed, 7 rooms, 2 NPCs left, and a "Perfect"
@@ -5569,9 +5571,9 @@ thrown away. A level-up or a capped job level leaves `lev` short of the gain and
       for Tart Hapendam's Martial Arts (buff 684), which every character up to level 80 carries
 - [ ] Clear it again at level 15: the `score` line has the same values for the same kills, and
       `lev` grows by four times both (twice for the level, twice for buff 684)
-- [ ] Remove every other experience bonus (gear, medal, other buffs), then clear it at level 81,
-      where buff 684 is gone: the window shows 0 points, and `lev` grows by exactly the `score`
-      line's experience and job experience
+- [ ] Set level 81 and enter the run: entering takes buff 684 off, so check that its icon is gone
+      before the first kill. Clear it: the window shows 0 points, and `lev` grows by exactly the
+      `score` line's experience and job experience
 - [ ] Let the clock run out: `lev` does not move
 - [ ] Lure monsters onto a guard until it dies, then clear the run: the window shows 1 NPC left
       and no "Perfect" stamp on the NPCs. If the monsters never attack the guard, note that this
@@ -5589,8 +5591,8 @@ thrown away. A level-up or a capped job level leaves `lev` short of the gain and
       own clear and their own level penalty
 - [ ] In a party of two, have the member leave the time-space (the instance exit or a return
       scroll) as the leader walks onto the last exit, so the member changes map while Mission Clear
-      is handed out. If the member sees the window, their `lev` still grows by the window's
-      experience and job experience, their stone is gone and the stone shows as done on the map.
+      is handed out. If the member sees the window, their `lev` still grows by their `score`
+      line's experience and job experience, times their level's boost and buff 684 as above, their stone is gone and the stone shows as done on the map.
       The timing is hard to hit by hand; note when the member left before the window opened, since
       the check then proves nothing
 - [ ] Let the clock run out: the failure window opens ("Failed because time ran out.") and the
