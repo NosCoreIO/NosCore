@@ -14,3 +14,5 @@ NOSDI006 | NosCore.DependencyInjection | Error | GameEventRouteGenerator, game e
 NOSHUB001 | NosCore.Hubs | Error | MasterHubGenerator, master hub has no implementation
 NOSHUB002 | NosCore.Hubs | Error | MasterHubGenerator, master hub method must return a Task
 NOSHUB003 | NosCore.Hubs | Error | MasterHubGenerator, master hub methods need distinct names
+NOSFWD001 | NosCore.Forwarding | Error | GuardedForwarderGenerator, guarded forwarder cannot forward this member
+NOSFWD002 | NosCore.Forwarding | Error | GuardedForwarderGenerator, guarded forwarder must be partial
