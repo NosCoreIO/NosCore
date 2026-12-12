@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Options;
 using NosCore.Core;
 using NosCore.Core.Configuration;
+using NosCore.Core.Encryption;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.WebApi;
 using NosCore.Data.Dto;
@@ -69,7 +70,7 @@ namespace NosCore.GameObject.Services.LoginService
                 var acc = await accountDao.FirstOrDefaultAsync(s => s.Name == username);
 
                 if ((acc == null)
-                    || (!useApiAuth && !string.Equals(acc.Password?.ToUpper(), passwordToken, StringComparison.Ordinal)))
+                    || (!useApiAuth && !acc.MatchesPasswordHash(passwordToken)))
                 {
                     await clientSession.SendPacketAsync(new FailcPacket
                     {

@@ -25,6 +25,7 @@ using NosCore.Networking.SessionRef;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Authentication;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -42,7 +43,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, IItemGenerationService itemProvider,
             ILogger<EntryPointPacketHandler> logger, IAuthHub authHttpClient,
             IChannelHub channelHub, IPenaltyService penaltyService, IOptions<WorldConfiguration> configuration,
-            ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ISessionRefHolder sessionRefHolder, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IHasher hasher)
         : PacketHandler<EntryPointPacket>, IWorldPacketHandler
     {
         private const int PetListLength = 26;
@@ -125,7 +126,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                             clientSession.MfaValidated = grant?.MfaValidated ?? false;
                             return grant != null;
                         }
-                        : account => Task.FromResult(account.Password?.Equals(new Sha512Hasher().Hash(password), StringComparison.OrdinalIgnoreCase) == true),
+                        : account => Task.FromResult(account.MatchesPassword(hasher, password)),
                     sessionRefHolder, logLanguage);
                 if (!clientSession.HasAccount)
                 {

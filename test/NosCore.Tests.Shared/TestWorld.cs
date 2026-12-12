@@ -18,6 +18,7 @@ using NosCore.Algorithm.HpService;
 using NosCore.Algorithm.MpService;
 using NosCore.Core.Configuration;
 using NosCore.Core.Encryption;
+using NosCore.Shared.Authentication;
 using NosCore.Core.I18N;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -132,6 +133,7 @@ namespace NosCore.Tests.Shared
             DbContextBuilder = () => new NosCoreContext(options);
             Fixture.Inject(DbContextBuilder);
             Fixture.Inject<IDaoTransactionScope>(new DaoTransactionScope(DbContextBuilder));
+            Fixture.Inject<IHasher>(new Sha512Hasher());
 
             AccountDao = Dao<Account, AccountDto, long>();
             CharacterDao = Dao<Character, CharacterDto, long>();

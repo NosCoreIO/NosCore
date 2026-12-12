@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
+using NosCore.Core.Encryption;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Dto;
@@ -39,7 +40,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             }
 
             if (packet.Password != null
-                && (account.Password?.ToLower() == hasher.Hash(packet.Password) || account.Name == packet.Password))
+                && (account.MatchesPassword(hasher, packet.Password) || account.Name == packet.Password))
             {
                 var character = await characterDao.FirstOrDefaultAsync(s =>
                     (s.AccountId == account.AccountId) && (s.Slot == packet.Slot) && (s.ServerId == configuration.Value.ServerId)

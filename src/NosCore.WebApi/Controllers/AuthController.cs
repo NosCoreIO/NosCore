@@ -14,13 +14,13 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.Core;
+using NosCore.Core.Encryption;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
 using System.ComponentModel.DataAnnotations;
-using System.Globalization;
 using System.IdentityModel.Tokens.Jwt;
 using System.Linq;
 using System.Security.Claims;
@@ -50,9 +50,7 @@ namespace NosCore.WebApi.Controllers
             }
 
             var account = await accountDao.FirstOrDefaultAsync(s => s.Name == session.Identity);
-            if (account == null
-                || (account.Password?.ToLower(CultureInfo.CurrentCulture) != (hasher.Hash(session.Password))
-                    && account.NewAuthPassword?.ToLower(CultureInfo.CurrentCulture) != (hasher.Hash(session.Password, account.NewAuthSalt))))
+            if (account == null || !account.MatchesPassword(hasher, session.Password))
             {
                 return BadRequest(logLanguage[LogLanguageKey.AUTH_INCORRECT]);
             }
