@@ -334,6 +334,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ALockedMoraleIgnoresMoraleCards()
+        {
+            var raised = StatsWith(Card(BCardEffect.MoraleMoraleIncreased, 10));
+            var locked = StatsWith(Card(BCardEffect.MoraleMoraleIncreased, 10), Card(BCardEffect.MoraleLockMorale, 0));
+            var plain = StatsWith();
+
+            Assert.AreEqual(plain.Morale + 10, raised.Morale);
+            Assert.AreEqual(plain.Morale, locked.Morale);
+        }
+
+        [TestMethod]
+        public void IgnoringTheEnemysMoraleComesFromACard()
+        {
+            Assert.IsTrue(StatsWith(Card(BCardEffect.MoraleIgnoreEnemyMorale, 0)).IgnoresEnemyMorale);
+            Assert.IsFalse(StatsWith().IgnoresEnemyMorale);
+        }
+
+        [TestMethod]
         public void AMagicFactorMultipliesOnlyTheMagicAttack()
         {
             var plain = StatsWith();

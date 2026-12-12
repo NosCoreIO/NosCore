@@ -652,6 +652,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Under card 923 (Waterfall Anger, 3%), cast an attack skill: the HP drops by 3% of what was left and a damage number
       shows over the character; a support skill costs no HP
 - [ ] Under card 899 (Under the Waterfall, 57/21) with a level 4 or lower debuff on, take a hit: one such debuff goes
+      away at the card's chance; a debuff above level 4 stays
+
+### Morale on defence — BCard types 17/31 and 17/51
+
+- [ ] Under card 139 (Prayer of Offence, +5 morale), let a hostile monster hit the character: each hit is 5 lower
+      than without the card (333 to 328)
+- [ ] A monster carrying 17/31 (for example monster 235) keeps its morale under morale buffs or debuffs
+- [ ] A monster carrying 17/51 (for example monster 295) hits a morale-buffed character as hard as an unbuffed one
 
 ### Cards that react to a hit, a dodge or a shadow blow — BCard types 91/11, 92/11, 97/11-12 and 97/41
 

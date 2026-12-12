@@ -431,7 +431,8 @@ public sealed class BattleStatsProvider(
 
         var folded = stats with
         {
-            Morale = stats.Morale + totals.Morale,
+            Morale = stats.Morale + (totals.MoraleLocked > 0 ? 0 : totals.Morale),
+            IgnoresEnemyMorale = stats.IgnoresEnemyMorale || totals.IgnoresEnemyMorale > 0,
             MeleeUpgrade = stats.MeleeUpgrade + totals.AttackLevel,
             RangedUpgrade = stats.RangedUpgrade + totals.AttackLevel,
             DefenceUpgrade = stats.DefenceUpgrade + totals.DefenceLevel,
@@ -610,6 +611,7 @@ public sealed class BattleStatsProvider(
         public bool CannotDodge, CannotDie, CannotKill, Hidden;
         public int NoCloseRangePenalty;
         public int HiddenTargetDamage, HiddenAttackerDamageTaken;
+        public int MoraleLocked, IgnoresEnemyMorale;
         public int? CritInflictedOverride, CritReceivedOverride;
         public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
         public int DamageDealt, DamageTaken, AttackByMagicDefence;
@@ -871,6 +873,10 @@ public sealed class BattleStatsProvider(
 
             [BCardEffect.MoraleMoraleIncreased] = (t, v) => t.Morale += v,
             [BCardEffect.MoraleMoraleDecreased] = (t, v) => t.Morale -= v,
+            [BCardEffect.MoraleLockMorale] = (t, _) => t.MoraleLocked++,
+            [BCardEffect.MoraleLockMoraleNegated] = (t, _) => t.MoraleLocked--,
+            [BCardEffect.MoraleIgnoreEnemyMorale] = (t, _) => t.IgnoresEnemyMorale++,
+            [BCardEffect.MoraleIgnoreEnemyMoraleNegated] = (t, _) => t.IgnoresEnemyMorale--,
 
             // Type 16. The file gives X1 and X2 the same sentence, so the second slot
             // carries no meaning of its own and both add - and in the data no skill

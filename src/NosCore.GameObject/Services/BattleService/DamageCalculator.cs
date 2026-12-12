@@ -76,6 +76,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         // Morale buff: Level diff + Morale buffs, used as a baseline addition to hit
         // rate and base damage.
         var morale = attacker.Morale;
+        var defenderMorale = attacker.IgnoresEnemyMorale ? defender.Level : defender.Morale;
 
         // Dodge phase: only melee/ranged skills can miss. Magicians never dodge.
         if ((skill.Type == 0 || skill.Type == 1) && attacker.Class != CharacterClassType.Mage && !defender.CannotDodge)
@@ -112,13 +113,13 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         if (attacker.IsPlayer)
         {
-            return PlayerHit(attacker, defender, skill, context, morale);
+            return PlayerHit(attacker, defender, skill, context, morale - defenderMorale);
         }
 
         // Base damage roll from the selected (main) profile. + morale - defender level
         // gives a positive bias when attacker out-levels and damp when under-levelled.
         var attack = RollBaseDamage(context.MainMinDmg, context.MainMaxDmg);
-        var baseDamage = attack + morale - defender.Level;
+        var baseDamage = attack + morale - defenderMorale;
 
         // Whichever side is ahead on upgrades gets the bonus: the defender's armour or the attacker's damage.
         var monsterDefence = context.MonsterDefence;
@@ -156,7 +157,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     // against the defence, and the level difference is added after it. The elemental share grows
     // from the attack itself: the target's defence and level only cut the physical share.
     private DamageResult PlayerHit(CombatStats attacker, CombatStats defender, SkillInfo skill,
-        AttackContext context, int morale)
+        AttackContext context, int levelDifference)
     {
         var weapon = RollBaseDamage(context.MainWeaponMin, context.MainWeaponMax);
         // Signed: an attack debuff can take the rest below zero, and it must still count.
@@ -182,7 +183,6 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         attack += weapon + PlayerFlatAttack + SkillAttackBonus(skill, context.Kind, attacker.Level) + RaceAttackBonus(attacker, defender, skill);
 
         var damage = ByDistance(attacker, CloseRangePenalty(attacker, skill, attack - defence));
-        var levelDifference = morale - defender.Level;
         var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
         var criticalBonus = RollCriticalBonus(skill, context, attacker, defender);
