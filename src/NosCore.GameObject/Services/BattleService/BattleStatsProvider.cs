@@ -386,6 +386,13 @@ public sealed class BattleStatsProvider(
                 {
                     (totals.SkillBonuses ??= []).Add(skillBonus);
                 }
+                else if (effect == BCardEffect.AbsorbedSpiritFairyElementWhenActive)
+                {
+                    if (buffs.Any(buff => buff.CardId == card.SecondData))
+                    {
+                        totals.FairyElement += card.FirstData;
+                    }
+                }
                 else if (effect == BCardEffect.AttackAndDefencePerDebuff)
                 {
                     var share = card.FirstData * buffs.Count(buff => buff.BuffType == BuffType.Bad);
@@ -465,6 +472,7 @@ public sealed class BattleStatsProvider(
             ExplosionRadius = Math.Max(stats.ExplosionRadius, totals.ExplosionRadius),
             ExplosionDamage = stats.ExplosionDamage + totals.ExplosionDamage,
             AmbushDamage = stats.AmbushDamage + totals.Ambush,
+            DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
             FinalCriticalDamagePercent = stats.FinalCriticalDamagePercent + totals.FinalCrit,
             FinalCriticalDamageTakenPercent = stats.FinalCriticalDamageTakenPercent + totals.FinalCritTaken,
             MaxHpPercentPerHit = stats.MaxHpPercentPerHit + totals.MaxHpPercentPerHit,
@@ -610,7 +618,7 @@ public sealed class BattleStatsProvider(
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
         public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
         public int MonsterDamage, MonsterDamageTakenReduced;
-        public int FairyElement;
+        public int FairyElement, DamagePerCell;
         public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
         public int FinalCrit, FinalCritTaken;
@@ -911,6 +919,7 @@ public sealed class BattleStatsProvider(
             // Type 96, "the equipped fairy's element": the fairy's rate is the character's
             // element rate, so it lands there whatever element the fairy has.
             [BCardEffect.IncreaseFairyElement] = (t, v) => t.FairyElement += v,
+            [BCardEffect.HideBarrelSkillDamageByDistanceIncreased] = (t, v) => t.DamagePerCell += v,
             [BCardEffect.DecreaseFairyElement] = (t, v) => t.FairyElement -= v,
 
             // Type 13, the defender's side of the elemental exchange. Not to be confused
@@ -966,6 +975,10 @@ public sealed class BattleStatsProvider(
             {
                 CardEffects[card.Effect()](totals, ScaleByLevel(card, stats.Level));
             }
+            else if (card.Effect() == BCardEffect.HideBarrelSkillDamageByDistanceIncreased)
+            {
+                totals.DamagePerCell += card.FirstData;
+            }
         }
 
         foreach (var bonus in stats.SkillBonuses ?? [])
@@ -985,6 +998,7 @@ public sealed class BattleStatsProvider(
             CriticalRate = stats.CriticalRate + totals.CritDamage,
             DistanceCriticalRate = stats.DistanceCriticalRate + totals.CritDamage,
             CriticalChanceOverride = totals.CritInflictedOverride,
+            DamagePerCellPercent = stats.DamagePerCellPercent + totals.DamagePerCell,
         };
     }
 

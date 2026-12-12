@@ -190,5 +190,45 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(2, new ExperienceBonus(0, 0, 0, 0, FairyExperience: 100).ApplyToFairyExperience(1));
             Assert.AreEqual(0, new ExperienceBonus(0, 0, 0, 0, NoExperience: true, FairyExperience: 100).ApplyToFairyExperience(1));
         }
+    
+        [TestMethod]
+        public void EachCellToTheTargetAddsTheDistanceBonus()
+        {
+            var calculator = Calculator();
+            var near = Attacker with { TargetDistance = 0 };
+
+            var plain = calculator.Calculate(near, new CombatStats { Level = 50 }, Skill).Damage;
+            var far = calculator.Calculate(Attacker with { TargetDistance = 5, DamagePerCellPercent = 3 }, new CombatStats { Level = 50 }, Skill).Damage;
+
+            Assert.AreEqual(plain * 115 / 100, far);
+            Assert.AreEqual(3, StatsWith(1000, Card(BCardEffect.HideBarrelSkillDamageByDistanceIncreased, 3)).DamagePerCellPercent);
+        }
+
+        [TestMethod]
+        public void ASkillsOwnDistanceCardCountsForItsHit()
+        {
+            var skill = Skill with { BCards = [Card(BCardEffect.HideBarrelSkillDamageByDistanceIncreased, 5)] };
+
+            Assert.AreEqual(5, BattleStatsProvider.WithSkillBonuses(Attacker, skill).DamagePerCellPercent);
+        }
+
+        [TestMethod]
+        public async Task TheFairyElementCardNeedsItsPartnerCard()
+        {
+            var character = (await World.CreateSessionAsync()).Character;
+            var hyperGravity = Buff(BuffType.Good, Card(BCardEffect.AbsorbedSpiritFairyElementWhenActive, 10, 1469));
+            var equilibrium = new BuffInstance(1469, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, []);
+            var equipment = new Mock<IEquipmentStatsService>();
+            equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with { FairyWorn = true });
+
+            int ElementRateWith(params BuffInstance[] buffs)
+            {
+                var buffService = new Mock<IBuffService>();
+                buffService.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(buffs.ToList());
+                return BattleStats.Provider(buffService.Object, equipment.Object).GetStats(character).ElementRate;
+            }
+
+            Assert.AreEqual(ElementRateWith(hyperGravity) + 10, ElementRateWith(hyperGravity, equilibrium));
+        }
     }
 }
