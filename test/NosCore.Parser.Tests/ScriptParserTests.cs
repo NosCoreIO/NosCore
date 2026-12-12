@@ -5,6 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Core.Dao;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.StaticEntities;
@@ -12,6 +13,8 @@ using NosCore.Database.Entities;
 using NosCore.Parser.Parsers;
 using NosCore.Tests.Shared;
 using System;
+using NosCore.Data.Dto;
+using NosCore.Packets.Enumerations;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
@@ -67,6 +70,27 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(((short?)1, (short?)81, (short?)33), (stored[474].TeleportMapId, stored[474].TeleportX, stored[474].TeleportY));
             Assert.IsNull(stored[500].TeleportMapId);
             Assert.IsNull(stored[510].TeleportMapId);
+        }
+    
+        [TestMethod]
+        public async Task ARunStepThatHandsOverSkillsStoresThemInOrderOnce()
+        {
+            var skills = World.Create<Dao<Skill, SkillDto, short>>();
+            await skills.TryInsertOrUpdateAsync(new[] { new SkillDto { SkillVNum = 202, NameI18NKey = "zts202e" }, new SkillDto { SkillVNum = 203, NameI18NKey = "zts203e" } }).OrThrowAsync();
+            var rewards = World.Create<Dao<ScriptRunReward, ScriptRunRewardDto, Guid>>();
+            World.Inject<IDao<SkillDto, short>>(skills);
+            World.Inject<IDao<ScriptRunRewardDto, Guid>>(rewards);
+
+            await ImportAsync("script 1\r\n171\trun 5\r\n172\trun 4\r\n");
+            var ids = rewards.LoadAll().Select(r => r.Id).OrderBy(id => id).ToList();
+            await ImportAsync("script 1\r\n171\trun 5\r\n172\trun 4\r\n");
+
+            var run = _scripts.LoadAll().Single(s => s.ScriptStepId == 171).Id;
+            var stored = rewards.LoadAll().OrderBy(r => r.Order).ToList();
+            CollectionAssert.AreEqual(new short?[] { 202, 203 }, stored.Select(r => r.SkillVNum).ToList());
+            Assert.IsTrue(stored.All(r => r.ScriptId == run));
+            Assert.AreEqual(Game18NConstString.LearnedStrongHitSkill, stored[0].Line);
+            CollectionAssert.AreEqual(ids, stored.Select(r => r.Id).OrderBy(id => id).ToList());
         }
     }
 }

@@ -5,6 +5,7 @@
 //
 
 using System;
+using NosCore.Packets.ServerPackets.Event;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -350,7 +351,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .And(MpShouldBe_, 1)
                 .And(DignityShouldBe_, (short)0)
                 .And(NoRevivalQuestionShouldBeAsked)
+                .And(TheReturnToVillageLineShouldBeShown)
                 .ExecuteAsync();
+        }
+
+        private void TheReturnToVillageLineShouldBeShown()
+        {
+            var line = _session.LastPackets.OfType<MsgiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.ReturningToVillageDiedDuringQuickMission, line.Message);
+            Assert.AreEqual(EventPacketType.ClearTimeSpaceUI, _session.LastPackets.OfType<EventPacket>().Single().Type);
         }
 
         private void TheCharacterIsInAnInstantCombat() =>

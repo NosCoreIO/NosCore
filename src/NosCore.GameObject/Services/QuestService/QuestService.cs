@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.QuestService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IEnumerable<IQuestTypeHandler> questTypeHandlers,
             IGameEventDispatcher gameEvents,
-            IQuestRewardService questRewardService, TimeProvider time)
+            IQuestRewardService questRewardService, IScriptRunRewardService scriptRunRewardService, TimeProvider time)
         : IQuestService
     {
         public Task RunScriptAsync(PlayerComponentBundle character) => RunScriptAsync(character, null);
@@ -85,11 +85,17 @@ namespace NosCore.GameObject.Services.QuestService
             await StartScriptStepAsync(character, nextScript);
         }
 
-        // The client reports each run step it plays as "script 1 <run>"; only a run with a destination is answered.
+        // The client reports each run step it plays as "script 1 <run>": a run hands over its rewards, and one with
+        // a destination asks to teleport there.
         private async Task OfferRunTeleportAsync(PlayerComponentBundle character, short run)
         {
-            if (character.Script is not { StepType: "run", TeleportMapId: { } mapId, TeleportX: { } x, TeleportY: { } y } step
-                || step.Argument1 != run)
+            if (character.Script is not { StepType: "run" } current || current.Argument1 != run)
+            {
+                return;
+            }
+
+            await scriptRunRewardService.GiveAsync(character, current);
+            if (current is not { TeleportMapId: { } mapId, TeleportX: { } x, TeleportY: { } y } step)
             {
                 return;
             }

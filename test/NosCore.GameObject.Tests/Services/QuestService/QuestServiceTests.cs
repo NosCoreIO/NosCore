@@ -42,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private readonly Mock<IGameEventDispatcher> GameEvents = new();
         private const short FlowerQuestId = 5981;
         private readonly Mock<IQuestRewardService> RewardService = new();
+        private readonly Mock<IScriptRunRewardService> RunRewardService = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -184,7 +185,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     new NpcButtonQuestHandler(new GameObject.Services.QuestService.QuestCatalog(Quests, QuestObjectives)),
                 },
                 GameEvents.Object,
-                RewardService.Object,
+                RewardService.Object, RunRewardService.Object,
                 World.Clock);
         }
 
@@ -1551,6 +1552,35 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .And(NoTeleportShouldBeOffered)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task PlayingTheCurrentRunHandsOverItsRewards()
+        {
+            await new Spec("The client playing the current run step gets what that step gives")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .WhenAsync(TheClientReportsRun_, (short)200)
+                .Then(TheRunStepShouldBeRewarded)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AReportOfAnotherRunGivesNothing()
+        {
+            await new Spec("A run report that is not the current step's run hands over nothing")
+                .Given(CharacterIsOnRun_LeadingTo___, (short)200, (short)1, (short)81, (short)33)
+                .WhenAsync(TheClientReportsRun_, (short)201)
+                .Then(NothingShouldBeRewarded)
+                .ExecuteAsync();
+        }
+
+        private void TheRunStepShouldBeRewarded()
+        {
+            var step = Session.Character.Script.NotNull();
+            RunRewardService.Verify(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), step), Times.Once);
+        }
+
+        private void NothingShouldBeRewarded() =>
+            RunRewardService.Verify(r => r.GiveAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<ScriptDto>()), Times.Never);
 
         [TestMethod]
         public async Task ARunWithoutADestinationAsksNothing()

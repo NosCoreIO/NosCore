@@ -1,0 +1,83 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NosCore.Data.Dto;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.SkillService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.QuestService
+{
+    public class ScriptRunRewardService(List<ScriptRunRewardDto> rewards, ISkillService skillService,
+        IItemGenerationService itemGenerationService) : IScriptRunRewardService
+    {
+        private readonly ILookup<System.Guid, ScriptRunRewardDto> _byStep = rewards.ToLookup(r => r.ScriptId);
+
+        public async Task GiveAsync(PlayerComponentBundle character, ScriptDto runStep)
+        {
+            if (!_byStep.Contains(runStep.Id) || character.RewardedScriptRun?.Id == runStep.Id)
+            {
+                return;
+            }
+
+            character.RewardedScriptRun = runStep;
+            var skillLearnt = false;
+            foreach (var reward in _byStep[runStep.Id].OrderBy(r => r.Order))
+            {
+                if (reward.SkillVNum is { } skill)
+                {
+                    skillLearnt |= await skillService.GrantAsync(character, skill);
+                }
+
+                if (reward.ItemVNum is { } vnum && !await GiveItemAsync(character, reward, vnum))
+                {
+                    continue;
+                }
+
+                if (reward.Line is { } line)
+                {
+                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, line));
+                }
+
+                if (reward.Notice is { } notice)
+                {
+                    await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = notice });
+                }
+            }
+
+            if (skillLearnt)
+            {
+                await skillService.SendSkillBarAsync(character);
+            }
+        }
+
+        private async Task<bool> GiveItemAsync(PlayerComponentBundle character, ScriptRunRewardDto reward, short vnum)
+        {
+            var item = itemGenerationService.Create(vnum, reward.Amount, reward.Rare, reward.Upgrade);
+            if (character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, character.CharacterId)) is not { Count: > 0 } added)
+            {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
+                return false;
+            }
+
+            foreach (var slot in added)
+            {
+                await character.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
+            }
+
+            return true;
+        }
+    }
+}

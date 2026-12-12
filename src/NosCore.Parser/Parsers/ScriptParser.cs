@@ -6,6 +6,7 @@
 
 using NosCore.Core.Dao;
 using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Shared.I18N;
@@ -19,7 +20,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class ScriptParser(IDao<ScriptDto, Guid> scriptDao, ILogger<ScriptParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class ScriptParser(IDao<ScriptDto, Guid> scriptDao, IDao<ScriptRunRewardDto, Guid> scriptRunRewardDao,
+        IDao<ItemDto, short> itemDao, IDao<SkillDto, short> skillDao,
+        ILogger<ScriptParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         //script {ScriptId}	
         //{ScriptStepId}	{StepType} {Argument}
@@ -69,7 +72,43 @@ namespace NosCore.Parser.Parsers
             }
 
             await scriptDao.TryInsertOrUpdateAsync(scripts).OrThrowAsync();
+            await InsertRunRewardsAsync(scripts);
             logger.LogInformation(logLanguage[LogLanguageKey.SCRIPTS_PARSED], scripts.Count);
+        }
+
+        private async Task InsertRunRewardsAsync(List<ScriptDto> scripts)
+        {
+            var stored = scriptRunRewardDao.LoadAll().ToDictionary(r => (r.ScriptId, r.Order), r => r.Id);
+            var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();
+            var skills = skillDao.LoadAll().Select(s => s.SkillVNum).ToHashSet();
+            var rewards = new List<ScriptRunRewardDto>();
+            foreach (var step in scripts.Where(s => s.StepType == "run" && s.Argument1 is { } run && ScriptRunRewards.All.ContainsKey(run)))
+            {
+                var lines = ScriptRunRewards.All[step.Argument1 ?? 0];
+                if (lines.Any(l => (l.ItemVNum is { } item && !items.Contains(item)) || (l.SkillVNum is { } skill && !skills.Contains(skill))))
+                {
+                    continue;
+                }
+
+                rewards.AddRange(lines.Select((line, order) => new ScriptRunRewardDto
+                {
+                    Id = stored.TryGetValue((step.Id, (byte)order), out var id) ? id : Guid.NewGuid(),
+                    ScriptId = step.Id,
+                    Order = (byte)order,
+                    SkillVNum = line.SkillVNum,
+                    ItemVNum = line.ItemVNum,
+                    Amount = line.Amount,
+                    Rare = line.Rare,
+                    Upgrade = line.Upgrade,
+                    Line = line.Line,
+                    Notice = line.Notice,
+                }));
+            }
+
+            if (rewards.Count > 0)
+            {
+                await scriptRunRewardDao.TryInsertOrUpdateAsync(rewards).OrThrowAsync();
+            }
         }
     }
 }

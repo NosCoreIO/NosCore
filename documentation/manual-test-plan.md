@@ -143,6 +143,11 @@ several times.
       (1180): the objective goes from 0/1 to 1/1 and the quest completes
 - [ ] Claim quest 1600 or 1601 from the quest window: the reward window shows the experience, job
       experience and level icons without numbers; a gold reward still shows its amount
+- [ ] Play the tutorial from its start (or put a character without the beginner courses on script 1
+      step 171): run 4 teaches the four beginner courses, the chat shows one yellow "Learned ..." line
+      per course and the centre line says the basic skills were learned. Later runs hand over Strong
+      Hit, the Adventurer's Uniform, the Wooden Sword, Spinning Hit, the Adventurer's Shoes and the
+      Delicious Lunch with their own lines; relogging on the same run step gives nothing twice
 
 ---
 
@@ -300,6 +305,11 @@ same damage means only one of the two is being read.
       point with full HP and MP, and the question closes
 - [ ] Die again and answer within 30 seconds, either way: nothing moves you afterwards
 - [ ] Die in an arena: the paid-revive question stays open, nothing sends you home by itself
+- [ ] Above level 20 with fewer than 10 Seeds of Power, answer "continue here": `msgi` 394 (not
+      enough Seed of Power) is sent and you wake up at your save point. The map change clears the
+      centre line before it can be read, so check the packet log
+- [ ] Fall in an Instant Combat: the return-to-village line and the time-space UI clear are sent
+      before you wake up in the village
 - [ ] Not verifiable yet: what effect 4269, sent at the death as in the packet trace, draws. The
       client already darkens the screen for a dead character, and nothing more shows with it
 

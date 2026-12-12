@@ -147,7 +147,7 @@ public sealed class PlayerRevivalService(
                 await session.SendPacketAsync(new MsgiPacket
                 {
                     Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughPowerSeed,
+                    Message = Game18NConstString.NotEnoughSeedOfPower,
                 });
                 await ReviveAtSavePointAsync(session);
                 return;
