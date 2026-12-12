@@ -39,16 +39,10 @@ namespace NosCore.GameObject.Services.MateService
                 return (mate.MapX, mate.MapY);
             }
 
-            for (var attempt = 0; attempt < 20; attempt++)
+            if (map.RandomWalkableCell(random, 5, 3, 11, 11) is { } cell)
             {
-                var x = (short)random.Next(5, 16);
-                var y = (short)random.Next(3, 14);
-                if (map.IsWalkable(x, y))
-                {
-                    mate.MapX = x;
-                    mate.MapY = y;
-                    return (x, y);
-                }
+                (mate.MapX, mate.MapY) = cell;
+                return cell;
             }
 
             return (mate.MapX, mate.MapY);

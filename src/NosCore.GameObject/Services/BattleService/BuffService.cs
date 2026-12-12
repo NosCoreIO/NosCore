@@ -353,10 +353,10 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 case BCardEffect.LightAndShadowRemoveGoodEffects:
                     await RemoveUpToLevelAsync(target, BuffType.Good, bCard.FirstData);
                     break;
-                case BCardEffect.SpecialisationBuffResistanceRemoveBadEffects when Rolls(bCard.FirstData):
+                case BCardEffect.SpecialisationBuffResistanceRemoveBadEffects when randomProvider.RollsPercent(bCard.FirstData):
                     await RemoveUpToLevelAsync(target, BuffType.Bad, bCard.SecondData);
                     break;
-                case BCardEffect.SpecialisationBuffResistanceRemoveBuffBelowLevel when Rolls(bCard.FirstData):
+                case BCardEffect.SpecialisationBuffResistanceRemoveBuffBelowLevel when randomProvider.RollsPercent(bCard.FirstData):
                     await RemoveUpToLevelAsync(target, BuffType.Good, bCard.SecondData - 1);
                     break;
                 case BCardEffect.BuffCancelGroupOfEffects:
@@ -813,7 +813,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         long successes = 0;
         for (var i = 0; i < times; i++)
         {
-            if (Rolls(percent))
+            if (randomProvider.RollsPercent(percent))
             {
                 successes++;
             }
@@ -921,7 +921,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
             // Sacrifice's own card goes to whoever casts it: they take the blows meant for its target.
             var recipient = effect == BCardEffect.MeditationSkillSacrifice ? caster : target;
-            if (recipient == null || !Rolls(bCard.FirstData))
+            if (recipient == null || !randomProvider.RollsPercent(bCard.FirstData))
             {
                 continue;
             }
@@ -956,7 +956,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         var modifier = debuffResistanceService.ChanceModifier(target, card, GetActiveBuffs(target));
-        return modifier < 0 && !Rolls(100 + modifier);
+        return modifier < 0 && !randomProvider.RollsPercent(100 + modifier);
     }
 
     private async Task ApplyTimeoutBuffAsync(IAliveEntity target, BuffInstance expired)
@@ -967,7 +967,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         var card = cardCatalog.GetCard(expired.CardId);
-        if (card == null || card.TimeoutBuff == 0 || !Rolls(card.TimeoutBuffChance))
+        if (card == null || card.TimeoutBuff == 0 || !randomProvider.RollsPercent(card.TimeoutBuffChance))
         {
             return;
         }
@@ -1011,10 +1011,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return bCards;
         }
 
-        return bCards.Where(b => b.Chance is 0 or >= 100 || Rolls(b.Chance)).ToArray();
+        return bCards.Where(b => b.Chance is 0 or >= 100 || randomProvider.RollsPercent(b.Chance)).ToArray();
     }
-
-    private bool Rolls(int percent) => percent > 0 && randomProvider.Next(0, 100) < percent;
 
     private static BuffType ClassifyBuffType(CardDto card) => card.BuffType;
 

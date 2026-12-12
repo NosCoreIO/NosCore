@@ -114,7 +114,7 @@ public sealed class RewardService(
             var topDamageDealer = FindTopDamageDealer(victim, hitSnapshot);
             var (doubleChance, noDropChance) = topDamageDealer is { } hunter ? DropChances(hunter) : (0, 0);
             var dropsLoot = mob.MonsterType != MonsterType.Special
-                && hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !Rolls(noDropChance);
+                && hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !random.RollsPercent(noDropChance);
             if (dropsLoot && SharesLoot(victim, mob, mapInstance, hitSnapshot))
             {
                 await GiveDropsToAttackersAsync(victim, mob, mapInstance, hitSnapshot);
@@ -257,8 +257,6 @@ public sealed class RewardService(
         IReadOnlyDictionary<Entity, int> hitSnapshot) =>
         (mapInstance.IsAct4 || mob.MonsterType == MonsterType.Elite) && Attackers(victim, hitSnapshot).Count > 0;
 
-    private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
-
     private (int Double, int None) DropChances(PlayerComponentBundle player)
     {
         int doubleChance = 0, noDropChance = 0;
@@ -371,7 +369,7 @@ public sealed class RewardService(
                 await mapInstance.SendPacketAsync(dropped.GenerateDrop());
 
                 // Only a drop assigned to the hunter, not one shared out to the group, can come twice.
-                if (owner is { } ownerId && ownerId == topDamageDealer?.CharacterId && Rolls(doubleChance))
+                if (owner is { } ownerId && ownerId == topDamageDealer?.CharacterId && random.RollsPercent(doubleChance))
                 {
                     var again = mapItemGenerationService.Create(mapInstance,
                         itemGenerationService.Create(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);

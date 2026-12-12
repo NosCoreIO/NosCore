@@ -240,10 +240,6 @@ namespace NosCore.GameObject.Services.LandOfDeathService
 
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - openedAt).ToTimeSpan();
 
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);

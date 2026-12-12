@@ -425,14 +425,14 @@ public sealed class HitQueue(
                 // Type 75: a chance (first) of moving `second` fields, the caster back from the
                 // target or the target away from the caster; the second push only counts in PvP.
                 case BCardEffect.JumpBackPushJumpBackChance or BCardEffect.JumpBackPushMoveBackChanceNegated
-                    when Rolls(bCard.FirstData):
+                    when random.RollsPercent(bCard.FirstData):
                     await SlideAsync(origin, target.PositionX, target.PositionY, Math.Max(1, (int)bCard.SecondData),
                         away: true, stopAt: 0, ForcedMoveKind.Push);
                     break;
 
                 case BCardEffect.JumpBackPushPushBackChance or BCardEffect.JumpBackPushPushBackChanceNegated
                     when (isPvp || bCard.Effect() == BCardEffect.JumpBackPushPushBackChance)
-                        && Rolls(bCard.FirstData) && !Resists(resistance):
+                        && random.RollsPercent(bCard.FirstData) && !Resists(resistance):
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, (int)bCard.SecondData),
                         away: true, stopAt: 0, ForcedMoveKind.Push);
                     break;
@@ -460,10 +460,8 @@ public sealed class HitQueue(
         return false;
     }
 
-    private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
-
     // Type 81 subtype 2: the target's chance of staying where it is.
-    private bool Resists(int percent) => Rolls(percent);
+    private bool Resists(int percent) => random.RollsPercent(percent);
 
     /// <summary>
     /// Walks <paramref name="entity" /> one cell at a time along the line to (towardsX, towardsY),

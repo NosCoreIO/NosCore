@@ -813,10 +813,6 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
             public BoutSide Side(ArenaTeamType team) => definition.Sides[team == ArenaTeamType.Zenas ? 0 : 1];
 
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
             public bool CallFighters(ScriptedInstanceRun run, MapInstance room)
             {
                 var zenas = Next(ArenaTeamType.Zenas);

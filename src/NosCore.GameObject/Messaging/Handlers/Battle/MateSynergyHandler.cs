@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             if (killer is PlayerComponentBundle)
             {
                 percent += killerCards.Where(c => c.Effect() == BCardEffect.MateSynergyAllMatesHpRestoredOnMonsterKillChance
-                    && random.Next(0, 100) < c.FirstData).Sum(c => c.SecondData);
+                    && random.RollsPercent(c.FirstData)).Sum(c => c.SecondData);
             }
 
             await HealMatesAsync(team, percent);

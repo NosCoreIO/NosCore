@@ -811,7 +811,7 @@ namespace NosCore.GameObject.Services.RaidService
                 .Concat(equipmentStatsService.Resolve(member.Character).BCards ?? [])
                 .Where(b => b.Effect() == BCardEffect.ExtraRaidBoxChance)
                 .Sum(b => b.FirstData);
-            if (extraBoxChance > 0 && random.Next(0, 100) < extraBoxChance)
+            if (random.RollsPercent(extraBoxChance))
             {
                 await GiveRaidBoxAsync(member, raid);
             }
@@ -1198,10 +1198,6 @@ namespace NosCore.GameObject.Services.RaidService
             public bool RanksDamage => true;
 
             public bool StartsOnFirstEntry => false;
-
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
                 service.EndedAsync(run, team, raid, state);

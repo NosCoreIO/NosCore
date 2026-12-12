@@ -157,7 +157,7 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
             .Where(bCard => bCard.Effect() == BCardEffect.AttackSkillCooldownResetChance)
             .Sum(bCard => BattleStatsProvider.ScaleByLevel(bCard, character.Level));
-        return chance > 0 && random.Next(0, 100) < chance;
+        return random.RollsPercent(chance);
     }
 
     private int Percent(PlayerComponentBundle character, IEnumerable<BCardDto>? gear, BCardEffect increase, BCardEffect decrease) =>

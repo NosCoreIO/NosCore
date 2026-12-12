@@ -15,6 +15,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -33,7 +34,6 @@ using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
-using NosCore.Core.Observability;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Ecs.Components;
 
@@ -56,14 +56,6 @@ namespace NosCore.GameObject.Services.IceBreakerService
         public static long EntryFee(byte levelMinimum) => levelMinimum >= 80 ? 20000 : 500;
         public const byte FrozenEffect = 35;
 
-        private static readonly (TimeSpan Before, Game18NConstString Delay, int Amount)[] Countdown =
-        [
-            (TimeSpan.FromMinutes(5), Game18NConstString.InMinutes, 5),
-            (TimeSpan.FromMinutes(1), Game18NConstString.InMinutes, 1),
-            (TimeSpan.FromSeconds(30), Game18NConstString.InSeconds, 30),
-            (TimeSpan.FromSeconds(10), Game18NConstString.InSeconds, 10),
-        ];
-
         // The client formats the delay line with the first two arguments and puts it before the message,
         // which it formats with the last two.
         private const byte DelayThenTwoNumbers = 9;
@@ -71,7 +63,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         // "Icebreaker time has elapsed" follows the start by 9 s when nobody signs up.
         public static readonly TimeSpan SignUpTime = TimeSpan.FromSeconds(9);
 
-        private int _running;
+        private readonly EventRunGuard _run = new();
         private IInstanceScript? _script;
         private int _bracket;
         private volatile MapInstance? _signUpMap;
@@ -79,9 +71,9 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private readonly Lock _endSync = new();
         private DateTimeOffset? _freeSince = time.GetUtcNow();
 
-        public bool IsRunning => Volatile.Read(ref _running) == 1;
+        public bool IsRunning => _run.IsRunning;
 
-        public static TimeSpan CountdownLength => Countdown[0].Before;
+        public static TimeSpan CountdownLength => EventCountdown.Length;
 
         // The next Icebreaker counts from the end of the last one, so a run that is played puts the
         // next one back by as long as it lasted.
@@ -106,7 +98,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
 
         public bool TryStart(bool withCountdown)
         {
-            if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
+            if (!_run.TryEnter())
             {
                 return false;
             }
@@ -118,29 +110,18 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 _freeSince = null;
             }
 
-            _ = Task.Run(async () =>
-            {
-                var played = false;
-                try
-                {
-                    played = await RunAsync(bracket, withCountdown);
-                }
-                catch (Exception e)
-                {
-                    logger.LogError(e, logLanguage[LogLanguageKey.ICE_BREAKER_FAILED]);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "event_run"));
-                }
-                finally
+            var played = false;
+            _run.Run(
+                async () => played = await RunAsync(bracket, withCountdown),
+                e => logger.LogError(e, logLanguage[LogLanguageKey.ICE_BREAKER_FAILED]),
+                () =>
                 {
                     _signUpMap = null;
                     if (!played)
                     {
                         Ended();
                     }
-
-                    Volatile.Write(ref _running, 0);
-                }
-            });
+                });
             return true;
         }
 
@@ -221,12 +202,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             var levelMaximum = rewardService.GetLevelMaximum(bracket);
             if (withCountdown)
             {
-                for (var i = 0; i < Countdown.Length; i++)
-                {
-                    var (before, delay, amount) = Countdown[i];
-                    await AnnounceAsync(delay, amount, levelMinimum, levelMaximum);
-                    await Task.Delay(i + 1 < Countdown.Length ? before - Countdown[i + 1].Before : before, time);
-                }
+                await EventCountdown.RunAsync(time, (delay, amount) => AnnounceAsync(delay, amount, levelMinimum, levelMaximum));
             }
 
             var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.IceBreakerInstance,
@@ -270,10 +246,6 @@ namespace NosCore.GameObject.Services.IceBreakerService
             public string Name => service.NameOf(bracket);
 
             public bool StartsOnFirstEntry => false;
-
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
             public Task PlayerDownAsync(ScriptedInstanceRun run, PlayerComponentBundle player) =>
                 service.FreezeAsync(player);

@@ -891,8 +891,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public IEnumerable<WaveMonster> WaveMonsters(byte wave) =>
                 wave == 1 ? [new WaveMonster(Grunt, 3, false)] : [];
 
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
                 Endings.Add(state);
@@ -1654,10 +1652,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public bool StartsOnFirstEntry => false;
 
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
 
             public Task ReturnAsync(NosCore.GameObject.Networking.ClientSession.ClientSession session) =>
@@ -1671,10 +1665,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public string Name => "slow return";
 
             public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
-
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
 
@@ -1967,10 +1957,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public string Name => "test";
 
             public TimeSpan AlreadyElapsed => TimeSpan.FromMinutes(5);
-
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
 
@@ -2550,10 +2536,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public List<long> Returned { get; } = [];
 
             public string Name => "test";
-
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
 
