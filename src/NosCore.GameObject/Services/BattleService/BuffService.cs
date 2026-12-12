@@ -329,7 +329,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         foreach (var bCard in GetActiveBuffs(target).SelectMany(b => b.BCards)
                      .Where(b => b.Effect() == BCardEffect.SummonedMonsterAttackRemoveDebuffOnHitChance).ToList())
         {
-            if (!Rolls(bCard.SecondData))
+            if (!randomProvider.RollsPercent(bCard.SecondData))
             {
                 continue;
             }
