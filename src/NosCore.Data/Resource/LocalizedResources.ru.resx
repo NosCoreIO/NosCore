@@ -133,7 +133,7 @@
     <value>Как минимум один обязательный файл отсутствует. Попробуйте ещё раз, когда у вас будут все необходимые файлы.</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Пользователь {1} успешно авторизован!</value>
+    <value>Клиент {0} : {1} успешно авторизован!</value>
     <comment>check</comment>
   </data>
   <data name="AUTH_API_SUCCESS" xml:space="preserve">
@@ -190,7 +190,7 @@
     <value>Поврежденный пакет Keepalive на клиенте {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Пакет с заголовком {0} поврежден либо PacketDefinition неверен. Контент: {1}</value>
+    <value>Пакет без заголовка поврежден. Контент: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>База данных инициализирована.</value>
@@ -223,7 +223,7 @@
     <value>Пожалуйста, введите адрес директории с файлами для импорта</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>Персонаж изменен во время перехода на карту. Не злоупотребляйте командами. {0}</value>
+    <value>Персонаж изменен во время перехода на карту. Не злоупотребляйте командами.</value>
   </data>
   <data name="FRIEND_REQUEST_DISCONNECTED" xml:space="preserve">
     <value>Запрос в друзья не может быть отправлен, так как игрок вышел из игры.</value>
@@ -289,7 +289,7 @@
     <value>Импортировано {0} предметов!</value>
   </data>
   <data name="ITEM_NOT_FOUND" xml:space="preserve">
-    <value>Предмет не найден {0} {1}</value>
+    <value>Предмет не найден. Карман {0}, ячейка {1}.</value>
   </data>
   <data name="LOADING_MAPINSTANCES" xml:space="preserve">
     <value>Загрузка MapInstances...</value>
@@ -496,7 +496,7 @@
     <value>Поддержка</value>
   </data>
   <data name="TRY_OLD_AUTH" xml:space="preserve">
-    <value>Попробуйте использователь старый метод аутентификации {0}</value>
+    <value>Попытка старого метода аутентификации для {0}.</value>
   </data>
   <data name="UNABLE_TO_REQUEST_GROUP" xml:space="preserve">
     <value>Невозможно отправить приглашение в группу</value>

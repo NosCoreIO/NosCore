@@ -130,7 +130,7 @@
     <value>Nejméně jeden z požadovaných souborů chybí</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Přihlášení proběhlo úspěšně</value>
+    <value>Klient {0} : {1} byl úspěšně ověřen!</value>
     <comment>check</comment>
   </data>
   <data name="AUTH_ERROR" xml:space="preserve">
@@ -158,13 +158,13 @@
     <value>Uživatel se připojil, SessionId: {0} </value>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>Klient se Odpojil</value>
+    <value>Klient se odpojil. ClientId = {SessionId}</value>
   </data>
   <data name="CORRUPTED_KEEPALIVE" xml:space="preserve">
     <value>Poškozený KeepAlive vna klientovi {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Paket s hlavičkou {0} je poškozen nebo definice paketu je neplatná. Obsah: {1}</value>
+    <value>Paket bez hlavičky je poškozen. Obsah: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>Databáze byla Initializována</value>
@@ -194,7 +194,7 @@
     <value>Zadejte složku se soubory, které chcete nahrát</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>Nastala chyba při změně mapy. Nezneužívejte příkazy. {0}</value>
+    <value>Nastala chyba při změně mapy. Nezneužívejte příkazy.</value>
   </data>
   <data name="GROUPREQUESTTYPE_UNKNOWN" xml:space="preserve">
     <value>Neznámý požadavek na skupinu!</value>
@@ -242,7 +242,7 @@
     <value>Neznámý typ pozvánky</value>
   </data>
   <data name="ITEMS_LOADED" xml:space="preserve">
-    <value>Předměty načteny!</value>
+    <value>{0} předmětů načteno!</value>
   </data>
   <data name="ITEMS_PARSED" xml:space="preserve">
     <value>Bylo Nahráno {0} Itemů</value>
@@ -251,7 +251,7 @@
     <value>{0} MAPMONSTERS načteny</value>
   </data>
   <data name="MAPNPCS_LOADED" xml:space="preserve">
-    <value>MAPNPC byla úspěšně nahrána!</value>
+    <value>{0} MapNpc načteno!</value>
   </data>
   <data name="MAPS_LOADED" xml:space="preserve">
     <value>{0}  Mapy Načteny</value>
@@ -266,7 +266,7 @@
     <value>Mapa neexistuje</value>
   </data>
   <data name="MASTER_SERVER_RETRY" xml:space="preserve">
-    <value>Znovu připojení k Master Serveru</value>
+    <value>Nelze se připojit k Master Serveru! Nový pokus za {0} sekund...</value>
   </data>
   <data name="MONSTERS_PARSED" xml:space="preserve">
     <value>{0} Monstra byla úspěšně nahrána!</value>
@@ -308,7 +308,7 @@
     <value>Chceš nahrát Karty?</value>
   </data>
   <data name="PARSE_DROPS" xml:space="preserve">
-    <value>{0} Drop byl úspěšně nahrán!</value>
+    <value>Chcete nahrát dropy?</value>
   </data>
   <data name="PARSE_I18N" xml:space="preserve">
     <value>Chceš nahrát I18N Data?</value>
@@ -408,7 +408,7 @@
     <value>Nemožné požádat o skupinu</value>
   </data>
   <data name="UNKNOWN_EQUIPMENTTYPE" xml:space="preserve">
-    <value>Neznámý EquipmentType</value>
+    <value>Neznámý typ vybavení: {0}</value>
   </data>
   <data name="UNKNOWN_PICKERTYPE" xml:space="preserve">
     <value>Neznámý PickerType</value>
@@ -423,7 +423,7 @@
     <value>Uživatel není připojen</value>
   </data>
   <data name="VISUALTYPE_UNKNOWN" xml:space="preserve">
-    <value>Neznámý VisualType</value>
+    <value>Neznámý VisualType: {0}</value>
   </data>
   <data name="UNKNOWN" xml:space="preserve">
     <value>Neznámý</value>
@@ -443,20 +443,11 @@
   <data name="BAZAAR_MOD_ERROR" xml:space="preserve">
     <value>Failed to modify bazaar item.</value>
   </data>
-  <data name="DIRECT_ACCESS_OBJECT_DETECTED" xml:space="preserve">
-    <value>Direct access object detected.</value>
-  </data>
-  <data name="TRY_OLD_AUTH" xml:space="preserve">
-    <value>Trying old authentication method.</value>
-  </data>
   <data name="SHOPSKILLS_LOADED" xml:space="preserve">
     <value>{0} Shop Skills loaded.</value>
   </data>
   <data name="CHUNK_FORMAT_INVALID" xml:space="preserve">
     <value>Invalid chunk format.</value>
-  </data>
-  <data name="ITEM_NOT_FOUND" xml:space="preserve">
-    <value>Item not found.</value>
   </data>
   <data name="QUEST_PRIZES_PARSED" xml:space="preserve">
     <value>{0} Quest Prizes Parsed!</value>

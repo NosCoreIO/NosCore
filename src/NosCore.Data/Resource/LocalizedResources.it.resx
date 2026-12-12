@@ -133,7 +133,7 @@
     <value>Manca almeno un file richiesto</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Autentificazione avvennuta con successo!</value>
+    <value>Client {0} : {1} autenticato con successo!</value>
   </data>
   <data name="AUTH_API_SUCCESS" xml:space="preserve">
     <value>Autorizzazione API riuscita.</value>
@@ -178,7 +178,7 @@
     <value>Client connesso, SessionId: {0}</value>
   </data>
   <data name="CLIENT_DISCONNECTED" xml:space="preserve">
-    <value>Client disconesso.</value>
+    <value>Client disconnesso. ClientId = {SessionId}</value>
   </data>
   <data name="CONNECTION_LOST" xml:space="preserve">
     <value>Connessione persa.</value>
@@ -187,7 +187,7 @@
     <value>Keepalive corrotto nel client {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Il pacchetto con l'intestazione {0} è danneggiato o PacketDefinition non è valido. Contenuto: {1}</value>
+    <value>Pacchetto senza intestazione danneggiato. Contenuto: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>Il Database è stato avviato!</value>
@@ -285,7 +285,7 @@
     <value>{0} Items sincronizzati!</value>
   </data>
   <data name="ITEM_NOT_FOUND" xml:space="preserve">
-    <value>Non è stato trovato alcun item.</value>
+    <value>Item non trovato. Tasca {0}, slot {1}.</value>
   </data>
   <data name="LOADING_MAPINSTANCES" xml:space="preserve">
     <value>Caricamento MapInstances...</value>
@@ -521,7 +521,7 @@
     <value>Supporter</value>
   </data>
   <data name="TRY_OLD_AUTH" xml:space="preserve">
-    <value>Ha provato ad utilizzare il vecchio metodo di autorizzazione {0}.</value>
+    <value>Tentativo con il vecchio metodo di autenticazione per {0}.</value>
   </data>
   <data name="UNABLE_TO_REQUEST_GROUP" xml:space="preserve">
     <value>Impossibile richiedere il gruppo</value>

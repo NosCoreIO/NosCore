@@ -44,7 +44,7 @@ namespace NosCore.PacketHandlers.Command
             if (entity == null)
             {
                 logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST],
-                    sizePacket.VisualType);
+                    sizePacket.VisualId);
                 return Task.CompletedTask;
             }
             entity.Size = sizePacket.Size;

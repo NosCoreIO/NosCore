@@ -130,7 +130,7 @@
     <value>Brakuje co najmniej jednego z wymaganych plików, spróbuj ponownie, gdy masz wszystkie wymagane pliki.</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>Klient: {1} pomyślnie uwierzytelnienio!</value>
+    <value>Klient {0} : {1} pomyślnie uwierzytelniony!</value>
   </data>
   <data name="AUTH_ERROR" xml:space="preserve">
     <value>Błąd: Auth</value>
@@ -166,7 +166,7 @@
     <value>Uszkodzone Keepalive na kliencie: {0}</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value>Pakiet z Header {0} jest uszkodzony lub PacketDefinition jest nieprawidłowy. Zawartość: {1}</value>
+    <value>Pakiet bez nagłówka jest uszkodzony. Zawartość: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>Baza danych została zainicjowana.</value>
@@ -196,7 +196,7 @@
     <value>Wprowadź katalog plików do wprowadzenia:</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>Postać zmieniona podczas zmiany mapy. Nie nadużywaj poleceń. {0}</value>
+    <value>Postać zmieniona podczas zmiany mapy. Nie nadużywaj poleceń.</value>
   </data>
   <data name="GROUPREQUESTTYPE_UNKNOWN" xml:space="preserve">
     <value>Typ nieznanego żądania grupy</value>

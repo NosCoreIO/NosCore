@@ -101,7 +101,7 @@ namespace NosCore.PacketHandlers.Shops
                     return;
             }
 
-            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST]);
+            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
         }
     }
 }

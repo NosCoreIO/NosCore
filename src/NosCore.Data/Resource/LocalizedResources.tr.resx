@@ -130,7 +130,7 @@
     <value>Bir veya daha fazla gerekli dosya eksik, tüm dosyaları tamamladıktan sonra tekrar deneyiniz.</value>
   </data>
   <data name="AUTHENTICATED_SUCCESS" xml:space="preserve">
-    <value>İstemci : {1} başarıyla doğrulandı.</value>
+    <value>İstemci {0} : {1} başarıyla doğrulandı.</value>
   </data>
   <data name="AUTH_ERROR" xml:space="preserve">
     <value>Kimlik doğrulama başarısız.</value>
@@ -166,7 +166,7 @@
     <value>{0} Id'li İstemci hatalı şekilde devam ediyor.</value>
   </data>
   <data name="CORRUPT_PACKET" xml:space="preserve">
-    <value> {0} Bu paket hatalı veya paketin konumu geçersiz. İçerik: {1}</value>
+    <value>Başlıksız paket hatalı. İçerik: {0}</value>
   </data>
   <data name="DATABASE_INITIALIZED" xml:space="preserve">
     <value>Veritabanı başarıyla yüklendi.</value>
@@ -196,7 +196,7 @@
     <value>Lütfen parse etmek (işlemek) istediğiniz dosyaların konumunu giriniz.</value>
   </data>
   <data name="ERROR_CHANGE_MAP" xml:space="preserve">
-    <value>Harita değiştirilirken karakter de değişti. Komutları kötüye kullanmayınız. {0}</value>
+    <value>Harita değiştirilirken karakter de değişti. Komutları kötüye kullanmayınız.</value>
   </data>
   <data name="GROUPREQUESTTYPE_UNKNOWN" xml:space="preserve">
     <value>Bilinmeyen grup daveti türü.</value>
@@ -520,7 +520,7 @@
     <value>{0} Market becerileri yüklendi!</value>
   </data>
   <data name="ITEM_NOT_FOUND" xml:space="preserve">
-    <value>Eşya bulunamadı.</value>
+    <value>Eşya bulunamadı. Cep {0}, yuva {1}.</value>
   </data>
   <data name="PARSE_SCRIPTS" xml:space="preserve">
     <value>Scriptleri işlemek (aktarmak)istiyor musun?</value>
