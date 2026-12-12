@@ -47,6 +47,7 @@ public sealed class HitQueue(
     IManaShieldService manaShieldService,
     IMagicArmourService magicArmourService,
     IDamageAbsorptionService damageAbsorptionService,
+    ILimitedUseChanceService limitedUseChance,
     IAggroService aggroService,
     IRandomProvider random,
     IRaidDamageService raidDamage,
@@ -158,9 +159,23 @@ public sealed class HitQueue(
             var attackerStats = statsProvider.GetStats(request.Origin);
             var defenderStats = statsProvider.GetStats(target);
             var debuffOnly = request.Skill.Kind == SkillKind.Debuff;
+            var rolled = !debuffOnly && request.Skill.FixedDamage == null;
+            if (rolled && limitedUseChance.TryGuaranteeHit(request.Origin))
+            {
+                attackerStats = attackerStats with { GuaranteedHitChance = 100 };
+            }
+            else if (rolled && limitedUseChance.TryDodge(target))
+            {
+                defenderStats = defenderStats with { GuaranteedDodgeChance = 100 };
+            }
+
             var damage = debuffOnly ? new DamageResult(0, SuPacketHitMode.NoDamageSuccess)
                 : request.Skill.FixedDamage is { } fixedDamage ? new DamageResult(fixedDamage, SuPacketHitMode.SuccessAttack)
                 : damageCalculator.Calculate(attackerStats, defenderStats, request.Skill);
+            if (damage.HitMode == SuPacketHitMode.CriticalAttack)
+            {
+                limitedUseChance.CountCriticalHit(request.Origin);
+            }
             if (isPvp && !debuffOnly && request.Skill.FixedDamage == null)
             {
                 damage = damage with { Damage = PvpDamage(damage.Damage, attackerStats, defenderStats) };

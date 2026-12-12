@@ -581,6 +581,16 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Dimension Sickness (card 4324, 129/31): killing a monster gives no experience, job experience or
       specialist points, and the experience bars do not move
 
+### Limited dodges and hits, criticals that build up, cards on attack — BCard types 108/31, 125/42 and 128/5x
+
+- [ ] Under Words of Prophecy (card 4390, 128/51 100% once) the first monster blow shows no number and the
+      HP bar stays full; the next blows land as usual
+- [ ] Under the same card (128/52) the first attack on a dodgy monster always hits
+- [ ] Growing Experience (cards 1720-1729, 108/31): each critical hit makes the next criticals bigger, up to
+      the card's cap
+- [ ] Mecha Flame Wings (card 4183, 125/42): attacking sometimes gives Flame Overclock (card 4185), and the
+      hits grow while it lasts
+
 ### Damage and cards around the bearer — BCard type 104 subtypes 21 and 51
 
 - [ ] Hold card 1959 (Frost Power level 6) next to a monster within 4 cells: every 1.5 seconds the

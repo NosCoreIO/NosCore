@@ -76,6 +76,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AnOnAttackTriggerGivesTheAttackerACard()
+        {
+            Wear(_attacker, BCardEffect.TriggerOnAttackChance, 10, 4185);
+
+            await _service.TriggerAsync(_attacker.Character, _defender.Character, false, [], false);
+
+            VerifyInflicted(_attacker, _attacker, 10, 4185);
+        }
+
+        [TestMethod]
         public async Task DefenderGearCanInflictACardOnTheAttacker()
         {
             Wear(_defender, BCardEffect.ChanceCausingXBuffOnEnemyOnDefence, 5, 100);

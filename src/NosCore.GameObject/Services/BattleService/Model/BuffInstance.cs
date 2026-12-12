@@ -48,6 +48,14 @@ public sealed record BuffInstance(
 
     public int HitsRecovered { get; init; }
 
+    // Uses of 128/51 and 128/52 that have landed, each capped by its card's second value.
+    public int LimitedDodgesSpent { get; init; }
+
+    public int LimitedHitsSpent { get; init; }
+
+    // Critical hits the bearer landed while 108/31 lasts.
+    public int CriticalHitsLanded { get; init; }
+
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
     public byte? CasterLevel { get; init; }
 
