@@ -1054,25 +1054,28 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
-        var reached = toAll ? allies : [allies[randomProvider.Next(0, allies.Count)]];
-        foreach (var ally in reached)
+        for (var interval = 0; interval < times; interval++)
         {
-            if (Successes(times, bCard.FirstData) == 0)
+            var reached = toAll ? allies : [allies[randomProvider.Next(0, allies.Count)]];
+            foreach (var ally in reached)
             {
-                continue;
-            }
-
-            if (effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
-            {
-                // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
-                if (!await ResistsAsync(ally, card) && GetActiveBuffs(ally).All(b => b.CardId != card.CardId))
+                if (!randomProvider.RollsPercent(bCard.FirstData))
                 {
-                    await ApplyAsync(ally, card, cardCatalog.GetCardBCards(card.CardId), bearer);
+                    continue;
                 }
-            }
-            else
-            {
-                await RemoveAsync(ally, card.CardId);
+
+                if (effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
+                {
+                    // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
+                    if (GetActiveBuffs(ally).All(b => b.CardId != card.CardId) && !await ResistsAsync(ally, card))
+                    {
+                        await ApplyAsync(ally, card, cardCatalog.GetCardBCards(card.CardId), bearer);
+                    }
+                }
+                else
+                {
+                    await RemoveAsync(ally, card.CardId);
+                }
             }
         }
     }

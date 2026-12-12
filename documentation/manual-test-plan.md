@@ -695,11 +695,12 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 
 - [ ] Stand next to another player (within 2 cells) on a normal map and give that player card 756 (Poison, 86/51):
       Weak Poison (757) lands on you at once; a player 3 cells away or more does not get it
-- [ ] The same in Act 4 with a player of the other faction next to you: Weak Poison does not reach you
+- [ ] The same in Act 4 with a player of the other faction next to you (wait for the earlier Weak Poison to end
+      first): Weak Poison does not reach you
 - [ ] Whoever holds card 4026 (Holy Totem, 86/21, interval 1) hands Power of the Holy Totem (4020) every 2 seconds to
-      each ally within 5 cells: players and their summons for a player, monsters of its side for a monster
-- [ ] Hold a good card and get hit by skill 1510 (card 2426 Shadowfall, 87/41, 50%): about every second landing takes
-      one of your good cards away
+      each ally within 5 cells: other players a player cannot attack for a player, other monsters for a monster
+- [ ] Hold one good card and get hit by skill 1510 (card 2426 Shadowfall, 87/41, 50%), putting the good card back
+      after each removal: about every second landing takes it away
 
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
