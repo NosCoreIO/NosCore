@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -33,7 +34,7 @@ namespace NosCore.Database
         where TEntity : class
         where TPk : struct
     {
-        private readonly Lazy<Table?> _table = new(() => Table.For(contextFactory, typeof(TEntity), typeof(TDto)));
+        private readonly Lazy<Table?> _table = new(() => Table.For(contextFactory, typeof(TEntity), typeof(TDto)), LazyThreadSafetyMode.PublicationOnly);
 
         public IEnumerable<TDto> LoadAll() => tracked.LoadAll();
 
@@ -49,20 +50,20 @@ namespace NosCore.Database
 
         public async Task<bool> TryInsertOrUpdateAsync(IEnumerable<TDto> dtos)
         {
-            var table = _table.Value;
-            var list = dtos.ToList();
-            if (list.Count == 0)
-            {
-                return true;
-            }
-
-            if (table == null || (!table.KeyIsGenerated && list.Any(table.HasDefaultKey)))
-            {
-                return await tracked.TryInsertOrUpdateAsync(list);
-            }
-
             try
             {
+                var list = dtos.ToList();
+                if (list.Count == 0)
+                {
+                    return true;
+                }
+
+                var table = _table.Value;
+                if (table == null || (!table.KeyIsGenerated && list.Any(table.HasDefaultKey)))
+                {
+                    return await tracked.TryInsertOrUpdateAsync(list);
+                }
+
                 await table.UpsertAsync(contextFactory, list, mapper.ToEntity);
                 return true;
             }
