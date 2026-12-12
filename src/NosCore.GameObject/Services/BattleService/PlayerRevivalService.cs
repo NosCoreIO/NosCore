@@ -250,7 +250,7 @@ public sealed class PlayerRevivalService(
             catch (Exception e)
             {
                 logger.LogError(e, logLanguage[LogLanguageKey.REVIVE_TIMEOUT_FAILED], player.CharacterId);
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "revive_timeout"));
+                NosCoreMetrics.RecordFailure(FailureBoundary.ReviveTimeout);
             }
         });
     }

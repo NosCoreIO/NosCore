@@ -46,7 +46,7 @@ public sealed class DigestionService(
             }
             catch (Exception ex)
             {
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_entity"));
+                NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.DIGESTION_SESSION_TICK_FAILED], session.SessionId);
             }
         }

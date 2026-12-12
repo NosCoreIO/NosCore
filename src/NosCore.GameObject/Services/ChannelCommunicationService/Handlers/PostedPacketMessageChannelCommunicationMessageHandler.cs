@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                             catch (Exception ex)
                             {
                                 logger.LogWarning(ex, logLanguage[LogLanguageKey.HERO_MESSAGE_FAILED], c.CharacterId);
-                                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "broadcast"));
+                                NosCoreMetrics.RecordFailure(FailureBoundary.Broadcast);
                             }
                         }));
                     break;

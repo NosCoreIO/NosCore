@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                     catch (Exception ex)
                     {
                         logger.LogWarning(ex, logLanguage[LogLanguageKey.ERROR_CHANGE_MAP]);
-                        NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_change"));
+                        NosCoreMetrics.RecordFailure(FailureBoundary.MapChange);
                     }
                 });
             }

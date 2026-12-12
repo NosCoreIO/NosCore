@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Diagnostics.Metrics;
 
 namespace NosCore.Core.Observability
@@ -49,6 +50,26 @@ namespace NosCore.Core.Observability
 
         public static readonly Counter<long> Failures =
             NosCoreTelemetry.Meter.CreateCounter<long>("noscore.failures", "{failure}", "Exceptions caught at a boundary, by boundary");
+
+        public static void RecordFailure(FailureBoundary boundary) =>
+            Failures.Add(1, new KeyValuePair<string, object?>("boundary", Label(boundary)));
+
+        private static string Label(FailureBoundary boundary) => boundary switch
+        {
+            FailureBoundary.Broadcast => "broadcast",
+            FailureBoundary.Disconnect => "disconnect",
+            FailureBoundary.EventRun => "event_run",
+            FailureBoundary.GameEvent => "game_event",
+            FailureBoundary.Hit => "hit",
+            FailureBoundary.MapChange => "map_change",
+            FailureBoundary.MapEntity => "map_entity",
+            FailureBoundary.MapTick => "map_tick",
+            FailureBoundary.Packet => "packet",
+            FailureBoundary.ReviveTimeout => "revive_timeout",
+            FailureBoundary.Script => "script",
+            FailureBoundary.ScriptedInstance => "scripted_instance",
+            _ => boundary.ToString(),
+        };
 
         public static readonly Counter<long> PathSearches =
             NosCoreTelemetry.Meter.CreateCounter<long>("noscore.pathfinding.searches", "{search}", "Monster path searches, by whether a path was found");

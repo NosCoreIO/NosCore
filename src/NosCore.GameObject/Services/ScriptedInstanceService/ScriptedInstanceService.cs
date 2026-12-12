@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             catch (Exception exception)
             {
                 _logger.LogError(exception, _logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_UNREADABLE], script);
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "script"));
+                NosCoreMetrics.RecordFailure(FailureBoundary.Script);
                 return null;
             }
         }
@@ -298,7 +298,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 catch (Exception exception)
                 {
                     _logger.LogError(exception, _logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_TICK_FAILED], run.Name);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "scripted_instance"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.ScriptedInstance);
                 }
             }
         }

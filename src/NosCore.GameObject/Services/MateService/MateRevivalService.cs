@@ -91,7 +91,7 @@ namespace NosCore.GameObject.Services.MateService
                     }
                     catch (Exception ex)
                     {
-                        NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_entity"));
+                        NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
                         logger.LogWarning(ex, logLanguage[LogLanguageKey.MATE_REVIVAL_FAILED], mate.MateId);
                     }
                 }

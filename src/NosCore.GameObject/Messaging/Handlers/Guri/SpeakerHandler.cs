@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                     catch (Exception ex)
                     {
                         logger.LogWarning(ex, logLanguage[LogLanguageKey.SPEAKER_MESSAGE_FAILED], c.CharacterId);
-                        NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "game_event"));
+                        NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
                     }
                 }));
 

@@ -20,6 +20,7 @@ servers to produce them; reading them takes one of the two tools below.
 | `noscore.save.failures` | counter | | Character saves that were rolled back |
 | `noscore.master.request.duration` | histogram, ms | `message.type` | Round trip of a channel's request to the master |
 | `noscore.master.request.timeouts` | counter | `message.type` | Requests to the master that got no answer in time |
+| `noscore.failures` | counter | `boundary` | Exceptions caught at a boundary; the values are `FailureBoundary` in `NosCore.Core/Observability` |
 | `noscore.pathfinding.searches` | counter | `found` | Monster path searches, and whether they found a path |
 | `noscore.pathfinding.duration` | histogram, ms | | One monster path search |
 

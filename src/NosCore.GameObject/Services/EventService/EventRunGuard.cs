@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Services.EventService
                 catch (Exception e)
                 {
                     failed(e);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "event_run"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
                 }
                 finally
                 {

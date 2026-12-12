@@ -122,7 +122,7 @@ namespace NosCore.PacketHandlers.Game
                 {
                     logger.LogError(ex, logLanguage[LogLanguageKey.FIRST_QUEST_SCRIPT_FAILED],
                         session.Character.CharacterId);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "script"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.Script);
                 }
             }
             else if (session.Character.Script is { } currentStep)

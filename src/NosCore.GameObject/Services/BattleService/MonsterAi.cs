@@ -570,7 +570,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         catch (Exception ex)
         {
             logger.LogError(ex, logLanguage[LogLanguageKey.MONSTER_CAST_FAILED], skill.SkillVnum, entity.VisualId);
-            NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_entity"));
+            NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
         }
         finally
         {
