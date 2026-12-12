@@ -55,6 +55,8 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.IVitalityService vitalityService)
         : ITransformationService
     {
+        private const int SideEffectSeconds = 10;
+
         public async Task RemoveSpAsync(ClientSession session)
         {
             var character = session.Character;
@@ -63,15 +65,15 @@ namespace NosCore.GameObject.Services.TransformationService
             character.MorphUpgrade = 0;
             character.MorphDesign = 0;
 
-            // The side effect lasts until the card's slowest skill could be cast again.
+            // The side effect lasts ten seconds past the moment the card's slowest skill could be cast again.
             var now = clock.GetCurrentInstant();
-            character.SpCooldown = (short)character.Skills.Values
+            character.SpCooldown = (short)(SideEffectSeconds + character.Skills.Values
                 .Where(s => s.Skill.IsSpecialist())
                 .Select(s => s.LastUse is { } lastUse
                     ? (int)Math.Ceiling((lastUse.Plus(skillCastService.CooldownOf(character, s)) - now).TotalSeconds)
                     : 0)
-                .Append(30)
-                .Max();
+                .Append(0)
+                .Max());
             var spCooldown = character.SpCooldown;
 
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.DurationOfSideEffect, 4, spCooldown));

@@ -1841,9 +1841,11 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Use a skill with a long cooldown, then press the specialist button before it is ready:
       the client's "Can be transformed once the cooldown of all skills is complete." appears and
       no bar runs. Once the skill is ready again the bar runs
-- [ ] Transform, use a card skill with a cooldown longer than thirty seconds, then untransform
-      straight away: the chat says the side effects last until that skill would be ready (not
-      30 seconds), and the button refuses to transform until then
+- [ ] Transform and untransform with every card skill ready: the chat says the side effects last
+      10 seconds, and the button transforms again after them
+- [ ] Transform, use a card skill with a long cooldown, then untransform straight away: the side
+      effects last ten seconds more than that skill's remaining cooldown, and the button refuses to
+      transform until then
 - [ ] Have a pet or partner cast a buff on you while transformed, then untransform: its icon
       leaves the buff bar with no "effect ended" line, and a permanent card (specialist wings)
       stays
