@@ -6,37 +6,16 @@
 
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.FriendService;
 using NosCore.Packets.ClientPackets.Commands;
-using NosCore.Packets.ClientPackets.Relations;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Friend
 {
-    public class FriendInvitePacketHandler(ISessionRegistry sessionRegistry)
+    public class FriendInvitePacketHandler(IFriendRequestService friendRequests)
         : PacketHandler<FriendInvitePacket>, IWorldPacketHandler
     {
-        public override async Task ExecuteAsync(FriendInvitePacket packet, ClientSession session)
-        {
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == packet.CharacterName, out var target))
-            {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
-                return;
-            }
-
-            await session.HandlePacketsAsync(new[]
-            {
-                new FinsPacket
-                {
-                    CharacterId = target.VisualId,
-                    Type = FinsPacketType.Accepted
-                }
-            });
-        }
+        public override Task ExecuteAsync(FriendInvitePacket packet, ClientSession session) =>
+            friendRequests.InviteAsync(session, packet.CharacterName);
     }
 }

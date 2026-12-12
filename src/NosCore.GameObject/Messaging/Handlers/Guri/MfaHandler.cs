@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -17,7 +18,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInput)]
-    public sealed class MfaHandler
+    public sealed class MfaHandler(ICharacterListService characterList)
     {
         public const int MaxAttempts = 3;
 
@@ -40,7 +41,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             if (tfa.VerifyCode(session.Account.MfaSecret, packet.Value))
             {
                 session.MfaValidated = true;
-                await session.ShowCharacterListAsync();
+                await characterList.SendAsync(session);
                 return;
             }
 

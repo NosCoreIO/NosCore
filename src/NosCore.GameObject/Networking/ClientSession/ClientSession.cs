@@ -430,10 +430,6 @@ namespace NosCore.GameObject.Networking.ClientSession
                 packetHandlingStrategy.HandlePacketAsync(packet, this, isFromNetwork)));
         }
 
-        // Runs the account's entry point again, which sends the character select screen afresh.
-        public Task ShowCharacterListAsync() =>
-            HandlePacketsAsync(new[] { new EntryPointPacket { Name = Account.Name } });
-
         private sealed class PlayerSlot(PlayerComponentBundle bundle)
         {
             public PlayerComponentBundle Bundle = bundle;

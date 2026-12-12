@@ -78,7 +78,7 @@ public static class NpcBundleExtensions
         bundle.Shop = shops.Values.First();
     }
 
-    public static Task AnswerRequestAsync(this NpcComponentBundle npc, ClientSession requester)
+    public static Task AnswerRequestAsync(this NpcComponentBundle npc, ClientSession requester, IShopOpeningService shopOpening)
     {
         var character = requester.Character;
         if (npc.NpcMonster is { } kind && character.Quests.Values.FirstOrDefault(q => q.CompletedOn == null
@@ -94,15 +94,12 @@ public static class NpcBundleExtensions
 
         if (npc.Shop != null)
         {
-            return requester.HandlePacketsAsync(new[]
+            return shopOpening.OpenAsync(requester, new ShoppingPacket
             {
-                new ShoppingPacket
-                {
-                    VisualType = VisualType.Npc,
-                    VisualId = npc.VisualId,
-                    ShopType = 0,
-                    Unknown = 0
-                }
+                VisualType = VisualType.Npc,
+                VisualId = npc.VisualId,
+                ShopType = 0,
+                Unknown = 0
             });
         }
 

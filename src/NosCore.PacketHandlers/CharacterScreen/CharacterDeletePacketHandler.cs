@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -22,7 +23,7 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.CharacterScreen
 {
     public class CharacterDeletePacketHandler(IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
-            IHasher hasher, IOptions<WorldConfiguration> configuration)
+            IHasher hasher, IOptions<WorldConfiguration> configuration, ICharacterListService characterList)
         : PacketHandler<CharacterDeletePacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CharacterDeletePacket packet, ClientSession clientSession)
@@ -53,15 +54,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
                 character.State = CharacterState.Inactive;
                 character = await characterDao.TryInsertOrUpdateAsync(character);
 
-                await clientSession.HandlePacketsAsync(new[]
-                {
-                    new EntryPointPacket
-                    {
-                        Header = "EntryPoint",
-                        Name = account.Name,
-                        Password = account.Password
-                    }
-                });
+                await characterList.SendAsync(clientSession);
             }
             else
             {

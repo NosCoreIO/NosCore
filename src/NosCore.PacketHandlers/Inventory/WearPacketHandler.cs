@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -14,7 +15,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class WearPacketHandler(IPartnerEquipmentService partnerEquipmentService)
+    public class WearPacketHandler(IPartnerEquipmentService partnerEquipmentService, IItemUseService itemUse)
         : PacketHandler<WearPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(WearPacket wearPacket, ClientSession clientSession)
@@ -25,13 +26,10 @@ namespace NosCore.PacketHandlers.Inventory
                     wearPacket.PartnerSlot);
             }
 
-            return clientSession.HandlePacketsAsync(new[]
+            return itemUse.UseAsync(clientSession, new UseItemPacket
             {
-                new UseItemPacket
-                {
-                    Slot = wearPacket.InventorySlot,
-                    Type = PocketType.Equipment
-                }
+                Slot = wearPacket.InventorySlot,
+                Type = PocketType.Equipment
             });
         }
     }

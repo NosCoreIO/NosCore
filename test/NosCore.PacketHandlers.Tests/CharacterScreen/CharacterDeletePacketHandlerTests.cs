@@ -30,7 +30,8 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             World = await TestWorld.CreateAsync();
             CharacterDeletePacketHandler =
-                new CharacterDeletePacketHandler(World.CharacterDao, World.AccountDao, new Sha512Hasher(), World.WorldConfiguration);
+                new CharacterDeletePacketHandler(World.CharacterDao, World.AccountDao, new Sha512Hasher(), World.WorldConfiguration,
+                    World.Create<NosCore.GameObject.Services.CharacterService.CharacterListService>());
             Session = await World.CreateSessionAsync(new List<IPacketHandler>
             {
                 CharacterDeletePacketHandler

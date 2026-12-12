@@ -50,7 +50,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
                     }
                 });
             Session = await World.CreateSessionAsync();
-            FlPacketHandler = new FlCommandPacketHandler();
+            FlPacketHandler = new FlCommandPacketHandler(World.Create<NosCore.GameObject.Services.FriendService.FriendRequestService>());
         }
 
         [TestMethod]

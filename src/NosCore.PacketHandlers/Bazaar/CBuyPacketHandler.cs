@@ -10,8 +10,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
-using NosCore.Packets.Enumerations;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Bazaar
@@ -26,10 +24,7 @@ namespace NosCore.PacketHandlers.Bazaar
                 return;
             }
 
-            if (!await bazaarTrade.BuyAsync(clientSession, packet))
-            {
-                await clientSession.HandlePacketsAsync(new[] { new CBListPacket { Index = 0, ItemVNumFilter = new List<short>() } });
-            }
+            await bazaarTrade.BuyAsync(clientSession, packet);
         }
     }
 }

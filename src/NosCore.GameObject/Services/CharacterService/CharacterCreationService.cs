@@ -44,7 +44,8 @@ namespace NosCore.GameObject.Services.CharacterService
             IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IHpService hpService, IMpService mpService,
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
             IItemCatalog itemCatalog, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
+            ICharacterListService characterList)
         : ICharacterCreationService
     {
         private readonly ILogger<CharacterCreationService> logger = loggerFactory.CreateLogger<CharacterCreationService>();
@@ -219,7 +220,7 @@ namespace NosCore.GameObject.Services.CharacterService
                     }
 
                     await clientSession.SendPacketAsync(new SuccessPacket());
-                    await clientSession.ShowCharacterListAsync();
+                    await characterList.SendAsync(clientSession);
                 }
                 else
                 {

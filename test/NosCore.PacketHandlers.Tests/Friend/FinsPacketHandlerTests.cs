@@ -79,12 +79,12 @@ namespace NosCore.PacketHandlers.Tests.Friend
                         ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
                     }
                 });
-            FinsPacketHandler = new FinsPacketHandler(
+            FinsPacketHandler = new FinsPacketHandler(new NosCore.GameObject.Services.FriendService.FriendRequestService(
                 FriendHttpClient.Object,
                 ChannelHttpClient.Object,
                 ConnectedAccountHttpClient.Object,
                 World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(),
-                World.Clock);
+                World.Clock));
         }
 
         private FriendService CreateFriendService()

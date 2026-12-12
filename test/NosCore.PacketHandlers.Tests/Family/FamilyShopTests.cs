@@ -140,8 +140,9 @@ namespace NosCore.PacketHandlers.Tests.Family
                 World.Create<BattleStatsProvider>());
             var dignity = new Mock<IDignityService>();
             dignity.Setup(s => s.GetLevelFromDignity(It.IsAny<short>())).Returns(DignityType.Default);
-            _shopping = new ShoppingPacketHandler(NullLogger<ShoppingPacketHandler>.Instance, dignity.Object,
-                World.LogLanguageLocalizer, World.SessionRegistry, World.NpcDialogService, shop, World.NpcServiceCatalog);
+            _shopping = new ShoppingPacketHandler(new NosCore.GameObject.Services.ShopService.ShopOpeningService(
+                NullLogger<NosCore.GameObject.Services.ShopService.ShopOpeningService>.Instance, dignity.Object,
+                World.LogLanguageLocalizer, World.SessionRegistry, World.NpcDialogService, shop, World.NpcServiceCatalog));
             _buy = new BuyPacketHandler(NullLogger<BuyPacketHandler>.Instance, World.LogLanguageLocalizer,
                 World.SessionRegistry, World.NpcDialogService,
                 World.Create<NosCore.GameObject.Services.ShopService.ShopPurchaseService>(), shop,

@@ -17,7 +17,8 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService
 {
-    public class CharacterRenameService(IDao<CharacterDto, long> characterDao, IOptions<WorldConfiguration> configuration)
+    public class CharacterRenameService(IDao<CharacterDto, long> characterDao, IOptions<WorldConfiguration> configuration,
+            ICharacterListService characterList)
         : ICharacterRenameService
     {
         public async Task RenameAsync(ClientSession session, byte slot, string? name)
@@ -62,7 +63,7 @@ namespace NosCore.GameObject.Services.CharacterService
             }
 
             await session.SendPacketAsync(new SuccessPacket());
-            await session.ShowCharacterListAsync();
+            await characterList.SendAsync(session);
         }
     }
 }

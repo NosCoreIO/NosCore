@@ -7,14 +7,15 @@
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.Packets.ClientPackets.Commands;
+using NosCore.GameObject.Services.FriendService;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Friend
 {
-    public class FlCommandPacketHandler : PacketHandler<FlCommandPacket>, IWorldPacketHandler
+    public class FlCommandPacketHandler(IFriendRequestService friendRequests)
+        : PacketHandler<FlCommandPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(FlCommandPacket flPacket, ClientSession session) =>
-            session.HandlePacketsAsync(new[] { new FriendInvitePacket { CharacterName = flPacket.CharacterName ?? string.Empty } });
+            friendRequests.InviteAsync(session, flPacket.CharacterName ?? string.Empty);
     }
 }

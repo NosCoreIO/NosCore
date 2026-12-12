@@ -7,6 +7,7 @@
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.TransformationService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
@@ -25,7 +26,8 @@ namespace NosCore.PacketHandlers.Inventory
     public class RemovePacketHandler(NosCore.GameObject.Services.BattleService.IVitalityService vitalityService,
             NosCore.GameObject.Services.BattleService.IBattleStatsProvider battleStatsProvider,
             NosCore.GameObject.Services.MateService.IPartnerEquipmentService partnerEquipmentService,
-            IGameEventDispatcher gameEvents)
+            IGameEventDispatcher gameEvents,
+            NosCore.GameObject.Services.TransformationService.ISpecialistTransformationService specialistTransformationService)
         : PacketHandler<RemovePacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(RemovePacket removePacket, ClientSession clientSession)
@@ -47,10 +49,10 @@ namespace NosCore.PacketHandlers.Inventory
 
             if (inventory.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp)
             {
-                await clientSession.HandlePacketsAsync(new[] { new SpTransformPacket
+                if ((await specialistTransformationService.ToggleAsync(clientSession, true)).Refusal() is { } refusal)
                 {
-                    Type = SlPacketType.WearSpAndTransform
-                } });
+                    await clientSession.SendPacketAsync(refusal);
+                }
 
                 // The card stays on while its transformation could not be undone, as on a mount.
                 if (clientSession.Character.UseSp)
