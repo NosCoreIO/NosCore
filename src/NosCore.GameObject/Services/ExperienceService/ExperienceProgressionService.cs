@@ -16,6 +16,8 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
@@ -43,7 +45,8 @@ namespace NosCore.GameObject.Services.ExperienceService
         BattleService.IVitalityService vitalityService,
         BattleService.IBattleStatsProvider battleStatsProvider,
         FamilyService.IFamilyContributionService familyContributionService,
-        BattleService.ILowLevelBuffService lowLevelBuffService) : IExperienceProgressionService
+        BattleService.ILowLevelBuffService lowLevelBuffService,
+        IPubSubHub pubSubHub) : IExperienceProgressionService
     {
         private const byte MaxLevel = 99;
         private const byte MaxJobLevel = 80;
@@ -263,6 +266,17 @@ namespace NosCore.GameObject.Services.ExperienceService
                     {
                         Type = MessageType.Default,
                         Message = Game18NConstString.HeroLevelIncreased
+                    });
+                }
+
+                if ((leveledUp || heroLeveledUp) && player.Family is { } memberFamily)
+                {
+                    await pubSubHub.SendMessageAsync(new FamilyMemberLevelData
+                    {
+                        FamilyId = memberFamily.FamilyId,
+                        CharacterId = player.CharacterId,
+                        Level = player.Level,
+                        HeroLevel = player.HeroLevel
                     });
                 }
 

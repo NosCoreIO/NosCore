@@ -134,7 +134,8 @@ namespace NosCore.GameObject.Services.FamilyService
             {
                 session.Character.GenerateGInfo(familyExperienceService),
                 session.Character.GenerateFmi(),
-                family.GenerateGmbr(characters, connected),
+                family.GenerateGmbr(characters, connected,
+                    id => sessionRegistry.TryGetCharacter(c => c.CharacterId == id, out var player) ? player : null),
                 family.GenerateGmsg(),
                 family.GenerateGexp()
             }.OfType<IPacket>());

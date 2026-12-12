@@ -7,6 +7,7 @@
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
@@ -180,12 +181,18 @@ namespace NosCore.PacketHandlers.Game
             await session.SendPacketsAsync(session.Character.Mates.Values
                 .Where(s => s.IsTeamMember).Select(s => s.GeneratePst()));
 
-            var familyInfo = session.Character.GenerateGInfo(familyExperienceService);
-            if (familyInfo != null)
+            if (session.Character.Family is { } family
+                && session.Character.GenerateGInfo(familyExperienceService) is { } familyInfo)
             {
                 await session.SendPacketAsync(familyInfo);
                 await session.SendPacketAsync(session.Character.GenerateFmi());
                 await session.SendPacketAsync(new FhisStcPacket());
+                await pubSubHub.SendMessageAsync(new FamilyMemberConnectionData
+                {
+                    FamilyId = family.FamilyId,
+                    CharacterId = session.Character.CharacterId,
+                    IsConnected = true
+                });
             }
 
             await session.SendPacketAsync(session.Character.GenerateGold());

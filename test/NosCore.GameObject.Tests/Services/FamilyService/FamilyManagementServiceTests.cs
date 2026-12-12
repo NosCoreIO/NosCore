@@ -242,6 +242,16 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task TheMemberListShowsTheLevelOfAMemberPlayingHereRatherThanTheSavedOne()
+        {
+            await new Spec("A member playing on this channel is listed with the level it has now")
+                .Given(TheSessionLevelledUpSinceItWasSaved)
+                .WhenAsync(TheSessionAsksForTheMemberList)
+                .Then(TheMemberListShouldShowTheSessionsCurrentLevels)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SomeoneWithoutAFamilyGetsNoMemberList()
         {
             await new Spec("Someone without a family is sent no member list")
@@ -789,6 +799,20 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             Assert.IsTrue(members.Single(s => s.CharacterId == _sessionId).IsConnected);
             Assert.IsTrue(members.Single(s => s.CharacterId == DeputyId).IsConnected);
             Assert.IsFalse(members.Single(s => s.CharacterId == MemberId).IsConnected);
+        }
+
+        private void TheSessionLevelledUpSinceItWasSaved()
+        {
+            _session.Character.Level = 55;
+            _session.Character.HeroLevel = 3;
+        }
+
+        private void TheMemberListShouldShowTheSessionsCurrentLevels()
+        {
+            var member = _session.LastPackets.OfType<GmbrPacket>().Single().Members.NotNull()
+                .Single(s => s.NotNull().CharacterId == _sessionId).NotNull();
+            Assert.AreEqual((byte)55, member.Level);
+            Assert.AreEqual((byte)3, member.HeroLevel);
         }
 
         private void TheFamilyWindowShouldBeSent()
