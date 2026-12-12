@@ -21,6 +21,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
@@ -28,6 +29,7 @@ namespace NosCore.Parser.Parsers
     public class ItemParser(IDao<ItemDto, short> itemDao, IDao<BCardDto, int> bCardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         private readonly ILogger<ItemParser> _logger = loggerFactory.CreateLogger<ItemParser>();
+        private readonly ConditionalWeakTable<Dictionary<string, string[][]>, ItemRow> _rows = new();
         //  VNUM	{VNum}	{Price}
         //	NAME {Name}
 
@@ -314,314 +316,136 @@ namespace NosCore.Parser.Parsers
             return list;
         }
 
-        private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Fashion => chunk["DATA"][0][2],
-                ItemType.Armor => chunk["DATA"][0][2],
-                ItemType.Weapon => chunk["DATA"][0][2],
-                ItemType.Jewelery when ImportEquipmentType(chunk) != EquipmentType.Fairy => chunk["DATA"][0][2],
-                ItemType.Box => chunk["DATA"][0][4],
-                _ => "0"
-            });
-        }
+        private ItemRow Row(Dictionary<string, string[][]> chunk) => _rows.GetValue(chunk, c => new ItemRow(c));
 
-        private bool ImportIsHardcoreRaidSeal(Dictionary<string, string[][]> chunk) =>
-            ImportItemType(chunk) == ItemType.Special && ImportEffect(chunk) == ItemEffectType.RaidSeal
-            && chunk["DATA"][0][5] == "1";
+        private byte ImportLevelMinimum(Dictionary<string, string[][]> chunk) =>
+            Convert.ToByte(Row(chunk).Column(l => l.LevelMinimum));
+
+        private bool ImportIsHardcoreRaidSeal(Dictionary<string, string[][]> chunk)
+        {
+            var row = Row(chunk);
+            return row.ItemType == ItemType.Special && row.Effect == ItemEffectType.RaidSeal && row.Data[5] == "1";
+        }
 
         private int ImportEffectValue(Dictionary<string, string[][]> chunk)
         {
+            var row = Row(chunk);
             // A specialist skin names the card it fits by that card's DATA[14], which on every card is its morph less one.
-            if (ImportItemType(chunk) == ItemType.Special && ImportEffect(chunk) == ItemEffectType.SpecialistSkin)
+            if (row.ItemType == ItemType.Special && row.Effect == ItemEffectType.SpecialistSkin)
             {
-                return Convert.ToInt32(chunk["DATA"][0][5]) + 1;
+                return Convert.ToInt32(row.Data[5]) + 1;
             }
 
-            return Convert.ToInt32(ImportItemType(chunk) switch
+            return Convert.ToInt32((row.ItemType, row.Effect) switch
             {
-                ItemType.Fashion when ImportEquipmentType(chunk) == EquipmentType.Amulet => chunk["INDEX"][0][7],
-                ItemType.Special when ImportEffect(chunk) == ItemEffectType.ApplySkinPartner => chunk["DATA"][0][5],
-                ItemType.Box => chunk["DATA"][0][3],
-                ItemType.Event => chunk["DATA"][0][7],
-                ItemType.Magical when ImportEffect(chunk) == ItemEffectType.PassiveSkillBook => chunk["DATA"][0][5],
+                (ItemType.Fashion, _) when row.EquipmentType == EquipmentType.Amulet => chunk["INDEX"][0][7],
+                (ItemType.Special, ItemEffectType.ApplySkinPartner) => row.Data[5],
+                (ItemType.Magical, ItemEffectType.PassiveSkillBook) => row.Data[5],
                 // Minutes the bubble stays up; the item's description gives 30 and its data row has no duration.
-                ItemType.Magical when ImportEffect(chunk) == ItemEffectType.SpeechBubble => "30",
+                (ItemType.Magical, ItemEffectType.SpeechBubble) => "30",
                 // How many wig colours a dye bomb picks from; its data row has no count.
-                ItemType.Magical when ImportEffect(chunk) == ItemEffectType.WigDye => "15",
-                ItemType.Magical => chunk["DATA"][0][4],
-                ItemType.Production => chunk["DATA"][0][4],
-                // Cellons carry the option tier here; every other upgrade material leaves it 0.
-                ItemType.Upgrade => chunk["DATA"][0][4],
-                ItemType.Map => chunk["DATA"][0][4],
-                ItemType.Main => chunk["DATA"][0][4],
-                ItemType.Teacher => chunk["DATA"][0][4],
-                ItemType.Special => chunk["DATA"][0][4],
-                ItemType.House => chunk["DATA"][0][8],
-                ItemType.Garden => chunk["DATA"][0][8],
-                ItemType.Minigame => chunk["DATA"][0][8],
-                ItemType.Terrace => chunk["DATA"][0][8],
-                ItemType.MinilandTheme => chunk["DATA"][0][8],
-                _ => "0"
+                (ItemType.Magical, ItemEffectType.WigDye) => "15",
+                _ => row.Column(l => l.EffectValue),
             });
         }
 
+        private int ImportMinilandObjectPoint(Dictionary<string, string[][]> chunk) =>
+            Convert.ToInt32(Row(chunk).Column(l => l.MinilandObjectPoint));
 
-        private int ImportMinilandObjectPoint(Dictionary<string, string[][]> chunk)
+        private byte ImportWidth(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.Width));
+
+        private byte ImportHeight(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.Height));
+
+        private short ImportHp(Dictionary<string, string[][]> chunk)
         {
-            return Convert.ToInt32(ImportItemType(chunk) switch
-            {
-                ItemType.House => chunk["DATA"][0][2],
-                ItemType.Garden => chunk["DATA"][0][2],
-                ItemType.Minigame => chunk["DATA"][0][2],
-                ItemType.Terrace => chunk["DATA"][0][2],
-                ItemType.MinilandTheme => chunk["DATA"][0][2],
-                _ => "0"
-            });
+            var row = Row(chunk);
+            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 1) : row.Column(l => l.Hp));
         }
-        private byte ImportWidth(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.House => chunk["DATA"][0][9],
-                ItemType.Garden => chunk["DATA"][0][9],
-                ItemType.Minigame => chunk["DATA"][0][9],
-                ItemType.Terrace => chunk["DATA"][0][9],
-                ItemType.MinilandTheme => chunk["DATA"][0][9],
-                _ => "0"
-            });
-        }
-        private byte ImportHeight(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.House => chunk["DATA"][0][10],
-                ItemType.Garden => chunk["DATA"][0][10],
-                ItemType.Minigame => chunk["DATA"][0][10],
-                ItemType.Terrace => chunk["DATA"][0][10],
-                ItemType.MinilandTheme => chunk["DATA"][0][10],
-                _ => "0"
-            });
-        }
+
         private short ImportMp(Dictionary<string, string[][]> chunk)
         {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Food => chunk["DATA"][0][4],
-                ItemType.Potion => chunk["DATA"][0][4],
-                ItemType.Snack => chunk["DATA"][0][4],
-                ItemType.Event => EventFoodRestore(chunk, 2),
-                _ => "0"
-            });
+            var row = Row(chunk);
+            return Convert.ToInt16(row.ItemType == ItemType.Event ? EventFoodRestore(row, 2) : row.Column(l => l.Mp));
         }
 
-        private short ImportDefenceDodge(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][6],
-                ItemType.Fashion => chunk["DATA"][0][6],
-                _ => "0"
-            });
-        }
+        // Event foods read 220 then a kind: 1 restores HP, 2 MP, 3 both. Each restores the 1500 its description names.
+        private static string EventFoodRestore(ItemRow row, int kind) =>
+            row.Data[2] == "220" && (Convert.ToInt32(row.Data[4]) & kind) != 0 ? "1500" : "0";
 
-        private short ImportDamageMinimum(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Weapon => chunk["DATA"][0][3],
-                _ => "0"
-            });
-        }
+        private short ImportDefenceDodge(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.DefenceDodge));
 
-        private short ImportDamageMaximum(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Weapon => chunk["DATA"][0][4],
-                _ => "0"
-            });
-        }
+        private short ImportDistanceDefenceDodge(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.DistanceDefenceDodge));
 
-        private short ImportHitRate(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Weapon => chunk["DATA"][0][5],
-                _ => "0"
-            });
-        }
+        private short ImportCloseDefence(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.CloseDefence));
 
-        private byte ImportCriticalLuckRate(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Weapon => chunk["DATA"][0][6],
-                _ => "0"
-            });
-        }
+        private short ImportDistanceDefence(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.DistanceDefence));
 
-        private byte ImportMaximumAmmo(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Weapon => 100,
-                _ => 0
-            });
-        }
+        private short ImportMagicDefence(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.MagicDefence));
+
+        private short ImportCriticalRate(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.CriticalRate));
+
+        private short ImportDamageMinimum(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.DamageMinimum));
+
+        private short ImportDamageMaximum(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.DamageMaximum));
+
+        private short ImportHitRate(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.HitRate));
+
+        private byte ImportCriticalLuckRate(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.CriticalLuckRate));
+
+        private byte ImportBasicUpgrade(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.BasicUpgrade));
+
+        private short ImportElementRate(Dictionary<string, string[][]> chunk) => Convert.ToInt16(Row(chunk).Column(l => l.ElementRate));
+
+        private byte ImportSpeed(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.Speed));
+
+        private byte ImportSpType(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.SpType));
+
+        private byte ImportLevelJobMinimum(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.LevelJobMinimum));
+
+        private byte ImportReputationMinimum(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.ReputationMinimum));
+
+        private byte ImportMaxCellonLvl(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.MaxCellonLvl));
+
+        private byte ImportMaxCellon(Dictionary<string, string[][]> chunk) => Convert.ToByte(Row(chunk).Column(l => l.MaxCellon));
+
+        private ElementType ImportElement(Dictionary<string, string[][]> chunk) =>
+            (ElementType)Enum.Parse(typeof(ElementType), Row(chunk).Column(l => l.Element));
+
+        private byte ImportMaximumAmmo(Dictionary<string, string[][]> chunk) => Row(chunk).ItemType == ItemType.Weapon ? (byte)100 : (byte)0;
 
         private short ImportAmmunition(Dictionary<string, string[][]> chunk) =>
-            ImportItemType(chunk) == ItemType.Weapon
+            Row(chunk).ItemType == ItemType.Weapon
             && WeaponAmmunition.ByWeapon.TryGetValue(
                 (Convert.ToByte(chunk["INDEX"][0][4]), Convert.ToByte(chunk["TYPE"][0][3])), out var box)
                 ? box
                 : (short)0;
 
-        private short ImportDistanceDefenceDodge(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][6],
-                _ => "0"
-            });
-        }
-        private short ImportCriticalRate(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][7],
-                _ => "0"
-            });
-        }
-
         private long ImportItemValidTime(Dictionary<string, string[][]> chunk)
         {
-            var usageHours = Convert.ToInt64(chunk["DATA"][0][13]);
-            return (ImportItemType(chunk), ImportEquipmentType(chunk)) switch
+            var row = Row(chunk);
+            var usageHours = Convert.ToInt64(row.Data[13]);
+            return (row.ItemType, row.EquipmentType) switch
             {
                 (ItemType.Jewelery, EquipmentType.Amulet) when usageHours > 0 => usageHours * 3600,
-                (ItemType.Jewelery, EquipmentType.Amulet) => Convert.ToInt64(chunk["DATA"][0][3]) / 10,
+                (ItemType.Jewelery, EquipmentType.Amulet) => Convert.ToInt64(row.Data[3]) / 10,
                 (ItemType.Jewelery, EquipmentType.MiniPet) => usageHours * 3600,
                 (ItemType.Fashion, EquipmentType.CostumeHat or EquipmentType.CostumeSuit or EquipmentType.WeaponSkin or EquipmentType.WingSkin) => usageHours * 3600,
                 _ => 0
             };
         }
 
-        private ElementType ImportElement(Dictionary<string, string[][]> chunk)
-        {
-            return (ElementType)Enum.Parse(typeof(ElementType), ImportItemType(chunk) switch
-            {
-                ItemType.Jewelery when ImportEquipmentType(chunk) == EquipmentType.Fairy => chunk["DATA"][0][2],
-                ItemType.Specialist => chunk["DATA"][0][3],
-                _ => "0"
-            });
-        }
-
-        private byte ImportMaxCellonLvl(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Jewelery when ImportEquipmentType(chunk) is EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => chunk["DATA"][0][3],
-                _ => "0"
-            });
-        }
-
         private ShellType? ImportShellType(Dictionary<string, string[][]> chunk)
         {
-            return ImportItemType(chunk) == ItemType.Shell ? (ShellType)Convert.ToByte(chunk["DATA"][0][5]) : null;
+            var row = Row(chunk);
+            return row.ItemType == ItemType.Shell ? (ShellType)Convert.ToByte(row.Data[5]) : null;
         }
 
-        private byte ImportMaxCellon(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Jewelery when ImportEquipmentType(chunk) is EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet => chunk["DATA"][0][4],
-                _ => "0"
-            });
-        }
+        private short ImportWaitDelay(Dictionary<string, string[][]> chunk) => Row(chunk).ItemType == ItemType.Special ? (short)5000 : (short)0;
 
-        private short ImportCloseDefence(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][3],
-                ItemType.Fashion => chunk["DATA"][0][3],
-                _ => "0"
-            });
-        }
-        private short ImportDistanceDefence(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][4],
-                ItemType.Fashion => chunk["DATA"][0][4],
-                _ => "0"
-            });
-        }
-        private short ImportMagicDefence(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][5],
-                ItemType.Fashion => chunk["DATA"][0][5],
-                _ => "0"
-            });
-        }
-
-        private short ImportHp(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Food => chunk["DATA"][0][2],
-                ItemType.Potion => chunk["DATA"][0][2],
-                ItemType.Snack => chunk["DATA"][0][2],
-                ItemType.Event => EventFoodRestore(chunk, 1),
-                _ => "0"
-            });
-        }
-
-        // Event foods read 220 then a kind: 1 restores HP, 2 MP, 3 both. Each restores the 1500 its description names.
-        private static string EventFoodRestore(Dictionary<string, string[][]> chunk, int kind) =>
-            chunk["DATA"][0][2] == "220" && (Convert.ToInt32(chunk["DATA"][0][4]) & kind) != 0 ? "1500" : "0";
-
-        private short ImportWaitDelay(Dictionary<string, string[][]> chunk)
-        {
-            return ImportItemType(chunk) switch
-            {
-                ItemType.Special => 5000,
-                _ => 0
-            };
-        }
-        private short ImportElementRate(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Jewelery when ImportEquipmentType(chunk) == EquipmentType.Fairy => chunk["DATA"][0][3],
-                ItemType.Specialist => chunk["DATA"][0][4],
-                _ => "0"
-            });
-        }
-        private byte ImportSpeed(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Specialist => chunk["DATA"][0][5],
-                _ => "0"
-            });
-        }
-        private byte ImportSpType(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Specialist => chunk["DATA"][0][13],
-                _ => "0"
-            });
-        }
         // The client picks a card's upgrade material from its vnum; every card outside these ranges takes souls.
         private SpecialistUpgradeMaterial ImportSpecialistUpgradeMaterial(Dictionary<string, string[][]> chunk)
         {
-            if (ImportItemType(chunk) != ItemType.Specialist || chunk["INDEX"][0][4] == "4")
+            if (Row(chunk).ItemType != ItemType.Specialist || chunk["INDEX"][0][4] == "4")
             {
                 return SpecialistUpgradeMaterial.None;
             }
@@ -634,70 +458,32 @@ namespace NosCore.Parser.Parsers
                 _ => SpecialistUpgradeMaterial.Souls,
             };
         }
+
         private byte ImportPartnerSkillSet(Dictionary<string, string[][]> chunk)
         {
-            return ImportItemType(chunk) == ItemType.Specialist && chunk["INDEX"][0][4] == "4"
-                ? (byte)(Convert.ToByte(chunk["DATA"][0][14]) + 1)
+            var row = Row(chunk);
+            return row.ItemType == ItemType.Specialist && chunk["INDEX"][0][4] == "4"
+                ? (byte)(Convert.ToByte(row.Data[14]) + 1)
                 : (byte)0;
         }
+
         private AttackType ImportAttackType(Dictionary<string, string[][]> chunk)
         {
-            var column = ImportItemType(chunk) switch
+            var row = Row(chunk);
+            var column = row.ItemType switch
             {
-                ItemType.Specialist when chunk["INDEX"][0][4] == "4" => chunk["DATA"][0][19],
+                ItemType.Specialist when chunk["INDEX"][0][4] == "4" => row.Data[19],
                 ItemType.Weapon or ItemType.Armor or ItemType.Specialist => chunk["TYPE"][0][2],
                 _ => "0"
             };
             return Enum.TryParse<AttackType>(column, out var type) && Enum.IsDefined(type) ? type : AttackType.Melee;
         }
-        private byte ImportLevelJobMinimum(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Specialist => chunk["DATA"][0][20],
-                _ => "0"
-            });
-        }
-        private byte ImportReputationMinimum(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Specialist => chunk["DATA"][0][21],
-                _ => "0"
-            });
-        }
 
-        private byte ImportBasicUpgrade(Dictionary<string, string[][]> chunk)
-        {
-            return Convert.ToByte(ImportItemType(chunk) switch
-            {
-                ItemType.Armor => chunk["DATA"][0][10],
-                ItemType.Weapon => chunk["DATA"][0][10],
-                _ => "0"
-            });
-        }
-        private ItemEffectType ImportEffect(Dictionary<string, string[][]> chunk)
-        {
-            return (ItemEffectType)Convert.ToUInt16(ImportItemType(chunk) switch
-            {
-                ItemType.Special => chunk["DATA"][0][2],
-                ItemType.Box => chunk["DATA"][0][2],
-                ItemType.Magical => chunk["DATA"][0][2],
-                ItemType.Production => chunk["DATA"][0][2],
-                ItemType.Map => chunk["DATA"][0][2],
-                ItemType.Main => chunk["DATA"][0][2],
-                ItemType.Teacher => chunk["DATA"][0][2],
-                ItemType.Upgrade => chunk["DATA"][0][2],
-                _ => "0"
-            });
-        }
+        private ItemEffectType ImportEffect(Dictionary<string, string[][]> chunk) => Row(chunk).Effect;
 
-        private EquipmentType ImportEquipmentType(Dictionary<string, string[][]> chunks) => (EquipmentType)Enum.Parse(typeof(EquipmentType),
-                chunks["INDEX"][0][5] != "-1" ? chunks["INDEX"][0][5] : "0");
+        private EquipmentType ImportEquipmentType(Dictionary<string, string[][]> chunk) => Row(chunk).EquipmentType;
 
-        private ItemType ImportItemType(Dictionary<string, string[][]> chunk) => chunk["INDEX"][0][3] != "-1"
-                    ? (ItemType)Enum.Parse(typeof(ItemType), $"{(short)ImportIndexPocket(chunk)}{chunk["INDEX"][0][3]}")
-                    : ItemType.Weapon;
+        private ItemType ImportItemType(Dictionary<string, string[][]> chunk) => Row(chunk).ItemType;
 
         private NoscorePocketType ImportType(Dictionary<string, string[][]> chunks)
         {
@@ -723,15 +509,112 @@ namespace NosCore.Parser.Parsers
 
         private short ImportResistance(Dictionary<string, string[][]> chunk, ElementType element)
         {
-            var equipmentType = ImportEquipmentType(chunk);
+            var row = Row(chunk);
+            var sp = row.EquipmentType == EquipmentType.Sp;
             return Convert.ToInt16(element switch
             {
-                ElementType.Fire => equipmentType == EquipmentType.Sp ? chunk["DATA"][0][15] : chunk["DATA"][0][7],
-                ElementType.Light => equipmentType == EquipmentType.Sp ? chunk["DATA"][0][17] : chunk["DATA"][0][9],
-                ElementType.Water => equipmentType == EquipmentType.Sp ? chunk["DATA"][0][16] : chunk["DATA"][0][8],
-                ElementType.Dark => equipmentType == EquipmentType.Sp ? chunk["DATA"][0][18] : chunk["DATA"][0][11],
+                ElementType.Fire => row.Data[sp ? 15 : 7],
+                ElementType.Light => row.Data[sp ? 17 : 9],
+                ElementType.Water => row.Data[sp ? 16 : 8],
+                ElementType.Dark => row.Data[sp ? 18 : 11],
                 _ => "0"
             });
+        }
+
+        // The type, slot and effect every column reads, worked out once per row.
+        private sealed class ItemRow
+        {
+            public ItemRow(Dictionary<string, string[][]> chunk)
+            {
+                Data = chunk["DATA"][0];
+                ItemType = chunk["INDEX"][0][3] != "-1"
+                    ? (ItemType)Enum.Parse(typeof(ItemType), $"{(short)ImportIndexPocket(chunk)}{chunk["INDEX"][0][3]}")
+                    : ItemType.Weapon;
+                EquipmentType = (EquipmentType)Enum.Parse(typeof(EquipmentType), chunk["INDEX"][0][5] != "-1" ? chunk["INDEX"][0][5] : "0");
+                Layout = DataLayout.Of(ItemType, EquipmentType);
+                Effect = (ItemEffectType)Convert.ToUInt16(Column(l => l.Effect));
+            }
+
+            public string[] Data { get; }
+            public ItemType ItemType { get; }
+            public EquipmentType EquipmentType { get; }
+            public ItemEffectType Effect { get; }
+            private DataLayout Layout { get; }
+
+            public string Column(Func<DataLayout, int?> column) => column(Layout) is { } index ? Data[index] : "0";
+        }
+
+        // Where each item type keeps its values on the DATA line, by column of the split line.
+        private sealed record DataLayout
+        {
+            public int? LevelMinimum { get; init; }
+            public int? Effect { get; init; }
+            public int? EffectValue { get; init; }
+            public int? Hp { get; init; }
+            public int? Mp { get; init; }
+            public int? DamageMinimum { get; init; }
+            public int? DamageMaximum { get; init; }
+            public int? HitRate { get; init; }
+            public int? CriticalLuckRate { get; init; }
+            public int? CriticalRate { get; init; }
+            public int? CloseDefence { get; init; }
+            public int? DistanceDefence { get; init; }
+            public int? MagicDefence { get; init; }
+            public int? DefenceDodge { get; init; }
+            public int? DistanceDefenceDodge { get; init; }
+            public int? BasicUpgrade { get; init; }
+            public int? Element { get; init; }
+            public int? ElementRate { get; init; }
+            public int? Speed { get; init; }
+            public int? SpType { get; init; }
+            public int? LevelJobMinimum { get; init; }
+            public int? ReputationMinimum { get; init; }
+            public int? MaxCellonLvl { get; init; }
+            public int? MaxCellon { get; init; }
+            public int? MinilandObjectPoint { get; init; }
+            public int? Width { get; init; }
+            public int? Height { get; init; }
+
+            private static readonly DataLayout None = new();
+            private static readonly DataLayout Usable = new() { Effect = 2, EffectValue = 4 };
+            private static readonly DataLayout Consumable = new() { Hp = 2, Mp = 4 };
+            private static readonly DataLayout MinilandObject = new() { MinilandObjectPoint = 2, EffectValue = 8, Width = 9, Height = 10 };
+            private static readonly DataLayout Jewel = new() { LevelMinimum = 2 };
+            private static readonly DataLayout Fairy = new() { Element = 2, ElementRate = 3 };
+            private static readonly DataLayout CellonJewel = Jewel with { MaxCellonLvl = 3, MaxCellon = 4 };
+
+            private static readonly Dictionary<ItemType, DataLayout> ByType = new()
+            {
+                [ItemType.Weapon] = new() { LevelMinimum = 2, DamageMinimum = 3, DamageMaximum = 4, HitRate = 5, CriticalLuckRate = 6, BasicUpgrade = 10 },
+                [ItemType.Armor] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6, DistanceDefenceDodge = 6, CriticalRate = 7, BasicUpgrade = 10 },
+                [ItemType.Fashion] = new() { LevelMinimum = 2, CloseDefence = 3, DistanceDefence = 4, MagicDefence = 5, DefenceDodge = 6 },
+                [ItemType.Jewelery] = Jewel,
+                [ItemType.Specialist] = new() { Element = 3, ElementRate = 4, Speed = 5, SpType = 13, LevelJobMinimum = 20, ReputationMinimum = 21 },
+                [ItemType.Box] = new() { LevelMinimum = 4, Effect = 2, EffectValue = 3 },
+                [ItemType.Event] = new() { EffectValue = 7 },
+                [ItemType.Food] = Consumable,
+                [ItemType.Potion] = Consumable,
+                [ItemType.Snack] = Consumable,
+                [ItemType.Special] = Usable,
+                [ItemType.Magical] = Usable,
+                [ItemType.Production] = Usable,
+                [ItemType.Upgrade] = Usable,
+                [ItemType.Map] = Usable,
+                [ItemType.Main] = Usable,
+                [ItemType.Teacher] = Usable,
+                [ItemType.House] = MinilandObject,
+                [ItemType.Garden] = MinilandObject,
+                [ItemType.Minigame] = MinilandObject,
+                [ItemType.Terrace] = MinilandObject,
+                [ItemType.MinilandTheme] = MinilandObject,
+            };
+
+            public static DataLayout Of(ItemType type, EquipmentType slot) => (type, slot) switch
+            {
+                (ItemType.Jewelery, EquipmentType.Fairy) => Fairy,
+                (ItemType.Jewelery, EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet) => CellonJewel,
+                _ => ByType.GetValueOrDefault(type, None),
+            };
         }
 
         private void HardcodeItem(ItemDto item)

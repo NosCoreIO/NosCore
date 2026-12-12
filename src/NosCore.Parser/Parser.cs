@@ -98,126 +98,22 @@ namespace NosCore.Parser
 
         private async Task RunFullImportAsync()
         {
-            await factory.ImportAccountsAsync();
-            await factory.ImportMapsAsync();
-            await factory.ImportRespawnMapTypeAsync();
-            await factory.ImportMapTypeAsync();
-            await factory.ImportMapTypeMapAsync();
-            await factory.ImportPortalsAsync();
-            await factory.ImportScriptedInstancesAsync();
-            await factory.ImportI18NAsync();
-            await factory.ImportLaddersAsync();
-            await factory.ImportItemsAsync();
-            await factory.ImportSkillsAsync();
-            await factory.ImportCardsAsync();
-            await factory.ImportNpcMonstersAsync();
-            await factory.ImportDropsAsync();
-            await factory.ImportMapNpcsAsync();
-            await factory.ImportMapMonstersAsync();
-            await factory.ImportShopsAsync();
-            await factory.ImportTeleportersAsync();
-            await factory.ImportShopItemsAsync();
-            await factory.ImportShopSkillsAsync();
-            await factory.ImportRecipesAsync();
-            await factory.ImportScriptsAsync();
-            await factory.ImportQuestsAsync();
+            foreach (var step in factory.Steps)
+            {
+                await step.ImportAsync();
+            }
         }
 
         private async Task RunPromptedImportsAsync()
         {
-            ConsoleKeyInfo key;
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_MAPS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportMapsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_MAPTYPES]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n')
+            foreach (var step in factory.Steps)
             {
-                await factory.ImportRespawnMapTypeAsync();
-                await factory.ImportMapTypeAsync();
-                await factory.ImportMapTypeMapAsync();
+                logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[step.Prompt]);
+                if (Console.ReadKey(true).KeyChar != 'n')
+                {
+                    await step.ImportAsync();
+                }
             }
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_ACCOUNTS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportAccountsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_PORTALS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportPortalsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_I18N]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n')
-            {
-                await factory.ImportI18NAsync();
-                await factory.ImportLaddersAsync();
-            }
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_TIMESPACES]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportScriptedInstancesAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_ITEMS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportItemsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_NPCMONSTERS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportNpcMonstersAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_DROPS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportDropsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_NPCMONSTERDATA]);
-            Console.ReadKey(true);
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_CARDS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportCardsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_SKILLS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportSkillsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_MAPNPCS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportMapNpcsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_MONSTERS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportMapMonstersAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_SHOPS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportShopsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_TELEPORTERS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportTeleportersAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_SHOPITEMS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportShopItemsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_SHOPSKILLS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportShopSkillsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_RECIPES]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportRecipesAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_SCRIPTS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportScriptsAsync();
-
-            logger.LogInformation(logLanguage[LogLanguageKey.ASK_YES_NO], logLanguage[LogLanguageKey.PARSE_QUESTS]);
-            key = Console.ReadKey(true);
-            if (key.KeyChar != 'n') await factory.ImportQuestsAsync();
         }
     }
 }

@@ -38,105 +38,89 @@ namespace NosCore.Parser
         private List<IPacket> _packets = [];
         private string _folder = "";
 
-        public Task ImportAccountsAsync()
-        {
-            return accountParser.InsertAccountsAsync();
-        }
-
-        public Task ImportCardsAsync()
-        {
-            return cardParser.InsertCardsAsync(_folder);
-        }
-
-        public async Task ImportMapNpcsAsync()
-        {
-            await npcTalkParser.ParseAsync(_folder);
-            await mapNpcParser.InsertMapNpcsAsync(_packets);
-        }
-
-        public Task ImportMapMonstersAsync()
-        {
-            return mapMonsterParser.InsertMapMonsterAsync(_packets);
-        }
-
-        public async Task ImportShopsAsync()
-        {
-            await shopParser.InsertShopsAsync(_packets);
-            await shopTypeServiceParser.InsertShopTypeServicesAsync(_folder);
-        }
-
-        public Task ImportTeleportersAsync()
-        {
-            return teleporterParser.InsertTeleportersAsync(_packets);
-        }
-
-        public async Task ImportShopItemsAsync()
-        {
-            await shopItemParser.InsertShopItemsAsync(_packets);
-            await familyUpgradeParser.InsertFamilyUpgradesAsync(_folder, _packets);
-        }
-
-        public Task ImportShopSkillsAsync()
-        {
-            return shopSkillParser.InsertShopSkillsAsync(_packets);
-        }
-
-        public Task ImportRecipesAsync()
-        {
-            return recipeParser.InsertRecipesAsync(_packets);
-        }
-
-        public Task ImportMapsAsync()
-        {
-            return mapParser.InsertOrUpdateMapsAsync(_folder, _packets);
-        }
-
-        public async Task ImportScriptsAsync()
-        {
-            await scriptParser.InsertScriptsAsync(_folder);
-            await scriptOfferParser.InsertScriptOffersAsync(_folder);
-        }
-
-        public async Task ImportQuestsAsync()
-        {
-            await actParser.ImportActAsync(_folder);
-            await questPrizeParser.ImportQuestPrizesAsync(_folder);
-            await questPrizeParser.ImportUnlistedQuestPrizesAsync();
-            await questParser.ImportQuestsAsync(_folder);
-            await familyQuestParser.InsertFamilyQuestsAsync(_folder);
-        }
-
-        public Task ImportMapTypeAsync()
-        {
-            return mapTypeParser.InsertMapTypesAsync();
-        }
-
-        public Task ImportLaddersAsync()
-        {
-            return constStringParser.InsertLaddersAsync(_folder);
-        }
-
-        public Task ImportMapTypeMapAsync()
-        {
-            return mapTypeMapParser.InsertMapTypeMapsAsync();
-        }
-
-        public async Task ImportNpcMonstersAsync()
-        {
-            await npcMonsterParser.InsertNpcMonstersAsync(_folder);
-            await chatterLineParser.InsertChatterLinesAsync();
-            await itemSummonParser.InsertItemSummonsAsync();
-            await skillSummonParser.InsertSkillSummonsAsync();
-            await itemTargetMonsterParser.InsertItemTargetMonstersAsync();
-            await costumeMorphParser.InsertCostumeMorphsAsync();
-            await teamBlessingParser.InsertTeamBlessingsAsync(_folder);
-        }
-
-        public async Task ImportRespawnMapTypeAsync()
-        {
-            await respawnMapTypeParser.InsertRespawnMapTypeAsync();
-            await mapSpotParser.InsertMapSpotsAsync();
-        }
+        public IReadOnlyList<ImportStep> Steps =>
+        [
+            new(LogLanguageKey.PARSE_ACCOUNTS, accountParser.InsertAccountsAsync),
+            new(LogLanguageKey.PARSE_MAPS, () => mapParser.InsertOrUpdateMapsAsync(_folder, _packets)),
+            new(LogLanguageKey.PARSE_MAPTYPES, async () =>
+            {
+                await respawnMapTypeParser.InsertRespawnMapTypeAsync();
+                await mapSpotParser.InsertMapSpotsAsync();
+                await mapTypeParser.InsertMapTypesAsync();
+                await mapTypeMapParser.InsertMapTypeMapsAsync();
+            }),
+            new(LogLanguageKey.PARSE_PORTALS, () => portalParser.InsertPortalsAsync(_packets)),
+            new(LogLanguageKey.PARSE_TIMESPACES, () => scriptedInstanceParser.InsertScriptedInstancesAsync(_packets)),
+            new(LogLanguageKey.PARSE_I18N, async () =>
+            {
+                await ImportI18NAsync();
+                await constStringParser.InsertLaddersAsync(_folder);
+            }),
+            new(LogLanguageKey.PARSE_ITEMS, async () =>
+            {
+                await itemParser.ParseAsync(_folder);
+                await minigameParser.InsertMinigamesAsync();
+                await boxContentParser.InsertBoxContentsAsync();
+                await mountScrollParser.InsertMountScrollsAsync();
+                await refinerParser.InsertRefinerRollsAsync();
+                await npcExchangeParser.InsertNpcExchangesAsync();
+                await upgradeCostParser.InsertUpgradeCostsAsync();
+                await speedBoostParser.InsertSpeedBoostsAsync();
+                await partnerSpecialistNameParser.InsertPartnerSpecialistNamesAsync();
+                await petTrainerBeadParser.InsertPetTrainerBeadsAsync();
+                await mountMapSpeedParser.InsertMountMapSpeedsAsync();
+                await hairStyleDyeParser.InsertHairStyleDyesAsync();
+            }),
+            new(LogLanguageKey.PARSE_SKILLS, () => skillParser.InsertSkillsAsync(_folder)),
+            new(LogLanguageKey.PARSE_CARDS, () => cardParser.InsertCardsAsync(_folder)),
+            new(LogLanguageKey.PARSE_NPCMONSTERS, async () =>
+            {
+                await npcMonsterParser.InsertNpcMonstersAsync(_folder);
+                await chatterLineParser.InsertChatterLinesAsync();
+                await itemSummonParser.InsertItemSummonsAsync();
+                await skillSummonParser.InsertSkillSummonsAsync();
+                await itemTargetMonsterParser.InsertItemTargetMonstersAsync();
+                await costumeMorphParser.InsertCostumeMorphsAsync();
+                await teamBlessingParser.InsertTeamBlessingsAsync(_folder);
+            }),
+            new(LogLanguageKey.PARSE_DROPS, async () =>
+            {
+                await dropParser.InsertDropAsync();
+                await instantCombatParser.InsertInstantCombatWavesAsync();
+            }),
+            new(LogLanguageKey.PARSE_MAPNPCS, async () =>
+            {
+                await npcTalkParser.ParseAsync(_folder);
+                await mapNpcParser.InsertMapNpcsAsync(_packets);
+            }),
+            new(LogLanguageKey.PARSE_MONSTERS, () => mapMonsterParser.InsertMapMonsterAsync(_packets)),
+            new(LogLanguageKey.PARSE_SHOPS, async () =>
+            {
+                await shopParser.InsertShopsAsync(_packets);
+                await shopTypeServiceParser.InsertShopTypeServicesAsync(_folder);
+            }),
+            new(LogLanguageKey.PARSE_TELEPORTERS, () => teleporterParser.InsertTeleportersAsync(_packets)),
+            new(LogLanguageKey.PARSE_SHOPITEMS, async () =>
+            {
+                await shopItemParser.InsertShopItemsAsync(_packets);
+                await familyUpgradeParser.InsertFamilyUpgradesAsync(_folder, _packets);
+            }),
+            new(LogLanguageKey.PARSE_SHOPSKILLS, () => shopSkillParser.InsertShopSkillsAsync(_packets)),
+            new(LogLanguageKey.PARSE_RECIPES, () => recipeParser.InsertRecipesAsync(_packets)),
+            new(LogLanguageKey.PARSE_SCRIPTS, async () =>
+            {
+                await scriptParser.InsertScriptsAsync(_folder);
+                await scriptOfferParser.InsertScriptOffersAsync(_folder);
+            }),
+            new(LogLanguageKey.PARSE_QUESTS, async () =>
+            {
+                await actParser.ImportActAsync(_folder);
+                await questPrizeParser.ImportQuestPrizesAsync(_folder);
+                await questPrizeParser.ImportUnlistedQuestPrizesAsync();
+                await questParser.ImportQuestsAsync(_folder);
+                await familyQuestParser.InsertFamilyQuestsAsync(_folder);
+            }),
+        ];
 
         public async Task ImportPacketsAsync()
         {
@@ -151,28 +135,7 @@ namespace NosCore.Parser
             CaptureSessions.MergeRepeatedEntities(_packets);
         }
 
-        public Task ImportSkillsAsync()
-        {
-            return skillParser.InsertSkillsAsync(_folder);
-        }
-
-        public async Task ImportDropsAsync()
-        {
-            await dropParser.InsertDropAsync();
-            await instantCombatParser.InsertInstantCombatWavesAsync();
-        }
-
-        public Task ImportPortalsAsync()
-        {
-            return portalParser.InsertPortalsAsync(_packets);
-        }
-
-        public Task ImportScriptedInstancesAsync()
-        {
-            return scriptedInstanceParser.InsertScriptedInstancesAsync(_packets);
-        }
-
-        public async Task ImportI18NAsync()
+        private async Task ImportI18NAsync()
         {
             await new I18NParser<I18NActDescDto, int>(i18NActDescDao, loggerFactory.CreateLogger<I18NParser<I18NActDescDto, int>>(), logLanguage).InsertI18NAsync(_folder + Path.DirectorySeparatorChar + "_code_{0}_act_desc.txt", LogLanguageKey.I18N_ACTDESC_PARSED);
             await new I18NParser<I18NBCardDto, int>(i18NbCardDao, loggerFactory.CreateLogger<I18NParser<I18NBCardDto, int>>(), logLanguage).InsertI18NAsync(_folder + Path.DirectorySeparatorChar + "_code_{0}_BCard.txt", LogLanguageKey.I18N_BCARD_PARSED);
@@ -184,22 +147,6 @@ namespace NosCore.Parser
             await new I18NParser<I18NQuestDto, int>(i18NQuestDao, loggerFactory.CreateLogger<I18NParser<I18NQuestDto, int>>(), logLanguage).InsertI18NAsync(_folder + Path.DirectorySeparatorChar + "_code_{0}_quest.txt", LogLanguageKey.I18N_QUEST_PARSED);
             await new I18NParser<I18NSkillDto, int>(i18NSkillDao, loggerFactory.CreateLogger<I18NParser<I18NSkillDto, int>>(), logLanguage).InsertI18NAsync(_folder + Path.DirectorySeparatorChar + "_code_{0}_Skill.txt", LogLanguageKey.I18N_SKILL_PARSED);
             await new I18NParser<I18NNpcMonsterTalkDto, int>(i18NNpcMonsterTalkDao, loggerFactory.CreateLogger<I18NParser<I18NNpcMonsterTalkDto, int>>(), logLanguage).InsertI18NAsync(_folder + Path.DirectorySeparatorChar + "_code_{0}_npctalk.txt", LogLanguageKey.I18N_NPCMONSTERTALK_PARSED);
-        }
-
-        public async Task ImportItemsAsync()
-        {
-            await itemParser.ParseAsync(_folder);
-            await minigameParser.InsertMinigamesAsync();
-            await boxContentParser.InsertBoxContentsAsync();
-            await mountScrollParser.InsertMountScrollsAsync();
-            await refinerParser.InsertRefinerRollsAsync();
-            await npcExchangeParser.InsertNpcExchangesAsync();
-            await upgradeCostParser.InsertUpgradeCostsAsync();
-            await speedBoostParser.InsertSpeedBoostsAsync();
-            await partnerSpecialistNameParser.InsertPartnerSpecialistNamesAsync();
-            await petTrainerBeadParser.InsertPetTrainerBeadsAsync();
-            await mountMapSpeedParser.InsertMountMapSpeedsAsync();
-            await hairStyleDyeParser.InsertHairStyleDyesAsync();
         }
 
         public void SetFolder(string folder)

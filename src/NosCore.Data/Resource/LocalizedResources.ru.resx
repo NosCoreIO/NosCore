@@ -389,9 +389,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Импортировать NpcMonsters?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>Импортировать NpcMonsterData?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>Импортировать НПС?</value>
   </data>
