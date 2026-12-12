@@ -5,7 +5,6 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
-  merge_group:
 
 permissions:
   contents: read
@@ -37,8 +36,6 @@ jobs:
   # the end-to-end scenarios and its unit test projects.
   tests:
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
-    # The merge queue only compiles; see the build job.
-    if: github.event_name != 'merge_group'
     runs-on: ubuntu-latest
     timeout-minutes: 45
     strategy:
@@ -161,40 +158,14 @@ jobs:
         done
         exit $status
 
-  # The branch protection requires a check named build. On a pull request or a push it passes only
-  # when every lane did. In the merge queue it compiles the pull request on top of master and the
-  # entries ahead of it, which is what catches a rename that two green pull requests disagree on.
+  # The branch protection requires a check named build; it passes only when every lane did.
   build:
     if: always()
     needs: [tests]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
     steps:
     - name: Every lane passed
-      if: github.event_name != 'merge_group'
       run: test "${{ needs.tests.result }}" = success
-
-    - uses: actions/checkout@v7
-      if: github.event_name == 'merge_group'
-
-    - name: Setup .NET
-      if: github.event_name == 'merge_group'
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: 11.0.x
-
-    - name: Cache NuGet packages
-      if: github.event_name == 'merge_group'
-      uses: actions/cache@v6
-      with:
-        path: ~/.nuget/packages
-        key: nuget-${{ runner.os }}-${{ hashFiles('Directory.Packages.props', '**/*.csproj') }}
-        restore-keys: |
-          nuget-${{ runner.os }}-
-
-    - name: Build
-      if: github.event_name == 'merge_group'
-      run: dotnet build NosCore.sln
 
   docker:
     if: github.ref == 'refs/heads/master'
