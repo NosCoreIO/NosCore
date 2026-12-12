@@ -75,8 +75,8 @@ lists the importers in the order they run, since one may read what an earlier on
 when an importer is missing from that list. A `.dat` file is described with `FluentParserBuilder`:
 one `.Field(x => x.Property, "SECTION", row, column, "description")` per column, with a converter only
 when the text is not a plain number or `1`/`0` flag. The same description generates the pages in
-[dat](dat), so a new column is documented by the line that reads it. In the parser, a batch upsert
-goes through PostgreSQL `COPY`, so writing a whole table costs about as much as reading the file.
+[dat](dat), so a new column is documented by the line that reads it. Write rows in batches, one
+`TryInsertOrUpdateAsync(IEnumerable<T>)` per table, rather than one call per row.
 
 ## Instances
 
