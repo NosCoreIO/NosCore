@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.I18N;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -142,6 +143,7 @@ namespace NosCore.LoginServer
 
                     InitializeConfiguration(args, services);
                     services.AddI18NLogs();
+                    services.AddTranslations();
                     services.AddLogging(builder => builder.AddFilter("Microsoft", LogLevel.Warning));
                     services.AddNosCoreTelemetry("NosCore.LoginServer");
 

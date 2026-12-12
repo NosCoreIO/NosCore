@@ -1,0 +1,523 @@
+{
+  "AT_LEAST_ONE_FILE_MISSING": "Au moins un fichier est manquant. Vérifiez que tout soit bien présent.",
+  "CARDS_PARSED": "{0} Cartes analysées !",
+  "DATABASE_INITIALIZED": "La base de données a été initialisée !",
+  "DIGNITYLEVELS_LOADED": "{0} DignityLevels ont été chargés !",
+  "DIGNITYLEVELS_MALFORMED": "Les paliers de dignité de conststring sont mal formés, rien n'a été importé !",
+  "DIGNITYLEVELS_PARSED": "{0} DignityLevels ont été analysés avec succès !",
+  "DONE": "L'analyse des fichiers est terminée !",
+  "ENTER_PATH": "Entre le répertoire des fichiers pour commencer l'importation",
+  "ITEMS_PARSED": "{0} Objets ont été analysés avec succès !",
+  "NO_DIGNITYLEVEL": "Aucun DignityLevel en base ! Lancez le parser, sinon les icônes de dignité seront fausses.",
+  "NO_REPUTATIONLEVEL": "Aucun ReputationLevel en base ! Lancez le parser, sinon les icônes de réputation seront fausses.",
+  "PARSE_ACCOUNTS": "Vous-vous analyser les comptes ?",
+  "PARSE_ALL": "Voulez-vous tout analyser ?",
+  "PARSE_CARDS": "Voulez-vous analysé les Bcard ?",
+  "PARSE_ITEMS": "Voulez-vous analyser les objets ?",
+  "PARSE_MAPNPCS": "Voulez-vous analyser les cartes-pnj ?",
+  "PARSE_MAPS": "Voulez-vous analyser les cartes ?",
+  "PARSE_MAPTYPES": "Voulez-vous anlysez les types de cartes ?",
+  "PARSE_MONSTERS": "Voulez-vous analyser les monstres ?",
+  "PARSE_NPCMONSTERS": "Voulez-vous analyser les pnj ?",
+  "PARSE_PORTALS": "Voulez-vous analyser les portails ?",
+  "PARSE_QUESTS": "Voulez-vous analyser les quêtes ?",
+  "PARSE_RECIPES": "Voulez-vous analyser les recettes ?",
+  "RECIPES_PARSED": "{0} recettes parsées.",
+  "RECIPES_LOADED": "{0} recettes chargées.",
+  "RECIPEITEMS_LOADED": "{0} ingrédients de recettes chargés.",
+  "PARSE_SHOPITEMS": "Voulez-vous analyser les magasins d'objets ?",
+  "PARSE_SHOPS": "Voulez-vous analyser les magasins ?",
+  "PARSE_SHOPSKILLS": "Voulez-vous analyser les magasins de compétences ?",
+  "PARSE_SKILLS": "Voulez-vous analyser les compétences ?",
+  "PARSE_TELEPORTERS": "Voulez-vous analyser les téléporteurs ?",
+  "PARSE_TIMESPACES": "Voulez-vous analyser les espaces temps ?",
+  "PARSE_SCRIPTS": "Voulez-vous analyser les scripts ?",
+  "REPUTATIONLEVELS_LOADED": "{0} ReputationLevels ont été chargés !",
+  "REPUTATIONLEVELS_MALFORMED": "Les paliers de réputation de conststring sont mal formés, rien n'a été importé !",
+  "REPUTATIONLEVELS_PARSED": "{0} ReputationLevels ont été analysés avec succès !",
+  "SUCCESSFULLY_LOADED": "L'émulateur a bien été chargé.",
+  "REGISTRED_ON_MASTER": "Enregistré sur MasterServer.",
+  "AUTHENTICATED_SUCCESS": "Client {0} : {1} authentifié avec succès !",
+  "DATABASE_NOT_UPTODATE": "La base de données n'est pas à jour.",
+  "CLIENT_DISCONNECTED": "Client déconnecté. ClientId = {SessionId}",
+  "ERROR_CHANGE_MAP": "Erreur lors d'un passage à une map.",
+  "AUTH_INCORRECT": "Authentification incorrecte.",
+  "AUTH_ERROR": "Erreur d'authentification.",
+  "CLIENT_ARRIVED": "Client connecté, SessionId : {0}",
+  "CORRUPTED_KEEPALIVE": "Keepalive corrompu sur le client {0}",
+  "INVALID_PASSWORD": "Mot de passe invalide.",
+  "INVALID_ACCOUNT": "Identifiant invalide.",
+  "MASTER_SERVER_RETRY": "Tentative de reconnexion au serveur master dans {0} secondes.",
+  "NO_MAP": "Aucune Map n'a été trouvée.",
+  "MAPMONSTERS_LOADED": "{0} monstres chargés !",
+  "ACCOUNT_ARRIVED": "Le compte {0} s'est connecté.",
+  "HANDLER_NOT_FOUND": "Aucune implémentation de handler trouvée pour le paquet d'en-tête {0}",
+  "MAPS_LOADED": "{0} maps chargées !",
+  "CORRUPT_PACKET": "Paquet sans en-tête corrompu. Contenu : {0}",
+  "I18N_ACTDESC_PARSED": "{0} i18n ActDesc parser. Region : {1}",
+  "I18N_BCARD_PARSED": "{0} i18n BCards parser. Region : {1}",
+  "I18N_CARD_PARSED": "{0} i18n cartes parser. Region : {1}",
+  "I18N_ITEM_PARSED": "{0} i18n items parser. Region : {1}",
+  "I18N_MAPIDDATA_PARSED": "{0} i18n MapIdData parser. Region : {1}",
+  "I18N_MAPPOINTDATA_PARSED": "{0} i18n MapPointData parser. Region : {1}",
+  "I18N_MPCMONSTER_PARSED": "{0} i18n NpcMonster parser. Region : {1}",
+  "I18N_NPCMONSTERTALK_PARSED": "{0} i18n NpcMonsterTalk parser. Region : {1}",
+  "I18N_QUEST_PARSED": "{0} i18n quêtes parser. Region : {1}",
+  "I18N_SKILL_PARSED": "{0} i18n skills parser. Region : {1}",
+  "MAPS_PARSED": "{0} Maps ont été analysées avec succès !",
+  "PARSE_I18N": "Voulez-vous importer i18n ?",
+  "PORTALS_PARSED": "{0} Portails ont été analysés avec succès !",
+  "SUPPORT": "Support",
+  "MAPTYPES_PARSED": "{0} MapsType ont été analysées avec succès !",
+  "MONSTERS_PARSED": "{0} Monstres ont été analysés avec succès !",
+  "NPCMONSTERS_PARSED": "{0} MonsterPNJ ont été analysés avec succès !",
+  "NPCS_PARSED": "{0} PNJ ont été analysés avec succès !",
+  "PARSE_DROPS": "Voulez-vous analyser les drops ?",
+  "RESPAWNTYPE_PARSED": "{0} RespawnType ont été analysés avec succès !",
+  "SKILLS_PARSED": "{0} Sorts ont été analysés !",
+  "ADMINISTRATOR": "Administrateur",
+  "CHANNEL": "Canal",
+  "MAPNPCS_LOADED": "{0} PNJ chargés !",
+  "BAD_DROP_AMOUNT": "Valeur d'objet incorrect.",
+  "CANT_FIND_CHARACTER": "Impossible de trouver ce personnage.",
+  "DROP_MAP_FULL": "Impossible de jeter, il y a trop d'objet au sol.",
+  "CANNOT_PUNISH_ACCOUNT": "Vous ne pouvez pas sanctionner un compte d'autorité égale ou supérieure, ni le vôtre.",
+  "ITEMS_LOADED": "{0} objets chargés !",
+  "NOT_IN_BLACKLIST": "Pas présent dans votre liste noire.",
+  "SAVING_ALL": "Sauvegarde de toutes les données !",
+  "ALREADY_BLACKLISTED": "Le joueur est déjà dans ta liste noire.",
+  "MAP_DONT_EXIST": "La carte selectionnée n'existe pas.",
+  "NPCMONSTERS_LOADED": "{0} PNJ chargés.",
+  "POCKETTYPE_UNKNOWN": "Type d'inventaire non reconnu.",
+  "UNABLE_TO_REQUEST_GROUP": "Le joueur ne peut pas être invité en groupe.",
+  "UNKNOWN_PICKERTYPE": "La méthode de ramassage est inconnue.",
+  "USER_IS_NOT_A_FRIEND": "L'utilisateur n'est pas dans ta liste d'ami.",
+  "GROUPREQUESTTYPE_UNKNOWN": "Type de groupe",
+  "INVITETYPE_UNKNOWN": "Type d'invitation inconnue.",
+  "NO_SPECIAL_PROPERTIES_WEARABLE": "Pas de propriété speciale sur l'équipement.",
+  "UNKNOWN_EQUIPMENTTYPE": "Type d'équipement inconnu : {0}",
+  "UNKWNOWN_RECEIVERTYPE": "Type de destinataire inconnu.",
+  "VISUALTYPE_UNKNOWN": "Type visuel inconnu : {0}",
+  "CONNECTION_LOST": "La connexion au serveur a été perdue.",
+  "MASTER_SERVER_PING": "Ping vers le master server.",
+  "MASTER_SERVER_PING_FAILED": "Ping échoué, aucune réponse du serveur master.",
+  "CANT_CHANGE_SAME_CLASS": "Vous avez déjà changé de classe, vous ne pouvez donc plus le refaire.",
+  "SHOPITEMS_LOADED": "{0} ShopItem chargés.",
+  "SHOPITEMS_PARSED": "{0} ShopItems parsés.",
+  "SHOPSKILLS_PARSED": "{0} ShopSkills parsés.",
+  "SHOPS_LOADED": "{0} Shops chargés.",
+  "SHOPS_PARSED": "{0} Shops parsés.",
+  "TELEPORTERS_PARSED": "{0} Téléporteurs parsés.",
+  "USE_SP_WITHOUT_SP_ERROR": "Une carte SP invalide a été détéctée.",
+  "VISUALENTITY_DOES_NOT_EXIST": "La VisualEntity n'existe pas : {0}",
+  "CANNOT_TRADE_NOT_TRADABLE_ITEM": "Vous ne pouvez pas échanger des objets liés a votre compte.",
+  "INVALID_EXCHANGE": "Impossible de conclure l'échange, il esciste des objets invendable dans l'échange.",
+  "INVALID_EXCHANGE_LIST": "Liste d'échange invalide.",
+  "NOT_ENOUGH_GOLD": "Pas assez d'or pour acheter cet objet.",
+  "PLAYER_IN_SHOP": "Le joueur {0} est en mode magasin privé.",
+  "USER_NOT_IN_EXCHANGE": "Le joueur n'est pas en échange.",
+  "FRIEND_REQUEST_DISCONNECTED": "Ta demande d'ami n'a pu être aboutie car l'utilisateur est déconnecté.",
+  "LOADING_MAPINSTANCES": "Chargement des instances de cartes.",
+  "PACKET_USED_WITHOUT_CHARACTER": "Paquet reçu sans que le caractère ne soit spécifié {0}.",
+  "USER_NOT_CONNECTED": "Ce joueur n'est pas connecté.",
+  "AUTH_API_SUCCESS": "Autorisation d'API réussie.",
+  "BAZAAR_BUY_ERROR": "Erreur d'achat dans le NosBazaar.",
+  "BAZAAR_DELETE_ERROR": "Erreur lors de la suppression de NosBazaar.",
+  "BAZAAR_MOD_ERROR": "Erreur lors du changement de lot dans le NosBazaar.",
+  "CHUNK_FORMAT_INVALID": "Format de bloc invalide.",
+  "DIRECT_ACCESS_OBJECT_DETECTED": "Accès direct à l'objet détecté : {0} - {1}.",
+  "NOT_IN_FRIENDLIST": "L'utilisateur n'est pas dans la liste d'amis.",
+  "SHOPSKILLS_LOADED": "{0} ShopSkills chargés !",
+  "TRY_OLD_AUTH": "Essai de l'ancienne méthode d'authentification pour {0}.",
+  "UNKNOWN": "Inconnu",
+  "UNHANDLED_REQINFO_TYPE": "Type req_info non géré: {0}",
+  "UNHANDLED_UPGRADE_TYPE": "Type d'amélioration non géré: {0}",
+  "TIMESPACES_PARSED": "{0} instances scriptées analysées !",
+  "FAMILY_AUTHORITY_HEAD": "Tête",
+  "FAMILY_AUTHORITY_ASSISTANT": "Assistant",
+  "FAMILY_AUTHORITY_MANAGER": "Gardien",
+  "FAMILY_AUTHORITY_MEMBER": "Membre",
+  "FAMILY_SHOUT": "<Cri de famille> {0}",
+  "FAMILY_UPGRADES_PARSED": "{0} FamilyUpgrades parsés.",
+  "FAMILY_UPGRADES_LOADED": "{0} FamilyUpgrades chargés.",
+  "FAMILY_QUESTS_PARSED": "{0} FamilyQuests parsés.",
+  "FAMILY_QUESTS_LOADED": "{0} FamilyQuests chargés.",
+  "SCRIPT_OFFERS_PARSED": "{0} ScriptOffers Parsed!",
+  "SCRIPT_OFFERS_LOADED": "{0} ScriptOffers Loaded!",
+  "NPC_TALK_BUTTONS_PARSED": "{0} NPC Talk Buttons Parsed!",
+  "NPC_TALK_BUTTONS_LOADED": "{0} NPC Talk Buttons loaded.",
+  "CHATTER_LINES_PARSED": "{0} ChatterLines Parsed!",
+  "CHATTER_LINES_LOADED": "{0} ChatterLines Loaded!",
+  "EVENT_ALREADY_RUNNING": "Cet événement est déjà en cours.",
+  "ASK_CHANGE_RESPAWN_LOCATION": "Veux-tu faire de ce village ton lieu de résurrection ?",
+  "TIMESPACE_LOBBY": "Voici le lobby.",
+  "TIMESPACE_NOSVILLE_GUARD_SAFE": "La garde de NosVille est en sécurité.",
+  "TIMESPACE_ALL_MONSTERS_DEFEATED": "Tu as éliminé tous les monstres !",
+  "TIMESPACE_EXIT_IS_NEAR": "La sortie est proche !",
+  "TIMESPACE_CHOOSE_A_KEY": "Choisis une des clés !",
+  "TIMESPACE_SWEET_SCENT_PURE_GLOW": "Douce odeur et lueur pure ?",
+  "TIMESPACE_GUARDS_ARRIVING": "Les gardes arrivent !",
+  "TIMESPACE_MORE_KEEP_COMING": "Il en arrive toujours plus !",
+  "TIMESPACE_LABYRINTH_ENTRANCE": "L'entrée du labyrinthe...",
+  "TIMESPACE_NO_SHAME_IN_FLEEING": "Il n'y a rien de honteux à s'enfuir face à des monstres encore trop puissants pour toi.",
+  "TIMESPACE_ALL_LOCKED_DOORS_OPENED": "Toutes les portes verrouillées se sont ouvertes.",
+  "TIMESPACE_CAN_YOU_SEE_THE_EXIT": "Peux-tu voir si la sortie est proche ?",
+  "TIMESPACE_FIND_KEY_FOR_BONUS_TIME": "Trouve la clé pour gagner du temps bonus.",
+  "TIMESPACE_BONUS_TIME_ROOM": "C'est une salle dotée d'un temps bonus...",
+  "TIMESPACE_BONUS_TIME_EARNED": "Tu as tué tous les ennemis. Tu gagnes {0} secondes de temps bonus.",
+  "TIMESPACE_LEVER_TOO_DANGEROUS": "Si seulement nous pouvions actionner le levier ! Mais ça a l'air très dangereux. Mieux vaut retourner sur nos pas...",
+  "TIMESPACE_ROOM_WITH_A_WAY_OUT": "Une salle avec une issue !",
+  "TIMESPACE_MINERS_PROTESTING": "Les mineurs manifestent...",
+  "TIMESPACE_DEAD_END_TURN_BACK": "Un cul-de-sac ! Fais demi-tour !",
+  "TIMESPACE_SEALED_SCULPTURE": "Il y a une sculpture scellée.",
+  "TIMESPACE_STRANGE_BUTTON": "Tu remarques un bouton étrange.",
+  "TIMESPACE_SEALED_SCULPTURE_AND_EXIT": "Tu vois une sculpture scellée et la sortie.",
+  "TIMESPACE_EXIT_OPENED_GET_OUT": "La sortie s'est ouverte. Filons d'ici !",
+  "TIMESPACE_ONLY_TRACES_OF_FIGHTING": "À part des traces de combat, tu ne trouves aucun indice ici.",
+  "TIMESPACE_FOUND_GUARD_BOB": "Tu as trouvé le garde Bob !",
+  "TIMESPACE_LEVER_OVER_THERE": "Il y a un levier là-bas ! Actionne-le et sors d'ici !",
+  "TIMESPACE_EXIT_IN_SIGHT": "La sortie est en vue !",
+  "TIMESPACE_PULL_LEVER_OPEN_PORTAL": "Actionne le levier et ouvre le portail.",
+  "TIMESPACE_STRIKE_CENTRE_FLOOR": "Centre de grève, étage {0}",
+  "TIMESPACE_ATTACK_FAILED": "Échec de l'attaque",
+  "TIMESPACE_USE_LEVER_TO_ESCAPE": "Utilise le levier pour t'échapper !",
+  "TIMESPACE_NO_EXIT_IN_THIS_ROOM": "On dirait qu'il n'y a pas de sortie dans cette pièce.",
+  "TIMESPACE_SEAL_ROOM": "Salle du sceau",
+  "TIMESPACE_DARK_GARGS_GONE_EXIT_OPENS": "Le gargs sombre disparaît et la sortie s'ouvre !",
+  "TIMESPACE_MONSTERS_GONE_EXIT_OPENED": "Les monstres ont disparus et la sortie s'est ouverte !",
+  "TIMESPACE_LITTLE_TIME_LEFT": "Il te reste peu de temps, tu dois réussir du premier coup !",
+  "TIMESPACE_SECOND_PLACE_TO_VISIT": "C'est le deuxième endroit à visiter.",
+  "TIMESPACE_TOP_DOOR_OPENED": "La porte du haut s'est ouverte !",
+  "TIMESPACE_THIRD_PLACE_TO_VISIT": "C'est le troisième endroit à visiter.",
+  "TIMESPACE_FOURTH_PLACE_TO_VISIT": "C'est le quatrième endroit à visiter.",
+  "TIMESPACE_ENEMY_DEFEATED": "L'ennemi a été vaincu !",
+  "TIMESPACE_ESCAPE_WITH_THE_CAPTAIN": "Échappe-toi tout en protégeant le capitaine de la garde de NosVille.",
+  "TIMESPACE_LONG_WAY_AHEAD": "Le chemin risque d'être long !",
+  "CHATTER_YOU_DARE_MESS_WITH_US": {
+    "text": "Tu oses te frotter à nous ?",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_WHY_TORTURE_US": {
+    "text": "Pourquoi tu nous tortures ?",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRR": {
+    "text": "*grr*",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_NOBODY_CONTROLS_US": {
+    "text": "Personne ne nous contrôle plus !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_WONT_BE_PUSHED_AROUND": {
+    "text": "On ne va plus se laisser faire !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_IMPROVE_WORKING_CONDITIONS": {
+    "text": "Améliorez nos conditions de travail !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_NOT_YOUR_SLAVES": {
+    "text": "Nous ne sommes pas vos esclaves !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_HUMANS_KILL_US": {
+    "text": "Les humains nous tuent sans merci !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_HUMANS_BEG_FOR_MERCY": {
+    "text": "Humains ! Implorez notre pitié !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_VICTORY": {
+    "text": "Victoire ! Victoire !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_FOR_THE_KOARENS": {
+    "text": "Pour les Koarens !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_KOARENS_WONT_FORGIVE": {
+    "text": "Les Koarens ne te pardonneront jamais !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_KOVOLTS_ARE_FREE": {
+    "text": "Les Kovolts sont libres !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_SHOW_US": {
+    "text": "Montre-le-nous !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GROWL": {
+    "text": "Grrrrrrr !!!",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_LONG_GROWL": {
+    "text": "Grrrrrrr!!!!!!!",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GROWL_WOOF": {
+    "text": "Grrrrrr !! *Wouf*",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_SNIFF_HEHE": {
+    "text": "*Sniff* ..hehehehehe !!!",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_LOOK_AT_THE_DIRT": {
+    "text": "Ouah... Regarde cette saleté !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_NEW_DRESS": {
+    "text": "Je suis vraiment en colère aujourd'hui. C'est une nouvelle robe.",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_SO_DIRTY": {
+    "text": "Ouah... C'est si sale !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_STUPID_INSECT": {
+    "text": "Raaah ! Stupide insecte !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRRRRR": {
+    "text": "Grrrrr !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_SPIRITS_OF_DARKNESS": {
+    "text": "Esprits de l'Obscurité !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_YOUR_SOUL_IS_MINE": {
+    "text": "Hohohoho ! Ton âme m'appartient !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_PREPARE_TO_DIE": {
+    "text": "*grr* Prépare-toi à mourir !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRRRR_TRAILING": {
+    "text": "Grrrr...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_ATTACK_ATTACK": {
+    "text": "À l'attaque ! À l'attaque !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_CATCH_IT_FOR_A_BONUS": {
+    "text": "Attrape-le pour gagner un bonus !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_SHOW_WHAT_YOU_CAN_DO": {
+    "text": "Mouhahaha ! Montre de quoi tu es capable !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_KILL_THEM_ALL": {
+    "text": "Tue-les tous !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_ATTACK": {
+    "text": "À l'attaque !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_YOU_GOT_LUCKY": {
+    "text": "Tu as eu de la chance...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_HERE_WE_GO": {
+    "text": "C'est parti !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_AAAAH": {
+    "text": "Aaaaaahhhh...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_FOR_NOSVILLE": {
+    "text": "Faisons-le pour NosVille !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_FOR_THE_VILLAGE": {
+    "text": "Pour la paix du village !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_HURRY_UP": {
+    "text": "Hé, dépêche-toi !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_WRETCH": {
+    "text": "Misérable !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_WHEN_WILL_IT_END": {
+    "text": "Quand cela finira t-il ?",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_CROAK_SIP": {
+    "text": "*Croasse* *sirote*",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_DONT_ANNOY_ME": {
+    "text": "Ne m'agace pas !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_CAN_WE_GET_A_BONUS": {
+    "text": "Est-ce-que nous pouvons obtenir un bonus ?",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GET_AWAY_FROM_ME": {
+    "text": "Éloigne-toi de moi !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_FIGHT_TOGETHER": {
+    "text": "Nous allons nous battre ensemble !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_TOO_LATE_TO_LEAVE": {
+    "text": "Il est trop tard pour pouvoir ressortir.",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_CRUSH_GLACERUS": {
+    "text": "Nous allons t'écrabouiller, Glacerus !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_REST_AFTER_GLACERUS": {
+    "text": "Nous pourrons nous reposer quand nous aurons vaincu Glacerus !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_FIGHT_SIDE_BY_SIDE": {
+    "text": "Nous allons t'aider ! Combattons côte à côte !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GLACERUS_MUST_FALL": {
+    "text": "Quoi qu'il arrive, Glacerus doit être éliminé !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_EXCELLENT_FIGHTERS_TOO": {
+    "text": "Nous sommes aussi d'excellents combattants !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRR_KOARENS": {
+    "text": "Grrrrrr ! Koarens !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRRRRRR_TRAILING": {
+    "text": "Grrrrrr...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRRRRR_TRAILING": {
+    "text": "Grrrrr...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_WOOF_WOOF": {
+    "text": "*ouaf ouaf*",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_GRRR": {
+    "text": "*Grrr*",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_HEHE": {
+    "text": "Héhéhéhé...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_PANTING_HEHE": {
+    "text": "*Haletant* Héhéhéhé...",
+    "note": "The captured line; the other languages translate it."
+  },
+  "CHATTER_FOR_KORRKOAREN": {
+    "text": "Pour Korrkoaren !",
+    "note": "The captured line; the other languages translate it."
+  },
+  "TIMESPACE_GOAL_UNDER_ATTACK": "Tu es attaqué !",
+  "TIMESPACE_GOAL_KILL_ALL_IN_TIME": "Élimine tous les ennemis dans le temps imparti.",
+  "TIMESPACE_GOAL_PROTECT_GUARD_KILL_ALL": "Protège la garde de NosVille et élimine tous les monstres !",
+  "TIMESPACE_GOAL_WATCH_OUT_ENEMIES": "Attention, des ennemis !",
+  "TIMESPACE_GOAL_MONSTERS_KILL_THEM_ALL": "Des monstres ! Élimine-les tous !",
+  "TIMESPACE_GOAL_ENEMIES_APPROACHING_KILL_ALL": "Des ennemis s'approchent ! Élimine-les tous !",
+  "TIMESPACE_GOAL_MUST_KILL_ALL_IN_TIME": "Tu dois éliminer tous les monstres dans le temps imparti !",
+  "TIMESPACE_GOAL_IS_IT_A_DEAD_END": "Est-ce un cul-de-sac ?",
+  "TIMESPACE_GOAL_DEAD_END_HURRY": "C'est un cul-de-sac ! Dépêche-toi, le temps presse !",
+  "TIMESPACE_GOAL_KILL_ALL_FOR_BONUS_TIME": "Élimine toutes les créatures pour gagner du temps bonus.",
+  "TIMESPACE_GOAL_ENEMIES_IN_SIGHT": "Ennemis en vue !",
+  "TIMESPACE_GOAL_ENEMY_CREATURES_APPROACHING": "Des créatures ennemies s'approchent !",
+  "TIMESPACE_GOAL_MORE_MONSTERS_KILL_THEM": "Toujours plus de monstres sont arrivés ! Élimine-les !",
+  "TIMESPACE_GOAL_BOSS_APPROACHING": "Le boss approche !",
+  "TIMESPACE_GOAL_BOSS_APPEARED": "Le boss est apparu !",
+  "TIMESPACE_GOAL_SURVIVE_UNTIL_DOOR_OPENS": "Survis pendant 1 minute jusqu'à ce que la porte s'ouvre.",
+  "TIMESPACE_GOAL_KILL_ENEMIES_FOR_BONUS_TIME": "Élimine tous les ennemis pour gagner du temps bonus !",
+  "TIMESPACE_GOAL_CAREFUL_MONSTERS_IN_SIGHT": "Prudence, monstres en vue !",
+  "TIMESPACE_GOAL_ENEMIES_COMING": "Les ennemis arrivent !",
+  "TIMESPACE_GOAL_IMPS_ATTACK": "Les diablotins attaquent !",
+  "TIMESPACE_GOAL_PROTECT_GUARD_SOLDIER": "Protège le soldat de la garde de NosVille contre les attaques.",
+  "TIMESPACE_GOAL_KILL_ALL_ENEMIES": "Élimine tous les ennemis !",
+  "TIMESPACE_GOAL_KILL_ALL_OPPONENTS": "Élimine tous les opposants.",
+  "TIMESPACE_GOAL_BUTTON_SUMMONED_ENEMIES": "C'était un bouton pour invoquer des ennemis !",
+  "TIMESPACE_GOAL_HOLD_OFF_MINERS": "Bloque les attaques des mineurs pendant 5 minutes !",
+  "TIMESPACE_GOAL_PROTECT_CAPTAIN": "Protège le capitaine de la garde de NosVille pendant 3 minutes.",
+  "TIMESPACE_GOAL_ENEMIES_DRAWING_NEAR": "Des ennemis approchent !",
+  "TIMESPACE_GOAL_SAVE_BOB": "Bob est en danger ! Sauve-le !",
+  "TIMESPACE_GOAL_FIND_LEVER_AND_FLEE": "Tu ne peux pas gagner ce combat. Trouve un levier et prends la fuite.",
+  "TIMESPACE_GOAL_ENEMIES_KILL_THEM": "Des ennemis ! Élimine-les !",
+  "TIMESPACE_GOAL_DARK_GARGS_NOT_HERE": "Le gargs sombre ne se trouve pas ici. Élimine tous les adversaires !",
+  "TIMESPACE_GOAL_SURVIVE_UNTIL_MONSTER_LEAVES": "Survis pendant 1 minute et le monstre disparaîtra.",
+  "TIMESPACE_GOAL_TOM_FIGHTS_MONSTERS": "Tom combat les monstres.",
+  "TIMESPACE_GOAL_FIGHT_KNIGHT_TOM": "Combats le chevalier Tom !",
+  "TIMESPACE_GOAL_FIGHT_TOM_AGAIN": "Combats Tom une seconde fois !",
+  "TIMESPACE_GOAL_SURVIVE_UNTIL_PORTAL_OPENS": "Survis pendant 1 minute et le portail s'ouvrira.",
+  "TIMESPACE_GOAL_SURVIVE_TWO_MINUTES": "Survis à l'attaque des monstres pendant 2 minutes.",
+  "TIMESPACE_GOAL_SURVIVE_ONE_MINUTE": "Survis à l'attaque des monstres pendant 1 minute.",
+  "TIMESPACE_GOAL_ENEMIES": "Des ennemis !",
+  "TIMESPACE_GOAL_SURVIVE_KOARENS": "Tente de survivre 1 minute à l'attaque des Koarens.",
+  "TIMESPACE_VIOLENT_KENKO_HIDE": "Un frappeur kenko violent ! Cache-toi !",
+  "TIMESPACE_KORRKOAREN_MEETS_KENKO": "Rencontre entre Korrkoaren et Kenko",
+  "TIMESPACE_GOAL_FIGHT_DEMON_THREE_MINUTES": "Tu dois combattre le démon pendant 3 minutes.",
+  "TIMESPACE_SOMEONE_WATCHING": "Quelqu'un nous observe ?",
+  "TIMESPACE_ELIMINATE_ALL_ENEMIES_QUESTION": "Éliminer tous les ennemis ?",
+  "TIMESPACE_ALL_CLEAR": "Dégagé !",
+  "TIMESPACE_GOAL_TRAP_HOLD_ON": "C'est un piège ! Tiens bon !",
+  "TIMESPACE_GOAL_UNEXPECTED_ATTACK": "Une attaque inattendue !",
+  "TIMESPACE_DEMONS_CRUSH_KOVOLTS": "Les démons infligent aux Kovolts une défaite cuisante !",
+  "TIMESPACE_GOAL_CUARRY_KNIGHTS_AND_DEMONS": "Les chevaliers de Lord Cuarry et les démons approchent !",
+  "TIMESPACE_GOAL_DESTROY_KOVOLT_ALLIANCE": "Détruis l'alliance des Kovolts !",
+  "TIMESPACE_GOAL_FIGHT_KOVOLTS": "Combats les Kovolts !",
+  "TIMESPACE_GOAL_FLEE_AFTER_FOUR_MINUTES": "Prends la fuite après 4 minutes de combat.",
+  "TIMESPACE_GOAL_GO_HUNTING_FIVE_MINUTES": "Pars à la chasse pendant 5 minutes !",
+  "TIMESPACE_GOAL_GO_HUNTING_THREE_MINUTES": "Pars à la chasse pendant 3 minutes !",
+  "TIMESPACE_GOAL_HELP_NOSVILLE_ALLIANCE": "Rejoins la bataille et aide l'alliance de NosVille !",
+  "TIMESPACE_GOAL_HUNT_AS_MANY_FIVE_MINUTES": "Chasse autant de monstres que possible pendant 5 minutes !",
+  "TIMESPACE_GOAL_HUNT_FOR_THREE_MINUTES": "Chasse des monstres pendant 3 minutes.",
+  "TIMESPACE_GOAL_KILL_ALL_MONSTERS": "Élimine tous les monstres !",
+  "TIMESPACE_GOAL_MONSTERS_ATTACK": "Les monstres attaquent.",
+  "TIMESPACE_GOAL_MONSTERS_VANISH_IN_THREE_MINUTES": "Les monstres disparaîtront dans 3 minutes.",
+  "TIMESPACE_GOAL_SURPRISE_ATTACK": "Une attaque surprise !",
+  "TIMESPACE_GOAL_SURVIVE_THREE_MINUTES_DOOR": "Survis pendant 3 minutes et la porte s'ouvrira.",
+  "TIMESPACE_GOAL_SURVIVE_VIOLENT_KENKO": "Survis au frappeur kenko violent pendant 2 minutes.",
+  "TIMESPACE_HOUR_OF_WAR": "L'heure de la guerre a sonné !",
+  "TIMESPACE_HUNT_UNTIL_BOTTOM_EXIT_OPENS": "Chasse des monstres jusqu'à ce que la sortie du bas s'ouvre !",
+  "TIMESPACE_MONSTERS_VANISH_EXIT_OPENS": "Les monstres disparaissent et la sortie s'ouvre.",
+  "TIMESPACE_HUNTING_TIME_OVER": "Le temps de chasse est écoulé...",
+  "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Le portail s'ouvrira une fois que tu auras éliminé tous les monstres.",
+  "TIMESPACE_EXIT_IS_OPEN": "La sortie est ouverte.",
+  "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Élimine tous les monstres en 2 minutes pour gagner du temps bonus.",
+  "TIMESPACE_BONUS_THREE_MINUTES": "Tu as gagné 3 minutes de temps bonus.",
+  "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Élimine tous les démons pour ouvrir la sortie.",
+  "TIMESPACE_EXITS_ALL_AROUND_OPEN": "Les sorties tout autour sont ouvertes.",
+  "TIMESPACE_SEE_LEVER_IN_CENTRE": "Vois-tu le levier au centre ?",
+  "TIMESPACE_GOAL_DARK_TRAP_ONE_MINUTE": "Le piège des ténèbres ! Tu es piégé pendant 1 minute.",
+  "TIMESPACE_PORTAL_HAS_OPENED": "Le portail s'est ouvert.",
+  "TIMESPACE_TIME_ROOM_TWO_MINUTES": "Salle du temps : tu as gagné 2 minutes de temps bonus !",
+  "TIMESPACE_GOAL_SURVIVE_FIGHT_TWO_MINUTES": "Survis au combat contre les monstres pendant 2 minutes.",
+  "TIMESPACE_GOAL_PATROL_TWO_MINUTES": "Patrouille ici pendant 2 minutes.",
+  "TIMESPACE_GOAL_MONSTER_ATTACK": "Attaque des monstres",
+  "TIMESPACE_GOAL_MONSTERS_GROW_FIERCE": "Les monstres deviennent féroces.",
+  "TIMESPACE_GOAL_KILL_THE_BOSS": "Élimine le boss !",
+  "TIMESPACE_GOAL_KILL_THE_ENEMY": "Élimine l'ennemi !",
+  "TIMESPACE_GOAL_KILL_ANGEL_JABINIEL": "Élimine l'ange Jabiniel, l'un des chevaliers mystiques !",
+  "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Élimine l'ange Israël, l'un des chevaliers mystiques !",
+  "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Élimine l'ange Reedwhanel, l'un des chevaliers mystiques !",
+  "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Élimine Echekaruel Mysticaron.",
+  "HELP_COMMAND_HEADER": "-------------Aide des commandes-------------",
+  "WARNING_GIVEN": "{0} a reçu un avertissement. Avertissements sur ce compte : {1}.",
+  "WARNINGS_ON_ACCOUNT": "Votre compte a reçu {0} avertissement(s) de la modération."
+}

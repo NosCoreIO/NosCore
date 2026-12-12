@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Core.I18N;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
 using Microsoft.AspNetCore.Builder;
@@ -99,6 +100,7 @@ namespace NosCore.MasterServer
             services.AddOptions<MasterConfiguration>().Bind(configuration).ValidateDataAnnotations();
             services.AddOptions<WebApiConfiguration>().Bind(configuration.GetSection(nameof(MasterConfiguration.WebApi))).ValidateDataAnnotations();
             services.AddI18NLogs();
+            services.AddTranslations();
 
             var masterConfiguration = configuration.Get<MasterConfiguration>()
                 ?? throw new InvalidOperationException("The MasterConfiguration section could not be read.");

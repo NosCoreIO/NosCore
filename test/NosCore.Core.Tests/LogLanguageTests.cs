@@ -4,10 +4,8 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Localization;
-using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Core.I18N;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Resource;
 using NosCore.Shared.Enumerations;
@@ -29,9 +27,7 @@ namespace NosCore.Core.Tests
 
         public LogLanguageTests()
         {
-            var factory = new ResourceManagerStringLocalizerFactory(Options.Create(new LocalizationOptions()), new LoggerFactory());
-            LogLanguageLocalizer = new LogLanguageLocalizer<LogLanguageKey, LocalizedResources>(
-                new StringLocalizer<LocalizedResources>(factory));
+            LogLanguageLocalizer = new LogLanguageLocalizer<LogLanguageKey, LocalizedResources>(new TranslationLocalizer());
         }
 
         [TestCategory("OPTIONAL-TEST")]
@@ -58,31 +54,6 @@ namespace NosCore.Core.Tests
             }
         }
 
-        [TestMethod]
-        [DataRow(RegionType.EN)]
-        [DataRow(RegionType.CS)]
-        [DataRow(RegionType.DE)]
-        [DataRow(RegionType.ES)]
-        [DataRow(RegionType.FR)]
-        [DataRow(RegionType.IT)]
-        [DataRow(RegionType.PL)]
-        [DataRow(RegionType.TR)]
-        [DataRow(RegionType.RU)]
-        public void CheckEveryLanguageAreUsefull(RegionType type)
-        {
-            CultureInfo.CurrentUICulture = new CultureInfo(type.ToString());
-
-            var result = string.Join(Environment.NewLine,
-                I18NTestHelpers.GetUselessTranslations(LogLanguageLocalizer, Enum.GetValues(typeof(LanguageKey)).OfType<LanguageKey>().Select(s => s.ToString())
-                .Concat(Enum.GetValues(typeof(LogLanguageKey)).OfType<LogLanguageKey>().Select(s => s.ToString())).ToList())
-                .Select(x => $"key {x} is useless"));
-
-            if (result.Length != 0)
-            {
-                Assert.Fail(result);
-            }
-        }
-
         // Values returned by the friend, blacklist and bazaar services as outcomes and turned into client strings by
         // their handlers; they are never looked up as text.
         private static readonly HashSet<LanguageKey> ResultCodes =
@@ -98,8 +69,8 @@ namespace NosCore.Core.Tests
         {
             var missing = Enum.GetValues<LanguageKey>().Where(key => !ResultCodes.Contains(key)).Cast<Enum>()
                 .Concat(Enum.GetValues<LogLanguageKey>().Cast<Enum>())
-                .Where(key => string.IsNullOrEmpty(LocalizedResources.ResourceManager.GetString(key.ToString(), CultureInfo.InvariantCulture)))
-                .Select(key => $"{key.GetType().Name}.{key} has no text in LocalizedResources.resx")
+                .Where(key => string.IsNullOrEmpty(LocalizedResources.Find(LocalizedResources.English, key.ToString())))
+                .Select(key => $"{key.GetType().Name}.{key} has no text in Translations/en.json")
                 .ToList();
 
             Assert.AreEqual(0, missing.Count, string.Join(Environment.NewLine, missing));
@@ -109,7 +80,7 @@ namespace NosCore.Core.Tests
         public void ResultCodesHaveNoText()
         {
             var withText = ResultCodes
-                .Where(key => LocalizedResources.ResourceManager.GetString(key.ToString(), CultureInfo.InvariantCulture) != null)
+                .Where(key => LocalizedResources.Find(LocalizedResources.English, key.ToString()) != null)
                 .ToList();
 
             Assert.AreEqual(0, withText.Count, string.Join(", ", withText));

@@ -7,6 +7,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using NosCore.Core.I18N;
 using NosCore.Shared.Configuration;
 using NosCore.Shared.I18N;
 using Serilog;
@@ -34,6 +35,7 @@ namespace NosCore.DevHost
                 .ConfigureServices(services =>
                 {
                     services.AddI18NLogs();
+                    services.AddTranslations();
                     services.AddLogging(builder => builder.AddFilter("Microsoft", LogLevel.Warning));
                     services.Configure<ConsoleLifetimeOptions>(o => o.SuppressStatusMessages = true);
                     // The world server saves every character on its way out.

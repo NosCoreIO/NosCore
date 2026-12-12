@@ -52,8 +52,8 @@ Deciding where a change goes, in order:
 4. What happens when something fires: a service in `NosCore.GameObject`.
 5. Text a player reads: the client's own text first, a `Game18NConstString` sent through an i18n
    packet (`msgi`, `sayi`, `infoi` and the like). Only when the client has no such line does it
-   become a `LanguageKey` with every `.resx`, never a literal.
-6. A log message: a `LogLanguageKey` with its text in `LocalizedResources.resx`.
+   become a `LanguageKey` with its text in every `Resource/Translations/*.json`, never a literal.
+6. A log message: a `LogLanguageKey` with its text in `Resource/Translations/en.json`.
 
 ## Game data
 
