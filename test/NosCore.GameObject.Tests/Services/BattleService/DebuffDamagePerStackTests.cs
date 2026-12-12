@@ -101,6 +101,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ADelayedAndAPeriodicShareOfTheHpLeftStillCompound()
+        {
+            var delayed = new CardDto { CardId = 1, Duration = 600, Delay = 20, BuffType = BuffType.Bad };
+            await Buffs.ApplyAsync(Session.Character, delayed,
+                [Line(BCardEffect.HpmpDecreaseRemainingHp, 10, interval: 1), SideEffect(BCardEffect.HpmpDecreaseRemainingHp, 10)], null);
+
+            Assert.AreEqual(190, await HpLostOverOneIntervalAsync());
+        }
+
+        [TestMethod]
         public async Task TheReducingLineLowersTheDamageOverTime()
         {
             await CurseAsync(1, Line(BCardEffect.HpmpHpReduced, 100, interval: 1),

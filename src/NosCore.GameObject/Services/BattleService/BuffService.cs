@@ -804,7 +804,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         var noMpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption);
         var hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0
             : target.MaxHp * hpGainPercent / 100 + hpGainFixed + (long)Math.Round((target.MaxHp - target.Hp) * (1 - hpLostKept));
-        var oneOffHpLoss = target.MaxHp * oneOffHpLossPercent / 100 + oneOffHpLossFixed + (long)Math.Round(target.Hp * (1 - oneOffHpLeftKept));
+        var oneOffHpLoss = target.MaxHp * oneOffHpLossPercent / 100 + oneOffHpLossFixed + (long)Math.Round(target.Hp * hpLeftKept * (1 - oneOffHpLeftKept));
         var hpLoss = noHpLoss ? 0 : target.MaxHp * hpLossPercent / 100 + hpLossFixed + (long)Math.Round(target.Hp * (1 - hpLeftKept))
             - target.MaxHp * oneOffHpLossPercent / 100 - oneOffHpLossFixed;
         // 61/21 and 61/22: the bearer's damage over time grows or shrinks with each debuff it bears.
