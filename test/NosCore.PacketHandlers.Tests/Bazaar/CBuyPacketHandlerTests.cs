@@ -42,7 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
     public class CBuyPacketHandlerTests
     {
         private TestWorld World;
-        private static readonly ILogger<CBuyPacketHandler> Logger = new Mock<ILogger<CBuyPacketHandler>>().Object;
+        private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
         private CBuyPacketHandler CbuyPacketHandler;
         private Mock<IItemGenerationService> ItemProvider;
@@ -62,11 +62,12 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = new Mock<IBazaarHub>();
             ItemProvider = new Mock<IItemGenerationService>();
-            CbuyPacketHandler = new CBuyPacketHandler(BazaarHttpClient.Object, ItemProvider.Object, Logger,
-                World.LogLanguageLocalizer, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
-                ItemInstanceDao.Object, World.NpcDialogService,
+            CbuyPacketHandler = new CBuyPacketHandler(World.NpcDialogService, new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
+                BazaarHttpClient.Object, ItemInstanceDao.Object,
+                new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
-                PubSubHub.Object, Serializer.Object);
+                new NosCore.Algorithm.BazaarFeeService.BazaarFeeService(), ItemProvider.Object, PubSubHub.Object,
+                Serializer.Object));
             Serializer.Setup(x => x.Serialize(It.IsAny<IEnumerable<IPacket>>()))
                 .Callback<IEnumerable<IPacket>>(packets => Serialized.AddRange(packets))
                 .Returns("serialized");

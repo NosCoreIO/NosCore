@@ -1,0 +1,495 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
+using NosCore.Algorithm.BazaarFeeService;
+using NosCore.Core.Configuration;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.SaveService;
+using NosCore.GameObject.Services.ShellOptionService;
+using NosCore.Networking;
+using NosCore.Packets.ClientPackets.Bazaar;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Bazaar;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using NosCore.Shared.I18N;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.BazaarService
+{
+    public interface IBazaarTradeService
+    {
+        Task ListAsync(ClientSession session, CRegPacket listing);
+
+        /// <summary>False when the offer was gone, so the buyer's list is out of date.</summary>
+        Task<bool> BuyAsync(ClientSession session, CBuyPacket purchase);
+
+        /// <summary>True once the claim is settled, so the seller's list changed.</summary>
+        Task<bool> ClaimAsync(ClientSession session, CScalcPacket claim);
+    }
+
+    // The channel side of a trade: reserve on the master, compensate when the master cannot be
+    // reached or the channel cannot apply the answer, otherwise apply and settle.
+    public class BazaarTradeService(IOptions<WorldConfiguration> configuration, IBazaarHub bazaarHub,
+            IDao<IItemInstanceDto?, Guid> itemInstanceDao, ISaveService saveService,
+            ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+            IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
+            IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer)
+        : IBazaarTradeService
+    {
+        private enum TradeState
+        {
+            Unreachable,
+            Refused,
+            NotApplied,
+            Settled
+        }
+
+        private async Task<(TradeState State, T? Answer)> TradeAsync<T>(ClientSession session, LogLanguageKey failure,
+            Func<Guid, Task<T>> request, Func<T, bool> accepted, Func<T, Task<bool>> apply)
+        {
+            var operationId = Guid.NewGuid();
+            T answer;
+            try
+            {
+                answer = await BazaarHubOperations.RequestAsync(() => request(operationId));
+            }
+            catch (MasterUnreachableException e)
+            {
+                logger.LogError(e, logLanguage[failure]);
+                await bazaarHub.CompensateAsync(operationId, logger, logLanguage);
+                return (TradeState.Unreachable, default);
+            }
+
+            if (!accepted(answer))
+            {
+                return (TradeState.Refused, answer);
+            }
+
+            if (!await apply(answer))
+            {
+                await bazaarHub.CompensateAsync(operationId, logger, logLanguage);
+                return (TradeState.NotApplied, answer);
+            }
+
+            await bazaarHub.SettleAsync(saveService, session, operationId, logger, logLanguage);
+            return (TradeState.Settled, answer);
+        }
+
+        public async Task ListAsync(ClientSession session, CRegPacket listing)
+        {
+            if (listing.Amount <= 0 || listing.Price < 0 || listing.Price > long.MaxValue / listing.Amount)
+            {
+                return;
+            }
+
+            var medal = session.Character.BazaarMedal;
+            var price = listing.Price * listing.Amount;
+            var tax = bazaarFeeService.GetListingFee(price, medal != null);
+            if (session.Character.Gold < tax)
+            {
+                await session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.NotEnoughGold
+                });
+                return;
+            }
+
+            var pocket = listing.Inventory == 4 ? NoscorePocketType.Equipment : (NoscorePocketType)listing.Inventory;
+            var bazar = session.Character.InventoryService.LoadBySlotAndType(listing.Slot, pocket);
+            if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || (bazar.ItemInstance.BoundCharacterId != null) ||
+                (listing.Amount > bazar.ItemInstance.Amount))
+            {
+                return;
+            }
+
+            var maxPrice = medal == null ? bazaarFeeService.GetMaxPriceWithoutMedal() : configuration.Value.MaxGoldAmount;
+            if (price > maxPrice)
+            {
+                await session.SendPacketAsync(new ModaliPacket
+                {
+                    Type = 1,
+                    Message = Game18NConstString.NotExceedMaxPrice,
+                    ArgumentType = 4,
+                    Game18NArguments = { maxPrice }
+                });
+                return;
+            }
+
+            if (((medal == null) && (listing.Durability > BazaarListingDuration.OneDay))
+                || listing.Durability.Hours() is not { } duration)
+            {
+                return;
+            }
+
+            // The listing gets its own instance holding the listed amount; the stack in the
+            // inventory is only reduced once the master accepted the listing.
+            var listed = (IItemInstance)bazar.ItemInstance.Clone();
+            listed.Id = Guid.NewGuid();
+            listed.Amount = listing.Amount;
+            if (listed is WearableInstance)
+            {
+                if (!await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, listed,
+                        bazar.ItemInstance.Id))
+                {
+                    return;
+                }
+            }
+            else if (await itemInstanceDao.TryInsertOrUpdateAsync(listed) == null)
+            {
+                return;
+            }
+
+            InventoryItemInstance? left = null;
+            var (state, result) = await TradeAsync(session, LogLanguageKey.BAZAAR_ADD_ERROR,
+                operationId => bazaarHub.AddBazaarAsync(new BazaarRequest
+                {
+                    OperationId = operationId,
+                    ItemInstanceId = listed.Id,
+                    CharacterId = session.Character.CharacterId,
+                    CharacterName = session.Character.Name,
+                    HasMedal = medal != null,
+                    Price = listing.Price,
+                    IsPackage = listing.IsPackage,
+                    Duration = duration,
+                    Amount = listing.Amount
+                }),
+                answer => answer == LanguageKey.OBJECT_IN_BAZAAR,
+                _ =>
+                {
+                    if (!BazaarHubOperations.CanApply(session)
+                        || !session.Character.InventoryService.TryGetValue(bazar.ItemInstanceId, out var stack)
+                        || (stack.ItemInstance.Amount < listing.Amount) || (session.Character.Gold < tax))
+                    {
+                        return Task.FromResult(false);
+                    }
+
+                    left = stack;
+                    if (stack.ItemInstance.Amount == listing.Amount)
+                    {
+                        session.Character.InventoryService.Remove(stack.ItemInstanceId);
+                        left = null;
+                    }
+                    else
+                    {
+                        stack.ItemInstance.Amount -= listing.Amount;
+                    }
+
+                    session.Character.Gold -= tax;
+                    return Task.FromResult(true);
+                });
+
+            switch (state)
+            {
+                case TradeState.Unreachable:
+                    _ = await itemInstanceDao.TryDeleteAsync(listed.Id);
+                    break;
+
+                case TradeState.Refused when result == LanguageKey.LIMIT_EXCEEDED:
+                    _ = await itemInstanceDao.TryDeleteAsync(listed.Id);
+                    await session.SendPacketAsync(new ModaliPacket
+                    {
+                        Type = 1,
+                        Message = Game18NConstString.ListedMaxItemsNumber
+                    });
+                    break;
+
+                case TradeState.Settled:
+                    await session.SendPacketAsync(left.GeneratePocketChange(
+                        listing.Inventory == 4 ? PocketType.Equipment : (PocketType)listing.Inventory, listing.Slot));
+                    await session.SendPacketAsync(session.Character.GenerateGold());
+                    await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ItemAddedToBazar));
+                    await session.SendPacketAsync(new MsgiPacket
+                    {
+                        Type = MessageType.Default,
+                        Message = Game18NConstString.ItemAddedToBazar
+                    });
+                    await session.SendPacketAsync(new RCRegPacket { Type = VisualType.Player });
+                    break;
+            }
+        }
+
+        public async Task<bool> BuyAsync(ClientSession session, CBuyPacket purchase)
+        {
+            if (purchase.Amount <= 0)
+            {
+                return true;
+            }
+
+            var bz = (await bazaarHub.GetBazaar(purchase.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
+            if ((bz?.BazaarItem == null) || (bz.ItemInstance == null) || (bz.BazaarItem.SellerId == session.Character.CharacterId)
+                || (purchase.Price != bz.BazaarItem.Price) || (bz.ItemInstance.Amount < purchase.Amount))
+            {
+                await SendOfferUpdatedAsync(session);
+                return true;
+            }
+
+            if ((bz.BazaarItem.IsPackage && (bz.BazaarItem.Amount != purchase.Amount))
+                || (purchase.Price > long.MaxValue / purchase.Amount))
+            {
+                return true;
+            }
+
+            var price = bz.BazaarItem.Price * purchase.Amount;
+            if (!session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
+            {
+                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
+                return true;
+            }
+
+            if (session.Character.Gold < price)
+            {
+                await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.InsufficientGoldAvailable));
+                await session.SendPacketAsync(new ModaliPacket
+                {
+                    Type = 1,
+                    Message = Game18NConstString.InsufficientGoldAvailable
+                });
+                return true;
+            }
+
+            // The bought amount is delivered from a copy taken now: once claimed, the listing only
+            // holds what is left, or nothing at all. The copy is read from the database because the
+            // listing crossed the bus as the base item type.
+            var listedId = bz.ItemInstance.Id;
+            var listed = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == listedId);
+            if (listed == null)
+            {
+                await SendOfferUpdatedAsync(session);
+                return true;
+            }
+
+            var item = itemProvider.Convert(listed);
+            item.Id = Guid.NewGuid();
+            item.Amount = purchase.Amount;
+
+            List<InventoryItemInstance>? newInv = null;
+            var (state, _) = await TradeAsync(session, LogLanguageKey.BAZAAR_BUY_ERROR,
+                operationId => bazaarHub.BuyBazaarAsync(operationId, purchase.BazaarId, purchase.Amount, purchase.Price,
+                    session.Character.CharacterId),
+                claimed => claimed,
+                async _ =>
+                {
+                    if (!BazaarHubOperations.CanApply(session) || (session.Character.Gold < price)
+                        || !await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, item, listedId))
+                    {
+                        return false;
+                    }
+
+                    newInv = session.Character.InventoryService.AddItemToPocket(
+                        InventoryItemInstance.Create(item, session.Character.CharacterId));
+                    if (newInv is not { Count: > 0 })
+                    {
+                        await BazaarHubOperations.DropAsync(itemInstanceDao, item);
+                        return false;
+                    }
+
+                    session.Character.Gold -= price;
+                    return true;
+                });
+
+            switch (state)
+            {
+                case TradeState.Settled when newInv is { Count: > 0 }:
+                    // The client asks for the list again by itself.
+                    await session.SendPacketAsync(newInv.GeneratePocketChange());
+                    await session.SendPacketAsync(session.Character.GenerateGold());
+                    await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.BoughtItem,
+                        2, bz.ItemInstance.ItemVNum.ToString(), purchase.Amount));
+                    await session.SendPacketAsync(new RCBuyPacket(bz.SellerName ?? string.Empty)
+                    {
+                        Type = VisualType.Player,
+                        VNum = bz.ItemInstance.ItemVNum,
+                        Amount = purchase.Amount,
+                        Price = purchase.Price,
+                        Slot = newInv[0].Slot,
+                        Upgrade = bz.ItemInstance.Upgrade,
+                        Rarity = (byte)bz.ItemInstance.Rare
+                    });
+                    await TellTheSellerAsync(bz, purchase.Amount);
+                    return true;
+
+                case TradeState.NotApplied:
+                    if (BazaarHubOperations.CanApply(session))
+                    {
+                        await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
+                    }
+
+                    return true;
+
+                default:
+                    // Someone else took it first, most likely from another channel.
+                    logger.LogInformation(logLanguage[LogLanguageKey.BAZAAR_BUY_ERROR]);
+                    await SendOfferUpdatedAsync(session);
+                    return false;
+            }
+        }
+
+        public async Task<bool> ClaimAsync(ClientSession session, CScalcPacket claimPacket)
+        {
+            var bz = (await bazaarHub.GetBazaar(claimPacket.BazaarId, null, null, null, null, null, null, null, null)).FirstOrDefault();
+            if ((bz?.BazaarItem == null) || (bz.ItemInstance == null) ||
+                (bz.BazaarItem.SellerId != session.Character.CharacterId))
+            {
+                await session.SendPacketAsync(new RCScalcPacket
+                { Type = VisualType.Player, Price = 0, RemainingAmount = 0, Amount = 0, Taxes = 0, Total = 0 });
+                return false;
+            }
+
+            // Sales can still land until the claim, so the checks assume the best case for gold
+            // and the worst case for space.
+            if ((bz.ItemInstance.Amount > 0) &&
+                !session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
+            {
+                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
+                await SendClaimFailureAsync(session, bz.BazaarItem);
+                return false;
+            }
+
+            var maxGold = configuration.Value.MaxGoldAmount;
+            if (session.Character.Gold + Payout(bz.BazaarItem, bz.BazaarItem.Amount) > maxGold)
+            {
+                await session.SendPacketAsync(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.MaxGoldReached
+                });
+                await SendClaimFailureAsync(session, bz.BazaarItem);
+                return false;
+            }
+
+            List<InventoryItemInstance>? newInv = null;
+            var (state, claim) = await TradeAsync(session, LogLanguageKey.BAZAAR_DELETE_ERROR,
+                operationId => bazaarHub.ClaimBazaarAsync(operationId, claimPacket.BazaarId, session.Character.CharacterId),
+                answer => answer != null,
+                async answer =>
+                {
+                    if (answer is null || !BazaarHubOperations.CanApply(session) || (session.Character.Gold + answer.Gold > maxGold))
+                    {
+                        return false;
+                    }
+
+                    if (answer.Item != null)
+                    {
+                        // Read back from the database: the claim crossed the bus as the base item type.
+                        var listedId = answer.Item.Id;
+                        var listed = await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == listedId);
+                        var item = itemProvider.Convert(listed ?? answer.Item);
+                        item.Id = Guid.NewGuid();
+                        item.Amount = answer.ReturnedAmount;
+                        if (!await BazaarHubOperations.CarryOptionsAsync(shellOptionService, itemInstanceDao, item, listedId))
+                        {
+                            return false;
+                        }
+
+                        newInv = session.Character.InventoryService.AddItemToPocket(
+                            InventoryItemInstance.Create(item, session.Character.CharacterId));
+                        if (newInv is not { Count: > 0 })
+                        {
+                            await BazaarHubOperations.DropAsync(itemInstanceDao, item);
+                            return false;
+                        }
+                    }
+
+                    session.Character.Gold += answer.Gold;
+                    return true;
+                });
+
+            if (state != TradeState.Settled || claim == null)
+            {
+                if (state != TradeState.NotApplied || BazaarHubOperations.CanApply(session))
+                {
+                    await SendClaimFailureAsync(session, bz.BazaarItem);
+                }
+
+                return false;
+            }
+
+            var listing = claim.Listing;
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompleted,
+                2, bz.ItemInstance.ItemVNum.ToString(), claim.ReturnedAmount));
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompletedWithGoldUsed,
+                4, claim.Gold));
+            await session.SendPacketAsync(session.Character.GenerateGold());
+            if (newInv != null)
+            {
+                await session.SendPacketAsync(newInv.GeneratePocketChange());
+            }
+
+            await session.SendPacketAsync(new RCScalcPacket
+            {
+                Type = VisualType.Player,
+                Price = listing.Price,
+                RemainingAmount = claim.SoldAmount,
+                Amount = listing.Amount,
+                Taxes = (short)claim.Taxes,
+                Total = claim.Gold + claim.Taxes
+            });
+            return true;
+        }
+
+        private long Payout(BazaarItemDto listing, short soldAmount)
+        {
+            var gross = listing.Price * soldAmount;
+            return gross - bazaarFeeService.GetSaleTax(gross, listing.MedalUsed);
+        }
+
+        private static Task SendOfferUpdatedAsync(ClientSession session) =>
+            session.SendPacketAsync(new ModaliPacket { Type = 1, Message = Game18NConstString.OfferUpdated });
+
+        private static Task SendClaimFailureAsync(ClientSession session, BazaarItemDto listing) =>
+            session.SendPacketAsync(new RCScalcPacket
+            {
+                Type = VisualType.Player, Price = listing.Price, RemainingAmount = 0,
+                Amount = listing.Amount, Taxes = 0, Total = 0
+            });
+
+        private Task TellTheSellerAsync(BazaarLink listing, short amount)
+        {
+            if (listing.BazaarItem is not { } sold || listing.ItemInstance is not { } item)
+            {
+                return Task.CompletedTask;
+            }
+
+            var line = new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = sold.SellerId,
+                Type = SayColorType.Green,
+                Message = Game18NConstString.SoldItemBazar,
+                ArgumentType = 2,
+                Game18NArguments = { item.ItemVNum.ToString(), amount }
+            };
+            return pubSubHub.SendMessageAsync(new PostedPacket
+            {
+                Packet = packetSerializer.Serialize(new[] { line }),
+                ReceiverType = ReceiverType.OnlySomeone,
+                ReceiverCharacter = new Character { Id = sold.SellerId, Name = listing.SellerName }
+            });
+        }
+    }
+}
