@@ -11,13 +11,11 @@ using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Interaction;
 using Act4RaidType = NosCore.Packets.Enumerations.Act4RaidType;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
     public class FamilyContributionService(IFamilyLogService familyLogService, IFamilyHub familyHub,
-        IPubSubHub pubSubHub, IPenaltyService penaltyService) : IFamilyContributionService
+        IPenaltyService penaltyService) : IFamilyContributionService
     {
         // A history trace holds experience lines of 1 000, 5 000, 10 000, 50 000 and 100 000 only, and
         // none of 600, 800 or 1 200 beside its level 30, 40 and 60 lines, so this amount is suspect.
@@ -56,15 +54,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 experience *= FamilyExperienceBoost;
             }
 
-            var gain = await familyHub.AddExperienceAsync(familyId, characterId, experience);
-            if (gain == null)
-            {
-                return false;
-            }
-
-            await familyLogService.AddAsync(familyId, FamilyLogType.FamilyXp, characterName, experience);
-            await AnnounceAsync(familyId, gain);
-            return true;
+            return await familyHub.AddExperienceAsync(familyId, characterId, characterName, experience) != null;
         }
 
         public Task DailyMessageWrittenAsync(long familyId) => AdvanceAsync(familyId, null, FamilyQuestObjective.DailyMessage);
@@ -117,37 +107,13 @@ namespace NosCore.GameObject.Services.FamilyService
             }
         }
 
-        private async Task AdvanceAsync(long familyId, long? characterId, FamilyQuestObjective objective, int? parameter = null)
-        {
-            var gain = await familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter);
-            await AnnounceAsync(familyId, gain ?? new FamilyExperienceGain(0, false));
-        }
+        private Task AdvanceAsync(long familyId, long? characterId, FamilyQuestObjective objective, int? parameter = null) =>
+            familyHub.AdvanceQuestsAsync(familyId, characterId, objective, 1, parameter);
 
-        private async Task AdvanceMembersAsync(long familyId, IReadOnlyCollection<long> characterIds, FamilyQuestObjective objective,
-            int? parameter = null)
-        {
-            if (characterIds.Count == 0)
-            {
-                return;
-            }
-
-            var gain = await familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter);
-            await AnnounceAsync(familyId, gain ?? new FamilyExperienceGain(0, false));
-        }
-
-        private async Task AnnounceAsync(long familyId, FamilyExperienceGain gain)
-        {
-            if (gain.LeveledUp)
-            {
-                await familyLogService.AddAsync(familyId, FamilyLogType.FamilyLevelUp, gain.FamilyLevel);
-            }
-
-            await pubSubHub.SendMessageAsync(new FamilyChangedData
-            {
-                FamilyId = familyId,
-                ReachedFamilyLevel = gain.LeveledUp ? gain.FamilyLevel : null,
-                CompletedQuestIds = [.. gain.CompletedQuestIds]
-            });
-        }
+        private Task AdvanceMembersAsync(long familyId, IReadOnlyCollection<long> characterIds, FamilyQuestObjective objective,
+            int? parameter = null) =>
+            characterIds.Count == 0
+                ? Task.CompletedTask
+                : familyHub.AdvanceMembersQuestsAsync(familyId, [.. characterIds], objective, parameter);
     }
 }

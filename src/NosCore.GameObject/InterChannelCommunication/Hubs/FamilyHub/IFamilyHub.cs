@@ -17,7 +17,7 @@ public interface IFamilyHub
 {
     Task<FamilyExtensionPurchase> PurchaseExtensionAsync(long familyId, long characterId, short itemVNum);
 
-    Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, int experience);
+    Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName, int experience);
 
     Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter);
 

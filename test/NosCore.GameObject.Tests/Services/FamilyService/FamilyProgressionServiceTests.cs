@@ -16,6 +16,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
 using FamilyQuestKind = NosCore.Packets.Enumerations.FamilyQuestKind;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Tests.Shared;
 using System.Collections.Generic;
@@ -33,6 +34,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private const long OutsiderId = 2;
         private const long OtherMemberId = 3;
         private const long ThirdMemberId = 4;
+        private const string MemberName = "Tester";
+
+        private readonly List<(FamilyLogType Type, object[] Arguments)> _logs = new();
+        private readonly List<IMessage> _published = new();
+        private readonly Mock<IFamilyLogService> _familyLog = new();
 
         private readonly FamilyExperienceService _curve = new();
         private IDao<FamilyDto, long> _familyDao;
@@ -46,6 +52,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            _familyLog.Setup(s => s.AddAsync(It.IsAny<long>(), It.IsAny<FamilyLogType>(), It.IsAny<object[]>()))
+                .Callback<long, FamilyLogType, object[]>((_, type, arguments) => _logs.Add((type, arguments)))
+                .Returns(Task.CompletedTask);
+            World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
             var context = World.DbContextBuilder;
             _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context, EntityMapper.Instance);
             _familyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
@@ -86,7 +96,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 new Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>(
                     NullLogger<Dao<Database.Entities.FamilyQuestContribution, FamilyQuestContributionDto, long>>.Instance, context, EntityMapper.Instance),
                 _quests, _curve,
-                new DaoTransactionScope(context), World.Clock);
+                new DaoTransactionScope(context), World.Clock, _familyLog.Object, World.PubSubHub.Object);
         }
 
         private const short LevelTwo = 9018;
@@ -115,7 +125,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task TheFamilyAndTheMemberBothGain()
         {
-            var gain = await _service.AddExperienceAsync(_familyId, MemberId, 600);
+            var gain = await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 600);
 
             Assert.IsNotNull(gain);
             Assert.IsFalse(gain.LeveledUp);
@@ -128,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             var bar = (int)_curve.GetFamilyExperience(1);
 
-            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, bar + 400)).NotNull();
+            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, MemberName, bar + 400)).NotNull();
 
             Assert.IsTrue(gain.LeveledUp);
             Assert.AreEqual(2, gain.FamilyLevel);
@@ -144,7 +154,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             family.FamilyLevel = 30;
             await _familyDao.TryInsertOrUpdateAsync(family).OrThrowAsync();
 
-            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, (int)_curve.GetFamilyExperience(30))).NotNull();
+            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, MemberName, (int)_curve.GetFamilyExperience(30))).NotNull();
 
             Assert.IsFalse(gain.LeveledUp);
             Assert.AreEqual(30, gain.FamilyLevel);
@@ -153,7 +163,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task SomeoneOutsideTheFamilyAddsNothing()
         {
-            var gain = await _service.AddExperienceAsync(_familyId, OutsiderId, 600);
+            var gain = await _service.AddExperienceAsync(_familyId, OutsiderId, MemberName, 600);
 
             Assert.IsNull(gain);
             Assert.AreEqual(0, (await FamilyAsync()).NotNull().FamilyExperience);
@@ -162,7 +172,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task LevellingUpUnlocksTheAchievementForThatLevel()
         {
-            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, (int)_curve.GetFamilyExperience(1))).NotNull();
+            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, MemberName, (int)_curve.GetFamilyExperience(1))).NotNull();
 
             CollectionAssert.AreEqual(new[] { LevelTwo }, gain.CompletedQuestIds.ToArray());
             Assert.IsNotNull(Quest(LevelTwo).NotNull().CompletedAt);
@@ -174,7 +184,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             var bar = (int)(_curve.GetFamilyExperience(1) + _curve.GetFamilyExperience(2));
 
-            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, bar)).NotNull();
+            var gain = (await _service.AddExperienceAsync(_familyId, MemberId, MemberName, bar)).NotNull();
 
             CollectionAssert.AreEqual(new[] { LevelTwo, LevelThree }, gain.CompletedQuestIds.ToArray());
         }
@@ -237,9 +247,50 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 #nullable restore
             var service = new FamilyProgressionService(_familyDao, familyCharacterDao.Object, _questProgressDao,
                 new Mock<IDao<FamilyQuestContributionDto, long>>().Object, _quests, _curve,
-                new Mock<IDaoTransactionScope> { DefaultValue = DefaultValue.Mock }.Object, World.Clock);
+                new Mock<IDaoTransactionScope> { DefaultValue = DefaultValue.Mock }.Object, World.Clock, _familyLog.Object,
+                World.PubSubHub.Object);
 
-            Assert.IsNull(await service.AddExperienceAsync(_familyId, MemberId, 600));
+            Assert.IsNull(await service.AddExperienceAsync(_familyId, MemberId, MemberName, 600));
+            Assert.AreEqual(0, _logs.Count);
+            Assert.AreEqual(0, _published.Count);
+        }
+
+        [TestMethod]
+        public async Task SavedExperienceIsWrittenToTheHistoryAndShownFromTheMaster()
+        {
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, 600);
+
+            CollectionAssert.AreEqual(new object[] { MemberName, 600 }, _logs.Single(s => s.Type == FamilyLogType.FamilyXp).Arguments);
+            var change = (FamilyChangedData)_published.Single();
+            Assert.AreEqual(_familyId, change.FamilyId);
+            Assert.IsNull(change.ReachedFamilyLevel);
+        }
+
+        [TestMethod]
+        public async Task ALevelUpIsWrittenToTheHistoryAndAnnouncedFromTheMaster()
+        {
+            await _service.AddExperienceAsync(_familyId, MemberId, MemberName, (int)_curve.GetFamilyExperience(1));
+
+            CollectionAssert.AreEqual(new object[] { (byte)2 }, _logs.Single(s => s.Type == FamilyLogType.FamilyLevelUp).Arguments);
+            Assert.AreEqual((byte)2, ((FamilyChangedData)_published.Single()).ReachedFamilyLevel);
+        }
+
+        [TestMethod]
+        public async Task ACompletedQuestIsSharedFromTheMaster()
+        {
+            await _service.AdvanceQuestsAsync(_familyId, null, FamilyQuestObjective.DailyMessage, 2, null);
+
+            CollectionAssert.AreEqual(new[] { FirstQuotes }, ((FamilyChangedData)_published.Single()).CompletedQuestIds);
+            Assert.AreEqual(0, _logs.Count);
+        }
+
+        [TestMethod]
+        public async Task SomeoneOutsideTheFamilyIsNeitherWrittenNorShown()
+        {
+            await _service.AddExperienceAsync(_familyId, OutsiderId, MemberName, 600);
+
+            Assert.AreEqual(0, _logs.Count);
+            Assert.AreEqual(0, _published.Count);
         }
 
         private Task<FamilyExperienceGain?> WinAsync(long characterId) =>
@@ -316,6 +367,14 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             CollectionAssert.AreEqual(new[] { InstantCombats }, gain.CompletedQuestIds.ToArray());
             Assert.AreEqual(2, Quest(InstantCombats).NotNull().Progress);
             Assert.AreEqual(MissionReward, (await FamilyAsync()).NotNull().FamilyExperience);
+        }
+
+        [TestMethod]
+        public async Task ATeamsProgressIsAnnouncedOnceFromTheMaster()
+        {
+            await _service.AdvanceMembersQuestsAsync(_familyId, [MemberId, OtherMemberId], FamilyQuestObjective.InstantCombat, null);
+
+            CollectionAssert.AreEqual(new[] { InstantCombats }, ((FamilyChangedData)_published.Single()).CompletedQuestIds);
         }
     }
 }
