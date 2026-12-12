@@ -175,8 +175,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 character.Mates[mate.MateTransportId] = mate;
             }
 
-            await Pet.SpawnAsync(character, character.MapInstance, character.PositionX, character.PositionY);
-            await Partner.SpawnAsync(character, character.MapInstance, character.PositionX, character.PositionY);
+            await Pet.SpawnAsync(character, character.MapInstance, character.PositionX, character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            await Partner.SpawnAsync(character, character.MapInstance, character.PositionX, character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private void TheCharacterStandsInTheSpire() =>

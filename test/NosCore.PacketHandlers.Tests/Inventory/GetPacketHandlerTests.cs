@@ -285,7 +285,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             Pet.CanPickUp = trained;
             Session.Character.Mates[Pet.MateTransportId] = Pet;
             await Pet.SpawnAsync(Session.Character, Session.Character.MapInstance,
-                Session.Character.PositionX, Session.Character.PositionY);
+                Session.Character.PositionX, Session.Character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private async Task ThePetPicksItUp()

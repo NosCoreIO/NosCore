@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await pet.DespawnAsync(owner.Character.MapInstance);
             World.Clock.Advance(Duration.FromSeconds(38));
 
-            await pet.SpawnAsync(owner.Character, owner.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(owner.Character, owner.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             await _service.RefreshAsync(owner.Character);
 
             Assert.AreEqual(420, owner.LastPackets.OfType<PetCool2Packet>().Single().Cooldown1);
@@ -163,10 +163,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.IsFalse(owner.LastPackets.OfType<PetsrPacket>().Any());
         }
 
-        private static async Task<Mate> PetOutAsync(ClientSession owner, Mate mate)
+        private async Task<Mate> PetOutAsync(ClientSession owner, Mate mate)
         {
             owner.Character.Mates[mate.MateTransportId] = mate;
-            await mate.SpawnAsync(owner.Character, owner.Character.MapInstance, 5, 5);
+            await mate.SpawnAsync(owner.Character, owner.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             return mate;
         }
 

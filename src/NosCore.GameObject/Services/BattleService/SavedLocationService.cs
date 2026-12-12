@@ -32,7 +32,8 @@ public interface ISavedLocationService
     Task FinishAsync(IAliveEntity caster, MapInstance mapInstance, SkillInfo skill, bool isReturn);
 }
 
-public sealed class SavedLocationService(IBuffService buffService) : ISavedLocationService, ISingletonService
+public sealed class SavedLocationService(IBuffService buffService,
+    MateService.IPartnerSkillCatalog partnerSkillCatalog) : ISavedLocationService, ISingletonService
 {
     // Packet traces of a cast that stores the cell and of the cast that returns to it give these effects and the
     // returning cast's 60 s reuse time; neither is in the skill or card data.
@@ -101,7 +102,8 @@ public sealed class SavedLocationService(IBuffService buffService) : ISavedLocat
                 await mapInstance.SendPacketAsync(entity.GenerateOut());
                 entity.PositionX = x;
                 entity.PositionY = y;
-                await mapInstance.SendPacketAsync(entity.GenerateIn(member.AccountLanguage));
+                await mapInstance.SendPacketAsync(entity.GenerateIn(member.AccountLanguage,
+                    mate.SpecialistSkills(member.InventoryService, partnerSkillCatalog)));
                 await mapInstance.SendPacketAsync(entity.GenerateEff(ArrivalEffect));
             }
         }

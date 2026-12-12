@@ -534,7 +534,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var session = await World.CreateSessionAsync();
             var pet = TestMates.Pet(session.Character.CharacterId);
             session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(session.Character, session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(session.Character, session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var mate = pet.Entity.NotNull();
             mate.Hp = 50;
 

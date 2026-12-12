@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             mate.NpcMonster.Speed = 10;
             owner.Character.Mates[mate.MateTransportId] = mate;
-            await mate.SpawnAsync(owner.Character, _map, x, y);
+            await mate.SpawnAsync(owner.Character, _map, x, y, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _map.LastPackets.Clear();
             owner.LastPackets.Clear();
             return mate;

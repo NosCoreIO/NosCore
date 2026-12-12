@@ -196,6 +196,22 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ATransformedPartnerComesBackWithItsSkills()
+        {
+            await new Spec("A transformed partner that leaves the map and comes back, as after its owner's revival, shows its skills again")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
+                .And(_MillisecondsPass, 5000)
+                .AndAsync(TheBarHasRun)
+                .And(TheOwnersEarlierPacketsAreSetAside)
+                .WhenAsync(ThePartnerLeavesAndComesBack)
+                .Then(TheOwnersSkillBarShouldHold_, new short[] { 1315, 1316, 1317 })
+                .And(TheOnlookersShouldSeeTheSkills_, new short[] { 1315, 1316, 1317 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TurningBackClearsTheSkillBar()
         {
             await new Spec("Turning a transformed partner back takes its skill bar away")
@@ -312,7 +328,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             _partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[_partner.MateTransportId] = _partner;
-            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private Task TheOwnerDrops_OnThePartner(short vnum)
@@ -433,6 +449,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var scn = _session.LastPackets.OfType<ScnPacket>().Last();
             CollectionAssert.AreEqual(skills, new[] { scn.Skill1Details, scn.Skill2Details, scn.Skill3Details }
                 .Select(s => (short)s.NotNull().SkillId).ToArray());
+        }
+
+        private async Task ThePartnerLeavesAndComesBack()
+        {
+            await _partner.DespawnAsync(_session.Character.MapInstance);
+            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<PartnerSkillCatalog>());
+        }
+
+        private void TheOwnersSkillBarShouldHold_(short[] skills)
+        {
+            var bar = _session.LastPackets.OfType<PSkiPacket>().Single();
+            CollectionAssert.AreEqual(skills, new short?[] { (short)bar.FirstSkill, (short)bar.SecondSkill, (short?)bar.ThirdSkill });
         }
 
         private void TheOnlookersShouldSeeTheSkills_(short[] skills)

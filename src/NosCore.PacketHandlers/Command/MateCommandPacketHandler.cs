@@ -59,7 +59,7 @@ namespace NosCore.PacketHandlers.Command
             if (joins)
             {
                 var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, owner.MapInstance.Map, new[] { mate })[0];
-                await mate.SpawnAsync(owner, owner.MapInstance, x, y);
+                await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
                 await owner.SendPacketAsync(mate.GenerateCond());
             }
 

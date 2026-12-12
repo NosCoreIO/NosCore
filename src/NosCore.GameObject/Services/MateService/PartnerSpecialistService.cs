@@ -48,9 +48,7 @@ namespace NosCore.GameObject.Services.MateService
         private const uint TransformAnimation = 10;
 
         public IReadOnlyList<SkillDto> Skills(PlayerComponentBundle owner, Mate partner) =>
-            partner.SpecialistMorph != null && partner.Specialist(owner.InventoryService) is { } specialist
-                ? partnerSkillCatalog.CardSkills(specialist)
-                : [];
+            partner.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
 
         public Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target) =>
             owner.Mates.TryGetValue(mateTransportId, out var partner)

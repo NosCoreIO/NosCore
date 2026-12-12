@@ -347,7 +347,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
             {
                 var pet = TestMates.Pet(session.Character.CharacterId);
                 session.Character.Mates[pet.MateTransportId] = pet;
-                await pet.SpawnAsync(session.Character, _glacernon, 5, 5);
+                await pet.SpawnAsync(session.Character, _glacernon, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             }
         }
 

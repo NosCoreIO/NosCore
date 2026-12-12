@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Networking
         {
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 4, 4);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 4, 4, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var map = _session.Character.MapInstance;
             map.LastPackets.Clear();
 

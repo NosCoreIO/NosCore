@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             pet.DamageMaximum = 100;
             pet.CloseDefence = 100;
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _pet = pet.Entity.NotNull();
         }
 

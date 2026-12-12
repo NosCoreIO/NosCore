@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _pet.NpcMonster.BasicRange = 1;
             _pet.NpcMonster.BasicCooldown = 10;
             _session.Character.Mates[_pet.MateTransportId] = _pet;
-            await _pet.SpawnAsync(_session.Character, _map, 5, 5);
+            await _pet.SpawnAsync(_session.Character, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             _map.LoadMonsters(
                 new List<MapMonsterDto> { new() { MapMonsterId = 9100, MapId = 0, MapX = 6, MapY = 5, VNum = 2 } },

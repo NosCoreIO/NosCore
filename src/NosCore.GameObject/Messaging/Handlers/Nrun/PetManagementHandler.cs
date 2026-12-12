@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
     [UsedImplicitly]
     public sealed class PetManagementHandler(IMinilandService minilandService, IClock clock,
             IPartnerSpecialistService partnerSpecialistService, IPetSkillBarService petSkillBarService,
-            IMateBlessingService mateBlessingService) : INrunEventHandler
+            IMateBlessingService mateBlessingService, IPartnerSkillCatalog partnerSkillCatalog) : INrunEventHandler
     {
         private const int BarDuration = 3000;
 
@@ -175,7 +175,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             return false;
         }
 
-        private static async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
+        private async Task JoinAsync(PlayerComponentBundle character, Services.MateService.Mate mate)
         {
             mate.IsTeamMember = true;
             if (mate.Entity != null)
@@ -185,7 +185,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             var mapInstance = character.MapInstance;
             var (_, x, y) = MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, new[] { mate })[0];
-            await mate.SpawnAsync(character, mapInstance, x, y);
+            await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
             await character.SendPacketAsync(mate.GenerateCond());
         }
 

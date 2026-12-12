@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Mates
 
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         [TestMethod]

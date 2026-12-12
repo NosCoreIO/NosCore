@@ -382,7 +382,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             PlacePlayer(4, 5);
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _map, 4, 2);
+            await pet.SpawnAsync(_session.Character, _map, 4, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             _aggro.AddThreat(monster, pet.Entity.NotNull(), 5);
 

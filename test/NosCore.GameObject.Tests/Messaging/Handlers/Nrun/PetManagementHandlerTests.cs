@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             InOwnMiniland();
             var out1 = Add(TestMates.Pet(_session.Character.CharacterId));
-            await out1.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await out1.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
             var partner = Add(TestMates.Partner(_session.Character.CharacterId));
 
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             InOwnMiniland();
             var home = Add(TestMates.Pet(_session.Character.CharacterId, false));
-            await home.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await home.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await RunAsync(2, home);
 
@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             InOwnMiniland();
             var pet = Add(TestMates.Pet(_session.Character.CharacterId));
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await RunAsync(4, pet);
 
@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             InOwnMiniland();
             var partner = Add(TestMates.Partner(_session.Character.CharacterId));
-            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7);
+            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             partner.SpecialistMorph = 2041;
 
             await RunAsync(4, partner);
@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             InOwnMiniland();
             var partner = Add(TestMates.Partner(_session.Character.CharacterId));
-            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7);
+            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             partner.SpecialistMorph = 2041;
             await RunAsync(4, partner);
 
@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             InOwnMiniland();
             var pet = Add(TestMates.Pet(_session.Character.CharacterId));
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await RunAsync(4, pet);
 
@@ -199,7 +199,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task ConfirmingStartsTheBarAndItsEndSendsTheMateHome()
         {
             var pet = Add(TestMates.Pet(_session.Character.CharacterId));
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 6, 7, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await RunAsync(5, pet);
             var bar = _session.LastPackets.OfType<DelayPacket>().Single();

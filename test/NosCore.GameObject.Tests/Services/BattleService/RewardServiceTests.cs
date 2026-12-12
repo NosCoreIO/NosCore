@@ -533,7 +533,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var elite = MonsterOfType(MonsterType.Elite);
             var pet = TestMates.Pet(_first.Character.CharacterId);
             _first.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_first.Character, _map, 6, 5);
+            await pet.SpawnAsync(_first.Character, _map, 6, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await _service.DistributeAsync(elite, pet.Entity.NotNull(), new Dictionary<Entity, int> { [pet.Entity.NotNull().Entity] = 100 });
 

@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             _partner = TestMates.Partner(Player.CharacterId, level: PartnerLevel);
             Player.Mates[_partner.MateTransportId] = _partner;
-            await _partner.SpawnAsync(Player, _map, 5, 5);
+            await _partner.SpawnAsync(Player, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _enemy = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);
 
             World.Inject(new List<NpcMonsterDto> { MiniInfernoData, TrapData, FireMineData });
