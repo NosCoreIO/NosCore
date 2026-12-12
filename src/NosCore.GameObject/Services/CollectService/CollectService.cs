@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.CollectService;
 public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
     IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random) : ICollectService
 {
-    public const int CollectDelay = 5000;
+    public const int CollectDelay = 4000;
 
     public async Task<bool> StartAsync(PlayerComponentBundle character, NpcComponentBundle npc)
     {
@@ -82,13 +82,18 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
             }
 
             await character.SendPacketAsync(added.GeneratePocketChange());
-            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem,
                 2, drop.VNum.ToString(), amount));
+            await character.SendPacketAsync(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.ReceivedThisItem,
+                ArgumentType = 2,
+                Game18NArguments = { drop.VNum.ToString(), amount },
+            });
         }
 
-        npc.IsAlive = false;
-        await npc.MapInstance.SendPacketAsync(npc.GenerateOut());
-        npc.RespawnAt = clock.GetCurrentInstant().Plus(RespawnTiming.For(mapObject));
+        // The object stays on the map, so it can be harvested again straight away.
         await gameEvents.RaiseAsync(new MapEntityCollectedEvent(character, npc));
         return true;
     }
