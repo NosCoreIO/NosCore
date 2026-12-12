@@ -33,6 +33,7 @@ using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.UI;
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -188,13 +189,21 @@ namespace NosCore.GameObject.Services.InstantCombatService
             .Where(m => m.LevelMinimum == levelMinimum && m.Wave == wave)
             .Select(m => new WaveMonster(m.NpcMonsterVNum, m.Amount, m.IsMoving));
 
-        public async Task GiveWavePrizeAsync(MapInstance room, byte levelMinimum, byte wave)
+        // How many action points a wave's prize needs is not known; a player who never hit one of its monsters is
+        // refused it.
+        public async Task GiveWavePrizeAsync(MapInstance room, byte levelMinimum, byte wave, IReadOnlySet<long> fought)
         {
             var prize = drops.Where(d => d.LevelMinimum == levelMinimum && d.Wave == wave).ToList();
             foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
                          .Where(s => s.HasPlayerEntity).ToList())
             {
                 var character = session.Character;
+                if (!fought.Contains(character.CharacterId))
+                {
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.NotEnoughActionPoints));
+                    continue;
+                }
+
                 foreach (var line in prize)
                 {
                     var item = itemGenerationService.Create(line.ItemVNum, line.Amount);
@@ -247,11 +256,28 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         private sealed class RoomHost(InstantCombatService service, byte levelMinimum) : IInstanceRunHost
         {
+            // The players who have hit a monster since the last prize was handed out.
+            private readonly ConcurrentDictionary<long, byte> _fought = new();
+
             public string Name => $"Instant Combat {levelMinimum}+";
 
             public IEnumerable<WaveMonster> WaveMonsters(byte wave) => service.WaveMonsters(levelMinimum, wave);
 
-            public Task DropWaveAsync(MapInstance room, byte wave) => service.GiveWavePrizeAsync(room, levelMinimum, wave);
+            public void PlayerHitMonster(long characterId) => _fought.TryAdd(characterId, 0);
+
+            public Task DropWaveAsync(MapInstance room, byte wave)
+            {
+                var fought = new HashSet<long>();
+                foreach (var characterId in _fought.Keys)
+                {
+                    if (_fought.TryRemove(characterId, out _))
+                    {
+                        fought.Add(characterId);
+                    }
+                }
+
+                return service.GiveWavePrizeAsync(room, levelMinimum, wave, fought);
+            }
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => state switch
             {

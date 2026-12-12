@@ -6045,6 +6045,11 @@ countdown starts at :55). Use two characters on a base map.
       Recovery Potions and an Attack Potion, 5 Large Recovery Potions and a Defence Potion,
       10 Large Recovery Potions with one of each, then 10 Huge Recovery Potions, a Half Moon
       Crystal and 3 Energy Potions
+- [ ] A character that hits no monster between two prizes gets only the red "You cannot receive
+      the reward because you don't have enough action points." line at the next prize, and
+      nothing in the bag; one that hits once gets the prize
+- [ ] Not verifiable yet: how many action points a prize really needs; one hit is the lowest the
+      server asks for until a trace settles it
 - [ ] "The battle ends in 12 minutes" shows 3 minutes after the first wave, then 10, 5, 4, 3,
       2 and 1, and "Instant Combat will end in 30 seconds" half a minute
       before the end; no timer bar is shown

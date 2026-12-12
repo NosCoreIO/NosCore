@@ -208,7 +208,40 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         });
 
         private Task TheFirstWavesPrizeIsHandedOut() =>
-            World.Create<InstantCombat>().GiveWavePrizeAsync(World.GetBaseMap(TestWorld.TestMapId), 1, 0);
+            World.Create<InstantCombat>().GiveWavePrizeAsync(World.GetBaseMap(TestWorld.TestMapId), 1, 0,
+                new HashSet<long> { _joiner.Character.CharacterId, _absent.Character.CharacterId });
+
+        [TestMethod]
+        public async Task APlayerWhoHitNoMonsterOfTheWaveIsRefusedItsPrize()
+        {
+            await new Spec("A player who never hit a monster of the wave is told they lack action points and gets nothing")
+                .GivenAsync(TwoPlayersInTheRoom)
+                .And(TheBracketsFirstWaveGives_Of_, (short)5, PrizeVNum)
+                .WhenAsync(TheFirstWavesPrizeIsHandedOutToTheFighterOnly)
+                .Then(TheFighterShouldHold_, 5)
+                .And(TheIdlePlayerShouldHoldNothing)
+                .And(TheIdlePlayerShouldBeToldTheyLackActionPoints)
+                .ExecuteAsync();
+        }
+
+        private Task TheFirstWavesPrizeIsHandedOutToTheFighterOnly() =>
+            World.Create<InstantCombat>().GiveWavePrizeAsync(World.GetBaseMap(TestWorld.TestMapId), 1, 0,
+                new HashSet<long> { _joiner.Character.CharacterId });
+
+        private void TheFighterShouldHold_(int amount) =>
+            Assert.AreEqual(amount, _joiner.Character.InventoryService.CountItem(PrizeVNum));
+
+        private void TheIdlePlayerShouldHoldNothing() =>
+            Assert.AreEqual(0, _absent.Character.InventoryService.CountItem(PrizeVNum));
+
+        private void TheIdlePlayerShouldBeToldTheyLackActionPoints() =>
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = _absent.Character.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.NotEnoughActionPoints,
+            }, _absent.LastPackets.OfType<SayiPacket>().Single());
 
         private void EachPlayerShouldHold_(int amount)
         {

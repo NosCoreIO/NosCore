@@ -302,11 +302,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        // A player's own hit on a monster of the run, kept only for a host that ranks the damage. The hit queue
+        // A player's own hit on a monster of the run, whose damage is kept only for a host that ranks it. The hit queue
         // reports it as the blow is applied, before the death it may cause, and never lands a blow on a dead monster.
         public void MonsterDamaged(Guid mapInstanceId, long monsterId, int maxHp, long characterId, int damage)
         {
-            if (!_host.RanksDamage || damage <= 0)
+            if (damage <= 0)
+            {
+                return;
+            }
+
+            _host.PlayerHitMonster(characterId);
+            if (!_host.RanksDamage)
             {
                 return;
             }
