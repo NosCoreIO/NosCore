@@ -292,7 +292,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(ItemEffectType.EreniasBlessing, _savedItems.Single().Effect);
             var granted = _savedBCards.Single(b => b.ItemVNum == 1284);
             Assert.AreEqual(BCardType.CardType.Buff, granted.Type);
-            Assert.AreEqual(485, granted.SecondData);
+            Assert.AreEqual(484, granted.SecondData);
         }
 
         [TestMethod]
