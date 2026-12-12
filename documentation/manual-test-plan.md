@@ -569,6 +569,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Card 641 (23/12, 3%, interval 2) takes 3% of the HP left at each interval, never the last point, and nothing
       when it lands
 
+### Afterimages — BCard type 27 subtype 5
+
+- [ ] A Magician wearing Volcano casts Magma Plating (skill 1081, card 525): two afterimages trail the character
+      while it runs, for everyone in view
+- [ ] When the card ends the afterimages stop
+- [ ] A player who arrives on the map while the card runs sees the afterimages too
+
 ### Titles raising maximum HP or specialist points — BCard types 39/4 and 49/41
 
 - [ ] With title 13006 (39/41, 3%) active, the maximum HP grows by 3% (5650 to 5819 at level 90 mage)
