@@ -174,6 +174,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateMinipet());
             }
 
+            session.Character.RefreshWornEffect();
             await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateEq());
 
             if (itemInstance.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp)

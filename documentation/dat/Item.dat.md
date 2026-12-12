@@ -118,4 +118,5 @@
 | WaitDelay | Int16 | DATA[varies] | Cooldown / use delay |
 | WaterResistance | Int16 | DATA[8] or DATA[16] | Water resistance; SP uses DATA[16] |
 | Width | Byte | DATA[3] (miniland only) | Miniland object footprint width |
+| WornEffect | Int16 | INDEX[7] of an amulet, else AmuletEffects | Effect replayed on the wearer while the amulet is worn |
 

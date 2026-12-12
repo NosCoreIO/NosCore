@@ -267,6 +267,7 @@ public abstract class UpgradeOperation(IRandomProvider random)
 
     protected static async Task AnnounceExpiredAmuletAsync(ClientSession session, List<IPacket> playerPackets)
     {
+        session.Character.RefreshWornEffect();
         await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateEq());
         playerPackets.Add(session.Character.GenerateEquipment());
         playerPackets.Add(session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.AmuletExpired));

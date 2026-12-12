@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(NameComponent),
     typeof(CombatComponent),
     typeof(BuffStateComponent),
+    typeof(EffectComponent),
     typeof(PlayerComponent),
     typeof(PlayerFlagsComponent),
     typeof(TimingComponent),

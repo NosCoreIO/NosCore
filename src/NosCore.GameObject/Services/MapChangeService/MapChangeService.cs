@@ -245,6 +245,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 await session.SendPacketAsync(character.GenerateCInfo(gameLanguageLocalizer));
                 await session.SendPacketAsync(character.GenerateCMode());
+                character.RefreshWornEffect();
                 await session.SendPacketAsync(character.GenerateEq());
                 await session.SendPacketAsync(character.GenerateEquipment());
                 await session.SendPacketAsync(character.GenerateLev(experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService));

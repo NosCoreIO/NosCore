@@ -41,6 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private TestWorld World;
         private const short ArmorVNum = 1;
         private const short MiniPetVNum = 8585;
+        private const short AmuletVNum = 332;
         private ClientSession _session;
         private WearHandler _handler;
         private InventoryItemInstance _item;
@@ -190,6 +191,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task AnAmuletPutOnStartsItsWornEffect()
+        {
+            await new Spec("An amulet put on makes its effect the wearer's ambient effect")
+                .Given(AnAmuletWithEffect_InTheBag, (short)852)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(TheWearersAmbientEffectShouldBe_, (short)852)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task GearOtherThanAnAmuletLeavesNoWornEffect()
+        {
+            await new Spec("Armour put on gives the wearer no ambient effect")
+                .Given(ItemInInventoryOfType_, ItemType.Armor)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(TheWearersAmbientEffectShouldBe_, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GearOtherThanAMiniPetShowsNoMiniPet()
         {
             await new Spec("Armour put on sends no mini pet")
@@ -214,6 +237,24 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item.Type = NoscorePocketType.Equipment;
             _session.Character.InventoryService[_item.ItemInstanceId] = _item;
         }
+
+        private void AnAmuletWithEffect_InTheBag(short effect)
+        {
+            var amulet = new WearableInstance(new Item
+            {
+                VNum = AmuletVNum,
+                Type = NoscorePocketType.Equipment,
+                ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.Amulet,
+                WornEffect = effect,
+            }, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer) { ItemVNum = AmuletVNum };
+            _item = InventoryItemInstance.Create(amulet, _session.Character.CharacterId);
+            _item.Slot = 0;
+            _item.Type = NoscorePocketType.Equipment;
+            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+        }
+
+        private void TheWearersAmbientEffectShouldBe_(short effect) => Assert.AreEqual(effect, _session.Character.Effect);
 
         private void TheMapShouldBeShownTheMiniPet() =>
             PacketAssert.AreEqual(new MinipetPacket

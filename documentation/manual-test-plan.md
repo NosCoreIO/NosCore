@@ -3443,6 +3443,15 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] With fewer than 5 seeds: "NosMate dead: It has returned to your Miniland because you don't
       have any Seeds of Power.", the partner leaves the team panel and is found in the Miniland
 
+### Worn amulet effect
+
+- [ ] Put on Phantom's Amulet (`$CreateItem 332`): a coloured effect plays around you right away
+      and again every five seconds, and a second player on the map sees it on you too
+- [ ] Take the amulet off: the effect stops
+- [ ] Wear it, change map and relog: the effect carries on
+- [ ] An amulet with no effect of its own (an Amulet of Reinforcement) plays nothing
+- [ ] While dead, nothing plays; it comes back after revival
+
 ### Wing and Amulet of Return
 
 - [ ] Away from the village, use a Wing of Return (`$CreateItem 2070`): it asks "Do you want to

@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 return;
             }
 
+            player.RefreshWornEffect();
             await player.MapInstance.SendPacketAsync(player.GenerateEq());
             await player.SendPacketAsync(player.GenerateEquipment());
             await player.SendPacketAsync(player.GenerateSc(battleStatsProvider));
