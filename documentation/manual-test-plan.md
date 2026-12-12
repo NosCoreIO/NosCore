@@ -456,6 +456,9 @@ Boss skills declaring 90% should take most of a bar in one hit.
       land; a buff at or above it still does
 - [ ] A card with 61/41 (Heaven Song, card 106) disappears after its count of hits that took HP;
       61/42 (Frosty Bastion, card 968) after the HP lost to hits reaches its value
+- [ ] Power of Regeneration (cards 1966-1971, 78/41) restores its percent of max HP, at least its
+      second value, every 6 seconds; Dragon Lord's MP Regen (card 989, 78/42) does the same for MP
+- [ ] Under card 393 (76/21) a kill gives the worn fairy twice its usual experience
 
 ### Dodge and hit-rate cards — BCard types 107, 108 and 110
 

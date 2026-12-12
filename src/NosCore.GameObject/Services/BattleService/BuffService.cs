@@ -677,6 +677,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     case BCardEffect.HealingBurningAndCastingRestoreMp: mpGainFixed += fixedAmount; break;
                     case BCardEffect.HealingBurningAndCastingDecreaseMp: mpLossFixed += fixedAmount; break;
                     case BCardEffect.HpmpHpRestored: hpGainFixed += fixedAmount; break;
+                    case BCardEffect.TeamArenaBuffRestoreHpPercent: hpGainFixed += times * Math.Max((long)target.MaxHp * bCard.FirstData / 100, bCard.SecondData); break;
+                    case BCardEffect.TeamArenaBuffRestoreMpPercent: mpGainFixed += times * Math.Max((long)target.MaxMp * bCard.FirstData / 100, bCard.SecondData); break;
                     case BCardEffect.HpmpHpReduced: hpLossFixed += fixedAmount; break;
                     case BCardEffect.HpmpMpRestored: mpGainFixed += fixedAmount; break;
                     case BCardEffect.HpmpMpReduced: mpLossFixed += fixedAmount; break;

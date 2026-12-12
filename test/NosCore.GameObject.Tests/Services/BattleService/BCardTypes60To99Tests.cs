@@ -19,6 +19,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.ExperienceService;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -181,6 +182,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(plain * 110 / 100, calculator.Calculate(attacker, kovolt, Skill).Damage);
             Assert.AreEqual(plain, calculator.Calculate(attacker, kovolt with { RaceType = (byte)FurryRaceType.Catsy }, Skill).Damage);
+        }
+    
+        [TestMethod]
+        public void TheFairyExperienceBonusScalesTheFairysShare()
+        {
+            Assert.AreEqual(2, new ExperienceBonus(0, 0, 0, 0, FairyExperience: 100).ApplyToFairyExperience(1));
+            Assert.AreEqual(0, new ExperienceBonus(0, 0, 0, 0, NoExperience: true, FairyExperience: 100).ApplyToFairyExperience(1));
         }
     }
 }
