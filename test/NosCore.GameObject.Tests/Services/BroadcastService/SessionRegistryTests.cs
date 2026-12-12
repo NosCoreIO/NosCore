@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BroadcastService
 {
@@ -27,7 +28,7 @@ namespace NosCore.GameObject.Tests.Services.BroadcastService
         public void Setup()
         {
             MockLogger = new Mock<ILogger<SessionRegistry>>();
-            Registry = new SessionRegistry(MockLogger.Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            Registry = new SessionRegistry(MockLogger.Object, TestLocalizers.Log);
         }
 
         [TestMethod]

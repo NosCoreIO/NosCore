@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -35,7 +36,7 @@ namespace NosCore.Parser.Tests
             items.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ItemDto>>()))
                 .Callback<IEnumerable<ItemDto>>(rows => _savedItems.AddRange(rows))
                 .ReturnsAsync(true);
-            _parser = new PetTrainerBeadParser(items.Object, NullLogger<PetTrainerBeadParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            _parser = new PetTrainerBeadParser(items.Object, NullLogger<PetTrainerBeadParser>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]

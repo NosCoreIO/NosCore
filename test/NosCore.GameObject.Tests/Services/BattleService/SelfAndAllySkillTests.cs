@@ -31,7 +31,6 @@ using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
-using FakeEntity = NosCore.GameObject.Tests.Services.BattleService.BattleServiceTests.FakeEntity;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -93,7 +92,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new SavedLocationService(_buffService.Object),
                 new Mock<IBattleStatsProvider>().Object,
                 _random.Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]
@@ -364,7 +363,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private async Task ThePetAttacksAMonster()
         {
-            IAliveEntity monster = new FakeEntity { Hp = 100, VisualId = 50, VisualType = VisualType.Monster, MapInstance = _map };
+            IAliveEntity monster = World.SpawnMonster(map: _map);
             IAliveEntity attacker = _pet;
             _targetResolver.Setup(r => r.Resolve(attacker, monster, It.IsAny<SkillInfo>())).Returns(new[] { monster });
             _accepted = await _service.Hit(_pet, monster, new HitArguments());
@@ -706,8 +705,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monsters = new List<IAliveEntity>
             {
-                new FakeEntity { Hp = 100, VisualId = 50, VisualType = VisualType.Monster, MapInstance = _map },
-                new FakeEntity { Hp = 100, VisualId = 51, VisualType = VisualType.Monster, MapInstance = _map },
+                World.SpawnMonster(map: _map),
+                World.SpawnMonster(map: _map),
             };
             IAliveEntity caster = _caster.Character;
             _targetResolver.Setup(r => r.ResolveArea(caster, _map, 10, 10, It.IsAny<SkillInfo>())).Returns(monsters);
@@ -719,7 +718,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 "caster" => _caster.Character,
                 "ally" => _ally.Character,
-                _ => new FakeEntity { Hp = 100, VisualId = 50, VisualType = VisualType.Monster, MapInstance = _map },
+                _ => World.SpawnMonster(map: _map),
             };
             _accepted = await _service.Hit(_caster.Character, target, new HitArguments { SkillId = 1 });
         }

@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
                     Data = new byte[] { 2, 0, 2, 0, 0, 0, 0, 0 },
                 },
                 Guid.NewGuid(), false, type, World.MapItemProvider.NotNull(),
-                NullLogger<MapInstance>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, World.Clock, World.MapChangeService,
+                NullLogger<MapInstance>.Instance, TestLocalizers.Log, World.Clock, World.MapChangeService,
                 World.SessionGroupFactory, World.SessionRegistry,
                 new NosCore.GameObject.Services.BattleService.RandomProvider(),
                 new MapTickSchedule([new NpcExpiryTick(), new MapItemDespawnTick(), new SignpostTick()],

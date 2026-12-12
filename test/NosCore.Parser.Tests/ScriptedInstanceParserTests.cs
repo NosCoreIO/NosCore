@@ -18,6 +18,7 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -53,7 +54,7 @@ namespace NosCore.Parser.Tests
 
             _parser = new ScriptedInstanceParser(new Mock<ILogger<ScriptedInstanceParser>>().Object,
                 _mapDao.Object, _instanceDao.Object,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         private const short UnlistedRaidMap = 2600;

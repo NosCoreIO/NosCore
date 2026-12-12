@@ -29,6 +29,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -80,7 +81,7 @@ namespace NosCore.Parser.Tests
 
             public async Task ImportAsync()
             {
-                var log = new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object;
+                var log = TestLocalizers.Log;
                 var npcMonsters = new Mock<IDao<NpcMonsterDto, short>>();
                 npcMonsters.Setup(s => s.LoadAll()).Returns([new NpcMonsterDto { NpcMonsterVNum = 1 }]);
                 var npcTalks = new Mock<IDao<NpcTalkDto, short>>();
@@ -208,7 +209,7 @@ namespace NosCore.Parser.Tests
 
             await new MapNpcParser(database.MapNpcs, npcMonsters.Object, npcTalks.Object, database.Shops, database.ShopItems,
                 database.ShopSkills, database.Teleporters, database.Recipes, database.RecipeItems,
-                new Mock<ILogger<MapNpcParser>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).InsertMapNpcsAsync(packets);
+                new Mock<ILogger<MapNpcParser>>().Object, TestLocalizers.Log).InsertMapNpcsAsync(packets);
 
             CollectionAssert.AreEquivalent(new[] { "40673 2107 932 6314", "40712 2112 954 7300" },
                 database.MapNpcs.LoadAll().Select(s => $"{s.MapNpcId} {s.MapId} {s.VNum} {s.Dialog}").ToList());

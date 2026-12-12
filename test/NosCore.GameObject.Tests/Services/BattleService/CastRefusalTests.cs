@@ -12,6 +12,7 @@ using Moq;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
@@ -23,7 +24,6 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
-using FakeEntity = NosCore.GameObject.Tests.Services.BattleService.BattleServiceTests.FakeEntity;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<ISkillResolver> _skillResolver;
         private Mock<IBuffService> _buffs;
         private Mock<ICastDelayService> _castDelay;
-        private FakeEntity _monster;
+        private MonsterComponentBundle _monster;
         private IAliveEntity _target;
         private bool _accepted;
 
@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World = await TestWorld.CreateAsync();
             _caster = await World.CreateSessionAsync();
             _caster.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
-            _monster = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 7, MapInstance = _caster.Character.MapInstance };
+            _monster = World.SpawnMonster(map: _caster.Character.MapInstance);
             _target = _monster;
             _skillResolver = World.Freeze<Mock<ISkillResolver>>();
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0));
@@ -184,14 +184,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
             Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()) { CastTime = castTime };
 
-        private void TheMonsterIsDead() => _monster.Hp = 0;
+        private void TheMonsterIsDead()
+        {
+            _monster.Hp = 0;
+            _monster.IsAlive = false;
+        }
 
         private void TheSkillHasACastTime() =>
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 10));
 
         private void TheMonsterDiesDuringTheWindUp() =>
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>()))
-                .Callback(() => _monster.Hp = 0)
+                .Callback(TheMonsterIsDead)
                 .Returns(Task.CompletedTask);
 
         private void TheCasterIsStunned() =>
@@ -209,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheTargetIsTheCaster() => _target = _caster.Character;
 
         private void TheTargetIsAnNpc() =>
-            _target = new FakeEntity { Hp = 100, VisualType = VisualType.Npc, VisualId = 8, MapInstance = _caster.Character.MapInstance };
+            _target = World.SpawnNpc(map: _caster.Character.MapInstance);
 
         private void TheCastIdResolvesToNoSkill() =>
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns((SkillInfo?)null);

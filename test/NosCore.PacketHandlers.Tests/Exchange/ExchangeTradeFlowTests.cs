@@ -6,7 +6,6 @@
 
 using NosCore.Database.Mapping;
 using NosCore.Algorithm.BankService;
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -99,7 +98,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             ListHandler = new ExcListPacketHandler(Exchange, NullLogger<ExcListPacketHandler>.Instance,
                 World.LogLanguageLocalizer, World.SessionRegistry);
 
-            ItemProvider = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            ItemProvider = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
                 new Item
@@ -107,7 +106,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                     Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, ItemType = ItemType.Armor,
                     EquipmentSlot = EquipmentType.Armor
                 }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
         }
 
         private TransferService CreateTransferService()

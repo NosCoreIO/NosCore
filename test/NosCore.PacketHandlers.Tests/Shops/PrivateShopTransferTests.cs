@@ -6,7 +6,6 @@
 
 using NosCore.Database.Mapping;
 using NosCore.Core.Dao;
-using NosCore.Algorithm.RarityPointService;
 using NosCore.Algorithm.DignityService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -71,11 +70,11 @@ namespace NosCore.PacketHandlers.Tests.Shops
             _owner = await World.CreateSessionAsync();
             _buyer = await World.CreateSessionAsync();
             _secondBuyer = await World.CreateSessionAsync();
-            _items = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Etc, VNum = ItemVNum, IsTradable = true },
                 new Item { Type = NoscorePocketType.Equipment, VNum = WeaponVNum, ItemType = ItemType.Weapon, IsTradable = true }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
             _mShop = World.Create<MShopPacketHandler>();
 
             _owner.Character.MapInstance = World.GetBaseMap(1);

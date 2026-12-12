@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -52,7 +53,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<int>>(ids => _deleted.AddRange(ids))
                 .ReturnsAsync(new List<CostumeMorphDto>());
             _parser = new CostumeMorphParser(items.Object, monsters.Object, rows.Object,
-                NullLogger<CostumeMorphParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<CostumeMorphParser>.Instance, TestLocalizers.Log);
             _monsters.AddRange(CostumeScrolls.All.Values.SelectMany(v => v).Distinct()
                 .Select(v => new NpcMonsterDto { NpcMonsterVNum = v }));
         }

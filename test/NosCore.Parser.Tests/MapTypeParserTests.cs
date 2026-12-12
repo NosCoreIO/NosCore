@@ -16,6 +16,7 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -36,7 +37,7 @@ namespace NosCore.Parser.Tests
             respawns.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RespawnMapTypeDto>>()))
                 .Callback<IEnumerable<RespawnMapTypeDto>>(rows => _savedRespawns.AddRange(rows))
                 .ReturnsAsync(true);
-            var logLanguage = new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object;
+            var logLanguage = TestLocalizers.Log;
             await new MapTypeParser(mapTypes.Object, NullLogger<MapTypeParser>.Instance, logLanguage).InsertMapTypesAsync();
             await new RespawnMapTypeParser(respawns.Object, NullLogger<RespawnMapTypeParser>.Instance, logLanguage).InsertRespawnMapTypeAsync();
         }

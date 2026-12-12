@@ -4,11 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -50,7 +48,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _service = World.UseReal<IPartnerSpecialistService, PartnerSpecialistService>().Create<PartnerEquipmentService>();
-            _items = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Equipment, VNum = PlayerWeapon, ItemType = ItemType.Weapon },
                 new Item
@@ -83,7 +81,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     Type = NoscorePocketType.Equipment, VNum = HighLevelGloves, ItemType = ItemType.Fashion,
                     EquipmentSlot = EquipmentType.Gloves, LevelMinimum = 50
                 }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
             _partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[_partner.MateTransportId] = _partner;
         }

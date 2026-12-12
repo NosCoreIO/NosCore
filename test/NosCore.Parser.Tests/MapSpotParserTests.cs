@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -35,7 +36,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<MapSpotDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
             _parser = new MapSpotParser(maps.Object, rows.Object,
-                NullLogger<MapSpotParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<MapSpotParser>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]

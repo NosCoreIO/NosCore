@@ -180,15 +180,15 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var mapChangeService = new Mock<GameObject.Services.MapChangeService.IMapChangeService>().Object;
 
             _nosvilleInstance = new MapInstance(mapNosville, Guid.NewGuid(), false,
-                MapInstanceType.BaseMapInstance, mapItemProvider, logger, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, clock,
+                MapInstanceType.BaseMapInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
                 mapChangeService, sessionGroupFactory, World.SessionRegistry,
                 new NosCore.GameObject.Services.BattleService.RandomProvider());
             _oldNosvilleInstance = new MapInstance(mapOldNosville, Guid.NewGuid(), false,
-                MapInstanceType.BaseMapInstance, mapItemProvider, logger, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, clock,
+                MapInstanceType.BaseMapInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
                 mapChangeService, sessionGroupFactory, World.SessionRegistry,
                 new NosCore.GameObject.Services.BattleService.RandomProvider());
             _minilandInstance = new MapInstance(mapMiniland, Guid.NewGuid(), false,
-                MapInstanceType.NormalInstance, mapItemProvider, logger, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object, clock,
+                MapInstanceType.NormalInstance, mapItemProvider, logger, TestLocalizers.Log, clock,
                 mapChangeService, sessionGroupFactory, World.SessionRegistry,
                 new NosCore.GameObject.Services.BattleService.RandomProvider());
 

@@ -5,7 +5,6 @@
 //
 
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -62,13 +61,13 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _items = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
                 new Item { Type = NoscorePocketType.Main, VNum = 1013 },
                 new Item { Type = NoscorePocketType.Main, VNum = QuestItem, ItemType = ItemType.Quest1, IsTradable = true },
                 new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon, IsTradable = true }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
             JoinFamily(FamilyAuthority.Head, 21);
             _session.Character.OpenWarehouse(WarehouseType.FamilyWareHouse);
         }

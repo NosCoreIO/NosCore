@@ -4,9 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using NosCore.Algorithm.DignityService;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -218,9 +216,7 @@ namespace NosCore.GameObject.Tests
             {
                 new Item { Type = NoscorePocketType.Etc, VNum = 1, IsSoldable = true, Price = price, ReputPrice = reputPrice }
             };
-            return new ItemGenerationService(new ItemCatalog(items),
-                NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            return World.CreateItemGenerator(items);
         }
 
         private void CharacterHasGold_(long gold)
@@ -389,11 +385,10 @@ namespace NosCore.GameObject.Tests
 
         private async Task Buying_WeaponsAt1000GoldEachAsync(int amount)
         {
-            var itemBuilder = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
                 {
                     new Item { Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, VNum = 1, IsSoldable = true, Price = 1000 }
-                }),
-                NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+                });
             var shop = CreateShop(itemBuilder);
             await Session.Character.BuyAsync(shop, 0, (short)amount, World.WorldConfiguration, itemBuilder, World.Create<DignityService>());
         }

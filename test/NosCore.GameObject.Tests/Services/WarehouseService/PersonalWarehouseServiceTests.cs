@@ -6,10 +6,8 @@
 
 using NosCore.GameObject.Ecs.Extensions;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.RarityPointService;
 using NosCore.Core.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -67,13 +65,13 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _items = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012 },
                 new Item { Type = NoscorePocketType.Main, VNum = QuestItem, ItemType = ItemType.Quest1 },
                 new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon },
                 new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 21, IsWarehouse = true }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
             _session.Character.OpenWarehouse(WarehouseType.Warehouse);
             _session.Character.OpenWarehouse(WarehouseType.PetWarehouse);
         }

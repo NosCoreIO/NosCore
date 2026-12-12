@@ -70,8 +70,7 @@ namespace NosCore.GameObject.Tests.Services.ItemGrantService
                 NullLogger<GameObject.Services.ItemGrantService.ItemGrantService>.Instance,
                 catalog,
                 World.WorldConfiguration,
-                new ItemGenerationService(catalog, NullLoggerFactory.Instance, World.LogLanguageLocalizer,
-                    new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider()),
+                World.CreateItemGenerator(catalog),
                 World.LogLanguageLocalizer,
                 new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
         }

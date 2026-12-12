@@ -5,7 +5,6 @@
 //
 
 using NosCore.Core.Dao;
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -24,7 +23,6 @@ using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -73,10 +71,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             var mapInstance = World.GetMap(miniland.MapInstanceId);
             _session.Character.MapInstance = mapInstance;
             _addobjPacketHandler = new AddobjPacketHandler(_minilandProvider);
-            _itemProvider = new ItemGenerationService(
-                new ItemCatalog(MinilandItems),
-                NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            _itemProvider = World.CreateItemGenerator(MinilandItems);
         }
 
         [TestMethod]

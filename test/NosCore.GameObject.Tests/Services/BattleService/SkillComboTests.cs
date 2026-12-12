@@ -24,7 +24,6 @@ using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
-using FakeEntity = NosCore.GameObject.Tests.Services.BattleService.BattleServiceTests.FakeEntity;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -88,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISavedLocationService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
                 new Mock<IRandomProvider>().Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]
@@ -119,7 +118,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             foreach (var castId in castIds)
             {
-                var monster = new FakeEntity { Hp = 100, VisualId = 50, VisualType = VisualType.Monster, MapInstance = _map };
+                var monster = World.SpawnMonster(map: _map);
                 Assert.IsTrue(await _service.Hit(_caster.Character, monster, new HitArguments { SkillId = castId }));
             }
         }

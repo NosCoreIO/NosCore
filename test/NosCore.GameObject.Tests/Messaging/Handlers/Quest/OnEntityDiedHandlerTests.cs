@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
 
         private Task Kill(Dictionary<Entity, int> hits) =>
             new OnEntityDiedHandler(_questService.Object, NullLogger<OnEntityDiedHandler>.Instance,
-                    new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object)
+                    TestLocalizers.Log)
                 .Handle(new EntityDiedEvent(_monster, _killer.Character, hits));
 
         private void TheKillShouldCountFor_(ClientSession session)

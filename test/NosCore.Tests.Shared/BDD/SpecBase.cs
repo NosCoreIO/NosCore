@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
@@ -22,7 +21,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared.AutoFixture;
-using Microsoft.Extensions.Logging.Abstractions;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -53,10 +51,7 @@ namespace NosCore.Tests.Shared.BDD
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Session.Character.StaticBonusList = new List<StaticBonusDto>();
-            ItemProvider = new ItemGenerationService(
-                new ItemCatalog(DefaultItems),
-                NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new RandomProvider());
+            ItemProvider = World.CreateItemGenerator(DefaultItems);
         }
 
         protected void CharacterHasGold(long gold) => Session.Character.Gold = gold;

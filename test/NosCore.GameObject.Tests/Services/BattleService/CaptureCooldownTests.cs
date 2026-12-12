@@ -20,7 +20,6 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
-using FakeEntity = NosCore.GameObject.Tests.Services.BattleService.BattleServiceTests.FakeEntity;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -38,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private ClientSession _caster;
         private Mock<ICaptureService> _captures;
-        private FakeEntity _monster;
+        private IAliveEntity _monster;
         private bool _accepted;
 
         [TestInitialize]
@@ -47,7 +46,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World = await TestWorld.CreateAsync();
             _caster = await World.CreateSessionAsync();
             _caster.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
-            _monster = new FakeEntity { Hp = 100, VisualType = VisualType.Monster, VisualId = 7, MapInstance = _caster.Character.MapInstance };
+            _monster = World.SpawnMonster(map: _caster.Character.MapInstance);
             World.Freeze<Mock<ISkillResolver>>()
                 .Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Capture);
             _captures = World.Freeze<Mock<ICaptureService>>();

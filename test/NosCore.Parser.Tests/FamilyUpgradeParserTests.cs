@@ -22,6 +22,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -52,7 +53,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<FamilyUpgradeDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
             _parser = new FamilyUpgradeParser(dao.Object, NullLoggerFactory.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
             File.WriteAllText(Path.Combine(_folder, "Item.dat"), string.Join("\r\n#========================================================\r\n",
                 Row(1084, 3000, "0\t0\t0\t0"),
                 Row(9679, 1000000, "3\t0\t0\t0"),

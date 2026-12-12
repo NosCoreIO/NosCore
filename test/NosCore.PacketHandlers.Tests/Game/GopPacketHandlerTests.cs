@@ -42,7 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             PubSubHub = new Mock<IPubSubHub>();
-            Handler = new GopPacketHandler(PubSubHub.Object, World.GroupLootService, NullLogger<GopPacketHandler>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            Handler = new GopPacketHandler(PubSubHub.Object, World.GroupLootService, NullLogger<GopPacketHandler>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]

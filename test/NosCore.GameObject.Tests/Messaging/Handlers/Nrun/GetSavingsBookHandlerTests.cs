@@ -4,13 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
@@ -45,7 +42,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             {
                 new Item { VNum = SavingsBookVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.CuarryBankSavingsBook },
             };
-            _handler = new GetSavingsBookHandler(new ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider()),
+            _handler = new GetSavingsBookHandler(World.CreateItemGenerator(items),
                 new ItemCatalog(items));
         }
 

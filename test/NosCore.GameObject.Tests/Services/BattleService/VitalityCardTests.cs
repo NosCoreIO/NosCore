@@ -4,12 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Algorithm.HpService;
@@ -89,8 +87,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void WearHatWith(params BCardDto[] effects)
         {
-            var items = new ItemGenerationService(new ItemCatalog(Catalog), NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            var items = World.CreateItemGenerator(Catalog);
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(items.Create(HatVnum, 1), _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.Hat);

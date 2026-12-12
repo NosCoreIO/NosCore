@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Messaging
             _handled = new Handled();
             var services = new ServiceCollection().AddSingleton(_handled).BuildServiceProvider();
             _dispatcher = new GameEventDispatcher(services, NullLogger<GameEventDispatcher>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         [TestMethod]

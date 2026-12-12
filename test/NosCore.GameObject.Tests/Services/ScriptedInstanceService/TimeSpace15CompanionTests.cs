@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.Inject(monsters);
             World.Inject<IMateService>(new GameObject.Services.MateService.MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<GameObject.Services.MateService.MateService>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object));
+                TestLocalizers.Log));
 
             _rooms = script.Definition.Rooms.ToDictionary(room => room.Key, room => Room(room.VNum));
             _second = script.Definition.Rooms[1].Key;

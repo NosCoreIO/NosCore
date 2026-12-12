@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
@@ -16,7 +15,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using Microsoft.Extensions.Logging.Abstractions;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
@@ -96,7 +94,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             _parcelRegistry.Setup(s => s.TryAddMail(It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<MailData>())).Returns(true);
 
             _service = new GameObject.Services.MailService.MailService(mails.Object, itemInstances.Object, _pubSubHub.Object,
-                channels.Object, new ItemCatalog(_items), new ItemGenerationService(new ItemCatalog(_items), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider()),
+                channels.Object, new ItemCatalog(_items), World.CreateItemGenerator(_items),
                 _parcelRegistry.Object, characters.Object);
         }
 

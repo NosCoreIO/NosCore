@@ -14,6 +14,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -42,7 +43,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<MountMapSpeedDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
             _parser = new MountMapSpeedParser(items.Object, rows.Object, NullLogger<MountMapSpeedParser>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         private byte? SpeedOn(short mount, short map) =>

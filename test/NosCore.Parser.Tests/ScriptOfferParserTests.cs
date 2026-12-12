@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -38,7 +39,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<ScriptOfferDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
             _parser = new ScriptOfferParser(dao.Object, NullLogger<ScriptOfferParser>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
             File.WriteAllText(Path.Combine(_folder, "qstnpc.dat"), string.Join("\r",
                 "#=== story chapter 2",
                 "331\t0\t2\t1\t19\t1",
