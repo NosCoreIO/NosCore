@@ -8,7 +8,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.PenaltyService;
 using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;

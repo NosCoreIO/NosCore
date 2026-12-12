@@ -5,7 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using SpecLight;
 using System;
 using System.Threading.Tasks;

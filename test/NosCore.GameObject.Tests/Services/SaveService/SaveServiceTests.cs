@@ -6,7 +6,6 @@
 
 using NosCore.GameObject.Mapping;
 using NosCore.Database.Mapping;
-using NosCore.Core.Dao;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Interaction;
 using Microsoft.EntityFrameworkCore;

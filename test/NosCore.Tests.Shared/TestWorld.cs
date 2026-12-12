@@ -5,7 +5,6 @@
 //
 
 using NosCore.Database.Mapping;
-using NosCore.Core.Dao;
 using NosCore.Data.Enumerations.Interaction;
 using AutoFixture;
 using Microsoft.EntityFrameworkCore;

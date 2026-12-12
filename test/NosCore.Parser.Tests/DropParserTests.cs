@@ -5,7 +5,6 @@
 //
 
 using NosCore.Database.Mapping;
-using NosCore.Core.Dao;
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;

@@ -6,7 +6,7 @@
 
 using NosCore.GameObject.Mapping;
 using Microsoft.Extensions.Logging;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;

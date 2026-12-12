@@ -6,7 +6,7 @@
 
 using NosCore.GameObject.Mapping;
 using NosCore.Core.Concurrency;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Miniland;

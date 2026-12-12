@@ -5,7 +5,6 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Core.Dao;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Interaction;

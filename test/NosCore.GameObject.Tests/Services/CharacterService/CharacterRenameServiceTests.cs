@@ -6,7 +6,7 @@
 
 using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.Enumerations;

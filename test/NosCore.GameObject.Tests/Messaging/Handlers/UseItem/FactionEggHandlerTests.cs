@@ -1,5 +1,5 @@
 using NosCore.GameObject.Ecs;
-using NosCore.Core.Dao;
+using NosCore.Dao;
 using NosCore.GameObject.Services.ExchangeService;
 using System;
 using System.Collections.Generic;
