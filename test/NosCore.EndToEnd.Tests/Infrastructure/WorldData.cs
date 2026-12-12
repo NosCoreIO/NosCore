@@ -495,6 +495,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short IndividualArena = 2006;
         public const short FamilyArena = 2106;
 
+        // The ring a talent arena match is fought in; large enough for the spots its script names.
+        private const short TalentArenaRing = 2015;
+        private const short TalentArenaRingWidth = 130;
+        private const short TalentArenaRingHeight = 105;
+
         // Registers players for the Arena of Talents and the Arena of Masters. The arenas are so small
         // that wherever the arena master drops a player, the registrar is within reach.
         private const short ArenaRegistrarVNum = 21;
@@ -1298,6 +1303,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var familyArena = OpenMap(FamilyArena, ArenaSize, ArenaSize);
             familyArena.Arena = ArenaType.Family;
             context.Add(familyArena);
+            context.Add(OpenMap(TalentArenaRing, TalentArenaRingWidth, TalentArenaRingHeight));
             context.Add(new NpcTalk { DialogId = ArenaMasterDialog, Name = "arenamaster" });
             context.Add(new NpcMonster { NpcMonsterVNum = ArenaMasterVNum, Name = "arenamaster", Level = 1, MaxHp = 100 });
             context.Add(new NpcTalk { DialogId = ArenaRegistrarDialog, Name = "arenaregistrar" });
