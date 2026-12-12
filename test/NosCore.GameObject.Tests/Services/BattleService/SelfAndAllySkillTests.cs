@@ -89,7 +89,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISummonService>().Object,
                 new Mock<IFollowUpSkillService>().Object,
                 new Mock<IOnyxDragonService>().Object,
-                new SavedLocationService(_buffService.Object),
+                new SavedLocationService(_buffService.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>()),
                 new Mock<IBattleStatsProvider>().Object,
                 _random.Object,
                 NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
@@ -320,7 +320,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             {
                 var pet = TestMates.Pet(owner.Character.CharacterId);
                 owner.Character.Mates[pet.MateTransportId] = pet;
-                await pet.SpawnAsync(owner.Character, _map, x, 10);
+                await pet.SpawnAsync(owner.Character, _map, x, 10, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
                 _pets[name] = pet.MateTransportId;
             }
 
@@ -352,7 +352,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private async Task ThePetOfTheCasterOnlyHasABasicAttack()
         {
             var pet = TestMates.Pet(_caster.Character.CharacterId);
-            await pet.SpawnAsync(_caster.Character, _map, 11, 10);
+            await pet.SpawnAsync(_caster.Character, _map, 11, 10, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _pet = pet.Entity ?? throw new InvalidOperationException();
             IAliveEntity attacker = _pet;
             _skillResolver.Setup(r => r.Resolve(attacker, It.IsAny<long>())).Returns(new SkillInfo(

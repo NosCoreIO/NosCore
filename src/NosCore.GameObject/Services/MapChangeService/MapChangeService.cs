@@ -55,7 +55,8 @@ namespace NosCore.GameObject.Services.MapChangeService
             ScriptedInstanceService.IScriptedInstanceService scriptedInstanceService,
             BattleService.IBattleStatsProvider battleStatsProvider,
             FactionWarService.IFactionWarService factionWarService,
-            ChannelService.IChannelService channelService, IRandomProvider random)
+            ChannelService.IChannelService channelService, IRandomProvider random,
+            MateService.IPartnerSkillCatalog partnerSkillCatalog)
         : IMapChangeService
     {
         public async Task ChangeMapAsync(ClientSession session, short? mapId = null, short? mapX = null, short? mapY = null)
@@ -327,7 +328,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                         {
                             if (mate.Entity is { } entity)
                             {
-                                yield return entity.GenerateIn(accountLanguage);
+                                yield return entity.GenerateIn(accountLanguage,
+                                    mate.SpecialistSkills(otherCharacter.InventoryService, partnerSkillCatalog));
                             }
                         }
                     }
@@ -388,7 +390,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                         });
                     }
 
-                    await mate.SpawnAsync(character, newMapInstance, x, y);
+                    await mate.SpawnAsync(character, newMapInstance, x, y, partnerSkillCatalog);
                 }
 
                 if (minilandProvider.GetMinilandFromMapInstanceId(mapInstanceId)?.OwnerId == characterId)
@@ -396,7 +398,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                     foreach (var mate in character.Mates.Values.Where(s => !s.IsTeamMember))
                     {
                         var (x, y) = MatePlacement.MinilandSpot(mate, newMapInstance.Map, random);
-                        await mate.SpawnAsync(character, newMapInstance, x, y);
+                        await mate.SpawnAsync(character, newMapInstance, x, y, partnerSkillCatalog);
                     }
                 }
 

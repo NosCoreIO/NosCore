@@ -97,6 +97,13 @@ namespace NosCore.GameObject.Ecs.Extensions
                 : inventory.LoadBySlotAndType(EquipmentType.Sp, pocket.Value)?.ItemInstance as SpecialistInstance;
         }
 
+        /// <summary>The skills of the partner specialist the partner is transformed into, if any.</summary>
+        public static IReadOnlyList<SkillDto> SpecialistSkills(this Mate partner, IInventoryService inventory,
+            IPartnerSkillCatalog partnerSkillCatalog) =>
+            partner.SpecialistMorph != null && partner.Specialist(inventory) is { } specialist
+                ? partnerSkillCatalog.CardSkills(specialist)
+                : [];
+
         public static PSkiPacket GeneratePski(this IReadOnlyList<SkillDto> skills) => new()
         {
             FirstSkill = SkillAt(skills, 0),
@@ -274,16 +281,21 @@ namespace NosCore.GameObject.Ecs.Extensions
             return entity;
         }
 
-        public static Task SpawnAsync(this Mate mate, PlayerComponentBundle owner, MapInstance mapInstance,
-            short x, short y)
+        public static async Task SpawnAsync(this Mate mate, PlayerComponentBundle owner, MapInstance mapInstance,
+            short x, short y, IPartnerSkillCatalog partnerSkillCatalog)
         {
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
             var entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
             mate.Entity = entity;
 
             // A hidden owner's pet would put the owner back on screen.
-            var spawn = entity.GenerateIn(owner.AccountLanguage);
-            return owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn);
+            var skills = mate.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
+            var spawn = entity.GenerateIn(owner.AccountLanguage, skills);
+            await (owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn));
+            if (skills.Count > 0)
+            {
+                await owner.SendPacketAsync(skills.GeneratePski());
+            }
         }
 
         public static async Task DespawnAsync(this Mate mate, MapInstance mapInstance)

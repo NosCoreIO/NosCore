@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var elsewhere = World.GetBaseMap(TestWorld.ShopMapId)
                 .SummonMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 10 }, 5, 5, true);
 
@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             other.Character.MapInstance = _session.Character.MapInstance;
             var pet = TestMates.Pet(other.Character.CharacterId);
             other.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(other.Character, other.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(other.Character, other.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             Assert.IsFalse(await _service.AttackAsync(_session.Character, pet.MateTransportId, AMonster()));
             NothingShouldBeSentToAttack();
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             return pet;
         }
 
@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             Assert.IsFalse(await _service.TalkAsync(_session.Character, pet.MateTransportId, " "));
         }

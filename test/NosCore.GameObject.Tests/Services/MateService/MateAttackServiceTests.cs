@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             pet.NpcMonster.BasicRange = 1;
             pet.NpcMonster.BasicCooldown = 10;
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _map, 5, 5);
+            await pet.SpawnAsync(_session.Character, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _pet = pet.Entity.NotNull();
         }
 

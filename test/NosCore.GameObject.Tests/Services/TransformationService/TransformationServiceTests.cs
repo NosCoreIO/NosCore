@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 cards.Object,
                 Wings.Object,
                 World.Create<NosCore.GameObject.Services.BattleService.SkillCastService>(),
-                Vitality.Object);
+                Vitality.Object, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         [TestMethod]
@@ -349,7 +349,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
             var pet = TestMates.Pet(Session.Character.CharacterId);
             Session.Character.Mates[pet.MateTransportId] = pet;
             await pet.SpawnAsync(Session.Character, Session.Character.MapInstance,
-                Session.Character.PositionX, Session.Character.PositionY);
+                Session.Character.PositionX, Session.Character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             return pet;
         }
 

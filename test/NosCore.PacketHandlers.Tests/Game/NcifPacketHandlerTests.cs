@@ -102,7 +102,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             var pet = TestMates.Pet(Session.Character.CharacterId, level: 7);
             Session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(Session.Character, Session.Character.MapInstance, 2, 2);
+            await pet.SpawnAsync(Session.Character, Session.Character.MapInstance, 2, 2, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await Handler.ExecuteAsync(new NcifPacket { Type = VisualType.Npc, TargetId = pet.MateTransportId }, Session);
 

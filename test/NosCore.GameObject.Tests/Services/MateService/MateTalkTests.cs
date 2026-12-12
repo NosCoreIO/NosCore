@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var owner = whose == "owner" ? _session : _otherSession;
             _pet = TestMates.Pet(owner.Character.CharacterId);
             owner.Character.Mates[_pet.MateTransportId] = _pet;
-            await _pet.SpawnAsync(owner.Character, _map, 5, 5);
+            await _pet.SpawnAsync(owner.Character, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _map.LastPackets.Clear();
             _session.LastPackets.Clear();
         }

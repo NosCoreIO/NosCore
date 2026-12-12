@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             _partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[_partner.MateTransportId] = _partner;
-            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private async Task APartnerWearsTheCard()

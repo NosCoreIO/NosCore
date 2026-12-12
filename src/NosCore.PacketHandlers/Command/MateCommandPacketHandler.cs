@@ -1,4 +1,4 @@
-﻿//  __  _  __    __   ___ __  ___ ___
+//  __  _  __    __   ___ __  ___ ___
 // |  \| |/__\ /' _/ / _//__\| _ \ __|
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
@@ -59,7 +59,7 @@ namespace NosCore.PacketHandlers.Command
             if (joins)
             {
                 var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, owner.MapInstance.Map, new[] { mate })[0];
-                await mate.SpawnAsync(owner, owner.MapInstance, x, y);
+                await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
                 await owner.SendPacketAsync(mate.GenerateCond());
             }
 

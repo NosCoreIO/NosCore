@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Tests.Services.MapTeleporterService
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
             await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance,
-                _session.Character.PositionX, _session.Character.PositionY);
+                _session.Character.PositionX, _session.Character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private async Task TalkingToTheStone()

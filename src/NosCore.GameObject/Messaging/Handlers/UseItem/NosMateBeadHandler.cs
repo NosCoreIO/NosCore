@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var mate = mateService.Adopt(row, monster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
             var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
-            await mate.SpawnAsync(owner, owner.MapInstance, x, y);
+            await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
 
             await session.SendPacketAsync(owner.InventoryService.LoadBySlotAndType(source.Slot, source.Type)
                 .GeneratePocketChange(source.Type.ToPocketType(), source.Slot));

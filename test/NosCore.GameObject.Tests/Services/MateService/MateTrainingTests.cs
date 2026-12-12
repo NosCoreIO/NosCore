@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
-            await _pet.SpawnAsync(_session.Character, _map, 5, 6);
+            await _pet.SpawnAsync(_session.Character, _map, 5, 6, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _session.LastPackets.Clear();
         }
 
@@ -181,7 +181,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             TheRollIs(0);
             var partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[partner.MateTransportId] = partner;
-            await partner.SpawnAsync(_session.Character, _map, 6, 7);
+            await partner.SpawnAsync(_session.Character, _map, 6, 7, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             await World.Create<MateTrainingService>().TrainAsync(partner.Entity.NotNull(), trainer);
 

@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Pet.NpcMonster.OwnerBlessingCardId = BlessingCardId;
             Session.Character.Mates[Pet.MateTransportId] = Pet;
             await Pet.SpawnAsync(Session.Character, Session.Character.MapInstance,
-                Session.Character.PositionX, Session.Character.PositionY);
+                Session.Character.PositionX, Session.Character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private Task TheOwnerIsBlessed() => Service.BlessAsync(Session.Character);

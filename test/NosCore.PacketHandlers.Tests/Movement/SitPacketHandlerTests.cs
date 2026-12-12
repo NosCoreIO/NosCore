@@ -304,7 +304,7 @@ namespace NosCore.PacketHandlers.Tests.Movement
             OtherPlayerIsOnSameMap();
             Pet = TestMates.Pet(Session.Character.CharacterId);
             Session.Character.Mates[Pet.MateTransportId] = Pet;
-            await Pet.SpawnAsync(Session.Character, Session.Character.MapInstance, 7, 9);
+            await Pet.SpawnAsync(Session.Character, Session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             Session.Character.MapInstance.LastPackets.Clear();
         }
 

@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
         public async Task AMateWhoseBuffRanOutIsDue()
         {
             var pet = TestMates.Pet(_session.Character.CharacterId);
-            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             if (pet.Entity is not { } mate)
             {
                 Assert.Fail("The pet did not spawn.");

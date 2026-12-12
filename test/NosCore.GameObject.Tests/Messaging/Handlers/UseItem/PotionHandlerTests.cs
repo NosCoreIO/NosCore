@@ -524,7 +524,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             mate.MaxHp = maxHp;
             _session.Character.Mates[mate.MateTransportId] = mate;
             await mate.SpawnAsync(_session.Character, _session.Character.MapInstance,
-                _session.Character.PositionX, _session.Character.PositionY);
+                _session.Character.PositionX, _session.Character.PositionY, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         private void ThePetLeavesTheTeam()

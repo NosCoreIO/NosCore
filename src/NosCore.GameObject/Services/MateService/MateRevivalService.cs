@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Services.MateService
             foreach (var (mate, mateX, mateY) in MatePlacement.Arrange(x, y, mapInstance.Map, team))
             {
                 await mate.DespawnAsync(mapInstance);
-                await mate.SpawnAsync(owner, mapInstance, mateX, mateY);
+                await mate.SpawnAsync(owner, mapInstance, mateX, mateY, partnerSkillCatalog);
                 await owner.SendPacketAsync(mate.GenerateCond());
             }
 
@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, mapInstance.Map, new[] { mate })[0];
-            await mate.SpawnAsync(owner, mapInstance, x, y);
+            await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
             await owner.SendPacketAsync(mate.GenerateCond());
             await owner.SendPacketAsync(mate.GeneratePst());
             await petSkillBarService.RefreshAsync(owner);

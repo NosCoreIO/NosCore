@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             pet.NpcMonster.BasicRange = 1;
             pet.NpcMonster.AttackClass = 1;
             _session.Character.Mates[pet.MateTransportId] = pet;
-            await pet.SpawnAsync(_session.Character, _map, 5, 5);
+            await pet.SpawnAsync(_session.Character, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _pet = pet.Entity.NotNull();
 
             _monster = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000 }, 6, 5, false);

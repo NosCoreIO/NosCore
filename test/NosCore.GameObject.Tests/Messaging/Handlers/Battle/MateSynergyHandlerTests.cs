@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             foreach (var mate in new[] { _pet, _partner })
             {
                 Player.Mates[mate.MateTransportId] = mate;
-                await mate.SpawnAsync(Player, _map, 5, 5);
+                await mate.SpawnAsync(Player, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             }
 
             _monster = _map.SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 2, MaxHp = 1000, IsHostile = true }, 6, 5, false);

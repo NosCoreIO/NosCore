@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             pet.NpcMonster.BasicSkill = 200;
             pet.NpcMonster.BasicCooldown = 14;
             pet.NpcMonster.BasicRange = 1;
-            await pet.SpawnAsync(owner, owner.MapInstance, 5, 5);
+            await pet.SpawnAsync(owner, owner.MapInstance, 5, 5, world.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var resolver = new SkillResolver(
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = 790, CastId = 0, Cooldown = 80, Range = 3, Effect = 791 }]),
                 new NpcCombatCatalog([new NpcMonsterSkillDto { NpcMonsterVNum = 709, SkillVNum = 790 }], new(), [Causes(790, 1, 100)], []),

@@ -53,7 +53,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
 
             _pet = TestMates.Pet(_ownerId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
-            await _pet.SpawnAsync(_session.Character, map, 5, 5);
+            await _pet.SpawnAsync(_session.Character, map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             map.LoadMonsters(
                 new List<MapMonsterDto> { new() { MapMonsterId = 9100, MapId = 0, MapX = 6, MapY = 5, VNum = 2 } },

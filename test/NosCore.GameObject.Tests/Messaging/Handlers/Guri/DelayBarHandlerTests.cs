@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         {
             var partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[partner.MateTransportId] = partner;
-            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5);
+            await partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             await _session.Character.StartDelayAsync(new PdelayPacket
             {
                 Type = DelayPacketType.Locomotion,

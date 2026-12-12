@@ -52,7 +52,8 @@ namespace NosCore.GameObject.Services.TransformationService
             BattleService.ICardCatalog cardCatalog,
             ISpecialistWingsService specialistWingsService,
             BattleService.ISkillCastService skillCastService,
-            BattleService.IVitalityService vitalityService)
+            BattleService.IVitalityService vitalityService,
+            MateService.IPartnerSkillCatalog partnerSkillCatalog)
         : ITransformationService
     {
         private const int SideEffectSeconds = 10;
@@ -285,7 +286,7 @@ namespace NosCore.GameObject.Services.TransformationService
             var team = character.Mates.Values.Where(m => m.IsTeamMember && m.RevivesAt == null && m.Entity == null).ToList();
             foreach (var (mate, x, y) in MatePlacement.Arrange(character.PositionX, character.PositionY, mapInstance.Map, team))
             {
-                await mate.SpawnAsync(character, mapInstance, x, y);
+                await mate.SpawnAsync(character, mapInstance, x, y, partnerSkillCatalog);
             }
 
             // Without a fresh party list the client keeps the returned mates marked as away.

@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;
             _session.Character.PetAutoRelive = true;
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             World.Inject(UpgradeMaterials.Catalog());
             _specialists = World.Freeze<Mock<IPartnerSpecialistService>>();
             _blessings = World.Freeze<Mock<IMateBlessingService>>();

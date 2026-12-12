@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task ASpawnedMateStandsWhereItWasPut()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             Assert.IsNotNull(_pet.Entity);
             Assert.AreEqual((7, 9), ((int)_pet.Entity.NotNull().PositionX, (int)_pet.Entity.NotNull().PositionY));
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             _session.Character.Invisible = true;
 
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
 
             Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<InPacket>().Any());
             Assert.IsTrue(_session.LastPackets.OfType<InPacket>().Any(s => s.VisualId == _pet.MateTransportId));
@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task ADespawnedMateLeavesTheMap()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _session.Character.MapInstance.LastPackets.Clear();
 
             await _pet.DespawnAsync(_session.Character.MapInstance);
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task AnOutMatesBarsReadItsEntity()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var entity = _pet.Entity.NotNull();
             entity.Hp = 78;
 
@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task AnOutMatesBarsCarryItsBuffsWithTheirLevel()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             _pet.Entity.NotNull().BuffState().NotNull()[153] = new BuffInstance(153, BuffType.Good, null,
                 Instant.MinValue, Instant.MaxValue, Array.Empty<BCardDto>()) { CasterLevel = 76 };
 
@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task AMateKeepsTheHealthItLostWhileOut()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var entity = _pet.Entity.NotNull();
             entity.Hp = 40;
             entity.Mp = 3;
@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task RefillingAnOutMateFillsItsEntity()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var entity = _pet.Entity.NotNull();
             entity.Hp = 1;
             entity.Mp = 0;
@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task ADespawnNamesTheSameIdTheSpawnDid()
         {
-            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9);
+            await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             await _pet.DespawnAsync(_session.Character.MapInstance);
 
             var packets = _session.Character.MapInstance.LastPackets;
