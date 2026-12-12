@@ -175,6 +175,7 @@ public sealed class HitQueue(
             if (damage.HitMode == SuPacketHitMode.CriticalAttack)
             {
                 limitedUseChance.CountCriticalHit(request.Origin);
+                limitedUseChance.CountCriticalHitTaken(target);
             }
             if (isPvp && !debuffOnly && request.Skill.FixedDamage == null)
             {

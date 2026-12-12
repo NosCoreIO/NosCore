@@ -580,6 +580,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       character hits it; inside an instance it notices the character as usual
 - [ ] Under card 560 (47/51) a hostile monster notices the character only within 5 cells, even with a wider notice range
 
+### Armour that adapts to critical hits — BCard types 11/51 and 31/51
+
+- [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile
+      monster hit the character: the first critical lands in full, each next one 7% lower, and from the sixth on
+      they stay 35% lower (615 to 399)
+- [ ] Wear item 9376 (31/51, 2%): the magic defence grows by 2% while melee and ranged defence stay as they were
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers

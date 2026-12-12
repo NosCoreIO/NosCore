@@ -25,7 +25,16 @@ public sealed class LimitedUseChanceService(IRandomProvider random, IClock clock
         TrySpend(bearer, BCardEffect.NextAttackHitsChanceLimitedUses, b => b.LimitedHitsSpent,
             b => b with { LimitedHitsSpent = b.LimitedHitsSpent + 1 });
 
-    public void CountCriticalHit(IAliveEntity bearer)
+    public void CountCriticalHit(IAliveEntity bearer) =>
+        Count(bearer, BCardEffect.IncreaseCritDamageWithCount, b => b.CriticalHitsLanded,
+            b => b with { CriticalHitsLanded = b.CriticalHitsLanded + 1 });
+
+    public void CountCriticalHitTaken(IAliveEntity bearer) =>
+        Count(bearer, BCardEffect.BlockCriticalDamageReducedPerHit, b => b.CriticalHitsTaken,
+            b => b with { CriticalHitsTaken = b.CriticalHitsTaken + 1 });
+
+    private void Count(IAliveEntity bearer, BCardEffect effect, Func<BuffInstance, int> counted,
+        Func<BuffInstance, BuffInstance> count)
     {
         var buffs = bearer.BuffState();
         if (buffs == null)
@@ -36,11 +45,11 @@ public sealed class LimitedUseChanceService(IRandomProvider random, IClock clock
         var now = clock.GetCurrentInstant();
         foreach (var (cardId, buff) in buffs)
         {
-            var cap = buff.BCards.Where(b => b.Effect() == BCardEffect.IncreaseCritDamageWithCount)
+            var cap = buff.BCards.Where(b => b.Effect() == effect)
                 .Select(b => b.SecondData).DefaultIfEmpty(0).Max();
-            if (buff.ExpiresAt > now && buff.CriticalHitsLanded < cap)
+            if (buff.ExpiresAt > now && counted(buff) < cap)
             {
-                buffs.TryUpdate(cardId, buff with { CriticalHitsLanded = buff.CriticalHitsLanded + 1 }, buff);
+                buffs.TryUpdate(cardId, count(buff), buff);
             }
         }
     }
