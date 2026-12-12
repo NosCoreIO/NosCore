@@ -221,7 +221,7 @@ public sealed class RewardService(
         var fairyXp = 0;
         if (Math.Abs(player.Level - mob.Level) <= 15)
         {
-            fairyXp = FairyXpRate;
+            fairyXp = bonus.ApplyToFairyExperience(FairyXpRate);
         }
 
         if (!bonus.NoExperience && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))

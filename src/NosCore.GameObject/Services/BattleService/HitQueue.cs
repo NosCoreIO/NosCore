@@ -274,6 +274,7 @@ public sealed class HitQueue(
             if (!killed && dealt > 0 && !ReferenceEquals(request.Origin, target))
             {
                 await buffService.RemoveEffectAsync(target, BCardEffect.SeSpecialistEndsOnDamageTaken);
+                await buffService.CountHitTakenAsync(target, dealt);
             }
 
             if (!killed)

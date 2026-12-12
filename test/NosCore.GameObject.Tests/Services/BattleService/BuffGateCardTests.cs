@@ -1,0 +1,135 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NodaTime.Testing;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    [TestClass]
+    public class BuffGateCardTests
+    {
+        private const short ShieldId = 1439;
+        private const short CurseId = 675;
+        private const short DebuffId = 10;
+        private const short HighDebuffId = 11;
+        private const short BlessingId = 20;
+        private const short HighBlessingId = 21;
+        private const short FragileId = 920;
+
+        private readonly Dictionary<short, (CardDto Card, BCardDto[] BCards)> _cards = new()
+        {
+            [ShieldId] = (new CardDto { CardId = ShieldId, Duration = 600, BuffType = BuffType.Good, Level = 4 },
+                [Card(BCardEffect.BlockBadEffects, 2, 4)]),
+            [CurseId] = (new CardDto { CardId = CurseId, Duration = 600, BuffType = BuffType.Bad, Level = 2 },
+                [Card(BCardEffect.NegateGoodEffect, 100, 4)]),
+            [DebuffId] = (new CardDto { CardId = DebuffId, Duration = 600, BuffType = BuffType.Bad, Level = 3 }, []),
+            [HighDebuffId] = (new CardDto { CardId = HighDebuffId, Duration = 600, BuffType = BuffType.Bad, Level = 5 }, []),
+            [BlessingId] = (new CardDto { CardId = BlessingId, Duration = 600, BuffType = BuffType.Good, Level = 3 }, []),
+            [HighBlessingId] = (new CardDto { CardId = HighBlessingId, Duration = 600, BuffType = BuffType.Good, Level = 4 }, []),
+            [FragileId] = (new CardDto { CardId = FragileId, Duration = 600, BuffType = BuffType.Good, Level = 10 },
+                [Card(BCardEffect.BuffEndsAfterHitCount, 2, FragileId)]),
+        };
+
+        private BuffService _service;
+        private IAliveEntity _target;
+
+        private static BCardDto Card(BCardEffect effect, int first, int second) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second };
+
+        [TestInitialize]
+        public void Setup()
+        {
+            var clock = new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0));
+            var catalog = new Mock<ICardCatalog>();
+            catalog.Setup(c => c.GetCard(It.IsAny<short>())).Returns((short id) => _cards.TryGetValue(id, out var c) ? c.Card : null);
+            catalog.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns((short id) => _cards.TryGetValue(id, out var c) ? c.BCards : []);
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.Next(0, 100)).Returns(0);
+            var world = new MapWorld(clock);
+            _target = new MonsterComponentBundle(
+                world.Exclusive(w => w.Create(
+                    new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
+                    new NpcStateComponent { NpcMonster = new NpcMonsterDto() },
+                    new NpcDataComponent(1, 0, 1, 0, 0, 0))),
+                world);
+            _service = new BuffService(clock, catalog.Object, random.Object, new Mock<IDebuffResistanceService>().Object,
+                new Mock<IGameEventDispatcher>().Object, new Mock<ITargetResolver>().Object);
+        }
+
+        private Task GiveAsync(short cardId) =>
+            _service.ApplyAsync(_target, _cards[cardId].Card, _cards[cardId].BCards, null);
+
+        private Task InflictAsync(short cardId) =>
+            _service.InflictCardsAsync(_target, null, [Card(BCardEffect.BuffChanceCausing, 100, cardId)]);
+
+        [TestMethod]
+        public async Task TheShieldTurnsAwayItsCountOfBadEffectsThenEnds()
+        {
+            await GiveAsync(ShieldId);
+
+            await InflictAsync(DebuffId);
+            Assert.IsFalse(_service.HasBuff(_target, DebuffId));
+            Assert.IsTrue(_service.HasBuff(_target, ShieldId));
+
+            await InflictAsync(DebuffId);
+            Assert.IsFalse(_service.HasBuff(_target, DebuffId));
+            Assert.IsFalse(_service.HasBuff(_target, ShieldId));
+
+            await InflictAsync(DebuffId);
+            Assert.IsTrue(_service.HasBuff(_target, DebuffId));
+        }
+
+        [TestMethod]
+        public async Task TheShieldLetsHigherLevelEffectsThrough()
+        {
+            await GiveAsync(ShieldId);
+
+            await InflictAsync(HighDebuffId);
+
+            Assert.IsTrue(_service.HasBuff(_target, HighDebuffId));
+        }
+
+        [TestMethod]
+        public async Task TheCurseBlocksGoodEffectsBelowItsLevel()
+        {
+            await GiveAsync(CurseId);
+
+            await InflictAsync(BlessingId);
+            await InflictAsync(HighBlessingId);
+
+            Assert.IsFalse(_service.HasBuff(_target, BlessingId));
+            Assert.IsTrue(_service.HasBuff(_target, HighBlessingId));
+        }
+
+        [TestMethod]
+        public async Task AFragileCardEndsAfterItsCountOfHits()
+        {
+            await GiveAsync(FragileId);
+
+            await _service.CountHitTakenAsync(_target, 100);
+            Assert.IsTrue(_service.HasBuff(_target, FragileId));
+
+            await _service.CountHitTakenAsync(_target, 100);
+            Assert.IsFalse(_service.HasBuff(_target, FragileId));
+        }
+    }
+}

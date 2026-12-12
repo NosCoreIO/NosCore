@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Services.ExperienceService
     {
         public ExperienceBonus GetBonus(PlayerComponentBundle player)
         {
-            int experience = 0, jobExperience = 0, heroExperience = 0, reputation = 0;
+            int experience = 0, jobExperience = 0, heroExperience = 0, reputation = 0, fairyExperience = 0;
             var noExperience = false;
             var cards = buffService.GetActiveBuffs(player).SelectMany(b => b.BCards)
                 .Concat(equipmentStatsService.Resolve(player).BCards ?? [])
@@ -58,13 +58,19 @@ namespace NosCore.GameObject.Services.ExperienceService
                     case BCardEffect.DecreaseFameReceived:
                         reputation -= value;
                         break;
+                    case BCardEffect.FairyXpIncreaseIncreaseFairyXpPoints:
+                        fairyExperience += value;
+                        break;
+                    case BCardEffect.FairyXpIncreaseIncreaseFairyXpPointsNegated:
+                        fairyExperience -= value;
+                        break;
                     case BCardEffect.NoExperience:
                         noExperience = true;
                         break;
                 }
             }
 
-            return new ExperienceBonus(experience, jobExperience, heroExperience, reputation, noExperience);
+            return new ExperienceBonus(experience, jobExperience, heroExperience, reputation, noExperience, fairyExperience);
         }
     }
 }

@@ -609,7 +609,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 {
                     foreach (var target in targetResolver.ResolveAround(bearer, map, bCard.FirstData))
                     {
-                        if (!Resists(target, card))
+                        if (!await ResistsAsync(target, card))
                         {
                             await ApplyAsync(target, card, cardCatalog.GetCardBCards(card.CardId), bearer);
                         }
@@ -687,6 +687,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     case BCardEffect.HealingBurningAndCastingRestoreMp: mpGainFixed += fixedAmount; break;
                     case BCardEffect.HealingBurningAndCastingDecreaseMp: mpLossFixed += fixedAmount; break;
                     case BCardEffect.HpmpHpRestored: hpGainFixed += fixedAmount; break;
+                    case BCardEffect.TeamArenaBuffRestoreHpPercent: hpGainFixed += times * Math.Max((long)target.MaxHp * bCard.FirstData / 100, bCard.SecondData); break;
+                    case BCardEffect.TeamArenaBuffRestoreMpPercent: mpGainFixed += times * Math.Max((long)target.MaxMp * bCard.FirstData / 100, bCard.SecondData); break;
                     case BCardEffect.HpmpHpReduced: hpLossFixed += fixedAmount; break;
                     case BCardEffect.HpmpMpRestored: mpGainFixed += fixedAmount; break;
                     case BCardEffect.HpmpMpReduced: mpLossFixed += fixedAmount; break;
@@ -948,7 +950,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             var card = cardCatalog.GetCard(cardId);
-            if (card == null || Resists(recipient, card))
+            if (card == null || await ResistsAsync(recipient, card))
             {
                 continue;
             }
@@ -957,8 +959,15 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    private bool Resists(IAliveEntity target, CardDto card)
+    private async Task<bool> ResistsAsync(IAliveEntity target, CardDto card)
     {
+        if (card.BuffType == BuffType.Good)
+        {
+            return GetActiveBuffs(target).SelectMany(buff => buff.BCards).Any(bCard =>
+                bCard.Effect() is BCardEffect.NegateGoodEffect or BCardEffect.AngerSkillBlockGoodEffect
+                && card.Level < bCard.SecondData && Rolls(bCard.FirstData));
+        }
+
         if (card.BuffType != BuffType.Bad)
         {
             return false;
@@ -969,8 +978,81 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return true;
         }
 
+        if (await BlockBadEffectAsync(target, card))
+        {
+            return true;
+        }
+
         var modifier = debuffResistanceService.ChanceModifier(target, card, GetActiveBuffs(target));
         return modifier < 0 && !randomProvider.RollsPercent(100 + modifier);
+    }
+
+    // Type 86 subtype 4: the card turns away FirstData bad effects up to level SecondData, then ends.
+    private async Task<bool> BlockBadEffectAsync(IAliveEntity target, CardDto card)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return false;
+        }
+
+        foreach (var (cardId, buff) in buffs)
+        {
+            var block = buff.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.BlockBadEffects && card.Level <= b.SecondData);
+            if (block == null || buff.BadEffectsBlocked >= block.FirstData
+                || !buffs.TryUpdate(cardId, buff with { BadEffectsBlocked = buff.BadEffectsBlocked + 1 }, buff))
+            {
+                continue;
+            }
+
+            if (buff.BadEffectsBlocked + 1 >= block.FirstData)
+            {
+                await RemoveAsync(target, cardId);
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    // Type 61 subtypes 41 and 42: the card named in SecondData ends once its bearer has been hit FirstData
+    // times, or has lost FirstData HP to hits.
+    public async Task CountHitTakenAsync(IAliveEntity target, int damage)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return;
+        }
+
+        foreach (var (cardId, buff) in buffs)
+        {
+            if (!buff.BCards.Any(b => b.Effect() is BCardEffect.BuffEndsAfterHitCount or BCardEffect.BuffEndsAfterDamageTaken))
+            {
+                continue;
+            }
+
+            var counted = buff with { HitsTaken = buff.HitsTaken + 1, DamageTaken = buff.DamageTaken + damage };
+            if (!buffs.TryUpdate(cardId, counted, buff))
+            {
+                continue;
+            }
+
+            foreach (var bCard in counted.BCards)
+            {
+                var reached = bCard.Effect() switch
+                {
+                    BCardEffect.BuffEndsAfterHitCount => counted.HitsTaken >= bCard.FirstData,
+                    BCardEffect.BuffEndsAfterDamageTaken => counted.DamageTaken >= bCard.FirstData,
+                    _ => false,
+                };
+                if (reached)
+                {
+                    await RemoveAsync(target, (short)bCard.SecondData);
+                }
+            }
+        }
     }
 
     private async Task ApplyTimeoutBuffAsync(IAliveEntity target, BuffInstance expired)
@@ -987,7 +1069,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         var followUp = cardCatalog.GetCard(card.TimeoutBuff);
-        if (followUp == null || Resists(target, followUp))
+        if (followUp == null || await ResistsAsync(target, followUp))
         {
             return;
         }

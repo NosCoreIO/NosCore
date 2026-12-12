@@ -120,5 +120,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(729, Session.Character.Hp);
         }
+    
+        [TestMethod]
+        public async Task ARegenerationCardRestoresAShareOfMaxHpWithAFloorAtEachInterval()
+        {
+            Session.Character.Hp = 100;
+            Session.Character.Mp = 100;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [
+                    new BCardDto { Type = BCardEffect.TeamArenaBuffRestoreHpPercent.Type(), SubType = BCardEffect.TeamArenaBuffRestoreHpPercent.SubType(), FirstData = 3, SecondData = 10, ThirdData = 3 },
+                    new BCardDto { Type = BCardEffect.TeamArenaBuffRestoreMpPercent.Type(), SubType = BCardEffect.TeamArenaBuffRestoreMpPercent.SubType(), FirstData = 3, SecondData = 100, ThirdData = 3 },
+                ], null);
+
+            World.Clock.Advance(Duration.FromSeconds(6));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(130, Session.Character.Hp);
+            Assert.AreEqual(200, Session.Character.Mp);
+        }
     }
 }
