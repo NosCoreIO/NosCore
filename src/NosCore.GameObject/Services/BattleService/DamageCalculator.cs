@@ -125,11 +125,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         baseDamage -= monsterDefence;
 
-        // Ranged penalty: firing at point-blank loses 15% so Archers can't cheese melee.
-        if (skill.Type == 1 && Chebyshev(attacker, defender) < 4)
-        {
-            baseDamage = (int)(baseDamage * 0.85);
-        }
+        baseDamage = CloseRangePenalty(attacker, skill, baseDamage);
 
         var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
@@ -175,7 +171,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         attack += weapon + PlayerFlatAttack + SkillAttackBonus(skill, context.Kind, attacker.Level) + RaceAttackBonus(attacker, defender, skill);
 
-        var damage = attack - defence;
+        var damage = CloseRangePenalty(attacker, skill, attack - defence);
         var levelDifference = morale - defender.Level;
         var elementalDamage = ComputeElementalDamage(attacker, defender, skill, attack);
 
@@ -477,15 +473,13 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         return random.Next(min, max + 1);
     }
 
-    private static int Chebyshev(CombatStats a, CombatStats b)
-    {
-        _ = a; _ = b;
-        // CombatStats doesn't carry position — distance is only used for the close-range
-        // ranged penalty, and callers that care (BattleService) can compose a separate
-        // check. We keep the method here to avoid changing the formula signature; the
-        // in-scope check always returns "far" so the penalty never triggers spuriously.
-        return int.MaxValue;
-    }
+    // A ranged hit on a target closer than 4 cells loses 15% of what gets past the defence,
+    // unless the skill or the attacker's cards waive it (16/31).
+    private static int CloseRangePenalty(CombatStats attacker, SkillInfo skill, int damage) =>
+        skill.Type == 1 && attacker.TargetDistance < 4 && !attacker.NoCloseRangePenalty
+            && !skill.BCards.Any(b => b.Effect() == BCardEffect.GuarantedDodgeRangedAttackNoPenalty)
+            ? (int)(damage * 0.85)
+            : damage;
 
     private static int ComputeElementalDamage(CombatStats attacker, CombatStats defender, SkillInfo skill, int attack)
     {

@@ -580,6 +580,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       character hits it; inside an instance it notices the character as usual
 - [ ] Under card 560 (47/51) a hostile monster notices the character only within 5 cells, even with a wider notice range
 
+### Ranged hits at close range — BCard type 16 subtype 31
+
+- [ ] Let a ranged monster (attack class 1) hit the character from 3 cells or closer: each hit is 15% lower than
+      the same monster's hit from 4 cells or more (333 to 283 against a level 90 mage)
+- [ ] As an archer, hit a monster from 2 cells with a plain ranged skill: the damage drops; with a skill that
+      carries 16/31 (for example skill 1067) it does not
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

@@ -445,6 +445,7 @@ public sealed class BattleStatsProvider(
             FinalCriticalDamageTakenPercent = stats.FinalCriticalDamageTakenPercent + totals.FinalCritTaken,
             MaxHpPercentPerHit = stats.MaxHpPercentPerHit + totals.MaxHpPercentPerHit,
             CannotDodge = stats.CannotDodge || totals.CannotDodge,
+            NoCloseRangePenalty = stats.NoCloseRangePenalty || totals.NoCloseRangePenalty > 0,
             CannotDie = stats.CannotDie || totals.CannotDie,
             CannotKill = stats.CannotKill || totals.CannotKill,
             CriticalChanceOverride = totals.CritInflictedOverride ?? stats.CriticalChanceOverride,
@@ -559,6 +560,7 @@ public sealed class BattleStatsProvider(
         public int AttackLevel, DefenceLevel;
         public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
         public bool CannotDodge, CannotDie, CannotKill;
+        public int NoCloseRangePenalty;
         public int? CritInflictedOverride, CritReceivedOverride;
         public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
         public int DamageDealt, DamageTaken, AttackByMagicDefence;
@@ -672,6 +674,8 @@ public sealed class BattleStatsProvider(
             [BCardEffect.SpecialDefenceRangedDefenceNullified] = (t, _) => t.RangedDefenceNullified = true,
             [BCardEffect.SpecialDefenceMagicDefenceNullified] = (t, _) => t.MagicDefenceNullified = true,
             [BCardEffect.SpecialDefenceNoDefence] = (t, _) => t.CannotDodge = true,
+            [BCardEffect.GuarantedDodgeRangedAttackNoPenalty] = (t, _) => t.NoCloseRangePenalty++,
+            [BCardEffect.GuarantedDodgeRangedAttackNoPenaltyNegated] = (t, _) => t.NoCloseRangePenalty--,
             [BCardEffect.NoDefeatAndNoDamageDecreaseHpNoDeath] = (t, _) => t.CannotDie = true,
             [BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill] = (t, _) => t.CannotKill = true,
 
