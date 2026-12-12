@@ -37,6 +37,7 @@ using NosCore.Networking;
 using NosCore.Networking.Encoding;
 using NosCore.Networking.Encoding.Filter;
 using NosCore.Networking.SessionRef;
+using NosCore.GameObject.Services.PacketHandlerService;
 using NosCore.PacketHandlers.Generated;
 using NosCore.PacketHandlers.Login;
 using NosCore.Packets;
@@ -118,6 +119,7 @@ namespace NosCore.LoginServer
 
             containerBuilder.RegisterTypes(GeneratedPacketHandlers.LoginHandlerTypes)
                 .AsImplementedInterfaces();
+            containerBuilder.RegisterInstance(GeneratedPacketMetadata.Instance).As<IPacketMetadataCatalog>();
 
             containerBuilder.RegisterPacketSerializers(PacketTypes.LoginScreen());
         }

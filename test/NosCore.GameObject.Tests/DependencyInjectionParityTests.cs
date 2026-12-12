@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Algorithm.ExperienceService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Generated;
 using NosCore.GameObject.Infastructure;
@@ -32,9 +33,17 @@ namespace NosCore.GameObject.Tests
 
         [TestMethod]
         public void GeneratedRegistrationsMatchTheReflectionScanTheyReplaced()
+            => AssertSameRegistrations(LegacyScan(), GeneratedServiceRegistrations.Descriptors);
+
+        [TestMethod]
+        public void GeneratedAlgorithmRegistrationsMatchTheReflectionScanTheyReplaced()
+            => AssertSameRegistrations(LegacyAlgorithmScan(), GeneratedServiceRegistrations.AlgorithmDescriptors);
+
+        private static void AssertSameRegistrations(IEnumerable<Descriptor> scanned,
+            IEnumerable<(string ServiceType, string ImplementationType, ServiceLifetime Lifetime)> descriptors)
         {
-            var legacy = LegacyScan().ToList();
-            var generated = GeneratedServiceRegistrations.Descriptors
+            var legacy = scanned.ToList();
+            var generated = descriptors
                 .Select(d => new Descriptor(d.ServiceType, d.ImplementationType, d.Lifetime))
                 .ToList();
 
@@ -137,6 +146,20 @@ namespace NosCore.GameObject.Tests
 
             // MSDI rejects unbound generics, so the oracle excludes them too.
             return results.Where(d => !d.ImplementationType.Contains('`'));
+        }
+
+        private static IEnumerable<Descriptor> LegacyAlgorithmScan()
+        {
+            foreach (var impl in typeof(IExperienceService).Assembly.GetTypes()
+                .Where(t => t.Name.EndsWith("Service", StringComparison.Ordinal) && t.IsClass && !t.IsAbstract))
+            {
+                foreach (var iface in impl.GetInterfaces())
+                {
+                    yield return new Descriptor(Name(iface), Name(impl), ServiceLifetime.Transient);
+                }
+
+                yield return new Descriptor(Name(impl), Name(impl), ServiceLifetime.Transient);
+            }
         }
 
         private static bool IsSystemInterface(Type iface)

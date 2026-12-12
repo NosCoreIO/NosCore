@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PacketHandlerService;
+using NosCore.PacketHandlers.Generated;
 using NosCore.Packets.Attributes;
 using NosCore.Packets.ClientPackets.Chat;
 using SpecLight;
@@ -24,7 +25,7 @@ namespace NosCore.GameObject.Tests.Services.PacketHandlerService
         [TestInitialize]
         public void Setup()
         {
-            Registry = new PacketHandlerRegistry(new List<IPacketHandler>());
+            Registry = new PacketHandlerRegistry(new List<IPacketHandler>(), GeneratedPacketMetadata.Instance);
         }
 
         [TestMethod]
@@ -78,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.PacketHandlerService
 
         private void RegistryWithHandlersIsCreated()
         {
-            Registry = new PacketHandlerRegistry(new List<IPacketHandler> { new TestPacketHandler() });
+            Registry = new PacketHandlerRegistry(new List<IPacketHandler> { new TestPacketHandler() }, GeneratedPacketMetadata.Instance);
         }
 
         private void GettingUnregisteredHandler()

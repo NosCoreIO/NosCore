@@ -8,9 +8,11 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Infastructure;
 using NosCore.PacketHandlers.Generated;
 using NosCore.PacketHandlers.Login;
+using NosCore.Packets.Attributes;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NosCore.Tests.Shared;
 
 namespace NosCore.PacketHandlers.Tests
@@ -45,6 +47,39 @@ namespace NosCore.PacketHandlers.Tests
                 .Where(x => x.Declared != x.FromBase)
                 .Select(x => $"{x.Type.Name}: PacketType={x.Declared?.Name}, base={x.FromBase?.Name}")
                 .ToList();
+
+            Assert.AreEqual(0, mismatched.Count, string.Join(Environment.NewLine, mismatched));
+        }
+
+        [TestMethod]
+        public void GeneratedPacketMetadataMatchesTheAttributesOnEachPacket()
+        {
+            var mismatched = new List<string>();
+            foreach (var packetType in GeneratedPacketHandlers.WorldHandlerTypes
+                         .Concat(GeneratedPacketHandlers.LoginHandlerTypes)
+                         .Select(t => t.BaseType?.GenericTypeArguments.FirstOrDefault())
+                         .OfType<Type>()
+                         .Distinct())
+            {
+                var header = packetType.GetCustomAttribute<PacketHeaderAttribute>(true);
+                var generatedHeader = GeneratedPacketMetadata.Instance.GetHeader(packetType);
+                if (header?.GetType() != generatedHeader?.GetType() ||
+                    header?.Identification != generatedHeader?.Identification ||
+                    header?.Scopes != generatedHeader?.Scopes ||
+                    header?.AllowDuplicateHeader != generatedHeader?.AllowDuplicateHeader)
+                {
+                    mismatched.Add($"{packetType.Name}: header {header?.Identification}, generated {generatedHeader?.Identification}");
+                }
+
+                var refusals = packetType.GetCustomAttributes<RefusedWhileAttribute>(true)
+                    .Select(r => (r.States, r.Message)).ToList();
+                var generatedRefusals = GeneratedPacketMetadata.Instance.GetRefusals(packetType)
+                    .Select(r => (r.States, r.Message)).ToList();
+                if (!refusals.SequenceEqual(generatedRefusals))
+                {
+                    mismatched.Add($"{packetType.Name}: {refusals.Count} refusals, generated {generatedRefusals.Count}");
+                }
+            }
 
             Assert.AreEqual(0, mismatched.Count, string.Join(Environment.NewLine, mismatched));
         }

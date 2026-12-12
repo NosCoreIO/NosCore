@@ -11,10 +11,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
-using NosCore.Algorithm.ExperienceService;
 using NosCore.Database.Hosting;
+using NosCore.GameObject.Generated;
 using NosCore.GameObject.Messaging;
-using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Messaging
 {
@@ -25,7 +24,7 @@ namespace NosCore.GameObject.Tests.Messaging
     // is missing registered dependencies".
     //
     // We mirror the production wiring (PersistenceModule.MirrorTo +
-    // WolverineDependencyRegistrar.RegisterDependencies + the *Service scan), then for
+    // WolverineDependencyRegistrar.RegisterDependencies + the Algorithm services), then for
     // every handler under Messaging/Handlers we walk its public constructor and assert
     // each parameter type is registered. We do NOT actually instantiate handlers — that
     // would require a live DB — but the registration check catches the same failure mode
@@ -106,16 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging
             services.AddSingleton<IClock>(_ => new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)));
             services.AddTransient<NosCore.Core.I18N.IGameLanguageLocalizer, NosCore.Core.I18N.GameLanguageLocalizer>();
 
-            foreach (var implType in new[] { typeof(IInventoryService).Assembly, typeof(IExperienceService).Assembly }
-                .SelectMany(a => a.GetTypes())
-                .Where(t => t.Name.EndsWith("Service") && t.IsClass && !t.IsAbstract))
-            {
-                foreach (var iface in implType.GetInterfaces())
-                {
-                    services.AddTransient(iface, implType);
-                }
-                services.AddTransient(implType);
-            }
+            services.AddGeneratedAlgorithmServices();
 
             PersistenceModule.MirrorTo(services);
             WolverineDependencyRegistrar.RegisterDependencies(services);

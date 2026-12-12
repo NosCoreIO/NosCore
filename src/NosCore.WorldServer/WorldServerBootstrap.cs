@@ -14,7 +14,6 @@ using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Localization;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
-using NosCore.Algorithm.ExperienceService;
 using NosCore.Core;
 using NosCore.Core.Configuration;
 using NosCore.Core.Time;
@@ -59,6 +58,7 @@ using NosCore.Networking.Encoding;
 using NosCore.Networking.Encoding.Filter;
 using NosCore.Networking.SessionGroup;
 using NosCore.Networking.SessionRef;
+using NosCore.GameObject.Services.PacketHandlerService;
 using NosCore.PacketHandlers.Generated;
 using NosCore.PacketHandlers.Login;
 using NosCore.Packets;
@@ -138,6 +138,7 @@ namespace NosCore.WorldServer
             //NosCore.Controllers
             containerBuilder.RegisterTypes(GeneratedPacketHandlers.WorldHandlerTypes)
                 .AsImplementedInterfaces();
+            containerBuilder.RegisterInstance(GeneratedPacketMetadata.Instance).As<IPacketMetadataCatalog>();
 
             //NosCore.Core
             containerBuilder.RegisterModule<NetworkingModule>();
@@ -221,18 +222,7 @@ namespace NosCore.WorldServer
                     // in IServiceCollection — Autofac populates from it — keeps Wolverine
                     // codegen and Autofac runtime resolution on the same view of the world.
 
-                    // Scan the Algorithm package for *Service classes. GameObject-side
-                    // *Service/*Queue/*Ai/etc. are handled by the registrar below
-                    // with lifetime driven off the ISingletonService marker.
-                    foreach (var implType in typeof(IExperienceService).Assembly.GetTypes()
-                                 .Where(t => t.Name.EndsWith("Service") && t.IsClass && !t.IsAbstract))
-                    {
-                        foreach (var iface in implType.GetInterfaces())
-                        {
-                            services.AddTransient(iface, implType);
-                        }
-                        services.AddTransient(implType);
-                    }
+                    services.AddGeneratedAlgorithmServices();
 
                     NosCore.Database.Hosting.PersistenceModule.MirrorTo(services);
                     NosCore.GameObject.Messaging.WolverineDependencyRegistrar.RegisterDependencies(services);

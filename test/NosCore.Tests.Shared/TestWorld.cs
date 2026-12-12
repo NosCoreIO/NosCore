@@ -56,6 +56,7 @@ using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.PacketHandlerService;
+using NosCore.PacketHandlers.Generated;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.PacketHandlers.Bazaar;
@@ -446,7 +447,7 @@ namespace NosCore.Tests.Shared
                 Create<CBuyPacketHandler>(),
                 Create<CRegPacketHandler>(),
                 Create<CScalcPacketHandler>()
-            });
+            }, GeneratedPacketMetadata.Instance);
             var session = new ClientSession(
                 NullLogger<ClientSession>.Instance,
                 registry,

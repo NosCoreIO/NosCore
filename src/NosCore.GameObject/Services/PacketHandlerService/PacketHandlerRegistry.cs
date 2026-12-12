@@ -8,8 +8,6 @@ using NosCore.GameObject.Infastructure;
 using NosCore.Packets.Attributes;
 using System;
 using System.Collections.Generic;
-using System.Linq;
-using System.Reflection;
 
 namespace NosCore.GameObject.Services.PacketHandlerService
 {
@@ -17,9 +15,9 @@ namespace NosCore.GameObject.Services.PacketHandlerService
     {
         private readonly Dictionary<Type, PacketHeaderAttribute> _attributeDic = new();
         private readonly Dictionary<Type, IPacketHandler> _handlersByPacketType = new();
-        private readonly Dictionary<Type, RefusedWhileAttribute[]> _refusals = new();
+        private readonly Dictionary<Type, IReadOnlyList<RefusedWhileAttribute>> _refusals = new();
 
-        public PacketHandlerRegistry(IEnumerable<IPacketHandler> packetsHandlers)
+        public PacketHandlerRegistry(IEnumerable<IPacketHandler> packetsHandlers, IPacketMetadataCatalog metadata)
         {
             foreach (var handler in packetsHandlers)
             {
@@ -27,13 +25,13 @@ namespace NosCore.GameObject.Services.PacketHandlerService
 
                 if (!_attributeDic.ContainsKey(type))
                 {
-                    var attr = type.GetCustomAttribute<PacketHeaderAttribute>(true);
+                    var attr = metadata.GetHeader(type);
                     if (attr != null)
                     {
                         _attributeDic.Add(type, attr);
                     }
 
-                    _refusals.Add(type, type.GetCustomAttributes<RefusedWhileAttribute>(true).ToArray());
+                    _refusals.Add(type, metadata.GetRefusals(type));
                 }
 
                 // NOSDI003 fails the build on a duplicate, so reaching this means a handler was

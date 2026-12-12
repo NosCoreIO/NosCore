@@ -21,6 +21,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string QuestTypeHandler = "NosCore.GameObject.Services.QuestService.IQuestTypeHandler";
     private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";
     private const string HubClientSuffix = "HubClient";
+    private const string AlgorithmAnchor = "NosCore.Algorithm.ExperienceService.IExperienceService";
 
     private static readonly string[] ConventionSuffixes =
         { "Service", "Provider", "Resolver", "Calculator", "Catalog", "Queue", "Ai" };
@@ -181,7 +182,46 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             return byService != 0 ? byService : string.CompareOrdinal(a.ImplementationType, b.ImplementationType);
         });
 
-        return new RegistrationModel(registrations.ToImmutableArray(), diagnostics.ToImmutableArray());
+        var algorithm = CollectAlgorithm(compilation);
+
+        return new RegistrationModel(registrations.ToImmutableArray(), algorithm, diagnostics.ToImmutableArray());
+    }
+
+    // Every stat curve in NosCore.Algorithm is a public *Service class, registered against all
+    // of its interfaces.
+    private static ImmutableArray<Registration> CollectAlgorithm(Compilation compilation)
+    {
+        var anchor = compilation.GetTypeByMetadataName(AlgorithmAnchor);
+        if (anchor is null)
+        {
+            return ImmutableArray<Registration>.Empty;
+        }
+
+        var registrations = new List<Registration>();
+        foreach (var type in EnumerateTypes(anchor.ContainingAssembly.GlobalNamespace))
+        {
+            if (type.TypeKind != TypeKind.Class || type.IsAbstract || type.IsGenericType ||
+                type.DeclaredAccessibility != Accessibility.Public || type.ContainingType is not null ||
+                !type.Name.EndsWith("Service", System.StringComparison.Ordinal))
+            {
+                continue;
+            }
+
+            foreach (var iface in type.AllInterfaces)
+            {
+                registrations.Add(new Registration(Display(iface), Display(type), Lifetime.Transient));
+            }
+
+            registrations.Add(new Registration(Display(type), Display(type), Lifetime.Transient));
+        }
+
+        registrations.Sort(static (a, b) =>
+        {
+            var byService = string.CompareOrdinal(a.ServiceType, b.ServiceType);
+            return byService != 0 ? byService : string.CompareOrdinal(a.ImplementationType, b.ImplementationType);
+        });
+
+        return registrations.ToImmutableArray();
     }
 
     // GetTypes() returned nested types too, so the hub-client scan - which applies no
@@ -267,13 +307,25 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         sb.AppendLine("{");
         sb.AppendLine("    public static class GeneratedServiceRegistrations");
         sb.AppendLine("    {");
-        sb.AppendLine("        public static void AddGeneratedGameObjectServices(this IServiceCollection services)");
+        AppendRegistrations(sb, "AddGeneratedGameObjectServices", "Descriptors", model.Registrations);
+        sb.AppendLine();
+        AppendRegistrations(sb, "AddGeneratedAlgorithmServices", "AlgorithmDescriptors", model.AlgorithmRegistrations);
+        sb.AppendLine("    }");
+        sb.AppendLine("}");
+
+        context.AddSource("GeneratedServiceRegistrations.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
+    }
+
+    private static void AppendRegistrations(StringBuilder sb, string method, string descriptors,
+        ImmutableArray<Registration> registrations)
+    {
+        sb.Append("        public static void ").Append(method).AppendLine("(this IServiceCollection services)");
         sb.AppendLine("        {");
 
-        foreach (var registration in model.Registrations)
+        foreach (var registration in registrations)
         {
-            var method = registration.Lifetime == Lifetime.Singleton ? "AddSingleton" : "AddTransient";
-            sb.Append("            services.").Append(method).Append('<')
+            var add = registration.Lifetime == Lifetime.Singleton ? "AddSingleton" : "AddTransient";
+            sb.Append("            services.").Append(add).Append('<')
                 .Append(registration.ServiceType);
 
             if (registration.ServiceType != registration.ImplementationType)
@@ -289,10 +341,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         sb.AppendLine("        // (serviceType, implementationType, lifetime) triples, exposed so");
         sb.AppendLine("        // DependencyInjectionParityTests can diff this list against the");
         sb.AppendLine("        // reflection scan it replaced.");
-        sb.AppendLine("        public static readonly (string ServiceType, string ImplementationType, ServiceLifetime Lifetime)[] Descriptors =");
+        sb.Append("        public static readonly (string ServiceType, string ImplementationType, ServiceLifetime Lifetime)[] ")
+            .Append(descriptors).AppendLine(" =");
         sb.AppendLine("        {");
 
-        foreach (var registration in model.Registrations)
+        foreach (var registration in registrations)
         {
             var lifetime = registration.Lifetime == Lifetime.Singleton
                 ? "ServiceLifetime.Singleton"
@@ -303,10 +356,6 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         }
 
         sb.AppendLine("        };");
-        sb.AppendLine("    }");
-        sb.AppendLine("}");
-
-        context.AddSource("GeneratedServiceRegistrations.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
     // Drop every 'global::', including inside type arguments, to match the
@@ -355,15 +404,19 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
 
     private readonly struct RegistrationModel
     {
-        public RegistrationModel(ImmutableArray<Registration> registrations, ImmutableArray<DiagnosticInfo> diagnostics)
+        public RegistrationModel(ImmutableArray<Registration> registrations,
+            ImmutableArray<Registration> algorithmRegistrations, ImmutableArray<DiagnosticInfo> diagnostics)
         {
             Registrations = registrations;
+            AlgorithmRegistrations = algorithmRegistrations;
             Diagnostics = diagnostics;
         }
 
         public ImmutableArray<Registration> Registrations { get; }
+        public ImmutableArray<Registration> AlgorithmRegistrations { get; }
         public ImmutableArray<DiagnosticInfo> Diagnostics { get; }
 
-        public static RegistrationModel Empty => new(ImmutableArray<Registration>.Empty, ImmutableArray<DiagnosticInfo>.Empty);
+        public static RegistrationModel Empty => new(ImmutableArray<Registration>.Empty,
+            ImmutableArray<Registration>.Empty, ImmutableArray<DiagnosticInfo>.Empty);
     }
 }
