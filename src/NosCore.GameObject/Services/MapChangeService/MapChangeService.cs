@@ -318,10 +318,12 @@ namespace NosCore.GameObject.Services.MapChangeService
                             yield return effect;
                         }
 
-                        foreach (var mate in otherCharacter.Mates.Values.Where(m => m.Entity.HasValue))
+                        foreach (var mate in otherCharacter.Mates.Values)
                         {
-                            yield return mate.GenerateIn(accountLanguage, mate.Entity.GetValueOrDefault().PositionX,
-                                mate.Entity.GetValueOrDefault().PositionY);
+                            if (mate.Entity is { } entity)
+                            {
+                                yield return entity.GenerateIn(accountLanguage);
+                            }
                         }
                     }
 

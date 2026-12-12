@@ -11,6 +11,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
@@ -118,7 +119,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var mate = _loaded.Single();
             Assert.AreEqual(rating, mate.StarRating);
             Assert.AreEqual(rating, (byte)mate.GenerateScp(RegionType.EN).Unknow3);
-            Assert.AreEqual(rating, mate.GenerateIn(RegionType.EN, 0, 0).InNonPlayerSubPacket.NotNull().Unknow7);
+            var map = World.GetBaseMap(TestWorld.TestMapId);
+            var entity = new MateComponentBundle(map.EcsWorld.CreateMate((int)mate.MateTransportId, mate, map, 0, 0, 2), map.EcsWorld);
+            Assert.AreEqual(rating, entity.GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().Unknow7);
         }
     }
 }

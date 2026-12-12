@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             if (mate.Entity is { } entity)
             {
                 await owner.MapInstance.SendPacketAsync(entity.GenerateOut());
-                await owner.MapInstance.SendPacketAsync(mate.GenerateIn(owner.AccountLanguage, entity.PositionX, entity.PositionY));
+                await owner.MapInstance.SendPacketAsync(entity.GenerateIn(owner.AccountLanguage));
             }
 
             await owner.SendPacketAsync(mate.GenerateScp(owner.AccountLanguage));
