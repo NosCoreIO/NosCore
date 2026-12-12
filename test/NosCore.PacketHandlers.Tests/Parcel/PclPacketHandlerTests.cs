@@ -13,6 +13,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MailService;
 using NosCore.PacketHandlers.Parcel;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.ServerPackets.Chats;
@@ -45,6 +46,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IParcelClaimService, ParcelClaimService>();
             Session = await World.CreateSessionAsync();
             Item = World.GenerateItemProvider();
             MailHttpClient = World.Freeze<Mock<IMailHub>>();
