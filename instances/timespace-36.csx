@@ -29,11 +29,10 @@ public class TimeSpace36 : TimeSpaceScript
         var fifthPass = Room(4206, 4, 5);
         var lastStand = Room(4206, 4, 4);
 
-        entrance.Portal(new(14, 1), firstPass, new(14, 28), locked: false);
+        entrance.Connect(new(14, 1), firstPass, new(14, 28), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        firstPass.Portal(new(14, 28), entrance, new(14, 1), locked: false);
-        firstPass.Portal(new(1, 15), firstBattle, new(28, 15), locked: false);
+        var (_, firstBattleEast) = firstPass.Connect(new(1, 15), firstBattle, new(28, 15), locked: false, backLocked: true);
         firstPass.Spawn(
             Monster(67).At(14, 26).OnDeath(r => r.Spawn(
                 Monster(61).At(18, 14))),
@@ -44,8 +43,7 @@ public class TimeSpace36 : TimeSpaceScript
                         Monster(67).At(22, 15).Bonus())))))),
             Monster(61).At(11, 9).Bonus());
 
-        var firstBattleNorth = firstBattle.Portal(new(14, 1), secondPass, new(14, 28));
-        var firstBattleEast = firstBattle.Portal(new(28, 15), firstPass, new(1, 15));
+        var (firstBattleNorth, _) = firstBattle.Connect(new(14, 1), secondPass, new(14, 28), backLocked: false);
         firstBattle.Spawn(Npc(116).At(19, 21).Ally(), Npc(122).At(14, 19).Ally(), Npc(122).At(10, 19).Ally());
         firstBattle.Spawn(
             Monster(149).At(22, 15),
@@ -57,13 +55,11 @@ public class TimeSpace36 : TimeSpaceScript
                     Monster(152).At(21, 19).Bonus())))));
         firstBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(firstBattleNorth, firstBattleEast)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstBattleNorth, firstBattleEast)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(150)));
 
-        secondPass.Portal(new(14, 1), secondBattle, new(14, 28), locked: false);
-        secondPass.Portal(new(14, 28), firstBattle, new(14, 1), locked: false);
+        var (_, secondBattleSouth) = secondPass.Connect(new(14, 1), secondBattle, new(14, 28), locked: false, backLocked: true);
         secondPass.Spawn(
             Monster(67).At(20, 16).OnDeath(r => r.Spawn(
                 Monster(61).At(18, 14).OnDeath(r => r.Spawn(
@@ -71,8 +67,7 @@ public class TimeSpace36 : TimeSpaceScript
                         Monster(67).At(7, 16).Bonus())))))),
             Monster(67).At(19, 9).Bonus());
 
-        var secondBattleEast = secondBattle.Portal(new(28, 15), firstCamp, new(1, 15));
-        var secondBattleSouth = secondBattle.Portal(new(14, 28), secondPass, new(14, 1));
+        var (secondBattleEast, _) = secondBattle.Connect(new(28, 15), firstCamp, new(1, 15), backLocked: false);
         secondBattle.Spawn(Npc(116).At(19, 21).Ally(), Npc(122).At(15, 19).Ally(), Npc(122).At(10, 19).Ally(),
             Npc(116).At(5, 18).Ally());
         secondBattle.Spawn(
@@ -87,18 +82,15 @@ public class TimeSpace36 : TimeSpaceScript
             Monster(149).At(12, 10));
         secondBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(secondBattleEast, secondBattleSouth)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondBattleEast, secondBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(120)));
 
-        firstCamp.Portal(new(28, 15), thirdBattle, new(1, 15), locked: false);
-        firstCamp.Portal(new(1, 15), secondBattle, new(28, 15), locked: false);
+        var (_, thirdBattleWest) = firstCamp.Connect(new(28, 15), thirdBattle, new(1, 15), locked: false, backLocked: true);
         firstCamp.Spawn(Npc(319).At(8, 14));
         firstCamp.OnEnter(r => r.Dialog(6152));
 
-        var thirdBattleNorth = thirdBattle.Portal(new(15, 1), thirdPass, new(14, 28));
-        var thirdBattleWest = thirdBattle.Portal(new(1, 15), firstCamp, new(28, 15));
+        var (thirdBattleNorth, _) = thirdBattle.Connect(new(15, 1), thirdPass, new(14, 28), backLocked: false);
         thirdBattle.Spawn(
             Npc(116).At(19, 21).Ally().OnDeath(r => r.Spawn(Monster(152).At(7, 12))),
             Npc(122).At(14, 19).Ally(),
@@ -117,13 +109,11 @@ public class TimeSpace36 : TimeSpaceScript
             Monster(149).At(4, 14));
         thirdBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(thirdBattleNorth, thirdBattleWest)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(thirdBattleNorth, thirdBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(120)));
 
-        thirdPass.Portal(new(28, 15), fourthBattle, new(1, 15), locked: false);
-        thirdPass.Portal(new(14, 28), thirdBattle, new(15, 1), locked: false);
+        var (_, fourthBattleWest) = thirdPass.Connect(new(28, 15), fourthBattle, new(1, 15), locked: false, backLocked: true);
         thirdPass.Spawn(
             Monster(67).At(15, 27).Bonus().OnDeath(r => r.Spawn(
                 Monster(61).At(18, 14).Bonus().OnDeath(r => r.Spawn(
@@ -134,8 +124,7 @@ public class TimeSpace36 : TimeSpaceScript
                 Monster(67).At(19, 9).Bonus(),
                 Monster(67).At(22, 15))));
 
-        var fourthBattleNorth = fourthBattle.Portal(new(15, 1), fourthPass, new(14, 28));
-        var fourthBattleWest = fourthBattle.Portal(new(1, 15), thirdPass, new(28, 15));
+        var (fourthBattleNorth, _) = fourthBattle.Connect(new(15, 1), fourthPass, new(14, 28), backLocked: false);
         fourthBattle.Spawn(Npc(122).At(17, 19).Ally(), Npc(122).At(14, 19).Ally(), Npc(122).At(10, 19).Ally(),
             Npc(116).At(6, 19).Ally());
         fourthBattle.Spawn(
@@ -149,13 +138,11 @@ public class TimeSpace36 : TimeSpaceScript
             Monster(149).At(4, 14));
         fourthBattle.OnEnter(r => r.Dialog(6151).Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(fourthBattleNorth, fourthBattleWest)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fourthBattleNorth, fourthBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .AddTime(TimeSpan.FromSeconds(150)));
 
-        fourthPass.Portal(new(14, 28), fourthBattle, new(15, 1), locked: false);
-        fourthPass.Portal(new(1, 15), secondCamp, new(28, 15), locked: false);
+        fourthPass.Connect(new(1, 15), secondCamp, new(28, 15), locked: false);
         fourthPass.Spawn(
             Monster(67).At(15, 27).OnDeath(r => r.Spawn(
                 Monster(61).At(18, 14))),
@@ -169,13 +156,11 @@ public class TimeSpace36 : TimeSpaceScript
                     Monster(67).At(22, 15).Bonus())))),
             Monster(61).At(12, 11).Bonus());
 
-        secondCamp.Portal(new(28, 15), fourthPass, new(1, 15), locked: false);
-        secondCamp.Portal(new(1, 15), fifthBattle, new(28, 15), locked: false);
+        var (_, fifthBattleEast) = secondCamp.Connect(new(1, 15), fifthBattle, new(28, 15), locked: false, backLocked: true);
         secondCamp.Spawn(Npc(319).At(14, 15));
         secondCamp.OnEnter(r => r.Dialog(6152));
 
-        var fifthBattleNorth = fifthBattle.Portal(new(14, 1), fifthPass, new(14, 28));
-        var fifthBattleEast = fifthBattle.Portal(new(28, 15), secondCamp, new(1, 15));
+        var (fifthBattleNorth, _) = fifthBattle.Connect(new(14, 1), fifthPass, new(14, 28), backLocked: false);
         fifthBattle.Spawn(Npc(122).At(23, 20).Ally(), Npc(116).At(21, 17).Ally(), Npc(122).At(17, 19).Ally(),
             Npc(122).At(14, 19).Ally(), Npc(122).At(10, 19).Ally(), Npc(116).At(6, 19).Ally());
         fifthBattle.Spawn(
@@ -195,13 +180,11 @@ public class TimeSpace36 : TimeSpaceScript
         fifthBattle.Spawn(Item(1042).At(20, 6), Item(1042).At(9, 6));
         fifthBattle.OnEnter(r => r.Dialog(6151))
             .OnCleared(r => r
-                .Unlock(fifthBattleNorth, fifthBattleEast)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fifthBattleNorth, fifthBattleEast)
                 .AddTime(TimeSpan.FromSeconds(150))
                 .Dialog(6153));
 
-        fifthPass.Portal(new(14, 1), lastStand, new(14, 28), locked: false);
-        fifthPass.Portal(new(14, 28), fifthBattle, new(14, 1), locked: false);
+        var (_, lastStandSouth) = fifthPass.Connect(new(14, 1), lastStand, new(14, 28), locked: false, backLocked: true);
         fifthPass.Spawn(
             Monster(67).At(14, 26).OnDeath(r => r.Spawn(
                 Monster(61).At(17, 17).OnDeath(r => r.Spawn(
@@ -213,7 +196,6 @@ public class TimeSpace36 : TimeSpaceScript
             Monster(61).At(9, 9).Bonus());
 
         var exit = lastStand.Exit(new(14, 1));
-        var lastStandSouth = lastStand.Portal(new(14, 28), fifthPass, new(14, 1));
         lastStand.Spawn(Npc(122).At(20, 21).Ally(), Npc(122).At(14, 22).Ally(), Npc(329).At(14, 20).Ally(),
             Npc(122).At(8, 21).Ally());
         lastStand.OnEnter(r => r.Dialog(6154))
@@ -233,8 +215,7 @@ public class TimeSpace36 : TimeSpaceScript
                     Monster(149).At(24, 13).Bonus()))))
             .OnCleared(r => r
                 .Unlock(exit)
-                .Unlock(lastStandSouth)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(lastStandSouth)
                 .Dialog(6155));
     }
 }

@@ -41,17 +41,16 @@ public class TimeSpace9 : TimeSpaceScript
         var picket = Room(4004, 4, 2);
         var hall = Room(4004, 5, 2);
 
-        entrance.Portal(new(17, 9), picket, new(0, 9), locked: false);
+        entrance.Connect(new(17, 9), picket, new(0, 9), locked: false, backLocked: true);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        var picketToHall = picket.Portal(new(17, 9), hall, new(0, 9));
+        var (picketToHall, _) = picket.Connect(new(17, 9), hall, new(0, 9), backLocked: false);
         picket.OnEnter(r => r.Dialog(6175).Say(LanguageKey.TIMESPACE_MINERS_PROTESTING))
             .OnDialogClosed(6175, r => r
                 .Spawn(Monster(105).At(6, 8), Monster(105).At(3, 10))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(picketToHall)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(picketToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         hall.Spawn(Monster(105).At(15, 10), Monster(108).At(9, 9), Monster(108).At(1, 8));
@@ -88,7 +87,8 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | On a room | Meaning |
 |---|---|
 | `Spawn(monsters…)`, `Spawn(npcs…)`, `Spawn(items…)` | What the room holds from the start |
-| `Portal(at, to, arrival, locked)` | A one-way portal, kept as a handle to unlock later; one per pair of rooms |
+| `Connect(at, to, arrival, locked, backLocked)` | A portal each way, at leading to arrival and arrival back to at, returned as the pair `(There, Back)` to unlock later; the way back is locked like the way there unless `backLocked` says otherwise |
+| `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most |
 | `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button |
 | `Switch(at, off, on)` | A lever each use switches back and forth, with `OnSwitchedOn(step)`, `OnFirstSwitchedOn(step)` (after `OnSwitchedOn`, the first time only) and `OnSwitchedOff(step)` |
 | `Sculpture(at, off, on)` | A sculpture, moved without a word, with `OnUse(step)` |
@@ -136,6 +136,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 |---|---|
 | `Say(message)` | A line for everyone in the run: a `Game18NConstString` first, a `LanguageKey` when the client has no text |
 | `Unlock(portals…)`, `Unlock(exit)` | Opens them |
+| `OpenDoor(portals…)`, `OpenDoor(exit)` | Opens them and tells the run a door has opened |
 | `Lock(portals…)` | Shuts them again |
 | `AddTime(length)` | More time on the run's clock, doubled in Loser Mode |
 | `Succeed()`, `Fail()` | Ends the run |
@@ -163,8 +164,7 @@ holdout.OnDialogClosed(6097, r => r
         .Say(Game18NConstString.EnemiesReinforcements)
         .Spawn(Monster(338).At(11, 20), Monster(338).At(11, 22)))
     .OnClockOut(r => r
-        .Unlock(holdoutToCrossing, crossingToDescent)
-        .Say(Game18NConstString.ADoorHasOpened));
+        .OpenDoor(holdoutToCrossing, crossingToDescent));
 ```
 
 ### Testing a script

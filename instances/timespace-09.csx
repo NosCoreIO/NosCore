@@ -39,43 +39,36 @@ public class TimeSpace9 : TimeSpaceScript
         var antechamber = Room(4005, 4, 7);
         var den = Room(2102, 5, 7);
 
-        entrance.Portal(new(17, 9), picket, new(0, 9), locked: false);
+        entrance.Connect(new(17, 9), picket, new(0, 9), locked: false, backLocked: true);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        var picketToHall = picket.Portal(new(17, 9), hall, new(0, 9));
-        picket.Portal(new(0, 9), entrance, new(17, 9));
+        var (picketToHall, _) = picket.Connect(new(17, 9), hall, new(0, 9), backLocked: false);
         picket.OnEnter(r => r.Dialog(6175).Say(LanguageKey.TIMESPACE_MINERS_PROTESTING))
             .OnDialogClosed(6175, r => r
                 .Spawn(Monster(105).At(6, 8), Monster(105).At(3, 10))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(picketToHall)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(picketToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        hall.Portal(new(17, 9), junction, new(0, 9), locked: false);
-        hall.Portal(new(0, 9), picket, new(17, 9), locked: false);
+        var (_, junctionToHall) = hall.Connect(new(17, 9), junction, new(0, 9), locked: false, backLocked: true);
         hall.Spawn(Monster(105).At(15, 10), Monster(108).At(9, 9), Monster(108).At(1, 8));
 
-        var junctionToEastHall = junction.Portal(new(17, 9), eastHall, new(0, 9));
-        var junctionToShaft = junction.Portal(new(8, 17), shaft, new(8, 0));
-        var junctionToHall = junction.Portal(new(0, 9), hall, new(17, 9));
+        var (junctionToEastHall, _) = junction.Connect(new(17, 9), eastHall, new(0, 9), backLocked: false);
+        var (junctionToShaft, _) = junction.Connect(new(8, 17), shaft, new(8, 0), backLocked: false);
         junction.OnEnter(r => r.Dialog(6176))
             .OnDialogClosed(6176, r => r
                 .Spawn(Monster(105).At(5, 10), Monster(105).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(junctionToEastHall, junctionToHall)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(junctionToEastHall, junctionToHall)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        eastHall.Portal(new(17, 9), eastLever, new(0, 9), locked: false);
-        eastHall.Portal(new(0, 9), junction, new(17, 9), locked: false);
+        var (_, eastLeverToEastHall) = eastHall.Connect(new(17, 9), eastLever, new(0, 9), locked: false, backLocked: true);
         eastHall.Spawn(
             Monster(105).At(7, 7).OnDeath(r => r.Spawn(Monster(105).At(14, 9))),
             Monster(105).At(3, 9).OnDeath(r => r.Spawn(Monster(108).At(10, 9).Bonus(), Monster(108).At(12, 8))));
 
-        var eastLeverToEastHall = eastLever.Portal(new(0, 9), eastHall, new(17, 9));
         eastLever.Lever(new(9, 9)).OnUse(r => r
             .Say(Game18NConstString.NewGoal)
             .Unlock(junctionToShaft));
@@ -90,18 +83,15 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Say(LanguageKey.TIMESPACE_DEAD_END_TURN_BACK));
 
-        shaft.Portal(new(8, 0), junction, new(8, 17), locked: false);
-        shaft.Portal(new(8, 17), lowerShaft, new(8, 0), locked: false);
+        shaft.Connect(new(8, 17), lowerShaft, new(8, 0), locked: false);
         shaft.Spawn(Monster(108).At(10, 10), Monster(108).At(9, 4));
 
-        lowerShaft.Portal(new(8, 0), shaft, new(8, 17), locked: false);
-        lowerShaft.Portal(new(8, 17), crossroads, new(8, 0), locked: false);
+        var (_, crossroadsToLowerShaft) = lowerShaft.Connect(new(8, 17), crossroads, new(8, 0), locked: false, backLocked: true);
         lowerShaft.Spawn(Monster(105).At(10, 5), Monster(105).At(8, 7).Bonus());
 
-        var crossroadsToLowerShaft = crossroads.Portal(new(8, 0), lowerShaft, new(8, 17));
-        var crossroadsToGallery = crossroads.Portal(new(17, 9), gallery, new(0, 9));
-        var crossroadsToSouthHall = crossroads.Portal(new(8, 17), southHall, new(8, 0));
-        var crossroadsToWestHall = crossroads.Portal(new(0, 9), westHall, new(17, 9));
+        var (crossroadsToGallery, _) = crossroads.Connect(new(17, 9), gallery, new(0, 9), backLocked: false);
+        var (crossroadsToSouthHall, southHallToCrossroads) = crossroads.Connect(new(8, 17), southHall, new(8, 0));
+        var (crossroadsToWestHall, _) = crossroads.Connect(new(0, 9), westHall, new(17, 9), backLocked: false);
         crossroads.OnEnter(r => r.Dialog(6178).Say(LanguageKey.TIMESPACE_MINERS_PROTESTING))
             .OnDialogClosed(6178, r => r
                 .Spawn(Monster(105).At(4, 11).OnDeath(r => r.Spawn(Monster(108).At(8, 10))), Monster(105).At(4, 9))
@@ -112,8 +102,7 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var southHallToCrossroads = southHall.Portal(new(8, 0), crossroads, new(8, 17));
-        var southHallToSouthLever = southHall.Portal(new(8, 17), southLever, new(8, 0));
+        var (southHallToSouthLever, southLeverToSouthHall) = southHall.Connect(new(8, 17), southLever, new(8, 0));
         southHall.OnEnter(r => r.Dialog(6179))
             .OnDialogClosed(6179, r => r
                 .Spawn(
@@ -122,11 +111,9 @@ public class TimeSpace9 : TimeSpaceScript
                         Monster(105).At(8, 10).OnDeath(r => r.Spawn(Monster(105).At(10, 16))))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(southHallToCrossroads, southHallToSouthLever)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(southHallToCrossroads, southHallToSouthLever)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var southLeverToSouthHall = southLever.Portal(new(8, 0), southHall, new(8, 17));
         southLever.Lever(new(9, 9)).OnUse(r => r
             .Say(Game18NConstString.NewGoal)
             .Unlock(crossroadsToGallery));
@@ -140,17 +127,14 @@ public class TimeSpace9 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        gallery.Portal(new(17, 9), farGallery, new(0, 9), locked: false);
-        gallery.Portal(new(0, 9), crossroads, new(17, 9), locked: false);
+        gallery.Connect(new(17, 9), farGallery, new(0, 9), locked: false);
         gallery.Spawn(Monster(108).At(1, 9).Bonus().OnDeath(r => r.Spawn(Monster(108).At(6, 8))));
 
-        farGallery.Portal(new(17, 9), galleryLever, new(0, 9), locked: false);
-        farGallery.Portal(new(0, 9), gallery, new(17, 9), locked: false);
+        var (_, galleryLeverToFarGallery) = farGallery.Connect(new(17, 9), galleryLever, new(0, 9), locked: false, backLocked: true);
         farGallery.Spawn(
             Monster(105).At(5, 8).OnDeath(r => r.Spawn(Monster(108).At(12, 9), Monster(108).At(16, 8).Bonus())),
             Monster(105).At(3, 10));
 
-        var galleryLeverToFarGallery = galleryLever.Portal(new(0, 9), farGallery, new(17, 9));
         galleryLever.Lever(new(9, 9)).OnUse(r => r.Say(Game18NConstString.NewGoal));
         galleryLever.OnEnter(r => r.Dialog(6181))
             .OnDialogClosed(6181, r => r.Spawn(Monster(108).At(5, 8), Monster(105).At(4, 10)))
@@ -161,23 +145,19 @@ public class TimeSpace9 : TimeSpaceScript
                 .Dialog(6182)
                 .Unlock(crossroadsToWestHall));
 
-        westHall.Portal(new(17, 9), crossroads, new(0, 9), locked: false);
-        westHall.Portal(new(0, 9), westJunction, new(17, 9), locked: false);
+        westHall.Connect(new(0, 9), westJunction, new(17, 9), locked: false, backLocked: true);
         westHall.Spawn(Monster(106).At(4, 7).OnDeath(r => r.Spawn(Monster(106).At(3, 9))));
 
-        var westJunctionToNorthLever = westJunction.Portal(new(8, 0), northLever, new(8, 17));
-        westJunction.Portal(new(17, 9), westHall, new(0, 9));
-        var westJunctionToWestGallery = westJunction.Portal(new(0, 9), westGallery, new(17, 9));
+        var (westJunctionToNorthLever, northLeverToWestJunction) = westJunction.Connect(new(8, 0), northLever, new(8, 17));
+        var (westJunctionToWestGallery, _) = westJunction.Connect(new(0, 9), westGallery, new(17, 9), backLocked: false);
         westJunction.OnEnter(r => r.Dialog(6183))
             .OnDialogClosed(6183, r => r
                 .Spawn(Monster(105).At(13, 9), Monster(108).At(8, 7).OnDeath(r => r.Spawn(Monster(105).At(10, 5))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(westJunctionToNorthLever)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(westJunctionToNorthLever)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var northLeverToWestJunction = northLever.Portal(new(8, 17), westJunction, new(8, 0));
         northLever.Lever(new(8, 7)).OnUse(r => r
             .AddTime(TimeSpan.FromSeconds(167))
             .Say(Game18NConstString.NewGoal)
@@ -187,18 +167,15 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(7, 12), Monster(105).At(7, 10))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(northLeverToWestJunction)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(northLeverToWestJunction)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        westGallery.Portal(new(17, 9), westJunction, new(0, 9), locked: false);
-        var westGalleryToDescent = westGallery.Portal(new(8, 17), descent, new(8, 0));
-        westGallery.Portal(new(0, 9), westLever, new(17, 9), locked: false);
+        var (westGalleryToDescent, _) = westGallery.Connect(new(8, 17), descent, new(8, 0), backLocked: false);
+        var (_, westLeverToWestGallery) = westGallery.Connect(new(0, 9), westLever, new(17, 9), locked: false, backLocked: true);
         westGallery.Spawn(
             Monster(105).At(16, 8),
             Monster(105).At(14, 9).OnDeath(r => r.Spawn(Monster(105).At(3, 9))));
 
-        var westLeverToWestGallery = westLever.Portal(new(17, 9), westGallery, new(0, 9));
         westLever.Lever(new(7, 7)).OnUse(r => r
             .AddTime(TimeSpan.FromSeconds(142))
             .Say(Game18NConstString.NewGoal)
@@ -208,27 +185,22 @@ public class TimeSpace9 : TimeSpaceScript
                 .Spawn(Monster(105).At(10, 9).OnDeath(r => r.Spawn(Monster(105).At(13, 9))), Monster(105).At(8, 8))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(westLeverToWestGallery)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(westLeverToWestGallery)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        descent.Portal(new(8, 0), westGallery, new(8, 17), locked: false);
-        descent.Portal(new(8, 17), lowerDescent, new(8, 0), locked: false);
+        descent.Connect(new(8, 17), lowerDescent, new(8, 0), locked: false);
         descent.Spawn(Monster(106).At(11, 5).OnDeath(r => r.Spawn(Monster(106).At(8, 10))));
 
-        lowerDescent.Portal(new(8, 0), descent, new(8, 17), locked: false);
-        lowerDescent.Portal(new(17, 9), antechamber, new(0, 9), locked: false);
+        lowerDescent.Connect(new(17, 9), antechamber, new(0, 9), locked: false);
         lowerDescent.Spawn(Monster(105).At(9, 6), Monster(105).At(9, 2));
 
-        antechamber.Portal(new(17, 9), den, new(7, 19), locked: false);
-        antechamber.Portal(new(0, 9), lowerDescent, new(17, 9), locked: false);
+        antechamber.Connect(new(17, 9), den, new(7, 19), locked: false, backLocked: true);
         antechamber.Spawn(
             Monster(105).At(17, 10),
             Monster(105).At(15, 9),
             Monster(106).At(13, 8).Bonus(),
             Monster(108).At(10, 8));
 
-        den.Portal(new(7, 19), antechamber, new(17, 9));
         den.OnEnter(r => r.Dialog(6187))
             .OnDialogClosed(6187, r => r
                 .Spawn(

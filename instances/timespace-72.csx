@@ -39,24 +39,20 @@ public class TimeSpace72 : TimeSpaceScript
         var westEnd = Room(4644, 3, 4);
         var lastStand = Room(4642, 4, 3);
 
-        entrance.Portal(new(37, 21), firstTalk, new(4, 20), locked: false);
+        entrance.Connect(new(37, 21), firstTalk, new(4, 20), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        firstTalk.Portal(new(20, 38), secondTalk, new(22, 4), locked: false);
-        firstTalk.Portal(new(4, 20), entrance, new(37, 21), locked: false);
+        firstTalk.Connect(new(20, 38), secondTalk, new(22, 4), locked: false);
         firstTalk.OnEnter(r => r.Dialog(7132));
 
-        secondTalk.Portal(new(22, 4), firstTalk, new(20, 38), locked: false);
-        secondTalk.Portal(new(4, 23), thirdTalk, new(37, 21), locked: false);
+        secondTalk.Connect(new(4, 23), thirdTalk, new(37, 21), locked: false);
         secondTalk.OnEnter(r => r.Dialog(7133));
 
-        thirdTalk.Portal(new(37, 21), secondTalk, new(4, 23), locked: false);
-        thirdTalk.Portal(new(4, 22), troupe, new(38, 23), locked: false);
+        var (_, troupeEast) = thirdTalk.Connect(new(4, 22), troupe, new(38, 23), locked: false, backLocked: true);
         thirdTalk.OnEnter(r => r.Dialog(7134));
 
         // The troupe joins the party here and must be kept alive to the end.
-        var troupeNorth = troupe.Portal(new(22, 4), firstBattle, new(22, 37));
-        var troupeEast = troupe.Portal(new(38, 23), thirdTalk, new(4, 22));
+        var (troupeNorth, firstBattleSouth) = troupe.Connect(new(22, 4), firstBattle, new(22, 37));
         troupe.Spawn(Npc(460).At(27, 21).Escort());
         troupe.OnEnter(r => r.Dialog(7135))
             .OnDialogClosed(7135, r => r
@@ -68,12 +64,10 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(3, r => r.Spawn(Monster(447).At(16, 15), Monster(446).At(21, 28)))
             .OnKills(5, r => r.Spawn(Monster(447).At(16, 24), Monster(447).At(21, 11)))
             .OnCleared(r => r
-                .Unlock(troupeNorth, troupeEast)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(troupeNorth, troupeEast)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var firstBattleNorth = firstBattle.Portal(new(21, 5), secondBattle, new(21, 38));
-        var firstBattleSouth = firstBattle.Portal(new(22, 37), troupe, new(22, 4));
+        var (firstBattleNorth, secondBattleSouth) = firstBattle.Connect(new(21, 5), secondBattle, new(21, 38));
         firstBattle.Spawn(
                 Monster(188).At(30, 23),
                 Monster(446).At(18, 21).Bonus())
@@ -82,12 +76,10 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(4, r => r.Spawn(Monster(446).At(13, 32)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(firstBattleNorth, firstBattleSouth)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstBattleNorth, firstBattleSouth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var secondBattleEast = secondBattle.Portal(new(38, 20), thirdBattle, new(4, 22));
-        var secondBattleSouth = secondBattle.Portal(new(21, 38), firstBattle, new(21, 5));
+        var (secondBattleEast, thirdBattleWest) = secondBattle.Connect(new(38, 20), thirdBattle, new(4, 22));
         secondBattle.Spawn(
                 Monster(188).At(32, 34),
                 Monster(188).At(26, 35).Bonus())
@@ -96,12 +88,10 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(6, r => r.Spawn(Monster(446).At(15, 33), Monster(447).At(25, 17)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(secondBattleEast, secondBattleSouth)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondBattleEast, secondBattleSouth)
                 .Dialog(7136));
 
-        var thirdBattleEast = thirdBattle.Portal(new(37, 21), keyRoom, new(4, 23));
-        var thirdBattleWest = thirdBattle.Portal(new(4, 22), secondBattle, new(38, 20));
+        var (thirdBattleEast, _) = thirdBattle.Connect(new(37, 21), keyRoom, new(4, 23));
         thirdBattle.Spawn(
                 Monster(188).At(26, 26),
                 Monster(188).At(18, 29).Bonus())
@@ -110,21 +100,17 @@ public class TimeSpace72 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(447).At(19, 14)))
             .OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(thirdBattleEast, thirdBattleWest)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(thirdBattleEast, thirdBattleWest)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Its way back never opens; the sealed key opens its way on and the way to the exit room.
-        var keyRoomNorth = keyRoom.Portal(new(22, 4), crossroads, new(22, 37));
-        keyRoom.Portal(new(4, 23), thirdBattle, new(37, 21));
+        var (keyRoomNorth, _) = keyRoom.Connect(new(22, 4), crossroads, new(22, 37));
 
         // Its way back to the key room never opens.
-        crossroads.Portal(new(36, 21), eastHall, new(4, 21), locked: false);
-        crossroads.Portal(new(22, 37), keyRoom, new(22, 4));
-        crossroads.Portal(new(5, 21), westHall, new(38, 21), locked: false);
+        crossroads.Connect(new(36, 21), eastHall, new(4, 21), locked: false);
+        crossroads.Connect(new(5, 21), westHall, new(38, 21), locked: false);
 
-        eastHall.Portal(new(38, 21), eastEnd, new(4, 23), locked: false);
-        eastHall.Portal(new(4, 21), crossroads, new(36, 21), locked: false);
+        eastHall.Connect(new(38, 21), eastEnd, new(4, 23), locked: false);
         eastHall.Spawn(
                 Monster(446).At(32, 26),
                 Monster(447).At(21, 31),
@@ -132,16 +118,14 @@ public class TimeSpace72 : TimeSpaceScript
                 Monster(188).At(10, 16))
             .OnKills(2, r => r.Spawn(Monster(446).At(23, 17)));
 
-        eastEnd.Portal(new(4, 23), eastHall, new(38, 21), locked: false);
         eastEnd.Spawn(
                 Monster(188).At(23, 16).Bonus(),
                 Monster(446).At(19, 21),
                 Monster(447).At(8, 17))
             .OnKills(2, r => r.Spawn(Monster(447).At(27, 29)));
 
-        var westHallNorth = westHall.Portal(new(20, 4), lastStand, new(22, 37));
-        westHall.Portal(new(38, 21), crossroads, new(5, 21), locked: false);
-        westHall.Portal(new(4, 21), westEnd, new(38, 23), locked: false);
+        var (westHallNorth, _) = westHall.Connect(new(20, 4), lastStand, new(22, 37));
+        westHall.Connect(new(4, 21), westEnd, new(38, 23), locked: false);
         westHall.Spawn(
                 Monster(447).At(19, 22).Bonus(),
                 Monster(446).At(15, 16))
@@ -158,14 +142,12 @@ public class TimeSpace72 : TimeSpaceScript
                 .In(westHall)
                 .Unlock(westHallNorth));
 
-        westEnd.Portal(new(38, 23), westHall, new(4, 21), locked: false);
         westEnd.Spawn(Monster(188).At(35, 25).Bonus())
             .OnKills(1, r => r.Spawn(Monster(447).At(21, 20), Monster(446).At(24, 18)))
             .OnKills(2, r => r.Spawn(Monster(447).At(16, 13), Monster(446).At(29, 24)))
             .OnKills(4, r => r.Spawn(Monster(447).At(18, 27), Monster(446).At(27, 13)));
 
         // The last stand sends a wave every 30 seconds for two and a half minutes, then opens the exit.
-        lastStand.Portal(new(22, 37), westHall, new(20, 4));
         var exit = lastStand.Exit(new(21, 5));
         exit.OnReached(r => r.Say(Game18NConstString.PleaseWait));
         lastStand.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(150)))
@@ -185,8 +167,7 @@ public class TimeSpace72 : TimeSpaceScript
                 .Spawn(Monster(188).At(28, 10), Monster(188).At(32, 36))
                 .Say(Game18NConstString.EnemiesReinforcements), from: TimeSpan.FromSeconds(120), times: 1)
             .OnClockOut(r => r
-                .Unlock(exit)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(exit)
                 .Dialog(7138));
     }
 }

@@ -29,16 +29,14 @@ public class TimeSpace15 : TimeSpaceScript
         var failedAttack = Room(4012, 4, 2);
         var way = Room(4004, 5, 2);
 
-        entrance.Portal(new(17, 9), camp, new(0, 9), locked: false);
+        entrance.Connect(new(17, 9), camp, new(0, 9), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        camp.Portal(new(17, 9), floor1, new(0, 9), locked: false);
-        camp.Portal(new(0, 9), entrance, new(17, 9), locked: false);
+        var (_, floor1ToCamp) = camp.Connect(new(17, 9), floor1, new(0, 9), locked: false, backLocked: true);
         camp.Spawn(Npc(317).At(3, 8).Escort());
         camp.OnEnter(r => r.Dialog(6189));
 
-        var floor1ToFloor2 = floor1.Portal(new(8, 0), floor2, new(8, 17));
-        var floor1ToCamp = floor1.Portal(new(0, 9), camp, new(17, 9));
+        var (floor1ToFloor2, floor2ToFloor1) = floor1.Connect(new(8, 0), floor2, new(8, 17));
         floor1.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(8, 9), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8), Npc(337).At(3, 9));
         floor1.Spawn(
             Monster(109).At(11, 6).Bonus(),
@@ -49,12 +47,10 @@ public class TimeSpace15 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Dialog(6190))
             .OnCleared(r => r
-                .Unlock(floor1ToFloor2, floor1ToCamp)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor1ToFloor2, floor1ToCamp)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor2ToFloor3 = floor2.Portal(new(8, 0), floor3, new(8, 17));
-        var floor2ToFloor1 = floor2.Portal(new(8, 17), floor1, new(8, 0));
+        var (floor2ToFloor3, floor3ToFloor2) = floor2.Connect(new(8, 0), floor3, new(8, 17));
         floor2.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(7, 11), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8));
         floor2.OnEnter(r => r
                 .Dialog(6190)
@@ -68,12 +64,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor2ToFloor3, floor2ToFloor1)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor2ToFloor3, floor2ToFloor1)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor3ToFloor4 = floor3.Portal(new(8, 0), floor4, new(8, 17));
-        var floor3ToFloor2 = floor3.Portal(new(8, 17), floor2, new(8, 0));
+        var (floor3ToFloor4, floor4ToFloor3) = floor3.Connect(new(8, 0), floor4, new(8, 17));
         floor3.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(7, 11), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8));
         floor3.OnEnter(r => r
                 .Dialog(6190)
@@ -86,12 +80,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor3ToFloor4, floor3ToFloor2)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor3ToFloor4, floor3ToFloor2)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor4ToFloor5 = floor4.Portal(new(8, 0), floor5, new(8, 17));
-        var floor4ToFloor3 = floor4.Portal(new(8, 17), floor3, new(8, 0));
+        var (floor4ToFloor5, floor5ToFloor4) = floor4.Connect(new(8, 0), floor5, new(8, 17));
         floor4.Spawn(Npc(320).At(14, 9), Npc(320).At(12, 10), Npc(320).At(9, 12), Npc(320).At(9, 10), Npc(320).At(9, 7), Npc(320).At(7, 7), Npc(320).At(6, 10), Npc(320).At(4, 9), Npc(320).At(6, 7));
         floor4.Spawn(
             Monster(108).At(16, 9),
@@ -105,12 +97,10 @@ public class TimeSpace15 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES)
                 .Dialog(6190))
             .OnCleared(r => r
-                .Unlock(floor4ToFloor5, floor4ToFloor3)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor4ToFloor5, floor4ToFloor3)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor5ToFloor6 = floor5.Portal(new(8, 0), floor6, new(8, 17));
-        var floor5ToFloor4 = floor5.Portal(new(8, 17), floor4, new(8, 0));
+        var (floor5ToFloor6, floor6ToFloor5) = floor5.Connect(new(8, 0), floor6, new(8, 17));
         floor5.Spawn(Npc(320).At(14, 9), Npc(320).At(12, 10), Npc(320).At(9, 12), Npc(320).At(9, 10), Npc(320).At(9, 7), Npc(320).At(7, 7), Npc(320).At(6, 10), Npc(320).At(4, 9), Npc(320).At(3, 7));
         floor5.OnEnter(r => r
                 .Dialog(6190)
@@ -125,12 +115,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor5ToFloor6, floor5ToFloor4)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor5ToFloor6, floor5ToFloor4)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor6ToFloor7 = floor6.Portal(new(8, 0), floor7, new(8, 17));
-        var floor6ToFloor5 = floor6.Portal(new(8, 17), floor5, new(8, 0));
+        var (floor6ToFloor7, floor7ToFloor6) = floor6.Connect(new(8, 0), floor7, new(8, 17));
         floor6.Spawn(Npc(320).At(8, 13), Npc(320).At(8, 3), Npc(320).At(7, 11), Npc(320).At(7, 5), Npc(320).At(6, 6), Npc(320).At(5, 10), Npc(320).At(5, 8));
         floor6.OnEnter(r => r
                 .Dialog(6190)
@@ -143,12 +131,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(8, 7))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor6ToFloor7, floor6ToFloor5)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor6ToFloor7, floor6ToFloor5)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor7ToFloor8 = floor7.Portal(new(8, 0), floor8, new(8, 17));
-        var floor7ToFloor6 = floor7.Portal(new(8, 17), floor6, new(8, 0));
+        var (floor7ToFloor8, floor8ToFloor7) = floor7.Connect(new(8, 0), floor8, new(8, 17));
         floor7.Spawn(Npc(320).At(14, 9), Npc(320).At(12, 10), Npc(320).At(9, 12), Npc(320).At(9, 10), Npc(320).At(9, 7), Npc(320).At(7, 7), Npc(320).At(6, 10), Npc(320).At(4, 9), Npc(320).At(3, 7));
         floor7.OnEnter(r => r
                 .Dialog(6190)
@@ -164,12 +150,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor7ToFloor8, floor7ToFloor6)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor7ToFloor8, floor7ToFloor6)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor8ToFloor9 = floor8.Portal(new(8, 0), floor9, new(8, 17));
-        var floor8ToFloor7 = floor8.Portal(new(8, 17), floor7, new(8, 0));
+        var (floor8ToFloor9, floor9ToFloor8) = floor8.Connect(new(8, 0), floor9, new(8, 17));
         floor8.Spawn(Npc(320).At(14, 9), Npc(320).At(12, 10), Npc(320).At(9, 12), Npc(320).At(9, 10), Npc(320).At(9, 7), Npc(320).At(7, 7), Npc(320).At(6, 10), Npc(320).At(4, 9), Npc(320).At(3, 7));
         floor8.OnEnter(r => r
                 .Dialog(6191)
@@ -184,12 +168,10 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor8ToFloor9, floor8ToFloor7)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor8ToFloor9, floor8ToFloor7)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        var floor9ToFailedAttack = floor9.Portal(new(8, 0), failedAttack, new(8, 17));
-        var floor9ToFloor8 = floor9.Portal(new(8, 17), floor8, new(8, 0));
+        var (floor9ToFailedAttack, _) = floor9.Connect(new(8, 0), failedAttack, new(8, 17), backLocked: false);
         floor9.Spawn(Npc(320).At(14, 9), Npc(320).At(12, 10), Npc(320).At(9, 12), Npc(320).At(9, 10), Npc(320).At(9, 7), Npc(320).At(7, 7), Npc(320).At(6, 10), Npc(320).At(4, 9), Npc(320).At(3, 7));
         floor9.OnEnter(r => r
                 .Dialog(6192)
@@ -207,17 +189,14 @@ public class TimeSpace15 : TimeSpaceScript
                     Monster(108).At(2, 9))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(floor9ToFailedAttack, floor9ToFloor8)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(floor9ToFailedAttack, floor9ToFloor8)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        failedAttack.Portal(new(17, 9), way, new(0, 9), locked: false);
-        failedAttack.Portal(new(8, 17), floor9, new(8, 0), locked: false);
+        failedAttack.Connect(new(17, 9), way, new(0, 9), locked: false);
         failedAttack.Spawn(Npc(320).At(12, 8), Npc(320).At(11, 10), Npc(111).At(10, 8), Npc(320).At(10, 6), Npc(320).At(9, 12), Npc(111).At(9, 8), Npc(337).At(8, 11), Npc(111).At(8, 9), Npc(111).At(8, 7), Npc(320).At(8, 5), Npc(111).At(7, 10), Npc(111).At(7, 8), Npc(320).At(6, 11), Npc(320).At(8, 6), Npc(320).At(5, 8));
         failedAttack.OnEnter(r => r.Dialog(6193).Say(LanguageKey.TIMESPACE_ATTACK_FAILED));
 
         way.Exit(new(17, 9), locked: false);
-        way.Portal(new(0, 9), failedAttack, new(17, 9), locked: false);
         way.OnEnter(r => r.Dialog(6194));
     }
 }

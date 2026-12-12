@@ -31,14 +31,12 @@ public class TimeSpace75 : TimeSpaceScript
         var crossing = Room(4675, 5, 3);
         var lastRoom = Room(4676, 5, 2);
 
-        entrance.Portal(new(22, 4), path, new(22, 38), locked: false);
+        entrance.Connect(new(22, 4), path, new(22, 38), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        path.Portal(new(22, 4), meeting, new(57, 59), locked: false);
-        path.Portal(new(22, 38), entrance, new(22, 4), locked: false);
+        path.Connect(new(22, 4), meeting, new(57, 59), locked: false);
 
         meeting.Portal(new(45, 34), firstFight, new(57, 59), locked: false);
-        meeting.Portal(new(57, 59), path, new(22, 4), locked: false);
         meeting.Spawn(Npc(460).At(51, 53).Ally());
         meeting.OnEnter(r => r.After(TimeSpan.FromSeconds(1), r => r.Dialog(7148)));
 
@@ -62,8 +60,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(44, 28).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(firstFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondFightDoors = new[]
@@ -85,8 +82,7 @@ public class TimeSpace75 : TimeSpaceScript
                         Monster(477).At(54, 51))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(secondFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var thirdFightDoors = new[]
@@ -108,8 +104,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(50, 46).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(thirdFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(thirdFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var fourthFightDoors = new[]
@@ -129,8 +124,7 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(56, 46).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(fourthFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fourthFightDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // The last two fights ask to defeat the opponents, and talk again instead of calling the mission complete.
@@ -154,15 +148,13 @@ public class TimeSpace75 : TimeSpaceScript
                     Monster(477).At(45, 50))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
-                .Unlock(fifthFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fifthFightDoors)
                 .Dialog(7154));
 
-        crossing.Portal(new(45, 34), lastRoom, new(26, 34), locked: false);
+        var (_, lastRoomDoor) = crossing.Connect(new(45, 34), lastRoom, new(26, 34), locked: false, backLocked: true);
         crossing.Portal(new(57, 59), fifthFight, new(45, 34), locked: false);
         crossing.OnEnter(r => r.Dialog(7155));
 
-        var lastRoomDoor = lastRoom.Portal(new(26, 34), crossing, new(45, 34));
         var exit = lastRoom.Exit(new(26, 7));
         lastRoom.OnEnter(r => r.Dialog(7156))
             .OnDialogClosed(7156, r => r
@@ -183,8 +175,7 @@ public class TimeSpace75 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_OPPONENTS))
             .OnCleared(r => r
                 .Unlock(lastRoomDoor)
-                .Unlock(exit)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(exit)
                 .Dialog(7157));
         exit.OnReached(r => r.Dialog(7158));
     }

@@ -33,17 +33,15 @@ public class TimeSpace10 : TimeSpaceScript
         var lastSculpture = Room(4109, 2, 11);
         var way = Room(4110, 1, 11);
 
-        entrance.Portal(new(14, 28), briefing, new(14, 1), locked: false);
+        entrance.Connect(new(14, 28), briefing, new(14, 1), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        briefing.Portal(new(14, 1), entrance, new(14, 28), locked: false);
-        briefing.Portal(new(14, 28), hub, new(14, 1), locked: false);
+        briefing.Connect(new(14, 28), hub, new(14, 1), locked: false);
         briefing.OnEnter(r => r.Say(Game18NConstString.NewGoal).Dialog(6052));
 
-        hub.Portal(new(14, 1), briefing, new(14, 28), locked: false);
-        var hubToEast = hub.Portal(new(28, 15), eastPassage, new(1, 15));
-        var hubToLower = hub.Portal(new(14, 28), lowerHub, new(14, 1));
-        var hubToWest = hub.Portal(new(1, 14), westLever, new(28, 14));
+        var (hubToEast, _) = hub.Connect(new(28, 15), eastPassage, new(1, 15), backLocked: false);
+        var (hubToLower, _) = hub.Connect(new(14, 28), lowerHub, new(14, 1), backLocked: false);
+        var (hubToWest, _) = hub.Connect(new(1, 14), westLever, new(28, 14), backLocked: false);
         hub.Spawn(
             Monster(131).At(21, 18),
             Monster(131).At(8, 17).OnDeath(r => r.Spawn(
@@ -58,10 +56,8 @@ public class TimeSpace10 : TimeSpaceScript
             .Say(Game18NConstString.ADoorHasOpened)
             .Dialog(6053));
 
-        eastPassage.Portal(new(28, 15), eastSculpture, new(1, 14), locked: false);
-        eastPassage.Portal(new(1, 15), hub, new(28, 15), locked: false);
+        var (_, eastSculptureToPassage) = eastPassage.Connect(new(28, 15), eastSculpture, new(1, 14), locked: false, backLocked: true);
 
-        var eastSculptureToPassage = eastSculpture.Portal(new(1, 14), eastPassage, new(28, 15));
         eastSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
                 .Unlock(eastSculptureToPassage)
@@ -83,16 +79,13 @@ public class TimeSpace10 : TimeSpaceScript
                     Monster(129).At(14, 21),
                     Monster(129).At(12, 15)));
 
-        westLever.Portal(new(28, 14), hub, new(1, 14), locked: false);
-        var westLeverToSculpture = westLever.Portal(new(1, 14), westSculpture, new(28, 15));
+        var (westLeverToSculpture, westSculptureToLever) = westLever.Connect(new(1, 14), westSculpture, new(28, 15));
         westLever.Lever(new(15, 15))
             .OnUse(r => r
-                .Unlock(westLeverToSculpture)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(westLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));
         westLever.Spawn(Monster(18).At(21, 9).OnDeath(r => r.Spawn(Monster(131).At(8, 12).Bonus())));
 
-        var westSculptureToLever = westSculpture.Portal(new(28, 15), westLever, new(1, 14));
         westSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
                 .Unlock(westSculptureToLever)
@@ -113,17 +106,14 @@ public class TimeSpace10 : TimeSpaceScript
                     Monster(130).At(13, 18),
                     Monster(18).At(7, 11)));
 
-        lowerHub.Portal(new(14, 1), hub, new(14, 28), locked: false);
-        lowerHub.Portal(new(28, 15), lowerEastLever, new(1, 14), locked: false);
-        var lowerHubToBottom = lowerHub.Portal(new(14, 28), bottomHub, new(14, 1));
-        lowerHub.Portal(new(1, 14), lowerWest, new(28, 15), locked: false);
+        lowerHub.Connect(new(28, 15), lowerEastLever, new(1, 14), locked: false);
+        var (lowerHubToBottom, _) = lowerHub.Connect(new(14, 28), bottomHub, new(14, 1), backLocked: false);
+        lowerHub.Connect(new(1, 14), lowerWest, new(28, 15), locked: false);
 
-        var lowerEastLeverToSculpture = lowerEastLever.Portal(new(28, 15), lowerEastSculpture, new(1, 14));
-        lowerEastLever.Portal(new(1, 14), lowerHub, new(28, 15), locked: false);
+        var (lowerEastLeverToSculpture, lowerEastSculptureToLever) = lowerEastLever.Connect(new(28, 15), lowerEastSculpture, new(1, 14));
         lowerEastLever.Lever(new(18, 11))
             .OnUse(r => r
-                .Unlock(lowerEastLeverToSculpture)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(lowerEastLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));
         lowerEastLever.Spawn(
             Monster(129).At(17, 8),
@@ -131,7 +121,6 @@ public class TimeSpace10 : TimeSpaceScript
             Monster(129).At(10, 4),
             Monster(129).At(7, 14));
 
-        var lowerEastSculptureToLever = lowerEastSculpture.Portal(new(1, 14), lowerEastLever, new(28, 15));
         lowerEastSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
                 .Unlock(lowerEastSculptureToLever)
@@ -151,8 +140,7 @@ public class TimeSpace10 : TimeSpaceScript
                             Monster(57).At(13, 8).OnDeath(r => r.Spawn(
                                 Monster(102).At(19, 19).OnDeath(r => r.Spawn(Monster(136).At(15, 14)))))))))));
 
-        lowerWest.Portal(new(28, 15), lowerHub, new(1, 14), locked: false);
-        lowerWest.Portal(new(1, 15), lowerWestSculpture, new(28, 15), locked: false);
+        var (_, lowerWestSculptureToWest) = lowerWest.Connect(new(1, 15), lowerWestSculpture, new(28, 15), locked: false, backLocked: true);
         lowerWest.Spawn(
             Monster(19).At(25, 20).Bonus(),
             Monster(19).At(25, 9),
@@ -171,7 +159,6 @@ public class TimeSpace10 : TimeSpaceScript
             Monster(19).At(4, 20),
             Monster(19).At(4, 9).Bonus());
 
-        var lowerWestSculptureToWest = lowerWestSculpture.Portal(new(28, 15), lowerWest, new(1, 15));
         lowerWestSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE))
             .OnCleared(r => r
                 .Unlock(lowerWestSculptureToWest)
@@ -193,15 +180,12 @@ public class TimeSpace10 : TimeSpaceScript
                     Monster(129).At(5, 17),
                     Monster(129).At(5, 12)));
 
-        bottomHub.Portal(new(14, 1), lowerHub, new(14, 28), locked: false);
-        bottomHub.Portal(new(28, 15), buttonRoom, new(1, 15), locked: false);
-        bottomHub.Portal(new(1, 14), lastSculpture, new(28, 15), locked: false);
+        var (_, buttonRoomToHub) = bottomHub.Connect(new(28, 15), buttonRoom, new(1, 15), locked: false, backLocked: true);
+        var (_, lastSculptureToHub) = bottomHub.Connect(new(1, 14), lastSculpture, new(28, 15), locked: false, backLocked: true);
 
-        var buttonRoomToHub = buttonRoom.Portal(new(1, 15), bottomHub, new(28, 15));
         buttonRoom.OnEnter(r => r.Say(LanguageKey.TIMESPACE_STRANGE_BUTTON))
             .OnCleared(r => r
-                .Unlock(buttonRoomToHub)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(buttonRoomToHub)
                 .Say(Game18NConstString.QuickMissionComplete));
         buttonRoom.Lever(new(15, 15), 1051, 1052)
             .OnUse(r => r
@@ -213,12 +197,10 @@ public class TimeSpace10 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_BUTTON_SUMMONED_ENEMIES)
                 .Say(Game18NConstString.NewGoal));
 
-        var lastSculptureToHub = lastSculpture.Portal(new(28, 15), bottomHub, new(1, 14));
-        var lastSculptureToWay = lastSculpture.Portal(new(1, 15), way, new(28, 15));
+        var (lastSculptureToWay, wayToLastSculpture) = lastSculpture.Connect(new(1, 15), way, new(28, 15));
         lastSculpture.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SEALED_SCULPTURE_AND_EXIT))
             .OnCleared(r => r
-                .Unlock(lastSculptureToHub, lastSculptureToWay)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(lastSculptureToHub, lastSculptureToWay)
                 .Say(Game18NConstString.QuickMissionComplete));
         lastSculpture.Sculpture(new(15, 15), 1055, 1056)
             .OnUse(r => r
@@ -232,7 +214,6 @@ public class TimeSpace10 : TimeSpaceScript
                             Monster(57).At(14, 21).OnDeath(r => r.Spawn(Monster(136).At(11, 14), Monster(136).At(20, 14))))))),
                     Monster(57).At(8, 17).OnDeath(r => r.Spawn(Monster(57).At(22, 17)))));
 
-        var wayToLastSculpture = way.Portal(new(28, 15), lastSculpture, new(1, 15));
         var exit = way.Exit(new(1, 15));
         way.OnEnter(r => r.Dialog(6060).Say(LanguageKey.TIMESPACE_EXIT_OPENED_GET_OUT))
             .OnDialogClosed(6060, r => r.Spawn(
@@ -244,8 +225,7 @@ public class TimeSpace10 : TimeSpaceScript
                 Monster(130).At(10, 11)))
             .OnCleared(r => r
                 .Unlock(exit)
-                .Unlock(wayToLastSculpture)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(wayToLastSculpture)
                 .Dialog(6061));
     }
 }

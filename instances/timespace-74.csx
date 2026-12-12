@@ -56,11 +56,10 @@ public class TimeSpace74 : TimeSpaceScript
         var leverRoom = Room(4663, 7, 1);
         var lastRoom = Room(4663, 3, 1);
 
-        entrance.Portal(new(15, 2), corridor, new(14, 43), locked: false);
+        entrance.Connect(new(15, 2), corridor, new(14, 43), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         corridor.Portal(new(15, 2), firstTalk, new(14, 43), locked: false);
-        corridor.Portal(new(14, 43), entrance, new(15, 2), locked: false);
 
         var firstTalkDoors = new[]
         {
@@ -76,8 +75,7 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(485).At(11, 20).Bonus().OnDeath(r => r.Spawn(Monster(485).At(17, 24))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(firstTalkDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstTalkDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         passage.Portal(new(15, 2), firstBattle, new(14, 43), locked: false);
@@ -96,8 +94,7 @@ public class TimeSpace74 : TimeSpaceScript
                 Monster(480).At(18, 28))));
         firstBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(firstBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(firstBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondBattleDoors = new[]
@@ -113,8 +110,7 @@ public class TimeSpace74 : TimeSpaceScript
                 Monster(480).At(13, 30))));
         secondBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(secondBattleDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondBattleDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var secondTalkDoors = new[]
@@ -133,34 +129,28 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(479).At(11, 17).Bonus())
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(secondTalkDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(secondTalkDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        southHub.Portal(new(18, 2), lowerPassage, new(14, 43), locked: false);
-        southHub.Portal(new(44, 27), southEastBend, new(2, 21), locked: false);
+        southHub.Connect(new(18, 2), lowerPassage, new(14, 43), locked: false);
+        southHub.Connect(new(44, 27), southEastBend, new(2, 21), locked: false);
         southHub.Portal(new(29, 44), secondTalk, new(15, 2), locked: false);
-        southHub.Portal(new(2, 27), westBend, new(43, 26), locked: false);
+        southHub.Connect(new(2, 27), westBend, new(43, 26), locked: false);
 
-        westBend.Portal(new(24, 2), thirdTalk, new(16, 43), locked: false);
-        westBend.Portal(new(43, 26), southHub, new(2, 27), locked: false);
-        westBend.Portal(new(2, 21), westHall, new(43, 25), locked: false);
+        var (_, thirdTalkDoor) = westBend.Connect(new(24, 2), thirdTalk, new(16, 43), locked: false, backLocked: true);
+        westBend.Connect(new(2, 21), westHall, new(43, 25), locked: false);
         westBend.Spawn(Monster(480).At(31, 25).Bonus(), Monster(472).At(19, 23));
 
-        westHall.Portal(new(15, 2), westCorridor, new(14, 43), locked: false);
-        westHall.Portal(new(43, 25), westBend, new(2, 21), locked: false);
+        westHall.Connect(new(15, 2), westCorridor, new(14, 43), locked: false);
         westHall.Spawn(Monster(480).At(31, 21), Monster(480).At(19, 12), Monster(480).At(17, 27).Bonus());
 
-        westCorridor.Portal(new(15, 2), westCorner, new(15, 43), locked: false);
-        westCorridor.Portal(new(14, 43), westHall, new(15, 2), locked: false);
+        westCorridor.Connect(new(15, 2), westCorner, new(15, 43), locked: false);
         westCorridor.Spawn(Monster(479).At(19, 20), Monster(480).At(16, 36).Bonus(), Monster(479).At(11, 29));
 
-        westCorner.Portal(new(37, 14), northWestHall, new(2, 15), locked: false);
-        westCorner.Portal(new(15, 43), westCorridor, new(15, 2), locked: false);
+        westCorner.Connect(new(37, 14), northWestHall, new(2, 15), locked: false);
         westCorner.Spawn(Monster(479).At(25, 18), Monster(479).At(20, 21).Bonus(), Monster(479).At(17, 36), Monster(479).At(12, 24));
 
-        northWestHall.Portal(new(43, 15), middleHub, new(2, 27), locked: false);
-        northWestHall.Portal(new(2, 15), westCorner, new(37, 14), locked: false);
+        northWestHall.Connect(new(43, 15), middleHub, new(2, 27), locked: false);
         northWestHall.Spawn(
             Monster(480).At(31, 10),
             Monster(479).At(27, 19).Bonus(),
@@ -168,33 +158,25 @@ public class TimeSpace74 : TimeSpaceScript
             Monster(480).At(19, 9),
             Monster(480).At(11, 17));
 
-        middleHub.Portal(new(18, 2), northHub, new(29, 44), locked: false);
-        middleHub.Portal(new(44, 27), eastHall, new(2, 15), locked: false);
-        middleHub.Portal(new(29, 44), lowerPassage, new(15, 2), locked: false);
-        middleHub.Portal(new(2, 27), northWestHall, new(43, 15), locked: false);
+        middleHub.Connect(new(18, 2), northHub, new(29, 44), locked: false);
+        middleHub.Connect(new(44, 27), eastHall, new(2, 15), locked: false);
+        middleHub.Connect(new(29, 44), lowerPassage, new(15, 2), locked: false);
 
-        eastHall.Portal(new(43, 15), eastCorner, new(2, 15), locked: false);
-        eastHall.Portal(new(2, 15), middleHub, new(44, 27), locked: false);
+        eastHall.Connect(new(43, 15), eastCorner, new(2, 15), locked: false);
         eastHall.Spawn(Monster(479).At(33, 16).Bonus(), Monster(479).At(20, 11), Monster(480).At(12, 16));
 
-        eastCorner.Portal(new(30, 37), eastCorridor, new(15, 2), locked: false);
-        eastCorner.Portal(new(2, 15), eastHall, new(43, 15), locked: false);
+        eastCorner.Connect(new(30, 37), eastCorridor, new(15, 2), locked: false);
 
-        eastCorridor.Portal(new(15, 2), eastCorner, new(30, 37), locked: false);
-        eastCorridor.Portal(new(14, 43), eastBend, new(25, 2), locked: false);
+        eastCorridor.Connect(new(14, 43), eastBend, new(25, 2), locked: false);
         eastCorridor.Spawn(Monster(479).At(17, 20), Monster(480).At(11, 11), Monster(479).At(9, 33).Bonus());
 
-        eastBend.Portal(new(25, 2), eastCorridor, new(14, 43), locked: false);
-        eastBend.Portal(new(2, 31), southEastBend, new(43, 26), locked: false);
+        eastBend.Connect(new(2, 31), southEastBend, new(43, 26), locked: false);
 
-        southEastBend.Portal(new(24, 2), holdout, new(21, 43), locked: false);
-        southEastBend.Portal(new(43, 26), eastBend, new(2, 31), locked: false);
-        southEastBend.Portal(new(2, 21), southHub, new(44, 27), locked: false);
+        var (_, holdoutDoor) = southEastBend.Connect(new(24, 2), holdout, new(21, 43), locked: false, backLocked: true);
         southEastBend.Spawn(Monster(480).At(21, 16).Bonus(), Monster(472).At(19, 21));
 
         // A 200 s red clock; the 473s come in pairs at the same cell every 30 s.
         var thirtySeconds = TimeSpan.FromSeconds(30);
-        var holdoutDoor = holdout.Portal(new(21, 43), southEastBend, new(24, 2));
         holdout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(200)))
             .Every(thirtySeconds, r => r
                 .Spawn(Monster(473).At(27, 29).Count(2))
@@ -202,12 +184,10 @@ public class TimeSpace74 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(473).At(22, 24)), from: TimeSpan.FromSeconds(120), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(472).At(22, 34)), from: TimeSpan.FromSeconds(180), times: 1)
             .OnClockOut(r => r
-                .Unlock(holdoutDoor)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(holdoutDoor)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
-        var thirdTalkDoor = thirdTalk.Portal(new(16, 43), westBend, new(24, 2));
         thirdTalk.OnEnter(r => r.Dialog(7145))
             .OnDialogClosed(7145, r => r
                 .Spawn(
@@ -216,17 +196,12 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(485).At(15, 20).OnDeath(r => r.Spawn(Monster(472).At(17, 23))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(thirdTalkDoor)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(thirdTalkDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        lowerPassage.Portal(new(15, 2), middleHub, new(29, 44), locked: false);
-        lowerPassage.Portal(new(14, 43), southHub, new(18, 2), locked: false);
-
-        northHub.Portal(new(18, 2), gate, new(22, 40), locked: false);
-        northHub.Portal(new(44, 27), leverHall, new(2, 15), locked: false);
-        northHub.Portal(new(29, 44), middleHub, new(18, 2), locked: false);
-        northHub.Portal(new(2, 27), lastHall, new(43, 15), locked: false);
+        northHub.Connect(new(18, 2), gate, new(22, 40), locked: false);
+        northHub.Connect(new(44, 27), leverHall, new(2, 15), locked: false);
+        northHub.Connect(new(2, 27), lastHall, new(43, 15), locked: false);
         northHub.Spawn(Monster(480).At(35, 25), Monster(480).At(23, 25), Monster(480).At(19, 23).Bonus(), Monster(480).At(11, 21));
 
         // Both side doors open as the room is first entered.
@@ -235,9 +210,8 @@ public class TimeSpace74 : TimeSpaceScript
             gate.Portal(new(43, 21), fourthTalk, new(2, 15)),
             gate.Portal(new(2, 16), westBattle, new(43, 15))
         };
-        gate.Portal(new(22, 40), northHub, new(18, 2), locked: false);
         gate.Spawn(Monster(479).At(24, 33), Monster(480).At(24, 21).Bonus(), Monster(480).At(10, 20));
-        gate.OnEnter(r => r.Unlock(gateDoors).Say(Game18NConstString.ADoorHasOpened));
+        gate.OnEnter(r => r.OpenDoor(gateDoors));
 
         var westBattleDoor = westBattle.Portal(new(43, 15), gate, new(2, 16));
         westBattle.Spawn(
@@ -248,8 +222,7 @@ public class TimeSpace74 : TimeSpaceScript
                         Monster(480).At(12, 19).OnDeath(r => r.Spawn(Monster(472).At(22, 12))))))))));
         westBattle.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(westBattleDoor)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(westBattleDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         var fourthTalkDoor = fourthTalk.Portal(new(2, 15), gate, new(43, 21));
@@ -261,21 +234,17 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(485).At(12, 14))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(fourthTalkDoor)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(fourthTalkDoor)
                 .Say(Game18NConstString.QuickMissionComplete));
 
-        lastHall.Portal(new(43, 15), northHub, new(2, 27), locked: false);
-        var lastHallDoor = lastHall.Portal(new(2, 15), lastRoom, new(43, 15));
+        var (lastHallDoor, _) = lastHall.Connect(new(2, 15), lastRoom, new(43, 15));
         lastHall.Spawn(Monster(480).At(32, 18).Bonus(), Monster(472).At(23, 16), Monster(480).At(18, 22));
 
-        var leverHallDoor = leverHall.Portal(new(43, 15), leverRoom, new(2, 15));
-        leverHall.Portal(new(2, 15), northHub, new(44, 27), locked: false);
+        var (leverHallDoor, leverRoomDoor) = leverHall.Connect(new(43, 15), leverRoom, new(2, 15));
         leverHall.Spawn(Monster(479).At(24, 21).Bonus(), Monster(472).At(22, 12), Monster(479).At(9, 13));
-        leverHall.OnEnter(r => r.Unlock(leverHallDoor).Say(Game18NConstString.ADoorHasOpened));
+        leverHall.OnEnter(r => r.OpenDoor(leverHallDoor));
 
         // The lever calls the room's fight; clearing it opens the way back and the door to the last room.
-        var leverRoomDoor = leverRoom.Portal(new(2, 15), leverHall, new(43, 15));
         leverRoom.Lever(new(20, 15))
             .OnUse(r => r
                 .Spawn(
@@ -284,20 +253,17 @@ public class TimeSpace74 : TimeSpaceScript
                     Monster(480).At(13, 18).OnDeath(r => r.Spawn(Monster(472).At(26, 17))))
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES));
         leverRoom.OnCleared(r => r
-            .Unlock(leverRoomDoor, lastHallDoor)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .OpenDoor(leverRoomDoor, lastHallDoor)
             .Say(Game18NConstString.QuickMissionComplete));
 
         // Its way back never opens; clearing it opens the exit and brings the closing talk.
-        lastRoom.Portal(new(43, 15), lastHall, new(2, 15));
         var exit = lastRoom.Exit(new(2, 15));
         lastRoom.Spawn(
             Monster(485).At(28, 13).Bonus().OnDeath(r => r.Spawn(Monster(485).At(15, 13))),
             Monster(472).At(23, 16).OnDeath(r => r.Spawn(
                 Monster(485).At(16, 18).OnDeath(r => r.Spawn(Monster(485).At(19, 13))))));
         lastRoom.OnCleared(r => r
-            .Unlock(exit)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .OpenDoor(exit)
             .Dialog(7147));
     }
 }

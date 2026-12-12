@@ -19,13 +19,12 @@ public class TimeSpace24 : TimeSpaceScript
         var camp = Room(2100, 2, 8);
         var way = Room(4205, 3, 8);
 
-        entrance.Portal(new(28, 15), battlefield, new(9, 36), locked: false);
+        entrance.Connect(new(28, 15), battlefield, new(9, 36), locked: false, backLocked: true);
         entrance.OnEnter(r => r.SayToRoom(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         // The miners that come in threes between the waves are called by the Chief Miners' own
         // Summon Miner skills, which the monsters cast themselves.
-        var battlefieldToCamp = battlefield.Portal(new(58, 37), camp, new(9, 36));
-        battlefield.Portal(new(9, 36), entrance, new(28, 15));
+        var (battlefieldToCamp, _) = battlefield.Connect(new(58, 37), camp, new(9, 36));
         battlefield.Spawn(Npc(310).At(22, 40), Npc(310).At(22, 37), Npc(310).At(22, 34), Npc(310).At(22, 31), Npc(310).At(22, 27), Npc(310).At(22, 24), Npc(310).At(22, 20), Npc(312).At(19, 21), Npc(312).At(18, 45), Npc(312).At(18, 41));
         battlefield.OnEnter(r => r.Dialog(6119))
             .OnDialogClosed(6119, r => r
@@ -116,8 +115,7 @@ public class TimeSpace24 : TimeSpaceScript
                 .SayToRoom(Game18NConstString.ADoorHasOpened)
                 .Dialog(6120));
 
-        var campToWay = camp.Portal(new(58, 37), way, new(1, 15));
-        camp.Portal(new(9, 36), battlefield, new(58, 37));
+        var (campToWay, _) = camp.Connect(new(58, 37), way, new(1, 15), backLocked: false);
         camp.Spawn(Npc(254).At(39, 39), Npc(254).At(39, 35), Npc(254).At(39, 31), Npc(254).At(39, 26), Npc(254).At(38, 43), Npc(254).At(35, 23), Npc(254).At(33, 40), Npc(254).At(33, 25), Npc(254).At(32, 37), Npc(254).At(32, 29), Npc(338).At(28, 26), Npc(338).At(28, 23), Npc(338).At(27, 35), Npc(338).At(27, 31));
         camp.OnEnter(r => r.Dialog(6121))
             .OnDialogClosed(6121, r => r
@@ -138,7 +136,6 @@ public class TimeSpace24 : TimeSpaceScript
                 .SayToRoom(LanguageKey.TIMESPACE_DEMONS_CRUSH_KOVOLTS));
 
         way.Exit(new(28, 15), locked: false);
-        way.Portal(new(1, 15), camp, new(58, 37), locked: false);
         way.Spawn(Npc(310).At(14, 10), Npc(310).At(14, 20));
         way.OnEnter(r => r.Dialog(6122));
     }

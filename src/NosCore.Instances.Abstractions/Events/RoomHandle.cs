@@ -63,6 +63,9 @@ namespace NosCore.Instances.Abstractions
             return portal;
         }
 
+        public (IPortal There, IPortal Back) Connect(Spot at, IRoom to, Spot arrival, bool locked = true, bool? backLocked = null) =>
+            (Portal(at, to, arrival, locked), Of(to).Portal(arrival, this, at, backLocked ?? locked));
+
         public IButton Lever(Spot at, short offVNum = 1000, short onVNum = 1045) => Button(at, offVNum, onVNum, ButtonKind.Lever);
 
         public ISwitch Switch(Spot at, short offVNum, short onVNum)

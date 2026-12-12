@@ -22,6 +22,10 @@ namespace NosCore.Instances.Abstractions
         // rooms they join, so a room has at most one portal to each other room.
         IPortal Portal(Spot at, IRoom to, Spot arrival, bool locked = true);
 
+        // A portal each way: at leads to arrival in the other room, and arrival leads back to at. The way back
+        // is locked like the way there unless backLocked says otherwise.
+        (IPortal There, IPortal Back) Connect(Spot at, IRoom to, Spot arrival, bool locked = true, bool? backLocked = null);
+
         // Drawn as offVNum until it is used, then as onVNum; says it has been pulled.
         IButton Lever(Spot at, short offVNum = 1000, short onVNum = 1045);
 

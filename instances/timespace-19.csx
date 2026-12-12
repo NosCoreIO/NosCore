@@ -20,11 +20,10 @@ public class TimeSpace19 : TimeSpaceScript
         var thirdStand = Room(4205, 3, 8);
         var knight = Room(4205, 4, 8);
 
-        entrance.Portal(new(28, 15), firstStand, new(1, 15), locked: false);
+        entrance.Connect(new(28, 15), firstStand, new(1, 15), locked: false, backLocked: true);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        var firstToSecond = firstStand.Portal(new(28, 15), secondStand, new(1, 15));
-        firstStand.Portal(new(1, 15), entrance, new(28, 15));
+        var (firstToSecond, _) = firstStand.Connect(new(28, 15), secondStand, new(1, 15));
         firstStand.OnEnter(r => r.Dialog(6101))
             .OnDialogClosed(6101, r => r
                 .Spawn(Monster(12).At(12, 9), Monster(12).At(11, 14))
@@ -45,8 +44,7 @@ public class TimeSpace19 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
-        var secondToThird = secondStand.Portal(new(28, 15), thirdStand, new(1, 15));
-        secondStand.Portal(new(1, 15), firstStand, new(28, 15));
+        var (secondToThird, _) = secondStand.Connect(new(28, 15), thirdStand, new(1, 15));
         secondStand.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_SURVIVE_ONE_MINUTE)
                 .Dialog(6102)
@@ -67,8 +65,7 @@ public class TimeSpace19 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
-        var thirdToKnight = thirdStand.Portal(new(28, 15), knight, new(1, 15));
-        thirdStand.Portal(new(1, 15), secondStand, new(28, 15));
+        var (thirdToKnight, _) = thirdStand.Connect(new(28, 15), knight, new(1, 15), backLocked: false);
         thirdStand.Spawn(
             Monster(140).At(18, 17),
             Monster(100).At(15, 16),
@@ -94,7 +91,6 @@ public class TimeSpace19 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_MONSTERS_GONE_EXIT_OPENED));
 
         knight.Exit(new(28, 15), locked: false);
-        knight.Portal(new(1, 15), thirdStand, new(28, 15), locked: false);
         knight.Spawn(Npc(318).At(14, 13));
         knight.OnEnter(r => r.Dialog(6103));
     }

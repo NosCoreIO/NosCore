@@ -34,20 +34,17 @@ public class TimeSpace406 : TimeSpaceScript
 
         var thirtySeconds = TimeSpan.FromSeconds(30);
 
-        entrance.Portal(new(22, 4), southHub, new(19, 39), locked: false);
+        entrance.Connect(new(22, 4), southHub, new(19, 39), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
         var southHubNorth = southHub.Portal(new(21, 5), justinFight, new(22, 38));
-        southHub.Portal(new(39, 21), eastLever, new(4, 21), locked: false);
-        southHub.Portal(new(19, 39), entrance, new(22, 4), locked: false);
-        var southHubWest = southHub.Portal(new(4, 18), westHall, new(38, 21));
+        southHub.Connect(new(39, 21), eastLever, new(4, 21), locked: false);
+        var (southHubWest, westHallEast) = southHub.Connect(new(4, 18), westHall, new(38, 21));
 
-        eastLever.Portal(new(4, 21), southHub, new(39, 21), locked: false);
         eastLever.Spawn(Monster(183).At(32, 18).Bonus(), Monster(183).At(28, 24), Monster(183).At(16, 15), Monster(183).At(15, 23));
         eastLever.Lever(new(32, 23))
-            .OnUse(r => r.Unlock(southHubWest).Say(Game18NConstString.ADoorHasOpened));
+            .OnUse(r => r.OpenDoor(southHubWest));
 
-        var westHallEast = westHall.Portal(new(38, 21), southHub, new(4, 18));
         westHall.Spawn(
             Monster(181).At(26, 27),
             Monster(181).At(25, 17),
@@ -57,8 +54,7 @@ public class TimeSpace406 : TimeSpaceScript
             Monster(180).At(8, 17).Bonus());
         westHall.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES))
             .OnCleared(r => r
-                .Unlock(westHallEast, southHubNorth)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(westHallEast, southHubNorth)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         // Justin fights the party for his revenge until he falls; his spearmen go with him.
@@ -81,18 +77,16 @@ public class TimeSpace406 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_KILL_THE_BOSS))
             .OnCleared(r => r
                 .Dismiss()
-                .Unlock(justinFightDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(justinFightDoors)
                 .Dialog(7331));
 
         // The ways north and west open once the holdouts at the far east and the far west are over.
-        var centreHubNorth = centreHub.Portal(new(21, 5), northPassage, new(22, 38));
-        centreHub.Portal(new(39, 21), pigeons, new(4, 21), locked: false);
+        var (centreHubNorth, _) = centreHub.Connect(new(21, 5), northPassage, new(22, 38), backLocked: false);
+        centreHub.Connect(new(39, 21), pigeons, new(4, 21), locked: false);
         centreHub.Portal(new(19, 39), justinFight, new(22, 4), locked: false);
-        var centreHubWest = centreHub.Portal(new(4, 18), greenLizards, new(38, 24));
+        var (centreHubWest, _) = centreHub.Connect(new(4, 18), greenLizards, new(38, 24), backLocked: false);
 
         pigeons.Portal(new(25, 4), eastHoldout, new(17, 38), locked: false);
-        pigeons.Portal(new(4, 21), centreHub, new(39, 21), locked: false);
         pigeons.Spawn(
             Monster(181).At(32, 21),
             Monster(181).At(33, 13),
@@ -115,21 +109,18 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(177).At(13, 22), Monster(181).At(15, 32), Monster(181).At(29, 26)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(16, 13), Monster(180).At(29, 14)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .Unlock(eastHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(eastHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
-        greylander.Portal(new(23, 38), maples, new(21, 4), locked: false);
+        greylander.Connect(new(23, 38), maples, new(21, 4), locked: false);
         greylander.Portal(new(4, 18), eastHoldout, new(38, 21), locked: false);
         greylander.Spawn(Monster(181).At(27, 33), Monster(475).At(19, 21), Monster(181).At(11, 14).Bonus());
 
-        maples.Portal(new(21, 4), greylander, new(23, 38), locked: false);
-        maples.Portal(new(38, 24), farEastHoldout, new(4, 21), locked: false);
+        var (_, farEastHoldoutWest) = maples.Connect(new(38, 24), farEastHoldout, new(4, 21), locked: false, backLocked: true);
         maples.Spawn(Monster(190).At(30, 27).Bonus(), Monster(191).At(16, 20));
         maples.OnKills(1, r => r.Spawn(Monster(191).At(29, 12)));
 
-        var farEastHoldoutWest = farEastHoldout.Portal(new(4, 21), maples, new(38, 24));
         farEastHoldout.OnEnter(r => r
                 .Objective(LanguageKey.TIMESPACE_GOAL_MONSTER_ATTACK)
                 .StartRoomClock(TimeSpan.FromSeconds(120)))
@@ -137,13 +128,11 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(183).At(15, 16), Monster(183).At(27, 27)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(181).At(20, 23), Monster(181).At(28, 17)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .Unlock(farEastHoldoutWest, centreHubWest)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(farEastHoldoutWest, centreHubWest)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
         greenLizards.Portal(new(21, 4), mothHoldout, new(23, 38), locked: false);
-        greenLizards.Portal(new(38, 24), centreHub, new(4, 18), locked: false);
         greenLizards.Spawn(Monster(180).At(29, 8).Bonus(), Monster(180).At(26, 32), Monster(180).At(15, 7));
         greenLizards.OnKills(1, r => r.Spawn(Monster(180).At(22, 17)))
             .OnKills(2, r => r.Spawn(Monster(180).At(13, 24)));
@@ -158,17 +147,15 @@ public class TimeSpace406 : TimeSpaceScript
             .Every(thirtySeconds, r => r.Spawn(Monster(478).At(12, 24), Monster(478).At(27, 16)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(193).At(15, 17)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .Unlock(mothHoldoutDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(mothHoldoutDoors)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
         westGreylander.Portal(new(38, 21), mothHoldout, new(4, 18), locked: false);
-        westGreylander.Portal(new(17, 38), wollets, new(25, 4), locked: false);
+        westGreylander.Connect(new(17, 38), wollets, new(25, 4), locked: false);
         westGreylander.Spawn(Monster(177).At(34, 25), Monster(475).At(17, 20).Bonus(), Monster(177).At(8, 26));
 
-        wollets.Portal(new(25, 4), westGreylander, new(17, 38), locked: false);
-        wollets.Portal(new(4, 21), farWestHoldout, new(38, 21), locked: false);
+        var (_, farWestHoldoutEast) = wollets.Connect(new(4, 21), farWestHoldout, new(38, 21), locked: false, backLocked: true);
         wollets.Spawn(
             Monster(177).At(31, 9),
             Monster(183).At(32, 27),
@@ -176,35 +163,28 @@ public class TimeSpace406 : TimeSpaceScript
             Monster(177).At(11, 28).Bonus(),
             Monster(183).At(9, 14));
 
-        var farWestHoldoutEast = farWestHoldout.Portal(new(38, 21), wollets, new(4, 21));
         farWestHoldout.OnEnter(r => r.StartRoomClock(TimeSpan.FromSeconds(120)))
             .Every(thirtySeconds, r => r.Say(Game18NConstString.EnemiesReinforcements))
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(12, 16)))
             .Every(thirtySeconds, r => r.Spawn(Monster(180).At(15, 28), Monster(180).At(28, 18)), times: 3)
             .Every(thirtySeconds, r => r.Spawn(Monster(478).At(31, 27)), from: TimeSpan.FromSeconds(60))
             .OnClockOut(r => r
-                .Unlock(farWestHoldoutEast, centreHubNorth)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(farWestHoldoutEast, centreHubNorth)
                 .Say(Game18NConstString.QuickMissionComplete)
                 .Dismiss());
 
-        northPassage.Portal(new(22, 4), northHub, new(19, 39), locked: false);
-        northPassage.Portal(new(22, 38), centreHub, new(21, 5), locked: false);
+        northPassage.Connect(new(22, 4), northHub, new(19, 39), locked: false);
 
         var northHubNorth = northHub.Portal(new(21, 5), angelRoom, new(22, 38));
-        var northHubEast = northHub.Portal(new(39, 21), echekaruelMeeting, new(4, 21));
-        northHub.Portal(new(19, 39), northPassage, new(22, 4), locked: false);
-        northHub.Portal(new(4, 18), northLever, new(38, 21), locked: false);
+        var (northHubEast, echekaruelMeetingWest) = northHub.Connect(new(39, 21), echekaruelMeeting, new(4, 21));
+        northHub.Connect(new(4, 18), northLever, new(38, 21), locked: false);
 
-        northLever.Portal(new(38, 21), northHub, new(4, 18), locked: false);
         northLever.Lever(new(35, 8))
-            .OnUse(r => r.Unlock(northHubEast).Say(Game18NConstString.ADoorHasOpened));
+            .OnUse(r => r.OpenDoor(northHubEast));
 
         // Arcke finds Echekaruel; the talk opens the way north.
-        var echekaruelMeetingWest = echekaruelMeeting.Portal(new(4, 21), northHub, new(39, 21));
         echekaruelMeeting.OnEnter(r => r
-            .Unlock(echekaruelMeetingWest, northHubNorth)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .OpenDoor(echekaruelMeetingWest, northHubNorth)
             .Dialog(7332));
 
         // Echekaruel leaves Angel Reedwhanel to hold the way; Whitney follows the party from here, Justin stays.
@@ -228,8 +208,7 @@ public class TimeSpace406 : TimeSpaceScript
             .OnKills(2, r => r.Spawn(Monster(181).At(21, 25), Monster(181).At(28, 9)))
             .OnCleared(r => r
                 .Dismiss()
-                .Unlock(angelRoomDoors)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(angelRoomDoors)
                 .Say(Game18NConstString.QuickMissionComplete));
 
         exitRoom.Portal(new(22, 38), angelRoom, new(22, 4), locked: false);

@@ -27,15 +27,13 @@ public class TimeSpace35 : TimeSpaceScript
         var trap = Room(5303, 5, 4);
         var den = Room(5306, 6, 4);
 
-        entrance.Portal(new(14, 1), path, new(15, 28), locked: false);
+        entrance.Connect(new(14, 1), path, new(15, 28), locked: false);
         entrance.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-        path.Portal(new(15, 2), lookout, new(15, 28), locked: false);
-        path.Portal(new(15, 28), entrance, new(14, 1), locked: false);
+        var (_, lookoutBack) = path.Connect(new(15, 2), lookout, new(15, 28), locked: false, backLocked: true);
         path.OnEnter(r => r.Say(LanguageKey.TIMESPACE_SOMEONE_WATCHING));
 
-        var lookoutOut = lookout.Portal(new(15, 2), crossroads, new(14, 28));
-        var lookoutBack = lookout.Portal(new(15, 28), path, new(15, 2));
+        var (lookoutOut, _) = lookout.Connect(new(15, 2), crossroads, new(14, 28), backLocked: false);
         lookout.OnEnter(r => r.Dialog(6145))
             .OnDialogClosed(6145, r => r
                 .Spawn(
@@ -51,12 +49,10 @@ public class TimeSpace35 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ELIMINATE_ALL_ENEMIES_QUESTION));
 
-        var crossroadsNorth = crossroads.Portal(new(14, 1), northPath, new(15, 28));
-        crossroads.Portal(new(28, 15), eastCamp, new(2, 16), locked: false);
-        crossroads.Portal(new(14, 28), lookout, new(15, 2), locked: false);
-        crossroads.Portal(new(1, 15), westCamp, new(28, 16), locked: false);
+        var (crossroadsNorth, northPathBack) = crossroads.Connect(new(14, 1), northPath, new(15, 28));
+        var (_, eastCampOut) = crossroads.Connect(new(28, 15), eastCamp, new(2, 16), locked: false, backLocked: true);
+        var (_, westCampOut) = crossroads.Connect(new(1, 15), westCamp, new(28, 16), locked: false, backLocked: true);
 
-        var westCampOut = westCamp.Portal(new(28, 16), crossroads, new(1, 15));
         westCamp.OnEnter(r => r.Dialog(6146))
             .OnDialogClosed(6146, r => r
                 .Spawn(
@@ -73,7 +69,6 @@ public class TimeSpace35 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
-        var eastCampOut = eastCamp.Portal(new(2, 16), crossroads, new(28, 15));
         eastCamp.OnEnter(r => r.Dialog(6145))
             .OnDialogClosed(6145, r => r
                 .Spawn(
@@ -90,12 +85,10 @@ public class TimeSpace35 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_ALL_CLEAR));
 
         OnAllCleared([westCamp, eastCamp], r => r
-            .Unlock(crossroadsNorth)
-            .Say(Game18NConstString.ADoorHasOpened)
+            .OpenDoor(crossroadsNorth)
             .Say(Game18NConstString.QuickMissionComplete));
 
-        var northPathOut = northPath.Portal(new(15, 2), bend, new(14, 28));
-        var northPathBack = northPath.Portal(new(15, 28), crossroads, new(14, 1));
+        var (northPathOut, _) = northPath.Connect(new(15, 2), bend, new(14, 28), backLocked: false);
         northPath.OnEnter(r => r.Dialog(6147))
             .OnDialogClosed(6147, r => r
                 .Spawn(
@@ -114,11 +107,9 @@ public class TimeSpace35 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
 
-        bend.Portal(new(28, 15), outpost, new(1, 15), locked: false);
-        bend.Portal(new(14, 28), northPath, new(15, 2), locked: false);
+        var (_, outpostBack) = bend.Connect(new(28, 15), outpost, new(1, 15), locked: false, backLocked: true);
 
-        var outpostOut = outpost.Portal(new(14, 1), climb, new(15, 28));
-        var outpostBack = outpost.Portal(new(1, 15), bend, new(28, 15));
+        var (outpostOut, _) = outpost.Connect(new(14, 1), climb, new(15, 28), backLocked: false);
         outpost.OnEnter(r => r.Dialog(6148))
             .OnDialogClosed(6148, r => r
                 .Spawn(
@@ -136,11 +127,9 @@ public class TimeSpace35 : TimeSpaceScript
                 .Say(Game18NConstString.ADoorHasOpened)
                 .Say(LanguageKey.TIMESPACE_ALL_CLEAR));
 
-        climb.Portal(new(15, 2), trap, new(14, 28), locked: false);
-        climb.Portal(new(15, 28), outpost, new(14, 1), locked: false);
+        var (_, trapBack) = climb.Connect(new(15, 2), trap, new(14, 28), locked: false, backLocked: true);
 
-        var trapOut = trap.Portal(new(28, 15), den, new(2, 16));
-        var trapBack = trap.Portal(new(14, 28), climb, new(15, 2));
+        var (trapOut, _) = trap.Connect(new(28, 15), den, new(2, 16), backLocked: false);
         trap.Spawn(
             Monster(119).At(21, 19),
             Monster(119).At(21, 16).Bonus(),
@@ -163,12 +152,10 @@ public class TimeSpace35 : TimeSpaceScript
                 .Objective(LanguageKey.TIMESPACE_GOAL_TRAP_HOLD_ON)
                 .StartRoomClock(TimeSpan.FromSeconds(30)))
             .OnClockOut(r => r
-                .Unlock(trapOut, trapBack)
-                .Say(Game18NConstString.ADoorHasOpened)
+                .OpenDoor(trapOut, trapBack)
                 .Dialog(6149));
 
         den.Exit(new(15, 28), locked: false);
-        den.Portal(new(2, 16), trap, new(28, 15), locked: false);
         den.OnEnter(r => r.Dialog(6150));
     }
 }

@@ -459,6 +459,49 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void ConnectingTwoRoomsSpawnsAPortalEachWay()
+        {
+            _first.Connect(new Spot(17, 9), _second, new Spot(0, 9), locked: false, backLocked: true);
+
+            Script.OnFirstEnter(_run);
+
+            CollectionAssert.AreEqual(new[] { "portal(1->2,open)", "portal(2->1,locked)" }, _run.Calls);
+        }
+
+        [TestMethod]
+        public void TheWayBackIsLockedLikeTheWayThereByDefault()
+        {
+            _first.Connect(new Spot(17, 9), _second, new Spot(0, 9), locked: false);
+
+            Script.OnFirstEnter(_run);
+
+            CollectionAssert.AreEqual(new[] { "portal(1->2,open)", "portal(2->1,open)" }, _run.Calls);
+        }
+
+        [TestMethod]
+        public void ConnectingRoomsTwiceIsRefused()
+        {
+            _first.Connect(new Spot(17, 9), _second, new Spot(0, 9));
+
+            Assert.ThrowsExactly<InvalidOperationException>(() => _second.Portal(new Spot(9, 0), _first, new Spot(9, 17)));
+        }
+
+        [TestMethod]
+        public void OpeningADoorUnlocksItAndSaysSo()
+        {
+            var (there, back) = _first.Connect(new Spot(17, 9), _second, new Spot(0, 9));
+            var exit = _second.Exit(new Spot(5, 5));
+            _first.OnCleared(r => r.OpenDoor(there, back).OpenDoor(exit));
+
+            Script.OnFirstEnter(_run);
+            Script.OnRoomCleared(_run, 1);
+
+            CollectionAssert.AreEqual(
+                new[] { "unlock(1->2)", "unlock(2->1)", "message(ADoorHasOpened)", "unlockExit(2)", "message(ADoorHasOpened)" },
+                _run.Calls.Skip(3).ToList());
+        }
+
+        [TestMethod]
         public void AnywherePlacesEachCopyOnItsOwn()
         {
             new Spec("Copies sent anywhere each get a cell drawn for them")
