@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             await new Spec("A channel bound in maintenance reports it")
                 .Given(Channel_IsBound_, First, true)
-                .When(AskingWhether_IsInMaintenance, First)
+                .WhenAsync(AskingWhether_IsInMaintenance, First)
                 .Then(TheAnswerShouldBe_, true)
                 .ExecuteAsync();
         }
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         public async Task AnUnknownChannelIsNotInMaintenance()
         {
             await new Spec("An unknown channel is not in maintenance")
-                .When(AskingWhether_IsInMaintenance, First)
+                .WhenAsync(AskingWhether_IsInMaintenance, First)
                 .Then(TheAnswerShouldBe_, false)
                 .ExecuteAsync();
         }
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void Channel_IsBound_(string key, bool maintenance)
         {
-            ChannelHub.Handle(new BindChannelRequest(key, new Channel
+            _ = ChannelHubReceiver.Handle(new ChannelBindRequest(key, new Channel
             {
                 ClientName = key, Host = "127.0.0.1", Port = 1337, ServerId = 1,
                 ClientType = ServerType.WorldServer, StartInMaintenance = maintenance,
@@ -176,13 +176,13 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Clients.ConnectedAccounts[key][1] = new Subscriber { Id = 1, Name = account };
         }
 
-        private void AskingWhether_IsInMaintenance(string key)
+        private async Task AskingWhether_IsInMaintenance(string key)
         {
-            Answer = ChannelHub.Handle(new IsInMaintenanceRequest(key), Hub).Value;
+            Answer = (await ChannelHubReceiver.Handle(new ChannelIsInMaintenanceRequest(key), Hub)).Value;
         }
 
         private Task Channel_AsksForMaintenance_(string key, bool global, bool value) =>
-            ChannelHub.Handle(new SetMaintenanceRequest(key, global, value), Hub);
+            ChannelHubReceiver.Handle(new ChannelSetMaintenanceRequest(key, global, value), Hub);
 
         private void Channel_Pings(string key)
         {

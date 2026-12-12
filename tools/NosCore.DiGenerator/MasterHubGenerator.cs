@@ -17,6 +17,8 @@ namespace NosCore.DiGenerator;
 public class MasterHubGenerator : IIncrementalGenerator
 {
     public const string MasterHubAttribute = "NosCore.GameObject.InterChannelCommunication.MasterHubAttribute";
+    private const string CallerChannelAttribute = "NosCore.GameObject.InterChannelCommunication.CallerChannelAttribute";
+    private const string HandWrittenAttribute = "NosCore.GameObject.InterChannelCommunication.HandWrittenAttribute";
     private const string Communication = "global::NosCore.GameObject.InterChannelCommunication";
 
     private static readonly DiagnosticDescriptor MissingImplementation = new(
@@ -123,7 +125,7 @@ public class MasterHubGenerator : IIncrementalGenerator
 
         var methods = new List<MethodModel>();
         foreach (var method in hubInterface.GetMembers().OfType<IMethodSymbol>()
-                     .Where(m => m.MethodKind == MethodKind.Ordinary))
+                     .Where(m => m.MethodKind == MethodKind.Ordinary && !HasAttribute(m, HandWrittenAttribute)))
         {
             if (method.ReturnType is not INamedTypeSymbol { Name: "Task" } returnType
                 || returnType.ContainingNamespace.ToDisplayString() != "System.Threading.Tasks")
@@ -149,13 +151,17 @@ public class MasterHubGenerator : IIncrementalGenerator
                 .Select(p => new ParameterModel(p.Type.ToDisplayString(TypeFormat), p.Name,
                     char.ToUpperInvariant(p.Name[0]) + p.Name.Substring(1)))
                 .ToImmutableArray();
-            methods.Add(new MethodModel(method.Name, request, result, new EquatableArray<ParameterModel>(parameters)));
+            methods.Add(new MethodModel(method.Name, request, result, HasAttribute(method, CallerChannelAttribute),
+                new EquatableArray<ParameterModel>(parameters)));
         }
 
         return new HubModel(ns, hubInterface.Name, hubName, implementation is not null,
             new EquatableArray<MethodModel>(methods.ToImmutableArray()),
             new EquatableArray<DiagnosticInfo>(diagnostics.ToImmutableArray()));
     }
+
+    private static bool HasAttribute(ISymbol symbol, string attribute) =>
+        symbol.GetAttributes().Any(a => a.AttributeClass?.ToDisplayString() == attribute);
 
     private static void Execute(HubModel hub, SourceProductionContext context)
     {
@@ -174,14 +180,17 @@ public class MasterHubGenerator : IIncrementalGenerator
 
         foreach (var method in hub.Methods)
         {
+            var fields = method.Parameters.Select(p => p.Type + " " + p.Property);
             sb.Append("    public sealed record ").Append(method.Request).Append('(')
-                .Append(string.Join(", ", method.Parameters.Select(p => p.Type + " " + p.Property)))
+                .Append(string.Join(", ", method.CallerChannel ? fields.Prepend("string ChannelKey") : fields))
                 .Append(") : ").Append(Communication).AppendLine(".IMasterRequest;");
             sb.AppendLine();
         }
 
-        sb.Append("    public sealed class ").Append(hub.HubName).Append("Client(global::Wolverine.IMessageBus bus) : ")
-            .AppendLine(hub.InterfaceName);
+        var callerChannel = hub.Methods.Any(m => m.CallerChannel);
+        sb.Append("    public sealed partial class ").Append(hub.HubName).Append("Client(global::Wolverine.IMessageBus bus")
+            .Append(callerChannel ? $", {Communication}.InterChannelNode node" : string.Empty)
+            .Append(") : ").AppendLine(hub.InterfaceName);
         sb.AppendLine("    {");
         foreach (var method in hub.Methods)
         {
@@ -190,8 +199,9 @@ public class MasterHubGenerator : IIncrementalGenerator
                 : $"{Communication}.MessageBusExtensions.RequestAsync<{method.Result}>(bus, ";
             sb.Append("        public ").Append(TaskOf(method.Result)).Append(' ').Append(method.Name).Append('(')
                 .Append(string.Join(", ", method.Parameters.Select(p => p.Type + " @" + p.Name))).AppendLine(") =>");
+            var values = method.Parameters.Select(p => "@" + p.Name);
             sb.Append("            ").Append(call).Append("new ").Append(method.Request).Append('(')
-                .Append(string.Join(", ", method.Parameters.Select(p => "@" + p.Name))).AppendLine("));");
+                .Append(string.Join(", ", method.CallerChannel ? values.Prepend("node.QueueName") : values)).AppendLine("));");
             sb.AppendLine();
         }
 
@@ -204,18 +214,21 @@ public class MasterHubGenerator : IIncrementalGenerator
             sb.AppendLine("    {");
             foreach (var method in hub.Methods)
             {
-                var arguments = string.Join(", ", method.Parameters.Select(p => "request." + p.Property));
+                var arguments = method.Parameters.Select(p => "request." + p.Property);
+                // A caller-channel method lands on the hub's overload that takes the channel key first.
+                var invocation = (method.CallerChannel ? "hub." : "((" + hub.InterfaceName + ")hub).") + method.Name + "("
+                    + string.Join(", ", method.CallerChannel ? arguments.Prepend("request.ChannelKey") : arguments) + ")";
                 if (method.Result is null)
                 {
                     sb.Append("        public static global::System.Threading.Tasks.Task Handle(").Append(method.Request)
-                        .Append(" request, ").Append(hub.HubName).Append(" hub) => ((").Append(hub.InterfaceName).Append(")hub).").Append(method.Name).Append('(').Append(arguments).AppendLine(");");
+                        .Append(" request, ").Append(hub.HubName).Append(" hub) => ").Append(invocation).AppendLine(";");
                 }
                 else
                 {
                     var reply = $"{Communication}.Reply<{method.Result}>";
                     sb.Append("        public static async global::System.Threading.Tasks.Task<").Append(reply).Append("> Handle(")
                         .Append(method.Request).Append(" request, ").Append(hub.HubName).Append(" hub) =>").AppendLine();
-                    sb.Append("            new(await ((").Append(hub.InterfaceName).Append(")hub).").Append(method.Name).Append('(').Append(arguments).AppendLine("));");
+                    sb.Append("            new(await ").Append(invocation).AppendLine(");");
                 }
 
                 sb.AppendLine();
@@ -235,7 +248,8 @@ public class MasterHubGenerator : IIncrementalGenerator
     private sealed record HubModel(string Namespace, string InterfaceName, string HubName, bool HasImplementation,
         EquatableArray<MethodModel> Methods, EquatableArray<DiagnosticInfo> Diagnostics);
 
-    private sealed record MethodModel(string Name, string Request, string? Result, EquatableArray<ParameterModel> Parameters);
+    private sealed record MethodModel(string Name, string Request, string? Result, bool CallerChannel,
+        EquatableArray<ParameterModel> Parameters);
 
     private sealed record ParameterModel(string Type, string Name, string Property);
 

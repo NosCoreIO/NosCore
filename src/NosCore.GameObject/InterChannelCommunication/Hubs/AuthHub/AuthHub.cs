@@ -46,11 +46,11 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string accountName) =>
             throw new InvalidOperationException("The master server is not a channel");
 
-        public WorldEntryGrant? RedeemChannelChange(string channelKey, string accountName)
+        public Task<WorldEntryGrant?> RedeemChannelChangeAsync(string channelKey, string accountName)
         {
-            return masterClientList.Channels.TryGetValue(channelKey, out var channel)
+            return Task.FromResult(masterClientList.Channels.TryGetValue(channelKey, out var channel)
                 ? authCodeService.ConsumeChannelChange(accountName, channel.Id)
-                : null;
+                : null);
         }
 
         private static string? HexStringToString(string hexString)
@@ -98,29 +98,5 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub
         {
             return Task.FromResult(authCodeService.GetSessionIp(accountName));
         }
-
-        public static async Task<Reply<string?>> Handle(GetAwaitingConnectionRequest request, AuthHub hub) =>
-            new(await hub.GetAwaitingConnectionAsync(request.Name, request.Token, request.SessionId));
-
-        public static async Task<Reply<WorldEntryGrant?>> Handle(RedeemWorldEntryRequest request, AuthHub hub) =>
-            new(await hub.RedeemWorldEntryAsync(request.AccountName, request.SessionId));
-
-        public static Task Handle(SetAwaitingChannelChangeRequest request, AuthHub hub) =>
-            hub.SetAwaitingChannelChangeAsync(request.AccountName, request.ChannelId, request.MfaValidated);
-
-        public static Reply<WorldEntryGrant?> Handle(RedeemChannelChangeRequest request, AuthHub hub) =>
-            new(hub.RedeemChannelChange(request.ChannelKey, request.AccountName));
-
-        public static Task Handle(StoreAuthCodeRequest request, AuthHub hub) =>
-            hub.StoreAuthCodeAsync(request.AuthCode, request.AccountName);
-
-        public static Task Handle(RegisterSessionIpRequest request, AuthHub hub) =>
-            hub.RegisterSessionIpAsync(request.AccountName, request.IpAddress);
-
-        public static Task Handle(UnregisterSessionIpRequest request, AuthHub hub) =>
-            hub.UnregisterSessionIpAsync(request.AccountName);
-
-        public static async Task<Reply<string?>> Handle(GetSessionIpRequest request, AuthHub hub) =>
-            new(await hub.GetSessionIpAsync(request.AccountName));
     }
 }

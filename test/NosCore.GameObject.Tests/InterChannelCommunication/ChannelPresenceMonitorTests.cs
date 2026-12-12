@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void Channel_IsBound(string key)
         {
-            Hub.BindChannel(key, new Channel
+            _ = Hub.Bind(key, new Channel
             {
                 ClientName = key, Host = "127.0.0.1", Port = 1337, ClientType = ServerType.WorldServer,
             });

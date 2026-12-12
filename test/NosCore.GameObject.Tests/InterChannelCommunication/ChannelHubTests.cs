@@ -44,12 +44,12 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
 
         private void TwoServersRegisterAnAct4Channel()
         {
-            Hub.BindChannel("act4-1", new Channel
+            _ = Hub.Bind("act4-1", new Channel
             {
                 ClientName = "act4-1", Host = "127.0.0.1", Port = 1338, ServerId = 1, IsAct4 = true,
                 ClientType = ServerType.WorldServer,
             });
-            Hub.BindChannel("act4-2", new Channel
+            _ = Hub.Bind("act4-2", new Channel
             {
                 ClientName = "act4-2", Host = "127.0.0.1", Port = 2338, ServerId = 2, IsAct4 = true,
                 ClientType = ServerType.WorldServer,

@@ -168,7 +168,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             await new Spec("Channel change is granted on the target channel")
                 .GivenAsync(AccountIsMovingToChannel2)
-                .When(RedeemingChannelChangeOnChannel2)
+                .WhenAsync(RedeemingChannelChangeOnChannel2)
                 .Then(EntryShouldBeGranted)
                 .ExecuteAsync();
         }
@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             await new Spec("Channel change is refused on another channel")
                 .GivenAsync(AccountIsMovingToChannel2)
-                .When(RedeemingChannelChangeOnChannel3)
+                .WhenAsync(RedeemingChannelChangeOnChannel3)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -188,8 +188,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         {
             await new Spec("Channel change is granted only once")
                 .GivenAsync(AccountIsMovingToChannel2)
-                .And(RedeemingChannelChangeOnChannel2)
-                .When(RedeemingChannelChangeOnChannel2)
+                .AndAsync(RedeemingChannelChangeOnChannel2)
+                .WhenAsync(RedeemingChannelChangeOnChannel2)
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
@@ -223,7 +223,7 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             Successes = await CountSuccessesAsync(async () => await Hub.RedeemWorldEntryAsync(AccountName, 1) != null);
 
         private async Task SixteenRequestsRedeemTheChannelChangeAtOnce() =>
-            Successes = await CountSuccessesAsync(() => Task.FromResult(Hub.RedeemChannelChange(ChannelKey, AccountName) != null));
+            Successes = await CountSuccessesAsync(async () => await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName) != null);
 
         private void ExactlyOneRequestShouldSucceed() => Assert.AreEqual(1, Successes);
 
@@ -252,14 +252,14 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
             return Hub.SetAwaitingChannelChangeAsync(AccountName, 2, true);
         }
 
-        private void RedeemingChannelChangeOnChannel2()
+        private async Task RedeemingChannelChangeOnChannel2()
         {
-            Grant = Hub.RedeemChannelChange(ChannelKey, AccountName);
+            Grant = await Hub.RedeemChannelChangeAsync(ChannelKey, AccountName);
         }
 
-        private void RedeemingChannelChangeOnChannel3()
+        private async Task RedeemingChannelChangeOnChannel3()
         {
-            Grant = Hub.RedeemChannelChange(OtherChannelKey, AccountName);
+            Grant = await Hub.RedeemChannelChangeAsync(OtherChannelKey, AccountName);
         }
 
         private async Task GettingAwaitingConnectionWithNullToken()
