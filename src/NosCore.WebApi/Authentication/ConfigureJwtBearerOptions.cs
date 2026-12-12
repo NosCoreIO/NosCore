@@ -11,7 +11,7 @@ using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 using System;
 
-namespace NosCore.Core
+namespace NosCore.WebApi.Authentication
 {
     public class ConfigureJwtBearerOptions(IOptions<WebApiConfiguration> webApiConfiguration, IHasher hasher)
         : IConfigureNamedOptions<JwtBearerOptions>
