@@ -146,6 +146,14 @@ several times.
 
 ---
 
+### Harvesting map objects
+
+- [ ] Open a harvestable object (the well in NosVille): a four second bar runs, then the item comes
+      into the bag, "You have received" shows in the middle of the screen and in chat, and the
+      object stays standing
+- [ ] Open the same object again straight away: a new bar runs and gives another item
+- [ ] A harvest that misses its chance says the attempt failed and gives nothing
+
 ## Movement
 
 ### Walking pace
