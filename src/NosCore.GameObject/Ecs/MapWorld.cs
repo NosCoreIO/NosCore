@@ -522,6 +522,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, default(ArenaScoreComponent));
         _world.Add(entity, default(MateSlotsComponent));
         _world.Add(entity, default(CharacterRecordComponent));
+        _world.Add(entity, new EffectComponent(0, PlayerBundleExtensions.WornEffectInterval));
         CharacterMapping.Load(spawn.Character, new PlayerComponentBundle(entity, this));
         return entity;
     }

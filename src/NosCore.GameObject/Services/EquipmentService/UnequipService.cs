@@ -62,6 +62,7 @@ namespace NosCore.GameObject.Services.EquipmentService
                 await clientSession.Character.MapInstance.SendPacketAsync(clientSession.Character.GenerateMinipet());
             }
 
+            clientSession.Character.RefreshWornEffect();
             await clientSession.Character.MapInstance.SendPacketAsync(clientSession.Character.GenerateEq());
             await clientSession.SendPacketAsync(clientSession.Character.GenerateEquipment());
             await clientSession.SendPacketAsync(clientSession.Character.GenerateSc(battleStatsProvider));

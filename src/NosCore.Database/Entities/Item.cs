@@ -189,6 +189,9 @@ namespace NosCore.Database.Entities
 
         public short SecondMorph { get; set; }
 
+        // Replayed on the wearer every few seconds while the amulet is worn.
+        public short WornEffect { get; set; }
+
         public short Mp { get; set; }
 
         public byte PartnerSkillSet { get; set; }
