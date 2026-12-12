@@ -1,158 +1,79 @@
-public class TimeSpace2 : InstanceScript
+public class TimeSpace2 : TimeSpaceScript
 {
-    private readonly int _room1;
-    private readonly int _room2;
-    private readonly int _room3;
-    private readonly int _room4;
-    private readonly int _room5;
-    private readonly int _room6;
-    private readonly int _room7;
-    private readonly int _room8;
-    private readonly int _room9;
-
-    public TimeSpace2()
+    public TimeSpace2() : base(2, "The Trap")
     {
-        Definition = InstanceDefinitionBuilder.Named(2, "The Trap", "The Trap")
-            .ForLevels(8, 99)
-            .StartingAt(11, 11)
-            .WithLives(3)
-            .WithDraw(14, 1)
-            .WithDraw(1002, 2)
-            .WithSpecialReward(1012, 10)
-            .WithReward(1035, 1)
-            .WithRoom(4100, out _room1, 0, 8)
-            .WithRoom(4106, out _room2, 1, 8)
-            .WithRoom(4100, out _room3, 2, 8)
-            .WithRoom(4105, out _room4, 3, 8)
-            .WithRoom(4105, out _room5, 2, 9)
-            .WithRoom(4107, out _room6, 3, 9)
-            .WithRoom(4107, out _room7, 4, 9)
-            .WithRoom(4107, out _room8, 3, 10)
-            .WithRoom(4107, out _room9, 2, 10)
-            .Build();
-    }
+        Levels(8, 99);
+        Start(11, 11);
+        Lives(3);
+        Clock(TimeSpan.FromSeconds(3600));
+        Draw(14, 1);
+        Draw(1002, 2);
+        Special(1012, 10);
+        Reward(1035, 1);
 
-    public override void OnFirstEnter(IInstanceRun r)
-    {
-        r.StartClock(TimeSpan.FromSeconds(3600));
-        r.SpawnPortal(_room1, new(28, 15), _room2, new(1, 15), locked: false);
-        r.SpawnPortal(_room2, new(28, 15), _room3, new(1, 15), locked: false);
-        r.SpawnPortal(_room2, new(1, 15), _room1, new(28, 15), locked: false);
-        r.SpawnPortal(_room3, new(28, 15), _room4, new(1, 14));
-        r.SpawnPortal(_room3, new(14, 28), _room5, new(14, 1));
-        r.SpawnPortal(_room3, new(1, 15), _room2, new(28, 15));
-        r.PlaceButton(_room3, 1, new(14, 19), 1000, 1045);
-        r.SpawnPortal(_room4, new(1, 14), _room3, new(28, 15));
-        r.Summon(_room4,
-            new MonsterSpawn(54, new(9, 15), OnDeath: r =>
-            {
-                r.Summon(_room4, new MonsterSpawn(54, new(15, 9), IsBonus: true));
-            }),
-            new MonsterSpawn(54, new(8, 10)));
-        r.SpawnPortal(_room5, new(14, 1), _room3, new(14, 28), locked: false);
-        r.SpawnPortal(_room5, new(28, 15), _room6, new(1, 14), locked: false);
-        r.SpawnPortal(_room5, new(14, 28), _room9, new(14, 1), locked: false);
-        r.SpawnPortal(_room6, new(28, 15), _room7, new(1, 14), locked: false);
-        r.SpawnPortal(_room6, new(14, 28), _room8, new(14, 1), locked: false);
-        r.SpawnPortal(_room6, new(1, 14), _room5, new(28, 15), locked: false);
-        r.SpawnExit(_room7, new(28, 15), locked: false);
-        r.SpawnPortal(_room7, new(1, 14), _room6, new(28, 15), locked: false);
-        r.SpawnPortal(_room8, new(14, 1), _room6, new(14, 28));
-        r.Summon(_room8,
-            new MonsterSpawn(54, new(11, 19), OnDeath: r =>
-            {
-                r.Summon(_room8, new MonsterSpawn(9, new(10, 10)));
-            }),
-            new MonsterSpawn(54, new(8, 18), IsBonus: true));
-        r.SpawnPortal(_room9, new(14, 1), _room5, new(14, 28));
-        r.Summon(_room9, new MonsterSpawn(54, new(10, 17), OnDeath: r =>
-            {
-                r.Summon(_room9, new MonsterSpawn(32, new(14, 10), OnDeath: r =>
-                {
-                    r.Summon(_room9,
-                    new MonsterSpawn(54, new(11, 11)),
-                    new MonsterSpawn(54, new(18, 12)));
-                }));
-            }));
-    }
+        var room1 = Room(4100, 0, 8);
+        var room2 = Room(4106, 1, 8);
+        var room3 = Room(4100, 2, 8);
+        var room4 = Room(4105, 3, 8);
+        var room5 = Room(4105, 2, 9);
+        var room6 = Room(4107, 3, 9);
+        var room7 = Room(4107, 4, 9);
+        var room8 = Room(4107, 3, 10);
+        var room9 = Room(4107, 2, 10);
 
-    public override void OnRoomEntered(IInstanceRun r, int room)
-    {
-        if (room == _room1)
-        {
-            r.Message(Game18NConstString.MissionStartWhenEnterFirstRoom);
-        }
-        else if (room == _room2)
-        {
-            r.Dialog(_room2, 6005);
-        }
-        else if (room == _room3)
-        {
-            r.Dialog(_room3, 6006);
-        }
-        else if (room == _room4)
-        {
-            r.Objective(_room4, LanguageKey.TIMESPACE_GOAL_IS_IT_A_DEAD_END);
-        }
-        else if (room == _room7)
-        {
-            r.Dialog(_room7, 6011);
-        }
-        else if (room == _room8)
-        {
-            r.Objective(_room8, LanguageKey.TIMESPACE_GOAL_DEAD_END_HURRY);
-        }
-        else if (room == _room9)
-        {
-            r.Objective(_room9, LanguageKey.TIMESPACE_GOAL_KILL_ALL_FOR_BONUS_TIME);
-        }
-    }
+        room1.Connect(new(28, 15), room2, new(1, 15), locked: false);
+        room2.Connect(new(28, 15), room3, new(1, 15), locked: false, backLocked: true);
+        var (room3ToRoom4, room4ToRoom3) = room3.Connect(new(28, 15), room4, new(1, 14));
+        var (room3ToRoom5, _) = room3.Connect(new(14, 28), room5, new(14, 1), backLocked: false);
+        room5.Connect(new(28, 15), room6, new(1, 14), locked: false);
+        var (_, room9ToRoom5) = room5.Connect(new(14, 28), room9, new(14, 1), locked: false, backLocked: true);
+        room6.Connect(new(28, 15), room7, new(1, 14), locked: false);
+        var (_, room8ToRoom6) = room6.Connect(new(14, 28), room8, new(14, 1), locked: false, backLocked: true);
+        room7.Exit(new(28, 15), locked: false);
 
-    public override void OnRoomCleared(IInstanceRun r, int room)
-    {
-        if (room == _room3)
-        {
-            r.UnlockPortal(_room3, _room4);
-            r.UnlockPortal(_room3, _room5);
-            r.AddClockTime(TimeSpan.FromSeconds(60));
-            r.Message(Game18NConstString.ADoorHasOpened);
-            r.Dialog(_room3, 6007);
-        }
-        else if (room == _room4)
-        {
-            r.UnlockPortal(_room4, _room3);
-            r.AddClockTime(TimeSpan.FromSeconds(80));
-            r.Message(Game18NConstString.ADoorHasOpened);
-            r.Dialog(_room4, 6008);
-        }
-        else if (room == _room8)
-        {
-            r.UnlockPortal(_room8, _room6);
-            r.Message(Game18NConstString.ADoorHasOpened);
-            r.Message(Game18NConstString.QuickMissionComplete);
-        }
-        else if (room == _room9)
-        {
-            r.UnlockPortal(_room9, _room5);
-            r.AddClockTime(TimeSpan.FromSeconds(30));
-            r.Message(Game18NConstString.ADoorHasOpened);
-            r.Message(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED);
-        }
-    }
+        room1.OnEnter(r => r.Say(Game18NConstString.MissionStartWhenEnterFirstRoom));
 
-    public override void OnButtonUsed(IInstanceRun r, int room, int button)
-    {
-        if (room == _room3 && button == 1)
-        {
-            r.AddClockTime(TimeSpan.FromSeconds(1));
-            r.Objective(_room3, LanguageKey.TIMESPACE_GOAL_MUST_KILL_ALL_IN_TIME);
-            r.Summon(_room3,
-                new MonsterSpawn(31, new(11, 15)),
-                new MonsterSpawn(31, new(11, 12)));
-        }
-    }
+        room2.OnEnter(r => r.Dialog(6005));
 
-    public override void OnExitReached(IInstanceRun r, int room) => r.Succeed();
+        room3.Lever(new(14, 19)).OnUse(r => r
+            .AddTime(TimeSpan.FromSeconds(1))
+            .Objective(LanguageKey.TIMESPACE_GOAL_MUST_KILL_ALL_IN_TIME)
+            .Spawn(Monster(31).At(11, 15), Monster(31).At(11, 12)));
+        room3.OnEnter(r => r.Dialog(6006))
+            .OnCleared(r => r
+                .OpenDoor(room3ToRoom4, room3ToRoom5)
+                .AddTime(TimeSpan.FromSeconds(60))
+                .Dialog(6007));
+
+        room4.Spawn(
+            Monster(54).At(9, 15).OnDeath(r => r.Spawn(Monster(54).At(15, 9).Bonus())),
+            Monster(54).At(8, 10));
+        room4.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_IS_IT_A_DEAD_END))
+            .OnCleared(r => r
+                .OpenDoor(room4ToRoom3)
+                .AddTime(TimeSpan.FromSeconds(80))
+                .Dialog(6008));
+
+        room7.OnEnter(r => r.Dialog(6011));
+
+        room8.Spawn(
+            Monster(54).At(11, 19).OnDeath(r => r.Spawn(Monster(9).At(10, 10))),
+            Monster(54).At(8, 18).Bonus());
+        room8.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_DEAD_END_HURRY))
+            .OnCleared(r => r
+                .OpenDoor(room8ToRoom6)
+                .Say(Game18NConstString.QuickMissionComplete));
+
+        room9.Spawn(
+            Monster(54).At(10, 17).OnDeath(r => r
+                .Spawn(Monster(32).At(14, 10).OnDeath(r => r.Spawn(Monster(54).At(11, 11), Monster(54).At(18, 12))))));
+        room9.OnEnter(r => r
+                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_FOR_BONUS_TIME))
+            .OnCleared(r => r
+                .OpenDoor(room9ToRoom5)
+                .AddTime(TimeSpan.FromSeconds(30))
+                .Say(LanguageKey.TIMESPACE_ALL_MONSTERS_DEFEATED));
+    }
 }
 
 return new TimeSpace2();
