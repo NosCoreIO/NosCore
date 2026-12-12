@@ -39,7 +39,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // The channel whose clock the side effect scenario moves, as the Act 4 scenarios do.
         private const int OwnClock = 1;
 
-        private const short SideEffectSeconds = 30;
+        private const short SideEffectSeconds = 10;
 
         private static readonly SpUpgradeService Upgrades = new();
 

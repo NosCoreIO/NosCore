@@ -108,22 +108,22 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         [TestMethod]
         public async Task ASkillStillCoolingLengthensTheSideEffect()
         {
-            await new Spec("Taking the card off while one of its skills cools makes the side effect last until it is ready")
+            await new Spec("Taking the card off while one of its skills cools makes the side effect last ten seconds past it")
                 .Given(CharacterHasSpEquipped)
                 .And(ACardSkillWithA_SecondCooldownWasCastJustNow, 60)
                 .WhenAsync(RemovingSp)
-                .Then(TheSideEffectLasts_Seconds, 60)
+                .Then(TheSideEffectLasts_Seconds, 70)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AShortSkillCooldownKeepsTheUsualSideEffect()
+        public async Task AShortSkillCooldownAddsItsRemainingTime()
         {
-            await new Spec("A card skill that is ready within thirty seconds leaves the side effect at thirty")
+            await new Spec("A card skill still cooling for five seconds makes the side effect fifteen")
                 .Given(CharacterHasSpEquipped)
                 .And(ACardSkillWithA_SecondCooldownWasCastJustNow, 5)
                 .WhenAsync(RemovingSp)
-                .Then(TheSideEffectLasts_Seconds, 30)
+                .Then(TheSideEffectLasts_Seconds, 15)
                 .ExecuteAsync();
         }
 
@@ -508,7 +508,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
                 .Where(p => p is SayiPacket or SdPacket or BfPacket or CondPacket or ScPacket or CModePacket or GuriPacket
                     or SkiPacket or SpPacket or LevPacket or EqPacket or StatPacket)
                 .Select(p => p.GetType()).ToList());
-            PacketAssert.AreEqual(new SdPacket { Cooldown = 30 }, Session.LastPackets.OfType<SdPacket>().Single());
+            PacketAssert.AreEqual(new SdPacket { Cooldown = 10 }, Session.LastPackets.OfType<SdPacket>().Single());
         }
 
         private void TheCardIsAnnouncedAsLifted() =>
@@ -664,7 +664,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void SpCooldownShouldBeSet()
         {
-            Assert.AreEqual(30, Session.Character.SpCooldown);
+            Assert.AreEqual(10, Session.Character.SpCooldown);
             Assert.IsFalse(Session.Character.UseSp);
         }
 
