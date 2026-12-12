@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         Task<IItemInstance?> GetItemAsync(long ownerId, WarehouseType warehouseType, short warehouseSlot);
 
         Task<IItemInstance?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket, short slot,
-            short amount, short warehouseSlot, Func<IItemInstance, bool> canStore);
+            short amount, short warehouseSlot);
 
         Task<IItemInstance?> WithdrawAsync(ClientSession session, WarehouseSlots warehouse, short warehouseSlot, short amount);
 

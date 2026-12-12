@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 });
             }
 
-            return transfer.DepositAsync(session, Slots(session, warehouseType), pocket, slot, amount, warehouseSlot, _ => true);
+            return transfer.DepositAsync(session, Slots(session, warehouseType), pocket, slot, amount, warehouseSlot);
         }
 
         public Task WithdrawAsync(ClientSession session, WarehouseType warehouseType, short warehouseSlot, short amount) =>

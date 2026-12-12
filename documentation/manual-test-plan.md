@@ -4360,7 +4360,9 @@ to 21 (or 49). Members stand next to Salim (vnum 1431, dialog 462).
 - [ ] A member whose rank has no warehouse rights gets "You are not qualified to use the
       warehouse."; with deposit-only rights they can put items in but not take them out
 - [ ] An untradable item, or equipment bound to the character, stays in the bag when
-      dragged onto the warehouse
+      dragged onto the warehouse, and "This item could not be put in the warehouse." appears
+- [ ] A quest item (a Black Diamond Key, `$CreateItem 1216`) stays in the bag and "You cannot
+      store quest items in the warehouse." appears
 - [ ] With a full bag, dragging a stack out leaves it in the warehouse
 - [ ] Two members dragging the same stack out at once: only one of them receives it
 - [ ] A weapon with shell options dragged in, then out by another member, keeps its options for

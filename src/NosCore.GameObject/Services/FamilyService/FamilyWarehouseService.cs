@@ -8,6 +8,7 @@ using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
@@ -84,8 +85,19 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var stored = await transfer.DepositAsync(session, Slots(family), pocket, slot, amount, warehouseSlot,
-                item => item.Item.IsTradable && item.BoundCharacterId == null);
+            var refusal = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance switch
+            {
+                { Item.ItemType: ItemType.Quest1 or ItemType.Quest2 } => Game18NConstString.CannotStoreInWarehouse,
+                { } item when !item.Item.IsTradable || item.BoundCharacterId != null => Game18NConstString.CannotPutInWarehouse,
+                _ => (Game18NConstString?)null
+            };
+            if (refusal is { } message)
+            {
+                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+                return;
+            }
+
+            var stored = await transfer.DepositAsync(session, Slots(family), pocket, slot, amount, warehouseSlot);
             if (stored != null)
             {
                 await familyLogService.AddAsync(family.FamilyId, FamilyLogType.WareHouseAdded, session.Character.Name, stored.ItemVNum, amount);
