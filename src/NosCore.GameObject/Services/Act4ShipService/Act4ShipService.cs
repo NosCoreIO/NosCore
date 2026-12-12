@@ -20,15 +20,12 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapSpotService;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ScriptedInstanceService;
-using NosCore.Instances.Abstractions;
+using NosCore.GameObject.Services.ShipService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -46,7 +43,9 @@ namespace NosCore.GameObject.Services.Act4ShipService
         IMapInstanceAccessorService mapInstanceAccessorService,
         IRandomProvider random,
         IMapSpotCatalog mapSpots,
-        IClock clock, TimeProvider time) : IAct4ShipService, ISingletonService
+        IClock clock, TimeProvider time)
+        : ScriptedShipService<FactionType>(Script, scriptedInstanceService, mapChangeService, mapInstanceAccessorService, random, clock),
+            IAct4ShipService, ISingletonService
     {
         public const string Script = "act4-ship";
         public const long Fare = 50000;
@@ -60,9 +59,6 @@ namespace NosCore.GameObject.Services.Act4ShipService
 
         private const short LandingSize = 5;
 
-        private readonly ConcurrentDictionary<FactionType, ScriptedInstanceRun> _decks = new();
-        private readonly SemaphoreSlim _deckLock = new(1, 1);
-        private IInstanceScript? _script;
         private Instant _openedAt;
         private int _boarding;
 
@@ -75,8 +71,8 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return false;
             }
 
-            _openedAt = clock.GetCurrentInstant();
-            _decks.Clear();
+            _openedAt = Clock.GetCurrentInstant();
+            Sailings.Clear();
             _ = CloseBoardingAsync();
             return true;
         }
@@ -112,38 +108,20 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            if (await GetOrCreateDeckAsync(character.Faction) is not { } deck
-                || mapInstanceAccessorService.GetMapInstance(deck) is not { } ship)
-            {
-                return;
-            }
-
-            var (x, y) = FreeSpot(ship, DeckArea);
-            await mapChangeService.ChangeMapInstanceAsync(session, deck, x, y);
-        }
-
-        public Task DisembarkAsync(ClientSession session)
-        {
-            var character = session.Character;
-            if (character.MapInstance is not { } ship || !_decks.Values.Any(run => run.Rooms.Values.Contains(ship.MapInstanceId)))
-            {
-                return Task.CompletedTask;
-            }
-
-            return mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
+            await BoardAsync(session, character.Faction, _openedAt, DeckArea);
         }
 
         // Passengers who can no longer pay, or have lost their side, are put ashore where they boarded.
-        private async Task SailAsync(ClientSession session, EndStateType? end)
+        protected override async Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
             if (end != EndStateType.Success || Landing(character.Faction) is not { } landing
                 || !await character.TrySpendGoldAsync(character.FamilyFare(Fare)))
             {
-                await mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
+                await MapChange.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
                 return;
             }
-            var (x, y) = mapInstanceAccessorService.GetBaseMapById(landing.MapId) is { } citadel
+            var (x, y) = MapInstances.GetBaseMapById(landing.MapId) is { } citadel
                 ? FreeSpot(citadel, (landing.MapX, landing.MapY, LandingSize, LandingSize))
                 : (landing.MapX, landing.MapY);
             if (await channelService.GetChannelHostingAsync(true) is { } act4Channel
@@ -152,7 +130,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            await mapChangeService.ChangeMapAsync(session, landing.MapId, x, y);
+            await MapChange.ChangeMapAsync(session, landing.MapId, x, y);
         }
 
         private MapSpotDto? Landing(FactionType faction) => faction switch
@@ -162,82 +140,6 @@ namespace NosCore.GameObject.Services.Act4ShipService
             _ => null,
         };
 
-        private (short X, short Y) FreeSpot(MapInstance map, (short X, short Y, short Width, short Height) area)
-        {
-            var cells = new List<(short X, short Y)>();
-            for (var x = area.X; x < area.X + area.Width; x++)
-            {
-                for (var y = area.Y; y < area.Y + area.Height; y++)
-                {
-                    if (map.Map.IsWalkable(x, y))
-                    {
-                        cells.Add((x, y));
-                    }
-                }
-            }
-
-            return cells.Count == 0 ? (area.X, area.Y) : cells[random.Next(0, cells.Count)];
-        }
-
-        private async Task<Guid?> GetOrCreateDeckAsync(FactionType faction)
-        {
-            await _deckLock.WaitAsync();
-            try
-            {
-                if (_decks.TryGetValue(faction, out var existing) && Deck(existing) is { } open)
-                {
-                    return open;
-                }
-
-                _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
-                if (_script is not { } script)
-                {
-                    return null;
-                }
-
-                var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.NormalInstance,
-                    new ShipHost(this, clock, _openedAt));
-                if (run == null)
-                {
-                    return null;
-                }
-
-                _decks[faction] = run;
-                return Deck(run);
-            }
-            finally
-            {
-                _deckLock.Release();
-            }
-        }
-
-        private Guid? Deck(ScriptedInstanceRun run)
-        {
-            var room = run.Rooms.Values.First();
-            return run.EndState == null && scriptedInstanceService.GetRun(room) == run ? room : null;
-        }
-
         private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
-
-        private sealed class ShipHost(Act4ShipService service, IClock clock, Instant openedAt) : IInstanceRunHost
-        {
-            private EndStateType? _end;
-
-            public string Name => Script;
-
-            public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - openedAt).ToTimeSpan();
-
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
-            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
-            {
-                _end = state;
-                return Task.CompletedTask;
-            }
-
-            public Task ReturnAsync(ClientSession session) => service.SailAsync(session, _end);
-        }
     }
 }

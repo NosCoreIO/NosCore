@@ -42,13 +42,13 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
         {
             switch (card.Effect())
             {
-                case BCardEffect.ReflectOnDefence when Rolls(card.FirstData):
+                case BCardEffect.ReflectOnDefence when random.RollsPercent(card.FirstData):
                     hpLoss += Math.Min(Share(damageTaken, card.SecondData), cap);
                     break;
-                case BCardEffect.ReflectOnDefenceNegated when Rolls(card.FirstData):
+                case BCardEffect.ReflectOnDefenceNegated when random.RollsPercent(card.FirstData):
                     hpLoss += Share(damageTaken, card.SecondData);
                     break;
-                case BCardEffect.ReflectCritOnDefence when critical && Rolls(card.FirstData):
+                case BCardEffect.ReflectCritOnDefence when critical && random.RollsPercent(card.FirstData):
                     hpLoss += Share(damageTaken, card.SecondData);
                     break;
                 case BCardEffect.ReflectionEnemyHpDecreased:
@@ -89,6 +89,4 @@ public sealed class DamageReflectionService(IBuffService buffService, IEquipment
     }
 
     private static long Share(int damage, int percent) => (long)damage * Math.Max(0, percent) / 100;
-
-    private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
 }

@@ -17,6 +17,7 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -35,10 +36,8 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
-using NosCore.Core.Observability;
 using NosCore.GameObject.Ecs.Components;
 
 namespace NosCore.GameObject.Services.RainbowBattleService
@@ -67,14 +66,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         // "The Rainbow Battle is starting" counts down to the slot, the sign-up opens on it, and
         // closes 29 s later.
-        private static readonly (TimeSpan Before, Game18NConstString Delay, int Amount)[] Countdown =
-        [
-            (TimeSpan.FromMinutes(5), Game18NConstString.InMinutes, 5),
-            (TimeSpan.FromMinutes(1), Game18NConstString.InMinutes, 1),
-            (TimeSpan.FromSeconds(30), Game18NConstString.InSeconds, 30),
-            (TimeSpan.FromSeconds(10), Game18NConstString.InSeconds, 10),
-        ];
-
         // The client formats the delay line with the first two arguments and puts it before the message.
         private const byte DelayThenMessage = 10;
 
@@ -82,14 +73,14 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
 
         private readonly ConcurrentDictionary<long, byte> _registrants = new();
-        private int _running;
+        private readonly EventRunGuard _run = new();
         private volatile bool _open;
         private Instant _startsAt;
         private IInstanceScript? _script;
 
-        public bool IsRunning => Volatile.Read(ref _running) == 1;
+        public bool IsRunning => _run.IsRunning;
 
-        public static TimeSpan CountdownLength => Countdown[0].Before;
+        public static TimeSpan CountdownLength => EventCountdown.Length;
 
         public static int PointsOf(RainbowCrystalSize size) => size switch
         {
@@ -132,33 +123,14 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             return battles;
         }
 
-        public bool TryStart(bool withCountdown)
-        {
-            if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
+        public bool TryStart(bool withCountdown) => _run.TryStart(
+            () => RunAsync(withCountdown),
+            e => logger.LogError(e, logLanguage[LogLanguageKey.RAINBOW_BATTLE_FAILED]),
+            () =>
             {
-                return false;
-            }
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await RunAsync(withCountdown);
-                }
-                catch (Exception e)
-                {
-                    logger.LogError(e, logLanguage[LogLanguageKey.RAINBOW_BATTLE_FAILED]);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "event_run"));
-                }
-                finally
-                {
-                    _open = false;
-                    _registrants.Clear();
-                    Volatile.Write(ref _running, 0);
-                }
+                _open = false;
+                _registrants.Clear();
             });
-            return true;
-        }
 
         public async Task RegisterAsync(ClientSession session)
         {
@@ -309,9 +281,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             if (withCountdown)
             {
-                for (var i = 0; i < Countdown.Length; i++)
+                await EventCountdown.RunAsync(time, async (delay, amount) =>
                 {
-                    var (before, delay, amount) = Countdown[i];
                     foreach (var type in new[] { MessageType.Notification, MessageType.Default })
                     {
                         var line = new MsgiPacket
@@ -321,15 +292,12 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                             ArgumentType = DelayThenMessage,
                             Game18NArguments = { (int)delay, amount },
                         };
-                        // Players inside an instance do not see this countdown.
-                        foreach (var session in sessionRegistry.GetSessions(OnABaseMap).ToList())
+                        foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
                         {
                             await session.SendPacketAsync(line);
                         }
                     }
-
-                    await Task.Delay(i + 1 < Countdown.Length ? before - Countdown[i + 1].Before : before, time);
-                }
+                });
             }
 
             _registrants.Clear();
@@ -485,9 +453,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             Text = BsInfoText.WaitForEntry,
         };
 
-        private static bool OnABaseMap(ClientSession session) => session.HasPlayerEntity
-            && session.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance;
-
         private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
 
         private sealed class Crystal(short vNum, RainbowCrystalSize size)
@@ -521,10 +486,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             public bool StartsOnFirstEntry => false;
 
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
             public void Join(long characterId, RainbowBattleTeamType team) => _members[team].Add(characterId);
 
             public bool CanCapture(long crystalId, RainbowBattleTeamType team) =>
@@ -539,17 +500,9 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
 
                 var (from, to) = (definition.Bases[index].From, definition.Bases[index].To);
-                for (var attempt = 0; attempt < 100; attempt++)
-                {
-                    var x = (short)service.Random.Next(Math.Min(from.X, to.X), Math.Max(from.X, to.X) + 1);
-                    var y = (short)service.Random.Next(Math.Min(from.Y, to.Y), Math.Max(from.Y, to.Y) + 1);
-                    if (room.Map.IsWalkable(x, y))
-                    {
-                        return (x, y);
-                    }
-                }
-
-                return (from.X, from.Y);
+                return room.Map.RandomWalkableCell(service.Random, Math.Min(from.X, to.X), Math.Min(from.Y, to.Y),
+                        (short)(Math.Abs(to.X - from.X) + 1), (short)(Math.Abs(to.Y - from.Y) + 1))
+                    ?? (from.X, from.Y);
             }
 
             public async Task WelcomeAsync(PlayerComponentBundle player, RainbowBattleTeamType team)

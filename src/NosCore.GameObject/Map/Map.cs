@@ -131,6 +131,24 @@ namespace NosCore.GameObject.Map
             return null;
         }
 
+        // Every walkable cell of the rectangle is as likely to be picked.
+        public (short X, short Y)? RandomWalkableCell(IRandomProvider random, short x, short y, short width, short height)
+        {
+            var cells = new List<(short X, short Y)>();
+            for (var cellX = x; cellX < x + width; cellX++)
+            {
+                for (var cellY = y; cellY < y + height; cellY++)
+                {
+                    if (IsWalkable(cellX, cellY))
+                    {
+                        cells.Add((cellX, cellY));
+                    }
+                }
+            }
+
+            return cells.Count == 0 ? null : cells[random.Next(0, cells.Count)];
+        }
+
         public bool IsWalkable(short mapX, short mapY)
         {
             if ((mapX >= Width) || (mapX < 0) || (mapY >= Height) || (mapY < 0))

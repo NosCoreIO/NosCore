@@ -77,7 +77,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         BCardEffect.SummonsSummonUponDeath or BCardEffect.SummonsSummons => card.FirstData,
         BCardEffect.SummonsSummonUponDeathChance or BCardEffect.SummonsSummonningChance
             or BCardEffect.SummonSkillCallAdd or BCardEffect.SummonSkillCallSecondAdd
-            => random.Next(0, 100) < card.FirstData ? 1 : 0,
+            => random.RollsPercent(card.FirstData) ? 1 : 0,
         _ => 0,
     });
 
@@ -86,7 +86,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         : SpawnAsync(monster, combatCatalog.GetNpcBCards(kind.NpcMonsterVNum), card => card.Effect() switch
         {
             BCardEffect.CountSummon => card.FirstData,
-            BCardEffect.CountSummonChance => random.Next(0, 100) < card.FirstData ? 1 : 0,
+            BCardEffect.CountSummonChance => random.RollsPercent(card.FirstData) ? 1 : 0,
             _ => 0,
         });
 
@@ -94,8 +94,8 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         ? Task.CompletedTask
         : SpawnAsync(monster, combatCatalog.GetNpcBCards(kind.NpcMonsterVNum), card => card.Effect() switch
         {
-            BCardEffect.SummonMonsterOnDefence => random.Next(0, 100) < card.FirstData ? 1 : 0,
-            BCardEffect.SummonTwoMonstersOnDefence => random.Next(0, 100) < card.FirstData ? 2 : 0,
+            BCardEffect.SummonMonsterOnDefence => random.RollsPercent(card.FirstData) ? 1 : 0,
+            BCardEffect.SummonTwoMonstersOnDefence => random.RollsPercent(card.FirstData) ? 2 : 0,
             _ => 0,
         });
 
@@ -174,7 +174,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     {
         var traps = cards
             .Where(card => card.Effect() == BCardEffect.FalconSkillCausingChanceLocation
-                && random.Next(0, 100) < card.FirstData)
+                && random.RollsPercent(card.FirstData))
             .Select(card => npcMonsters.GetNpcMonster(card.SecondData))
             .OfType<NpcMonsterDto>()
             .ToList();

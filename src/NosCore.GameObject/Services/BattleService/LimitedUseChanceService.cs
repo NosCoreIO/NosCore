@@ -73,7 +73,7 @@ public sealed class LimitedUseChanceService(IRandomProvider random, IClock clock
 
             foreach (var card in buff.BCards.Where(b => b.Effect() == effect))
             {
-                if (spent(buff) < card.SecondData && random.Next(0, 100) < card.FirstData
+                if (spent(buff) < card.SecondData && random.RollsPercent(card.FirstData)
                     && buffs.TryUpdate(cardId, spend(buff), buff))
                 {
                     return true;

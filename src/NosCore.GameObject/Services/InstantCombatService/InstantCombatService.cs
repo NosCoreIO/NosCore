@@ -16,6 +16,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EventService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
@@ -34,11 +35,9 @@ using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
-using NosCore.Core.Observability;
 using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.InstantCombatService
@@ -59,14 +58,6 @@ namespace NosCore.GameObject.Services.InstantCombatService
         public const int PlayersPerRoom = 50;
         public const string Script = "instant-combat";
 
-        private static readonly (TimeSpan Before, Game18NConstString Delay, int Amount)[] Countdown =
-        [
-            (TimeSpan.FromMinutes(5), Game18NConstString.InMinutes, 5),
-            (TimeSpan.FromMinutes(1), Game18NConstString.InMinutes, 1),
-            (TimeSpan.FromSeconds(30), Game18NConstString.InSeconds, 30),
-            (TimeSpan.FromSeconds(10), Game18NConstString.InSeconds, 10),
-        ];
-
         // The client formats the delay line with the first two arguments and puts it before the message.
         private const byte DelayThenMessage = 10;
 
@@ -83,40 +74,18 @@ namespace NosCore.GameObject.Services.InstantCombatService
         // A whole room lands on a ten by ten square around the script's start cell.
         public const short ArrivalSpread = 5;
 
-        private int _running;
+        private readonly EventRunGuard _run = new();
         private IInstanceScript? _script;
         private volatile bool _signUpOpen;
 
-        public bool IsRunning => Volatile.Read(ref _running) == 1;
+        public bool IsRunning => _run.IsRunning;
 
-        public static TimeSpan CountdownLength => Countdown[0].Before;
+        public static TimeSpan CountdownLength => EventCountdown.Length;
 
-        public bool TryStart(bool withCountdown)
-        {
-            if (Interlocked.CompareExchange(ref _running, 1, 0) != 0)
-            {
-                return false;
-            }
-
-            _ = Task.Run(async () =>
-            {
-                try
-                {
-                    await RunAsync(withCountdown);
-                }
-                catch (Exception e)
-                {
-                    logger.LogError(e, logLanguage[LogLanguageKey.INSTANT_COMBAT_FAILED]);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "event_run"));
-                }
-                finally
-                {
-                    _signUpOpen = false;
-                    Volatile.Write(ref _running, 0);
-                }
-            });
-            return true;
-        }
+        public bool TryStart(bool withCountdown) => _run.TryStart(
+            () => RunAsync(withCountdown),
+            e => logger.LogError(e, logLanguage[LogLanguageKey.INSTANT_COMBAT_FAILED]),
+            () => _signUpOpen = false);
 
         public void SignUp(ClientSession session)
         {
@@ -151,19 +120,14 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
             if (withCountdown)
             {
-                for (var i = 0; i < Countdown.Length; i++)
-                {
-                    var (before, delay, amount) = Countdown[i];
-                    await AnnounceAsync(delay, amount);
-                    await Task.Delay(i + 1 < Countdown.Length ? before - Countdown[i + 1].Before : before, time);
-                }
+                await EventCountdown.RunAsync(time, AnnounceAsync);
             }
 
             var signUpOpened = time.GetUtcNow();
             await sessionRegistry.BroadcastPacketAsync(Started);
             _signUpOpen = true;
             // Only players on a world map are asked, and reminded; one inside a time-space just sees the start.
-            foreach (var session in sessionRegistry.GetSessions(OnABaseMap).ToList())
+            foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
             {
                 await session.SendPacketAsync(new QnamliPacket
                 {
@@ -177,7 +141,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             for (var reminder = signUpOpened + SignUpReminder; reminder + SignUpReminder <= signUpOpened + SignUpTime; reminder += SignUpReminder)
             {
                 await DelayUntilAsync(reminder);
-                foreach (var session in sessionRegistry.GetSessions(s => OnABaseMap(s) && !s.Character.IsWaitingForEvent).ToList())
+                foreach (var session in sessionRegistry.GetSessions(s => EventCountdown.OnABaseMap(s) && !s.Character.IsWaitingForEvent).ToList())
                 {
                     await session.SendPacketAsync(Started);
                 }
@@ -324,9 +288,6 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, message, 4, amount));
             }
         }
-
-        private static bool OnABaseMap(ClientSession session) => session.HasPlayerEntity
-            && session.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance;
 
         private static MsgiPacket Started => new() { Type = MessageType.Notification, Message = Game18NConstString.InstantCombatStarted };
 

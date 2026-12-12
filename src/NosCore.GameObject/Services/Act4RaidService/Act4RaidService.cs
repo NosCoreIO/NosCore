@@ -259,10 +259,6 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             public TimeSpan AlreadyElapsed => (clock.GetCurrentInstant() - OpenedAt).ToTimeSpan();
 
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
-
-            public Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
-
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) =>
                 state == EndStateType.Success ? service.RewardAsync(this, run, definition) : Task.CompletedTask;
 

@@ -149,12 +149,12 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         {
             switch (card.Effect())
             {
-                case BCardEffect.DrainAndStealLeechEnemyHp when Rolls(card.FirstData):
+                case BCardEffect.DrainAndStealLeechEnemyHp when random.RollsPercent(card.FirstData):
                     var hp = Math.Min(card.SecondData, target.Hp - 1);
                     target.Hp -= Math.Max(0, hp);
                     attacker.Hp = Math.Min(attacker.MaxHp, attacker.Hp + Math.Max(0, hp));
                     break;
-                case BCardEffect.DrainAndStealLeechEnemyMp when Rolls(card.FirstData):
+                case BCardEffect.DrainAndStealLeechEnemyMp when random.RollsPercent(card.FirstData):
                     var mp = Math.Min(card.SecondData, target.Mp);
                     target.Mp -= Math.Max(0, mp);
                     attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + Math.Max(0, mp));
@@ -164,7 +164,7 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
                     target.Hp -= Math.Max(0, converted);
                     attacker.Mp = Math.Min(attacker.MaxMp, attacker.Mp + Math.Max(0, converted));
                     break;
-                case BCardEffect.ReflectionRemainingMpLostChance when Rolls(card.FirstData):
+                case BCardEffect.ReflectionRemainingMpLostChance when random.RollsPercent(card.FirstData):
                     target.Mp -= target.Mp * Math.Clamp(card.SecondData, 0, 100) / 100;
                     break;
             }
@@ -200,8 +200,6 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
             .Concat(equipmentStatsService.Resolve(attacker).BCards ?? [])
             .Concat(passives);
     }
-
-    private bool Rolls(int percent) => percent > 0 && random.Next(0, 100) < percent;
 
     private static int Sum(List<BCardDto> cards, BCardEffect effect, int level) =>
         cards.Where(c => c.Effect() == effect).Sum(c => BattleStatsProvider.ScaleByLevel(c, level));

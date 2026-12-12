@@ -1379,20 +1379,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public Spot RandomCell(int room, Spot around, short radius)
         {
-            var map = _rooms[room].Map;
-            var cells = new List<Spot>();
-            for (var y = around.Y - radius; y <= around.Y + radius; y++)
-            {
-                for (var x = around.X - radius; x <= around.X + radius; x++)
-                {
-                    if (map.IsWalkable((short)x, (short)y))
-                    {
-                        cells.Add(new Spot((short)x, (short)y));
-                    }
-                }
-            }
-
-            return cells.Count == 0 ? around : cells[_random.Next(0, cells.Count)];
+            var side = (short)(2 * radius + 1);
+            return _rooms[room].Map.RandomWalkableCell(_random, (short)(around.X - radius), (short)(around.Y - radius), side, side) is { } cell
+                ? new Spot(cell.X, cell.Y)
+                : around;
         }
 
         // How far from the script's start cell a player can land in the first room.

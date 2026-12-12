@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.MateService
         public static readonly Duration MinilandGainInterval = Duration.FromSeconds(5);
 
         public Task HitAsync(PlayerComponentBundle owner, Mate mate) =>
-            random.Next(0, 100) < HitLossChance
+            random.RollsPercent(HitLossChance)
                 ? LoseAsync(owner, mate, (short)random.Next(MinHitLoss, MaxHitLoss + 1))
                 : Task.CompletedTask;
 

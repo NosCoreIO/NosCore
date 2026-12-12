@@ -16,6 +16,12 @@ public interface IRandomProvider
     double NextDouble();
 }
 
+public static class RandomProviderExtensions
+{
+    // True percent times in a hundred; never for zero or less.
+    public static bool RollsPercent(this IRandomProvider random, int percent) => percent > 0 && random.Next(0, 100) < percent;
+}
+
 // The one place that rolls on the shared random; everything else goes through the interface.
 #pragma warning disable NosCoreSharedRandom
 public sealed class RandomProvider : IRandomProvider

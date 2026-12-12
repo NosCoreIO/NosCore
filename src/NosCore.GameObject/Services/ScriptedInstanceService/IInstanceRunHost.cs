@@ -25,9 +25,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
     {
         string Name { get; }
 
-        IEnumerable<WaveMonster> WaveMonsters(byte wave);
+        IEnumerable<WaveMonster> WaveMonsters(byte wave) => [];
 
-        Task DropWaveAsync(MapInstance room, byte wave);
+        Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
         Task EndedAsync(ScriptedInstanceRun run, EndStateType state);
 

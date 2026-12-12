@@ -747,10 +747,6 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             public int RoomClearedPoints => host.RoomClearedPoints;
 
-            public IEnumerable<WaveMonster> WaveMonsters(byte wave) => host.WaveMonsters(wave);
-
-            public Task DropWaveAsync(MapInstance mapInstance, byte wave) => host.DropWaveAsync(mapInstance, wave);
-
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
                 ScoreShownAtTheEnd = player.LastPackets.OfType<RnscPacket>().LastOrDefault();
