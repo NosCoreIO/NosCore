@@ -194,8 +194,19 @@ namespace NosCore.GameObject.Services.MapChangeService
                     await currentMapInstance.SendPacketAsync(character.GenerateOut(), new EveryoneBut(session.ConnectedChannel.Id));
                 }
 
+                // The team walks over with its owner, keeping its buffs and cooldowns; the others stay behind.
+                var teamMates = character.Mates.Values.Where(s => s.IsTeamMember && s.RevivesAt == null).ToList();
+                var placement = MatePlacement.Arrange(mapX != null ? (short)mapX : character.PositionX,
+                    mapY != null ? (short)mapY : character.PositionY, newMapInstance.Map,
+                    character.IsVehicled ? [] : teamMates);
                 foreach (var mate in character.Mates.Values)
                 {
+                    if (placement.Any(p => p.Mate == mate) && mate.Entity is { } entity && entity.World == currentMapInstance.EcsWorld)
+                    {
+                        await currentMapInstance.SendPacketAsync(entity.GenerateOut());
+                        continue;
+                    }
+
                     await mate.DespawnAsync(currentMapInstance);
                 }
 
@@ -205,7 +216,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 var moved = false;
                 await MapExecutor.RunExclusiveAsync(leaving, newMapInstance.Executor, () =>
                 {
-                    moved = MovePlayer(session, currentMapInstance, newMapInstance, mapX, mapY);
+                    moved = MovePlayer(session, currentMapInstance, newMapInstance, mapX, mapY, placement);
                     return Task.CompletedTask;
                 });
                 if (!moved)
@@ -378,9 +389,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                     }
                 }
 
-                var teamMates = character.Mates.Values.Where(s => s.IsTeamMember && s.RevivesAt == null).ToList();
-                foreach (var (mate, x, y) in MatePlacement.Arrange(character.PositionX, character.PositionY,
-                    newMapInstance.Map, character.IsVehicled ? [] : teamMates))
+                foreach (var (mate, x, y) in placement)
                 {
                     if (!wasOnMap)
                     {
@@ -388,6 +397,12 @@ namespace NosCore.GameObject.Services.MapChangeService
                         {
                             Type = VisualType.Npc, PetId = mate.MateTransportId, Action = 3, Unknown = 0
                         });
+                    }
+
+                    if (mate.Entity is { } entity && entity.World == newMapInstance.EcsWorld)
+                    {
+                        await mate.AnnounceAsync(character, newMapInstance, partnerSkillCatalog);
+                        continue;
                     }
 
                     await mate.SpawnAsync(character, newMapInstance, x, y, partnerSkillCatalog);
@@ -426,8 +441,10 @@ namespace NosCore.GameObject.Services.MapChangeService
             }
         }
 
-        // Moves the player's entity into the other map's world, with nothing shown or announced.
-        public static bool MovePlayer(ClientSession session, MapInstance from, MapInstance to, int? mapX, int? mapY)
+        // Moves the player's entity, and those of the mates placed beside them, into the other map's world,
+        // with nothing shown or announced.
+        public static bool MovePlayer(ClientSession session, MapInstance from, MapInstance to, int? mapX, int? mapY,
+            IReadOnlyList<(Mate Mate, short X, short Y)>? mates = null)
         {
             var moved = false;
             MapWorld.Exclusive(from.EcsWorld, to.EcsWorld, () =>
@@ -465,9 +482,41 @@ namespace NosCore.GameObject.Services.MapChangeService
                 session.SetPlayerEntity(playerEntity, to.EcsWorld);
                 oldWorld.Forward(oldEntity, location);
                 oldWorld.DestroyEntity(oldEntity);
+
+                foreach (var (mate, x, y) in mates ?? [])
+                {
+                    if (mate.Entity is { } bundle && bundle.World == from.EcsWorld)
+                    {
+                        MoveMate(bundle, from, to, x, y);
+                    }
+                }
+
                 moved = true;
             });
             return moved;
+        }
+
+        private static void MoveMate(MateComponentBundle mate, MapInstance from, MapInstance to, short x, short y)
+        {
+            var (oldEntity, _) = mate.At;
+            if (!from.EcsWorld.IsAlive(oldEntity))
+            {
+                return;
+            }
+
+            var mateEntity = mate.CopyTo(to.EcsWorld);
+            var location = to.EcsWorld.Exclusive(world =>
+            {
+                ref var position = ref world.Get<PositionComponent>(mateEntity);
+                position = position with { MapInstanceId = to.MapInstanceId, PositionX = x, PositionY = y };
+                ref var state = ref world.Get<NpcStateComponent>(mateEntity);
+                state = state with { MapInstance = to };
+                return world.Get<EntityLocationComponent>(mateEntity).Location;
+            });
+
+            location.MoveTo(to.EcsWorld, mateEntity);
+            from.EcsWorld.Forward(oldEntity, location);
+            from.EcsWorld.DestroyEntity(oldEntity);
         }
 
         public async Task ChangeMapByCharacterIdAsync(long characterId, short mapId, short mapX, short mapY)

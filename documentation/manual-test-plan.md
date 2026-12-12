@@ -178,6 +178,16 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Not verifiable from a stock client: packets sent faster than the character walks, or to a
       cell behind a wall, are refused and the client is put back on the server's cell
 
+### NosMates changing map with their owner
+
+- [ ] With a hurt pet and partner in the team, walk through a portal: both stand beside you on the
+      new map, and their bars in the party panel and above their heads keep the HP they had
+- [ ] Give a pet a buff (a partner skill or a potion card), change map: the buff icon is still on
+      its party panel entry and runs out at the same time
+- [ ] Use a pet skill, change map at once: the skill stays on cooldown
+- [ ] A watching second client sees the mates leave the old map and appear beside you on the new one
+- [ ] In your Miniland, the mates outside the team stay there when you leave
+
 ---
 
 ## Combat

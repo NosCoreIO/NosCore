@@ -23,7 +23,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(SkillResetComponent),
     typeof(MateStateComponent),
     typeof(FactionComponent),
-    typeof(HitListComponent)
+    typeof(HitListComponent),
+    typeof(EntityLocationComponent)
 )]
 public readonly partial struct MateComponentBundle : INonPlayableEntity
 {

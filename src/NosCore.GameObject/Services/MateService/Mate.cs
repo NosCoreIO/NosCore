@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Services.MateService
 
         /// <summary>
         /// The worn partner specialist's morph while the partner is transformed into it. Held here rather than
-        /// on the entity, which is rebuilt on every map change.
+        /// on the entity, which is gone while the partner is off the map.
         /// </summary>
         public short? SpecialistMorph { get; set; }
 
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.MateService
 
         public Instant SpecialistCooldownEndsAt { get; set; }
 
-        /// <summary>When each of the mate's skills can be used again. Held here so a map change does not end a cooldown.</summary>
+        /// <summary>When each of the mate's skills can be used again. Held here so leaving the map does not end a cooldown.</summary>
         public ConcurrentDictionary<short, Instant> SkillsReadyAt { get; } = new();
 
         /// <summary>Set while the mate is dead and waiting to come back to its owner.</summary>
