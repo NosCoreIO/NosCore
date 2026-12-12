@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         }
 
         // 209 is the pet catcher. Skill.dat gives it class 0, cast id 16 and LevelMinimum 1, and
-        // CharNewPacketHandler hands it to every new character - its comment there says a missing
+        // CharacterCreationService hands it to every new character - its comment there says a missing
         // one makes `u_s 16` answer `cancel 2`, and 16 is exactly this skill's cast id.
         //
         // The first version of this list left it out, and the test asserted the omission. Losing

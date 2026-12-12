@@ -21,8 +21,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SkillService;
-using NosCore.PacketHandlers.CharacterScreen;
-using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
@@ -33,7 +32,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.ItemGenerationService;
 
-namespace NosCore.PacketHandlers.Tests.CharacterScreen
+namespace NosCore.GameObject.Tests.Services.CharacterService
 {
     [TestClass]
     public class StarterGearTests
@@ -91,9 +90,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             World.Inject(itemInstances.Object);
             World.Inject(slots.Object);
             World.UseReal<IRespawnService, RespawnService>();
-            var handler = World.Create<CharNewPacketHandler>();
+            var service = World.Create<CharacterCreationService>();
             _session.ClearPlayerEntity();
-            await handler.ExecuteAsync(new CharNewPacket { Name = "Starter", Slot = 2, TargetClass = @class }, _session);
+            await service.CreateAsync(_session, new CharacterCreationRequest("Starter", 2, @class, default, default, default));
         }
 
         [TestMethod]
