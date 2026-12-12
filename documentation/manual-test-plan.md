@@ -4611,6 +4611,9 @@ Same seeded family, with a plain member on the same map as the head.
       tags; to a plain member it says only a deputy can become head
 - [ ] The family window's member list shows every member with level, class, rank and who
       is online, and changing a rank there does the same as the commands
+- [ ] With the head's member list open (Family tab, Family management), another member
+      logging in turns their line white at once and logging out greys it again, and a
+      member levelling up shows the new level without reopening the window
 - [ ] Ticking a keeper or member permission in the family window as the head keeps it
       after reopening the window and relogging, and the keeper's invite and shout follow it
 

@@ -18,6 +18,7 @@ using FamilyQuestState = NosCore.Packets.Enumerations.FamilyQuestState;
 using FamilyRankingType = NosCore.Packets.Enumerations.FamilyRankingType;
 using FamilyRankingTypeExtensions = NosCore.Packets.Enumerations.FamilyRankingTypeExtensions;
 using Game18NConstString = NosCore.Packets.Enumerations.Game18NConstString;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -130,8 +131,9 @@ public static class FamilyPackets
         return $"{family.Name}({localizer[rank, viewerLanguage]})";
     }
 
+    // A member playing on this channel may have levelled since the database row was last saved.
     public static GmbrPacket GenerateGmbr(this Family family, IEnumerable<CharacterDto> characters,
-        IReadOnlySet<long> connectedCharacterIds)
+        IReadOnlySet<long> connectedCharacterIds, Func<long, PlayerComponentBundle?> playing)
     {
         var byId = characters.ToDictionary(s => s.CharacterId);
         return new GmbrPacket
@@ -141,17 +143,18 @@ public static class FamilyPackets
                 .Select(member =>
                 {
                     var character = byId[member.CharacterId];
+                    var live = playing(member.CharacterId);
                     return (GmbrSubPacket?)new GmbrSubPacket
                     {
                         CharacterId = member.CharacterId,
                         FamilyId = family.FamilyId,
                         Name = character.Name,
-                        Level = character.Level,
+                        Level = live?.Level ?? character.Level,
                         Class = character.Class,
                         Authority = (Packets.Enumerations.FamilyAuthority)member.Authority,
                         Rank = (Packets.Enumerations.FamilyMemberRank)member.Rank,
                         IsConnected = connectedCharacterIds.Contains(member.CharacterId),
-                        HeroLevel = character.HeroLevel
+                        HeroLevel = live?.HeroLevel ?? character.HeroLevel
                     };
                 }).ToList()
         };
