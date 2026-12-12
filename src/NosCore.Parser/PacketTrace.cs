@@ -10,6 +10,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.Enumerations.I18N;
@@ -38,36 +39,33 @@ namespace NosCore.Parser
 
         public async Task<List<IPacket>> ReadAsync(string file)
         {
-            var packets = new List<IPacket>();
+            var lines = await File.ReadAllLinesAsync(file, Encoding.Default);
+            var packets = new IPacket?[lines.Length];
             var unreadable = 0;
-            using var reader = new StreamReader(file, Encoding.Default);
-            while (await reader.ReadLineAsync() is { } line)
+            Parallel.For(0, lines.Length, i =>
             {
-                if (line.Length == 0)
+                if (lines[i].Length == 0)
                 {
-                    continue;
+                    return;
                 }
 
                 try
                 {
-                    var packet = Deserializer.Value.Deserialize(line.Replace(RecordingPlayer, "0", StringComparison.Ordinal));
-                    if (packet is not UnresolvedPacket)
-                    {
-                        packets.Add(packet);
-                    }
+                    var packet = Deserializer.Value.Deserialize(lines[i].Replace(RecordingPlayer, "0", StringComparison.Ordinal));
+                    packets[i] = packet is UnresolvedPacket ? null : packet;
                 }
                 catch (ArgumentException)
                 {
-                    unreadable++;
+                    Interlocked.Increment(ref unreadable);
                 }
-            }
+            });
 
             if (unreadable > 0)
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.PACKET_CAPTURE_UNREADABLE], unreadable, file);
             }
 
-            return packets;
+            return packets.OfType<IPacket>().ToList();
         }
 
         private static bool IsServerPacket(Type type) => type.Namespace?.Contains(".ServerPackets", StringComparison.Ordinal) == true;

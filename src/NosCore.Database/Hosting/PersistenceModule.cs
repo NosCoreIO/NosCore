@@ -43,7 +43,12 @@ public sealed class PersistenceModule : Autofac.Module
             context.OnActivated(c =>
             {
                 c.Instance.Database.AdoptSquashedHistory();
-                c.Instance.Database.Migrate();
+                // Migrate() diffs the whole model against the snapshot before it looks at the history,
+                // which costs seconds on every start of an up-to-date database.
+                if (c.Instance.Database.GetPendingMigrations().Any())
+                {
+                    c.Instance.Database.Migrate();
+                }
             });
             builder.RegisterBuildCallback(scope => scope.Resolve<DbContext>());
         }

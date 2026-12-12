@@ -41,17 +41,22 @@ namespace NosCore.Parser.Tests
             _savedItems = [];
             _recipeDao = new Mock<IDao<RecipeDto, short>>();
             _recipeDao.Setup(x => x.LoadAll()).Returns(new List<RecipeDto>());
-            _recipeDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<RecipeDto>()))
-                .ReturnsAsync((RecipeDto r) =>
+            _recipeDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RecipeDto>>()))
+                .Callback<IEnumerable<RecipeDto>>(recipes =>
                 {
-                    r.RecipeId = (short)(_savedRecipes.Count + 1);
-                    _savedRecipes.Add(r);
-                    return r;
-                });
+                    foreach (var recipe in recipes)
+                    {
+                        recipe.RecipeId = (short)(_savedRecipes.Count + 1);
+                        _savedRecipes.Add(recipe);
+                    }
+                })
+                .ReturnsAsync(true);
             _recipeItemDao = new Mock<IDao<RecipeItemDto, short>>();
             _recipeItemDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RecipeItemDto>>()))
                 .Callback<IEnumerable<RecipeItemDto>>(items => _savedItems.AddRange(items))
                 .ReturnsAsync(true);
+            _recipeItemDao.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
+                .ReturnsAsync(new List<RecipeItemDto>());
 
             var mapNpcDao = new Mock<IDao<MapNpcDto, int>>();
             mapNpcDao.Setup(x => x.LoadAll()).Returns(new List<MapNpcDto> { new() { MapNpcId = 1897 }, new() { MapNpcId = 1895 } });
