@@ -35,6 +35,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     IRandomProvider randomProvider, IDebuffResistanceService debuffResistanceService, IGameEventDispatcher gameEvents,
     ITargetResolver targetResolver) : IBuffService
 {
+    private const int AllianceRange = 5;
+    private const int NearbyAllyRange = 2;
+
     private static readonly IReadOnlyCollection<BuffInstance> EmptyBuffs = Array.Empty<BuffInstance>();
     private static readonly IReadOnlyList<BuffInstance> EmptyExpired = Array.Empty<BuffInstance>();
     private const byte CardArgument = 3;
@@ -118,6 +121,21 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     // Type 23 lines and 37/51 without an interval act once, when the card lands.
     private async Task ApplyOnceAsync(IAliveEntity target, BuffInstance buff)
     {
+        foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0 && IsSpread(b.Effect())))
+        {
+            await SpreadAsync(target, bCard, 1);
+        }
+
+        // Type 87 subtype 4: a bad card that may strip one of its bearer's good cards as it lands.
+        foreach (var bCard in buff.BCards.Where(b => b.Effect() == BCardEffect.RemoveEnemyBuffChance && randomProvider.RollsPercent(b.FirstData)))
+        {
+            var good = GetActiveBuffs(target).Where(b => b.BuffType == BuffType.Good && !b.Static).ToList();
+            if (good.Count > 0)
+            {
+                await RemoveAsync(target, good[randomProvider.Next(0, good.Count)].CardId);
+            }
+        }
+
         long hpGain = 0, hpLoss = 0, mpGain = 0, mpLoss = 0, drained = 0, casterShare = 0;
         foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0))
         {
@@ -672,6 +690,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         List<int>? mpLosses = null;
         List<BuffInstance>? startedSideEffects = null;
         var debuffs = buffs.Values.Count(b => b.BuffType == BuffType.Bad && b.ExpiresAt > now);
+        List<(BCardDto BCard, long Times)>? spreads = null;
         foreach (var (cardId, buff) in buffs)
         {
             if (buff.FromSkill || buff.ExpiresAt <= now || buff.PulsedUntil >= now)
@@ -741,6 +760,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     case BCardEffect.HpmpRestoreDecreasedMp: mpLostKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
                     case BCardEffect.HpmpDecreaseRemainingMp: mpLeftKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
                     case BCardEffect.DrainTransferEnemyHp: drainedHp += fixedAmount; break;
+                    case var spread when IsSpread(spread): (spreads ??= []).Add((bCard, times)); break;
                     case BCardEffect.DrainAndStealLeechEnemyMp: drainedMp += Successes(times, bCard.FirstData) * bCard.SecondData; break;
                     case BCardEffect.ReflectionRemainingMpLostChance:
                         for (var i = Successes(times, bCard.FirstData); i > 0; i--)
@@ -751,6 +771,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                         break;
                 }
             }
+        }
+
+        foreach (var (bCard, times) in spreads ?? [])
+        {
+            await SpreadAsync(target, bCard, times);
         }
 
         foreach (var started in startedSideEffects ?? [])
@@ -1042,6 +1067,53 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             await ApplyAsync(recipient, card, cardCatalog.GetCardBCards(cardId), caster);
+        }
+    }
+
+    private static bool IsSpread(BCardEffect effect) => effect is BCardEffect.ApplyToAllianceChance
+        or BCardEffect.RemoveFromAllianceChance or BCardEffect.ApplyToNearbyAllyChance or BCardEffect.RemoveFromNearbyAllyChance;
+
+    // Type 86 subtypes 2 and 5: each ally within 5 cells, or one ally within 2 cells, rolls to receive or
+    // lose the named card.
+    private async Task SpreadAsync(IAliveEntity bearer, BCardDto bCard, long times)
+    {
+        var effect = bCard.Effect();
+        var toAll = effect is BCardEffect.ApplyToAllianceChance or BCardEffect.RemoveFromAllianceChance;
+        if (!bearer.IsAlive || bearer.MapInstance is not { } map
+            || cardCatalog.GetCard((short)bCard.SecondData) is not { } card)
+        {
+            return;
+        }
+
+        var allies = targetResolver.ResolveAlliesAround(bearer, map, toAll ? AllianceRange : NearbyAllyRange);
+        if (allies.Count == 0)
+        {
+            return;
+        }
+
+        for (var interval = 0; interval < times; interval++)
+        {
+            var reached = toAll ? allies : [allies[randomProvider.Next(0, allies.Count)]];
+            foreach (var ally in reached)
+            {
+                if (!randomProvider.RollsPercent(bCard.FirstData))
+                {
+                    continue;
+                }
+
+                if (effect is BCardEffect.ApplyToAllianceChance or BCardEffect.ApplyToNearbyAllyChance)
+                {
+                    // An ally already holding the card is skipped, so a card that spreads itself cannot bounce back.
+                    if (GetActiveBuffs(ally).All(b => b.CardId != card.CardId) && !await ResistsAsync(ally, card))
+                    {
+                        await ApplyAsync(ally, card, cardCatalog.GetCardBCards(card.CardId), bearer);
+                    }
+                }
+                else
+                {
+                    await RemoveAsync(ally, card.CardId);
+                }
+            }
         }
     }
 

@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
@@ -72,6 +73,34 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
             || target.VisualType == holder.VisualType && target.VisualId == holder.VisualId);
         return results;
     }
+
+    public IReadOnlyList<IAliveEntity> ResolveAlliesAround(IAliveEntity holder, MapInstance mapInstance, int range)
+    {
+        var results = new List<IAliveEntity>();
+        foreach (var monster in mapInstance.EnumerateMonsters())
+        {
+            if (IsAlly(holder, monster) && WithinRange(holder.PositionX, holder.PositionY, monster.PositionX, monster.PositionY, range))
+            {
+                results.Add(monster);
+            }
+        }
+
+        foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId))
+        {
+            if (session.HasPlayerEntity && IsAlly(holder, session.Character)
+                && WithinRange(holder.PositionX, holder.PositionY, session.Character.PositionX, session.Character.PositionY, range))
+            {
+                results.Add(session.Character);
+            }
+        }
+
+        return results;
+    }
+
+    private static bool IsAlly(IAliveEntity holder, IAliveEntity other) =>
+        other.IsAlive && !(other.VisualType == holder.VisualType && other.VisualId == holder.VisualId)
+        && holder.FightsForPlayers() == other.FightsForPlayers()
+        && (holder is not PlayerComponentBundle || other is not PlayerComponentBundle || !BattleService.CanAttack(holder, other));
 
     private void CollectInArea(IAliveEntity attacker, MapInstance mapInstance, HashSet<(short X, short Y)>? cells,
         short cx, short cy, int range, IAliveEntity? primaryTarget, List<IAliveEntity> results)

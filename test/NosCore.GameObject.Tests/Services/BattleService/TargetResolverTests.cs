@@ -74,6 +74,29 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMonstersAlliesAreTheMonstersAroundIt()
+        {
+            var monsters = SpawnMonsters((5, 5), (5, 7), (5, 15));
+
+            var allies = _resolver.ResolveAlliesAround(monsters[0], _map, 5);
+
+            CollectionAssert.AreEquivalent(new[] { monsters[1].VisualId },
+                allies.Where(a => a.VisualType == VisualType.Monster).Select(a => a.VisualId).ToArray());
+            Assert.IsFalse(allies.Any(a => a.VisualType == VisualType.Player));
+        }
+
+        [TestMethod]
+        public void APlayersAlliesAreTheOtherPlayersAroundIt()
+        {
+            SpawnMonsters((1, 1));
+
+            var allies = _resolver.ResolveAlliesAround(_caster.Character, _map, 5);
+
+            CollectionAssert.AreEquivalent(new[] { _bystander.Character.VisualId },
+                allies.Select(a => a.VisualId).ToArray());
+        }
+
+        [TestMethod]
         public void CellsAroundTheCasterReachTowardsTheTarget()
         {
             var monsters = SpawnMonsters((0, 5), (0, 1), (0, 6));
