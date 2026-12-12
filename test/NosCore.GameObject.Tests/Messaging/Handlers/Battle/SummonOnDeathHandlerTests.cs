@@ -144,6 +144,34 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             Assert.AreEqual(1, _map.EnumerateMonsters().Count());
         }
 
+        [TestMethod]
+        public async Task AMonsterHitWithADefenceSummonCardCallsOneOrTwoMonsters()
+        {
+            DeathCards(
+                new BCardDto { Type = BCardEffect.SummonMonsterOnDefence.Type(), SubType = BCardEffect.SummonMonsterOnDefence.SubType(), FirstData = 10, SecondData = PiiVnum },
+                new BCardDto { Type = BCardEffect.SummonTwoMonstersOnDefence.Type(), SubType = BCardEffect.SummonTwoMonstersOnDefence.SubType(), FirstData = 5, SecondData = PiiVnum });
+            _random.SetupSequence(r => r.Next(0, 100)).Returns(9).Returns(5);
+
+            await new SummonOnDefenceHandler(Summons()).Handle(new EntityDamagedEvent(Pod(), Pod(), 10, false, 90, 100));
+
+            Assert.AreEqual(1, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
+
+            _random.SetupSequence(r => r.Next(0, 100)).Returns(50).Returns(4);
+            await new SummonOnDefenceHandler(Summons()).Handle(new EntityDamagedEvent(Pod(), Pod(), 10, false, 80, 90));
+
+            Assert.AreEqual(3, _map.EnumerateMonsters().Count(m => m.NpcMonster?.NpcMonsterVNum == PiiVnum));
+        }
+
+        [TestMethod]
+        public async Task AKillingBlowSummonsNothingOnDefence()
+        {
+            DeathCards(new BCardDto { Type = BCardEffect.SummonMonsterOnDefence.Type(), SubType = BCardEffect.SummonMonsterOnDefence.SubType(), FirstData = 100, SecondData = PiiVnum });
+
+            await new SummonOnDefenceHandler(Summons()).Handle(new EntityDamagedEvent(Pod(), Pod(), 100, true, 0, 100));
+
+            Assert.AreEqual(1, _map.EnumerateMonsters().Count());
+        }
+
         private SummonOnDeathHandler Handler() => new(_catalog.Object, Summons());
 
         private SummonService Summons()

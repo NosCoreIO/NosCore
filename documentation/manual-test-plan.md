@@ -612,6 +612,22 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] A monster further than 4 cells away takes nothing
 - [ ] The damage never takes a monster's last hit point
 
+### Monsters that call help when hit — BCard type 104 subtypes 31 and 32
+
+- [ ] Give a monster a 104/31 row (FirstData chance, SecondData monster vnum) and hit it without
+      killing it: the named monster appears next to it at that chance; 104/32 brings two
+- [ ] A blow that kills the monster summons nothing
+
+### NosMate team blessings on a kill or a knock-out — BCard type 111
+
+- [ ] Own the four NosMates of team blessing card 1004 inside the Celestial Spire, take a hurt pet
+      and partner out and kill a monster: both get back a quarter of their maximum HP, and the
+      pet panel bars grow
+- [ ] With card 1010 (111/21) let a monster knock out a NosMate: the character gets that share of
+      maximum HP back; with card 1011 (111/22) the NosMates still standing do
+- [ ] With card 1018 (111/51) each kill by the character has that chance to heal the NosMates by
+      the second value; with card 1009 (111/31) a kill by the bearer can add card 1035 to it
+
 ### Explosions — BCard type 29 subtype 21 on a monster or its skill, and monsters that disappear after hitting
 
 - [ ] Kill a Wiggy Wiggler (226) or a Wiggler (227) on a map that has them: a Small Wiggler (229)
