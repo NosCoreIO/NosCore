@@ -189,6 +189,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ConcentrationIsAPercentOfBothHitRates()
+        {
+            Assert.AreEqual(130, StatsWith(Card(BCardEffect.IncreaseConcentration, 30)).HitRate);
+            Assert.AreEqual(70, StatsWith(Card(BCardEffect.DecreaseConcentration, 30)).DistanceRate);
+        }
+
+        [TestMethod]
         public void TheDodgeChanceGrowsWithTheHpMissing()
         {
             Assert.AreEqual(0, StatsAt(100, Card(BCardEffect.IncreaseDodgeByMissingHp, 50)).GuaranteedDodgeChance);

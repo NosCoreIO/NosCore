@@ -557,6 +557,21 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       grow by the card's percentage
 - [ ] Hit the same monster type outside any raid, or inside another raid: the numbers do not change
 
+### Race, place and hardcore raid bonuses — BCard types 100, 101/1x, 127/2x and 127/4x
+
+- [ ] Hold a card with 100/41 and hit a low-level undead such as a Weak Skeleton Warrior: the numbers
+      grow by the card's percentage, and a Baby Dander takes the usual numbers
+- [ ] 100/31 counts on demons of the people group (Demon Servant), not on angels
+- [ ] Little Death Lancer's Blessing (card 825, 101/11) raises the numbers inside the Land of Death only
+- [ ] Santa Claws' Blessing (card 4241, 127/41) raises the numbers on Glacernon monsters by its second value
+- [ ] Terror Time (card 4224, 127/21) raises the numbers in a raid opened with a hardcore seal, not in a normal one
+
+### Maximum HP, concentration and no experience — BCard types 103/5x, 110/3x and 129/31
+
+- [ ] Blossoming Wall (S) (card 3195, 110/31) raises the HP bar's maximum by half while it lasts
+- [ ] Dimension Sickness (card 4324, 129/31): killing a monster gives no experience, job experience or
+      specialist points, and the experience bars do not move
+
 ### Damage and cards around the bearer — BCard type 104 subtypes 21 and 51
 
 - [ ] Hold card 1959 (Frost Power level 6) next to a monster within 4 cells: every 1.5 seconds the

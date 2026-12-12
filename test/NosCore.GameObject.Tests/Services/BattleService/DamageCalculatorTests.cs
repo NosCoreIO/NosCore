@@ -386,7 +386,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var attacker = StatsBuilder.Default() with
             {
                 HitRate = 100, MinHit = 100, MaxHit = 100,
-                RaceDamage = new[] { new RaceDamage(MonsterRace.HighLevel, MonsterRaceType.Plant, 50) },
+                RaceDamage = new[] { new RaceDamage(MonsterRace.HighLevel, (byte)MonsterRaceType.Plant, 50) },
             };
             Func<CombatStats, int> hit = defender =>
                 new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())

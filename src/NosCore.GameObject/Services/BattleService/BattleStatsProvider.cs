@@ -314,6 +314,14 @@ public sealed class BattleStatsProvider(
                 {
                     (totals.RaceAttack ??= []).Add(raceAttack);
                 }
+                else if (RaceDamage.FromBCard(card) is { } raceDamage)
+                {
+                    (totals.RaceDamage ??= []).Add(raceDamage);
+                }
+                else if (effect is BCardEffect.AllHardcoreRaidsDefence)
+                {
+                    totals.DefencePercent += InHardcoreRaid(target) ? card.FirstData : 0;
+                }
                 else if (DamageTakenChances.TryGetValue(effect, out var taken))
                 {
                     var percent = taken.Increased ? card.SecondData : -card.SecondData;
@@ -436,6 +444,7 @@ public sealed class BattleStatsProvider(
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
+            RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
             MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,
@@ -492,8 +501,12 @@ public sealed class BattleStatsProvider(
     private static bool InAct(MapInstance? map, byte act) =>
         map is { MapInstanceType: MapInstanceType.BaseMapInstance } && map.ExpansionAct == act;
 
+    private static bool InHardcoreRaid(IAliveEntity holder) =>
+        holder.MapInstance?.MapInstanceType == MapInstanceType.RaidInstance && holder is INamedEntity { Group.IsHardcore: true };
+
     // Damage bonuses that only count where the holder is fighting: 10/51, 123/51 and 128/31 in Acts 8 to 10, 131/11 in raids,
-    // 127/11 in the raid it names, the second value of 90/21 in the Land of Death and of 90/41 in Glacernon. Null for any other card.
+    // 127/11 in the raid it names, 127/21 in hardcore raids, 90/21 and 101/1x in the Land of Death, and the second value of
+    // 90/41 and 127/4x in Glacernon. Null for any other card.
     private static int? LocationDamage(BCardEffect effect, BCardDto card, IAliveEntity holder)
     {
         var map = holder.MapInstance;
@@ -504,6 +517,11 @@ public sealed class BattleStatsProvider(
             BCardEffect.NamedRaidAndHardcoreAttack => map?.RaidNumber == card.FirstData ? card.SecondData : 0,
             BCardEffect.IncreaseDamageVsSealed => map?.MapInstanceType == MapInstanceType.LodInstance ? card.SecondData : 0,
             BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters => map?.IsAct4 == true ? card.SecondData : 0,
+            BCardEffect.IncreaseDamageToLODMonster => map?.MapInstanceType == MapInstanceType.LodInstance ? card.FirstData : 0,
+            BCardEffect.DecreaseDamageToLODMonster => map?.MapInstanceType == MapInstanceType.LodInstance ? -card.FirstData : 0,
+            BCardEffect.AttackInSealedVesselsAndGlacernon => map?.IsAct4 == true ? card.SecondData : 0,
+            BCardEffect.AttackReducedInSealedVesselsAndGlacernon => map?.IsAct4 == true ? -card.SecondData : 0,
+            BCardEffect.AllHardcoreRaidsAttack => InHardcoreRaid(holder) ? card.FirstData : 0,
             BCardEffect.DodgeAndDefencePercentAct8MonsterDamageIncreased => InAct(map, 8) ? ScaleByLevel(card, holder.Level) : 0,
             BCardEffect.Act9MonsterDamageIncreased => InAct(map, 9) ? ScaleByLevel(card, holder.Level) : 0,
             BCardEffect.Act10MonsterDamageIncreased => InAct(map, 10) ? ScaleByLevel(card, holder.Level) : 0,
@@ -542,6 +560,7 @@ public sealed class BattleStatsProvider(
         public List<ChanceDamage>? DefenceIgnoredChance;
         public List<ChanceDamage>? CriticalDamageReceivedChance;
         public List<RaceAttack>? RaceAttack;
+        public List<RaceDamage>? RaceDamage;
     }
 
     private static readonly FrozenDictionary<BCardEffect, (ChanceDamageScope Scope, byte Element, bool Increased)> DamageChances =
@@ -725,6 +744,8 @@ public sealed class BattleStatsProvider(
             [BCardEffect.IncreaseDodgeByMissingHp] = (t, v) => t.DodgeByMissingHp += v,
             [BCardEffect.DecreaseDodgeByMissingHp] = (t, v) => t.DodgeByMissingHp -= v,
             [BCardEffect.DecreaseHitRate] = (t, v) => t.HitRatePercent -= v,
+            [BCardEffect.IncreaseConcentration] = (t, v) => t.HitRatePercent += v,
+            [BCardEffect.DecreaseConcentration] = (t, v) => t.HitRatePercent -= v,
             [BCardEffect.DodgeAndDefencePercentDefenceIncreased] = (t, v) => t.DefencePercent += v,
             [BCardEffect.DodgeAndDefencePercentDefenceReduced] = (t, v) => t.DefencePercent -= v,
 

@@ -785,8 +785,8 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
 
             CollectionAssert.AreEquivalent(new[]
             {
-                new RaceDamage(MonsterRace.LowLevel, MonsterRaceType.Plant, 12),
-                new RaceDamage(MonsterRace.HighLevel, MonsterRaceType.Plant, 12),
+                new RaceDamage(MonsterRace.LowLevel, (byte)MonsterRaceType.Plant, 12),
+                new RaceDamage(MonsterRace.HighLevel, (byte)MonsterRaceType.Plant, 12),
                 new RaceDamage(MonsterRace.Undead, null, 7),
             }, bonuses?.ToArray());
         }

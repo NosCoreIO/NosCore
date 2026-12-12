@@ -224,7 +224,7 @@ public sealed class RewardService(
             fairyXp = FairyXpRate;
         }
 
-        if (!await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
+        if (!bonus.NoExperience && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
         {
             await experienceProgression.AddExperienceAsync(player, levelXp, jobXp, heroXp, spXp, fairyXp);
             await mateProgression.AddExperienceAsync(player, levelXp);

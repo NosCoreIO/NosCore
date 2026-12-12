@@ -389,8 +389,8 @@ public sealed class EquipmentStatsService(
     {
         IEnumerable<RaceDamage> Levelled(MonsterRaceType type) =>
         [
-            new(MonsterRace.LowLevel, type, option.Value),
-            new(MonsterRace.HighLevel, type, option.Value),
+            new(MonsterRace.LowLevel, (byte)type, option.Value),
+            new(MonsterRace.HighLevel, (byte)type, option.Value),
         ];
 
         return option.WeaponShell() switch
