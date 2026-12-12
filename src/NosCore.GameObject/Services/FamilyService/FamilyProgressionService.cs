@@ -10,6 +10,8 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,14 +20,68 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.FamilyService
 {
     // Runs on the master: members of one family earn from any channel, so the family row is
-    // re-read and written under one lock.
+    // re-read and written under one lock. The change is announced from here once it is saved, so a
+    // channel that gives up waiting for the reply does not lose the announcement.
     public class FamilyProgressionService(IDao<FamilyDto, long> familyDao,
         IDao<FamilyCharacterDto, long> familyCharacterDao, IDao<FamilyQuestProgressDto, long> familyQuestProgressDao,
         IDao<FamilyQuestContributionDto, long> familyQuestContributionDao,
         List<FamilyQuestDto> familyQuests, IFamilyExperienceService familyExperienceService,
-        IDaoTransactionScope daoTransactionScope, IClock clock) : IFamilyProgressionService
+        IDaoTransactionScope daoTransactionScope, IClock clock, IFamilyLogService familyLogService,
+        IPubSubHub pubSubHub) : IFamilyProgressionService
     {
-        public async Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, int experience)
+        public async Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName,
+            int experience)
+        {
+            var gain = await StoreExperienceAsync(familyId, characterId, experience);
+            if (gain != null)
+            {
+                await familyLogService.AddAsync(familyId, FamilyLogType.FamilyXp, characterName, experience);
+                await AnnounceAsync(familyId, gain);
+            }
+
+            return gain;
+        }
+
+        public async Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId,
+            FamilyQuestObjective objective, int amount, int? parameter)
+        {
+            var gain = await StoreQuestsAsync(familyId, characterId, objective, amount, parameter);
+            if (gain != null)
+            {
+                await AnnounceAsync(familyId, gain);
+            }
+
+            return gain;
+        }
+
+        public async Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
+            FamilyQuestObjective objective, int? parameter)
+        {
+            var gain = await StoreMembersQuestsAsync(familyId, characterIds, objective, parameter);
+            if (gain != null)
+            {
+                await AnnounceAsync(familyId, gain);
+            }
+
+            return gain;
+        }
+
+        private async Task AnnounceAsync(long familyId, FamilyExperienceGain gain)
+        {
+            if (gain.LeveledUp)
+            {
+                await familyLogService.AddAsync(familyId, FamilyLogType.FamilyLevelUp, gain.FamilyLevel);
+            }
+
+            await pubSubHub.SendMessageAsync(new FamilyChangedData
+            {
+                FamilyId = familyId,
+                ReachedFamilyLevel = gain.LeveledUp ? gain.FamilyLevel : null,
+                CompletedQuestIds = [.. gain.CompletedQuestIds]
+            });
+        }
+
+        private async Task<FamilyExperienceGain?> StoreExperienceAsync(long familyId, long characterId, int experience)
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
             var membership = await familyCharacterDao.FirstOrDefaultAsync(s => s.CharacterId == characterId);
@@ -43,14 +99,14 @@ namespace NosCore.GameObject.Services.FamilyService
             return await SaveAsync(progress, membership);
         }
 
-        public async Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId,
+        private async Task<FamilyExperienceGain?> StoreQuestsAsync(long familyId, long? characterId,
             FamilyQuestObjective objective, int amount, int? parameter)
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();
             return await AdvanceLockedAsync(familyId, characterId, objective, amount, parameter);
         }
 
-        public async Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
+        private async Task<FamilyExperienceGain?> StoreMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
             FamilyQuestObjective objective, int? parameter)
         {
             using var _ = await FamilyRowLock.Instance.AcquireAsync();

@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Callback<long, FamilyLogType, object[]>((_, type, arguments) => _logs.Add((type, arguments)))
                 .Returns(Task.CompletedTask);
             _hub = World.Freeze<Mock<IFamilyHub>>();
-            _hub.Setup(s => s.AddExperienceAsync(FamilyId, CharacterId, It.IsAny<int>()))
+            _hub.Setup(s => s.AddExperienceAsync(FamilyId, CharacterId, CharacterName, It.IsAny<int>()))
                 .ReturnsAsync(new FamilyExperienceGain(1, false));
             World.PubSubHub.Setup(s => s.SendMessageAsync(It.IsAny<IMessage>())).Callback<IMessage>(_published.Add).ReturnsAsync(true);
             _service = World.Create<FamilyContributionService>();
@@ -61,8 +61,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await new Spec("A member reaching level 30 earns the family 600 experience")
                 .WhenAsync(TheMemberGoesFromLevel_To_, 29, 30)
                 .Then(TheFamilyShouldHaveEarned_Once, 600)
-                .And(TheHistoryShouldSayTheMemberEarned_, 600)
-                .And(TheMembersShouldBeShownTheFamilyAgainWithoutALevelUp)
                 .ExecuteAsync();
         }
 
@@ -73,7 +71,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Given(TheMemberUsesAnFxpBooster)
                 .WhenAsync(TheMemberGoesFromLevel_To_, 29, 30)
                 .Then(TheFamilyShouldHaveEarned_Once, 1200)
-                .And(TheHistoryShouldSayTheMemberEarned_, 1200)
                 .ExecuteAsync();
         }
 
@@ -95,29 +92,16 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .WhenAsync(TheMemberGoesFromLevel_To_, 29, 41)
                 .Then(TheFamilyShouldHaveEarned_Once, 600)
                 .And(TheFamilyShouldHaveEarned_Once, 800)
-                .And(TheHistoryShouldHold_ExperienceLines, 2)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AFamilyLevelUpIsLoggedAndAnnounced()
+        public async Task WhatAMemberEarnsIsLeftToTheMasterToWriteAndShow()
         {
-            await new Spec("A gain that fills the bar is written to the history and told to the members")
-                .Given(AGainOf_TakesTheFamilyToLevel_, 800, 4)
-                .WhenAsync(TheMemberGoesFromLevel_To_, 39, 40)
-                .Then(TheHistoryShouldSayTheFamilyReachedLevel_, 4)
-                .And(TheMembersShouldBeToldTheFamilyReachedLevel_, 4)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task WhatAMemberEarnsIsStoredWrittenAndShown()
-        {
-            await new Spec("Experience a member earns is added on the master, written to the history and shown")
+            await new Spec("Experience a member earns is added on the master, which writes and shows it, not this channel")
                 .WhenAsync(TheMemberEarns_, 250)
                 .Then(TheFamilyShouldHaveEarned_Once, 250)
-                .And(TheHistoryShouldSayTheMemberEarned_, 250)
-                .And(TheMembersShouldBeShownTheFamilyAgainWithoutALevelUp)
+                .And(NothingShouldBeWrittenOrShown)
                 .And(TheGainShouldBeReportedAs_, true)
                 .ExecuteAsync();
         }
@@ -125,11 +109,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task SomeoneTheMasterRefusesEarnsNothing()
         {
-            await new Spec("A gain the master does not store is neither written to the history nor shown")
+            await new Spec("A gain the master does not store is reported as nothing earned")
                 .Given(TheMasterStoresNothing)
                 .WhenAsync(TheMemberEarns_, 250)
-                .Then(NothingShouldBeWrittenOrShown)
-                .And(TheGainShouldBeReportedAs_, false)
+                .Then(TheGainShouldBeReportedAs_, false)
                 .ExecuteAsync();
         }
 
@@ -181,11 +164,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task ADailyMessageCountsTowardsTheFamilyMissions()
         {
-            await new Spec("A daily message advances the family's daily message missions and shares the completed ones")
-                .Given(TheDailyMessageCompletesQuest_, (short)9037)
+            await new Spec("A daily message advances the family's daily message missions")
                 .WhenAsync(AMemberWritesTheDailyMessage)
                 .Then(TheFamilyShouldAdvance_With_Once, FamilyQuestObjective.DailyMessage, (int?)null)
-                .And(QuestCompletionOf_ShouldBeShared, (short)9037)
                 .ExecuteAsync();
         }
 
@@ -310,14 +291,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _hub.Verify(s => s.AdvanceMembersQuestsAsync(FamilyId, It.Is<IReadOnlyList<long>>(ids => ids.Contains(characterId)),
                 objective, It.IsAny<int?>()), Times.Never);
 
-        private void TheDailyMessageCompletesQuest_(short questId) =>
-            _hub.Setup(s => s.AdvanceQuestsAsync(FamilyId, null, FamilyQuestObjective.DailyMessage, 1, null))
-                .ReturnsAsync(new FamilyExperienceGain(1, false) { CompletedQuestIds = [questId] });
-
         private Task AMemberWritesTheDailyMessage() => _service.DailyMessageWrittenAsync(FamilyId);
-
-        private void QuestCompletionOf_ShouldBeShared(short questId) =>
-            CollectionAssert.AreEqual(new[] { questId }, _published.OfType<FamilyChangedData>().Single().CompletedQuestIds);
 
         private Task TheMemberDefeatsAnEnemyInGlacernon() => _service.GlacernonEnemyDefeatedAsync(FamilyId, CharacterId);
 
@@ -353,10 +327,6 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 FamilyQuestObjective.Raid, raidId), Times.Once);
         }
 
-        private void AGainOf_TakesTheFamilyToLevel_(int experience, int level) =>
-            _hub.Setup(s => s.AddExperienceAsync(FamilyId, CharacterId, experience))
-                .ReturnsAsync(new FamilyExperienceGain((byte)level, true));
-
         private void TheMemberUsesAnFxpBooster() => _boosted = true;
 
         private async Task TheMembersFamilyExperienceIsBlocked()
@@ -372,7 +342,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         private void TheMasterStoresNothing() =>
-            _hub.Setup(s => s.AddExperienceAsync(FamilyId, CharacterId, It.IsAny<int>()))
+            _hub.Setup(s => s.AddExperienceAsync(FamilyId, CharacterId, CharacterName, It.IsAny<int>()))
                 .ReturnsAsync((FamilyExperienceGain?)null);
 
         private Task TheMemberGoesFromLevel_To_(int previous, int level) =>
@@ -382,31 +352,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _earned = await _service.ExperienceEarnedAsync(FamilyId, CharacterId, CharacterName, experience, _boosted);
 
         private void TheFamilyShouldHaveEarned_Once(int experience) =>
-            _hub.Verify(s => s.AddExperienceAsync(FamilyId, CharacterId, experience), Times.Once);
+            _hub.Verify(s => s.AddExperienceAsync(FamilyId, CharacterId, CharacterName, experience), Times.Once);
 
         private void TheFamilyShouldHaveEarnedNothing() =>
-            _hub.Verify(s => s.AddExperienceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Never);
-
-        private void TheHistoryShouldSayTheMemberEarned_(int experience) =>
-            CollectionAssert.AreEqual(new object[] { CharacterName, experience },
-                _logs.Single(s => s.Type == FamilyLogType.FamilyXp).Arguments);
-
-        private void TheHistoryShouldHold_ExperienceLines(int count) =>
-            Assert.AreEqual(count, _logs.Count(s => s.Type == FamilyLogType.FamilyXp));
-
-        private void TheHistoryShouldSayTheFamilyReachedLevel_(int level) =>
-            CollectionAssert.AreEqual(new object[] { (byte)level },
-                _logs.Single(s => s.Type == FamilyLogType.FamilyLevelUp).Arguments);
-
-        private void TheMembersShouldBeShownTheFamilyAgainWithoutALevelUp()
-        {
-            var change = (FamilyChangedData)_published.Single();
-            Assert.AreEqual(FamilyId, change.FamilyId);
-            Assert.IsNull(change.ReachedFamilyLevel);
-        }
-
-        private void TheMembersShouldBeToldTheFamilyReachedLevel_(int level) =>
-            Assert.AreEqual((byte)level, ((FamilyChangedData)_published.Single()).ReachedFamilyLevel);
+            _hub.Verify(s => s.AddExperienceAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<string>(), It.IsAny<int>()), Times.Never);
 
         private void NothingShouldBeWrittenOrShown()
         {

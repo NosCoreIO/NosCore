@@ -13,7 +13,7 @@ namespace NosCore.GameObject.Services.FamilyService
     public interface IFamilyProgressionService
     {
         /// <returns>null when the character is not in that family.</returns>
-        Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, int experience);
+        Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName, int experience);
 
         /// <returns>null when the family does not exist.</returns>
         Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount,

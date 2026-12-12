@@ -17,8 +17,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub
         public Task<FamilyExtensionPurchase> PurchaseExtensionAsync(long familyId, long characterId, short itemVNum) =>
             familyExtensionService.PurchaseAsync(familyId, characterId, itemVNum);
 
-        public Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, int experience) =>
-            familyProgressionService.AddExperienceAsync(familyId, characterId, experience);
+        public Task<FamilyExperienceGain?> AddExperienceAsync(long familyId, long characterId, string characterName,
+            int experience) =>
+            familyProgressionService.AddExperienceAsync(familyId, characterId, characterName, experience);
 
         public Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective,
             int amount, int? parameter) =>
