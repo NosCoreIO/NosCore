@@ -74,16 +74,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             }
 
             var fare = character.FamilyFare(destination.Fare);
-            if (character.Gold < fare)
+            if (!await character.TrySpendGoldAsync(fare))
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
-            }
-
-            if (fare > 0)
-            {
-                character.RemoveGold(fare);
-                await session.SendPacketAsync(character.GenerateGold());
             }
 
             if (destination.FareItemVNum is { } usedItem)

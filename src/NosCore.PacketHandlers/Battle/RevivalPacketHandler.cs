@@ -185,8 +185,7 @@ namespace NosCore.PacketHandlers.Battle
                 return false;
             }
 
-            character.Gold -= ArenaReviveCost;
-            await session.SendPacketAsync(character.GenerateGold());
+            await character.SpendGoldAsync(ArenaReviveCost);
             await playerRevivalService.ReviveHereAsync(session, 100);
             return true;
         }

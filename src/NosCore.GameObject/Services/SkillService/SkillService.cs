@@ -252,11 +252,7 @@ namespace NosCore.GameObject.Services.SkillService
             }
 
             character.Skills[skill.SkillVNum] = entry;
-            if (price > 0)
-            {
-                character.Gold -= price;
-                await character.AddGoldAsync();
-            }
+            await character.SpendGoldAsync(price);
 
             await SendSkillListAsync(character, useSpecialist: false);
             if (fromShop)

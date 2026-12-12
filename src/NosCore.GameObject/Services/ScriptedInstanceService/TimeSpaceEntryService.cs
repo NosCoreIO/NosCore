@@ -136,9 +136,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     return;
                 }
 
-                if (character.Gold < cost)
+                if (!await character.CanPayAsync(cost))
                 {
-                    await RefuseAsync(session, Game18NConstString.NotEnoughGold);
                     return;
                 }
 
@@ -158,11 +157,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 run.ClockScale = LoserModeClockScale;
             }
 
-            if (recordCost > 0)
-            {
-                character.Gold -= recordCost;
-                await session.SendPacketAsync(character.GenerateGold());
-            }
+            await character.SpendGoldAsync(recordCost);
 
             await character.TakeRequiredItemsAsync(entrance);
 

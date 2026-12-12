@@ -52,17 +52,16 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (character.Gold < gold)
+            if (!await character.CanPayAsync(gold, new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughGold }))
             {
-                await SendAsync(evt, Game18NConstString.NotEnoughGold);
                 return;
             }
 
             var packets = inventory.RemoveItemAmountByVNum(perfume.VNum, cost);
-            character.RemoveGold(gold);
+            var goldLeft = character.TakeGold(gold);
             equipment.BoundCharacterId = character.CharacterId;
             await session.SendPacketsAsync(packets);
-            await session.SendPacketAsync(character.GenerateGold());
+            await session.SendPacketAsync(goldLeft);
             await SendAsync(evt, Game18NConstString.EquipmentPerfumed);
         }
 

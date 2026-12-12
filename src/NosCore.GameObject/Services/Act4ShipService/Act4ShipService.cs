@@ -107,9 +107,8 @@ namespace NosCore.GameObject.Services.Act4ShipService
                 return;
             }
 
-            if (character.Gold < character.FamilyFare(Fare))
+            if (!await character.CanPayAsync(character.FamilyFare(Fare)))
             {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
             }
 
@@ -138,19 +137,12 @@ namespace NosCore.GameObject.Services.Act4ShipService
         private async Task SailAsync(ClientSession session, EndStateType? end)
         {
             var character = session.Character;
-            if (end != EndStateType.Success || Landing(character.Faction) is not { } landing || character.Gold < character.FamilyFare(Fare))
+            if (end != EndStateType.Success || Landing(character.Faction) is not { } landing
+                || !await character.TrySpendGoldAsync(character.FamilyFare(Fare)))
             {
-                if (end == EndStateType.Success && character.Gold < character.FamilyFare(Fare))
-                {
-                    await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
-                }
-
                 await mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
                 return;
             }
-
-            character.RemoveGold(character.FamilyFare(Fare));
-            await character.SendPacketAsync(character.GenerateGold());
             var (x, y) = mapInstanceAccessorService.GetBaseMapById(landing.MapId) is { } citadel
                 ? FreeSpot(citadel, (landing.MapX, landing.MapY, LandingSize, LandingSize))
                 : (landing.MapX, landing.MapY);

@@ -106,7 +106,7 @@ public abstract class UpgradeOperation(IRandomProvider random)
 
         ConsumeMaterials(session, ctx, outcome, packets);
         ConsumeFixedSlots(session, ctx);
-        await session.Character.RemoveGoldAsync(ctx.GoldCost);
+        await session.Character.SpendGoldAsync(ctx.GoldCost);
 
         await EmitOutcomeEffectsAsync(session, ctx, outcome, packets);
 
