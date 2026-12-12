@@ -91,9 +91,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 });
             await using var client = Harness.Client(player, channel: Second);
             await client.EnterWorldAsync(player.Slot);
-            await BoardingOpensAsync();
 
-            await BoardAsync(client);
+            await WhenBoardingOpensAsync(() => BoardAsync(client));
             await Harness.Stack.AdvanceClockAsync(Second, BoardingToSailing);
 
             var sailed = await client.ExpectAsync<MzPacket>(timeout: TimeSpan.FromSeconds(20));
@@ -134,27 +133,19 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 });
             await using var client = Harness.Client(player, channel: Second);
             await client.EnterWorldAsync(player.Slot);
-            await BoardingOpensAsync();
+            var asked = 0;
 
-            var waited = Stopwatch.StartNew();
-            while (true)
+            await WhenBoardingOpensAsync(async () =>
             {
                 await client.SendAsync(TalkToTheShipmaster);
                 await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Shipmaster);
-                var asked = client.Mark();
+                asked = client.Mark();
                 await client.SendAsync(BoardTheShip);
-                if (await client.WaitAsync<SayiPacket>(p => p.Message == Game18NConstString.NotEnoughGold, TimeSpan.FromSeconds(2)) != null)
-                {
-                    Assert.IsTrue(await client.NoneSinceAsync<CMapPacket>(asked, p => p.Id == WorldData.ShipDeck, TimeSpan.FromSeconds(1)),
-                        "the character stays ashore");
-                    break;
-                }
+                return await client.WaitAsync<SayiPacket>(p => p.Message == Game18NConstString.NotEnoughGold, TimeSpan.FromSeconds(2)) != null;
+            });
 
-                if (waited.Elapsed > TimeSpan.FromSeconds(10))
-                {
-                    Assert.Fail("Boarding did not open on the second channel.");
-                }
-            }
+            Assert.IsTrue(await client.NoneSinceAsync<CMapPacket>(asked, p => p.Id == WorldData.ShipDeck, TimeSpan.FromSeconds(1)),
+                "the character stays ashore");
         }
 
         private static Task<Player> InGlacernonAsync(string name) =>
@@ -184,26 +175,35 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         // The schedule opens boarding on the channel's own timer, so the first request may still
         // find the ship away. The first boarding of a run also builds the deck, which can take a
         // busy server a few seconds, so each request waits for the deck or the refusal.
-        private static async Task BoardAsync(TestClient client)
+        private static async Task<bool> BoardAsync(TestClient client)
         {
-            var waited = Stopwatch.StartNew();
-            while (true)
-            {
-                await client.SendAsync(TalkToTheShipmaster);
-                await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Shipmaster);
-                await client.SendAsync(BoardTheShip);
-                var answer = await client.WaitAsync<IPacket>(p => p is CMapPacket { Id: WorldData.ShipDeck }
-                    or MsgiPacket { Message: Game18NConstString.ShipHasNotReturnedYet }, TimeSpan.FromSeconds(30));
-                if (answer is CMapPacket)
-                {
-                    return;
-                }
+            await client.SendAsync(TalkToTheShipmaster);
+            await client.ExpectAsync<NpcReqPacket>(p => p.TargetId == WorldData.Shipmaster);
+            await client.SendAsync(BoardTheShip);
+            var answer = await client.WaitAsync<IPacket>(p => p is CMapPacket { Id: WorldData.ShipDeck }
+                or MsgiPacket { Message: Game18NConstString.ShipHasNotReturnedYet }, TimeSpan.FromSeconds(30));
+            Assert.IsNotNull(answer, "the shipmaster neither boards nor turns away the passenger");
+            return answer is CMapPacket;
+        }
 
-                if (answer == null || waited.Elapsed > TimeSpan.FromSeconds(10))
+        // A schedule still busy with an earlier slot when the clock jumps skips the boarding slot,
+        // so a slot that never opens is followed by the next one.
+        private static async Task WhenBoardingOpensAsync(Func<Task<bool>> tryBoarding)
+        {
+            for (var slot = 0; slot < 3; slot++)
+            {
+                await BoardingOpensAsync();
+                var waited = Stopwatch.StartNew();
+                while (waited.Elapsed < TimeSpan.FromSeconds(10))
                 {
-                    Assert.Fail("Boarding did not open on the second channel.");
+                    if (await tryBoarding())
+                    {
+                        return;
+                    }
                 }
             }
+
+            Assert.Fail("Boarding did not open on the second channel.");
         }
     }
 }
