@@ -49,6 +49,7 @@ using System.Threading.Tasks;
 using ScriptedInstances = NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.RaidService;
 using ServiceUnderTest = NosCore.GameObject.Services.RaidService.RaidService;
+using ReinvitePacket = NosCore.Packets.ServerPackets.Event.ReinvitePacket;
 
 namespace NosCore.GameObject.Tests.Services.RaidService
 {
@@ -1249,6 +1250,58 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task ASealUsedAfterAWinOffersToInviteTheLastTeamAgain()
+        {
+            await new Spec("A player who won a raid is asked, on opening the next team, whether to invite the last team again")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(TheBossDiesAsync)
+                .AndAsync(TheReturnDelayPassesAsync)
+                .And(Player_ForgetsWhatTheySaw, 0)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_IsAskedToInviteTheLastTeamAgain, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFirstSealDoesNotOfferALastTeam()
+        {
+            await new Spec("A player who has not won a raid since logging in is not asked about a last team")
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_IsNotAskedToInviteTheLastTeamAgain, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLeaderAgreeingIsToldToInviteTheLastTeam()
+        {
+            await new Spec("When the leader agrees, the client is told to invite the members it remembers")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .WhenAsync(Player_AgreesToInviteTheLastTeamAsync, 0)
+                .Then(Player_IsToldToInviteTheLastTeam, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderInvitesTheLastTeam()
+        {
+            await new Spec("A member who is not the leader cannot invite their last team into it")
+                .GivenAsync(ATeamOf_Async, 2)
+                .WhenAsync(Player_AgreesToInviteTheLastTeamAsync, 1)
+                .Then(Player_IsNotToldToInviteTheLastTeam, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AStartedRaidTakesNoLastTeam()
+        {
+            await new Spec("Once the raid has started, the leader cannot invite the last team")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(Player_AgreesToInviteTheLastTeamAsync, 0)
+                .Then(Player_IsNotToldToInviteTheLastTeam, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnAct6TeamUsesTheAct6TeamWindow()
         {
             await new Spec("An Act 6 raid's team is shown with rdlstf and raidf")
@@ -1323,6 +1376,24 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.IsFalse(RaidPackets(player).Any(p => p is RaidfPacket or RdlstfPacket or RaidfhpPacket or RaidfmpPacket));
 
         private void Player_ForgetsWhatTheySaw(int player) => _players[player].LastPackets.Clear();
+
+        private void Player_IsAskedToInviteTheLastTeamAgain(int player) =>
+            PacketAssert.AreEqual(new QnaiPacket
+            {
+                YesPacket = new NosCore.Packets.ClientPackets.Event.ReinvitePacket(),
+                Question = Game18NConstString.DoYouWantToInviteThe
+            }, _players[player].LastPackets.OfType<QnaiPacket>().Single());
+
+        private void Player_IsNotAskedToInviteTheLastTeamAgain(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<QnaiPacket>().Any(p => p.Question == Game18NConstString.DoYouWantToInviteThe));
+
+        private Task Player_AgreesToInviteTheLastTeamAsync(int player) => _raids.ReinviteAsync(_players[player]);
+
+        private void Player_IsToldToInviteTheLastTeam(int player) =>
+            PacketAssert.AreEqual(new ReinvitePacket(), _players[player].LastPackets.OfType<ReinvitePacket>().Single());
+
+        private void Player_IsNotToldToInviteTheLastTeam(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<ReinvitePacket>().Any());
 
         private async Task EveryMemberIsAtFullHpAndMpAsync()
         {

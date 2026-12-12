@@ -45,6 +45,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using ReinvitePacket = NosCore.Packets.ServerPackets.Event.ReinvitePacket;
+using ReinviteRequestPacket = NosCore.Packets.ClientPackets.Event.ReinvitePacket;
 
 namespace NosCore.GameObject.Services.RaidService
 {
@@ -126,7 +128,25 @@ namespace NosCore.GameObject.Services.RaidService
             await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
             await leader.SendPacketsAsync(TeamPackets(raid, character.CharacterId));
             await RefreshAsync(character.Group);
+            if (character.HasWonRaid)
+            {
+                await leader.SendPacketAsync(new QnaiPacket
+                {
+                    YesPacket = new ReinviteRequestPacket(),
+                    Question = Game18NConstString.DoYouWantToInviteThe
+                });
+            }
+
             await WarnAboveLevelAsync(leader, raid);
+        }
+
+        // The client remembers its last team and invites each member itself once told to.
+        public Task ReinviteAsync(ClientSession leader)
+        {
+            var team = leader.Character.Group;
+            return team.Raid == null || team.RaidRun != null || team.Leader?.VisualId != leader.Character.CharacterId
+                ? Task.CompletedTask
+                : leader.SendPacketAsync(new ReinvitePacket());
         }
 
         // A hardcore seal names its raid by the same number as the raid's own seal.
@@ -495,6 +515,7 @@ namespace NosCore.GameObject.Services.RaidService
                     .ToList();
                 foreach (var member in winners)
                 {
+                    member.Character.HasWonRaid = true;
                     if (raid.Definition is { Reputation: > 0 } paying)
                     {
                         await member.Character.GainReputationAsync(penaltyService, paying.Reputation);

@@ -5570,6 +5570,10 @@ confirms "Do you want to create the raid map?".
       map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
+- [ ] After that win, A uses another seal: right after the team window opens, A is asked "Do you
+      want to invite the members of the last raid again?". Yes sends an invitation to every member of
+      the team that just won, and each of them is asked to join A's new team as for a normal invite
+- [ ] A freshly logged-in character, who has not won a raid since, uses a seal: no such question
 - [ ] A member who knows the Collector's Guide (skill 136) sometimes gets a second Raid Box of
       Mother Cuby, with a second "received" line; a member without it never gets two
 - [ ] A, B, C and D all hit Mother Cuby, D the least, and A lands the killing blow: after the reward

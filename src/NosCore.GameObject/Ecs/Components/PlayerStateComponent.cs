@@ -33,5 +33,7 @@ public record struct PlayerStateComponent(
     ImmutableDictionary<short, short>? TimeSpaceFailures = null,
     ImmutableHashSet<short>? CompletedTimeSpaces = null,
     // The run step whose teleport question is open, until the player answers it.
-    ScriptDto? OfferedScriptTeleport = null
+    ScriptDto? OfferedScriptTeleport = null,
+    // A raid won since login: the next seal used offers to invite that team again.
+    bool HasWonRaid = false
 );
