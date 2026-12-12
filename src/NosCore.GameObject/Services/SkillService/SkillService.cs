@@ -290,14 +290,7 @@ namespace NosCore.GameObject.Services.SkillService
                 return SkillPurchase.AsksToReplace;
             }
 
-            var entry = new CharacterSkill
-            {
-                Id = Guid.NewGuid(),
-                CharacterId = character.VisualId,
-                SkillVNum = skill.SkillVNum,
-                Skill = skill,
-            };
-            if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
+            if (!await StoreAsync(character, skill))
             {
                 return SkillPurchase.Refused;
             }
@@ -308,18 +301,6 @@ namespace NosCore.GameObject.Services.SkillService
                 character.Skills.TryRemove(replaced.SkillVNum, out _);
             }
 
-            if (skill.IsPassive())
-            {
-                foreach (var weaker in character.Skills.Values
-                             .Where(s => s.Skill.IsPassive() && s.Skill.CastId == skill.CastId).ToList())
-                {
-                    // A skill learnt since the last save has no row yet, which the DAO reports like a failure.
-                    _ = await characterSkillDao.TryDeleteAsync(weaker.Id);
-                    character.Skills.TryRemove(weaker.SkillVNum, out _);
-                }
-            }
-
-            character.Skills[skill.SkillVNum] = entry;
             await character.SpendGoldAsync(price);
 
             await SendSkillListAsync(character, useSpecialist: character.UseSp);
@@ -352,6 +333,59 @@ namespace NosCore.GameObject.Services.SkillService
             }
 
             return SkillPurchase.Learned;
+        }
+
+        public async Task<bool> GrantAsync(PlayerComponentBundle character, short skillVNum)
+        {
+            if (character.Skills.ContainsKey(skillVNum) || skillCatalog.GetSkill(skillVNum) is not { } skill
+                || !await StoreAsync(character, skill))
+            {
+                return false;
+            }
+
+            if (skill.IsPassive())
+            {
+                await vitalityService.RefreshAndNotifyAsync(character);
+                await character.SendPacketAsync(character.GenerateSc(battleStatsProvider));
+            }
+
+            return true;
+        }
+
+        public async Task SendSkillBarAsync(PlayerComponentBundle character)
+        {
+            await SendSkillListAsync(character, useSpecialist: character.UseSp);
+            await character.SendPacketsAsync(character.GenerateQuicklist());
+        }
+
+        // A learnt passive replaces the weaker ones of its kind.
+        private async Task<bool> StoreAsync(PlayerComponentBundle character, SkillDto skill)
+        {
+            var entry = new CharacterSkill
+            {
+                Id = Guid.NewGuid(),
+                CharacterId = character.VisualId,
+                SkillVNum = skill.SkillVNum,
+                Skill = skill,
+            };
+            if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
+            {
+                return false;
+            }
+
+            if (skill.IsPassive())
+            {
+                foreach (var weaker in character.Skills.Values
+                             .Where(s => s.Skill.IsPassive() && s.Skill.CastId == skill.CastId).ToList())
+                {
+                    // A skill learnt since the last save has no row yet, which the DAO reports like a failure.
+                    _ = await characterSkillDao.TryDeleteAsync(weaker.Id);
+                    character.Skills.TryRemove(weaker.SkillVNum, out _);
+                }
+            }
+
+            character.Skills[skill.SkillVNum] = entry;
+            return true;
         }
 
         // An upgrade's kind is its base skill and its upgrade type; a character holds one of each.

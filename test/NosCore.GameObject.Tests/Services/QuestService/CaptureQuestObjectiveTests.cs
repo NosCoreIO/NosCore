@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 World.LogLanguageLocalizer,
                 new IQuestTypeHandler[] { World.Create<CaptureQuestHandler>(), World.Create<CaptureWithoutGettingTheMonsterQuestHandler>() },
                 new Mock<IGameEventDispatcher>().Object,
-                new Mock<IQuestRewardService>().Object,
+                new Mock<IQuestRewardService>().Object, new Mock<IScriptRunRewardService>().Object,
                 World.Clock,
                 new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             var capturedHandler = new OnEntityCapturedHandler(questService);
