@@ -35,6 +35,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short HighBlessingId = 21;
         private const short FragileId = 920;
         private const short PoisonId = 575;
+        private const short OneShotId = 1420;
 
         private readonly Dictionary<short, (CardDto Card, BCardDto[] BCards)> _cards = new()
         {
@@ -48,6 +49,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             [HighBlessingId] = (new CardDto { CardId = HighBlessingId, Duration = 600, BuffType = BuffType.Good, Level = 4 }, []),
             [FragileId] = (new CardDto { CardId = FragileId, Duration = 600, BuffType = BuffType.Good, Level = 10 },
                 [Card(BCardEffect.BuffEndsAfterHitCount, 2, FragileId)]),
+            [OneShotId] = (new CardDto { CardId = OneShotId, Duration = 600, BuffType = BuffType.Good, Level = 4 },
+                [Card(BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks, 2, OneShotId)]),
             [PoisonId] = (new CardDto { CardId = PoisonId, Duration = 600, BuffType = BuffType.Bad, Level = 3 },
                 [Card(BCardEffect.SniperAttackKillerHpIncreasing, 30, 0)]),
         };
@@ -140,6 +143,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await _service.CountHitTakenAsync(_target, 100);
             Assert.IsFalse(_service.HasBuff(_target, FragileId));
+        }
+
+        [TestMethod]
+        public async Task ACardEndsAfterItsCountOfAttacksMade()
+        {
+            await GiveAsync(OneShotId);
+
+            await _service.CountAttackMadeAsync(_target);
+            Assert.IsTrue(_service.HasBuff(_target, OneShotId));
+
+            await _service.CountAttackMadeAsync(_target);
+            Assert.IsFalse(_service.HasBuff(_target, OneShotId));
         }
 
         [TestMethod]

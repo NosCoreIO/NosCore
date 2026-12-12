@@ -687,6 +687,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       they stay 35% lower (615 to 399)
 - [ ] Wear item 9376 (31/51, 2%): the magic defence grows by 2% while melee and ranged defence stay as they were
 
+### One-attack cards and healing by missing HP — BCard types 29/51 and 57/31
+
+- [ ] Under card 1420 (29/51, ends after 1 attack), attack a monster: the first hit carries the card's bonus, then
+      the card icon goes and later hits land without it (366 then 340 against a Baby Dander)
+- [ ] Under card 925 (57/31, missing HP / 4), attack a monster with 40% of the HP gone: each hit gives back 10% of
+      its damage as HP; at full HP it gives back nothing
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers
