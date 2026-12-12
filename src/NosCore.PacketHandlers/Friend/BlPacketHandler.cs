@@ -6,33 +6,16 @@
 
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.Packets.ClientPackets.Relations;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Friend
 {
-    public class BlPacketHandler(ISessionRegistry sessionRegistry)
+    public class BlPacketHandler(IBlacklistRequestService blacklistRequests)
         : PacketHandler<BlPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(BlPacket finsPacket, ClientSession session)
-        {
-            if (!sessionRegistry.TryGetCharacter(s => s.Name == finsPacket.CharacterName, out var target))
-            {
-                return session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
-            }
-
-            var blinsPacket = new BlInsPacket
-            {
-                CharacterId = target.VisualId
-            };
-
-            return session.HandlePacketsAsync(new[] { blinsPacket });
-        }
+        public override Task ExecuteAsync(BlPacket blPacket, ClientSession session) =>
+            blacklistRequests.BlacklistAsync(session, blPacket.CharacterName);
     }
 }

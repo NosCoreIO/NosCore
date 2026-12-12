@@ -61,7 +61,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
                         ChannelId = 1, ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
                     }
                 });
-            BlPacketHandler = new BlPacketHandler(new NosCore.GameObject.Services.BroadcastService.SessionRegistry(Logger, TestLocalizers.Log));
+            BlPacketHandler = new BlPacketHandler(World.Create<NosCore.GameObject.Services.BlackListService.BlacklistRequestService>());
         }
 
         [TestMethod]
