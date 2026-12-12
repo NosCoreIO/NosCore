@@ -165,14 +165,10 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
 
             var fee = EntryFee((byte)Volatile.Read(ref _bracketMinimum));
-            if (character.Gold < fee)
+            if (!await character.TrySpendGoldAsync(fee, Message(Game18NConstString.NotEnoughGold)))
             {
-                await character.SendPacketAsync(Message(Game18NConstString.NotEnoughGold));
                 return;
             }
-
-            character.Gold -= fee;
-            await character.SendPacketAsync(character.GenerateGold());
             var (x, y) = RandomCell(mapInstance);
             await mapChangeService.ChangeMapInstanceAsync(session, mapInstance.MapInstanceId, x, y);
         }

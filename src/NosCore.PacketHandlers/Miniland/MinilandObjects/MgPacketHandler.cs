@@ -275,8 +275,7 @@ namespace NosCore.PacketHandlers.Miniland.MinilandObjects
                 return;
             }
 
-            mg.Session.Character.Gold -= cost;
-            await mg.Session.SendPacketAsync(mg.Session.Character.GenerateGold());
+            await mg.Session.Character.SpendGoldAsync(cost);
             mg.Instance.DurabilityPoint += points;
             await mg.Session.SendPacketAsync(new InfoiPacket
             {

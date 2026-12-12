@@ -195,8 +195,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            session.Character.RemoveGold(CreationPrice);
-            await session.SendPacketAsync(session.Character.GenerateGold());
+            await session.Character.SpendGoldAsync(CreationPrice);
             var created = new Msgi2Packet
             {
                 Type = MessageType.Default,

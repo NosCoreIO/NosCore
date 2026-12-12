@@ -59,9 +59,8 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 return;
             }
 
-            if (character.Gold < exchange.Gold)
+            if (!await character.CanPayAsync(exchange.Gold))
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return;
             }
 
@@ -85,8 +84,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
             if (exchange.Gold > 0)
             {
-                character.RemoveGold(exchange.Gold);
-                packets.Add(character.GenerateGold());
+                packets.Add(character.TakeGold(exchange.Gold));
             }
 
             packets.AddRange(received.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));

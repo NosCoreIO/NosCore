@@ -75,9 +75,8 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var price = upgradeItem.Price;
-            if (session.Character.Gold < price)
+            if (!await session.Character.CanPayAsync(price, new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.InsufficientGoldAvailable }))
             {
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.InsufficientGoldAvailable });
                 return;
             }
 
@@ -88,8 +87,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            session.Character.Gold -= price;
-            await session.Character.AddGoldAsync();
+            await session.Character.SpendGoldAsync(price);
             await session.SendPacketAsync(new Msgi2Packet
             {
                 Type = MessageType.Default,

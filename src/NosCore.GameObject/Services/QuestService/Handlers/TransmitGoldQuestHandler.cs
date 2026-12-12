@@ -39,9 +39,8 @@ public sealed class TransmitGoldQuestHandler : IQuestTypeHandler
             }
 
             var gold = units * GoldUnit;
-            if (character.Gold < gold)
+            if (!await character.CanPayAsync(gold))
             {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGold));
                 return false;
             }
 
@@ -50,7 +49,7 @@ public sealed class TransmitGoldQuestHandler : IQuestTypeHandler
                 continue;
             }
 
-            await character.RemoveGoldAsync(gold);
+            await character.SpendGoldAsync(gold);
             await character.SendPacketAsync(character.TalkedToLine(npc.NpcMonsterVNum));
         }
 

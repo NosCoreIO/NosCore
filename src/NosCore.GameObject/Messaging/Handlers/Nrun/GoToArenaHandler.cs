@@ -80,9 +80,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (character.Gold < cost)
+            if (!await character.CanPayAsync(cost, character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughGoldForReward)))
             {
-                await SayAsync(session, Game18NConstString.NotEnoughGoldForReward);
                 return;
             }
 
@@ -92,9 +91,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            character.RemoveGold(cost);
             character.LastPortal = now;
-            await session.SendPacketAsync(character.GenerateGold());
+            await character.SpendGoldAsync(cost);
             await mapChangeService.ChangeMapInstanceAsync(session, arena.MapInstanceId, cell.Value.X, cell.Value.Y);
         }
 

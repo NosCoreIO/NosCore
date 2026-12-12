@@ -96,7 +96,7 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
         await skillService.LearnTattooAsync(character, tattoo);
         var left = character.InventoryService.RemoveItemAmountFromInventory(1, patternSlot.ItemInstanceId);
         var spent = materials.SelectMany(s => character.InventoryService.RemoveItemAmountByVNum(s.ItemVNum, s.Amount)).ToList();
-        await character.RemoveGoldAsync(cost.Gold);
+        await character.SpendGoldAsync(cost.Gold);
         return
         [
             new MsgiPacket

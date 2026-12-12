@@ -314,8 +314,8 @@ namespace NosCore.PacketHandlers.Exchange
 
             if (sessionOffer.Gold != 0 || targetOffer.Gold != 0)
             {
-                await character.AddGoldAsync();
-                await exchangeTarget.AddGoldAsync();
+                await character.SendGoldAsync();
+                await exchangeTarget.SendGoldAsync();
             }
 
             return ExchangeResultType.Success;

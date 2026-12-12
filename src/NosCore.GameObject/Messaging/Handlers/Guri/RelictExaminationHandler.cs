@@ -67,9 +67,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (character.Gold < fee)
+            if (!await character.CanPayAsync(fee, new InfoiPacket { Message = Game18NConstString.NotEnoughGold }))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughGold });
                 return;
             }
 
@@ -106,8 +105,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            character.RemoveGold(fee);
-            await session.SendPacketAsync(character.GenerateGold());
+            await character.SpendGoldAsync(fee);
             await session.SendPacketAsync(inventory.LoadBySlotAndType(relict.Slot, relict.Type)
                 .GeneratePocketChange(relict.Type.ToPocketType(), relict.Slot));
             foreach (var inv in added)
