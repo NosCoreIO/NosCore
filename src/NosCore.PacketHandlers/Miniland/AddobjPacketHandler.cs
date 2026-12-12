@@ -56,12 +56,7 @@ namespace NosCore.PacketHandlers.Miniland
             {
                 MinilandObjectId = Guid.NewGuid(),
                 MapX = addobjPacket.PositionX,
-                MapY = addobjPacket.PositionY,
-                Level1BoxAmount = 0,
-                Level2BoxAmount = 0,
-                Level3BoxAmount = 0,
-                Level4BoxAmount = 0,
-                Level5BoxAmount = 0
+                MapY = addobjPacket.PositionY
             };
 
 

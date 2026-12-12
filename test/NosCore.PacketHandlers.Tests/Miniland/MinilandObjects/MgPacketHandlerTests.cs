@@ -108,8 +108,8 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 NullLoggerFactory.Instance,
                 World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
             World.Inject(_mailHub.Object);
-            _mgPacketHandler = new MgPacketHandler(_minilandProvider, _itemProvider, MinigameRewards, World.Clock,
-                new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>());
+            _mgPacketHandler = new MgPacketHandler(_minilandProvider, new MinigameService(_itemProvider, MinigameRewards,
+                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>()));
         }
 
         [TestMethod]
@@ -410,24 +410,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             Assert.AreEqual(_session.Character.CharacterId, dance.VisualId);
         }
 
-        private void SetBoxes(int tier, byte amount)
-        {
-            switch (tier)
-            {
-                case 1: _mapObject.Level2BoxAmount = amount; break;
-                case 2: _mapObject.Level3BoxAmount = amount; break;
-                case 3: _mapObject.Level4BoxAmount = amount; break;
-                default: _mapObject.Level5BoxAmount = amount; break;
-            }
-        }
+        private void SetBoxes(int tier, byte amount) => _mapObject.SetBoxAmount(tier, amount);
 
-        private int BoxesAt(int tier) => tier switch
-        {
-            1 => _mapObject.Level2BoxAmount,
-            2 => _mapObject.Level3BoxAmount,
-            3 => _mapObject.Level4BoxAmount,
-            _ => _mapObject.Level5BoxAmount
-        };
+        private int BoxesAt(int tier) => _mapObject.BoxAmount(tier);
 
         [TestMethod]
         public async Task OpeningAGiftBatchOfAnotherPlayersObjectGrantsNothing()
