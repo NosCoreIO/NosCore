@@ -7219,3 +7219,10 @@ get their objective. Two members of the same family, one on each team, take part
 - [ ] Spend points, relog the same UTC day: the bar keeps what was left
 - [ ] Fight while transformed: the SP bar moves every 5 seconds rather than every second, and once the
       fight ends it shows what the last seconds used
+
+## Group invitations
+
+- [ ] Invite someone and have them press Yes at once: both are in the party and the joiner reads "Joined a party."
+- [ ] Invite someone and have them leave the question open for more than 30 seconds, then press Yes:
+      nothing happens and neither joins a party; pressing No by then sends the inviter no refusal line
+- [ ] Invite the same player twice within 5 seconds: the second try shows the wait line with the seconds left
