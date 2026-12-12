@@ -26,6 +26,7 @@ using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -170,6 +171,12 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 return;
             }
 
+            await player.SendPacketAsync(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.ReturningToVillageDiedDuringQuickMission,
+            });
+            await player.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
             await player.ReviveAsync(fully: false);
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
