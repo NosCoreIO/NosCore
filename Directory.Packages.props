@@ -45,7 +45,7 @@
     <PackageVersion Include="NosCore.Analyzers" Version="2.8.0" />
     <PackageVersion Include="NosCore.Dao" Version="6.2.1" />
     <PackageVersion Include="NosCore.Networking" Version="19.1.0" />
-    <PackageVersion Include="NosCore.Packets" Version="72.0.0" />
+    <PackageVersion Include="NosCore.Packets" Version="73.0.0" />
     <PackageVersion Include="NosCore.PathFinder" Version="3.1.0" />
     <PackageVersion Include="NosCore.Shared" Version="8.0.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
