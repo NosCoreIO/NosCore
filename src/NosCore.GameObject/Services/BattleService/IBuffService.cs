@@ -81,6 +81,9 @@ public interface IBuffService
     // not swept the expired ones away yet.
     bool HasEffect(IAliveEntity target, BCardEffect effect);
 
+    // Gives or takes the HP and MP the cards name once, without leaving a buff behind.
+    Task ApplyOnceAsync(IAliveEntity target, IReadOnlyList<BCardDto> bCards);
+
     // The HP the caster's buffs take each time it casts a skill.
     Task ApplyCastingEffectsAsync(IAliveEntity caster, int mpSpent = 0, bool attackSkill = false);
 

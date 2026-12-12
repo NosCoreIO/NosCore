@@ -303,6 +303,17 @@ same damage means only one of the two is being read.
 - [ ] Not verifiable yet: what effect 4269, sent at the death as in the packet trace, draws. The
       client already darkens the screen for a dead character, and nothing more shows with it
 
+### Potions dropped on the ground
+
+- [ ] Kill a Mimic (140-142) until it drops its potion (1076) and pick it up: "Oops!! That's a fake
+      potion from a Mimic." shows, 400 damage floats over the character, and HP and MP each drop by
+      400. It never takes the last HP point
+- [ ] Pick up a Healing Capsule (1074): HP and MP each come back by a fifth of their maximum, with
+      no fake potion line
+- [ ] Let a pet try to pick either one up: it stays on the ground
+- [ ] Not verifiable yet: whether a fake potion can kill, since the captured pickups all left the
+      character above 400 HP
+
 ### Attack range cards — BCard type 72 subtype 3
 
 - [ ] As an Archer holding a bow, under Eagle Eye (card 578, range +4), attack a monster 11 cells away with
