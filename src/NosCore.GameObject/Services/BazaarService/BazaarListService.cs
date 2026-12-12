@@ -12,7 +12,6 @@ using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Auction;
-using NosCore.Packets.ServerPackets.Inventory;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -27,7 +26,8 @@ namespace NosCore.GameObject.Services.BazaarService
         Task SendOwnListingsAsync(ClientSession session, CSListPacket packet);
     }
 
-    public class BazaarListService(IBazaarHub bazaarHttpClient, IClock clock) : IBazaarListService
+    public class BazaarListService(IBazaarHub bazaarHttpClient, IClock clock, IBazaarListingInfoService listingInfoService)
+        : IBazaarListService
     {
         // The client shows three pages of ten rows per request and drops anything past that.
         private const int PageSize = 30;
@@ -48,6 +48,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 PageSize = PageSize
             });
             var now = clock.GetCurrentInstant();
+            var infos = listingInfoService.GenerateInfos(definitivelist);
 
             await session.SendPacketAsync(new RcbListPacket
             {
@@ -67,7 +68,7 @@ namespace NosCore.GameObject.Services.BazaarService
                         Unknown = 2,
                         Rarity = bzlink.ItemInstance.Rare,
                         Upgrade = bzlink.ItemInstance.Upgrade,
-                        EInfo = new EInfoPacket()
+                        EInfo = infos.GetValueOrDefault(bzlink.ItemInstance.Id)
                     }).ToList() as List<RcbListElementPacket?>
             });
         }
@@ -77,6 +78,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var list = new List<RcsListPacket.RcsListElementPacket?>();
             var bzlist = await bazaarHttpClient.GetBazaar(-1, packet.Index, 50, 0, 0, 0, 0, 0,
                 session.Character.CharacterId);
+            var infos = listingInfoService.GenerateInfos(bzlist);
 
             foreach (var bz in bzlist)
             {
@@ -91,8 +93,6 @@ namespace NosCore.GameObject.Services.BazaarService
                 {
                     minutesLeft = (long)(bz.BazaarItem.DeletedAt() - clock.GetCurrentInstant()).TotalMinutes;
                 }
-
-                var info = new EInfoPacket();
 
                 if ((packet.Filter == BazaarStatusType.Default) || (packet.Filter == status))
                 {
@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Services.BazaarService
                         Unknown = 0,
                         Rarity = bz.ItemInstance.Rare,
                         Upgrade = bz.ItemInstance.Upgrade,
-                        EInfo = info
+                        EInfo = infos.GetValueOrDefault(bz.ItemInstance.Id)
                     });
                 }
             }

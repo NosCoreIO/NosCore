@@ -27,6 +27,7 @@ using NosCore.Algorithm.SpExperienceService;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
+using NosCore.Algorithm.MateExperienceService;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Tests.Shared;
 
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
             var pointService = new SpecialistPointService();
             _service = new GameObject.Services.ItemInfoService.ItemInfoService(optionDao.Object, _skills,
                 new SpExperienceService(), pointService, new SpecialistCardService(pointService),
-                _holders.Object, _beads.Object, _partnerCards.Object, _clock);
+                _holders.Object, _beads.Object, _partnerCards.Object, new MateExperienceService(), _clock);
         }
 
         private static WearableInstance Wearable(Item item) =>
@@ -407,6 +408,43 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
 
             PacketAssert.AreEqual(new EInfoFairyBeadPacket { ItemVNum = 4194, IsFull = true, HoldingVNum = 254, ElementRate = 30 },
                 Info<EInfoFairyBeadPacket>(bead));
+        }
+
+        [TestMethod]
+        public void AnEmptyPetBeadOnlyNamesItself()
+        {
+            var bead = new BoxInstance(new Item { VNum = 285, ItemType = ItemType.Box, ItemSubType = 0, Effect = (short)BoxItemEffectType.NosMateHolder });
+
+            PacketAssert.AreEqual(new EInfoNosMateHolderPacket { ItemVNum = 285 }, Info<EInfoNosMateHolderPacket>(bead));
+        }
+
+        [TestMethod]
+        public void AFullPetBeadShowsItsPetWithItsRating()
+        {
+            var bead = new BoxInstance(new Item { VNum = 285, ItemType = ItemType.Box, ItemSubType = 0, Effect = (short)BoxItemEffectType.NosMateHolder })
+            {
+                HoldingVNum = 2105, SpLevel = 35, SpDamage = 3, SpDefence = 2, HoldingStarRating = 4,
+            };
+
+            PacketAssert.AreEqual(new EInfoNosMateHolderPacket
+            {
+                ItemVNum = 285, IsFull = true, HoldingVNum = 2105, Level = 35, Xp = 0,
+                XpMaximum = new MateExperienceService().GetPetExperience(35), AttackLevel = 3, DefenceLevel = 2, StarRating = 4,
+            }, Info<EInfoNosMateHolderPacket>(bead));
+        }
+
+        [TestMethod]
+        public void AFullPartnerBeadHasNoRating()
+        {
+            var bead = new BoxInstance(new Item { VNum = 286, ItemType = ItemType.Box, ItemSubType = 1, Effect = (short)BoxItemEffectType.NosMateHolder })
+            {
+                HoldingVNum = 2557, SpLevel = 42,
+            };
+
+            var info = Info<EInfoNosMateHolderPacket>(bead);
+
+            Assert.AreEqual(new MateExperienceService().GetPartnerExperience(42), info.XpMaximum);
+            Assert.IsNull(info.StarRating);
         }
 
         [TestMethod]
