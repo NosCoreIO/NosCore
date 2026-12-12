@@ -210,8 +210,10 @@ namespace NosCore.GameObject.Services.SkillService
 
         public async Task SetTattooLevelAsync(CharacterSkill tattoo, byte level)
         {
+            var row = GameObjectMapper.ToCharacterSkillDto(tattoo);
+            row.Level = level;
+            await characterSkillDao.TryInsertOrUpdateAsync(row).OrThrowAsync();
             tattoo.Level = level;
-            await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(tattoo)).OrThrowAsync();
         }
 
         public async Task RemoveTattooAsync(PlayerComponentBundle character, CharacterSkill tattoo)
