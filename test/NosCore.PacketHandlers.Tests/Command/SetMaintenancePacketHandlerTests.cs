@@ -7,7 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NodaTime;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MaintenanceService;
@@ -24,42 +24,41 @@ namespace NosCore.PacketHandlers.Tests.Command
         private TestWorld World;
         private SetMaintenancePacketHandler Handler;
         private ClientSession Session;
-        private Mock<IChannelHub> ChannelHub;
+        private Mock<IMaintenanceService> Maintenance;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            ChannelHub = World.Freeze<Mock<IChannelHub>>();
-            World.UseReal<IMaintenanceService, MaintenanceService>();
+            Maintenance = World.Freeze<Mock<IMaintenanceService>>();
             Handler = World.Create<SetMaintenancePacketHandler>();
         }
 
         [TestMethod]
-        public async Task SetMaintenanceForwardsGlobalAndModeFlagsToChannelHub()
+        public async Task SetMaintenancePassesScopeAndModeToTheService()
         {
-            await new Spec("Set-maintenance forwards IsGlobal + MaintenanceMode flags through to IChannelHub.SetMaintenance")
+            await new Spec("Set-maintenance passes its scope and mode to the maintenance service, with no delay")
                 .WhenAsync(SettingMaintenance_, true, true)
-                .Then(ChannelHubSetMaintenanceShouldBeCalledWith_, true, true)
+                .Then(TheServiceShouldBeAskedFor_, true, true)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task SetMaintenanceCanDisableAndScopeLocally()
         {
-            await new Spec("Disabling maintenance locally forwards (false, false) to the hub")
+            await new Spec("Lifting the maintenance on this channel passes (false, false)")
                 .WhenAsync(SettingMaintenance_, false, false)
-                .Then(ChannelHubSetMaintenanceShouldBeCalledWith_, false, false)
+                .Then(TheServiceShouldBeAskedFor_, false, false)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ADelayedMaintenanceDoesNotStartAtOnce()
+        public async Task ADelayIsHandedToTheService()
         {
-            await new Spec("A maintenance given a delay is counted down instead of starting at once")
+            await new Spec("A delay in seconds is handed to the service, which counts it down")
                 .WhenAsync(SettingMaintenance_In_Seconds, false, 300)
-                .Then(ChannelHubSetMaintenanceShouldNotBeCalled)
+                .Then(TheServiceShouldBeAskedFor_In_Seconds, false, 300)
                 .ExecuteAsync();
         }
 
@@ -82,14 +81,10 @@ namespace NosCore.PacketHandlers.Tests.Command
             }, Session);
         }
 
-        private void ChannelHubSetMaintenanceShouldNotBeCalled()
-        {
-            ChannelHub.Verify(x => x.SetMaintenance(It.IsAny<bool>(), It.IsAny<bool>()), Times.Never);
-        }
+        private void TheServiceShouldBeAskedFor_(bool expectedGlobal, bool expectedMode) =>
+            Maintenance.Verify(x => x.SetMaintenanceAsync(expectedGlobal, expectedMode, null), Times.Once);
 
-        private void ChannelHubSetMaintenanceShouldBeCalledWith_(bool expectedGlobal, bool expectedMode)
-        {
-            ChannelHub.Verify(x => x.SetMaintenance(expectedGlobal, expectedMode), Times.Once);
-        }
+        private void TheServiceShouldBeAskedFor_In_Seconds(bool expectedGlobal, int seconds) =>
+            Maintenance.Verify(x => x.SetMaintenanceAsync(expectedGlobal, true, Duration.FromSeconds(seconds)), Times.Once);
     }
 }
