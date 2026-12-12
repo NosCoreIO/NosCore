@@ -12,18 +12,13 @@ namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetGold", AuthorityType.GameMaster)]
     [PacketHeaderAlias("$Gold")]
-    public class SetGoldCommandPacket : CommandPacket
+    public partial class SetGoldCommandPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         [Range(1, 1000000000)]
         public long Gold { get; set; }
 
-        [PacketIndex(1)]
+        [PacketIndex(1, IsOptional = true)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$Gold Gold [Name]";
-        }
     }
 }

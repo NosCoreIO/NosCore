@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Shout", AuthorityType.Moderator)]
-    public class ShoutPacket : CommandPacket
+    public partial class ShoutPacket : CommandPacket
     {
         [PacketIndex(0)]
         public string? Message { get; set; }
-
-        public override string Help()
-        {
-            return "$Shout Message";
-        }
     }
 }

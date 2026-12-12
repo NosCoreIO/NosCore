@@ -10,7 +10,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetMaintenance", AuthorityType.GameMaster)]
-    public class SetMaintenancePacket : CommandPacket
+    public partial class SetMaintenancePacket : CommandPacket
     {
         [PacketIndex(0)]
         public bool IsGlobal { get; set; }
@@ -20,10 +20,5 @@ namespace NosCore.Data.CommandPackets
 
         [PacketIndex(2)]
         public int? DelayInSeconds { get; set; }
-
-        public override string Help()
-        {
-            return "$SetMaintenance IsGlobal MaintenanceMode [DelayInSeconds]";
-        }
     }
 }

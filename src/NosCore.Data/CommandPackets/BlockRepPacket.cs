@@ -11,7 +11,7 @@ using System.ComponentModel.DataAnnotations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$BlockRep", AuthorityType.Moderator)]
-    public class BlockRepPacket : CommandPacket
+    public partial class BlockRepPacket : CommandPacket, ITimedPenaltyPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
@@ -23,10 +23,5 @@ namespace NosCore.Data.CommandPackets
         [PacketIndex(2, IsOptional = true)]
         [StringLength(255)]
         public string? Reason { get; set; }
-
-        public override string Help()
-        {
-            return "$BlockRep Name Minutes [Reason]";
-        }
     }
 }

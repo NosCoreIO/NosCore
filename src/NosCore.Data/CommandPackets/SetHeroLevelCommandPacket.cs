@@ -12,18 +12,13 @@ namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetHeroLevel", AuthorityType.GameMaster)]
     [PacketHeaderAlias("$HeroLvl")]
-    public class SetHeroLevelCommandPacket : CommandPacket
+    public partial class SetHeroLevelCommandPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         [Range(1, byte.MaxValue)]
         public byte Level { get; set; }
 
-        [PacketIndex(1)]
+        [PacketIndex(1, IsOptional = true)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$SetHeroLevel Level [Name]";
-        }
     }
 }

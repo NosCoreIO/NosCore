@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetHairColor", AuthorityType.GameMaster)]
-    public class SetHairColorPacket : CommandPacket
+    public partial class SetHairColorPacket : CommandPacket
     {
         [PacketIndex(0)]
         public byte Color { get; set; }
-
-        public override string Help()
-        {
-            return "$SetHairColor Color";
-        }
     }
 }

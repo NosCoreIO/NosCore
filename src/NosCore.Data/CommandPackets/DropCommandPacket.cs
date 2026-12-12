@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Drop", AuthorityType.GameMaster)]
-    public class DropCommandPacket : CommandPacket
+    public partial class DropCommandPacket : CommandPacket
     {
         [PacketIndex(0)]
         public short VNum { get; set; }
-
-        public override string Help()
-        {
-            return "$Drop VNum";
-        }
     }
 }

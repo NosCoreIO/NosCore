@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Kick", AuthorityType.Moderator)]
-    public class KickPacket : CommandPacket
+    public partial class KickPacket : CommandPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$Kick [Name]";
-        }
     }
 }

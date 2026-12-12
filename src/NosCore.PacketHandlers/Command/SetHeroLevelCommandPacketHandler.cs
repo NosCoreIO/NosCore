@@ -6,40 +6,27 @@
 
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.SkillPointService;
 using NosCore.Algorithm.JobExperienceService;
+using NosCore.Algorithm.SkillPointService;
+using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RemoteCharacterService;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
     public class SetHeroLevelCommandPacketHandler(IRemoteCharacterService remoteCharacterService,
         IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService)
-        : PacketHandler<SetHeroLevelCommandPacket>, IWorldPacketHandler
+        : SelfOrRemoteStatHandler<SetHeroLevelCommandPacket>(remoteCharacterService, UpdateStatActionType.UpdateHeroLevel)
     {
-        public override async Task ExecuteAsync(SetHeroLevelCommandPacket levelPacket, ClientSession session)
-        {
-            if (string.IsNullOrEmpty(levelPacket.Name) || (levelPacket.Name == session.Character.Name))
-            {
-                await session.Character.SetHeroLevelAsync(levelPacket.Level, experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService);
-                return;
-            }
+        protected override long Value(SetHeroLevelCommandPacket packet) => packet.Level;
 
-            if (!await remoteCharacterService.UpdateStatAsync(levelPacket.Name, UpdateStatActionType.UpdateHeroLevel, levelPacket.Level))
-            {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
-            }
-        }
+        protected override Task ApplyToSelfAsync(SetHeroLevelCommandPacket packet, ClientSession session) =>
+            session.Character.SetHeroLevelAsync(packet.Level, experienceService, jobExperienceService, heroExperienceService,
+                spExperienceService, skillPointService);
     }
 }

@@ -10,17 +10,12 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$ChangeClass", AuthorityType.GameMaster)]
-    public class ChangeClassPacket : CommandPacket
+    public partial class ChangeClassPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         public CharacterClassType ClassType { get; set; }
 
-        [PacketIndex(1)]
+        [PacketIndex(1, IsOptional = true)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$ChangeClass ClassType [Name]";
-        }
     }
 }

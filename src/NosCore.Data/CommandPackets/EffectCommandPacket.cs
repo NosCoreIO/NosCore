@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Effect", AuthorityType.GameMaster)]
-    public class EffectCommandPacket : CommandPacket
+    public partial class EffectCommandPacket : CommandPacket
     {
         [PacketIndex(0)]
         public int EffectId { get; set; }
-
-        public override string Help()
-        {
-            return "$Effect EffectId";
-        }
     }
 }

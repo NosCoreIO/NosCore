@@ -6,44 +6,29 @@
 
 using NosCore.Algorithm.ExperienceService;
 using NosCore.Algorithm.HeroExperienceService;
-using NosCore.Algorithm.SpExperienceService;
-using NosCore.Algorithm.SkillPointService;
 using NosCore.Algorithm.JobExperienceService;
+using NosCore.Algorithm.SkillPointService;
+using NosCore.Algorithm.SpExperienceService;
 using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.RemoteCharacterService;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
+using NosCore.GameObject.Services.RemoteCharacterService;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
     public class SetLevelCommandPacketHandler(IRemoteCharacterService remoteCharacterService,
-        IExperienceService experienceService, IJobExperienceService jobExperienceService,
-        IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService, ISessionRegistry sessionRegistry,
-        IGameLanguageLocalizer gameLanguageLocalizer)
-        : PacketHandler<SetLevelCommandPacket>, IWorldPacketHandler
+        IExperienceService experienceService, IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ISpExperienceService spExperienceService, ISkillPointService skillPointService,
+        ISessionRegistry sessionRegistry, IGameLanguageLocalizer gameLanguageLocalizer)
+        : SelfOrRemoteStatHandler<SetLevelCommandPacket>(remoteCharacterService, UpdateStatActionType.UpdateLevel)
     {
-        public override async Task ExecuteAsync(SetLevelCommandPacket levelPacket, ClientSession session)
-        {
-            if (string.IsNullOrEmpty(levelPacket.Name) || (levelPacket.Name == session.Character.Name))
-            {
-                await session.Character.SetLevelAsync(levelPacket.Level, experienceService, jobExperienceService, heroExperienceService, spExperienceService, skillPointService, sessionRegistry, gameLanguageLocalizer);
-                return;
-            }
+        protected override long Value(SetLevelCommandPacket packet) => packet.Level;
 
-            if (!await remoteCharacterService.UpdateStatAsync(levelPacket.Name, UpdateStatActionType.UpdateLevel, levelPacket.Level))
-            {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
-            }
-        }
+        protected override Task ApplyToSelfAsync(SetLevelCommandPacket packet, ClientSession session) =>
+            session.Character.SetLevelAsync(packet.Level, experienceService, jobExperienceService, heroExperienceService,
+                spExperienceService, skillPointService, sessionRegistry, gameLanguageLocalizer);
     }
 }

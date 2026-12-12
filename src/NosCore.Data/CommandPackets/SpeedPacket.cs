@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Speed", AuthorityType.GameMaster)]
-    public class SpeedPacket : CommandPacket
+    public partial class SpeedPacket : CommandPacket
     {
         [PacketIndex(0)]
         public byte Speed { get; set; }
-
-        public override string Help()
-        {
-            return "$Speed Speed";
-        }
     }
 }

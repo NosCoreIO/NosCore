@@ -10,30 +10,16 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RemoteCharacterService;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
     public class SetReputationPacketHandler(IRemoteCharacterService remoteCharacterService)
-        : PacketHandler<SetReputationPacket>, IWorldPacketHandler
+        : SelfOrRemoteStatHandler<SetReputationPacket>(remoteCharacterService, UpdateStatActionType.UpdateReputation)
     {
-        public override async Task ExecuteAsync(SetReputationPacket setReputationPacket, ClientSession session)
-        {
-            if ((setReputationPacket.Name == session.Character.Name) || string.IsNullOrEmpty(setReputationPacket.Name))
-            {
-                await session.Character.SetReputationAsync(setReputationPacket.Reputation);
-                return;
-            }
+        protected override long Value(SetReputationPacket packet) => packet.Reputation;
 
-            if (!await remoteCharacterService.UpdateStatAsync(setReputationPacket.Name, UpdateStatActionType.UpdateReputation, setReputationPacket.Reputation))
-            {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
-            }
-        }
+        protected override Task ApplyToSelfAsync(SetReputationPacket packet, ClientSession session) =>
+            session.Character.SetReputationAsync(packet.Reputation);
     }
 }

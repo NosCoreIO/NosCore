@@ -11,14 +11,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Event", AuthorityType.GameMaster)]
-    public class EventPacket : CommandPacket
+    public partial class EventPacket : CommandPacket
     {
         [PacketIndex(0)]
         public EventType EventType { get; set; }
-
-        public override string Help()
-        {
-            return "$Event EventType";
-        }
     }
 }

@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Buff", AuthorityType.GameMaster)]
-    public class BuffCommandPacket : CommandPacket
+    public partial class BuffCommandPacket : CommandPacket
     {
         [PacketIndex(0)]
         public short CardId { get; set; }
-
-        public override string Help()
-        {
-            return "$Buff CardId";
-        }
     }
 }

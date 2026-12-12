@@ -10,7 +10,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Size", AuthorityType.GameMaster)]
-    public class SizePacket : CommandPacket
+    public partial class SizePacket : CommandPacket
     {
         [PacketIndex(0)]
         public VisualType VisualType { get; set; }
@@ -20,10 +20,5 @@ namespace NosCore.Data.CommandPackets
 
         [PacketIndex(2)]
         public byte Size { get; set; }
-
-        public override string Help()
-        {
-            return "$Size VisualType VisualId Size";
-        }
     }
 }
