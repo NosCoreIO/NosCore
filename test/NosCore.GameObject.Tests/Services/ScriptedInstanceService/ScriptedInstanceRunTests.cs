@@ -785,6 +785,32 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AScriptThatNeverReturnsReadsNothingOnceShutOutAsync()
+        {
+            using var release = new System.Threading.ManualResetEventSlim();
+            using var read = new System.Threading.ManualResetEventSlim();
+            var before = -1;
+            var after = -1;
+            var run = Run(new Script
+            {
+                Enter = r =>
+                {
+                    before = r.ClockScale;
+                    release.Wait();
+                    after = r.ClockScale;
+                    read.Set();
+                }
+            }, TimeSpan.FromMilliseconds(200));
+
+            await run.StartAsync();
+            release.Set();
+            read.Wait(TimeSpan.FromSeconds(5));
+
+            Assert.AreEqual(1, before);
+            Assert.AreEqual(0, after);
+        }
+
+        [TestMethod]
         public async Task AScriptThatThrowsFailsTheRunAsync()
         {
             var run = Run(new Script { Enter = _ => throw new InvalidOperationException() });
