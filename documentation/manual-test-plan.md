@@ -569,6 +569,11 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Card 641 (23/12, 3%, interval 2) takes 3% of the HP left at each interval, never the last point, and nothing
       when it lands
 
+### Titles raising maximum HP or specialist points — BCard types 39/4 and 49/41
+
+- [ ] With title 13006 (39/41, 3%) active, the maximum HP grows by 3% (5650 to 5819 at level 90 mage)
+- [ ] With title 13065 (49/41, 5) active and the specialist worn, each of the card's four point groups counts 5 more
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers
