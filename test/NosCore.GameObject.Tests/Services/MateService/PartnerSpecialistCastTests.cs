@@ -23,7 +23,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
-using NosCore.PacketHandlers.Mates;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -31,10 +30,10 @@ using NosCore.Tests.Shared;
 using SpecLight;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
-namespace NosCore.PacketHandlers.Tests.Mates
+namespace NosCore.GameObject.Tests.Services.MateService
 {
     [TestClass]
-    public class UpsPacketHandlerTests
+    public class PartnerSpecialistCastTests
     {
         private TestWorld World;
         private const short PartnerSpecialist = 900;
@@ -50,7 +49,6 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private Mock<IBattleService> _battleService;
         private ItemGenerationService _items;
         private PartnerSpecialistService _specialists;
-        private UpsPacketHandler _handler;
         private Mate _partner;
 
         [TestInitialize]
@@ -86,7 +84,6 @@ namespace NosCore.PacketHandlers.Tests.Mates
                 }
             }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
             _specialists = World.Create<PartnerSpecialistService>();
-            _handler = new UpsPacketHandler(_specialists);
         }
 
         [TestMethod]
@@ -165,7 +162,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("A skill centred on the partner names the partner as its target, is cast on it and spends its mana")
                 .GivenAsync(APartnerWearingItsCardIsOut)
                 .AndAsync(ThePartnerIsTransformed)
-                .WhenAsync(TheOwnerCastsSlot_OnNpc_, 2, PartnerItself)
+                .WhenAsync(TheOwnerCastsSlot_OnThePartner, 2)
                 .Then(ThePartnerShouldCast_OnItself_Times, SkillOnItself, 1)
                 .And(ThePartnerShouldHave_Mp, 7)
                 .ExecuteAsync();
@@ -177,9 +174,9 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("A skill cast on the partner itself cannot be cast again before its cooldown is over")
                 .GivenAsync(APartnerWearingItsCardIsOut)
                 .AndAsync(ThePartnerIsTransformed)
-                .AndAsync(TheOwnerCastsSlot_OnNpc_, 2, PartnerItself)
+                .AndAsync(TheOwnerCastsSlot_OnThePartner, 2)
                 .And(_SecondsPass, 29)
-                .WhenAsync(TheOwnerCastsSlot_OnNpc_, 2, PartnerItself)
+                .WhenAsync(TheOwnerCastsSlot_OnThePartner, 2)
                 .Then(ThePartnerShouldCast_OnItself_Times, SkillOnItself, 1)
                 .And(ThePartnerShouldHave_Mp, 7)
                 .ExecuteAsync();
@@ -191,36 +188,16 @@ namespace NosCore.PacketHandlers.Tests.Mates
             await new Spec("A skill cast on the partner itself can be cast again once its cooldown is over")
                 .GivenAsync(APartnerWearingItsCardIsOut)
                 .AndAsync(ThePartnerIsTransformed)
-                .AndAsync(TheOwnerCastsSlot_OnNpc_, 2, PartnerItself)
+                .AndAsync(TheOwnerCastsSlot_OnThePartner, 2)
                 .And(_SecondsPass, 30)
-                .WhenAsync(TheOwnerCastsSlot_OnNpc_, 2, PartnerItself)
+                .WhenAsync(TheOwnerCastsSlot_OnThePartner, 2)
                 .Then(ThePartnerShouldCast_OnItself_Times, SkillOnItself, 2)
                 .And(ThePartnerShouldHave_Mp, 4)
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AnotherNpcIsNotATarget()
-        {
-            await new Spec("A partner skill aimed at an npc that is not the partner is not cast")
-                .GivenAsync(APartnerWearingItsCardIsOut)
-                .AndAsync(ThePartnerIsTransformed)
-                .WhenAsync(TheOwnerCastsSlot_OnNpc_, 2, 999999L)
-                .Then(NothingShouldBeHit)
-                .And(ThePartnerShouldHave_Mp, 10)
-                .ExecuteAsync();
-        }
-
-        private const long PartnerItself = -1;
-
-        private Task TheOwnerCastsSlot_OnNpc_(int slot, long npcId) =>
-            _handler.ExecuteAsync(new UpsPacket
-            {
-                MateTransportId = _partner.MateTransportId,
-                TargetType = VisualType.Npc,
-                TargetId = npcId == PartnerItself ? _partner.MateTransportId : npcId,
-                SkillSlot = slot
-            }, _session);
+        private Task TheOwnerCastsSlot_OnThePartner(int slot) =>
+            _specialists.CastAsync(_session.Character, _partner.MateTransportId, slot, _partner.Entity.NotNull());
 
         private void ThePartnerShouldCast_OnItself_Times(short skill, int times) =>
             _battleService.Verify(s => s.Hit(
@@ -250,13 +227,8 @@ namespace NosCore.PacketHandlers.Tests.Mates
         private void _SecondsPass(int seconds) => World.Clock.Advance(Duration.FromSeconds(seconds));
 
         private Task TheOwnerCastsSlot_OnMonster_(int slot, int monsterId) =>
-            _handler.ExecuteAsync(new UpsPacket
-            {
-                MateTransportId = _partner.MateTransportId,
-                TargetType = VisualType.Monster,
-                TargetId = monsterId,
-                SkillSlot = slot
-            }, _session);
+            _specialists.CastAsync(_session.Character, _partner.MateTransportId, slot,
+                _map.FindMonster(m => m.VisualId == monsterId).NotNull());
 
         private void ThePartnerShouldHitMonster_With_(int monsterId, short skill) =>
             _battleService.Verify(s => s.Hit(
