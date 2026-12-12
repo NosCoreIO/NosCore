@@ -17,6 +17,11 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Messaging.ScheduledJobs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
@@ -68,6 +73,21 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
                     new() { ItemVNum = 2000, Time = -1 }
                 }
             }, Session.LastPackets.OfType<UmiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task EachRunningItemBuffGetsALineWithItsMinutesLeftAsync()
+        {
+            var buffs = World.Create<BuffService>();
+            await buffs.ApplyStaticAsync(Session.Character, new CardDto { CardId = 131 }, [], Duration.FromMinutes(50), 1286);
+            await buffs.ApplyStaticAsync(Session.Character, new CardDto { CardId = 121 }, [], Duration.FromMinutes(20));
+            Session.LastPackets.Clear();
+
+            await World.Create<RemindTimedItemsHandler>().Handle(new RemindTimedItemsMessage());
+
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RemainingTimeMinutes, 2, "1286", 50),
+                Session.LastPackets.OfType<SayiPacket>().Single());
+            Assert.IsFalse(Session.LastPackets.OfType<UmiPacket>().Any(), "no bonus item, no umi");
         }
 
         [TestMethod]

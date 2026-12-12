@@ -22,6 +22,7 @@ using NosCore.Database.Entities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -80,6 +81,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var row = Stored().Single();
             Assert.AreEqual(BlessingCardId, row.CardId);
             Assert.AreEqual(3000, row.RemainingTime);
+        }
+
+        [TestMethod]
+        public async Task TheItemThatStartedTheBuffIsStoredAndComesBack()
+        {
+            await _buffs.ApplyStaticAsync(_session.Character, Blessing, BlessingBCards, Duration.FromHours(1), 1286);
+            await _service.SaveAsync(_session.Character);
+            _buffs.GetActiveBuffs(_session.Character).ToList().ForEach(b => _session.Character.BuffState()?.TryRemove(b.CardId, out _));
+
+            _service.Load(_session.Character);
+
+            Assert.AreEqual((short?)1286, Stored().Single().ItemVNum);
+            Assert.AreEqual((short?)1286, _buffs.GetActiveBuffs(_session.Character).Single().ItemVNum);
         }
 
         [TestMethod]

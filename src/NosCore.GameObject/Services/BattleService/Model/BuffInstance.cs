@@ -35,6 +35,9 @@ public sealed record BuffInstance(
 
     public bool HasLastingEffect { get; init; }
 
+    // The item whose use started the buff, for the time-left reminders.
+    public short? ItemVNum { get; init; }
+
     // The card's side effects join BCards at SideEffectsAt; a one-off amount among them lands then.
     public IReadOnlyList<BCardDto> PendingSideEffects { get; init; } = [];
 
