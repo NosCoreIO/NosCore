@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
@@ -17,17 +18,13 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ProductionCoupon)]
     public sealed class ProductionCouponHandler(IMinilandService minilandService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var coupon = evt.InventoryItem;
-            if (coupon.ItemInstance.Item.Effect != ItemEffectType.ProductionCoupon)
-            {
-                return;
-            }
-
             var character = evt.ClientSession.Character;
             var points = coupon.ItemInstance.Item.EffectValue;
             minilandService.GetMiniland(character.CharacterId).MinilandPoint += points;

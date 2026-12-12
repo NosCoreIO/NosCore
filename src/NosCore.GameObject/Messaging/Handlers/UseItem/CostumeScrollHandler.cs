@@ -11,6 +11,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -22,6 +23,7 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.CostumeScroll)]
     public sealed class CostumeScrollHandler(List<CostumeMorphDto> costumeMorphs,
         ITransformationService transformationService, IRandomProvider random)
     {
@@ -30,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var inventoryItem = evt.InventoryItem;
             var item = inventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Special || item.Effect != ItemEffectType.CostumeScroll)
+            if (item.ItemType != ItemType.Special)
             {
                 return;
             }

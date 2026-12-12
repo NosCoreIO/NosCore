@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.Networking;
@@ -20,17 +21,13 @@ using NosCore.GameObject.Services.BattleService;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Magical)]
     public sealed class HairDieHandler(IRandomProvider random)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Magical)
-            {
-                return;
-            }
-
             var isColor = item.Effect == ItemEffectType.ApplyHairDie;
             var isStyle = item.Effect == ItemEffectType.ApplyHairStyle;
             if (!isColor && !isStyle)

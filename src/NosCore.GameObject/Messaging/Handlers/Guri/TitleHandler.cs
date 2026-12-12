@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -21,16 +22,12 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.Title)]
     public sealed class TitleHandler
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
-            if (evt.Packet.Type != GuriPacketType.Title)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var inv = session.Character.InventoryService.LoadBySlotAndType(
                 (short)(evt.Packet.VisualId ?? 0), NoscorePocketType.Main);

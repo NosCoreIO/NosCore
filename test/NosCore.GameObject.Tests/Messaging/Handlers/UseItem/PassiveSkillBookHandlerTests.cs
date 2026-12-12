@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int BooksLeft() => _session.Character.InventoryService.CountItem(_book.ItemInstance.ItemVNum);
 
         private Task UseAsync() =>
-            _handler.Handle(new ItemUsedEvent(_session, _book, new UseItemPacket
+            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _book, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
@@ -30,6 +31,7 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.TextInput)]
     public sealed class SpeakerHandler(
         ILogger<SpeakerHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage,
@@ -68,7 +70,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.TextInput || packet.Argument != 3 || packet.VisualId == 0)
+            if (packet.Argument != 3 || packet.VisualId == 0)
             {
                 return;
             }

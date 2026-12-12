@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         private void _Gold(long gold) => _session.Character.Gold = gold;
 
         private Task UsingThePerfume() =>
-            World.Create<PerfumeWindowHandler>().Handle(new ItemUsedEvent(_session, _perfume, new UseItemPacket
+            World.Create<PerfumeWindowHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _perfume, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,
@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         private Task PerfumingTheWeapon() =>
             new PerfumeHandler(new Algorithm.ShellService.ShellService(),
                     new ItemCatalog([new Item { VNum = PerfumeVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.Perfume }]))
-                .Handle(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
+                .HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
                     Type = GuriPacketType.Perfume,
                     Argument = (int)PocketType.Equipment,

@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             SoundFlowers.Setup(s => s.StartFlowerQuestAsync(It.IsAny<PlayerComponentBundle>())).ReturnsAsync(taken);
 
         private Task TheItemIsUsed() =>
-            World.Create<SoundFlowerHandler>().Handle(new ItemUsedEvent(Session, Flower, new UseItemPacket
+            World.Create<SoundFlowerHandler>().HandleRoutedAsync(new ItemUsedEvent(Session, Flower, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = Session.Character.CharacterId,

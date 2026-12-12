@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             });
 
         private Task UsingTheMedal() =>
-            _handler.Handle(new ItemUsedEvent(_session, _item, new UseItemPacket
+            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

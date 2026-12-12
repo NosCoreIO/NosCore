@@ -203,7 +203,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int GatesLeft() => _session.Character.InventoryService.CountItem(GateVNum);
 
         private Task UseAsync() =>
-            World.Create<TimeSpaceStoneHandler>().Handle(new ItemUsedEvent(_session, _gate, new UseItemPacket
+            World.Create<TimeSpaceStoneHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _gate, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

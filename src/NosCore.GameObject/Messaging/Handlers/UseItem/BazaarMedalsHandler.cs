@@ -12,6 +12,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
@@ -21,17 +22,14 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SilverNosMerchantUpgrade)]
+    [OnItemEffect(ItemEffectType.GoldNosMerchantUpgrade)]
     public sealed class BazaarMedalsHandler(IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var effect = evt.InventoryItem.ItemInstance.Item.Effect;
-            if (effect != ItemEffectType.SilverNosMerchantUpgrade && effect != ItemEffectType.GoldNosMerchantUpgrade)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             if (session.Character.StaticBonusList.Any(s =>
                 s.StaticBonusType == StaticBonusType.BazaarMedalGold ||

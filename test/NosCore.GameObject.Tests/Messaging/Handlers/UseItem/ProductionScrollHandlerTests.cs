@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, 1), _session.Character.CharacterId)).NotNull()[0];
 
         private Task UsingTheItem() =>
-            World.Create<ProductionScrollHandler>().Handle(new ItemUsedEvent(_session, _item,
+            World.Create<ProductionScrollHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _item,
                 new UseItemPacket
                 {
                     VisualType = VisualType.Player,

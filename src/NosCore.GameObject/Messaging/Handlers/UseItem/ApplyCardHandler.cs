@@ -8,12 +8,14 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ApplyCard)]
     public sealed class ApplyCardHandler(IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
@@ -21,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var item = evt.InventoryItem.ItemInstance.Item;
             var character = evt.ClientSession.Character;
-            if (item.Effect != ItemEffectType.ApplyCard || !character.IsAlive
+            if (!character.IsAlive
                 || cardCatalog.GetCard((short)item.EffectValue) is not { } card)
             {
                 return;

@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 Data = data,
                 VisualId = visualId,
             };
-            await _handler.Handle(new GuriPacketReceivedEvent(_session, packet));
+            await _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, packet));
         }
 
         private void NoEffPacketShouldHaveBeenBroadcast()

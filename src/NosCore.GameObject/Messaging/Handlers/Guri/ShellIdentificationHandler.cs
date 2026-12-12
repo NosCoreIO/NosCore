@@ -13,6 +13,7 @@ using NosCore.Algorithm.ShellService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -24,13 +25,14 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.ShellIdentification)]
     public sealed class ShellIdentificationHandler(IShellOptionService shellOptionService, IShellService shellService)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.ShellIdentification || packet.VisualId is not { } slot
+            if (packet.VisualId is not { } slot
                 || slot is < short.MinValue or > short.MaxValue)
             {
                 return;

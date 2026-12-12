@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MinilandService;
@@ -22,13 +23,14 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.Teleport)]
     public sealed class MinilandBellHandler(IMinilandService minilandProvider, IMapChangeService mapChangeService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.Effect != ItemEffectType.Teleport || item.EffectValue != (short)TeleportEffectValue.Miniland)
+            if (item.EffectValue != (short)TeleportEffectValue.Miniland)
             {
                 return;
             }

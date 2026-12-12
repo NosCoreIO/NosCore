@@ -12,6 +12,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
@@ -21,6 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.FamilyExperienceBooster)]
     public sealed class FamilyExperienceBoosterHandler(IClock clock)
     {
         [UsedImplicitly]
@@ -28,11 +30,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var source = evt.InventoryItem;
             var item = source.ItemInstance.Item;
-            if (item.Effect != ItemEffectType.FamilyExperienceBooster)
-            {
-                return;
-            }
-
             var character = evt.ClientSession.Character;
             var duration = Duration.FromDays(item.EffectValue);
             // Another booster used while one runs adds its days to it.

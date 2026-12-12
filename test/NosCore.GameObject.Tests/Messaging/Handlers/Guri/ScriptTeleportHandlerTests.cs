@@ -87,13 +87,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             };
 
         private Task TheClientAccepts___(int mapId, long x, long y) =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new GuriPacket
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new GuriPacket
             {
                 Type = GuriPacketType.ScriptTeleport, Argument = mapId, VisualId = x, Data = y
             }));
 
         private Task TheClientDeclines() =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = GuriPacketType.ScriptTeleportDeclined }));
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = GuriPacketType.ScriptTeleportDeclined }));
 
         private void ThePlayerIsCarriedTo___(short mapId, short x, short y) =>
             _mapChange.Verify(m => m.ChangeMapAsync(_session, mapId, x, y), Times.Once);

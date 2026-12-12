@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             var scroll = Session.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Main).NotNull();
             return new UpgradeWindowItemHandler(_operations, World.NpcDialogService)
-                .Handle(new ItemUsedEvent(Session, scroll, new UseItemPacket
+                .HandleRoutedAsync(new ItemUsedEvent(Session, scroll, new UseItemPacket
                 {
                     VisualType = VisualType.Player,
                     VisualId = Session.Character.CharacterId,

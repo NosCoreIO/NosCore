@@ -14,6 +14,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -31,13 +32,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // The window sends the fee it showed, which is how the relict is told apart: the client only
     // takes the relicts whose fee it knows.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.ActVRelic)]
     public sealed class RelictExaminationHandler(INpcDialogService npcDialogService, INpcServiceCatalog npcServices,
         IItemGenerationService itemProvider, IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, IRandomProvider random)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
-            if (evt.Packet.Type != GuriPacketType.ActVRelic || evt.Packet.Argument is not { } fee)
+            if (evt.Packet.Argument is not { } fee)
             {
                 return;
             }

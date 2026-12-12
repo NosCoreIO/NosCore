@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
             _result = _service.StoreFromEquipment(Session.Character, CardSlot, HolderSlot);
 
         private Task TheHolderIsUsed() =>
-            _takeOut.Handle(new ItemUsedEvent(Session, _holder, new UseItemPacket
+            _takeOut.HandleRoutedAsync(new ItemUsedEvent(Session, _holder, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = Session.Character.CharacterId,

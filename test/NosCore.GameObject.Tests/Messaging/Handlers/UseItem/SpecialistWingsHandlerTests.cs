@@ -129,7 +129,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private async Task UsingTheWingsWithMode_(byte mode)
         {
-            await _handler.Handle(new ItemUsedEvent(_session, _wings, new UseItemPacket
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _wings, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

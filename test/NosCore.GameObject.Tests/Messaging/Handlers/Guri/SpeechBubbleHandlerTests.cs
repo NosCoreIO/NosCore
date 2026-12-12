@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task UsingTheBubble() =>
-            new UseBubbleHandler().Handle(new ItemUsedEvent(_session, _bubble, new UseItemPacket
+            new UseBubbleHandler().HandleRoutedAsync(new ItemUsedEvent(_session, _bubble, new UseItemPacket
             {
                 VisualType = NosCore.Shared.Enumerations.VisualType.Player,
                 VisualId = _session.Character.CharacterId,
@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             }));
 
         private Task Typing_(string text) =>
-            World.Create<TextReplyHandler>().Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            World.Create<TextReplyHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.TextInputReply,
                 Argument = (int)TextReplyHandler.TextInputArgument,

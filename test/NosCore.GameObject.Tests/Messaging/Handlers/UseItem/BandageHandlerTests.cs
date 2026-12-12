@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCharacterIsDead() => _session.Character.IsAlive = false;
 
-        private Task UsingABandage() => World.Create<BandageHandler>().Handle(new ItemUsedEvent(_session, _bandage, new UseItemPacket
+        private Task UsingABandage() => World.Create<BandageHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _bandage, new UseItemPacket
         {
             VisualType = NosCore.Shared.Enumerations.VisualType.Player,
             VisualId = _session.Character.CharacterId,

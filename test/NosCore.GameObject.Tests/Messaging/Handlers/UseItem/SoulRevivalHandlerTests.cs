@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private int StonesLeft() => _session.Character.InventoryService.CountItem(_stone.ItemInstance.ItemVNum);
 
         private Task UseAsync(short mode, PocketType? targetType, short? targetSlot) =>
-            _handler.Handle(new ItemUsedEvent(_session, _stone, new UseItemPacket
+            _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _stone, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,

@@ -406,8 +406,8 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
                 Mode = mode,
                 Parameter = 0,
             });
-            await _flags.Handle(evt);
-            await _scrolls.Handle(evt);
+            await _flags.HandleRoutedAsync(evt);
+            await _scrolls.HandleRoutedAsync(evt);
         }
 
         private IEnumerable<MonsterComponentBundle> Camps() => _glacernon.EnumerateMonsters()

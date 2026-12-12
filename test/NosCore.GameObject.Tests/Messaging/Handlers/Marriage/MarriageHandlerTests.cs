@@ -292,7 +292,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
         private Task ProposeAsync(InventoryItemInstance arrow, byte mode) => ProposeToAsync(arrow, _belovedId, mode);
 
         private Task ProposeToAsync(InventoryItemInstance arrow, long targetId, byte mode) =>
-            World.Create<MarriageProposalHandler>().Handle(new ItemUsedEvent(_proposer, arrow, new UseItemPacket
+            World.Create<MarriageProposalHandler>().HandleRoutedAsync(new ItemUsedEvent(_proposer, arrow, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = targetId,
@@ -302,7 +302,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
             }));
 
         private Task SeparateAsync(InventoryItemInstance letter, byte mode) =>
-            World.Create<SeparationLetterHandler>().Handle(new ItemUsedEvent(_proposer, letter, new UseItemPacket
+            World.Create<SeparationLetterHandler>().HandleRoutedAsync(new ItemUsedEvent(_proposer, letter, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _proposerId,
@@ -312,7 +312,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
             }));
 
         private Task AnswerAsync(int argument) =>
-            World.Create<WeddingHandler>().Handle(new GuriPacketReceivedEvent(_beloved, new ClientGuriPacket
+            World.Create<WeddingHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_beloved, new ClientGuriPacket
             {
                 Type = GuriPacketType.Wedding,
                 Argument = argument,

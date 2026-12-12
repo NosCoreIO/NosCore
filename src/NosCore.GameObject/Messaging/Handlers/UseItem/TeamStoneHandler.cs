@@ -10,6 +10,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
@@ -22,6 +23,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.TeamStone)]
     public sealed class TeamStoneHandler(ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
         IScriptedInstanceService scriptedInstanceService, IRandomProvider random)
     {
@@ -33,8 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = evt.ClientSession.Character;
             var team = character.Group;
             var mapInstance = character.MapInstance;
-            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.TeamStone
-                || team is not { Type: not GroupType.Group, RaidRun: null }
+            if (team is not { Type: not GroupType.Group, RaidRun: null }
                 || team.Leader?.VisualId != character.CharacterId
                 || !scriptedInstanceService.GenerateRaidGates(mapInstance.Map.MapId).Any())
             {

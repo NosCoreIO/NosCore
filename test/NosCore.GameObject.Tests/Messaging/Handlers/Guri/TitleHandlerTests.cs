@@ -142,16 +142,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _session.Character.Titles.Add(new TitleDto { Id = Guid.NewGuid(), TitleType = TitleVNum });
 
         private Task ConfirmingTheItemInSlot_(long? slot) =>
-            World.Create<TitleHandler>().Handle(new GuriPacketReceivedEvent(_session,
+            World.Create<TitleHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session,
                 new GuriPacket { Type = GuriPacketType.Title, Argument = TitleVNum, VisualId = slot }));
 
         private Task SendingAGuriOfAnotherType() =>
-            World.Create<TitleHandler>().Handle(new GuriPacketReceivedEvent(_session,
+            World.Create<TitleHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session,
                 new GuriPacket { Type = GuriPacketType.TextInput, Argument = TitleVNum, VisualId = 0 }));
 
         private async Task UsingTheItemAndAnsweringYes()
         {
-            await World.Create<UseItemTitleHandler>().Handle(new ItemUsedEvent(_session, _item, new UseItemPacket
+            await World.Create<UseItemTitleHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,
@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var yes = _session.LastPackets.OfType<QnaiPacket>().Single().YesPacket.NotNull();
             var line = new Serializer([typeof(NosCore.Packets.ServerPackets.UI.GuriPacket)]).Serialize(yes);
             var answer = (GuriPacket)new Deserializer([typeof(GuriPacket)]).Deserialize(line);
-            await World.Create<TitleHandler>().Handle(new GuriPacketReceivedEvent(_session, answer));
+            await World.Create<TitleHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, answer));
         }
 
         private void TheCharacterHasTheTitle()

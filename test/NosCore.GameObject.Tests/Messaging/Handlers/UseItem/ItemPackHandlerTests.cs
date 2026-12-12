@@ -125,7 +125,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             }
         }
 
-        private Task OpeningThePack() => _handler.Handle(new ItemUsedEvent(_session, _pack, new UseItemPacket
+        private Task OpeningThePack() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _pack, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

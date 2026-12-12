@@ -346,7 +346,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _handler.ExecuteAsync(new PslPacket { Type = type }, _session);
 
         private Task TheClientDrawsThePartnersBar() =>
-            World.Create<DelayBarHandler>().Handle(new GuriPacketReceivedEvent(_session,
+            World.Create<DelayBarHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session,
                 new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.CharacterAnimation }));
 
         private IEnumerable<IPacket> Broadcast() =>

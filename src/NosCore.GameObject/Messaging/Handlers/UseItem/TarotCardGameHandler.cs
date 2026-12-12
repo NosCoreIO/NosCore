@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -20,6 +21,7 @@ using NosCore.GameObject.Services.BattleService;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.TarotCardGame)]
     public sealed class TarotCardGameHandler(IItemGenerationService itemProvider, IItemCatalog itemCatalog, IRandomProvider random)
     {
         [UsedImplicitly]
@@ -29,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var game = source.ItemInstance.Item;
             var deck = itemCatalog.GetItemsWithEffect(ItemEffectType.SealedTarotCard);
 
-            if (game.Effect != ItemEffectType.TarotCardGame || game.EffectValue <= 0 || deck.Count == 0)
+            if (game.EffectValue <= 0 || deck.Count == 0)
             {
                 return;
             }

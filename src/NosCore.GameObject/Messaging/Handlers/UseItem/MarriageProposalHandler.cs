@@ -10,6 +10,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
@@ -22,6 +23,7 @@ using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.MarriageProposal)]
     public sealed class MarriageProposalHandler(IFriendHub friendHub, ISessionRegistry sessionRegistry)
     {
         private const byte Confirmed = 2;
@@ -30,11 +32,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var itemInstance = evt.InventoryItem;
-            if (itemInstance.ItemInstance.Item.Effect != ItemEffectType.MarriageProposal)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var character = session.Character;
             var target = evt.Packet.VisualId == character.CharacterId

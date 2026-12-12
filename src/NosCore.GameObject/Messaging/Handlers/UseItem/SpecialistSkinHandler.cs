@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -19,13 +20,14 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SpecialistSkin)]
     public sealed class SpecialistSkinHandler
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var skin = evt.InventoryItem.ItemInstance.Item;
-            if (skin.ItemType != ItemType.Special || skin.Effect != ItemEffectType.SpecialistSkin)
+            if (skin.ItemType != ItemType.Special)
             {
                 return;
             }

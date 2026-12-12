@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService[worn.ItemInstanceId] = worn;
         }
 
-        private Task WearingAsync() => _handler.Handle(new ItemUsedEvent(_session, _item, new UseItemPacket
+        private Task WearingAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

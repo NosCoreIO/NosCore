@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NosCore.Algorithm.ShellService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -20,13 +21,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // The item put in the perfume window becomes the player's own, for the perfume and gold the window showed.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.Perfume)]
     public sealed class PerfumeHandler(IShellService shellService, IItemCatalog itemCatalog)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.Perfume || packet.Argument is not { } pocket
+            if (packet.Argument is not { } pocket
                 || packet.VisualId is not { } slot || slot is < short.MinValue or > short.MaxValue
                 || itemCatalog.GetItemWithEffect(ItemEffectType.Perfume) is not { } perfume)
             {

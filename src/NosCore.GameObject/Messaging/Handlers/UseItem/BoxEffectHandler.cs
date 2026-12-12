@@ -11,6 +11,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BoxService;
 using NosCore.GameObject.Services.InventoryService;
@@ -24,18 +25,14 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.BoxEffect)]
+    [OnItemEffect(ItemEffectType.ClassBox)]
     public sealed class BoxEffectHandler(IItemGenerationService itemProvider, IBoxRollService boxRoll)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var source = evt.InventoryItem;
-            var effect = source.ItemInstance.Item.Effect;
-            if (effect is not (ItemEffectType.BoxEffect or ItemEffectType.ClassBox))
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var character = session.Character;
             var boxRare = source.ItemInstance.Rare;

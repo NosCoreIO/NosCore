@@ -207,7 +207,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = 1,
                 Parameter = 0,
             };
-            await _handler.Handle(new ItemUsedEvent(_session, _food, packet));
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _food, packet));
         }
 
         private void ItemCountShouldBe_(int expected) =>

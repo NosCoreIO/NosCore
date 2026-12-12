@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService[_firework.ItemInstanceId] = _firework;
         }
 
-        private Task UseAsync() => _handler.Handle(new ItemUsedEvent(_session, _firework, new UseItemPacket
+        private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _firework, new UseItemPacket
         {
             VisualType = NosCore.Shared.Enumerations.VisualType.Player,
             VisualId = _session.Character.CharacterId,

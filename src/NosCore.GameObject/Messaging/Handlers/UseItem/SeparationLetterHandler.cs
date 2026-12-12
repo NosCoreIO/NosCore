@@ -12,6 +12,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FriendService;
@@ -24,6 +25,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.MarriageSeparation)]
     public sealed class SeparationLetterHandler(IFriendHub friendHub, IChannelHub channelHub, IPubSubHub pubSubHub,
         ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService)
     {
@@ -31,11 +33,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var itemInstance = evt.InventoryItem;
-            if (itemInstance.ItemInstance.Item.Effect != ItemEffectType.MarriageSeparation)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var character = session.Character;
             if (!(await friendHub.GetFriendsAsync(character.CharacterId)).Any(f => f.RelationType == CharacterRelationType.Spouse))

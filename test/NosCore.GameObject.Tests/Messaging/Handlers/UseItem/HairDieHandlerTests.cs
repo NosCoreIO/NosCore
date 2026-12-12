@@ -150,7 +150,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = 1,
                 Parameter = 0,
             };
-            await _handler.Handle(new ItemUsedEvent(_session, _item, packet));
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, packet));
         }
 
         private void HairColorShouldBe_(HairColorType expected) =>

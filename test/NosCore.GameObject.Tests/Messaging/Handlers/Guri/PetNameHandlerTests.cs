@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task TypingAsync(long transportId, string name) =>
-            World.Create<PetNameHandler>().Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            World.Create<PetNameHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.TextInputReply,
                 Argument = (int)PetNameHandler.TextInputArgument,

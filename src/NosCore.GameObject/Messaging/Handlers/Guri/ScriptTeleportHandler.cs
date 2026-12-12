@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
@@ -14,6 +15,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // Answers the teleport question a tutorial run step opens: the yes repeats the offered map and cell.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.ScriptTeleportDeclined)]
+    [OnGuri(GuriPacketType.ScriptTeleport)]
     public sealed class ScriptTeleportHandler(IMapChangeService mapChangeService)
     {
         [UsedImplicitly]

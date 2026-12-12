@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _raids.Verify(s => s.OpenAsync(It.IsAny<ClientSession>(), It.IsAny<InventoryItemInstance>()), Times.Never);
         }
 
-        private Task UseAsync() => World.Create<RaidSealHandler>().Handle(new ItemUsedEvent(_session, _seal,
+        private Task UseAsync() => World.Create<RaidSealHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _seal,
             new UseItemPacket { Type = PocketType.Main, Slot = 0 }));
 
         private sealed class SealInstance : NosCore.Data.Dto.ItemInstanceDto, IItemInstance

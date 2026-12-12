@@ -23,6 +23,15 @@ public class GameEventRouteGenerator : IIncrementalGenerator
     private const string GameEventInterface = "NosCore.GameObject.Messaging.Events.IGameEvent";
     private const string RoutesType = "NosCore.GameObject.Messaging.GameEventRoutes";
     private const string OrderAttribute = "NosCore.GameObject.Messaging.GameEventOrderAttribute";
+    private const string KeyAttribute = "NosCore.GameObject.Messaging.GameEventKeyAttribute`1";
+
+    private static readonly DiagnosticDescriptor KeyForAnotherEvent = new(
+        "NOSDI006",
+        "Game event key attribute names an event the handler does not handle",
+        "'{0}' carries [{1}], a key of {2}, but handles no {2}; the attribute routes nothing",
+        "NosCore.DependencyInjection",
+        DiagnosticSeverity.Error,
+        isEnabledByDefault: true);
 
     private static readonly SymbolDisplayFormat TypeFormat = SymbolDisplayFormat.FullyQualifiedFormat
         .AddMiscellaneousOptions(SymbolDisplayMiscellaneousOptions.IncludeNullableReferenceTypeModifier);
@@ -38,18 +47,28 @@ public class GameEventRouteGenerator : IIncrementalGenerator
         var model = classes.Collect().Combine(context.CompilationProvider)
             .Select(static (pair, _) => Describe(pair.Left!, pair.Right));
 
-        context.RegisterSourceOutput(model, static (spc, routes) => Execute(routes, spc));
+        context.RegisterSourceOutput(model, static (spc, model) =>
+        {
+            foreach (var diagnostic in model.Diagnostics)
+            {
+                spc.ReportDiagnostic(diagnostic);
+            }
+
+            Execute(model.Routes, spc);
+        });
     }
 
-    private static ImmutableArray<Route> Describe(ImmutableArray<INamedTypeSymbol?> classes, Compilation compilation)
+    private static Model Describe(ImmutableArray<INamedTypeSymbol?> classes, Compilation compilation)
     {
         var gameEvent = compilation.GetTypeByMetadataName(GameEventInterface);
+        var keyAttribute = compilation.GetTypeByMetadataName(KeyAttribute);
         if (gameEvent is null || compilation.GetTypeByMetadataName(RoutesType) is null)
         {
-            return ImmutableArray<Route>.Empty;
+            return new Model(ImmutableArray<Route>.Empty, ImmutableArray<Diagnostic>.Empty);
         }
 
         var routes = new List<Route>();
+        var diagnostics = new List<Diagnostic>();
         foreach (var type in classes.OfType<INamedTypeSymbol>().Distinct<INamedTypeSymbol>(SymbolEqualityComparer.Default))
         {
             if (type.IsAbstract || type.IsGenericType || !IsReachable(type))
@@ -62,6 +81,8 @@ public class GameEventRouteGenerator : IIncrementalGenerator
                 .Select(a => a.ConstructorArguments.Length > 0 && a.ConstructorArguments[0].Value is int o ? o : 0)
                 .FirstOrDefault();
             var factory = Factory(type);
+            var keys = Keys(type, keyAttribute);
+            var handled = new HashSet<ITypeSymbol>(SymbolEqualityComparer.Default);
 
             foreach (var method in type.GetMembers().OfType<IMethodSymbol>())
             {
@@ -79,13 +100,22 @@ public class GameEventRouteGenerator : IIncrementalGenerator
                     continue;
                 }
 
+                handled.Add(parameter);
                 routes.Add(new Route(
                     parameter.ToDisplayString(TypeFormat),
                     type.ToDisplayString(TypeFormat),
                     order,
+                    keys.Where(k => SymbolEqualityComparer.Default.Equals(k.Event, parameter))
+                        .Select(k => (k.Kind, k.Value)).ToImmutableArray(),
                     method.Name,
                     method.ReturnsVoid,
                     factory));
+            }
+
+            foreach (var key in keys.Where(k => !handled.Contains(k.Event)))
+            {
+                diagnostics.Add(Diagnostic.Create(KeyForAnotherEvent, type.Locations.FirstOrDefault(),
+                    type.Name, key.Attribute.Name, key.Event.Name));
             }
         }
 
@@ -94,7 +124,42 @@ public class GameEventRouteGenerator : IIncrementalGenerator
             var byEvent = string.CompareOrdinal(a.Event, b.Event);
             return byEvent != 0 ? byEvent : string.CompareOrdinal(a.Handler, b.Handler);
         });
-        return routes.ToImmutableArray();
+        return new Model(routes.ToImmutableArray(), diagnostics.ToImmutableArray());
+    }
+
+    private static List<Key> Keys(INamedTypeSymbol type, INamedTypeSymbol? keyAttribute)
+    {
+        var keys = new List<Key>();
+        if (keyAttribute is null)
+        {
+            return keys;
+        }
+
+        foreach (var attribute in type.GetAttributes())
+        {
+            if (attribute.AttributeClass is not { } attributeClass)
+            {
+                continue;
+            }
+
+            for (var b = attributeClass.BaseType; b is not null; b = b.BaseType)
+            {
+                if (!SymbolEqualityComparer.Default.Equals(b.OriginalDefinition, keyAttribute))
+                {
+                    continue;
+                }
+
+                if (attribute.ConstructorArguments.Length == 1 && attribute.ConstructorArguments[0].Value is { } value)
+                {
+                    keys.Add(new Key(attributeClass, b.TypeArguments[0], attributeClass.ToDisplayString(TypeFormat),
+                        System.Convert.ToInt64(value, System.Globalization.CultureInfo.InvariantCulture)));
+                }
+
+                break;
+            }
+        }
+
+        return keys;
     }
 
     private static bool IsReachable(INamedTypeSymbol type)
@@ -163,7 +228,8 @@ public class GameEventRouteGenerator : IIncrementalGenerator
                     ? "static (handler, gameEvent) => { " + call + "; return global::System.Threading.Tasks.Task.CompletedTask; }"
                     : "static (handler, gameEvent) => " + call;
                 sb.Append("                new global::NosCore.GameObject.Messaging.GameEventRoute<").Append(group.Key).Append(">(typeof(")
-                    .Append(route.Handler).Append("), ").Append(route.Order).Append(", ").Append(route.Factory).Append(", ")
+                    .Append(route.Handler).Append("), ").Append(route.Order).Append(", ").Append(Keys(route)).Append(", ")
+                    .Append(route.Factory).Append(", ")
                     .Append(handle).Append(')');
             }
 
@@ -177,5 +243,16 @@ public class GameEventRouteGenerator : IIncrementalGenerator
         context.AddSource("GeneratedGameEventRoutes.g.cs", SourceText.From(sb.ToString(), Encoding.UTF8));
     }
 
-    private sealed record Route(string Event, string Handler, int Order, string Method, bool ReturnsVoid, string Factory);
+    private static string Keys(Route route) =>
+        route.Keys.IsEmpty
+            ? "[]"
+            : "[" + string.Join(", ", route.Keys.Select(k =>
+                "new global::NosCore.GameObject.Messaging.GameEventKey(typeof(" + k.Kind + "), " + k.Value + "L)")) + "]";
+
+    private sealed record Key(INamedTypeSymbol Attribute, ITypeSymbol Event, string Kind, long Value);
+
+    private sealed record Model(ImmutableArray<Route> Routes, ImmutableArray<Diagnostic> Diagnostics);
+
+    private sealed record Route(string Event, string Handler, int Order, ImmutableArray<(string Kind, long Value)> Keys,
+        string Method, bool ReturnsVoid, string Factory);
 }

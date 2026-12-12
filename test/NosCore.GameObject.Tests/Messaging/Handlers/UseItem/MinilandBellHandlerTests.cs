@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = mode,
                 Parameter = 0,
             };
-            await _handler.Handle(new ItemUsedEvent(_session, _bell, packet));
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _bell, packet));
         }
 
         private void NoPacketShouldBeSent() =>

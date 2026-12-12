@@ -9,6 +9,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BaseCampService;
@@ -20,6 +21,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
 // A side's flag builds its base camp where its user stands, after asking before replacing the one it has.
 [UsedImplicitly]
+[OnItemEffect(ItemEffectType.AngelBaseFlag)]
+[OnItemEffect(ItemEffectType.DemonBaseFlag)]
 public sealed class BaseFlagHandler(IBaseCampService baseCampService)
 {
     private const byte Confirmed = 1;

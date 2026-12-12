@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _monster.Hp = hp;
         }
 
-        private Task UsingTheItem() => _handler.Handle(new ItemUsedEvent(_session, _luinia, new UseItemPacket
+        private Task UsingTheItem() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _luinia, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = _session.Character.CharacterId,

@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             var item = Session.Character.InventoryService.LoadBySlotAndType(FusionSlot, NoscorePocketType.Main).NotNull();
             return new UpgradeWindowItemHandler(new IUpgradeOperation[] { _operation }, World.NpcDialogService)
-                .Handle(new ItemUsedEvent(Session, item, new UseItemPacket
+                .HandleRoutedAsync(new ItemUsedEvent(Session, item, new UseItemPacket
                 {
                     VisualType = VisualType.Player,
                     VisualId = Session.Character.CharacterId,

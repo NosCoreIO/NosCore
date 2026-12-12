@@ -12,6 +12,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
@@ -24,14 +25,14 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SoulRevival)]
     public sealed class SoulRevivalHandler(IOptions<WorldConfiguration> worldConfiguration)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var stone = evt.InventoryItem;
-            if (stone.ItemInstance.Item.Effect != ItemEffectType.SoulRevival
-                || evt.Packet.TargetType is not { } targetType || evt.Packet.TargetSlot is not { } targetSlot)
+            if (evt.Packet.TargetType is not { } targetType || evt.Packet.TargetSlot is not { } targetSlot)
             {
                 return;
             }

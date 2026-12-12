@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -24,6 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // Sent by the specialist card window to give back every skill point spent on the worn card,
     // at the cost of one Point Initialisation Potion.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.SpPointInitializer)]
     public sealed class SpPointInitializerHandler(
         ISpecialistCardService specialistCardService,
         IItemInfoService itemInfoService,
@@ -33,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
-            if (evt.Packet.Type != GuriPacketType.SpPointInitializer || evt.Packet.Argument != 0)
+            if (evt.Packet.Argument != 0)
             {
                 return;
             }

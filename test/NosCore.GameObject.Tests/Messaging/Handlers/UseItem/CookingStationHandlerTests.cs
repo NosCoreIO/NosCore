@@ -109,7 +109,7 @@ public class CookingStationHandlerTests
         Assert.AreEqual((short)2, _item.ItemInstance.Amount);
     }
 
-    private Task UseAsync() => _handler.Handle(new ItemUsedEvent(_session, _item,
+    private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item,
         new UseItemPacket { Type = PocketType.Main, Slot = 0 }));
 
     private sealed class KitInstance : NosCore.Data.Dto.ItemInstanceDto, IItemInstance

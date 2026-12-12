@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 VisualId = visualId,
                 Value = value,
             };
-            await _handler.Handle(new GuriPacketReceivedEvent(_session, packet));
+            await _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, packet));
         }
 
         private void NoIncorrectPasswordShouldBeSent() =>

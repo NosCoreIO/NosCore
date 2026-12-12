@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FriendService;
@@ -22,6 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // Argument 1 accepts the proposal from VisualId, argument 0 declines it.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.Wedding)]
     public sealed class WeddingHandler(IFriendHub friendHub, IChannelHub channelHub, IPubSubHub pubSubHub,
         ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService)
     {
@@ -31,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.Wedding || packet.VisualId is not { } proposerId)
+            if (packet.VisualId is not { } proposerId)
             {
                 return;
             }

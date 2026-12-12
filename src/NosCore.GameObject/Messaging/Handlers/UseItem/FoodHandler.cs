@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.DigestionService;
@@ -21,6 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Food)]
     public sealed class FoodHandler(IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
     {
         [UsedImplicitly]
@@ -29,7 +31,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if (item.ItemType != ItemType.Food || (item.Hp <= 0 && item.Mp <= 0)
+            if ((item.Hp <= 0 && item.Mp <= 0)
                 || cardCatalog.GetItemBCards(item.VNum).Count > 0)
             {
                 return;

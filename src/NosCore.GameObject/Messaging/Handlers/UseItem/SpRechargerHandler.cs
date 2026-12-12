@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SpecialistCardService;
@@ -20,14 +21,14 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Special)]
     public sealed class SpRechargerHandler(IOptions<WorldConfiguration> worldConfiguration, IBuffService buffService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Special
-                || item.Effect < ItemEffectType.DroppedSpRecharger
+            if (item.Effect < ItemEffectType.DroppedSpRecharger
                 || item.Effect > ItemEffectType.CraftedSpRecharger)
             {
                 return;

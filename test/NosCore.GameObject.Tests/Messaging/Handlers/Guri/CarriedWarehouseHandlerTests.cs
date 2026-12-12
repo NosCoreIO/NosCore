@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             });
 
         private Task UsingAsync(GuriPacketType type) =>
-            World.Create<CarriedWarehouseHandler>().Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket { Type = type }));
+            World.Create<CarriedWarehouseHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket { Type = type }));
 
         [TestMethod]
         public async Task ThePetBasketOpensTheWarehouse()

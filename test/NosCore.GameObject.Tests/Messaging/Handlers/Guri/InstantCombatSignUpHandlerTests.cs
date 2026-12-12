@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task TheClientSends_(GuriPacketType type) =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = type }));
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new GuriPacket { Type = type }));
 
         private void ThePlayerShouldBeSignedUp_Times(int times) =>
             _instantCombat.Verify(s => s.SignUp(_session), Times.Exactly(times));

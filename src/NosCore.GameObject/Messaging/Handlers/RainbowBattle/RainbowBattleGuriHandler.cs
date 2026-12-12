@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.Packets.Enumerations;
@@ -14,6 +15,9 @@ namespace NosCore.GameObject.Messaging.Handlers.RainbowBattle
 {
     // The sign-up answer, and the capture and rescue bars coming back once full.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.RainbowBattleRegistration)]
+    [OnGuri(GuriPacketType.RainbowBattleCapture)]
+    [OnGuri(GuriPacketType.RainbowBattleUnfreeze)]
     public sealed class RainbowBattleGuriHandler(IRainbowBattleService rainbowBattleService)
     {
         [UsedImplicitly]

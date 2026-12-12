@@ -7,6 +7,7 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -15,6 +16,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // Puts the client in shell-picking mode; the shell it picks comes back as a guri.
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ShellIdentification)]
     public sealed class RainbowPearlHandler
     {
         private const uint PickShell = 0;
@@ -22,11 +24,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         [UsedImplicitly]
         public Task Handle(ItemUsedEvent evt)
         {
-            if (evt.InventoryItem.ItemInstance.Item.Effect != ItemEffectType.ShellIdentification)
-            {
-                return Task.CompletedTask;
-            }
-
             return evt.ClientSession.SendPacketAsync(new GuriPacket
             {
                 Type = GuriPacketType.PerfumAndIdentification,

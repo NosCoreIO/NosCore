@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void TheRollIs(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);
 
-        private Task UseAsync() => World.Create<MateTrainerHandler>().Handle(new ItemUsedEvent(_session, _item,
+        private Task UseAsync() => World.Create<MateTrainerHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _item,
             new UseItemPacket { Type = PocketType.Etc, Slot = 0 }));
 
         private sealed class TrainerInstance : NosCore.Data.Dto.ItemInstanceDto, IItemInstance

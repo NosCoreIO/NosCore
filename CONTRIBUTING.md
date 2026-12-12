@@ -103,6 +103,7 @@ Game events: `BuffExpiredEvent`, `CharacterMovedEvent`, `EntityCapturedEvent`, `
 - **Events** live in `NosCore.GameObject.Messaging.Events/` as `sealed record EventNameEvent(...)`. Use past tense — `XHappenedEvent` — to make it clear the event represents something that already occurred.
 - **Handlers** live in `NosCore.GameObject.Messaging.Handlers/<Domain>/`, one folder per packet/feature area (e.g. `Guri/`, `Nrun/`, `UseItem/`, `MapItem/`, `Map/`). Class names always end with `Handler`, never `EventHandler`. Handlers are plain classes with a public `Handle`/`HandleAsync` method taking the event; the dispatcher (game events) or Wolverine (messages) finds them by that method.
 - **One handler per file.** Multiple handlers can subscribe to the same event; each filters internally with an early `return` if the event isn't relevant. Handlers of one game event run by name; `[GameEventOrder]` moves one earlier or later when the order matters.
+- **Keyed events** (`IKeyedGameEvent`) reach only the handlers whose key attributes match: `[OnItemEffect]` and `[OnItemType]` for `ItemUsedEvent`, `[OnGuri]` for `GuriPacketReceivedEvent`. Repeat the attribute for each key a handler serves; a handler with none sees every event. Conditions beyond the key stay in the handler.
 - **Raising**: inject `IGameEventDispatcher` and call `gameEvents.RaiseAsync(new XEvent(...))`. Publish an integration message with `IMessageBus.PublishAsync`. Don't introduce per-domain "runner" services.
 
 ### Recurring & scheduled work

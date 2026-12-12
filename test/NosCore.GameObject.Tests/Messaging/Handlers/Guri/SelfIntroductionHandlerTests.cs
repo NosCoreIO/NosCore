@@ -114,7 +114,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task UsingTheItem() =>
-            new UseIntroductionHandler().Handle(new ItemUsedEvent(_session, _introduction, new UseItemPacket
+            new UseIntroductionHandler().HandleRoutedAsync(new ItemUsedEvent(_session, _introduction, new UseItemPacket
             {
                 VisualType = VisualType.Player,
                 VisualId = _session.Character.CharacterId,
@@ -123,7 +123,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             }));
 
         private Task Typing_(string text) =>
-            World.Create<TextReplyHandler>().Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            World.Create<TextReplyHandler>().HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.TextInputReply,
                 Argument = (int)TextReplyHandler.TextInputArgument,

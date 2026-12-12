@@ -11,6 +11,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Dto;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.InventoryService;
@@ -22,6 +23,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.ItemPack)]
     public sealed class ItemPackHandler(IItemGenerationService itemProvider,
         IDao<RollGeneratedItemDto, short> rollGeneratedItemDao)
     {
@@ -29,11 +31,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var source = evt.InventoryItem;
-            if (source.ItemInstance.Item.Effect != ItemEffectType.ItemPack)
-            {
-                return;
-            }
-
             var packVNum = source.ItemInstance.ItemVNum;
             var contents = (rollGeneratedItemDao.Where(r => r.OriginalItemVNum == packVNum) ?? [])
                 .OrderBy(r => r.RollGeneratedItemId)

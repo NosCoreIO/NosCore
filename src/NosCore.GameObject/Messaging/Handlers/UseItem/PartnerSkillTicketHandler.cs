@@ -7,18 +7,19 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MateService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.PartnerSkillTicket)]
+    [OnItemEffect(ItemEffectType.PartnerSkillTicketAll)]
     public sealed class PartnerSkillTicketHandler(IPartnerSpecialistService partnerSpecialistService)
     {
         [UsedImplicitly]
         public Task Handle(ItemUsedEvent evt) =>
-            evt.InventoryItem.ItemInstance.Item.Effect is ItemEffectType.PartnerSkillTicket or ItemEffectType.PartnerSkillTicketAll
-                ? partnerSpecialistService.UseSkillTicketAsync(evt.ClientSession.Character, evt.InventoryItem, evt.Packet)
-                : Task.CompletedTask;
+            partnerSpecialistService.UseSkillTicketAsync(evt.ClientSession.Character, evt.InventoryItem, evt.Packet);
     }
 }

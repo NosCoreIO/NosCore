@@ -6,6 +6,7 @@
 
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.IceBreakerService;
 using NosCore.Packets.Enumerations;
@@ -13,14 +14,13 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.IceBreaker)]
     public sealed class IceBreakerJoinHandler(IIceBreakerService iceBreakerService)
     {
         [UsedImplicitly]
         public Task Handle(GuriPacketReceivedEvent evt)
         {
-            return evt.Packet.Type == GuriPacketType.IceBreaker
-                ? iceBreakerService.JoinAsync(evt.ClientSession)
-                : Task.CompletedTask;
+            return iceBreakerService.JoinAsync(evt.ClientSession);
         }
     }
 }

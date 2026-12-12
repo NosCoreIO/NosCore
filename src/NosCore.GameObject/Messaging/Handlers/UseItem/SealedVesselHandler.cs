@@ -11,6 +11,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -21,6 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SealedVessel)]
     public sealed class SealedVesselHandler(List<ItemSummonDto> itemSummons, INpcMonsterCatalog npcMonsters,
         IRandomProvider random)
     {
@@ -28,11 +30,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var inventoryItem = evt.InventoryItem;
-            if (inventoryItem.ItemInstance.Item.Effect != ItemEffectType.SealedVessel)
-            {
-                return;
-            }
-
             var session = evt.ClientSession;
             var character = session.Character;
             if (character.MapInstance.IsAct4)

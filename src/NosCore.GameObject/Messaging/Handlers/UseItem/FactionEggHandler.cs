@@ -6,6 +6,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.FamilyService;
@@ -18,6 +19,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 // An egg's effect value names its Power of Protection: 1 and 2 change one player, 3 and 4 the
 // whole family through its head.
 [UsedImplicitly]
+[OnItemEffect(ItemEffectType.ChangeFaction)]
 public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub pubSubHub,
     IItemDeliveryService itemDelivery)
 {
@@ -30,8 +32,7 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
     public async Task Handle(ItemUsedEvent evt)
     {
         var item = evt.InventoryItem.ItemInstance.Item;
-        if (item.Effect != ItemEffectType.ChangeFaction
-            || item.EffectValue is not (IndividualAngelEgg or IndividualDemonEgg or FamilyAngelEgg or FamilyDemonEgg))
+        if (item.EffectValue is not (IndividualAngelEgg or IndividualDemonEgg or FamilyAngelEgg or FamilyDemonEgg))
         {
             return;
         }

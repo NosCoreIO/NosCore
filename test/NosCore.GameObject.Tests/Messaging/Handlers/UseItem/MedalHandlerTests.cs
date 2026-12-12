@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheClientAsksFirst() => Mode = 0;
 
-        private async Task UsingIt() => await World.Create<MedalHandler>().Handle(new ItemUsedEvent(Session, Medal, new UseItemPacket
+        private async Task UsingIt() => await World.Create<MedalHandler>().HandleRoutedAsync(new ItemUsedEvent(Session, Medal, new UseItemPacket
         {
             VisualType = VisualType.Player,
             VisualId = Session.Character.CharacterId,

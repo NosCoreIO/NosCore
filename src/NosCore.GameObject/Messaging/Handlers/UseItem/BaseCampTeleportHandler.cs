@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BaseCampService;
@@ -22,6 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
 // Takes its user to their side's finished base camp after the usual five seconds.
 [UsedImplicitly]
+[OnItemEffect(ItemEffectType.Teleport)]
 public sealed class BaseCampTeleportHandler(IBaseCampService baseCampService, IMapChangeService mapChangeService, IClock clock)
 {
     private const byte Leave = 1;
@@ -30,7 +32,7 @@ public sealed class BaseCampTeleportHandler(IBaseCampService baseCampService, IM
     public async Task Handle(ItemUsedEvent evt)
     {
         var item = evt.InventoryItem.ItemInstance.Item;
-        if (item.Effect != ItemEffectType.Teleport || item.EffectValue != (short)TeleportEffectValue.BaseCamp)
+        if (item.EffectValue != (short)TeleportEffectValue.BaseCamp)
         {
             return;
         }

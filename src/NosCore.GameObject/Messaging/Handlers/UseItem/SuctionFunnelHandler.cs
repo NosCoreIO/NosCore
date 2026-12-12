@@ -11,6 +11,7 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -25,6 +26,7 @@ using NosCore.GameObject.Ecs.Components;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.SuctionFunnel)]
     public sealed class SuctionFunnelHandler(List<ItemTargetMonsterDto> targetMonsters, IItemGenerationService itemProvider,
         IBuffService buffService, IGameEventDispatcher gameEvents)
     {
@@ -36,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var funnel = evt.InventoryItem;
             var item = funnel.ItemInstance.Item;
             var character = evt.ClientSession.Character;
-            if (item.Effect != ItemEffectType.SuctionFunnel || !character.IsAlive
+            if (!character.IsAlive
                 || evt.Packet.VisualType != VisualType.Monster
                 || character.MapInstance.FindMonster(m => m.VisualId == evt.Packet.VisualId) is not { } monster
                 || monster.NpcMonster is not { } npcMonster

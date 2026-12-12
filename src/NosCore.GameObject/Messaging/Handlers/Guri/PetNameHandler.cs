@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
@@ -21,6 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.TextInputReply)]
     public sealed class PetNameHandler
     {
         // The window the name tag opens, which the client's reply repeats.
@@ -30,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Type != GuriPacketType.TextInputReply || packet.Argument != TextInputArgument
+            if (packet.Argument != TextInputArgument
                 || string.IsNullOrWhiteSpace(packet.Value) || packet.Data is not { } transportId)
             {
                 return;

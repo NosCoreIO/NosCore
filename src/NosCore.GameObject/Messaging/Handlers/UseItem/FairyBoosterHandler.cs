@@ -10,6 +10,7 @@ using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
@@ -20,6 +21,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemEffect(ItemEffectType.FairyBooster)]
     public sealed class FairyBoosterHandler(IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
@@ -28,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            if (item.Effect != ItemEffectType.FairyBooster || cardCatalog.GetItemCard(item.VNum) is not { } card
+            if (cardCatalog.GetItemCard(item.VNum) is not { } card
                 || buffService.HasBuff(character, card.CardId))
             {
                 return;

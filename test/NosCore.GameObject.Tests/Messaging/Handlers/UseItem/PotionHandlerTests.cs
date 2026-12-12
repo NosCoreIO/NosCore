@@ -687,7 +687,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Mode = 1,
                 Parameter = 0,
             };
-            await _handler.Handle(new ItemUsedEvent(_session, _potion, packet));
+            await _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _potion, packet));
         }
 
         private void HpShouldBe_(int expected) => Assert.AreEqual(expected, _session.Character.Hp);

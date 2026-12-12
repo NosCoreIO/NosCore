@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Miniland;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.Enumerations;
@@ -17,6 +18,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     // The pet basket opens the miniland warehouse from anywhere; the partner backpack opens its own storage.
     [UsedImplicitly]
+    [OnGuri(GuriPacketType.PetBasket)]
+    [OnGuri(GuriPacketType.PartnerBackpack)]
     public sealed class CarriedWarehouseHandler(IPersonalWarehouseService warehouseService)
     {
         [UsedImplicitly]

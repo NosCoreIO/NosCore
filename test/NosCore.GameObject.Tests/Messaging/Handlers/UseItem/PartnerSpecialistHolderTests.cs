@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private Task TheHolderIsUsedOnThePartner_(short mode)
         {
             Session.LastPackets.Clear();
-            return _handler.Handle(new ItemUsedEvent(Session, _holder, new UseItemPacket
+            return _handler.HandleRoutedAsync(new ItemUsedEvent(Session, _holder, new UseItemPacket
             {
                 VisualType = VisualType.Npc,
                 VisualId = _partner.MateTransportId,

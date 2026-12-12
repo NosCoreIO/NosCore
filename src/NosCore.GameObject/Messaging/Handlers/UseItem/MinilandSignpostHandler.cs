@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
@@ -18,13 +19,14 @@ using NosCore.Packets.ServerPackets.UI;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
 [UsedImplicitly]
+[OnItemEffect(ItemEffectType.MinilandSignpost)]
 public sealed class MinilandSignpostHandler(IMinilandSignpostService signpostService, INpcMonsterCatalog npcMonsters)
 {
     [UsedImplicitly]
     public async Task Handle(ItemUsedEvent evt)
     {
         var item = evt.InventoryItem.ItemInstance.Item;
-        if (item.ItemType != ItemType.Special || item.Effect != ItemEffectType.MinilandSignpost
+        if (item.ItemType != ItemType.Special
             || npcMonsters.GetNpcMonster(item.EffectValue) is not { } signpost)
         {
             return;

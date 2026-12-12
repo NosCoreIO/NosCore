@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Services.GroupService;
@@ -33,6 +34,7 @@ using NosCore.GameObject.Services.BattleService;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
+    [OnItemType(ItemType.Box)]
     public sealed class NosMateBeadHandler(IDao<MateDto, long> mateDao, IMateService mateService,
         IMinilandService minilandService, INpcMonsterCatalog npcMonsters,
         IPartnerSkillCatalog partnerSkillCatalog, IRandomProvider random, IItemDeliveryService itemDelivery)
@@ -45,7 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.ItemType != ItemType.Box || item.ItemSubType > PartnerSubType)
+            if (item.ItemSubType > PartnerSubType)
             {
                 return;
             }

@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private Task AskingForTheReset() =>
-            _handler.Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.SpPointInitializer,
                 Argument = 0,

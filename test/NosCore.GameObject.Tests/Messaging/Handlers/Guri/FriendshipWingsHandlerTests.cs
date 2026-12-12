@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private Task SendingTravelTowardsTheOtherFriend()
         {
-            return _handler.Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            return _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.FriendshipWings,
                 Argument = 2,
@@ -299,7 +299,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private async Task SendingArgument_(int argument)
         {
-            await _handler.Handle(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
+            await _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
                 Type = GuriPacketType.FriendshipWings,
                 Argument = argument,
