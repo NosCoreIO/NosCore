@@ -29,11 +29,11 @@ namespace NosCore.GameObject.Services.MateService
         private const byte PartnerArmorSubType = 4;
         private const byte PartnerSpecialistSubType = 4;
 
-        public async Task WearAsync(PlayerComponentBundle character, short equipmentSlot, byte partnerSlot)
+        public async Task WearAsync(PlayerComponentBundle character, NoscorePocketType from, short slot, byte partnerSlot)
         {
             var mate = FindPartner(character, partnerSlot);
             var pocket = mate?.EquipmentPocket;
-            var inventoryItem = character.InventoryService.LoadBySlotAndType(equipmentSlot, NoscorePocketType.Equipment);
+            var inventoryItem = character.InventoryService.LoadBySlotAndType(slot, from);
             if (character.InExchangeOrShop || mate == null || pocket == null || inventoryItem?.ItemInstance?.Item == null)
             {
                 return;
@@ -47,15 +47,15 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            character.InventoryService.MoveInPocket(equipmentSlot, NoscorePocketType.Equipment, pocket.Value,
+            character.InventoryService.MoveInPocket(slot, from, pocket.Value,
                 (short)item.EquipmentSlot, true);
             if (item.EquipmentSlot == EquipmentType.Sp)
             {
                 await partnerSpecialistService.UntransformAsync(character, mate);
             }
 
-            var swapped = character.InventoryService.LoadBySlotAndType(equipmentSlot, NoscorePocketType.Equipment);
-            await character.SendPacketAsync(swapped.GeneratePocketChange(PocketType.Equipment, equipmentSlot));
+            var swapped = character.InventoryService.LoadBySlotAndType(slot, from);
+            await character.SendPacketAsync(swapped.GeneratePocketChange((PocketType)from, slot));
             await character.SendPacketAsync(mate.GenerateScn(character.AccountLanguage, character.InventoryService, partnerSkillCatalog));
         }
 

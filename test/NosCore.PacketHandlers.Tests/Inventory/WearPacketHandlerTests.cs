@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -31,7 +32,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             await new WearPacketHandler(partners.Object)
                 .ExecuteAsync(new WearPacket { InventorySlot = 4, PartnerSlot = 2 }, session);
 
-            partners.Verify(s => s.WearAsync(It.IsAny<PlayerComponentBundle>(), 4, 2), Times.Once);
+            partners.Verify(s => s.WearAsync(It.IsAny<PlayerComponentBundle>(), NoscorePocketType.Equipment, 4, 2), Times.Once);
         }
 
         [TestMethod]

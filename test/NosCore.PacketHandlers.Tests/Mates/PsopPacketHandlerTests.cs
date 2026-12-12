@@ -220,7 +220,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(PartnerSpecialist, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            await _equipment.WearAsync(_session.Character, 0, 1);
+            await _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private async Task TheOwnerTakesTheCardOffAndPutsItBack()
@@ -229,7 +229,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             var slot = _session.Character.InventoryService.Values
                 .First(s => s.ItemInstance.ItemVNum == PartnerSpecialist).Slot;
             _session.LastPackets.Clear();
-            await _equipment.WearAsync(_session.Character, (byte)slot, 1);
+            await _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, (byte)slot, 1);
         }
 
         private SpecialistInstance Card() => _partner.Specialist(_session.Character.InventoryService).NotNull();

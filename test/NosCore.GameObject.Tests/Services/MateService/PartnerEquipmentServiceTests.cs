@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(PartnerWeapon, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.AreEqual(PartnerWeapon, Worn(EquipmentType.MainWeapon)?.ItemInstance.ItemVNum);
             Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
@@ -115,10 +115,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(PartnerArmor, 0);
             InEquipment(PartnerArmor, 1);
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
             var first = Worn(EquipmentType.Armor).NotNull().ItemInstance.Id;
 
-            await _service.WearAsync(_session.Character, 1, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 1, 1);
 
             Assert.AreNotEqual(first, Worn(EquipmentType.Armor).NotNull().ItemInstance.Id);
             Assert.AreEqual(first,
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(Gloves, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNotNull(Worn(EquipmentType.Gloves));
         }
@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(PlayerWeapon, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNull(Worn(EquipmentType.MainWeapon));
             Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
@@ -152,7 +152,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(HighLevelGloves, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNull(Worn(EquipmentType.Gloves));
             Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
@@ -164,7 +164,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(MagicPartnerArmor, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNull(Worn(EquipmentType.Armor));
             Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
@@ -176,7 +176,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(RangedPartnerCard, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNull(Worn(EquipmentType.Sp));
             Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
@@ -189,9 +189,23 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
             InEquipment(RangedPartnerCard, 0);
 
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.AreEqual(RangedPartnerCard, Worn(EquipmentType.Sp)?.ItemInstance.ItemVNum);
+        }
+
+        [TestMethod]
+        public async Task ASpecialistCardIsWornStraightFromTheCardInventory()
+        {
+            _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(_items.Create(RangedPartnerCard, 1), _session.Character.CharacterId),
+                NoscorePocketType.Specialist, 0);
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Specialist, 0, 1);
+
+            Assert.AreEqual(RangedPartnerCard, Worn(EquipmentType.Sp)?.ItemInstance.ItemVNum);
+            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Specialist));
         }
 
         [TestMethod]
@@ -199,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             InEquipment(PartnerWeapon, 0);
 
-            await _service.WearAsync(_session.Character, 0, 2);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 2);
 
             Assert.IsNotNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
             Assert.AreEqual(0, _session.LastPackets.Count);
@@ -209,7 +223,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task RemovingPutsThePieceBackInTheBag()
         {
             InEquipment(PartnerWeapon, 0);
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             await _service.RemoveAsync(_session.Character, EquipmentType.MainWeapon, 1);
 
@@ -223,7 +237,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task RemovingWithAFullBagKeepsThePieceOn()
         {
             InEquipment(PartnerWeapon, 0);
-            await _service.WearAsync(_session.Character, 0, 1);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
             InEquipment(Gloves, 0);
             InEquipment(Gloves, 1);
 

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Enumerations;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MateService;
@@ -20,7 +21,7 @@ namespace NosCore.PacketHandlers.Inventory
         {
             if (wearPacket.PartnerSlot != 0)
             {
-                return partnerEquipmentService.WearAsync(clientSession.Character, wearPacket.InventorySlot,
+                return partnerEquipmentService.WearAsync(clientSession.Character, NoscorePocketType.Equipment, wearPacket.InventorySlot,
                     wearPacket.PartnerSlot);
             }
 
