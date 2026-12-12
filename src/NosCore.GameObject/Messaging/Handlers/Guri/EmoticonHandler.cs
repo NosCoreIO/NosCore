@@ -12,7 +12,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking;
-using NosCore.GameObject.Networking.SessionMatchers;
+using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
