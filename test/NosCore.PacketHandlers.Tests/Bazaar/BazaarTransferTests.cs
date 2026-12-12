@@ -159,7 +159,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .And(TheBuyerHas_Gold, 1000L)
                 .AndAsync(TheBuyerBuys_, (short)10)
                 .WhenAsync(TheSellerCollects)
-                .Then(TheSellerShouldHave_Gold, 450L)
+                .Then(TheSellerShouldHave_Gold, 475L)
                 .And(TheListingShouldBeGone)
                 .And(TheBuyerShouldHold_Items, 10)
                 .ExecuteAsync();
@@ -173,7 +173,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .And(TheBuyerHas_Gold, 500_000L)
                 .AndAsync(TheBuyerBuys_, (short)1)
                 .WhenAsync(TheSellerCollects)
-                .Then(TheSellerShouldHave_Gold, 450_000L)
+                .Then(TheSellerShouldHave_Gold, 475_000L)
                 .And(TheSellerShouldHold_Items, 1)
                 .ExecuteAsync();
         }
@@ -229,7 +229,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .And(TheBuyerHas_Gold, 1000L)
                 .And(ASaleLandsBeforeTheSellersClaim)
                 .WhenAsync(TheSellerCollects)
-                .Then(TheSellerShouldHave_Gold, 45L)
+                .Then(TheSellerShouldHave_Gold, 47L)
                 .And(TheSellerShouldHold_Items, 9)
                 .And(TheListingShouldBeGone)
                 .ExecuteAsync();
@@ -590,7 +590,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 + _third.Character.InventoryService.CountItem(ItemVNum);
             var spent = 2000 - _buyer.Character.Gold - _third.Character.Gold;
             Assert.AreEqual(bought * 50L, spent);
-            Assert.AreEqual(bought * 45L, _seller.Character.Gold);
+            Assert.AreEqual(bought * 50L - new BazaarFeeService().GetSaleTax(bought * 50L, false), _seller.Character.Gold);
             Assert.AreEqual(4, bought + _seller.Character.InventoryService.CountItem(ItemVNum));
         }
 

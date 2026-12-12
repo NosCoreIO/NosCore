@@ -219,14 +219,14 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var own = (await alice.ExpectAsync<RcsListPacket>()).Items?.Single(e => e?.AuctionId == id);
             Assert.AreEqual(((long)WorldData.Seed, 2L, 5L, false, 100L), (own?.ItemId, own?.SoldAmount, own?.Amount, own?.IsPackage, own?.Price), "two of five are sold");
 
-            // The seller takes the gold for what was sold, less a tenth, and what was not sold.
+            // The seller takes the gold for what was sold, less 5%, and what was not sold.
             var collected = alice.Mark();
             await alice.SendAsync(Collect(id, 2, 5, 100));
 
-            await alice.ExpectSinceAsync(collected, Gold(1000 - ListingTax + 180), "Alice's gold after collecting");
+            await alice.ExpectSinceAsync(collected, Gold(1000 - ListingTax + 190), "Alice's gold after collecting");
             await alice.ExpectSinceAsync(collected, Bag(0, 3), "the three unsold");
             await alice.ExpectSinceAsync<RCScalcPacket>(collected, p => p is { Type: VisualType.Player, Price: 100 }, "the collection confirmed");
-            Assert.AreEqual(1000 - ListingTax + 180, (await Harness.StoredAsync(seller.CharacterId)).Gold);
+            Assert.AreEqual(1000 - ListingTax + 190, (await Harness.StoredAsync(seller.CharacterId)).Gold);
             Assert.AreEqual(3, await StoredSeedsAsync(seller.CharacterId));
             Assert.AreEqual(0, (await StoredListingsAsync(seller.CharacterId)).Length, "the listing is gone");
             Assert.IsNull(await SearchAsync(bob, seller.CharacterId), "and is no longer found");
@@ -365,8 +365,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(Collect(id, 5, 5, 100));
 
-            await alice.ExpectSinceAsync(collected, Gold(1000 - ListingTax + 450), "Alice's gold after collecting");
-            Assert.AreEqual(1000 - ListingTax + 450, (await Harness.StoredAsync(seller.CharacterId)).Gold);
+            await alice.ExpectSinceAsync(collected, Gold(1000 - ListingTax + 475), "Alice's gold after collecting");
+            Assert.AreEqual(1000 - ListingTax + 475, (await Harness.StoredAsync(seller.CharacterId)).Gold);
             Assert.AreEqual(0, (await StoredListingsAsync(seller.CharacterId)).Length, "the listing is gone");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(collected, null, TimeSpan.FromSeconds(1)), "nothing comes back");
             Assert.AreEqual(0, await StoredSeedsAsync(seller.CharacterId));

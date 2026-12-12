@@ -3602,10 +3602,10 @@ IconVNum = slot puts an inventory slot on it.
       listing refreshes on its own
 - [ ] Buy the whole remaining listing: the buyer gets the item and is charged once; the seller's
       listing turns to sold out instead of disappearing
-- [ ] The seller collects a partly sold listing: the gold for the sold part minus 10 % (none with a
-      medal) is added and the unsold rest comes back to the inventory; collecting again shows nothing
+- [ ] The seller collects a partly sold listing: the "Complete sale" window's sale fee is 5 % of the
+      sold part, rounded up (none with a medal), and exactly its total is added and the unsold rest comes back to the inventory; collecting again shows nothing
 - [ ] The seller collects a sold-out listing priced above 330 000: the gold received is the price
-      minus 10 %
+      minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
       sees "The offer has been updated" and nothing is charged
 - [ ] Log out and back in on both characters: the bought item, the returned rest and the gold are kept

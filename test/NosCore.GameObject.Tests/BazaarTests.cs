@@ -522,7 +522,7 @@ namespace NosCore.GameObject.Tests
             Assert.IsNotNull(LastClaim);
             Assert.AreEqual(sold, LastClaim.SoldAmount);
             Assert.AreEqual(returned, LastClaim.ReturnedAmount);
-            Assert.AreEqual(sold * 50 - (long)(sold * 50 * 0.10), LastClaim.Gold);
+            Assert.AreEqual(sold * 50 - new NosCore.Algorithm.BazaarFeeService.BazaarFeeService().GetSaleTax(sold * 50, false), LastClaim.Gold);
         }
 
         private void TheListingShouldStillHoldThePending_(short pending)
