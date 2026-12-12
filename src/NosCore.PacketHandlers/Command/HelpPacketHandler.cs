@@ -6,7 +6,6 @@
 
 using System;
 using System.Collections.Generic;
-using NosCore.Core.Extensions;
 using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations.I18N;
@@ -27,7 +26,7 @@ namespace NosCore.PacketHandlers.Command
             typeof(HelpPacket).Assembly.GetTypes()
                 .Where(t => typeof(ICommandPacket).IsAssignableFrom(t) && t is { IsClass: true, IsAbstract: false })
                 .OrderBy(t => t.Name)
-                .Select(t => (t.GetCustomAttribute<CommandPacketHeaderAttribute>(), t.CreateInstance<ICommandPacket>().Help()))
+                .Select(t => (t.GetCustomAttribute<CommandPacketHeaderAttribute>(), Activator.CreateInstance(t) is ICommandPacket command ? command.Help() : ""))
                 .Where(c => c.Item1 != null)
                 .Select(c => (c.Item1?.Authority ?? AuthorityType.User, c.Item2))
                 .ToList());

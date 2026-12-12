@@ -323,16 +323,6 @@ public class MapWorld : IDisposable
         }
     }
 
-    public void RemoveComponent<T>(Entity entity) where T : struct
-    {
-        GuardWrite();
-        lock (_sync)
-        {
-            ThrowIfDisposed();
-            _world.Remove<T>(entity);
-        }
-    }
-
     public Entity CreateMonster(
         int monsterId,
         NpcMonsterDto npcMonster,

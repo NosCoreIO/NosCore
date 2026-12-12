@@ -16,7 +16,6 @@
     <PackageReference Include="Autofac" />
     <PackageReference Include="Autofac.Extensions.DependencyInjection" />
     <PackageReference Include="Microsoft.Extensions.Hosting" />
-    <PackageReference Include="Polly" />
     <PackageReference Include="Serilog.Extensions.Logging" />
   </ItemGroup>
 
