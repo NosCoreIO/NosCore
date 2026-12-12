@@ -190,6 +190,12 @@ public sealed class HitQueue(
                 damage = damage with { Damage = Math.Max(1, target.MaxHp * defenderStats.MaxHpPercentPerHit / 100), OnyxDragon = false };
             }
 
+            if (damage.HitMode == SuPacketHitMode.CriticalAttack
+                && limitedUseChance.SpendCriticalDamageCap(target, damage.Damage) is { } cap)
+            {
+                damage = damage with { Damage = cap };
+            }
+
             if (damage.HitMode == SuPacketHitMode.Miss || (damage.Damage <= 0 && !debuffOnly))
             {
                 if (damage.HitMode == SuPacketHitMode.Miss)
@@ -236,6 +242,11 @@ public sealed class HitQueue(
                 // setters only sync what's assigned), so we flip it explicitly here to keep
                 // IAliveEntity.IsAlive honest for subsequent attackers and packet fields.
                 FlipIsAlive(target, false);
+                if (isPvp)
+                {
+                    await buffService.ApplyKillerHpCardsAsync(target, request.Origin);
+                }
+
                 await buffService.ClearAsync(target);
             }
 

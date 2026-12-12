@@ -59,6 +59,9 @@ public interface IBuffService
     // Counts a hit that took HP off the target, for the cards that end after enough of them.
     Task CountHitTakenAsync(IAliveEntity target, int damage);
 
+    // A player killed by another player: the cards they wore move the killer's HP by a share of what the killer is missing.
+    Task ApplyKillerHpCardsAsync(IAliveEntity victim, IAliveEntity killer);
+
     // Leaves out buffs that have run out, even if the life tick has not swept them away yet.
     IReadOnlyCollection<BuffInstance> GetActiveBuffs(IAliveEntity target);
 

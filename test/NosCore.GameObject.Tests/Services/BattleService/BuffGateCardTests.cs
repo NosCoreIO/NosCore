@@ -34,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short BlessingId = 20;
         private const short HighBlessingId = 21;
         private const short FragileId = 920;
+        private const short PoisonId = 575;
 
         private readonly Dictionary<short, (CardDto Card, BCardDto[] BCards)> _cards = new()
         {
@@ -47,10 +48,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             [HighBlessingId] = (new CardDto { CardId = HighBlessingId, Duration = 600, BuffType = BuffType.Good, Level = 4 }, []),
             [FragileId] = (new CardDto { CardId = FragileId, Duration = 600, BuffType = BuffType.Good, Level = 10 },
                 [Card(BCardEffect.BuffEndsAfterHitCount, 2, FragileId)]),
+            [PoisonId] = (new CardDto { CardId = PoisonId, Duration = 600, BuffType = BuffType.Bad, Level = 3 },
+                [Card(BCardEffect.SniperAttackKillerHpIncreasing, 30, 0)]),
         };
 
         private BuffService _service;
         private IAliveEntity _target;
+        private IAliveEntity _killer;
 
         private static BCardDto Card(BCardEffect effect, int first, int second) =>
             new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = first, SecondData = second };
@@ -70,6 +74,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     new BuffStateComponent(new ConcurrentDictionary<short, BuffInstance>()),
                     new NpcStateComponent { NpcMonster = new NpcMonsterDto() },
                     new NpcDataComponent(1, 0, 1, 0, 0, 0))),
+                world);
+            _killer = new MonsterComponentBundle(
+                world.Exclusive(w => w.Create(
+                    new HealthComponent(400, 1000, true),
+                    new NpcStateComponent { NpcMonster = new NpcMonsterDto() },
+                    new NpcDataComponent(2, 0, 1, 0, 0, 0))),
                 world);
             _service = new BuffService(clock, catalog.Object, random.Object, new Mock<IDebuffResistanceService>().Object,
                 new Mock<IGameEventDispatcher>().Object, new Mock<ITargetResolver>().Object);
@@ -130,6 +140,16 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await _service.CountHitTakenAsync(_target, 100);
             Assert.IsFalse(_service.HasBuff(_target, FragileId));
+        }
+
+        [TestMethod]
+        public async Task APoisonedPlayerHealsTheirKillerByAShareOfTheMissingHp()
+        {
+            await GiveAsync(PoisonId);
+
+            await _service.ApplyKillerHpCardsAsync(_target, _killer);
+
+            Assert.AreEqual(400 + 600 * 30 / 100, _killer.Hp);
         }
     }
 }

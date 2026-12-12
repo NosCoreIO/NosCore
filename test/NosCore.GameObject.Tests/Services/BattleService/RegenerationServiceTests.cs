@@ -151,5 +151,36 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await Session.Character.MapInstance.Executor.RunAsync(() => Regeneration.RegenerateAsync(Session.Character));
             return Session.Character.Mp;
         }
+    
+        [TestMethod]
+        public async Task AnHpRecoveryPercentCutScalesEachTick()
+        {
+            var without = await HpAfterOnePercentTickAsync(0);
+            var with = await HpAfterOnePercentTickAsync(50);
+
+            Assert.IsTrue(without > 1);
+            Assert.AreEqual(1 + (without - 1) / 2, with);
+        }
+
+        private async Task<int> HpAfterOnePercentTickAsync(int percent)
+        {
+            var cards = new[]
+            {
+                new BCardDto
+                {
+                    Type = BCardEffect.DamageConvertingSkillHpRecoveryDecreased.Type(),
+                    SubType = BCardEffect.DamageConvertingSkillHpRecoveryDecreased.SubType(),
+                    FirstData = percent
+                }
+            };
+            World.Freeze<Mock<IBuffService>>().Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
+            {
+                new(1, BuffType.Bad, null, Instant.MinValue, Instant.MaxValue, cards)
+            });
+            Session.Character.MaxHp = 100_000;
+            Session.Character.Hp = 1;
+            await Session.Character.MapInstance.Executor.RunAsync(() => Regeneration.RegenerateAsync(Session.Character));
+            return Session.Character.Hp;
+        }
     }
 }

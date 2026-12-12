@@ -459,6 +459,12 @@ Boss skills declaring 90% should take most of a bar in one hit.
 - [ ] Power of Regeneration (cards 1966-1971, 78/41) restores its percent of max HP, at least its
       second value, every 6 seconds; Dragon Lord's MP Regen (card 989, 78/42) does the same for MP
 - [ ] Under card 393 (76/21) a kill gives the worn fairy twice its usual experience
+- [ ] Under Torn Wound (card 4099, 67/32) HP regained per regeneration tick drops by its percent;
+      67/31 raises it
+- [ ] Under Magma Plating (card 525, 66/51) a critical hit above 7000 is held to 7000 for its first
+      three such hits, then lands in full
+- [ ] Kill a player who carries Lethal Mandra Poison (card 575, 73/42): your HP rises by 30% of what
+      you were missing; killing a monster carrying it does nothing
 
 ### Dodge and hit-rate cards — BCard types 107, 108 and 110
 

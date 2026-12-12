@@ -33,6 +33,35 @@ public sealed class LimitedUseChanceService(IRandomProvider random, IClock clock
         Count(bearer, BCardEffect.BlockCriticalDamageReducedPerHit, b => b.CriticalHitsTaken,
             b => b with { CriticalHitsTaken = b.CriticalHitsTaken + 1 });
 
+    public int? SpendCriticalDamageCap(IAliveEntity bearer, int damage)
+    {
+        var buffs = bearer.BuffState();
+        if (buffs == null)
+        {
+            return null;
+        }
+
+        var now = clock.GetCurrentInstant();
+        foreach (var (cardId, buff) in buffs)
+        {
+            if (buff.ExpiresAt <= now)
+            {
+                continue;
+            }
+
+            foreach (var card in buff.BCards.Where(b => b.Effect() == BCardEffect.VulcanoElementBuffCriticalDamageCap))
+            {
+                if (damage > card.FirstData && buff.CriticalDamageCapsSpent < card.SecondData
+                    && buffs.TryUpdate(cardId, buff with { CriticalDamageCapsSpent = buff.CriticalDamageCapsSpent + 1 }, buff))
+                {
+                    return card.FirstData;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private void Count(IAliveEntity bearer, BCardEffect effect, Func<BuffInstance, int> counted,
         Func<BuffInstance, BuffInstance> count)
     {
