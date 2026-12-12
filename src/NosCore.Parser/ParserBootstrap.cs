@@ -50,7 +50,7 @@ namespace NosCore.Parser
             containerBuilder.RegisterModule(new PersistenceModule
             {
                 LoadsStaticList = static _ => false,
-                MigratesOnActivation = true,
+                MigratesOnStart = true,
             });
             containerBuilder.RegisterAssemblyTypes(typeof(CardParser).Assembly)
                 .Where(t => t.Name.EndsWith("Parser") && !t.IsGenericType)

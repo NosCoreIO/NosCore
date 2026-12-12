@@ -5,19 +5,10 @@
 //
 
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Packets.Interfaces;
 using System;
-using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.Parser
 {
     public sealed record ImportStep(LogLanguageKey Prompt, Func<Task> ImportAsync);
-
-    public sealed record ImportInput(string Folder, IReadOnlyList<IPacket> Packets);
-
-    public interface IImporter
-    {
-        Task ImportAsync(ImportInput input);
-    }
 }
