@@ -106,6 +106,56 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         {
             await AnnounceAsync(target, buff, Game18NConstString.UnderEffect);
         }
+
+        await ApplyOnceAsync(target, buff);
+    }
+
+    // Type 23 lines without an interval act once, when the card lands.
+    private async Task ApplyOnceAsync(IAliveEntity target, BuffInstance buff)
+    {
+        long hpGain = 0, hpLoss = 0, mpGain = 0, mpLoss = 0;
+        foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0))
+        {
+            var amount = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
+            var fixedAmount = BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
+            switch (bCard.Effect())
+            {
+                case BCardEffect.HpmpHpRestored: hpGain += fixedAmount; break;
+                case BCardEffect.HpmpHpReduced: hpLoss += fixedAmount; break;
+                case BCardEffect.HpmpMpRestored: mpGain += fixedAmount; break;
+                case BCardEffect.HpmpMpReduced: mpLoss += fixedAmount; break;
+                case BCardEffect.HpmpRestoreDecreasedHp: hpGain += (long)(target.MaxHp - target.Hp) * amount / 100; break;
+                case BCardEffect.HpmpDecreaseRemainingHp: hpLoss += (long)target.Hp * amount / 100; break;
+                case BCardEffect.HpmpRestoreDecreasedMp: mpGain += (long)(target.MaxMp - target.Mp) * amount / 100; break;
+                case BCardEffect.HpmpDecreaseRemainingMp: mpLoss += (long)target.Mp * amount / 100; break;
+            }
+        }
+
+        if ((hpGain == 0 && hpLoss == 0 && mpGain == 0 && mpLoss == 0) || !target.IsAlive)
+        {
+            return;
+        }
+
+        hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0 : hpGain;
+        hpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpConsumption) ? 0 : hpLoss;
+        mpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) ? 0 : mpGain;
+        mpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption) ? 0 : mpLoss;
+        var newHp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
+        var newMp = (int)Math.Clamp(target.Mp + mpGain - mpLoss, 0, target.MaxMp);
+        var hpChange = newHp - target.Hp;
+        if (hpChange == 0 && newMp == target.Mp)
+        {
+            return;
+        }
+
+        var mpRanOut = target.Mp > 0 && newMp == 0;
+        target.Hp = newHp;
+        target.Mp = newMp;
+        await ShowVitalsAsync(target, hpChange);
+        if (mpRanOut)
+        {
+            await gameEvents.RaiseAsync(new MpDepletedEvent(target));
+        }
     }
 
     // A card applied again while it still runs keeps pulsing on the rhythm it started with.
@@ -563,6 +613,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     {
         long hpGainPercent = 0, hpLossPercent = 0, mpGainPercent = 0, mpLossPercent = 0;
         long hpGainFixed = 0, hpLossFixed = 0, mpGainFixed = 0, mpLossFixed = 0;
+        // Shares of what is lost or left compound over several due intervals.
+        double hpLostKept = 1, hpLeftKept = 1, mpLostKept = 1, mpLeftKept = 1;
         List<(IAliveEntity? Caster, long Hp, long Mp)>? drains = null;
         List<int>? mpLosses = null;
         List<BuffInstance>? startedSideEffects = null;
@@ -621,6 +673,14 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     case BCardEffect.HealingBurningAndCastingDecreaseHp: hpLossFixed += fixedAmount; break;
                     case BCardEffect.HealingBurningAndCastingRestoreMp: mpGainFixed += fixedAmount; break;
                     case BCardEffect.HealingBurningAndCastingDecreaseMp: mpLossFixed += fixedAmount; break;
+                    case BCardEffect.HpmpHpRestored: hpGainFixed += fixedAmount; break;
+                    case BCardEffect.HpmpHpReduced: hpLossFixed += fixedAmount; break;
+                    case BCardEffect.HpmpMpRestored: mpGainFixed += fixedAmount; break;
+                    case BCardEffect.HpmpMpReduced: mpLossFixed += fixedAmount; break;
+                    case BCardEffect.HpmpRestoreDecreasedHp: hpLostKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
+                    case BCardEffect.HpmpDecreaseRemainingHp: hpLeftKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
+                    case BCardEffect.HpmpRestoreDecreasedMp: mpLostKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
+                    case BCardEffect.HpmpDecreaseRemainingMp: mpLeftKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
                     case BCardEffect.DrainTransferEnemyHp: drainedHp += fixedAmount; break;
                     case BCardEffect.DrainAndStealLeechEnemyMp: drainedMp += Successes(times, bCard.FirstData) * bCard.SecondData; break;
                     case BCardEffect.ReflectionRemainingMpLostChance:
@@ -642,6 +702,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         if ((hpGainPercent == 0 && hpLossPercent == 0 && mpGainPercent == 0 && mpLossPercent == 0
                 && hpGainFixed == 0 && hpLossFixed == 0 && mpGainFixed == 0 && mpLossFixed == 0
+                && hpLostKept == 1 && hpLeftKept == 1 && mpLostKept == 1 && mpLeftKept == 1
                 && drains == null && mpLosses == null)
             || !target.IsAlive)
         {
@@ -650,10 +711,12 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         var noHpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpConsumption);
         var noMpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption);
-        var hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0 : target.MaxHp * hpGainPercent / 100 + hpGainFixed;
-        var hpLoss = noHpLoss ? 0 : target.MaxHp * hpLossPercent / 100 + hpLossFixed;
-        var mpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) ? 0 : target.MaxMp * mpGainPercent / 100 + mpGainFixed;
-        var mpLoss = noMpLoss ? 0 : target.MaxMp * mpLossPercent / 100 + mpLossFixed;
+        var hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0
+            : target.MaxHp * hpGainPercent / 100 + hpGainFixed + (long)Math.Round((target.MaxHp - target.Hp) * (1 - hpLostKept));
+        var hpLoss = noHpLoss ? 0 : target.MaxHp * hpLossPercent / 100 + hpLossFixed + (long)Math.Round(target.Hp * (1 - hpLeftKept));
+        var mpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) ? 0
+            : target.MaxMp * mpGainPercent / 100 + mpGainFixed + (long)Math.Round((target.MaxMp - target.Mp) * (1 - mpLostKept));
+        var mpLoss = noMpLoss ? 0 : target.MaxMp * mpLossPercent / 100 + mpLossFixed + (long)Math.Round(target.Mp * (1 - mpLeftKept));
         var hp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
         var mp = (int)Math.Clamp(target.Mp + mpGain - mpLoss, 0, target.MaxMp);
         List<(IAliveEntity Caster, int Hp, int Mp)>? gains = null;
@@ -738,6 +801,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         MateComponentBundle mate => mate.World == map.EcsWorld && map.EcsWorld.IsAlive(mate.Entity),
         _ => false,
     };
+
+    private static double Kept(long percent, long times) =>
+        Math.Pow(1 - Math.Clamp(percent, 0, 100) / 100.0, times);
 
     private long Successes(long times, int percent)
     {

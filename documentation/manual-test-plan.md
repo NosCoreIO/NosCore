@@ -562,6 +562,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] A card with 32/31 raises the MP gained per regeneration tick by its percentage
 - [ ] A card with 12/42 weakens only magic attacks from characters below the bearer's level plus its margin
 
+### HP and MP shares and flat amounts from a card — BCard type 23
+
+- [ ] A monster whose blows apply card 81 (23/22, 50%) halves the MP left each time the card lands
+- [ ] Card 274 (23/11, 10%) gives back 10% of the HP lost when it lands
+- [ ] Card 641 (23/12, 3%, interval 2) takes 3% of the HP left at each interval, never the last point, and nothing
+      when it lands
+
 ### Attack in a named raid — BCard type 127 subtype 11
 
 - [ ] Hold a card with 127/11 naming raid 0 and hit a monster inside the Cuby raid: the numbers
