@@ -368,6 +368,30 @@ public sealed class BattleStatsProvider(
                     var share = Math.Min(card.FirstData * stacks, card.SecondData);
                     totals.DamageTaken += effect == BCardEffect.MultDefenceDamageReducedPerDebuffStack ? -share : share;
                 }
+                else if (effect is BCardEffect.TeamArenaBuffLowHpDamageReduction or BCardEffect.TeamArenaBuffLowHpAttackBonus)
+                {
+                    if (IsBelowHpPercent(target, card.FirstData))
+                    {
+                        if (effect == BCardEffect.TeamArenaBuffLowHpDamageReduction)
+                        {
+                            totals.DamageTaken -= card.SecondData;
+                        }
+                        else
+                        {
+                            totals.DamageAll += card.SecondData;
+                        }
+                    }
+                }
+                else if (SkillBonusOf(effect, card) is { } skillBonus)
+                {
+                    (totals.SkillBonuses ??= []).Add(skillBonus);
+                }
+                else if (effect == BCardEffect.AttackAndDefencePerDebuff)
+                {
+                    var share = card.FirstData * buffs.Count(buff => buff.BuffType == BuffType.Bad);
+                    totals.DamageAll += share;
+                    totals.DefencePercent += share;
+                }
                 else if (CardEffects.TryGetValue(effect, out var apply))
                 {
                     apply(totals, ScaleByLevel(card, target.Level));
@@ -471,6 +495,10 @@ public sealed class BattleStatsProvider(
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
             DamageTakenPercent = stats.DamageTakenPercent + totals.DamageTaken,
             CriticalDamageReceivedChance = totals.CriticalDamageReceivedChance ?? stats.CriticalDamageReceivedChance,
+            IsHidden = stats.IsHidden || totals.Hidden,
+            HiddenTargetDamage = stats.HiddenTargetDamage + totals.HiddenTargetDamage,
+            HiddenAttackerDamageTakenPercent = stats.HiddenAttackerDamageTakenPercent + totals.HiddenAttackerDamageTaken,
+            SkillBonuses = totals.SkillBonuses ?? stats.SkillBonuses,
         };
 
         // Type 108 subtype 51: attack raised by a share of the magic defence the other cards leave.
@@ -503,6 +531,18 @@ public sealed class BattleStatsProvider(
     // Type 108 subtype 21: "(percent of HP missing * %s/100)%% probability of dodging attacks".
     private static int MissingHpPercent(IAliveEntity entity) =>
         entity.MaxHp <= 0 ? 0 : (int)((long)(entity.MaxHp - entity.Hp) * 100 / entity.MaxHp);
+
+    private static SkillBonus? SkillBonusOf(BCardEffect effect, BCardDto card) => effect switch
+    {
+        BCardEffect.AbsorptionAndPowerSkillDamageIncreasedSkill => new SkillBonus((short)card.SecondData, card.FirstData, 0),
+        BCardEffect.AbsorptionAndPowerSkillDamageDecreasedSkill => new SkillBonus((short)card.SecondData, -card.FirstData, 0),
+        BCardEffect.AbsorptionAndPowerSkillCriticalIncreasedSkill => new SkillBonus((short)card.SecondData, 0, card.FirstData),
+        BCardEffect.AbsorptionAndPowerSkillCriticalDecreasedSkill => new SkillBonus((short)card.SecondData, 0, -card.FirstData),
+        _ => null,
+    };
+
+    private static bool IsBelowHpPercent(IAliveEntity entity, int percent) =>
+        entity.MaxHp > 0 && (long)entity.Hp * 100 < (long)entity.MaxHp * percent;
 
     private static int? ActDamageTakenReduction(BCardEffect effect, BCardDto card, IAliveEntity holder)
     {
@@ -559,8 +599,9 @@ public sealed class BattleStatsProvider(
         public int HitRate, HitRateMelee, HitRateRanged, HitRatePercent, Dodge, DodgeMelee, DodgeRanged, DodgePercent, Morale;
         public int AttackLevel, DefenceLevel;
         public bool DefenceNullified, MeleeDefenceNullified, RangedDefenceNullified, MagicDefenceNullified;
-        public bool CannotDodge, CannotDie, CannotKill;
+        public bool CannotDodge, CannotDie, CannotKill, Hidden;
         public int NoCloseRangePenalty;
+        public int HiddenTargetDamage, HiddenAttackerDamageTaken;
         public int? CritInflictedOverride, CritReceivedOverride;
         public int PvpAttack, PvpDefence, PvpDodge, AngelDamage, DemonDamage;
         public int DamageDealt, DamageTaken, AttackByMagicDefence;
@@ -581,6 +622,7 @@ public sealed class BattleStatsProvider(
         public List<ChanceDamage>? CriticalDamageReceivedChance;
         public List<RaceAttack>? RaceAttack;
         public List<RaceDamage>? RaceDamage;
+        public List<SkillBonus>? SkillBonuses;
     }
 
     private static readonly FrozenDictionary<BCardEffect, (ChanceDamageScope Scope, byte Element, bool Increased)> DamageChances =
@@ -661,6 +703,11 @@ public sealed class BattleStatsProvider(
         {
             [BCardEffect.AttackPowerAllAttacksIncreased] = (t, v) => t.AttackAll += v,
             [BCardEffect.LightAndShadowAdditionalDamageWhenHidden] = (t, v) => t.Ambush += v,
+            [BCardEffect.SpecialActionsHide] = (t, _) => t.Hidden = true,
+            [BCardEffect.FalconSkillHide] = (t, _) => t.Hidden = true,
+            [BCardEffect.IncreaseDamageVsHidden] = (t, v) => t.HiddenTargetDamage += v,
+            [BCardEffect.IncreaseDamageFromHidden] = (t, v) => t.HiddenAttackerDamageTaken += v,
+            [BCardEffect.DecreaseDamageFromHidden] = (t, v) => t.HiddenAttackerDamageTaken -= v,
             [BCardEffect.AttackPowerAllAttacksDecreased] = (t, v) => t.AttackAll -= v,
             [BCardEffect.AttackPowerMeleeAttacksIncreased] = (t, v) => t.AttackMelee += v,
             [BCardEffect.AttackPowerMeleeAttacksDecreased] = (t, v) => t.AttackMelee -= v,
@@ -910,7 +957,7 @@ public sealed class BattleStatsProvider(
     }
 
     // A skill's own critical cards count for its own hit, on top of what its caster carries.
-    public static CombatStats WithSkillCriticals(CombatStats stats, SkillInfo skill)
+    public static CombatStats WithSkillBonuses(CombatStats stats, SkillInfo skill)
     {
         var totals = new CardTotals { CritInflictedOverride = stats.CriticalChanceOverride };
         foreach (var card in skill.BCards.Concat(skill.ChargeBCards ?? []))
@@ -921,8 +968,18 @@ public sealed class BattleStatsProvider(
             }
         }
 
+        foreach (var bonus in stats.SkillBonuses ?? [])
+        {
+            if (bonus.SkillVnum == skill.SkillVnum)
+            {
+                totals.CritInflicting += bonus.CriticalChance;
+                totals.DamageDealt += bonus.DamagePercent;
+            }
+        }
+
         return stats with
         {
+            DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
             CriticalChance = stats.CriticalChance + totals.CritInflicting,
             DistanceCriticalChance = stats.DistanceCriticalChance + totals.CritInflicting,
             CriticalRate = stats.CriticalRate + totals.CritDamage,

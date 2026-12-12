@@ -150,7 +150,16 @@ public readonly record struct CombatStats(
     // Type 84 subtype 1: each roll that lands ignores Percent of the target's defence.
     IReadOnlyList<ChanceDamage>? DefenceIgnoredChance = null,
     // Type 84 subtype 2: each roll that lands changes the critical damage this entity takes by Percent.
-    IReadOnlyList<ChanceDamage>? CriticalDamageReceivedChance = null);
+    IReadOnlyList<ChanceDamage>? CriticalDamageReceivedChance = null,
+    bool IsHidden = false,
+    // Type 88 subtype 2: damage added to each blow on a hidden target.
+    int HiddenTargetDamage = 0,
+    // Type 88 subtype 3: percent added to hits this entity takes from a hidden attacker.
+    int HiddenAttackerDamageTakenPercent = 0,
+    // Type 70 subtypes 4 and 5: damage and critical chance added to one skill of this entity.
+    IReadOnlyList<SkillBonus>? SkillBonuses = null);
+
+public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 
 // Types 5, 86, 90 and 98: each hit that meets Scope rolls Chance percent to change its damage by
 // Percent. An ElementalHit scope with Element 0 takes any element.
