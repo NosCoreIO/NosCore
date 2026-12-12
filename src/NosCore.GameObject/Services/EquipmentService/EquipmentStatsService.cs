@@ -120,7 +120,10 @@ public sealed class EquipmentStatsService(
             && inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                 is SpecialistInstance specialist)
         {
-            stats = AddSpecialist(stats, specialist, LevelBoost(inventory, main, secondary));
+            var titleBCards = character.Titles.FirstOrDefault(t => t.Active) is { } worn
+                ? cardCatalog.GetItemBCards(worn.TitleType)
+                : [];
+            stats = AddSpecialist(stats, specialist, LevelBoost(inventory, titleBCards, main, secondary));
         }
 
         foreach (var slot in Enum.GetValues<EquipmentType>())
@@ -272,7 +275,7 @@ public sealed class EquipmentStatsService(
     }
 
     // Weapon shells and the effects of any worn piece both raise the card's skill points.
-    private SpecialistLevelBoost LevelBoost(IInventoryService inventory, params WearableInstance?[] weapons)
+    private SpecialistLevelBoost LevelBoost(IInventoryService inventory, IReadOnlyList<BCardDto> titleBCards, params WearableInstance?[] weapons)
     {
         var options = weapons.OfType<WearableInstance>().SelectMany(Options).ToList();
         int Sum(WeaponShellOptionType type) =>
@@ -283,11 +286,13 @@ public sealed class EquipmentStatsService(
             .Select(slot => inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance)
             .OfType<IItemInstance>()
             .SelectMany(piece => cardCatalog.GetItemBCards(piece.ItemVNum))
+            .Concat(titleBCards)
             .ToList();
         int Points(BCardEffect increase, BCardEffect decrease) =>
             effects.Where(b => b.Effect() == increase).Sum(b => b.FirstData)
             - effects.Where(b => b.Effect() == decrease).Sum(b => b.FirstData);
 
+        all += effects.Where(b => b.Effect() == BCardEffect.SpCardUpgradeAllSpecialistPointsIncreased).Sum(b => b.FirstData);
         return new SpecialistLevelBoost(
             Sum(WeaponShellOptionType.IncreasedSlDamage) + all
                 + Points(BCardEffect.IncreaseSLDamage, BCardEffect.DecreaseSLDamage),

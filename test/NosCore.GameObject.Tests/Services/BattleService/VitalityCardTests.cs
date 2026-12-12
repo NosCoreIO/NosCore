@@ -121,6 +121,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(BCardEffect.RecoveryMaxHpDecreased, -10, 0)]
         [DataRow(BCardEffect.RecoveryMaxMpIncreased, 0, 10)]
         [DataRow(BCardEffect.RecoveryMaxMpDecreased, 0, -10)]
+        [DataRow(BCardEffect.NoDefeatAndNoDamageMaxHpIncreased, 10, 0)]
+        [DataRow(BCardEffect.NoDefeatAndNoDamageMaxHpDecreased, -10, 0)]
         public void APercentCardScalesTheMaxima(BCardEffect effect, int hpPercent, int mpPercent)
         {
             WearHatWith(Card(effect, 10));

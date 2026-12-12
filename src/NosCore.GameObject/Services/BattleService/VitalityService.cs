@@ -47,7 +47,7 @@ public sealed class VitalityService(
         {
             var type = card.Type;
             if (type != BCardType.CardType.Quest && type != BCardType.CardType.MaxHpmp && type != BCardType.CardType.Recovery
-                && type != BCardType.CardType.DodgeRecoveryAndMaxHpMp)
+                && type != BCardType.CardType.DodgeRecoveryAndMaxHpMp && type != BCardType.CardType.NoDefeatAndNoDamage)
             {
                 continue;
             }
@@ -74,6 +74,8 @@ public sealed class VitalityService(
                 case BCardEffect.MaxHpmpDecreasesMaximumMp: mpPercent -= value; break;
                 case BCardEffect.RecoveryMaxHpIncreased: hpPercent += value; break;
                 case BCardEffect.RecoveryMaxHpDecreased: hpPercent -= value; break;
+                case BCardEffect.NoDefeatAndNoDamageMaxHpIncreased: hpPercent += value; break;
+                case BCardEffect.NoDefeatAndNoDamageMaxHpDecreased: hpPercent -= value; break;
                 case BCardEffect.RecoveryMaxMpIncreased: mpPercent += value; break;
                 case BCardEffect.RecoveryMaxMpDecreased: mpPercent -= value; break;
                 case BCardEffect.MaxHpIncreased: hpPercent += value; break;
