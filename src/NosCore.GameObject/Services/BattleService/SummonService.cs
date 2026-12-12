@@ -36,6 +36,9 @@ public interface ISummonService
     // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out once its MP runs out.
     Task SummonOutOfMpAsync(MonsterComponentBundle monster);
 
+    /// <summary>Rolls a monster's 104/31 and 104/32 cards when it is hit: one or two monsters of their second value appear.</summary>
+    Task SummonOnDefenceAsync(MonsterComponentBundle monster);
+
     // Type 77 subtype 1 on an attacker's own cards: on a lucky attack it calls monsters that fight on its side.
     Task SummonAlliesAsync(IAliveEntity attacker);
 
@@ -84,6 +87,15 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
         {
             BCardEffect.CountSummon => card.FirstData,
             BCardEffect.CountSummonChance => random.Next(0, 100) < card.FirstData ? 1 : 0,
+            _ => 0,
+        });
+
+    public Task SummonOnDefenceAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
+        ? Task.CompletedTask
+        : SpawnAsync(monster, combatCatalog.GetNpcBCards(kind.NpcMonsterVNum), card => card.Effect() switch
+        {
+            BCardEffect.SummonMonsterOnDefence => random.Next(0, 100) < card.FirstData ? 1 : 0,
+            BCardEffect.SummonTwoMonstersOnDefence => random.Next(0, 100) < card.FirstData ? 2 : 0,
             _ => 0,
         });
 
