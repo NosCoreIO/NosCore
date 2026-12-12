@@ -11,7 +11,7 @@ using System.ComponentModel.DataAnnotations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SpawnMonster", AuthorityType.GameMaster)]
-    public class SpawnMonsterPacket : CommandPacket
+    public partial class SpawnMonsterPacket : CommandPacket
     {
         [PacketIndex(0)]
         [Range(1, short.MaxValue)]
@@ -20,10 +20,5 @@ namespace NosCore.Data.CommandPackets
         [PacketIndex(1)]
         [Range(1, 20)]
         public byte Count { get; set; }
-
-        public override string Help()
-        {
-            return "$SpawnMonster VNum Count";
-        }
     }
 }

@@ -12,18 +12,13 @@ namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetReputation", AuthorityType.GameMaster)]
     [PacketHeaderAlias("$Reputation")]
-    public class SetReputationPacket : CommandPacket
+    public partial class SetReputationPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         [Range(0, long.MaxValue)]
         public long Reputation { get; set; }
 
-        [PacketIndex(1)]
+        [PacketIndex(1, IsOptional = true)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$SetReputation Reputation [Name]";
-        }
     }
 }

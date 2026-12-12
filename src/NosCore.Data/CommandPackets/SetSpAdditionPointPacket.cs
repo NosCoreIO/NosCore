@@ -10,14 +10,10 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetSpAdditionPoint", AuthorityType.GameMaster)]
-    public class SetSpAdditionPointPacket : CommandPacket
+    public partial class SetSpAdditionPointPacket : CommandPacket
     {
         [PacketIndex(0)]
+        [HelpName("Value")]
         public int SpAdditionPoint { get; set; }
-
-        public override string Help()
-        {
-            return "$SetSpAdditionPoint Value";
-        }
     }
 }

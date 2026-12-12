@@ -11,7 +11,7 @@ using System.ComponentModel.DataAnnotations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Mute", AuthorityType.Moderator)]
-    public class MutePacket : CommandPacket
+    public partial class MutePacket : CommandPacket, ITimedPenaltyPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
@@ -23,10 +23,5 @@ namespace NosCore.Data.CommandPackets
         [PacketIndex(2, IsOptional = true)]
         [StringLength(255)]
         public string? Reason { get; set; }
-
-        public override string Help()
-        {
-            return "$Mute Name Minutes [Reason]";
-        }
     }
 }

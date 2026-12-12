@@ -9,11 +9,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Help", AuthorityType.GameMaster)]
-    public class HelpPacket : CommandPacket
+    public partial class HelpPacket : CommandPacket
     {
-        public override string Help()
-        {
-            return "$Help";
-        }
     }
 }

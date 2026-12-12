@@ -6,39 +6,21 @@
 
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
-using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.RemoteCharacterService;
-using NosCore.Networking;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
-using System.Collections.Generic;
-using System.Threading.Tasks;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.RemoteCharacterService;
+using NosCore.Packets.Enumerations;
+using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
 {
     public class SetGoldCommandPacketHandler(IRemoteCharacterService remoteCharacterService, IItemCatalog itemCatalog)
-        : PacketHandler<SetGoldCommandPacket>, IWorldPacketHandler
+        : SelfOrRemoteStatHandler<SetGoldCommandPacket>(remoteCharacterService, UpdateStatActionType.UpdateGold)
     {
-        public override async Task ExecuteAsync(SetGoldCommandPacket goldPacket, ClientSession session)
-        {
-            if (string.IsNullOrEmpty(goldPacket.Name) || goldPacket.Name == session.Character.Name)
-            {
-                await session.Character.SetGoldAsync(goldPacket.Gold, itemCatalog);
-                return;
-            }
+        protected override long Value(SetGoldCommandPacket packet) => packet.Gold;
 
-            if (!await remoteCharacterService.UpdateStatAsync(goldPacket.Name, UpdateStatActionType.UpdateGold, goldPacket.Gold))
-            {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
-            }
-        }
+        protected override Task ApplyToSelfAsync(SetGoldCommandPacket packet, ClientSession session) =>
+            session.Character.SetGoldAsync(packet.Gold, itemCatalog);
     }
 }

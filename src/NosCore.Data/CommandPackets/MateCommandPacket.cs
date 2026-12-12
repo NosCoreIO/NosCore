@@ -11,20 +11,16 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Mate", AuthorityType.GameMaster)]
-    public class MateCommandPacket : CommandPacket
+    public partial class MateCommandPacket : CommandPacket
     {
         [PacketIndex(0)]
         public short VNum { get; set; }
 
         [PacketIndex(1)]
+        [HelpName("Pet|Partner")]
         public MateType MateType { get; set; }
 
         [PacketIndex(2, IsOptional = true)]
         public byte? Level { get; set; }
-
-        public override string Help()
-        {
-            return "$Mate VNum Pet|Partner [Level]";
-        }
     }
 }

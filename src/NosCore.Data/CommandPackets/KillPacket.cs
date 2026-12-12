@@ -9,11 +9,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Kill", AuthorityType.GameMaster)]
-    public class KillPacket : CommandPacket
+    public partial class KillPacket : CommandPacket
     {
-        public override string Help()
-        {
-            return "$Kill";
-        }
     }
 }

@@ -11,7 +11,7 @@ using System.ComponentModel.DataAnnotations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Warn", AuthorityType.Moderator)]
-    public class WarnPacket : CommandPacket
+    public partial class WarnPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
@@ -19,10 +19,5 @@ namespace NosCore.Data.CommandPackets
         [PacketIndex(1, IsOptional = true)]
         [StringLength(255)]
         public string? Reason { get; set; }
-
-        public override string Help()
-        {
-            return "$Warn Name [Reason]";
-        }
     }
 }

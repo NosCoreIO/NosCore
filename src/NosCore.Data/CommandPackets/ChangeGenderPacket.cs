@@ -9,11 +9,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$ChangeGender", AuthorityType.GameMaster)]
-    public class ChangeGenderPacket : CommandPacket
+    public partial class ChangeGenderPacket : CommandPacket
     {
-        public override string Help()
-        {
-            return "$ChangeGender";
-        }
     }
 }

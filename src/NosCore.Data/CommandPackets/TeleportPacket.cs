@@ -10,20 +10,17 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Teleport", AuthorityType.GameMaster)]
-    public class TeleportPacket : CommandPacket
+    public partial class TeleportPacket : CommandPacket
     {
         [PacketIndex(0)]
         public string? TeleportArgument { get; set; }
 
         [PacketIndex(1)]
+        [HelpName("X")]
         public short? MapX { get; set; }
 
         [PacketIndex(2)]
+        [HelpName("Y")]
         public short? MapY { get; set; }
-
-        public override string Help()
-        {
-            return "$Teleport TeleportArgument [X] [Y]";
-        }
     }
 }

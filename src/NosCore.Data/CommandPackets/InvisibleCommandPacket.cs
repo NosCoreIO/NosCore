@@ -9,11 +9,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Invisible", AuthorityType.GameMaster)]
-    public class InvisibleCommandPacket : CommandPacket
+    public partial class InvisibleCommandPacket : CommandPacket
     {
-        public override string Help()
-        {
-            return "$Invisible";
-        }
     }
 }

@@ -11,22 +11,18 @@ using System.ComponentModel.DataAnnotations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Ban", AuthorityType.Moderator)]
-    public class BanPacket : CommandPacket
+    public partial class BanPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
 
         [PacketIndex(1)]
+        [HelpName("Days(0 = for good)")]
         [Range(0, 36500)]
         public int Days { get; set; }
 
         [PacketIndex(2, IsOptional = true)]
         [StringLength(255)]
         public string? Reason { get; set; }
-
-        public override string Help()
-        {
-            return "$Ban Name Days(0 = for good) [Reason]";
-        }
     }
 }

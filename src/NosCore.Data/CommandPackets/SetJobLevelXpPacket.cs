@@ -10,14 +10,10 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetJobLevelXp", AuthorityType.GameMaster)]
-    public class SetJobLevelXpPacket : CommandPacket
+    public partial class SetJobLevelXpPacket : CommandPacket
     {
         [PacketIndex(0)]
+        [HelpName("Amount")]
         public long JobLevelXp { get; set; }
-
-        public override string Help()
-        {
-            return "$SetJobLevelXp Amount";
-        }
     }
 }

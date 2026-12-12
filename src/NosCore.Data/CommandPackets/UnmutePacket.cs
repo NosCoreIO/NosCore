@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Unmute", AuthorityType.Moderator)]
-    public class UnmutePacket : CommandPacket
+    public partial class UnmutePacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$Unmute Name";
-        }
     }
 }

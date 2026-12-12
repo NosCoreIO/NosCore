@@ -10,7 +10,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Gift", AuthorityType.GameMaster)]
-    public class GiftPacket : CommandPacket
+    public partial class GiftPacket : CommandPacket
     {
         [PacketIndex(0)]
         public short VNum { get; set; }
@@ -24,12 +24,7 @@ namespace NosCore.Data.CommandPackets
         [PacketIndex(3)]
         public byte Upgrade { get; set; }
 
-        [PacketIndex(4)]
+        [PacketIndex(4, IsOptional = true)]
         public string? CharacterName { get; set; }
-
-        public override string Help()
-        {
-            return "$Gift VNum Amount Rare Upgrade [CharacterName]";
-        }
     }
 }

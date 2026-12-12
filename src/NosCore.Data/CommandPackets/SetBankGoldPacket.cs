@@ -10,14 +10,10 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$SetBankGold", AuthorityType.GameMaster)]
-    public class SetBankGoldPacket : CommandPacket
+    public partial class SetBankGoldPacket : CommandPacket
     {
         [PacketIndex(0)]
+        [HelpName("Amount")]
         public long BankGold { get; set; }
-
-        public override string Help()
-        {
-            return "$SetBankGold Amount";
-        }
     }
 }

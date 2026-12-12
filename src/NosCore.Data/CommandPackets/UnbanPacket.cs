@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$Unban", AuthorityType.Moderator)]
-    public class UnbanPacket : CommandPacket
+    public partial class UnbanPacket : CommandPacket, ICharacterCommandPacket
     {
         [PacketIndex(0)]
         public string? Name { get; set; }
-
-        public override string Help()
-        {
-            return "$Unban Name";
-        }
     }
 }

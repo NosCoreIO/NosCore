@@ -9,11 +9,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$ClearInventory", AuthorityType.Moderator)]
-    public class ClearInventoryPacket : CommandPacket
+    public partial class ClearInventoryPacket : CommandPacket
     {
-        public override string Help()
-        {
-            return "$ClearInventory";
-        }
     }
 }

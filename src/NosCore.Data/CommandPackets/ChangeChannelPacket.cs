@@ -10,14 +10,9 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.Data.CommandPackets
 {
     [CommandPacketHeader("$ChangeChannel", AuthorityType.GameMaster)]
-    public class ChangeChannelPacket : CommandPacket
+    public partial class ChangeChannelPacket : CommandPacket
     {
         [PacketIndex(0)]
         public int ChannelId { get; set; }
-
-        public override string Help()
-        {
-            return "$ChangeChannel ChannelId";
-        }
     }
 }
