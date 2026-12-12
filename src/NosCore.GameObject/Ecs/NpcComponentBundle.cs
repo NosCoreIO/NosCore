@@ -33,10 +33,6 @@ namespace NosCore.GameObject.Ecs;
 )]
 public readonly partial struct NpcComponentBundle : INonPlayableEntity
 {
-    public Arch.Core.Entity Handle => Entity;
-    public short MapX => FirstX;
-    public short MapY => FirstY;
-
     private const short LedGroupEffect = 3;
 
     public InPacket GenerateIn(short? dialog = null)

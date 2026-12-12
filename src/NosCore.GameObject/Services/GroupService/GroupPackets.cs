@@ -22,12 +22,9 @@ public static class GroupPackets
         var entries = group is { Count: > 1 }
             ? group.GeneratePinit().PinitSubPackets ?? new List<PinitSubPacket?>()
             : new List<PinitSubPacket?>();
-        if (character is PlayerComponentBundle player)
-        {
-            entries.AddRange(player.Mates.Values
-                .Where(s => s.IsTeamMember)
-                .Select(s => (PinitSubPacket?)s.GenerateSubPinit(player.AccountLanguage)));
-        }
+        entries.AddRange(character.Mates.Values
+            .Where(s => s.IsTeamMember)
+            .Select(s => (PinitSubPacket?)s.GenerateSubPinit(character.AccountLanguage)));
 
         return new PinitPacket { GroupSize = entries.Count, PinitSubPackets = entries };
     }

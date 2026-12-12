@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Tests.Ecs
 
         private static MonsterComponentBundle Monster(MapWorld world, int id) =>
             new(world.Exclusive(w => w.Create(
-                new EntityIdentityComponent(id, VisualType.Monster, 0),
+                new EntityIdentityComponent(id, VisualType.Monster),
                 new HealthComponent(id, id, true))), world);
 
         [TestMethod]

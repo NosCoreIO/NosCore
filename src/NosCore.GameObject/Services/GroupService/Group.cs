@@ -25,7 +25,7 @@ using System.Threading;
 
 namespace NosCore.GameObject.Services.GroupService
 {
-    public class Group(GroupType type, ISessionGroupFactory sessionGroupFactory) : ConcurrentDictionary<Tuple<VisualType, long>, Tuple<int, INamedEntity>>,
+    public class Group(GroupType type, ISessionGroupFactory sessionGroupFactory) : ConcurrentDictionary<Tuple<VisualType, long>, Tuple<int, PlayerComponentBundle>>,
         IBroadcastable
     {
         public short MaxPacketsBuffer { get; } = 250;
@@ -59,14 +59,12 @@ namespace NosCore.GameObject.Services.GroupService
 
         public bool IsGroupFull => Count >= (long)Type;
 
-        public new bool IsEmpty => Keys.Count(s => s.Item1 == VisualType.Player) <= 1;
-
-        public new int Count => Keys.Count(s => s.Item1 == VisualType.Player);
+        public new bool IsEmpty => Count <= 1;
 
         public ISessionGroup Sessions { get; set; } = sessionGroupFactory.Create();
 
         // The place a member holds is the same wherever it is told: who joined first comes first.
-        public IEnumerable<INamedEntity> MembersInJoiningOrder => Values.OrderBy(s => s.Item1).Select(s => s.Item2);
+        public IEnumerable<PlayerComponentBundle> MembersInJoiningOrder => Values.OrderBy(s => s.Item1).Select(s => s.Item2);
 
         public PinitPacket GeneratePinit()
         {
@@ -93,13 +91,13 @@ namespace NosCore.GameObject.Services.GroupService
                 HpLoad = member.MaxHp,
                 MpLoad = member.MaxMp,
                 Race = member.Race,
-                Gender = member is PlayerComponentBundle player ? player.Gender : GenderType.Male,
-                Morph = member is PlayerComponentBundle { UseSp: false } ? (short)0 : member.Morph,
+                Gender = member.Gender,
+                Morph = member.UseSp ? member.Morph : (short)0,
                 Buffs = member.ShownBuffs()
             }).ToList();
         }
 
-        public INamedEntity? Leader => MembersInJoiningOrder.FirstOrDefault(s => s.VisualType == VisualType.Player);
+        public PlayerComponentBundle? Leader => MembersInJoiningOrder.Select(member => (PlayerComponentBundle?)member).FirstOrDefault();
 
         public bool IsGroupLeader(long visualId) => (Count > 1) && (Leader?.VisualId == visualId);
 
@@ -107,25 +105,25 @@ namespace NosCore.GameObject.Services.GroupService
 
         public int NextLootTurn() => (Interlocked.Increment(ref _lootTurn) - 1) & int.MaxValue;
 
-        public void JoinGroup(INamedEntity namedEntity)
+        public void JoinGroup(PlayerComponentBundle player)
         {
-            if (namedEntity is PlayerComponentBundle characterEntity && (characterEntity.Channel != null))
+            if (player.Channel != null)
             {
-                Sessions.Add(characterEntity.Channel);
+                Sessions.Add(player.Channel);
             }
 
-            TryAdd(new Tuple<VisualType, long>(namedEntity.VisualType, namedEntity.VisualId),
-                new Tuple<int, INamedEntity>(Interlocked.Increment(ref _lastId), namedEntity));
+            TryAdd(new Tuple<VisualType, long>(player.VisualType, player.VisualId),
+                new Tuple<int, PlayerComponentBundle>(Interlocked.Increment(ref _lastId), player));
         }
 
-        public void LeaveGroup(INamedEntity namedEntity)
+        public void LeaveGroup(PlayerComponentBundle player)
         {
-            if (namedEntity is PlayerComponentBundle characterEntity && (characterEntity.Channel != null))
+            if (player.Channel != null)
             {
-                Sessions.Remove(characterEntity.Channel);
+                Sessions.Remove(player.Channel);
             }
 
-            TryRemove(new Tuple<VisualType, long>(namedEntity.VisualType, namedEntity.VisualId), out _);
+            TryRemove(new Tuple<VisualType, long>(player.VisualType, player.VisualId), out _);
         }
     }
 }

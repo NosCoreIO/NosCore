@@ -351,7 +351,7 @@ public class MapWorld : IDisposable
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
         var entity = _world.Create(
-            new EntityIdentityComponent(monsterId, VisualType.Monster, 0),
+            new EntityIdentityComponent(monsterId, VisualType.Monster),
             new HealthComponent(npcMonster.MaxHp, npcMonster.MaxHp, true),
             new ManaComponent(npcMonster.MaxMp, npcMonster.MaxMp),
             new PositionComponent(positionX, positionY, direction, mapInstance.MapInstanceId),
@@ -394,7 +394,7 @@ public class MapWorld : IDisposable
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
         var entity = _world.Create(
-            new EntityIdentityComponent(npcId, VisualType.Npc, 0),
+            new EntityIdentityComponent(npcId, VisualType.Npc),
             new HealthComponent(npcMonster.MaxHp, npcMonster.MaxHp, true),
             new ManaComponent(npcMonster.MaxMp, npcMonster.MaxMp),
             new PositionComponent(positionX, positionY, direction, mapInstance.MapInstanceId),
@@ -435,7 +435,7 @@ public class MapWorld : IDisposable
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
         return _world.Create(
-            new EntityIdentityComponent(visualId, VisualType.Npc, mate.CharacterId),
+            new EntityIdentityComponent(visualId, VisualType.Npc),
             new HealthComponent(mate.Hp, mate.MaxHp, true),
             new ManaComponent(mate.Mp, mate.MaxMp),
             new PositionComponent(positionX, positionY, direction, mapInstance.MapInstanceId),
@@ -472,7 +472,7 @@ public class MapWorld : IDisposable
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
         var entity = _world.Create(
-            new EntityIdentityComponent(visualId, VisualType.Object, 0),
+            new EntityIdentityComponent(visualId, VisualType.Object),
             new PositionComponent(positionX, positionY, 0, mapInstanceId),
             new MapItemDataComponent(vNum, amount, ownerId, droppedAt, itemInstanceId, itemInstance)
         );
@@ -487,7 +487,7 @@ public class MapWorld : IDisposable
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
         var entity = _world.Create(
-            new EntityIdentityComponent((int)characterId, VisualType.Player, characterId),
+            new EntityIdentityComponent((int)characterId, VisualType.Player),
             new HealthComponent(0, spawn.MaxHp, true),
             new ManaComponent(0, spawn.MaxMp),
             new PositionComponent(spawn.PositionX, spawn.PositionY, 2, spawn.MapInstanceId),

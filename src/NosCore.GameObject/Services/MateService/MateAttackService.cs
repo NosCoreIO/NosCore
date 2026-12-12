@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Services.MateService
         {
             var npcMonster = attacker.NpcMonster;
             if (npcMonster == null || attacker.MapInstance is not { } map || target.MapInstance != map
-                || map.EcsWorld.TryGetComponent<SkillCooldownComponent>(attacker.Handle) is not { } cooldowns)
+                || map.EcsWorld.TryGetComponent<SkillCooldownComponent>(attacker.Entity) is not { } cooldowns)
             {
                 return false;
             }

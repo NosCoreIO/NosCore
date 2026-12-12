@@ -4,9 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.ServerPackets.Shop;
 using System.Collections.Generic;
@@ -16,16 +13,6 @@ namespace NosCore.GameObject.Ecs.Extensions
 {
     public static class GroupExtension
     {
-        public static PidxPacket GeneratePidx(this Group group, INamedEntity entity)
-        {
-            return new PidxPacket
-            {
-                GroupId = group.Count == 1 ? null : group.GroupId,
-                SubPackets = group.Count == 1 ? new List<PidxSubPacket?> { entity.GenerateSubPidx() }
-                    : group.MembersInJoiningOrder.Select(s => s.GenerateSubPidx()).ToList() as List<PidxSubPacket?>
-            };
-        }
-
         public static PidxPacket GeneratePidx(this Group group, PlayerComponentBundle player)
         {
             return new PidxPacket
@@ -46,8 +33,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
 
             return player.Group.MembersInJoiningOrder
-                .OfType<PlayerComponentBundle>()
-                .Where(s => s.World == world && s.World.IsAlive(s.Handle))
+                .Where(s => s.World == world && s.World.IsAlive(s.Entity))
                 .ToList();
         }
     }

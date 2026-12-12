@@ -323,7 +323,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
     {
         var monster = map.SpawnMonster(npcMonster, x, y, false);
         monster.Level = summoner.Level;
-        monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Handle, summoner.FightsForPlayers(),
+        monster.World.AddComponent(monster.Entity, new SummonerComponent(summoner.Entity, summoner.FightsForPlayers(),
             npcMonster.DisappearAfterSeconds ? clock.GetCurrentInstant().Plus(AllyLifetime) : null));
         await map.SendPacketAsync(monster.GenerateIn());
         return monster;

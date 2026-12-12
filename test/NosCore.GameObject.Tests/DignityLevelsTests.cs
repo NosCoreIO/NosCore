@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.GameObject.Ecs;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;

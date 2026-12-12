@@ -12,7 +12,7 @@ namespace NosCore.GameObject.Ecs.Interfaces
 {
     public interface IAliveEntity : IVisualEntity
     {
-        Entity Handle { get; }
+        Entity Entity { get; }
 
         bool IsSitting { get; set; }
 
@@ -37,10 +37,6 @@ namespace NosCore.GameObject.Ecs.Interfaces
         bool NoMove { get; }
 
         bool IsAlive { get; }
-
-        short MapX { get; }
-
-        short MapY { get; }
 
         int MaxHp { get; }
 

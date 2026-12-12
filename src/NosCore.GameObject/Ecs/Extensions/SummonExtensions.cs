@@ -29,7 +29,7 @@ public static class SummonExtensions
 
     // A summon's blows count as its summoner's.
     public static Entity CreditedHandle(this IAliveEntity entity) =>
-        entity.Summon() is { } summon ? summon.Summoner : entity.Handle;
+        entity.Summon() is { } summon ? summon.Summoner : entity.Entity;
 
     // Null once the summoner has left the summon's map.
     public static IAliveEntity? Summoner(this MonsterComponentBundle monster)

@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private class FakeEntity : IAliveEntity
         {
-            public Entity Handle { get; set; }
+            public Entity Entity { get; set; }
             public bool IsSitting { get; set; }
             public byte Speed { get; set; }
             public byte Size { get; set; }
@@ -88,8 +88,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             public bool NoAttack => false;
             public bool NoMove => false;
             public bool IsAlive => Hp > 0;
-            public short MapX => 0;
-            public short MapY => 0;
             public int MaxHp => 100;
             public int MaxMp => 100;
             public byte Level { get; set; } = 1;

@@ -299,7 +299,7 @@ namespace NosCore.PacketHandlers.Group
 
                     var currentGroup = clientSession.Character.Group;
 
-                    foreach (var member in currentGroup.Values.Where(s => s.Item2 is PlayerComponentBundle))
+                    foreach (var member in currentGroup.Values)
                     {
                         if (sessionRegistry.TryGetCharacter(s =>
                             s.VisualId == member.Item2.VisualId, out var session))
@@ -312,7 +312,7 @@ namespace NosCore.PacketHandlers.Group
                     groupIdService.Items[currentGroup.GroupId] = currentGroup;
                     await clientSession.Character.MapInstance.SendPacketAsync(
                         clientSession.Character.Group.GeneratePidx(clientSession.Character));
-                    await coupleBuffService.RefreshAsync(currentGroup.Values.Select(s => s.Item2).OfType<PlayerComponentBundle>());
+                    await coupleBuffService.RefreshAsync(currentGroup.Values.Select(s => s.Item2));
 
                     break;
                 case GroupRequestType.Declined:

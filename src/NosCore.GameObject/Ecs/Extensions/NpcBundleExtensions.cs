@@ -4,7 +4,23 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Data.Dto;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Mapping;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ShopService;
+using NosCore.Networking;
+using NosCore.Packets.ClientPackets.Shops;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Shared.Enumerations;
+using NosCore.Shared.I18N;
 using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -16,5 +32,80 @@ public static class NpcBundleExtensions
         var healed = npc.IsAlive ? Math.Max(Math.Min(npc.MaxHp - npc.Hp, hp), 0) : 0;
         npc.Hp += healed;
         return healed;
+    }
+
+    public static async Task TakeDownAsync(this NpcComponentBundle signpost)
+    {
+        var map = signpost.MapInstance;
+        var visualId = signpost.VisualId;
+        if (!map.RemoveNpc(signpost))
+        {
+            return;
+        }
+
+        await map.SendPacketsAsync([
+            new DiePacket { VisualType = VisualType.Npc, VisualId = visualId, TargetVisualType = VisualType.Npc, TargetId = visualId },
+            new OutPacket { VisualType = VisualType.Npc, VisualId = visualId },
+        ]);
+    }
+
+    public static void InitializeShop(this NpcComponentBundle bundle,
+        IReadOnlyList<ShopDto> shopDtos, NpcTalkDto? npcTalkDto, List<ShopItemDto> shopItemsDto,
+        IItemGenerationService itemProvider, IReadOnlyList<ShopSkill>? shopSkills = null)
+    {
+        if (shopDtos.Count == 0)
+        {
+            return;
+        }
+
+        var shops = new Dictionary<int, Shop>();
+        foreach (var shopDto in shopDtos)
+        {
+            var shopItemsList = new ConcurrentDictionary<int, ShopItem>();
+            foreach (var shopItemDto in shopItemsDto.Where(si => si.ShopId == shopDto.ShopId))
+            {
+                var shopItem = new ShopItem { ItemInstance = itemProvider.Create(shopItemDto.ItemVNum, -1) };
+                GameObjectMapper.CopyTo(shopItemDto, shopItem);
+                shopItemsList[shopItemDto.ShopItemId] = shopItem;
+            }
+            var shop = GameObjectMapper.ToShop(shopDto);
+            shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
+            shop.OwnerCharacter = null;
+            shop.ShopItems = shopItemsList;
+            shop.ShopSkills = shopSkills?.Where(s => s.ShopId == shopDto.ShopId).ToList() ?? [];
+            shops[shop.ShopId] = shop;
+        }
+        bundle.Shop = shops.Values.First();
+    }
+
+    public static Task AnswerRequestAsync(this NpcComponentBundle npc, ClientSession requester)
+    {
+        var character = requester.Character;
+        if (npc.NpcMonster is { } kind && character.Quests.Values.FirstOrDefault(q => q.CompletedOn == null
+                && q.ObjectivesCompletedOn == null && q.Quest.InterimNpcVNum == kind.NpcMonsterVNum)?.Quest.InterimDialogId is { } interim)
+        {
+            return requester.SendPacketAsync(character.GenerateNpcReq(interim));
+        }
+
+        if (npc.Dialog is { } dialog and not 0)
+        {
+            return requester.SendPacketAsync(npc.GenerateNpcReq(dialog));
+        }
+
+        if (npc.Shop != null)
+        {
+            return requester.HandlePacketsAsync(new[]
+            {
+                new ShoppingPacket
+                {
+                    VisualType = VisualType.Npc,
+                    VisualId = npc.VisualId,
+                    ShopType = 0,
+                    Unknown = 0
+                }
+            });
+        }
+
+        return Task.CompletedTask;
     }
 }

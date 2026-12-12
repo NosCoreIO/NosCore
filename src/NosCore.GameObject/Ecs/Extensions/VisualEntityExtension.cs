@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             VisualId = visualEntity.VisualId
         };
 
-        public static SpeakPacket GenerateSpk(this INamedEntity visualEntity, SpeakPacket packet)
+        public static SpeakPacket GenerateSpk(this PlayerComponentBundle visualEntity, SpeakPacket packet)
         {
             return new SpeakPacket
             {

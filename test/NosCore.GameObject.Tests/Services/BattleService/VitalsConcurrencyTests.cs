@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, Level = 30, MaxHp = 10, Xp = 1000 } }));
             _session.Character.Level = 30;
             _session.Character.LevelXp = 0;
-            var player = _session.Character.Handle;
+            var player = _session.Character.Entity;
             Task Reward(MonsterComponentBundle monster) =>
                 rewards.DistributeAsync(monster, _session.Character, new Dictionary<Entity, int> { [player] = 10 });
 

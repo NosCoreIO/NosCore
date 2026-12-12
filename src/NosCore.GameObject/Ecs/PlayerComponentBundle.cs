@@ -75,13 +75,14 @@ namespace NosCore.GameObject.Ecs;
 [RowMapping(typeof(CharacterDto))]
 [RowColumn(nameof(CharacterDto.HeroXp), nameof(HeroLevelXp))]
 [RowColumn(nameof(CharacterDto.Reput), nameof(Reputation))]
-public readonly partial struct PlayerComponentBundle : INamedEntity
+public readonly partial struct PlayerComponentBundle : IAliveEntity
 {
     private const int FishLogRows = 100;
     private const byte FishTitleEntryType = 2;
 
-    public Arch.Core.Entity Handle => Entity;
-    public long CharacterId => PlayerCharacterId;
+    public const byte AdventurerMaxJobLevel = 20;
+    public const byte ClassChangeMinimumLevel = 15;
+
     public bool InExchange => Exchange != null;
     public bool InExchangeOrShop => InShop || InExchange;
 
@@ -103,8 +104,6 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     public short VNum => 0;
 
     public short Race => (short)Class;
-
-    // INamedEntity - LevelXp is generated
 
     public Guid? CurrentScriptId => Script?.Id;
 
@@ -148,7 +147,7 @@ public readonly partial struct PlayerComponentBundle : INamedEntity
     }
 
     public bool HasClassChangeLevels =>
-        Level >= ClassChangeExtensions.ClassChangeMinimumLevel && JobLevel >= ClassChangeExtensions.AdventurerMaxJobLevel;
+        Level >= ClassChangeMinimumLevel && JobLevel >= AdventurerMaxJobLevel;
 
     public RsfiPacket GenerateRsfi() => new()
     {

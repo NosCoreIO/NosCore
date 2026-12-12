@@ -101,10 +101,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
         }
 
         private Task TheKillerKillsTheMonsterAlone() =>
-            Kill(new Dictionary<Entity, int> { [_killer.Character.Handle] = 100 });
+            Kill(new Dictionary<Entity, int> { [_killer.Character.Entity] = 100 });
 
         private Task TheKillerAndTheMemberKillTheMonster() =>
-            Kill(new Dictionary<Entity, int> { [_killer.Character.Handle] = 60, [_member.Character.Handle] = 40 });
+            Kill(new Dictionary<Entity, int> { [_killer.Character.Entity] = 60, [_member.Character.Entity] = 40 });
 
         private Task Kill(Dictionary<Entity, int> hits) =>
             new OnEntityDiedHandler(_questService.Object, NullLogger<OnEntityDiedHandler>.Instance,

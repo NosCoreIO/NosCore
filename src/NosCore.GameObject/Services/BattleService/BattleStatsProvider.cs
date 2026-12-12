@@ -561,7 +561,7 @@ public sealed class BattleStatsProvider(
         map is { MapInstanceType: MapInstanceType.BaseMapInstance } && map.ExpansionAct == act;
 
     private static bool InHardcoreRaid(IAliveEntity holder) =>
-        holder.MapInstance?.MapInstanceType == MapInstanceType.RaidInstance && holder is INamedEntity { Group.IsHardcore: true };
+        holder.MapInstance?.MapInstanceType == MapInstanceType.RaidInstance && holder is PlayerComponentBundle { Group.IsHardcore: true };
 
     // Damage bonuses that only count where the holder is fighting: 10/51, 123/51 and 128/31 in Acts 8 to 10, 131/11 in raids,
     // 127/11 in the raid it names, 127/21 in hardcore raids, 90/21 and 101/1x in the Land of Death, and the second value of

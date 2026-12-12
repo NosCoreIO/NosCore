@@ -59,35 +59,6 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        public static void InitializeShop(this NpcComponentBundle bundle,
-            IReadOnlyList<ShopDto> shopDtos, NpcTalkDto? npcTalkDto, List<ShopItemDto> shopItemsDto,
-            IItemGenerationService itemProvider, IReadOnlyList<ShopSkill>? shopSkills = null)
-        {
-            if (shopDtos.Count == 0)
-            {
-                return;
-            }
-
-            var shops = new Dictionary<int, Shop>();
-            foreach (var shopDto in shopDtos)
-            {
-                var shopItemsList = new ConcurrentDictionary<int, ShopItem>();
-                foreach (var shopItemDto in shopItemsDto.Where(si => si.ShopId == shopDto.ShopId))
-                {
-                    var shopItem = new ShopItem { ItemInstance = itemProvider.Create(shopItemDto.ItemVNum, -1) };
-                    GameObjectMapper.CopyTo(shopItemDto, shopItem);
-                    shopItemsList[shopItemDto.ShopItemId] = shopItem;
-                }
-                var shop = GameObjectMapper.ToShop(shopDto);
-                shop.Name = npcTalkDto?.Name ?? bundle.NpcMonster?.Name ?? new I18NString();
-                shop.OwnerCharacter = null;
-                shop.ShopItems = shopItemsList;
-                shop.ShopSkills = shopSkills?.Where(s => s.ShopId == shopDto.ShopId).ToList() ?? [];
-                shops[shop.ShopId] = shop;
-            }
-            bundle.Shop = shops.Values.First();
-        }
-
         // One AI step, driven by the owning map's life loop. When the AI is absent
         // (or the entity has no aggro target this tick) we fall back to the original
         // random-wander behaviour. Both monsters (targeting players) and NPCs
@@ -106,37 +77,6 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 await entity.MoveAsync(distanceCalculator, clock, random);
             }
-        }
-
-        public static Task AnswerRequestAsync(this NpcComponentBundle npc, ClientSession requester)
-        {
-            var character = requester.Character;
-            if (npc.NpcMonster is { } kind && character.Quests.Values.FirstOrDefault(q => q.CompletedOn == null
-                    && q.ObjectivesCompletedOn == null && q.Quest.InterimNpcVNum == kind.NpcMonsterVNum)?.Quest.InterimDialogId is { } interim)
-            {
-                return requester.SendPacketAsync(character.GenerateNpcReq(interim));
-            }
-
-            if (npc.Dialog is { } dialog and not 0)
-            {
-                return requester.SendPacketAsync(npc.GenerateNpcReq(dialog));
-            }
-
-            if (npc.Shop != null)
-            {
-                return requester.HandlePacketsAsync(new[]
-                {
-                    new ShoppingPacket
-                    {
-                        VisualType = VisualType.Npc,
-                        VisualId = npc.VisualId,
-                        ShopType = 0,
-                        Unknown = 0
-                    }
-                });
-            }
-
-            return Task.CompletedTask;
         }
     }
 }

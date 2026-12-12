@@ -30,6 +30,12 @@ namespace NosCore.GameObject.Ecs.Extensions
 {
     public static class MateExtensions
     {
+        public static Task RestAsync(this MateComponentBundle mate)
+        {
+            mate.IsSitting = !mate.IsSitting;
+            return mate.MapInstance.SendPacketAsync(mate.GenerateRest());
+        }
+
         // A mate's skill goes for a monster, or for the mate itself when the skill is centred on it.
         public static IAliveEntity? SkillTarget(this PlayerComponentBundle owner, long mateTransportId, VisualType targetType,
             long targetId) => targetType switch
@@ -289,7 +295,7 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             mate.StoreHealth();
             await mapInstance.SendPacketAsync(entity.GenerateOut());
-            mapInstance.EcsWorld.DestroyEntity(entity.Handle);
+            mapInstance.EcsWorld.DestroyEntity(entity.Entity);
             mate.Entity = null;
         }
 
