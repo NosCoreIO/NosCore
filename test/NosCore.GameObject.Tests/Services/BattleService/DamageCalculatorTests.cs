@@ -712,6 +712,52 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(299, Hit(attacker, Chicken(), MeleeSkill, roll: 0.5));
         }
 
+        private static readonly SkillInfo RangedSkill = MeleeSkill with { Type = 1 };
+
+        private static CombatStats Archer() => Player(CharacterClassType.Archer, 30, attack: 0) with
+        {
+            MinDistance = 300, MaxDistance = 300, DistanceRate = 999,
+        };
+
+        [TestMethod]
+        public void ARangedHitCloserThanFourCellsLosesFifteenPercentOfWhatPassesTheDefence()
+        {
+            var far = Hit(Archer() with { TargetDistance = 4 }, Chicken(), RangedSkill);
+            var near = Hit(Archer() with { TargetDistance = 3 }, Chicken(), RangedSkill);
+            var gap = 30 - 1;
+
+            Assert.AreEqual((int)((far - gap) * 0.85) + gap, near);
+        }
+
+        [TestMethod]
+        public void AMeleeHitAtCloseRangeKeepsItsDamage()
+        {
+            var attacker = Player(CharacterClassType.Swordsman, 10, attack: 26);
+
+            Assert.AreEqual(Hit(attacker, Chicken(), MeleeSkill), Hit(attacker with { TargetDistance = 1 }, Chicken(), MeleeSkill));
+        }
+
+        [TestMethod]
+        public void ASkillOrCardWithoutTheCloseRangePenaltyKeepsTheFullDamage()
+        {
+            var far = Hit(Archer(), Chicken(), RangedSkill);
+            var noPenaltySkill = RangedSkill with
+            {
+                BCards = new[] { new BCardDto { Type = BCardEffect.GuarantedDodgeRangedAttackNoPenalty.Type(), SubType = BCardEffect.GuarantedDodgeRangedAttackNoPenalty.SubType() } },
+            };
+
+            Assert.AreEqual(far, Hit(Archer() with { TargetDistance = 1 }, Chicken(), noPenaltySkill));
+            Assert.AreEqual(far, Hit(Archer() with { TargetDistance = 1, NoCloseRangePenalty = true }, Chicken(), RangedSkill));
+        }
+
+        [TestMethod]
+        public void AMonstersRangedHitAtCloseRangeLosesFifteenPercent()
+        {
+            var monster = StatsBuilder.Default() with { MinHit = 200, MaxHit = 200, MinDistance = 200, MaxDistance = 200, HitRate = 999, DistanceRate = 999 };
+
+            Assert.IsTrue(Hit(monster with { TargetDistance = 2 }, Chicken(), RangedSkill) < Hit(monster, Chicken(), RangedSkill));
+        }
+
         private static class StatsBuilder
         {
             // Sane defaults that produce a hit at parity under the cubic dodge curve

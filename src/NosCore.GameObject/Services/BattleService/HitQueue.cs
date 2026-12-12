@@ -156,7 +156,10 @@ public sealed class HitQueue(
                 return;
             }
 
-            var attackerStats = statsProvider.GetStats(request.Origin);
+            var attackerStats = statsProvider.GetStats(request.Origin) with
+            {
+                TargetDistance = Math.Max(Math.Abs(request.Origin.PositionX - target.PositionX), Math.Abs(request.Origin.PositionY - target.PositionY)),
+            };
             var defenderStats = statsProvider.GetStats(target);
             var debuffOnly = request.Skill.Kind == SkillKind.Debuff;
             var rolled = !debuffOnly && request.Skill.FixedDamage == null;

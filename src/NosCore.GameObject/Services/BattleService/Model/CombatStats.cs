@@ -124,6 +124,10 @@ public readonly record struct CombatStats(
     int MaxHpPercentPerHit = 0,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.
     bool CannotDodge = false,
+    // Type 16 subtype 31: this entity's ranged hits keep their full damage at close range.
+    bool NoCloseRangePenalty = false,
+    // Cells between this entity and the target of the hit being rolled; far unless the caller knows.
+    int TargetDistance = int.MaxValue,
     // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
     // hits leave the target at 1 HP at least.
     bool CannotDie = false,
