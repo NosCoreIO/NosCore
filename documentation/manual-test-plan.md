@@ -1769,6 +1769,9 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       Freya's partner specialist card (4803, worn by magic partners) onto it: both are refused
       with the client's partner-cannot-use-this message and stay in the bag. The melee partner
       armour (997) and Aegir's card (4800) go on
+- [ ] Move a partner specialist card into the Card inventory (inventory, ADDITIONAL), show a partner in
+      the character window (key P, click its portrait) and double-click the card: the partner wears it,
+      and a card it already wore takes its place in the Card inventory
 
 ### Putting gear on
 

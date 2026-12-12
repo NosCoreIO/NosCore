@@ -225,7 +225,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(PartnerSpecialist, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            await _equipment.WearAsync(_session.Character, 0, 1);
+            await _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private void TheOwnerHolds_(short vnum)

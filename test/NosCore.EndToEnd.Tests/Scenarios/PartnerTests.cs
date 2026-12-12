@@ -8,10 +8,14 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Mates;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Packets.ServerPackets.UI;
@@ -86,6 +90,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(new PsopPacket { PetSlot = 0, SkillSlot = 0, Option = 0 });
             PacketAssert.AreEqual(Told(Game18NConstString.PartnerHasSkill),
                 await alice.ExpectSinceAsync<MsgiPacket>(again, p => p.Message == Game18NConstString.PartnerHasSkill));
+        }
+
+        // The client sends wear_pc for a partner card double-clicked in the card inventory while the partner is
+        // shown in the character window. The card the partner wore takes its place there.
+        [TestMethod]
+        public async Task ACardFromTheCardInventoryIsPutOnThePartner()
+        {
+            var player = await Harness.AddPlayerAsync("Alice");
+            await Harness.GivePartnerAsync(player);
+            await Harness.GiveAsync(player, new SpecialistInstance { ItemVNum = WorldData.PartnerCard, Amount = 1, Agility = 50 },
+                NoscorePocketType.Specialist);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            await alice.ExpectSinceAsync<ScnPacket>(0, p => p.NpcMonsterVNum == WorldData.PartnerVNum, "her partner");
+            var wearing = alice.Mark();
+
+            await alice.SendAsync(new WearPcPacket { InventorySlot = 0, PartnerSlot = 1 });
+
+            await alice.ExpectSinceAsync<IvnPacket>(wearing, p => p.Type == PocketType.Specialist
+                && p.IvnSubPackets?.Any(item => item.Slot == 0 && item.VNum == WorldData.PartnerCard) == true,
+                "the card the partner wore, back in the card inventory");
+            var shown = await alice.ExpectSinceAsync<ScnPacket>(wearing, p => p.NpcMonsterVNum == WorldData.PartnerVNum,
+                "the partner shown with its new card");
+            Assert.AreEqual((byte)50, shown.SpDetails?.AgilityPercentage);
         }
 
         [TestMethod]

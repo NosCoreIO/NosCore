@@ -323,7 +323,7 @@ namespace NosCore.PacketHandlers.Tests.Mates
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(vnum, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            return _equipment.WearAsync(_session.Character, 0, 1);
+            return _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private Task TheOwnerTakesTheCardOff() => _equipment.RemoveAsync(_session.Character, EquipmentType.Sp, 1);
