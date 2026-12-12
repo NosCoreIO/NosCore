@@ -13,6 +13,7 @@ using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking.ClientSession;
@@ -78,6 +79,7 @@ public class SealedVesselHandlerTests
         Assert.AreEqual(SladeGolem, released.NpcMonster?.NpcMonsterVNum);
         Assert.AreEqual((short)5, released.PositionX);
         Assert.AreEqual((short)7, released.PositionY);
+        Assert.IsTrue(released.World.HasComponent<SealedVesselComponent>(released.Entity));
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.IsTrue(_session.LastPackets.OfType<IvnPacket>().Any());
     }

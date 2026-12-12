@@ -243,6 +243,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     {
         var percent = attacker.DamageDealtPercent + (defender.IsMapBoss ? attacker.MapBossDamagePercent : 0)
             + (defender.IsMonster ? attacker.MonsterDamagePercent : 0)
+            + (defender.IsSealedVesselMonster ? attacker.SealedVesselDamagePercent : 0)
             - (attacker.IsMonster ? defender.MonsterDamageTakenReducedPercent : 0);
         if (attacker.RaceDamage != null && defender.Race is { } race)
         {

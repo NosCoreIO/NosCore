@@ -121,6 +121,10 @@ public sealed class BattleStatsProvider(
     private CombatStats ResolveBaseStats(IAliveEntity entity) => entity switch
     {
         MateComponentBundle mate => FromMate(mate.Mate, entity.Level, entity.HeroLevel),
+        MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level, entity.HeroLevel) with
+        {
+            IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
+        },
         INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level, entity.HeroLevel),
         PlayerComponentBundle character => FromCharacter(character),
         _ => default,
@@ -316,6 +320,7 @@ public sealed class BattleStatsProvider(
                 else if (LocationDamage(effect, card, target) is { } locationDamage)
                 {
                     totals.MonsterDamage += locationDamage;
+                    totals.SealedVesselDamage += SealedVesselDamage(effect, card);
                 }
                 else if (GlacernonPvp.TryGetValue(effect, out var glacernonPvp))
                 {
@@ -498,6 +503,7 @@ public sealed class BattleStatsProvider(
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
+            SealedVesselDamagePercent = stats.SealedVesselDamagePercent + totals.SealedVesselDamage,
             MonsterDamageTakenReducedPercent = stats.MonsterDamageTakenReducedPercent + totals.MonsterDamageTakenReduced,
             DefenceIgnoredChance = totals.DefenceIgnoredChance ?? stats.DefenceIgnoredChance,
             DamageDealtPercent = stats.DamageDealtPercent + totals.DamageDealt,
@@ -596,6 +602,16 @@ public sealed class BattleStatsProvider(
         };
     }
 
+    // The first value of 90/21, 90/41 and 127/41 counts against monsters released from a Sealed Vessel, wherever they are.
+    private static int SealedVesselDamage(BCardEffect effect, BCardDto card) => effect switch
+    {
+        BCardEffect.IncreaseDamageVsSealed
+            or BCardEffect.IncreaseDamageVsSealedAndGlacernonMonsters
+            or BCardEffect.AttackInSealedVesselsAndGlacernon => card.FirstData,
+        BCardEffect.AttackReducedInSealedVesselsAndGlacernon => -card.FirstData,
+        _ => 0,
+    };
+
     private sealed class CardTotals
     {
         public int AttackAll, AttackMelee, AttackRanged, AttackMagical;
@@ -617,7 +633,7 @@ public sealed class BattleStatsProvider(
         public int ResistAll, ResistFire, ResistWater, ResistLight, ResistDark;
         public int ElementAll, ElementFire, ElementWater, ElementLight, ElementDark;
         public int ElementPercentAll, ElementPercentFire, ElementPercentWater, ElementPercentLight, ElementPercentDark;
-        public int MonsterDamage, MonsterDamageTakenReduced;
+        public int MonsterDamage, MonsterDamageTakenReduced, SealedVesselDamage;
         public int FairyElement, DamagePerCell;
         public int GuaranteedHit, GuaranteedDodge, DodgeByMissingHp;
         public int OnyxDragon, ForcedMovementResistance, SurroundingChance, SurroundingRadius, ExplosionRadius, ExplosionDamage, Ambush;
