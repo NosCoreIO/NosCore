@@ -184,10 +184,24 @@ public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Va
 }
 
 // Percent added to hits on monsters of a race, or of one subtype of it when RaceType is set.
-public readonly record struct RaceDamage(MonsterRace Race, MonsterRaceType? RaceType, int Percent)
+public readonly record struct RaceDamage(MonsterRace Race, byte? RaceType, int Percent)
 {
     public bool Matches(MonsterRace race, byte raceType) =>
-        Race == race && (RaceType == null || (byte)RaceType == raceType);
+        Race == race && (RaceType == null || RaceType == raceType);
+
+    // Type 100 names one subtype each: the angel, the demon among the people, and the low-level undead and spirit.
+    public static RaceDamage? FromBCard(BCardDto card) => card.Effect() switch
+    {
+        BCardEffect.IncreaseDamageToLowLevelSpirit => new(MonsterRace.Spirit, 0, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelSpirit => new(MonsterRace.Spirit, 0, -card.FirstData),
+        BCardEffect.IncreaseDamageToAngel => new(MonsterRace.Celestial, 0, card.FirstData),
+        BCardEffect.DecreaseDamageToAngel => new(MonsterRace.Celestial, 0, -card.FirstData),
+        BCardEffect.IncreaseDamageToDemon => new(MonsterRace.People, 3, card.FirstData),
+        BCardEffect.DecreaseDamageToDemon => new(MonsterRace.People, 3, -card.FirstData),
+        BCardEffect.IncreaseDamageToLowLevelUndead => new(MonsterRace.Undead, 0, card.FirstData),
+        BCardEffect.DecreaseDamageToLowLevelUndead => new(MonsterRace.Undead, 0, -card.FirstData),
+        _ => null,
+    };
 }
 
 public enum AttackKind

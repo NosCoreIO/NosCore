@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -85,6 +86,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.IsTrue(card.Matches(MonsterRace.HighLevel, (byte)MonsterRaceType.Plant));
             Assert.IsFalse(card.Matches(MonsterRace.LowLevel, (byte)MonsterRaceType.Animal));
+        }
+
+        [TestMethod]
+        public void TypeHundredCardsAddDamageAgainstTheSubtypeTheyName()
+        {
+            var stats = StatsWith(
+                new BCardDto { Type = BCardEffect.IncreaseDamageToAngel.Type(), SubType = BCardEffect.IncreaseDamageToAngel.SubType(), FirstData = 15 },
+                new BCardDto { Type = BCardEffect.DecreaseDamageToDemon.Type(), SubType = BCardEffect.DecreaseDamageToDemon.SubType(), FirstData = 5 },
+                new BCardDto { Type = BCardEffect.IncreaseDamageToLowLevelUndead.Type(), SubType = BCardEffect.IncreaseDamageToLowLevelUndead.SubType(), FirstData = 7 },
+                new BCardDto { Type = BCardEffect.IncreaseDamageToLowLevelSpirit.Type(), SubType = BCardEffect.IncreaseDamageToLowLevelSpirit.SubType(), FirstData = 9 });
+
+            CollectionAssert.AreEqual(
+                new[]
+                {
+                    new RaceDamage(MonsterRace.Celestial, 0, 15),
+                    new RaceDamage(MonsterRace.People, 3, -5),
+                    new RaceDamage(MonsterRace.Undead, 0, 7),
+                    new RaceDamage(MonsterRace.Spirit, 0, 9),
+                },
+                stats.RaceDamage?.ToArray());
         }
     }
 }

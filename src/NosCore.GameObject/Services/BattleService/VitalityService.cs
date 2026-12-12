@@ -46,7 +46,8 @@ public sealed class VitalityService(
         foreach (var card in cards)
         {
             var type = card.Type;
-            if (type != BCardType.CardType.Quest && type != BCardType.CardType.MaxHpmp && type != BCardType.CardType.Recovery)
+            if (type != BCardType.CardType.Quest && type != BCardType.CardType.MaxHpmp && type != BCardType.CardType.Recovery
+                && type != BCardType.CardType.DodgeRecoveryAndMaxHpMp)
             {
                 continue;
             }
@@ -75,6 +76,10 @@ public sealed class VitalityService(
                 case BCardEffect.RecoveryMaxHpDecreased: hpPercent -= value; break;
                 case BCardEffect.RecoveryMaxMpIncreased: mpPercent += value; break;
                 case BCardEffect.RecoveryMaxMpDecreased: mpPercent -= value; break;
+                case BCardEffect.MaxHpIncreased: hpPercent += value; break;
+                case BCardEffect.MaxHpDecreased: hpPercent -= value; break;
+                case BCardEffect.MaxMpIncreased: mpPercent += value; break;
+                case BCardEffect.MaxMpDecreased: mpPercent -= value; break;
 
                 // Subtype 51 moves both maxima together.
                 case BCardEffect.MaxHpmpMaximumHpmpIncreased: hp += value; mp += value; break;

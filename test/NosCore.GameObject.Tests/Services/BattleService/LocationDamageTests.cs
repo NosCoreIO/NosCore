@@ -98,6 +98,44 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void TheLandOfDeathMonsterBonusOnlyCountsInTheLandOfDeath()
+        {
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.IncreaseDamageToLODMonster, 8));
+
+            Character.MapInstance.MapInstanceType = MapInstanceType.LodInstance;
+
+            Assert.AreEqual(8, MonsterDamageWith(BCardEffect.IncreaseDamageToLODMonster, 8));
+            Assert.AreEqual(-8, MonsterDamageWith(BCardEffect.DecreaseDamageToLODMonster, 8));
+        }
+
+        [TestMethod]
+        public void TheSealedVesselAndGlacernonCardCountsItsGlacernonShareInGlacernon()
+        {
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.AttackInSealedVesselsAndGlacernon, 10, 5));
+
+            Character.MapInstance.IsAct4 = true;
+
+            Assert.AreEqual(5, MonsterDamageWith(BCardEffect.AttackInSealedVesselsAndGlacernon, 10, 5));
+            Assert.AreEqual(-5, MonsterDamageWith(BCardEffect.AttackReducedInSealedVesselsAndGlacernon, 10, 5));
+        }
+
+        [TestMethod]
+        public void HardcoreRaidBonusesOnlyCountInAHardcoreRaid()
+        {
+            Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+            var defence = StatsWith(BCardEffect.AllHardcoreRaidsDefence, 0).Defence;
+            Assert.IsTrue(defence > 0);
+
+            Assert.AreEqual(0, MonsterDamageWith(BCardEffect.AllHardcoreRaidsAttack, 12));
+            Assert.AreEqual(defence, StatsWith(BCardEffect.AllHardcoreRaidsDefence, 50).Defence);
+
+            Character.Group.IsHardcore = true;
+
+            Assert.AreEqual(12, MonsterDamageWith(BCardEffect.AllHardcoreRaidsAttack, 12));
+            Assert.AreEqual(defence + defence * 50 / 100, StatsWith(BCardEffect.AllHardcoreRaidsDefence, 50).Defence);
+        }
+
+        [TestMethod]
         public void GlacernonPvpBonusesOnlyCountInGlacernon()
         {
             Assert.AreEqual(0, StatsWith(BCardEffect.GlacernonPvpAttackIncreased, 40).PvpAttackPercent);

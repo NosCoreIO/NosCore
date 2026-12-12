@@ -34,6 +34,10 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session = await World.CreateSessionAsync();
             var catalog = World.Freeze<Mock<INpcCombatCatalog>>();
             catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(Array.Empty<BCardDto>());
+            catalog.Setup(c => c.GetSkillBCards(105)).Returns(new[]
+            {
+                new BCardDto { SkillVNum = 105, Type = BCardEffect.NoExperience.Type(), SubType = BCardEffect.NoExperience.SubType() }
+            });
             catalog.Setup(c => c.GetSkillBCards(104)).Returns(new[]
             {
                 new BCardDto
@@ -55,6 +59,20 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 new CharacterSkill { SkillVNum = PrimordialHistory.SkillVNum, Skill = PrimordialHistory };
 
             Assert.AreEqual(before + 5, _bonus.GetBonus(_session.Character).Experience);
+        }
+
+        [TestMethod]
+        public void ANoExperienceCardStopsEveryKindOfExperienceButNotReputation()
+        {
+            var skill = new SkillDto { SkillVNum = 105, SkillType = 0, CastId = 30 };
+            _session.Character.Skills[skill.SkillVNum] = new CharacterSkill { SkillVNum = skill.SkillVNum, Skill = skill };
+
+            var bonus = _bonus.GetBonus(_session.Character);
+
+            Assert.AreEqual(0, bonus.ApplyToExperience(100));
+            Assert.AreEqual(0, bonus.ApplyToJobExperience(100));
+            Assert.AreEqual(0, bonus.ApplyToHeroExperience(100));
+            Assert.AreEqual(100, bonus.ApplyToReputation(100));
         }
     }
 }

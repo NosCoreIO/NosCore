@@ -71,5 +71,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(hp - hp * 20 / 100, _session.Character.MaxHp);
         }
+
+        [TestMethod]
+        public async Task TypeHundredTenRaisesTheMaximumHpByAPercent()
+        {
+            var hp = _session.Character.MaxHp;
+            await _buffs.ApplyPermanentAsync(_session.Character, new CardDto { CardId = 3 },
+                [new BCardDto { Type = BCardType.CardType.DodgeRecoveryAndMaxHpMp, SubType = 31, FirstData = 30, CardId = 3 }]);
+
+            _vitality.Refresh(_session.Character);
+
+            Assert.AreEqual(hp + hp * 30 / 100, _session.Character.MaxHp);
+        }
     }
 }

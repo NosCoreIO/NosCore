@@ -9,13 +9,15 @@ using System;
 namespace NosCore.GameObject.Services.ExperienceService
 {
     // Percentages added to what a character earns. Job experience also takes the experience bonus.
-    public readonly record struct ExperienceBonus(int Experience, int JobExperience, int HeroExperience, int Reputation)
+    // NoExperience (129/31) zeroes every kind of experience but leaves reputation alone.
+    public readonly record struct ExperienceBonus(int Experience, int JobExperience, int HeroExperience, int Reputation,
+        bool NoExperience = false)
     {
-        public long ApplyToExperience(long amount) => Apply(amount, Experience);
+        public long ApplyToExperience(long amount) => NoExperience ? 0 : Apply(amount, Experience);
 
-        public long ApplyToJobExperience(long amount) => Apply(amount, Experience + JobExperience);
+        public long ApplyToJobExperience(long amount) => NoExperience ? 0 : Apply(amount, Experience + JobExperience);
 
-        public long ApplyToHeroExperience(long amount) => Apply(amount, HeroExperience);
+        public long ApplyToHeroExperience(long amount) => NoExperience ? 0 : Apply(amount, HeroExperience);
 
         public long ApplyToReputation(long amount) => Apply(amount, Reputation);
 
