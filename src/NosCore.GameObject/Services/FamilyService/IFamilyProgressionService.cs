@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Enumerations.Family;
+using System.Collections.Generic;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FamilyService
@@ -17,5 +18,11 @@ namespace NosCore.GameObject.Services.FamilyService
         /// <returns>null when the family does not exist.</returns>
         Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount,
             int? parameter);
+
+        // One request for a whole team, so a world that stops waiting part-way cannot leave the
+        // remaining members uncounted.
+        /// <returns>null when the family does not exist.</returns>
+        Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
+            FamilyQuestObjective objective, int? parameter);
     }
 }

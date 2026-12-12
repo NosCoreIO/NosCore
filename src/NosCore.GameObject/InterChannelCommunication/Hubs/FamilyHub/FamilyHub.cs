@@ -24,6 +24,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Hubs.FamilyHub
             int amount, int? parameter) =>
             familyProgressionService.AdvanceQuestsAsync(familyId, characterId, objective, amount, parameter);
 
+        public Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds,
+            FamilyQuestObjective objective, int? parameter) =>
+            familyProgressionService.AdvanceMembersQuestsAsync(familyId, characterIds, objective, parameter);
+
         public Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds) =>
             familyRecordService.CreateAsync(name, maxSize, headId, deputyIds);
 

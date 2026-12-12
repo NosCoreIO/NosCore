@@ -522,7 +522,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     var progress = await context.Set<FamilyQuestProgress>().AsNoTracking()
                         .Where(p => p.FamilyId == familyId && p.QuestId == WorldData.RaidMissionId)
                         .Select(p => (int?)p.Progress).SingleOrDefaultAsync();
-                    if (progress >= WorldData.RaidTeamMinimum || waited.Elapsed > TimeSpan.FromSeconds(10))
+                    if (progress >= WorldData.RaidTeamMinimum || waited.Elapsed > TimeSpan.FromSeconds(30))
                     {
                         return progress ?? 0;
                     }

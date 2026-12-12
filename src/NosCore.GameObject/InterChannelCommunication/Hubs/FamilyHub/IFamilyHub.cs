@@ -21,6 +21,9 @@ public interface IFamilyHub
 
     Task<FamilyExperienceGain?> AdvanceQuestsAsync(long familyId, long? characterId, FamilyQuestObjective objective, int amount, int? parameter);
 
+    Task<FamilyExperienceGain?> AdvanceMembersQuestsAsync(long familyId, IReadOnlyList<long> characterIds, FamilyQuestObjective objective,
+        int? parameter);
+
     Task<long?> CreateAsync(string name, byte maxSize, long headId, IReadOnlyList<long> deputyIds);
 
     Task<bool> DisbandAsync(long familyId, long headId);
