@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Event;
@@ -12,6 +13,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Arena;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -25,6 +27,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class TalentArenaTests
     {
         private const short SearchSeconds = 300;
+        private const int CallEffect = 4432;
 
         private static async Task<TestClient> InTheOpenArenaAsync(string name)
         {
@@ -126,6 +129,116 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             PacketAssert.AreEqual(Told(Game18NConstString.CanNotWatchWhileRegistered),
                 await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p.Message == Game18NConstString.CanNotWatchWhileRegistered, "the refusal"));
+        }
+
+        // Six players registered one after the other make two teams of three, in registration order, and
+        // the first of each team opens the match in the ring.
+        private static async Task<TestClient[]> InAMatchAsync()
+        {
+            var fighters = new TestClient[6];
+            try
+            {
+                fighters[0] = await InTheOpenArenaAsync("Caller");
+                for (var i = 1; i < fighters.Length; i++)
+                {
+                    fighters[i] = await ArenaTests.InTheArenaAsync($"Fighter{i}");
+                }
+
+                var registered = fighters.Select(f => f.Mark()).ToArray();
+                foreach (var fighter in fighters)
+                {
+                    await ArenaTests.RegisterAsync(fighter, NrunRunnerType.ArenaRegisterTalent);
+                }
+
+                var caller = fighters[0];
+                for (var tick = 0; tick < 40 && await caller.NoneSinceAsync<TaStPacket>(registered[0], p => p.Type == TaStType.Call,
+                         TimeSpan.FromMilliseconds(300)); tick++)
+                {
+                    await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(1));
+                }
+
+                await caller.ExpectSinceAsync<TaStPacket>(registered[0], p => p.Type == TaStType.Call, "the first bout");
+                for (var second = 0; second <= BoutCountdownSeconds; second++)
+                {
+                    await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(1));
+                }
+
+                return fighters;
+            }
+            catch
+            {
+                await LeaveAsync(fighters);
+                throw;
+            }
+        }
+
+        private const int BoutCountdownSeconds = 5;
+
+        private static async Task LeaveAsync(TestClient[] fighters)
+        {
+            foreach (var fighter in fighters.Where(f => f != null))
+            {
+                await fighter.DisposeAsync();
+            }
+        }
+
+        [TestMethod]
+        public async Task AFighterInTheRingCallsATeammateIn()
+        {
+            var fighters = await InAMatchAsync();
+            try
+            {
+                var (caller, teammate) = (fighters[0], fighters[1]);
+                var calling = caller.Mark();
+                var waiting = teammate.Mark();
+
+                await caller.SendAsync(new TaCallPacket { CalledIndex = 0 });
+
+                PacketAssert.AreEqual(new MsgiPacket
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.CalledByAnotherParticipant,
+                    ArgumentType = 4,
+                    Game18NArguments = { 3 },
+                }, await teammate.ExpectSinceAsync<MsgiPacket>(waiting, p => p.Message == Game18NConstString.CalledByAnotherParticipant,
+                    "told they are called"));
+                PacketAssert.AreEqual(new EffectPacket { EffectType = VisualType.Player, VisualEntityId = caller.CharacterId, Id = CallEffect },
+                    await caller.ExpectSinceAsync<EffectPacket>(calling, p => p.Id == CallEffect, "the call shown on the caller"));
+
+                var arriving = teammate.Mark();
+                for (var second = 0; second < 10 && await teammate.NoneSinceAsync<TaTPacket>(arriving, null, TimeSpan.FromMilliseconds(300));
+                     second++)
+                {
+                    await Harness.Stack.AdvanceClockAsync(ArenaTests.OwnClock, TimeSpan.FromSeconds(1));
+                }
+
+                PacketAssert.AreEqual(new TaTPacket { CharacterId = teammate.CharacterId, Seconds = 30 },
+                    await teammate.ExpectSinceAsync<TaTPacket>(arriving, null, "the teammate in the ring for the call"));
+            }
+            finally
+            {
+                await LeaveAsync(fighters);
+            }
+        }
+
+        [TestMethod]
+        public async Task ABenchedFighterCannotCall()
+        {
+            var fighters = await InAMatchAsync();
+            try
+            {
+                var (benched, teammate) = (fighters[1], fighters[2]);
+                var calling = teammate.Mark();
+
+                await benched.SendAsync(new TaCallPacket { CalledIndex = 1 });
+
+                Assert.IsTrue(await teammate.NoneSinceAsync<MsgiPacket>(calling, p => p.Message == Game18NConstString.CalledByAnotherParticipant,
+                    TimeSpan.FromSeconds(1)), "a fighter on the bench called a teammate");
+            }
+            finally
+            {
+                await LeaveAsync(fighters);
+            }
         }
 
         [TestMethod]
