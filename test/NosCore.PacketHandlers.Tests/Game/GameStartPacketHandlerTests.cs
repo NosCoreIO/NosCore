@@ -101,7 +101,7 @@ namespace NosCore.PacketHandlers.Tests.Game
                 SkillService.Object,
                 new NosCore.Algorithm.FamilyExperienceService.FamilyExperienceService(),
                 Logger.Object,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object,
+                TestLocalizers.Log,
                 BuffService.Object,
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
                 World.Create<NosCore.GameObject.Services.CharacterRankingService.CharacterRankingService>(),

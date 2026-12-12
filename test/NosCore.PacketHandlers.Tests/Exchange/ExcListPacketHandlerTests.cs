@@ -5,7 +5,6 @@
 //
 
 using NosCore.GameObject.Ecs;
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
@@ -23,7 +22,6 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -55,8 +53,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
                 new Item { Type = NoscorePocketType.Main, VNum = 1013, IsTradable = false }
             };
-            ItemProvider = new ItemGenerationService(new ItemCatalog(items),
-                NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            ItemProvider = World.CreateItemGenerator(items);
 
             Handler = World.Create<ExcListPacketHandler>();
         }

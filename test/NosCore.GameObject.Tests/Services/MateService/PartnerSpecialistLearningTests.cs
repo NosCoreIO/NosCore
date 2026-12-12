@@ -7,12 +7,10 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Algorithm.PartnerSkillRankService;
-using NosCore.Algorithm.RarityPointService;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -55,14 +53,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(0);
-            _items = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item
                 {
                     Type = NoscorePocketType.Equipment, VNum = PartnerSpecialist, ItemType = ItemType.Specialist,
                     EquipmentSlot = EquipmentType.Sp, ItemSubType = 4, Morph = 2041, PartnerSkillSet = SkillSet
                 }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
             World.Inject(new List<SkillDto>
             {
                 new() { SkillVNum = 1315, CastId = 0, SkillType = 5, UpgradeType = SkillSet },

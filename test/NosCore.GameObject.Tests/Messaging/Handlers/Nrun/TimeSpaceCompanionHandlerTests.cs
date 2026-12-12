@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, catalog, new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object));
+                TestLocalizers.Log));
 
             _room = World.MapInstanceGeneratorService.CreateMapInstance(
                 new GameObject.Map.Map

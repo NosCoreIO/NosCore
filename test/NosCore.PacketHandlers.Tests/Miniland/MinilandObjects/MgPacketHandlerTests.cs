@@ -5,7 +5,6 @@
 //
 
 using NosCore.Core.Dao;
-using NosCore.Algorithm.RarityPointService;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
@@ -34,7 +33,6 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.GameObject.Services.UpgradeService;
@@ -103,10 +101,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             var miniland = _minilandProvider.GetMiniland(_session.Character.CharacterId);
             var mapInstance = World.GetMap(miniland.MapInstanceId);
             _session.Character.MapInstance = mapInstance;
-            _itemProvider = new ItemGenerationService(
-                new ItemCatalog(MinilandItems),
-                NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            _itemProvider = World.CreateItemGenerator(MinilandItems);
             World.Inject(_mailHub.Object);
             _mgPacketHandler = new MgPacketHandler(_minilandProvider, new MinigameService(_itemProvider, MinigameRewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>()));

@@ -17,6 +17,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -51,7 +52,7 @@ namespace NosCore.Parser.Tests
                 })
                 .ReturnsAsync(true);
             _parser = new NpcTalkParser(talks.Object, buttons.Object, NullLoggerFactory.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         [TestInitialize]

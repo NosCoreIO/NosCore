@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
                     World.Create<UseQuestHandler>(),
                     World.Create<WearQuestHandler>()
                 },
-                NullLogger<ItemQuestProgressHandler>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<ItemQuestProgressHandler>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]

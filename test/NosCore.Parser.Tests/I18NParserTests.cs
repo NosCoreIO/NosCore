@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -46,7 +47,7 @@ namespace NosCore.Parser.Tests
                 })
                 .ReturnsAsync(true);
             _parser = new I18NParser<I18NActDescDto, int>(dao.Object, NullLogger<I18NParser<I18NActDescDto, int>>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         [TestCleanup]

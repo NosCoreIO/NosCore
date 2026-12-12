@@ -19,6 +19,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
 using SpecLight;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -61,7 +62,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<TeamBlessingMemberDto>>(r => _members.AddRange(r))
                 .ReturnsAsync(true);
             _parser = new TeamBlessingParser(cards.Object, monsters.Object, blessings.Object, members.Object,
-                NullLoggerFactory.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLoggerFactory.Instance, TestLocalizers.Log);
             _cards.AddRange(new short[] { 1000, 1004 }.Select(id => new CardDto { CardId = id }));
             _monsters.AddRange(new short[] { 156, 769, 1384, 844, 176, 581, 1446, 2618 }
                 .Select(vnum => new NpcMonsterDto { NpcMonsterVNum = vnum }));

@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void MissWhenDodgeRollLanding()
         {
-            var calc = new DamageCalculator(Rng(doubles: new[] { 0.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService()); // 0 * 100 = 0, <= 79 = dodge
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 0.0 }).Object); // 0 * 100 = 0, <= 79 = dodge
             var attacker = StatsBuilder.Default() with { HitRate = 0, Class = CharacterClassType.Swordsman };
             var defender = StatsBuilder.Default() with { DefenceDodge = 100 };
 
@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             // Type 2 (magic) skill skips dodge entirely. Even with insane
             // defender dodge the hit lands.
-            var calc = new DamageCalculator(Rng(doubles: new[] { 0.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 0.0, 1.0 }, ints: new[] { 100 }).Object);
             var attacker = StatsBuilder.Default() with { Class = CharacterClassType.Mage, MinHit = 100, MaxHit = 100 };
             var defender = StatsBuilder.Default() with { DefenceDodge = 999 };
 
@@ -79,9 +79,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsBuilder.Default() with { Class = CharacterClassType.Mage, MinHit = 100, MaxHit = 100, MinMagic = 500, MaxMagic = 500 };
 
-            var magic = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var magic = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MagicSkill);
-            var melee = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var melee = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object)
                 .Calculate(attacker with { Class = CharacterClassType.Swordsman }, StatsBuilder.Default(), MeleeSkill);
 
             Assert.IsTrue(magic.Damage > melee.Damage + 300, $"magic {magic.Damage}, melee {melee.Damage}");
@@ -97,9 +97,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
             var defender = StatsBuilder.Default() with { MagicDefence = 0 };
 
-            var weaponRolledHigh = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 200 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var weaponRolledHigh = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 200 }).Object)
                 .Calculate(mage with { WeaponMinHit = 100, WeaponMaxHit = 200 }, defender, MagicSkill);
-            var atMagicMax = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var atMagicMax = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object)
                 .Calculate(mage with { MinMagic = 150 }, defender, MagicSkill);
 
             Assert.AreEqual(atMagicMax.Damage, weaponRolledHigh.Damage);
@@ -112,8 +112,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [DataRow(false, 100, 0.0, false)]
         public void OnlyAPlayerCallsTheOnyxDragon(bool isPlayer, int chance, double roll, bool expected)
         {
-            var calc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0, roll }, ints: new[] { 100 }).Object,
-                new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0, roll }, ints: new[] { 100 }).Object);
             var attacker = StatsBuilder.Default() with
             {
                 IsPlayer = isPlayer, HitRate = 100, MinHit = 100, MaxHit = 100, OnyxDragonChance = chance
@@ -130,7 +129,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             // Big armor, small hit — damage should floor (it is randomised in 1..5 when
             // total < 5 so we can't assert exact, but it must be positive).
-            var calc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 50, 3 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 50, 3 }).Object);
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 50, MaxHit = 50 };
             var defender = StatsBuilder.Default() with { Defence = 9999, DefenceDodge = 0 };
 
@@ -148,9 +147,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var attacker = StatsBuilder.Default() with { Level = level, Morale = 0, HitRate = 100, MinHit = 100, MaxHit = 100 };
             var defender = StatsBuilder.Default() with { IsPlayer = defenderIsPlayer, Level = 0, DefenceDodge = 0 };
 
-            var result = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var result = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, defender, MeleeSkill);
-            var withoutLevel = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var withoutLevel = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker with { Level = 1 }, defender, MeleeSkill);
 
             Assert.AreEqual(withoutLevel.Damage + extra, result.Damage);
@@ -160,7 +159,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void CriticalBoostsDamage()
         {
             // Hit roll 1.0 (no dodge), crit roll 0.0 (crit lands, critChance=100).
-            var calc = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object);
             var attacker = StatsBuilder.Default() with
             {
                 HitRate = 100, MinHit = 100, MaxHit = 100,
@@ -184,9 +183,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CriticalChance = 100, CriticalRate = 200,
             };
 
-            var full = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var full = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MeleeSkill);
-            var halved = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var halved = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default() with { CriticalDamageReceived = -50 }, MeleeSkill);
 
             var baseDamage = full.Damage / 3;
@@ -206,9 +205,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CriticalChance = 100, CriticalRate = 200,
             };
 
-            var plain = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var plain = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MeleeSkill);
-            var scaled = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var scaled = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker with { FinalCriticalDamagePercent = dealt },
                     StatsBuilder.Default() with { FinalCriticalDamageTakenPercent = taken }, MeleeSkill);
 
@@ -220,9 +219,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100 };
 
-            var plain = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var plain = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MeleeSkill);
-            var scaled = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var scaled = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker with { FinalCriticalDamagePercent = 50 }, StatsBuilder.Default(), MeleeSkill);
 
             Assert.AreEqual(SuPacketHitMode.SuccessAttack, scaled.HitMode);
@@ -238,9 +237,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CriticalChance = 10, CriticalRate = 200,
             };
 
-            var plain = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.25 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var plain = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.25 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MeleeSkill);
-            var exposed = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.25 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var exposed = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.25 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default() with { CriticalReceivedChance = 20 }, MeleeSkill);
 
             Assert.AreEqual(SuPacketHitMode.SuccessAttack, plain.HitMode);
@@ -256,7 +255,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 CriticalChance = 30, CriticalRate = 200,
             };
 
-            var guarded = new DamageCalculator(Rng(doubles: new[] { 1.0, 0.25 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var guarded = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 0.25 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default() with { CriticalReceivedChance = -10 }, MeleeSkill);
 
             Assert.AreEqual(SuPacketHitMode.SuccessAttack, guarded.HitMode);
@@ -352,11 +351,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 ChanceDamageTaken = new[] { new ChanceDamageTaken(30, -50, null) },
             };
 
-            var full = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var full = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MeleeSkill);
-            var halved = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0, 0.1 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var halved = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0, 0.1 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, guarded, MeleeSkill);
-            var unlucky = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0, 0.5 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var unlucky = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0, 0.5 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, guarded, MeleeSkill);
 
             Assert.AreEqual(full.Damage / 2, halved.Damage);
@@ -372,9 +371,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 ChanceDamageTaken = new[] { new ChanceDamageTaken(100, -50, AttackKind.Magical) },
             };
 
-            var full = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var full = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default(), MeleeSkill);
-            var melee = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var melee = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0, 0.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, magicGuard, MeleeSkill);
 
             Assert.AreEqual(full.Damage, melee.Damage);
@@ -389,7 +388,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 RaceDamage = new[] { new RaceDamage(MonsterRace.HighLevel, (byte)MonsterRaceType.Plant, 50) },
             };
             Func<CombatStats, int> hit = defender =>
-                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                     .Calculate(attacker, defender, MeleeSkill).Damage;
 
             var plant = StatsBuilder.Default() with { Race = MonsterRace.HighLevel, RaceType = (byte)MonsterRaceType.Plant };
@@ -470,7 +469,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100 };
             var dodger = StatsBuilder.Default() with { GuaranteedDodgeChance = 100 };
 
-            var result = new DamageCalculator(Rng(doubles: new[] { 0.0, 0.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var result = TestDamageCalculator.With(Rng(doubles: new[] { 0.0, 0.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, dodger, MeleeSkill with { AmbushDamage = 300 });
 
             Assert.AreEqual(0, result.Damage);
@@ -481,7 +480,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, MapBossDamagePercent = 20 };
             Func<CombatStats, int> hit = defender =>
-                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                     .Calculate(attacker, defender, MeleeSkill).Damage;
 
             var full = hit(StatsBuilder.Default());
@@ -493,7 +492,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void AHugeHitWithAMapBossBonusDoesNotWrap()
         {
             var attacker = StatsBuilder.Default() with { HitRate = 100, MinHit = 1_000_000_000, MaxHit = 1_000_000_000, MapBossDamagePercent = 200 };
-            var damage = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+            var damage = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object)
                 .Calculate(attacker, StatsBuilder.Default() with { IsMapBoss = true }, MeleeSkill).Damage;
 
             Assert.IsTrue(damage > 1_000_000_000, $"got {damage}");
@@ -502,13 +501,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void MoraleAddsFlatDamage()
         {
-            var calc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object);
             var without = calc.Calculate(
                 StatsBuilder.Default() with { HitRate = 100, MinHit = 10, MaxHit = 10, Morale = 10 },
                 StatsBuilder.Default() with { Level = 0 },
                 MeleeSkill);
 
-            var calc2 = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc2 = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object);
             var with = calc2.Calculate(
                 StatsBuilder.Default() with { HitRate = 100, MinHit = 10, MaxHit = 10, Morale = 50 },
                 StatsBuilder.Default() with { Level = 0 },
@@ -520,8 +519,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void ElementBonusAddsDamage()
         {
-            var baseCalc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
-            var elementCalc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var baseCalc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object);
+            var elementCalc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 100 }).Object);
             var skill = MeleeSkill with { Element = 1 };
 
             var baseline = baseCalc.Calculate(
@@ -547,7 +546,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
             var skill = MeleeSkill with { Element = 1 };
             DamageResult HitThrough(int defence) =>
-                new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService())
+                TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object)
                     .Calculate(attacker, StatsBuilder.Default() with { Element = 2, Defence = defence }, skill);
 
             Assert.AreEqual(100, HitThrough(0).Damage - HitThrough(100).Damage);
@@ -558,7 +557,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var monster = StatsBuilder.Default() with { HitRate = 100, MinHit = 100, MaxHit = 100, Level = 30, Morale = 30, Element = 4, ElementRate = 50 };
             var player = StatsBuilder.Default() with { IsPlayer = true, Level = 60, Defence = 1000, Element = 3, DarkResistance = 10 };
-            var calc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }).Object);
 
             var hit = calc.Calculate(monster, player, MeleeSkill with { Element = 4 });
 
@@ -569,8 +568,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void AMonstersHitGetsNoFlatBonusFromItsClass()
         {
-            var advCalc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
-            var otherCalc = new DamageCalculator(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            var advCalc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object);
+            var otherCalc = TestDamageCalculator.With(Rng(doubles: new[] { 1.0, 1.0 }, ints: new[] { 10 }).Object);
 
             var adv = advCalc.Calculate(
                 StatsBuilder.Default() with { HitRate = 100, MinHit = 10, MaxHit = 10, Class = CharacterClassType.Adventurer },
@@ -600,7 +599,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
 
         private static int Hit(CombatStats attacker, CombatStats defender, SkillInfo skill, double roll = 0.5) =>
-            new DamageCalculator(Rng(doubles: new[] { roll, roll }).Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService()).Calculate(attacker, defender, skill).Damage;
+            TestDamageCalculator.With(Rng(doubles: new[] { roll, roll }).Object).Calculate(attacker, defender, skill).Damage;
 
         // A naked level 10 swordsman's basic attack does 32 to a chicken: 26 + 15 - 18 + (10 - 1).
         [TestMethod]

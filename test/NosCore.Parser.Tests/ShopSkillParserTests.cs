@@ -18,6 +18,7 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -42,7 +43,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<ShopSkillDto>>(_saved.AddRange)
                 .ReturnsAsync(true);
             _parser = new ShopSkillParser(shopSkillDao.Object, shopDao.Object,
-                new Mock<ILogger<ShopSkillParser>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                new Mock<ILogger<ShopSkillParser>>().Object, TestLocalizers.Log);
         }
 
         [TestMethod]

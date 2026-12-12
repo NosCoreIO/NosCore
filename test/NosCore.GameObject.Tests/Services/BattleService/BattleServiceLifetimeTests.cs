@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISavedLocationService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
                 new Mock<IRandomProvider>().Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
 
             Assert.IsTrue(await service.Hit(session.Character, monster, new HitArguments { SkillId = 7 }));
 

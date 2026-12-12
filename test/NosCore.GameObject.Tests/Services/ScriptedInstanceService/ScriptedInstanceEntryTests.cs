@@ -4,8 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
@@ -40,9 +38,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _items = new ItemGenerationService(
-                new ItemCatalog(new List<ItemDto> { new() { VNum = SeedVnum, Type = NoscorePocketType.Etc } }),
-                NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            _items = World.CreateItemGenerator(new List<ItemDto> { new() { VNum = SeedVnum, Type = NoscorePocketType.Etc } });
         }
 
         private static ScriptedInstance Needing(short amount) => new()

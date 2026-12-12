@@ -22,6 +22,7 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -63,7 +64,7 @@ namespace NosCore.Parser.Tests
                 .ToList());
 
             _parser = new RecipeParser(_recipeDao.Object, _recipeItemDao.Object, mapNpcDao.Object, itemDao.Object,
-                new Mock<ILogger<RecipeParser>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                new Mock<ILogger<RecipeParser>>().Object, TestLocalizers.Log);
         }
 
         private static List<IPacket> Packets(params IPacket[] packets) => [.. packets];

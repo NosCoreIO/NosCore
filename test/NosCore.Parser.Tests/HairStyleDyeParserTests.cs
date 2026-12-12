@@ -15,6 +15,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -37,7 +38,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<HairStyleDyeDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
             _parser = new HairStyleDyeParser(items.Object, rows.Object, NullLogger<HairStyleDyeParser>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         [TestMethod]

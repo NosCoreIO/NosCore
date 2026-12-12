@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
             World.DistanceCalculator, World.Create<INpcCombatCatalog>(), new Mock<IRandomProvider>().Object,
             new Mock<IMonsterChatterService>().Object, World.Clock, World.Create<ISkillCatalog>(),
-            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object)
+            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, TestLocalizers.Log)
             .TickAsync(_meteorite);
 
         private List<MonsterComponentBundle> Meteorites() => _map.EnumerateMonsters()

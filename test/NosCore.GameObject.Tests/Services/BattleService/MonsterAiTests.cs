@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 _chatter.Object,
                 World.Clock,
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([]),
-                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]
@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<IMonsterChatterService>().Object,
                 new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0)),
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([]),
-                new Mock<IBuffService>().Object, new Mock<ILogger<MonsterAi>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                new Mock<IBuffService>().Object, new Mock<ILogger<MonsterAi>>().Object, TestLocalizers.Log);
 
             Assert.IsNotNull(ai);
             Assert.IsInstanceOfType(ai, typeof(IMonsterAi));
@@ -274,7 +274,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, new Mock<IRandomProvider>().Object, _chatter.Object, World.Clock,
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([]),
-                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 2);
             _session.Character.Invisible = true;
@@ -612,7 +612,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var ai = new MonsterAi(_battle.Object, _aggro, pathfinding.Object, World.SessionRegistry,
                 World.DistanceCalculator, _catalog.Object,
                 new Mock<IRandomProvider>().Object, _chatter.Object, World.Clock, new NosCore.GameObject.Services.SkillService.SkillCatalog([]),
-                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
             var monster = SpawnMonster(4, 1);
             PlacePlayer(4, 5);
 
@@ -758,7 +758,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = 567, Range = 1, TargetType = 1, HitType = hitType, TargetRange = 10 }]),
-                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
             var monster = SpawnMonster(4, 1, m => m.CanWalk = false);
             PlacePlayer(4, 5);
             _aggro.AddThreat(monster, _session.Character, 10);
@@ -892,7 +892,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
                 new NosCore.GameObject.Services.SkillService.SkillCatalog(skills),
-                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
         }
 
         private void CastsSkill(short skillVnum, Times times) =>
@@ -913,7 +913,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
                 World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = 50, CastId = 3, Range = 2, Cooldown = 100, CastTime = 10 }]),
-                _buffs, NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
             var cast = new TaskCompletionSource<bool>();
             _battle.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.Is<HitArguments>(a => a.SkillId == 3)))
                 .Returns(cast.Task);

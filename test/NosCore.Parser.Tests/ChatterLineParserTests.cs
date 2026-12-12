@@ -16,6 +16,7 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -32,7 +33,7 @@ namespace NosCore.Parser.Tests
                 .ReturnsAsync(true);
 
             await new ChatterLineParser(dao.Object, NullLogger<ChatterLineParser>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).InsertChatterLinesAsync();
+                TestLocalizers.Log).InsertChatterLinesAsync();
 
             Assert.AreEqual(ChatterLineParser.Lines.Sum(group => group.Value.Length), saved.Count);
             Assert.AreEqual(saved.Count, saved.Select(line => line.ChatterLineId).Distinct().Count());

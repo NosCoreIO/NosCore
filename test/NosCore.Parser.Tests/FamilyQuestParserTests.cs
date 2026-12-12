@@ -18,6 +18,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -38,7 +39,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<FamilyQuestDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
             _parser = new FamilyQuestParser(dao.Object, NullLoggerFactory.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         [TestCleanup]

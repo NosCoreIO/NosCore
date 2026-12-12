@@ -15,6 +15,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -36,7 +37,7 @@ namespace NosCore.Parser.Tests
             items.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ItemDto>>()))
                 .Callback<IEnumerable<ItemDto>>(rows => _savedItems.AddRange(rows))
                 .ReturnsAsync(true);
-            _parser = new PartnerSpecialistNameParser(items.Object, NullLogger<PartnerSpecialistNameParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            _parser = new PartnerSpecialistNameParser(items.Object, NullLogger<PartnerSpecialistNameParser>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]

@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISavedLocationService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
                 new Mock<IRandomProvider>().Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
             _origin = new FakeEntity { Hp = 100, VisualId = 1 };
         }
 

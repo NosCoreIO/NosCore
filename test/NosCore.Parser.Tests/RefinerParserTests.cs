@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -40,7 +41,7 @@ namespace NosCore.Parser.Tests
             rolls.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RollGeneratedItemDto>>()))
                 .Callback<IEnumerable<RollGeneratedItemDto>>(rows => _savedRolls.AddRange(rows))
                 .ReturnsAsync(true);
-            _parser = new RefinerParser(items.Object, rolls.Object, NullLogger<RefinerParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            _parser = new RefinerParser(items.Object, rolls.Object, NullLogger<RefinerParser>.Instance, TestLocalizers.Log);
             _items.AddRange(Enumerable.Range(1014, 13).Select(v => new ItemDto { VNum = (short)v }));
         }
 

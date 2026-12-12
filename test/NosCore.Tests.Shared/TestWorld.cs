@@ -348,6 +348,13 @@ namespace NosCore.Tests.Shared
 
         public IItemGenerationService GenerateItemProvider() => Create<ItemGenerationService>();
 
+        /// <summary>An item generator over <paramref name="items"/> instead of <see cref="ItemList"/>.</summary>
+        public ItemGenerationService CreateItemGenerator(List<ItemDto> items) => CreateItemGenerator(new ItemCatalog(items));
+
+        public ItemGenerationService CreateItemGenerator(IItemCatalog catalog) =>
+            new(catalog, NullLoggerFactory.Instance, LogLanguageLocalizer, new Algorithm.RarityPointService.RarityPointService(),
+                new GameObject.Services.BattleService.RandomProvider());
+
         public NpcDialogService NpcDialogService => Create<NpcDialogService>();
 
         public GameObject.Services.ScriptedInstanceService.TimeSpaceRunHost CreateTimeSpaceRunHost(

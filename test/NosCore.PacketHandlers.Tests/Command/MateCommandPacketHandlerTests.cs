@@ -6,7 +6,6 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using Moq;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations.Character;
@@ -48,7 +47,7 @@ namespace NosCore.PacketHandlers.Tests.Command
             World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(monsters));
             World.Inject<IMateService>(new MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object));
+                TestLocalizers.Log));
             Handler = World.Create<MateCommandPacketHandler>();
         }
 

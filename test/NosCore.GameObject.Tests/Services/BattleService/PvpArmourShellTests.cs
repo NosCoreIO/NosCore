@@ -7,9 +7,6 @@
 using System;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Algorithm.DodgeChanceService;
-using NosCore.Algorithm.MonsterLevelDamageService;
-using NosCore.Algorithm.UpgradeBonusService;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
@@ -27,7 +24,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var random = new Mock<IRandomProvider>();
             random.Setup(r => r.NextDouble()).Returns(roll);
             random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(0);
-            return new DamageCalculator(random.Object, new MonsterLevelDamageService(), new UpgradeBonusService(), new DodgeChanceService());
+            return TestDamageCalculator.With(random.Object);
         }
 
         private static CombatStats Attacker(CharacterClassType cls = CharacterClassType.Swordsman, PvpShellStats shell = default) => new()

@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<ISavedLocationService>().Object,
                 _stats.Object,
                 _random.Object,
-                NullLogger<NosCore.GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<NosCore.GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
         }
 
         private async Task<(FakeEntity Origin, FakeEntity Target, FakeEntity Bystander)> SurroundedAsync(int chance, int roll, byte skillArea = 0)

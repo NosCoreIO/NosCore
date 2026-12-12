@@ -14,6 +14,7 @@ using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -48,7 +49,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<InstantCombatDropDto>>(rows => _savedDrops.AddRange(rows))
                 .ReturnsAsync(true);
             _parser = new InstantCombatParser(monsters.Object, drops.Object, NullLogger<InstantCombatParser>.Instance,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                TestLocalizers.Log);
         }
 
         [TestMethod]

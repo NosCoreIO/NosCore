@@ -434,7 +434,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
             World.DistanceCalculator, World.Create<INpcCombatCatalog>(), new Mock<IRandomProvider>().Object,
             new Mock<IMonsterChatterService>().Object, World.Clock, new GameObject.Services.SkillService.SkillCatalog([]),
-            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
 
         private async Task TheAllyDeals_DamageToTheMonster(int damage)
         {

@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new SavedLocationService(_buffService.Object),
                 new Mock<IBattleStatsProvider>().Object,
                 _random.Object,
-                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]

@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -43,7 +44,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<ItemSummonDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
             _parser = new ItemSummonParser(items.Object, monsters.Object, rows.Object,
-                NullLogger<ItemSummonParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<ItemSummonParser>.Instance, TestLocalizers.Log);
             _monsters.AddRange(Enumerable.Range(SealedPinkJelly, 20).Select(v => new NpcMonsterDto { NpcMonsterVNum = (short)v }));
         }
 

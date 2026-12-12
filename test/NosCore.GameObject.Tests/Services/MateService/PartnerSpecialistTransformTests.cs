@@ -4,11 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -65,7 +63,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _session.Character.MapInstance = World.GetBaseMap(0);
             _onlookers = new Mock<ISessionGroup>();
             _session.Character.MapInstance.Sessions = _onlookers.Object;
-            _items = new ItemGenerationService(new ItemCatalog(new List<ItemDto>
+            _items = World.CreateItemGenerator(new List<ItemDto>
             {
                 new Item
                 {
@@ -78,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                     Type = NoscorePocketType.Equipment, VNum = PlayerSpecialist, ItemType = ItemType.Specialist,
                     EquipmentSlot = EquipmentType.Sp, ItemSubType = 0, Morph = 1
                 }
-            }), NullLoggerFactory.Instance, World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            });
             World.Inject(new List<SkillDto>
             {
                 new() { SkillVNum = 1317, CastId = 2, SkillType = 5, UpgradeType = SkillSet },

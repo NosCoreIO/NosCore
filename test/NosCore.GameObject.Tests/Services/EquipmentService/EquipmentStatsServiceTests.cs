@@ -4,13 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Algorithm.RarityPointService;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -179,8 +177,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
-            _items = new ItemGenerationService(new ItemCatalog(Catalog), NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            _items = World.CreateItemGenerator(Catalog);
             _options = new List<EquipmentOptionDto>();
             _optionReads = 0;
             var optionDao = new Mock<IDao<EquipmentOptionDto, Guid>>();

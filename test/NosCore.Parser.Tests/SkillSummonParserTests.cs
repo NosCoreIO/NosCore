@@ -15,6 +15,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.I18N;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -55,7 +56,7 @@ namespace NosCore.Parser.Tests
                     return deleted;
                 });
             _parser = new SkillSummonParser(skills.Object, monsters.Object, rows.Object,
-                NullLogger<SkillSummonParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<SkillSummonParser>.Instance, TestLocalizers.Log);
             _monsters.Add(new NpcMonsterDto { NpcMonsterVNum = FirstMeteorite });
             _monsters.Add(new NpcMonsterDto { NpcMonsterVNum = SecondMeteorite });
         }

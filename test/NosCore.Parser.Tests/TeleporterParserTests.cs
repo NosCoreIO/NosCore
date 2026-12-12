@@ -24,6 +24,7 @@ using SpecLight;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -58,7 +59,7 @@ namespace NosCore.Parser.Tests
                 new() { MapNpcId = 6105, MapId = 49, VNum = 856, Dialog = 1, MapX = 60, MapY = 60 },
             });
             _parser = new TeleporterParser(_teleporterDao.Object, mapNpcDao.Object,
-                new Mock<ILogger<TeleporterParser>>().Object, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                new Mock<ILogger<TeleporterParser>>().Object, TestLocalizers.Log);
         }
 
         [TestMethod]

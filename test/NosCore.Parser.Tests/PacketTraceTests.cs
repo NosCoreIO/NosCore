@@ -54,7 +54,7 @@ namespace NosCore.Parser.Tests
             await File.WriteAllLinesAsync(_file, Session.Select(serializer.Serialize));
 
             var read = await new PacketTrace(new Mock<ILogger<PacketTrace>>().Object,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).ReadAsync(_file);
+                TestLocalizers.Log).ReadAsync(_file);
 
             CollectionAssert.AreEqual(Session.Select(p => p.GetType()).ToList(), read.Select(p => p.GetType()).ToList());
             Assert.AreEqual((short)1, ((AtPacket)read[0]).MapId);
@@ -76,7 +76,7 @@ namespace NosCore.Parser.Tests
             await File.WriteAllLinesAsync(_file, [new Serializer([typeof(DelayPacket), typeof(ClientGuriPacket)]).Serialize(delay)]);
 
             var read = await new PacketTrace(new Mock<ILogger<PacketTrace>>().Object,
-                new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object).ReadAsync(_file);
+                TestLocalizers.Log).ReadAsync(_file);
 
             PacketAssert.AreEqual(new GuriMapTeleporterPacket { DestinationX = 22, DestinationY = 72, NpcId = 5980 },
                 (GuriMapTeleporterPacket)read.OfType<DelayPacket>().Single().Packet.NotNull());

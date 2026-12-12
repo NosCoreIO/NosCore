@@ -5,7 +5,6 @@
 //
 
 using NosCore.Core.Dao;
-using NosCore.Algorithm.RarityPointService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Dao.Interfaces;
@@ -96,10 +95,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             _session.Character.MapInstance = mapInstance;
             _warehouseHubMock = new Mock<IWarehouseHub>();
             _itemInstanceDaoMock = new Mock<IDao<IItemInstanceDto?, Guid>>();
-            _itemProvider = new ItemGenerationService(
-                new ItemCatalog(MinilandItems),
-                NullLoggerFactory.Instance,
-                World.LogLanguageLocalizer, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
+            _itemProvider = World.CreateItemGenerator(MinilandItems);
             _useobjPacketHandler = new UseobjPacketHandler(_minilandProvider,
                 new PersonalWarehouseService(new WarehouseTransferService(_warehouseHubMock.Object, _itemInstanceDaoMock.Object,
                     new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _itemProvider, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,

@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Threading.Tasks;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -48,7 +49,7 @@ namespace NosCore.Parser.Tests
                 .Callback<IEnumerable<NpcExchangeMaterialDto>>(rows => Upsert(_materials, rows, r => r.NpcExchangeMaterialId))
                 .ReturnsAsync(true);
             _parser = new NpcExchangeParser(items.Object, exchanges.Object, materials.Object,
-                NullLogger<NpcExchangeParser>.Instance, new Mock<ILogLanguageLocalizer<LogLanguageKey>>().Object);
+                NullLogger<NpcExchangeParser>.Instance, TestLocalizers.Log);
         }
 
         [TestMethod]
