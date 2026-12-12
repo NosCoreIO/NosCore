@@ -21,7 +21,6 @@ namespace NosCore.Data.Enumerations.I18N
         PARSE_TIMESPACES,
         PARSE_ITEMS,
         PARSE_NPCMONSTERS,
-        PARSE_NPCMONSTERDATA,
         PARSE_CARDS,
         PARSE_SKILLS,
         PARSE_MAPNPCS,

@@ -395,9 +395,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Vuoi sincronizzare le entità Mostri?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>Vuoi sincronizzare i dati delle entità Npc-Mostri?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>Vuoi sinronizzare le entità Npc?</value>
   </data>

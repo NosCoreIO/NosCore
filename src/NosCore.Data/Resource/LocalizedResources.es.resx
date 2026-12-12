@@ -338,9 +338,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Â¿Quieres analizar los Monstruos?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>Â¿Quieres analizar los Datos de los NPCs Monstruos (NPCMonsterData)?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>Â¿Quieres analizar los NPCs Monstruos (NPCsMonsters)?</value>
   </data>

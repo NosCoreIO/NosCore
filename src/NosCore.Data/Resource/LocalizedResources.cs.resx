@@ -328,9 +328,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Chceš nahrát Monstra?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>Chceš nahrát NPCMonsterData?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>Chceš nahrát NPCMonsters?</value>
   </data>

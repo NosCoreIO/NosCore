@@ -174,9 +174,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Voulez-vous analyser les monstres ?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>Voulez-vous analyser NpcMonsterData ?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>Voulez-vous analyser les pnj ?</value>
   </data>

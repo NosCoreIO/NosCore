@@ -387,9 +387,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Möchtest du die NpcMonster laden?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>Möchtest du die NpcMonsterDaten laden?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>Möchtest du die Npc's laden?</value>
   </data>

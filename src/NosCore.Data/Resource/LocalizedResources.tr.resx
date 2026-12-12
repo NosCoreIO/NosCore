@@ -333,9 +333,6 @@
   <data name="PARSE_MONSTERS" xml:space="preserve">
     <value>Canavarları işlemek (aktarmak) istiyor musun?</value>
   </data>
-  <data name="PARSE_NPCMONSTERDATA" xml:space="preserve">
-    <value>NPC/Canavar bilgilerini işlemek (aktarmak) istiyor musun?</value>
-  </data>
   <data name="PARSE_NPCMONSTERS" xml:space="preserve">
     <value>NPC'leri işlemek (aktarmak) istiyor musun?</value>
   </data>
