@@ -448,7 +448,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         {
             Mode = mode,
             Title = BscPacketType.RainbowBattle,
-            // The window read 00:00 with about 5 s left, so this may not be counted in seconds.
             Time = seconds,
             Text = BsInfoText.WaitForEntry,
         };
@@ -767,7 +766,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             private FbsPacket Scores(RainbowBattleTeamType team)
             {
                 var held = _crystals.Values.Where(c => c.Holder == team).ToList();
-                // Nothing gives the team name the client expects here, so it is left empty.
+                // The client never reads the team name, but ignores the packet unless the field is there.
                 return new FbsPacket
                 {
                     TeamId = (byte)team,
