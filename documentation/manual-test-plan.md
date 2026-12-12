@@ -470,6 +470,10 @@ Boss skills declaring 90% should take most of a bar in one hit.
       and high-level ones of the same kind do not; 99/41 counts only on Kovolts, 99/51 only on Catsies
 - [ ] Under 78/31 (card 882) a landed basic attack is sometimes followed by a second blow for half
       its damage (about 15 % of hits); skills and missed attacks never trigger it
+- [ ] Under card 913 (61/21, +15 % per debuff, max 100 %) the HP lost every 2 s to another debuff
+      grows by 15 % for each debuff you bear; 61/22 lowers it the same way
+- [ ] A skill with 61/52 (Deathly Curse, skill 1650) deals 1 500 more per debuff above level 1 on its
+      target, up to 9 000; a target with no such debuff takes the normal hit. 61/51 counts good cards
 
 ### Shields against effects and cards that break on hits — BCard types 61, 82, 86 and 89
 

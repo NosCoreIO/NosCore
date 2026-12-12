@@ -136,6 +136,8 @@ public readonly record struct CombatStats(
     // blow that second strike deals.
     int SecondBasicAttackChance = 0,
     int SecondBasicAttackPercent = 0,
+    // The cards this entity bears, for effects that count them.
+    IReadOnlyCollection<BuffInstance>? Buffs = null,
     // Type 39 subtypes 11 and 12: this entity's HP stops at 1 rather than reaching 0, and its own
     // hits leave the target at 1 HP at least.
     bool CannotDie = false,

@@ -76,6 +76,8 @@ public sealed record BuffInstance(
     // Kept apart from Caster: the amounts that scale with it are still due after the caster is gone.
     public byte? CasterLevel { get; init; }
 
+    public byte Level { get; init; }
+
     // A BCard with ThirdData set fires every ThirdData x 2 seconds while the buff lasts.
     public long PulsesDue(BCardDto bCard, Instant now)
     {
