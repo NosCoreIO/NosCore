@@ -122,6 +122,8 @@ public readonly record struct CombatStats(
     // Type 37 subtype 32: every hit that lands takes this percentage of the entity's maximum HP,
     // whatever its damage.
     int MaxHpPercentPerHit = 0,
+    // Type 17 subtype 51: this entity's hits weigh the target's level only, not its morale bonuses.
+    bool IgnoresEnemyMorale = false,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.
     bool CannotDodge = false,
     // Type 16 subtype 31: this entity's ranged hits keep their full damage at close range.

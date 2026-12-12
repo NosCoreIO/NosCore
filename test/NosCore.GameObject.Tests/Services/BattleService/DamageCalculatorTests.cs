@@ -757,6 +757,23 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsTrue(Hit(monster with { TargetDistance = 2 }, Chicken(), RangedSkill) < Hit(monster, Chicken(), RangedSkill));
         }
 
+        [TestMethod]
+        public void TheDefendersMoraleBonusLowersTheDamage()
+        {
+            var attacker = Player(CharacterClassType.Swordsman, 10, attack: 26);
+
+            Assert.AreEqual(Hit(attacker, Chicken(), MeleeSkill) - 5, Hit(attacker, Chicken() with { Morale = 6 }, MeleeSkill));
+        }
+
+        [TestMethod]
+        public void IgnoringTheEnemysMoraleWeighsItsLevelOnly()
+        {
+            var attacker = Player(CharacterClassType.Swordsman, 10, attack: 26);
+
+            Assert.AreEqual(Hit(attacker, Chicken(), MeleeSkill),
+                Hit(attacker with { IgnoresEnemyMorale = true }, Chicken() with { Morale = 6 }, MeleeSkill));
+        }
+
         private static class StatsBuilder
         {
             // Sane defaults that produce a hit at parity under the cubic dodge curve
