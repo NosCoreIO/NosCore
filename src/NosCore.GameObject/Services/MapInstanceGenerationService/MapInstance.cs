@@ -559,7 +559,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     }
                     catch (Exception e)
                     {
-                        NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_tick"));
+                        NosCoreMetrics.RecordFailure(FailureBoundary.MapTick);
                         _logger.LogError(e, _logLanguage[LogLanguageKey.MAP_LIFE_TICK_FAILED], Map.MapId);
                     }
                 }
@@ -605,7 +605,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 }
                 catch (Exception e)
                 {
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_tick"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.MapTick);
                     _logger.LogError(e, _logLanguage[LogLanguageKey.MAP_LIFE_STEP_FAILED], tick.GetType().Name, Map.MapId);
                 }
             }
@@ -613,7 +613,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public void LogEntityFailure(Exception e, string what, long id)
         {
-            NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "map_entity"));
+            NosCoreMetrics.RecordFailure(FailureBoundary.MapEntity);
             _logger.LogError(e, _logLanguage[LogLanguageKey.ENTITY_LIFE_TICK_FAILED], what, id, Map.MapId);
         }
 

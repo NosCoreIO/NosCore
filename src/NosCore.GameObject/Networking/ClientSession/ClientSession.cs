@@ -312,7 +312,7 @@ namespace NosCore.GameObject.Networking.ClientSession
             }
             catch (Exception ex)
             {
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "packet"));
+                NosCoreMetrics.RecordFailure(FailureBoundary.Packet);
                 _logger.LogError(ex, logLanguage[LogLanguageKey.PACKET_HANDLING_ERROR]);
                 await DisconnectAsync();
             }
@@ -422,7 +422,7 @@ namespace NosCore.GameObject.Networking.ClientSession
         }
 
         private static void CountDisconnectFailure() =>
-            NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "disconnect"));
+            NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
 
         public Task HandlePacketsAsync(IEnumerable<IPacket> packetConcatenated, bool isFromNetwork = false)
         {

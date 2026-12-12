@@ -385,7 +385,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             catch (Exception e)
             {
                 logger.LogError(e, logLanguage[LogLanguageKey.TALENT_ARENA_FAILED]);
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "event_run"));
+                NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
                 await _lock.WaitAsync();
                 try
                 {

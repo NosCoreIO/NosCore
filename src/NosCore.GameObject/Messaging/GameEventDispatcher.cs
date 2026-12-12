@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Messaging
                 }
                 catch (Exception ex)
                 {
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "game_event"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
                     logger.LogError(ex, logLanguage[LogLanguageKey.GAME_EVENT_HANDLER_FAILED], handler.HandlerType.Name, typeof(TEvent).Name);
                 }
             }

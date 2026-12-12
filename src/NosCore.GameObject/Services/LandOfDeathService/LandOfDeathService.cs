@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 catch (Exception e)
                 {
                     logger.LogError(e, logLanguage[LogLanguageKey.LAND_OF_DEATH_REVIVE_FAILED], player.CharacterId);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "event_run"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.EventRun);
                 }
             });
         }

@@ -561,7 +561,7 @@ namespace NosCore.GameObject.Services.BattleService
             catch (Exception ex)
             {
                 logger.LogError(ex, logLanguage[LogLanguageKey.HIT_PROCESSING_FAILED], origin.VisualId, target.VisualId);
-                NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "hit"));
+                NosCoreMetrics.RecordFailure(FailureBoundary.Hit);
             }
         }
 

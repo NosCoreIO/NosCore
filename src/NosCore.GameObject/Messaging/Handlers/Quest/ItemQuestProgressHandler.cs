@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
                 {
                     logger.LogWarning(ex, logLanguage[LogLanguageKey.ITEM_QUEST_PROGRESS_FAILED],
                         quest.QuestId, character.CharacterId);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "game_event"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
                 }
             }
         }

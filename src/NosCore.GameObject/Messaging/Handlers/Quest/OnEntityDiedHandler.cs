@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
                 catch (Exception ex)
                 {
                     logger.LogWarning(ex, logLanguage[LogLanguageKey.KILL_QUEST_PROGRESS_FAILED], character.VisualId);
-                    NosCoreMetrics.Failures.Add(1, new KeyValuePair<string, object?>("boundary", "game_event"));
+                    NosCoreMetrics.RecordFailure(FailureBoundary.GameEvent);
                 }
             }
         }
