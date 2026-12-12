@@ -13,9 +13,15 @@
   <ItemGroup>
     <PackageReference Include="Arch" />
     <PackageReference Include="Autofac" />
+    <PackageReference Include="JsonPatch.Net" />
+    <PackageReference Include="NodaTime.Serialization.SystemTextJson" />
     <PackageReference Include="NosCore.Algorithm" />
+    <PackageReference Include="NosCore.Networking" />
+    <PackageReference Include="NosCore.PathFinder" />
+    <PackageReference Include="Polly" />
     <PackageReference Include="Riok.Mapperly" PrivateAssets="all" ExcludeAssets="runtime" />
     <PackageReference Include="System.Reactive" />
+    <PackageReference Include="TwoFactorAuth.Net" />
     <PackageReference Include="WolverineFx" />
     <PackageReference Include="WolverineFx.Postgresql" />
     <PackageReference Include="WolverineFx.RabbitMQ" />

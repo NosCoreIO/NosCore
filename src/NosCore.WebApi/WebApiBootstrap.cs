@@ -16,6 +16,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Core;
+using NosCore.WebApi.Authentication;
 using NosCore.Core.Encryption;
 using NosCore.Core.Hosting;
 using NosCore.Core.Observability;
@@ -59,7 +60,7 @@ namespace NosCore.WebApi
             builder.Services.AddI18NLogs();
             builder.Services.AddTranslations();
 
-            builder.Services.ConfigureOptions<NosCore.Core.ConfigureJwtBearerOptions>();
+            builder.Services.ConfigureOptions<Authentication.ConfigureJwtBearerOptions>();
             builder.Services.AddAuthentication(c => c.DefaultScheme = JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
             builder.Services.AddAuthorization();
 

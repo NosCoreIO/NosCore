@@ -10,9 +10,9 @@ using Microsoft.IdentityModel.Tokens;
 using NosCore.Shared.Authentication;
 using NosCore.Shared.Configuration;
 
-namespace NosCore.Core
+namespace NosCore.WebApi.Authentication
 {
-    // The web API signs its tokens and every server checks them with the same key and names.
+    // The web API signs its tokens and checks them with the same key and names.
     public static class JwtSigning
     {
         public const string Issuer = "Issuer";
