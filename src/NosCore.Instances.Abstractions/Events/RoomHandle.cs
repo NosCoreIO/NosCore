@@ -76,13 +76,19 @@ namespace NosCore.Instances.Abstractions
             return handle;
         }
 
-        public IButton LeverOnOneOf(Spot[] oneOf, short offVNum = 1000, short onVNum = 1045)
-        {
-            ArgumentOutOfRangeException.ThrowIfZero(oneOf.Length, nameof(oneOf));
-            return Button(_ => oneOf[Random.Shared.Next(oneOf.Length)], offVNum, onVNum, ButtonKind.Lever);
-        }
+        public IButton LeverOnOneOf(Spot[] oneOf, short offVNum = 1000, short onVNum = 1045) =>
+            ButtonOnOneOf(oneOf, offVNum, onVNum, ButtonKind.Lever);
 
         public IButton Sculpture(Spot at, short offVNum, short onVNum) => Button(at, offVNum, onVNum, ButtonKind.Sculpture);
+
+        public IButton SculptureOnOneOf(Spot[] oneOf, short offVNum, short onVNum) =>
+            ButtonOnOneOf(oneOf, offVNum, onVNum, ButtonKind.Sculpture);
+
+        private IButton ButtonOnOneOf(Spot[] oneOf, short offVNum, short onVNum, ButtonKind kind)
+        {
+            ArgumentOutOfRangeException.ThrowIfZero(oneOf.Length, nameof(oneOf));
+            return Button(_ => oneOf[Random.Shared.Next(oneOf.Length)], offVNum, onVNum, kind);
+        }
 
         public IButton KeyAt(Spot at, short vNum) => Button(at, vNum, vNum, ButtonKind.Key);
 

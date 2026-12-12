@@ -120,7 +120,7 @@ public class TimeSpace14 : TimeSpaceScript
             Monster(136).At(10, 16),
             Monster(58).At(7, 12).OnDeath(r => r
                 .Spawn(Monster(58).At(17, 15), Monster(58).At(21, 13).Bonus())));
-        room8.LeverOnOneOf([new(16, 12), new(19, 15), new(22, 23)]).OnUse(r => r
+        room8.LeverOnOneOf([new(16, 12), new(19, 15), new(22, 23), new(18, 13), new(20, 21)]).OnUse(r => r
             .OpenDoor(room8ToRoom9)
             .AddTime(TimeSpan.FromSeconds(100))
             .Say(LanguageKey.TIMESPACE_LEVER_OVER_THERE));

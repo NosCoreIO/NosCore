@@ -91,6 +91,7 @@ in: portals, monsters, NPCs, levers and exits come in as they are declared.
 | `Portal(at, to, arrival, locked)` | A one-way portal, for a door with no way back; a room has one portal to each other room at most |
 | `Lever(at)` | A lever, with `OnUse(step)`; `Lever(at, off, on)` draws it with other vnums, such as a button |
 | `LeverOnOneOf(cells)` | A lever on one of those cells, picked anew for each run |
+| `SculptureOnOneOf(cells, off, on)` | A sculpture on one of those cells, picked anew for each run |
 | `Switch(at, off, on)` | A lever each use switches back and forth, with `OnSwitchedOn(step)`, `OnFirstSwitchedOn(step)` (after `OnSwitchedOn`, the first time only) and `OnSwitchedOff(step)` |
 | `Sculpture(at, off, on)` | A sculpture, moved without a word, with `OnUse(step)` |
 | `KeyAnywhere(vnum)` | A key on a walkable cell picked anew for each run, taken by whoever uses it |

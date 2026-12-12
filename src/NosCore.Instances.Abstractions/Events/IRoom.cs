@@ -38,6 +38,9 @@ namespace NosCore.Instances.Abstractions
         // Moved without a word when it is used.
         IButton Sculpture(Spot at, short offVNum, short onVNum);
 
+        // A sculpture on one of these cells, picked anew for each run.
+        IButton SculptureOnOneOf(Spot[] oneOf, short offVNum, short onVNum);
+
         // A key on a walkable cell of the room picked anew for each run, taken off the map by whoever uses it.
         IButton KeyAnywhere(short vNum);
 
