@@ -31,7 +31,7 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
-    [OnGuri(GuriPacketType.TextInput)]
+    [OnGuri(GuriPacketType.TextInputReply)]
     public sealed class SpeakerHandler(
         ILogger<SpeakerHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage,
@@ -39,6 +39,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         IPenaltyService penaltyService,
         IItemInfoService itemInfoService)
     {
+        // The window the speaker opens, which the client's reply repeats.
+        public const uint TextInputArgument = 3;
+
         private static string CraftMessage(string[] valueSplit)
         {
             var message = string.Join(' ', valueSplit);
@@ -70,18 +73,18 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var packet = evt.Packet;
-            if (packet.Argument != 3 || packet.VisualId == 0)
+            var session = evt.ClientSession;
+            if (packet.Argument != TextInputArgument || session.Character.OpenSpeakerSlot is not { } speakerSlot)
             {
                 return;
             }
 
-            var session = evt.ClientSession;
-            var inv = session.Character.InventoryService.LoadBySlotAndType(
-                (short)(packet.VisualId ?? 0), NoscorePocketType.Etc);
+            session.Character.OpenSpeakerSlot = null;
+            var inv = session.Character.InventoryService.LoadBySlotAndType(speakerSlot, NoscorePocketType.Etc);
             if (inv?.ItemInstance?.Item?.Effect != ItemEffectType.Speaker)
             {
                 logger.LogError(string.Format(logLanguage[LogLanguageKey.ITEM_NOT_FOUND],
-                    NoscorePocketType.Etc, (short)(packet.VisualId ?? 0)));
+                    NoscorePocketType.Etc, speakerSlot));
                 return;
             }
 
