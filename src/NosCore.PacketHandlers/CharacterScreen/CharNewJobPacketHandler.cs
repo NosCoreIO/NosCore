@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.PacketHandlers.Mapping;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
@@ -12,6 +11,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
@@ -19,7 +19,7 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.CharacterScreen
 {
     public class CharNewJobPacketHandler(IDao<CharacterDto, long> characterDao,
-            IOptions<WorldConfiguration> configuration)
+            IOptions<WorldConfiguration> configuration, ICharacterCreationService characterCreation)
         : PacketHandler<CharNewJobPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CharNewJobPacket packet, ClientSession clientSession)
@@ -58,9 +58,8 @@ namespace NosCore.PacketHandlers.CharacterScreen
                 }
             }
 
-            var forwarded = PacketMapper.ToCharNewPacket(packet);
-            forwarded.TargetClass = targetClass.Value;
-            await clientSession.HandlePacketsAsync(new[] { forwarded });
+            await characterCreation.CreateAsync(clientSession, new CharacterCreationRequest(packet.Name, packet.Slot,
+                targetClass.Value, packet.Gender, packet.HairStyle, packet.HairColor));
         }
 
         private static CharacterClassType? MapJobClass(byte? jobClass) => jobClass switch
