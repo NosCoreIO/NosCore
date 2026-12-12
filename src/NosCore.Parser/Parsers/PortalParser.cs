@@ -21,8 +21,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class PortalParser(ILogger<PortalParser> logger, IDao<MapDto, short> mapDao, IDao<PortalDto, int> portalDao, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class PortalParser(ILogger<PortalParser> logger, IDao<MapDto, short> mapDao, IDao<PortalDto, int> portalDao, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertPortalsAsync(input.Packets);
+
         private readonly List<PortalDto> _listPortals2 = new();
         private List<PortalDto> _listPortals1 = new();
 

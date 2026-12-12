@@ -23,8 +23,10 @@ namespace NosCore.Parser.Parsers
     // chapter of tutorial.dat, and its map is the one the NPC stands on. The NPC's chapter list is the npctalk.dat dialog holding its
     // "n_run 3001 {scriptId}" buttons.
     public class ScriptOfferParser(IDao<ScriptOfferDto, byte> scriptOfferDao, ILogger<ScriptOfferParser> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertScriptOffersAsync(input.Folder);
+
         private const string StoryChapter = "0";
         private readonly string _fileQstNpcDat = $"{Path.DirectorySeparatorChar}qstnpc.dat";
         private readonly string _fileNpcTalkDat = $"{Path.DirectorySeparatorChar}npctalk.dat";

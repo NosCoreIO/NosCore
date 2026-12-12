@@ -69,6 +69,15 @@ something does.
 The parser must stay safe to run again: every import updates its rows in place, and the servers
 never ask which parser filled the database.
 
+Each import is a class in `NosCore.Parser/Parsers` that implements `IImporter`: it gets the input
+folder and the packets read from `packet.txt`, and writes its rows through the DAOs. `ImportFactory`
+lists the importers in the order they run, since one may read what an earlier one wrote; a test fails
+when an importer is missing from that list. A `.dat` file is described with `FluentParserBuilder`:
+one `.Field(x => x.Property, "SECTION", row, column, "description")` per column, with a converter only
+when the text is not a plain number or `1`/`0` flag. The same description generates the pages in
+[dat](dat), so a new column is documented by the line that reads it. In the parser, a batch upsert
+goes through PostgreSQL `COPY`, so writing a whole table costs about as much as reading the file.
+
 ## Instances
 
 Time-spaces, raids, the Act 4 raids, the ships and the scheduled events (Instant Combat, Ice

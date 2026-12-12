@@ -17,8 +17,10 @@ using NosCore.Shared.I18N;
 namespace NosCore.Parser.Parsers
 {
     public class InstantCombatParser(IDao<InstantCombatMonsterDto, short> monsterDao,
-        IDao<InstantCombatDropDto, short> dropDao, ILogger<InstantCombatParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<InstantCombatDropDto, short> dropDao, ILogger<InstantCombatParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertInstantCombatWavesAsync();
+
         public async Task InsertInstantCombatWavesAsync()
         {
             var monsters = InstantCombatWaves.Monsters.Select((m, i) => new InstantCombatMonsterDto

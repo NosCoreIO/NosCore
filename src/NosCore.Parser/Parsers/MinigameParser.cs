@@ -16,8 +16,10 @@ namespace NosCore.Parser.Parsers
 {
     // Neither the reward boxes nor the score bands of the miniland minigames are in the client data.
     public class MinigameParser(IDao<MinigameRewardDto, short> minigameRewardDao,
-        IDao<MinigameScoreDto, short> minigameScoreDao)
+        IDao<MinigameScoreDto, short> minigameScoreDao) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMinigamesAsync();
+
         private static readonly (short MinigameVNum, byte Level, (short VNum, short Amount)[] Items)[] Rewards =
         [
                 (3117, 0, [(2099, 3), (2100, 3), (2102, 3)]),

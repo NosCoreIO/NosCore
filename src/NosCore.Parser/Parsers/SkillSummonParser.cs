@@ -16,8 +16,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class SkillSummonParser(IDao<SkillDto, short> skillDao, IDao<NpcMonsterDto, short> npcMonsterDao,
-        IDao<SkillSummonDto, int> skillSummonDao, ILogger<SkillSummonParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<SkillSummonDto, int> skillSummonDao, ILogger<SkillSummonParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertSkillSummonsAsync();
+
         public async Task InsertSkillSummonsAsync()
         {
             var skills = skillDao.LoadAll().Select(s => s.SkillVNum).ToHashSet();

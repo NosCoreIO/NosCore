@@ -46,8 +46,10 @@ namespace NosCore.Parser.Parsers
     //A   {ActId}	{Name}
     //~
 
-    public class ActParser(IDao<ActDto, byte> actDao, IDao<ActPartDto, byte> actDescDao, ILogger<ActParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class ActParser(IDao<ActDto, byte> actDao, IDao<ActPartDto, byte> actDescDao, ILogger<ActParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => ImportActAsync(input.Folder);
+
         private readonly string _fileQuestDat = $"{Path.DirectorySeparatorChar}act_desc.dat";
 
         public async Task ImportActAsync(string folder)

@@ -21,8 +21,10 @@ namespace NosCore.Parser.Parsers
 {
     public class UpgradeCostParser(IDao<ItemDto, short> itemDao, IDao<UpgradeCostDto, short> upgradeCostDao,
         IDao<UpgradeCostMaterialDto, short> upgradeCostMaterialDao, ILogger<UpgradeCostParser> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertUpgradeCostsAsync();
+
         public async Task InsertUpgradeCostsAsync()
         {
             var items = itemDao.LoadAll().Select(s => s.VNum).ToHashSet();

@@ -35,8 +35,10 @@ namespace NosCore.Parser.Parsers
     //b zts4759e  . n_run 3000 0
     //b zts4760e  . n_talk 100 0
     public class NpcTalkParser(IDao<NpcTalkDto, short> npcTalkDao, IDao<NpcTalkButtonDto, Guid> npcTalkButtonDao,
-        ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => ParseAsync(input.Folder);
+
         private readonly ILogger<NpcTalkParser> _logger = loggerFactory.CreateLogger<NpcTalkParser>();
         private readonly string _fileNpcTalkDat = $"{Path.DirectorySeparatorChar}npctalk.dat";
 

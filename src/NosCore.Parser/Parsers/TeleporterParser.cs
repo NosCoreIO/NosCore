@@ -27,8 +27,10 @@ namespace NosCore.Parser.Parsers
     // map they arrived on; the option index is the n_run type. An NPC that carries players across its
     // own map answers its talk with a bar whose follow-up names the destination cell.
     public class TeleporterParser(IDao<TeleporterDto, short> teleporterDao, IDao<MapNpcDto, int> mapNpcDao,
-        ILogger<TeleporterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<TeleporterParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertTeleportersAsync(input.Packets);
+
         public static readonly IReadOnlySet<NrunRunnerType> TeleportRunners = new HashSet<NrunRunnerType>
         {
             NrunRunnerType.Teleport,

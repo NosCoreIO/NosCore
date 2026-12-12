@@ -16,8 +16,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class HairStyleDyeParser(IDao<ItemDto, short> itemDao, IDao<HairStyleDyeDto, int> hairStyleDyeDao,
-        ILogger<HairStyleDyeParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<HairStyleDyeParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertHairStyleDyesAsync();
+
         public async Task InsertHairStyleDyesAsync()
         {
             var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();

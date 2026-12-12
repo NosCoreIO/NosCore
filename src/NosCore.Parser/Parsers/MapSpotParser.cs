@@ -17,8 +17,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class MapSpotParser(IDao<MapDto, short> mapDao, IDao<MapSpotDto, MapSpotType> mapSpotDao,
-        ILogger<MapSpotParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<MapSpotParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMapSpotsAsync();
+
         public async Task InsertMapSpotsAsync()
         {
             var maps = mapDao.LoadAll().Select(m => m.MapId).ToHashSet();

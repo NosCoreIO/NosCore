@@ -20,8 +20,10 @@ namespace NosCore.Parser.Parsers
 {
     public class NpcExchangeParser(IDao<ItemDto, short> itemDao, IDao<NpcExchangeDto, short> npcExchangeDao,
         IDao<NpcExchangeMaterialDto, short> npcExchangeMaterialDao, ILogger<NpcExchangeParser> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertNpcExchangesAsync();
+
         public async Task InsertNpcExchangesAsync()
         {
             var items = itemDao.LoadAll().Select(s => s.VNum).ToHashSet();

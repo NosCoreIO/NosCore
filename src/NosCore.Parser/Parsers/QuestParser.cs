@@ -38,8 +38,10 @@ namespace NosCore.Parser.Parsers
 
     public class QuestParser(IDao<QuestDto, short> questDao, IDao<QuestObjectiveDto, Guid> questObjectiveDao,
         IDao<QuestRewardDto, short> questRewardDao, IDao<QuestQuestRewardDto, Guid> questQuestRewardDao,
-        IDao<QuestCardRewardDto, Guid> questCardRewardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<QuestCardRewardDto, Guid> questCardRewardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => ImportQuestsAsync(input.Folder);
+
         private readonly ILogger<QuestParser> _logger = loggerFactory.CreateLogger<QuestParser>();
         private readonly string _fileQuestDat = $"{Path.DirectorySeparatorChar}quest.dat";
         private Dictionary<short, QuestRewardDto>? _questRewards;

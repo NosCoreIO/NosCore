@@ -25,18 +25,20 @@ namespace NosCore.Parser.Parsers
     // Which items the family manager sells only shows in its shop's family list; what each one
     // requires is in that item's DATA line.
     public class FamilyUpgradeParser(IDao<FamilyUpgradeDto, short> familyUpgradeDao, ILoggerFactory loggerFactory,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertFamilyUpgradesAsync(input.Folder, input.Packets);
+
         private readonly ILogger<FamilyUpgradeParser> _logger = loggerFactory.CreateLogger<FamilyUpgradeParser>();
         private readonly string _itemDat = $"{Path.DirectorySeparatorChar}Item.dat";
 
         public FluentParserBuilder<FamilyUpgradeDto> BuildParser(string folder)
         {
             return FluentParserBuilder<FamilyUpgradeDto>.Create(folder + _itemDat, "END", 1)
-                .Field(x => x.ItemVNum, "VNUM", 0, 2, s => Convert.ToInt16(s), "Item vnum")
-                .Field(x => x.FamilyLevelMinimum, "DATA", 0, 2, s => Convert.ToByte(s), "Family level needed to buy it")
+                .Field(x => x.ItemVNum, "VNUM", 0, 2, "Item vnum")
+                .Field(x => x.FamilyLevelMinimum, "DATA", 0, 2, "Family level needed to buy it")
                 .Field(x => x.UpgradeType, "DATA", 0, 4, s => (FamilyUpgradeType)Convert.ToByte(s), "Upgrade line")
-                .Field(x => x.UpgradeLevel, "DATA", 0, 5, s => Convert.ToByte(s), "Position in its line, 0 first");
+                .Field(x => x.UpgradeLevel, "DATA", 0, 5, "Position in its line, 0 first");
         }
 
         public async Task InsertFamilyUpgradesAsync(string folder, IReadOnlyList<IPacket> packets)

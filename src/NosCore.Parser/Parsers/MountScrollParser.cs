@@ -18,8 +18,10 @@ using NosCore.Shared.I18N;
 namespace NosCore.Parser.Parsers
 {
     public class MountScrollParser(IDao<ItemDto, short> itemDao,
-        IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, ILogger<MountScrollParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, ILogger<MountScrollParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMountScrollsAsync();
+
         public async Task InsertMountScrollsAsync()
         {
             var items = itemDao.LoadAll().ToDictionary(i => i.VNum);

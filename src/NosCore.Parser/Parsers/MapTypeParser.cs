@@ -17,8 +17,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class MapTypeParser(IDao<MapTypeDto, MapTypeType> dropDao, ILogger<MapTypeParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class MapTypeParser(IDao<MapTypeDto, MapTypeType> dropDao, ILogger<MapTypeParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertMapTypesAsync();
+
         public async Task InsertMapTypesAsync()
         {
             var mts = new List<MapTypeDto> { new()

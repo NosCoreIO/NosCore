@@ -20,8 +20,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    public class CardParser(IDao<CardDto, short> cardDao, IDao<BCardDto, int> bcardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class CardParser(IDao<CardDto, short> cardDao, IDao<BCardDto, int> bcardDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertCardsAsync(input.Folder);
+
         //  VNUM	CardId
         //  NAME    Name
         //
@@ -41,18 +43,18 @@ namespace NosCore.Parser.Parsers
         public FluentParserBuilder<CardDto> BuildParser(string folder)
         {
             return FluentParserBuilder<CardDto>.Create(folder + _fileCardDat, "END", 1)
-                .Field(x => x.CardId, "VNUM", 0, 2, s => Convert.ToInt16(s), "Card vnum")
-                .Field(x => x.NameI18NKey, "NAME", 0, 2, s => s, "Localization key (zts##e)")
-                .Field(x => x.Level, "GROUP", 0, 3, s => Convert.ToByte(s), "Card level tier")
-                .Field(x => x.EffectId, "EFFECT", 0, 2, s => Convert.ToInt32(s), "Visual effect id")
+                .Field(x => x.CardId, "VNUM", 0, 2, "Card vnum")
+                .Field(x => x.NameI18NKey, "NAME", 0, 2, "Localization key (zts##e)")
+                .Field(x => x.Level, "GROUP", 0, 3, "Card level tier")
+                .Field(x => x.EffectId, "EFFECT", 0, 2, "Visual effect id")
                 .Field(x => x.BuffType, "STYLE", 0, 3, s => (BuffType)Convert.ToByte(s), "Good, neutral or bad")
-                .Field(x => x.HasLastingEffect, "STYLE", 0, 5, s => s == "1", "The EFFECT stays on the bearer until the card ends")
+                .Field(x => x.HasLastingEffect, "STYLE", 0, 5, "The EFFECT stays on the bearer until the card ends")
                 .Field(x => x.Kind, "STYLE", 0, 2, s => (CardKind)Convert.ToByte(s), "0 general, 1 magic (freeze, sleep, haste), 2 poison, 3 bleeding, burns and diseases")
-                .Field(x => x.GroupId, "GROUP", 0, 2, s => Convert.ToInt16(s), "Buff family: a new buff replaces an active one of the same family, except in family 0")
-                .Field(x => x.Duration, "TIME", 0, 2, s => Convert.ToInt32(s), "Duration in deciseconds")
-                .Field(x => x.Delay, "TIME", 0, 3, s => Convert.ToInt32(s), "Activation delay")
-                .Field(x => x.TimeoutBuff, "LAST", 0, 2, s => Convert.ToInt16(s), "Follow-up buff id when card expires")
-                .Field(x => x.TimeoutBuffChance, "LAST", 0, 3, s => Convert.ToByte(s), "% chance the follow-up buff fires")
+                .Field(x => x.GroupId, "GROUP", 0, 2, "Buff family: a new buff replaces an active one of the same family, except in family 0")
+                .Field(x => x.Duration, "TIME", 0, 2, "Duration in deciseconds")
+                .Field(x => x.Delay, "TIME", 0, 3, "Activation delay")
+                .Field(x => x.TimeoutBuff, "LAST", 0, 2, "Follow-up buff id when card expires")
+                .Field(x => x.TimeoutBuffChance, "LAST", 0, 3, "% chance the follow-up buff fires")
                 .Field(x => x.MateExperienceBonus, chunk => MateExperienceBonuses.All.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var bonus) ? bonus : (short)0,
                     source: "MateExperienceBonuses", description: "Extra experience, in percent, the bearer's team NosMates earn")
                 .Field(x => x.BCards, chunk => AddBCards(chunk),

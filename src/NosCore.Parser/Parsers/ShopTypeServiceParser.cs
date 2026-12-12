@@ -22,8 +22,10 @@ namespace NosCore.Parser.Parsers
     //#{NPC name}
     //{ShopType} {Service} {Service}...
     public class ShopTypeServiceParser(IDao<ShopTypeServiceDto, short> shopTypeServiceDao,
-        ILogger<ShopTypeServiceParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<ShopTypeServiceParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertShopTypeServicesAsync(input.Folder);
+
         private const string FileName = "shoptype.dat";
 
         public async Task InsertShopTypeServicesAsync(string folder)

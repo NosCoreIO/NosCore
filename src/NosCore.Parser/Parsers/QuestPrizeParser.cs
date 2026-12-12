@@ -27,8 +27,14 @@ namespace NosCore.Parser.Parsers
     //DATA    {c1}    {c2}    {c3}    {c4}    {c5}
     //END
 
-    public class QuestPrizeParser(IDao<QuestRewardDto, short> questRewardDtoDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    public class QuestPrizeParser(IDao<QuestRewardDto, short> questRewardDtoDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public async Task ImportAsync(ImportInput input)
+        {
+            await ImportQuestPrizesAsync(input.Folder);
+            await ImportUnlistedQuestPrizesAsync();
+        }
+
         private readonly ILogger<QuestPrizeParser> _logger = loggerFactory.CreateLogger<QuestPrizeParser>();
         private readonly string _fileQuestPrizeDat = $"{Path.DirectorySeparatorChar}qstprize.dat";
 

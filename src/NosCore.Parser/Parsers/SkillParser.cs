@@ -22,8 +22,10 @@ using System.Threading.Tasks;
 namespace NosCore.Parser.Parsers
 {
     public class SkillParser(IDao<BCardDto, int> bCardDao, IDao<ComboDto, int> comboDao,
-        IDao<SkillDto, short> skillDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<SkillDto, short> skillDao, ILoggerFactory loggerFactory, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertSkillsAsync(input.Folder);
+
         private const byte SpecialistSkillClass = 32;
         private const short SkillsUnlockedAtOnce = 5;
         private const short LastLevelledCastId = 10;

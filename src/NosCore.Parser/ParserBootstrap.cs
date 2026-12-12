@@ -55,6 +55,7 @@ namespace NosCore.Parser
             containerBuilder.RegisterAssemblyTypes(typeof(CardParser).Assembly)
                 .Where(t => t.Name.EndsWith("Parser") && !t.IsGenericType)
                 .AsSelf();
+            containerBuilder.RegisterGeneric(typeof(I18NParser<,>));
 
             containerBuilder.RegisterType<MateHpService>().As<IMateHpService>().SingleInstance();
             containerBuilder.RegisterType<MateMpService>().As<IMateMpService>().SingleInstance();

@@ -24,8 +24,10 @@ namespace NosCore.Parser.Parsers
     // translated prose with its own separators and thousands marks, and CZ/PL are CP1250.
     public class ConstStringParser(IDao<ReputationLevelDto, byte> reputationLevelDao,
         IDao<DignityLevelDto, byte> dignityLevelDao, ILogger<ConstStringParser> logger,
-        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertLaddersAsync(input.Folder);
+
         private const string FileName = "conststring_UK.dat";
         private const int FirstReputationKey = 2081;
         private const int ReputationBandCount = 27;

@@ -19,8 +19,10 @@ using NosCore.Shared.I18N;
 namespace NosCore.Parser.Parsers
 {
     public class BoxContentParser(IDao<ItemDto, short> itemDao,
-        IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, ILogger<BoxContentParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, ILogger<BoxContentParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertBoxContentsAsync();
+
         private const short LowestRare = -2;
         private const short HighestRare = 8;
 

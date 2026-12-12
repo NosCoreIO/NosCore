@@ -21,8 +21,10 @@ namespace NosCore.Parser.Parsers
     // A refiner's rows form two draws: its Cella amount, then its extra item, where a row with no
     // amount is the share that gives none.
     public class RefinerParser(IDao<ItemDto, short> itemDao,
-        IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, ILogger<RefinerParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, ILogger<RefinerParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
+        public Task ImportAsync(ImportInput input) => InsertRefinerRollsAsync();
+
         public const short CellaRoll = 0;
         public const short ExtraRoll = 1;
 
