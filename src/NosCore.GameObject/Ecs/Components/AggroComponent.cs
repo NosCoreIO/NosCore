@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Ecs.Components;
@@ -16,4 +17,7 @@ public record struct AggroComponent(
     VisualType TargetVisualType,
     long TargetVisualId,
     int ThreatScore,
-    Instant UntilLeash);
+    Instant UntilLeash) : IMapScopedComponent<AggroComponent>
+{
+    public static AggroComponent Fresh => new(VisualType.Object, 0, 0, Instant.MinValue);
+}

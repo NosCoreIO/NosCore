@@ -424,7 +424,7 @@ public class MapWorld : IDisposable
         var now = _clock.GetCurrentInstant();
         using var scope = _sync.EnterScope();
         ThrowIfDisposed();
-        return _world.Create(
+        var entity = _world.Create(
             new EntityIdentityComponent(visualId, VisualType.Npc),
             new HealthComponent(mate.Hp, mate.MaxHp, true),
             new ManaComponent(mate.Mp, mate.MaxMp),
@@ -445,6 +445,8 @@ public class MapWorld : IDisposable
             new FactionComponent(default),
             new HitListComponent(new ConcurrentDictionary<Entity, int>())
         );
+        _world.Add(entity, new EntityLocationComponent(new EntityLocation(this, entity)));
+        return entity;
     }
 
     public Entity CreateMapItem(

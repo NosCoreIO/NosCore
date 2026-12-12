@@ -285,8 +285,17 @@ namespace NosCore.GameObject.Ecs.Extensions
             short x, short y, IPartnerSkillCatalog partnerSkillCatalog)
         {
             var handle = mapInstance.EcsWorld.CreateMate((int)mate.MateTransportId, mate, mapInstance, x, y, 2);
-            var entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
-            mate.Entity = entity;
+            mate.Entity = new MateComponentBundle(handle, mapInstance.EcsWorld) { Morph = mate.Morph, Faction = owner.Faction };
+            await mate.AnnounceAsync(owner, mapInstance, partnerSkillCatalog);
+        }
+
+        public static async Task AnnounceAsync(this Mate mate, PlayerComponentBundle owner, MapInstance mapInstance,
+            IPartnerSkillCatalog partnerSkillCatalog)
+        {
+            if (mate.Entity is not { } entity)
+            {
+                return;
+            }
 
             // A hidden owner's pet would put the owner back on screen.
             var skills = mate.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
