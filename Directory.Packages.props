@@ -41,7 +41,7 @@
     <PackageVersion Include="NosCore.Algorithm" Version="10.1.1" />
     <PackageVersion Include="NosCore.Analyzers" Version="2.8.0" />
     <PackageVersion Include="NosCore.Dao" Version="7.1.1" />
-    <PackageVersion Include="NosCore.Networking" Version="19.1.0" />
+    <PackageVersion Include="NosCore.Networking" Version="20.0.0" />
     <PackageVersion Include="NosCore.Packets" Version="78.0.0" />
     <PackageVersion Include="NosCore.PathFinder" Version="3.1.0" />
     <PackageVersion Include="NosCore.Shared" Version="8.0.0" />
