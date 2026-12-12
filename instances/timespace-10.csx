@@ -111,7 +111,7 @@ public class TimeSpace10 : TimeSpaceScript
         lowerHub.Connect(new(1, 14), lowerWest, new(28, 15), locked: false);
 
         var (lowerEastLeverToSculpture, lowerEastSculptureToLever) = lowerEastLever.Connect(new(28, 15), lowerEastSculpture, new(1, 14));
-        lowerEastLever.Lever(new(18, 11))
+        lowerEastLever.LeverOnOneOf([new(18, 11), new(11, 24), new(10, 13)])
             .OnUse(r => r
                 .OpenDoor(lowerEastLeverToSculpture)
                 .Say(Game18NConstString.NewGoal));

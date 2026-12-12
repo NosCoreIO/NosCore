@@ -513,6 +513,16 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public void ASculptureOnOneOfSeveralCellsStandsOnOneOfThem()
+        {
+            _first.SculptureOnOneOf([new(3, 3), new(9, 9)], 1048, 1049);
+
+            Script.OnFirstEnter(_run);
+
+            Assert.IsTrue(_run.Calls.Single() is "button(1,1,3,3,1048,1049,False)" or "button(1,1,9,9,1048,1049,False)");
+        }
+
+        [TestMethod]
         public void KeysAnywhereEachGetTheirOwnCellAndId()
         {
             _first.KeysAnywhere(1057, 2);

@@ -153,7 +153,7 @@ public class TimeSpace16 : TimeSpaceScript
                 .Say(LanguageKey.TIMESPACE_NO_EXIT_IN_THIS_ROOM));
 
         var exit = sealRoom.Exit(new(28, 15));
-        sealRoom.Sculpture(new(13, 16), 1048, 1049)
+        sealRoom.SculptureOnOneOf([new(13, 16), new(20, 6)], 1048, 1049)
             .OnUse(r => r
                 .StartRoomClock(TimeSpan.FromSeconds(60))
                 .Say(Game18NConstString.ObjectHasBeenMoved)
