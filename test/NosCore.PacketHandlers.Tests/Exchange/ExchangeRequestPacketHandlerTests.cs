@@ -51,7 +51,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             BlacklistHub.Setup(x => x.GetBlacklistedAsync(It.IsAny<long>()))
                 .Returns(Task.FromResult(new List<CharacterRelationStatus>()));
 
-            Handler = World.Create<ExchangeRequestPackettHandler>();
+            Handler = World.UseReal<ITradeService, TradeService>().Create<ExchangeRequestPackettHandler>();
         }
 
         [TestMethod]

@@ -55,7 +55,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             };
             ItemProvider = World.CreateItemGenerator(items);
 
-            Handler = World.Create<ExcListPacketHandler>();
+            Handler = World.UseReal<ITradeService, TradeService>().Create<ExcListPacketHandler>();
         }
 
         [TestMethod]
