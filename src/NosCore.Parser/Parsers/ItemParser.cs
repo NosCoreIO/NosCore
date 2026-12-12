@@ -800,6 +800,13 @@ namespace NosCore.Parser.Parsers
                 2521 => MaterialType.TopazOfCompletion,
                 1012 => MaterialType.SeedOfPower,
                 1211 => MaterialType.Saver,
+                2411 => MaterialType.LoaRunicPowder,
+                2416 => MaterialType.MoritiusObsidian,
+                2408 => MaterialType.OccultBonePowder,
+                2410 => MaterialType.Jade,
+                2474 => MaterialType.FernonMagicCrystal,
+                2412 => MaterialType.SpiritKingFragment,
+                5799 => MaterialType.TattooRemover,
                 _ => MaterialType.None,
             };
 

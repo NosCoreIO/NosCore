@@ -2345,8 +2345,7 @@ success, on the assumption that the window says "Appearance changed" itself.
 
 The tattooist's shop type is 83 in `shoptype.dat` (services 80, 83 and 84). No packet capture
 places Churisgo on a map, so give a nearby NPC's `Shop` row shop type 83 (stack stopped) to
-reach the window. The window is `wopen 81` and answers with `up_gr 81`; that the shop's tab asks
-for it with `n_run 12 81`, as the other upgrade tabs do, is not confirmed yet.
+reach the window. The window is `wopen 81` and answers with `up_gr 81`.
 
 - [ ] Talk to the shop-type-83 NPC and open the tattoo tab: the tattoo window opens
 - [ ] `$CreateItem 5790` (Bear Loa Tattoo Pattern), place it in the window and confirm: "Applied
@@ -2361,8 +2360,26 @@ for it with `n_run 12 81`, as the other upgrade tabs do, is not confirmed yet.
 - [ ] Cast a skill, then confirm a Bear Loa pattern in the window before the skill is ready again:
       the client's "can't be tattooed while using a skill" line shows, and the pattern, gold and
       materials are kept; once every skill is ready the same pattern is inked
-- [ ] Not verifiable yet: what applying a tattoo costs besides the pattern, whether it can fail,
-      upgrading (`wopen 82`) and removing a tattoo; none of them is wired
+- [ ] Not verifiable yet: what applying a tattoo costs besides the pattern, and whether it can fail
+
+Upgrading and removing use the shop's third tab (`n_run 12 82`, `wopen 82`). Open the skill window
+on its Tattoo tab first, then drag the tattoo from it into the window.
+
+- [ ] With a +0 tattoo placed, the window reads Success 80%, Major failure 0%, Failure 20%, 30,000
+      Gold and 17/7/6 pieces; at +5 it reads 10/35/55%, 540,000 Gold and six materials
+- [ ] Tattoo Upgrade with the gold and materials: a success shows "Upgraded the ... tattoo! +1" and
+      the skill window names the tattoo "+1"; gold and materials go down by the window's amounts
+- [ ] A major failure shows "Major failure! Level has been reduced by 1." and the "+N" drops by one;
+      a plain failure shows "Tattooing failed." and keeps the level; both still spend the cost
+- [ ] Relog: the level is kept
+- [ ] Without the gold or a material: the matching "not enough" line shows and nothing is spent
+- [ ] With a skill still cooling down, upgrade shows "You can't upgrade your tattoo while you're
+      using a skill." and removal "You will be able to remove the tattoo when all your skills are off
+      cooldown."; nothing is spent
+- [ ] Tattoo Removal with a Tattoo Remover (5799) in the Main pocket: "Removed the ... tattoo.", the
+      skill window shows the slot empty and one remover is used up
+- [ ] Not verifiable yet: the Tattoo Safeguard Scroll, protected upgrades and tattoo effects by level
+      are not wired
 
 ### Medals of Honour
 

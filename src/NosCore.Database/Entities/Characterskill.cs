@@ -17,5 +17,7 @@ namespace NosCore.Database.Entities
         public virtual Skill Skill { get; set; }
 
         public short SkillVNum { get; set; }
+
+        public byte Level { get; set; }
     }
 }

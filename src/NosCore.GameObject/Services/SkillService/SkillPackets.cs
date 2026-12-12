@@ -19,16 +19,19 @@ public static class SkillPackets
             .Where(s => s.Skill != null && s.Skill.IsSpecialist() == useSpecialist)
             .OrderBy(s => s.Skill.IsPassive())
             .ThenBy(s => s.Skill.CastId)
-            .Select(s => s.SkillVNum)
             .ToList();
 
         var classByte = (byte)characterEntity.Class;
-        var cardAttack = ordered.Count > 0 ? ordered[0] : (short)0;
+        var cardAttack = ordered.Count > 0 ? ordered[0].SkillVNum : (short)0;
         return new SkiPacket
         {
             PrimarySkillVnum = useSpecialist ? cardAttack : (short)(200 + 20 * classByte),
             SecondarySkillVnum = useSpecialist ? cardAttack : (short)(201 + 20 * classByte),
-            SkillVnums = ordered,
+            Skills = ordered.Select(s => (SkiSubPacket?)new SkiSubPacket
+            {
+                SkillVnum = s.SkillVNum,
+                Level = s.Skill.IsTattoo() ? s.Level : null,
+            }).ToList(),
         };
     }
 }

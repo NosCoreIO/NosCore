@@ -43,5 +43,12 @@ namespace NosCore.Data.Enumerations.Items
         OrcSoulstone = 31,
         AncientHerosSoul = 32,
         GleamingAncientHerosSoul = 33,
+        LoaRunicPowder = 34,
+        MoritiusObsidian = 35,
+        OccultBonePowder = 36,
+        Jade = 37,
+        FernonMagicCrystal = 38,
+        SpiritKingFragment = 39,
+        TattooRemover = 40,
     }
 }

@@ -1,6 +1,7 @@
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Services.BattleService;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.SkillService
@@ -36,6 +37,12 @@ namespace NosCore.GameObject.Services.SkillService
 
         /// <summary>Stores a tattoo the character was just inked with; the caller sends the skill list.</summary>
         Task LearnTattooAsync(PlayerComponentBundle character, SkillDto tattoo);
+
+        /// <summary>Stores a worn tattoo's new level; the caller sends the skill list.</summary>
+        Task SetTattooLevelAsync(CharacterSkill tattoo, byte level);
+
+        /// <summary>Removes a worn tattoo from memory and from the database; the caller sends the skill list.</summary>
+        Task RemoveTattooAsync(PlayerComponentBundle character, CharacterSkill tattoo);
 
         /// <summary>Teaches the passive a skill book holds, for free; false when it is refused.</summary>
         Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum);

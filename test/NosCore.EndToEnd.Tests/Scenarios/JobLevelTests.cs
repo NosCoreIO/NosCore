@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -83,7 +84,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 && p.Type == SayColorType.Yellow && p.Message == Game18NConstString.SkillLearned, "the chat line");
             await alice.ExpectAsync<MsgiPacket>(p => p.Type == MessageType.Default && p.Message == Game18NConstString.SkillLearned,
                 "the line across the screen");
-            await alice.ExpectAsync<SkiPacket>(p => p.SkillVnums?.Contains(WorldData.TauntSkill) == true, "the skill list with the taunt");
+            await alice.ExpectAsync<SkiPacket>(p => p.Skills?.Any(s => s?.SkillVnum == WorldData.TauntSkill) == true, "the skill list with the taunt");
             await alice.ExpectAsync<QSlotPacket>(p => p.Slot == 0, "the first quick bar");
             await alice.ExpectAsync<QSlotPacket>(p => p.Slot == 1, "the second quick bar");
             await alice.ExpectAsync<LevPacket>(p => p.JobLevel == WorldData.TauntSkillJobLevel, "the levels");

@@ -17,6 +17,7 @@ namespace NosCore.Data.Enumerations.Interaction
         RelictExamination = 35,
         FamilyManager = 41,
         TattooApplication = 83,
+        TattooUpgrade = 84,
         SpecialistCardPerfection = 45
     }
 }
