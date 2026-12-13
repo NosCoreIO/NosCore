@@ -18,7 +18,6 @@ using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
-using Microsoft.Extensions.Logging;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
@@ -46,22 +45,16 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private ClientSession Seller;
         private readonly Mock<ISkillService> SkillService = new();
         private readonly Mock<IFamilyShopService> FamilyShop = new();
-        private readonly ILogger<BuyPacketHandler> Logger = new Mock<ILogger<BuyPacketHandler>>().Object;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Handler = new BuyPacketHandler(
-                Logger,
-                World.LogLanguageLocalizer,
-                World.SessionRegistry,
-                World.NpcDialogService,
-                World.Create<NosCore.GameObject.Services.ShopService.ShopPurchaseService>(),
-                FamilyShop.Object,
-                SkillService.Object,
-                World.NpcServiceCatalog);
+            World.Inject(FamilyShop.Object);
+            World.Inject(SkillService.Object);
+            World.UseReal<IShopBuyService, ShopBuyService>();
+            Handler = World.Create<BuyPacketHandler>();
         }
 
         [TestMethod]
