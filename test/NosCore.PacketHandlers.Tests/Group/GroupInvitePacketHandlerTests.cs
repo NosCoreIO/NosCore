@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking.SessionGroup;
@@ -28,12 +29,13 @@ namespace NosCore.PacketHandlers.Tests.Group
         private TestWorld World;
         private ClientSession Session;
         private ClientSession TargetSession;
+        private Mock<NosCore.GameObject.Services.GroupService.IGroupInviteService> Invites;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.UseReal<NosCore.GameObject.Services.GroupService.IGroupInviteService, NosCore.GameObject.Services.GroupService.GroupInviteService>();
+            Invites = World.Freeze<Mock<NosCore.GameObject.Services.GroupService.IGroupInviteService>>();
             Session = await World.CreateSessionAsync();
             TargetSession = await World.CreateSessionAsync();
             foreach (var session in new[] { Session, TargetSession })
@@ -55,6 +57,16 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task NobodyIsInvitedWhileTrading()
+        {
+            await new Spec("The invitation is refused while the sender is trading")
+                .Given(TheSenderIsInAShop)
+                .WhenAsync(Inviting_, (string?)null)
+                .Then(TheTargetShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnUnknownNameIsAnswered()
         {
             await new Spec("A name nobody connected has is answered with the client's own text")
@@ -64,17 +76,24 @@ namespace NosCore.PacketHandlers.Tests.Group
                 .ExecuteAsync();
         }
 
+        private void TheSenderIsInAShop() => Session.Character.InShop = true;
+
         private Task Inviting_(string? name) =>
             World.Create<GroupInvitePacketHandler>().ExecuteAsync(
                 new GroupInvitePacket { CharacterName = name ?? TargetSession.Character.Name }, Session);
 
-        private void TheTargetShouldBeAskedToJoin() =>
-            Assert.AreEqual(Game18NConstString.GroupInvite, TargetSession.LastPackets.OfType<Dlgi2Packet>().Single().Question);
+        private void TheTargetShouldBeAskedToJoin()
+        {
+            var senderId = Session.Character.VisualId;
+            var targetId = TargetSession.Character.VisualId;
+            Invites.Verify(i => i.InviteAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == senderId),
+                It.Is<PlayerComponentBundle>(c => c.VisualId == targetId)), Times.Once);
+        }
 
         private void TheSenderShouldBeToldTheCharacterIsUnknown() =>
             Assert.AreEqual(Game18NConstString.UnknownCharacter, Session.LastPackets.OfType<InfoiPacket>().Last().Message);
 
         private void TheTargetShouldNotBeAsked() =>
-            Assert.IsFalse(TargetSession.LastPackets.OfType<Dlgi2Packet>().Any());
+            Invites.Verify(i => i.InviteAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>()), Times.Never);
     }
 }

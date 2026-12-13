@@ -7,13 +7,11 @@
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Enumerations;
-using NosCore.Data.Enumerations.Items;
-using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistHolderService;
-using NosCore.GameObject.Services.UpgradeService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
@@ -22,148 +20,86 @@ using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared.BDD;
 using SpecLight;
-using NosCore.Tests.Shared;
 
 namespace NosCore.PacketHandlers.Tests.Inventory
 {
     [TestClass]
     public class SCarrierPacketHandlerTests : SpecBase
     {
-        private const short CardVNum = 912;
-        private const short HolderVNum = 4500;
-        private const short PetBeadVNum = 4501;
-        private const short CardSlot = 0;
+        private const byte CardSlot = 0;
         private const byte HolderSlot = 1;
 
-        private SCarrierPacketHandler _handler;
-        private InventoryItemInstance _holder;
+        private Mock<ISpecialistHolderService> _holders;
 
         [TestInitialize]
         public override async Task SetupAsync()
         {
-            DefaultItems.Add(new Item
-            {
-                Type = NoscorePocketType.Equipment, VNum = HolderVNum, ItemType = ItemType.Box, ItemSubType = 2,
-                Effect = ItemEffectType.Holder, EffectValue = (int)HolderEffectValue.SpecialistCard
-            });
-            DefaultItems.Add(new Item
-            {
-                Type = NoscorePocketType.Equipment, VNum = PetBeadVNum, ItemType = ItemType.Box, ItemSubType = 0
-            });
             await base.SetupAsync();
-            var service = new SpecialistHolderService(ItemProvider);
-            _handler = new SCarrierPacketHandler(service);
+            _holders = World.Freeze<Mock<ISpecialistHolderService>>();
         }
 
         [TestMethod]
-        public async Task StoringACardKeepsItsUpgradePerfectionAndPoints()
+        public async Task AStoredCardRedrawsBothSlotsAndClosesTheWindow()
         {
-            await new Spec("Dropping a trained card on an empty holder moves all its progress into the holder")
-                .Given(ACardInTheBag)
-                .And(AnEmptyHolder)
+            await new Spec("A stored card redraws the emptied card slot and the holder, then closes the window")
+                .Given(TheCardIsStored)
                 .WhenAsync(TheCardIsDroppedOnTheHolder)
-                .Then(TheCardIsGone)
-                .And(TheCardSlotIsCleared)
-                .And(TheHolderKeepsTheCard)
+                .Then(BothSlotsShouldBeRedrawn)
                 .And(TheWindowClosesWith_, Game18NConstString.SpecialistInTheHolder)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task AnotherKindOfHolderIsRefused()
+        public async Task ACardThatCannotBeStoredIsAnswered()
         {
-            await new Spec("A pet bead does not take a specialist card")
-                .Given(ACardInTheBag)
-                .And(APetBead)
+            await new Spec("A card the holder refuses is answered with the client's own text")
+                .Given(TheCardCannotBeStored_, SpecialistStoreOutcome.CannotStore)
                 .WhenAsync(TheCardIsDroppedOnTheHolder)
-                .Then(TheCardStaysInTheBag)
-                .And(NoPacketShouldBeSent)
+                .Then(ShouldReceiveMessage, Game18NConstString.NotBeAbleToPutTheSelectedSpecialistCardIntoCardHolder)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ACardWithADestroyedSoulIsRefused()
+        public async Task AnIgnoredDropSendsNothing()
         {
-            await new Spec("A card whose soul was destroyed cannot be stored")
-                .Given(ADestroyedCardInTheBag)
-                .And(AnEmptyHolder)
+            await new Spec("A drop the holder ignores sends nothing")
+                .Given(TheCardCannotBeStored_, SpecialistStoreOutcome.Ignored)
                 .WhenAsync(TheCardIsDroppedOnTheHolder)
-                .Then(TheCardStaysInTheBag)
-                .And(TheHolderIsStillEmpty)
-                .And(ShouldReceiveMessage, Game18NConstString.NotBeAbleToPutTheSelectedSpecialistCardIntoCardHolder)
+                .Then(NoPacketShouldBeSent)
                 .ExecuteAsync();
         }
 
-        private SpecialistInstance PlaceCard(NoscorePocketType pocket, short slot)
+        private void TheCardIsStored()
         {
-            var card = (SpecialistInstance)ItemProvider.Create(CardVNum, 1, 0, 12);
-            card.SpLevel = 80;
-            card.Xp = 123_456;
-            card.SpStoneUpgrade = 37;
-            card.SpDamage = 10;
-            card.SpDefence = 9;
-            card.SpElement = 8;
-            card.SpHp = 7;
-            card.SpFire = 6;
-            card.SpWater = 5;
-            card.SpLight = 4;
-            card.SpDark = 3;
-            card.SlDamage = 40;
-            card.SlDefence = 30;
-            card.SlElement = 20;
-            card.SlHp = 10;
-            Session.Character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(card, Session.Character.CharacterId), pocket, slot);
-            return card;
+            var card = InventoryItemInstance.Create(ItemProvider.Create(1, 1), Session.Character.CharacterId);
+            card.Type = NoscorePocketType.Equipment;
+            card.Slot = CardSlot;
+            var holder = InventoryItemInstance.Create(ItemProvider.Create(1, 1), Session.Character.CharacterId);
+            holder.Type = NoscorePocketType.Equipment;
+            holder.Slot = HolderSlot;
+            SpecialistStoreResult stored = new SpecialistStored(card, null, holder);
+            _holders.Setup(h => h.StoreFromEquipment(It.IsAny<PlayerComponentBundle>(), CardSlot, HolderSlot)).Returns(stored);
         }
 
-        private void ACardInTheBag() => PlaceCard(NoscorePocketType.Equipment, CardSlot);
-
-        private void ADestroyedCardInTheBag() =>
-            PlaceCard(NoscorePocketType.Equipment, CardSlot).Rare = SpUpgradeOperationBase.DestroyedSoulRare;
-
-        private void PlaceHolder(short vnum)
+        private void TheCardCannotBeStored_(SpecialistStoreOutcome outcome)
         {
-            _holder = Session.Character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(ItemProvider.Create(vnum, 1), Session.Character.CharacterId),
-                NoscorePocketType.Equipment, HolderSlot).NotNull().Single();
+            SpecialistStoreResult result = outcome;
+            _holders.Setup(h => h.StoreFromEquipment(It.IsAny<PlayerComponentBundle>(), CardSlot, HolderSlot)).Returns(result);
         }
-
-        private void AnEmptyHolder() => PlaceHolder(HolderVNum);
-
-        private void APetBead() => PlaceHolder(PetBeadVNum);
-
-        private BoxInstance Holder => (BoxInstance)_holder.ItemInstance;
 
         private Task TheCardIsDroppedOnTheHolder() =>
-            _handler.ExecuteAsync(new SCarrierPacket { Slot = CardSlot, HolderSlot = HolderSlot }, Session);
+            World.Create<SCarrierPacketHandler>().ExecuteAsync(new SCarrierPacket { Slot = CardSlot, HolderSlot = HolderSlot }, Session);
 
-        private InventoryItemInstance? CardIn(NoscorePocketType pocket) =>
-            Session.Character.InventoryService.Values.FirstOrDefault(i => i.Type == pocket && i.ItemInstance.ItemVNum == CardVNum);
-
-        private void TheCardIsGone() => Assert.IsNull(CardIn(NoscorePocketType.Equipment));
-
-        private void TheCardStaysInTheBag() => Assert.IsNotNull(CardIn(NoscorePocketType.Equipment));
-
-        private void TheHolderIsStillEmpty() => Assert.IsTrue((Holder.HoldingVNum ?? 0) == 0);
-
-        private void TheHolderKeepsTheCard()
+        private void BothSlotsShouldBeRedrawn()
         {
-            Assert.AreEqual(CardVNum, Holder.HoldingVNum);
-            Assert.AreEqual((byte)12, Holder.Upgrade);
-            Assert.AreEqual((byte)80, Holder.SpLevel);
-            Assert.AreEqual((byte)37, Holder.SpStoneUpgrade);
-            Assert.AreEqual((short)40, Holder.SlDamage);
+            var slots = Session.LastPackets.OfType<IvnPacket>().SelectMany(p => p.IvnSubPackets ?? []).OfType<IvnSubPacket>()
+                .Select(i => i.Slot).ToList();
+            CollectionAssert.AreEqual(new short[] { CardSlot, HolderSlot }, slots.Select(s => (short)s).ToList());
         }
-
-        private IvnSubPacket LastRedrawOf(short slot) =>
-            Session.LastPackets.OfType<IvnPacket>().SelectMany(p => p.IvnSubPackets ?? []).OfType<IvnSubPacket>().Last(i => i.Slot == slot);
-
-        private void TheCardSlotIsCleared() => Assert.AreNotEqual(CardVNum, LastRedrawOf(CardSlot).VNum);
 
         private void TheWindowClosesWith_(Game18NConstString message)
         {
-            Assert.AreEqual(ShopEndPacketType.CloseSubWindow, GetLastPacket<ShopEndPacket>().NotNull().Type);
+            Assert.AreEqual(ShopEndPacketType.CloseSubWindow, GetLastPacket<ShopEndPacket>()?.Type);
             ShouldReceiveMessage(message);
         }
     }
