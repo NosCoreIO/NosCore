@@ -301,6 +301,43 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APlayerGoingBackToTheSavePointCannotBeHitWhereTheyDied()
+        {
+            await new Spec("A player on their way to the save point is not alive on the map they died on")
+                .Given(CharacterIsDeadAtLevel_, (byte)30)
+                .And(TheMapChangeRecordsWhetherThePlayerIsAlive)
+                .WhenAsync(SendingRevivalOfType_, RevivalType.AtSavePoint)
+                .Then(ThePlayerShouldHaveLeftTheMapDead)
+                .And(CharacterShouldBeAlive)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASecondAnswerDuringTheReviveIsIgnored()
+        {
+            await new Spec("Answering again while the first revive is still under way does nothing")
+                .Given(CharacterIsDeadAtLevel_, (byte)30)
+                .And(TheMapChangeAnswersTheQuestionAgain)
+                .WhenAsync(SendingRevivalOfType_, RevivalType.AtSavePoint)
+                .Then(MapChangeShouldHaveBeenCalledWith_, (short)1, (short)50, (short)60)
+                .ExecuteAsync();
+        }
+
+        private bool? _aliveDuringMapChange;
+        private int _answeredAgain;
+
+        private void TheMapChangeRecordsWhetherThePlayerIsAlive() =>
+            _mapChangeService.Setup(m => m.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()))
+                .Callback(() => _aliveDuringMapChange = _session.Character.IsAlive)
+                .Returns(Task.CompletedTask);
+
+        private void TheMapChangeAnswersTheQuestionAgain() =>
+            _mapChangeService.Setup(m => m.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()))
+                .Returns(() => _answeredAgain++ == 0 ? _service.AnswerAsync(_session, RevivalType.InPlace) : Task.CompletedTask);
+
+        private void ThePlayerShouldHaveLeftTheMapDead() => Assert.IsFalse(_aliveDuringMapChange);
+
+        [TestMethod]
         public async Task ArenaReviveWithEnoughGoldDeductsOneHundredGoldAndStaysOnMap()
         {
             await new Spec("Arena revive (Type 2) charges 100 gold and restores full HP/MP without changing map")

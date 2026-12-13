@@ -73,7 +73,7 @@ public sealed class PlayerRevivalService(
         if (!session.HasPlayerEntity) return;
         var character = session.Character;
         // Only the dead can be revived: a living player must not spend a Saver to heal or ask to be sent back.
-        if (character.IsAlive) return;
+        if (character.IsAlive || character.IsReviving) return;
         // A scripted run brings back its own players, from the answer to the dialog it asked. The Land of
         // Death is a scripted run too, but its revival (a Saver on the spot or back to the entrance) is below.
         if (character.MapInstance is { } map && map.MapInstanceType != MapInstanceType.LodInstance
@@ -83,8 +83,9 @@ public sealed class PlayerRevivalService(
             return;
         }
 
-        character.IsAlive = true;
-
+        // The player stays dead, so nothing can target them, until a branch below restores them where
+        // they will stand.
+        character.IsReviving = true;
         var protect = false;
         try
         {
@@ -111,7 +112,6 @@ public sealed class PlayerRevivalService(
                     protect = await ReviveInArenaAsync(session);
                     break;
                 default:
-                    character.IsAlive = false;
                     return;
             }
         }
@@ -119,6 +119,10 @@ public sealed class PlayerRevivalService(
         {
             character.IsAlive = false;
             throw;
+        }
+        finally
+        {
+            character.IsReviving = false;
         }
 
         // Outside the try above: the client has already been told the fighter is back, so a failure
@@ -212,9 +216,11 @@ public sealed class PlayerRevivalService(
         var respawnMapTypeId = respawnService.ResolveRevivalMapTypeId(character);
         var (mapId, x, y) = respawnService.GetRespawnLocation(character, respawnMapTypeId);
 
-        // The save point gives a single point of HP and MP back.
-        RestoreLife(character, 0);
+        // The save point gives a single point of HP and MP back, and the player only counts as alive once
+        // they have left the map they died on.
+        RestoreLife(character, 0, alive: false);
         await mapChangeService.ChangeMapAsync(session, mapId, x, y);
+        character.IsAlive = true;
         await BroadcastReviveAsync(session, x, y, inPlace: false);
     }
 
@@ -228,14 +234,23 @@ public sealed class PlayerRevivalService(
             try
             {
                 await Task.Delay(AnswerTimeout, time);
-                if (player.ReviveAskedAt != askedAt || player.IsAlive || player.MapInstance?.MapInstanceId != mapInstanceId
+                if (player.ReviveAskedAt != askedAt || player.IsAlive || player.IsReviving
+                    || player.MapInstance?.MapInstanceId != mapInstanceId
                     || sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session)
                 {
                     return;
                 }
 
                 player.ReviveAskedAt = default;
-                await ReviveAtSavePointAsync(session);
+                player.IsReviving = true;
+                try
+                {
+                    await ReviveAtSavePointAsync(session);
+                }
+                finally
+                {
+                    player.IsReviving = false;
+                }
             }
             catch (Exception e)
             {
@@ -245,13 +260,13 @@ public sealed class PlayerRevivalService(
         });
     }
 
-    private static void RestoreLife(PlayerComponentBundle character, int percent)
+    private static void RestoreLife(PlayerComponentBundle character, int percent, bool alive = true)
     {
         character.Mp = Math.Max(1, character.MaxMp * percent / 100);
         character.Update((ref HealthComponent health) =>
         {
             health.Hp = Math.Max(1, health.MaxHp * percent / 100);
-            health.IsAlive = true;
+            health.IsAlive = alive;
         });
     }
 
