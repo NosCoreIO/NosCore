@@ -367,7 +367,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(new BlInsPacket { CharacterId = bob.CharacterId });
 
-            await alice.ExpectSinceAsync(again, Told(Game18NConstString.AlreadyBlacklisted), "the notice");
+            await alice.ExpectSinceAsync(again, Told(Game18NConstString.CharacterAlreadyBlacklisted), "the notice");
             Same(new[] { "first:Blocked" }, await RelationsAsync(alice.CharacterId, bob.CharacterId));
         }
 
