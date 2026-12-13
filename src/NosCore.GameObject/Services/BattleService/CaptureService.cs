@@ -85,6 +85,13 @@ namespace NosCore.GameObject.Services.BattleService
 
             // A refused attempt still costs its mana and cooldown; the cancel naming the skill
             // rather than the cast ends the client's cast.
+            if (!monster.NpcMonster.CanCatch)
+            {
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotCaptureMonster1));
+                await owner.SendPacketAsync(Cancel(skill.SkillVnum));
+                return true;
+            }
+
             if (!owner.CapturedMonsterGoesToQuest(monster.NpcMonster.NpcMonsterVNum) && !owner.HasFreePetSlot())
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxPets));
@@ -92,7 +99,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            if (monster.NpcMonster.Level > owner.Level)
+            if (monster.NpcMonster.Level >= owner.Level)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureToHighLevel));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));

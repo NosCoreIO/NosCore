@@ -58,6 +58,34 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             Assert.AreEqual(0, TakeDue().Count);
         }
 
+        [TestMethod]
+        public void APetThatPicksUpShowsItEveryFiveSeconds()
+        {
+            var pet = TestMates.Pet(1);
+            pet.CanPickUp = true;
+            _map.EcsWorld.CreateMate(2000001, pet, _map, 12, 14, 2);
+
+            var first = TakeDue();
+            Assert.AreEqual(1, first.Count);
+            Assert.AreEqual(VisualType.Npc, first[0].EffectType);
+            Assert.AreEqual(2000001, first[0].VisualEntityId);
+            Assert.AreEqual(3007, first[0].Id);
+
+            World.Clock.Advance(Duration.FromMilliseconds(4999));
+            Assert.AreEqual(0, TakeDue().Count);
+
+            World.Clock.Advance(Duration.FromMilliseconds(1));
+            Assert.AreEqual(1, TakeDue().Count);
+        }
+
+        [TestMethod]
+        public void APetThatDoesNotPickUpShowsNothing()
+        {
+            _map.EcsWorld.CreateMate(2000002, TestMates.Pet(1), _map, 12, 14, 2);
+
+            Assert.AreEqual(0, TakeDue().Count);
+        }
+
         private List<EffectPacket> TakeDue()
         {
             var due = new List<EffectPacket>();

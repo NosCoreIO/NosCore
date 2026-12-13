@@ -3107,8 +3107,10 @@ under half health first.
 - [ ] With no pet out, catch one: "capture successful" shows, the pet appears where the monster
       stood, it is in the party panel, and the pet window lists it
 - [ ] With a pet already out, catch another: it joins the pet window only
-- [ ] A failed roll says the capture failed; a monster above your level or above half health
+- [ ] A failed roll says the capture failed; a monster at or above your level or above half health
       says why it cannot be caught
+- [ ] Capture a monster the data marks as not catchable (a Baby Dander, 24, or a Soft Pii Pod, 45):
+      "Monsters cannot be captured." shows and nothing is caught
 - [ ] A monster at exactly half health (a Chicken, 156 HP, at 78 HP or below) can be caught;
       one hit point more and "You can only capture animals whose HP is 50% or lower" shows
 - [ ] Capture spends its mana and goes on cooldown, whether the roll succeeds or fails; casting
@@ -3295,7 +3297,8 @@ sets up a level 30 character, a level 5 pet and a level 10 partner out, a level 
 and the items in the Etc bag.
 
 - [ ] Gourmet Pet Food (2158) on a pet five or more levels below you: it goes up one level with
-      the level-up effect, the pet window shows the new level, and the food is used up
+      the level-up effect, the pet window shows the new level and 100 more loyalty, and the food is
+      used up. Partner Medicine (2159) raises a partner's level but leaves its loyalty as it was
 - [ ] The same food on a pet less than five levels below you: "Your pet cannot currently level
       up or it would no longer respect you!" and the food stays. Partner Medicine (2159) does
       the same for a partner
@@ -3322,6 +3325,8 @@ and the items in the Etc bag.
       5 seconds, up to 3000. On any other map it does not
 - [ ] Special Pet Food (2187): "The pet can collect items from now on." and the pet window shows
       the pick-up ability; a second one on the same pet stays in the bag
+- [ ] From then on, while that pet is out, it plays its pick-up sparkle (effect 3007) about every
+      5 seconds, also after a relog or a map change; a pet that does not pick up never does
 - [ ] NosMate Summoning Book (2419) on a NosMate that cannot be summoned: it can be now; on one
       that already can, "You have already used the NosMate Summoning Book for this NosMate."
 - [ ] Release Box (2088) on the pet following you: "You cannot release your NosMate while it is

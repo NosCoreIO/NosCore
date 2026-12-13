@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -30,6 +31,20 @@ namespace NosCore.GameObject.Ecs.Extensions
 {
     public static class MateExtensions
     {
+        public const short PickUpAuraEffect = 3007;
+        public const short PickUpAuraDelayMilliseconds = 5000;
+
+        // A pet that picks up items shows it every few seconds while it is out.
+        public static EffectComponent AmbientEffect(this Mate mate) =>
+            mate.CanPickUp ? new EffectComponent(PickUpAuraEffect, PickUpAuraDelayMilliseconds) : new EffectComponent(0, 0);
+
+        public static void RefreshAmbientEffect(this MateComponentBundle entity, Mate mate)
+        {
+            var effect = mate.AmbientEffect();
+            entity.Effect = effect.Effect;
+            entity.EffectDelay = effect.EffectDelay;
+        }
+
         public static Task RestAsync(this MateComponentBundle mate)
         {
             mate.IsSitting = !mate.IsSitting;
