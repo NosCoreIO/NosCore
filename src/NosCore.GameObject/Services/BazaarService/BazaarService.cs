@@ -184,6 +184,7 @@ namespace NosCore.GameObject.Services.BazaarService
             if (bzlink?.BazaarItem is not { } listing || bzlink.ItemInstance is not { } item
                 || bazaarRegistry.IsHidden(id) || count <= 0 || listing.SellerId == buyerId
                 || listing.Price != price || item.Amount < count || listing.ExpiresAt() <= clock.GetCurrentInstant()
+                || item.ItemDeleteTime <= clock.GetCurrentInstant()
                 || (listing.IsPackage && (count != listing.Amount || item.Amount != listing.Amount)))
             {
                 return false;
