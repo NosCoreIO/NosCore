@@ -31,6 +31,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Tests.Shared;
@@ -230,6 +231,17 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .Then(TheRunShouldHaveRunOutOfLives)
                 .And(EachPlayerShouldHave_FailedAttempt, 1)
                 .And(ThePlayerShouldHave_Dignity, (short)0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingClosesTheRunsWindowsBeforeTheMapChanges()
+        {
+            await new Spec("A player leaving a time-space has its clock and mission window closed before being sent back")
+                .GivenAsync(ATimeSpaceWith_Lives, (byte)2)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(TheRunsWindowsShouldBeClosedBeforeTheMapChange)
                 .ExecuteAsync();
         }
 
@@ -611,6 +623,13 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var characterId = _session.Character.CharacterId;
             _bus.Verify(b => b.RaiseAsync(It.Is<TimeSpaceFailedEvent>(e => e.Character.CharacterId == characterId && e.TimeSpaceId == 1)),
                 Times.Exactly(count));
+        }
+
+        private void TheRunsWindowsShouldBeClosedBeforeTheMapChange()
+        {
+            PacketAssert.AreEqual(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI },
+                _session.LastPackets.OfType<EventPacket>().Single());
+            _mapChange.Verify(m => m.ChangeMapAsync(_session, It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Once);
         }
 
         private void ThePlayerShouldNotBeSentBack()

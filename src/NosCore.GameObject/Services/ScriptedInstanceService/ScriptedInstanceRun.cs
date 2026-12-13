@@ -554,7 +554,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 {
                     if (firstSight)
                     {
-                        var window = new RsfmPacket { TimeSpaceId = _script.Definition.Id, Type = RsfmPacketType.Open };
+                        var window = GenerateRoomMapWindow(RsfmPacketType.Open);
                         _pending.Add(() => session.SendPacketAsync(window));
                     }
 
@@ -1931,9 +1931,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Objective(int room, LanguageKey objective)
         {
             _roomObjectives[room] = objective;
+            var missionStarted = new RsfmPacket
+            {
+                TimeSpaceId = _script.Definition.Id, Type = RsfmPacketType.RoomMissionStarted, Width = 0, Height = 0
+            };
             foreach (var session in SessionsIn(room))
             {
-                _pending.Add(() => ShowObjectiveAsync(session, objective));
+                _pending.Add(async () =>
+                {
+                    await ShowObjectiveAsync(session, objective);
+                    await session.SendPacketAsync(missionStarted);
+                });
             }
         }
 
@@ -2063,6 +2071,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             packets.Add(new RsfpPacket { MapX = current.IndexX, MapY = current.IndexY });
             _pending.Add(() => session.SendPacketsAsync(packets));
             return firstSight;
+        }
+
+        // The window is as wide and as tall as the grid the rooms are drawn on.
+        public RsfmPacket GenerateRoomMapWindow(RsfmPacketType type)
+        {
+            var rooms = _script.Definition.Rooms;
+            return new RsfmPacket
+            {
+                TimeSpaceId = _script.Definition.Id,
+                Type = type,
+                Width = (short)(rooms.Count == 0 ? 0 : rooms.Max(r => r.IndexX) + 1),
+                Height = (short)(rooms.Count == 0 ? 0 : rooms.Max(r => r.IndexY) + 1)
+            };
         }
 
         private RsfnPacket GenerateRoom(InstanceRoom room) => new()

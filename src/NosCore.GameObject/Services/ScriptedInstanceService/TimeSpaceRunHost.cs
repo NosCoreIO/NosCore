@@ -51,6 +51,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Checked on the one-second tick, so the question comes 2 to 3 s after the death.
         private static readonly TimeSpan RevivalQuestionDelay = TimeSpan.FromSeconds(2);
 
+        private static readonly EventPacket ClearTimeSpaceWindows = new() { Type = EventPacketType.ClearTimeSpaceUI };
+
         private int _livesLost;
 
         public ScriptedInstance Entrance => entrance;
@@ -84,6 +86,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             // A participant's rate is that of the room they cleared, even if they leave while others are rewarded.
             foreach (var (character, rate) in participants.Select(c => (c, c.MapInstance?.XpRate ?? 1)).ToList())
             {
+                await RewardStepAsync(character, c => c.SendPacketAsync(ClearTimeSpaceWindows));
                 var experience = timeSpaceExperienceService.GetExperience(entrance.EffectiveLevelMinimum, run.MonstersKilled);
                 var jobExperience = timeSpaceExperienceService.GetJobExperience(run.MonstersKilled);
                 if (entrance.Definition is { } definition)
@@ -127,7 +130,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             var total = TimeSpaceClearPoints.Total(run.ScoreOf(character.CharacterId), Perfect(run), run.PercentOfClockLeft);
             var points = TimeSpaceClearPoints.AfterPenalty(total, penalty);
-            await character.SendPacketAsync(Score(run, character, points, experience, jobExperience));
+            await character.SendPacketsAsync([
+                Score(run, character, points, experience, jobExperience),
+                character.GenerateRsfi(),
+                run.GenerateRoomMapWindow(RsfmPacketType.Cleared)
+            ]);
             if (entrance.Definition is { } definition
                 && await timeSpaceRecordService.TryBreakAsync(definition.Id, character.CharacterId, points))
             {
@@ -240,6 +247,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 await session.Character.ReviveAsync(fully: false);
             }
 
+            await session.SendPacketAsync(ClearTimeSpaceWindows);
             await mapChangeService.Value.ChangeMapAsync(session, entrance.MapId, entrance.PositionX, entrance.PositionY);
         }
 

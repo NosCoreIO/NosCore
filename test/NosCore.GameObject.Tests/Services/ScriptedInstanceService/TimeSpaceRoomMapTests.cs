@@ -58,6 +58,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task TheMapIsAsLargeAsTheGridOfRooms()
+        {
+            await new Spec("The map window opens as wide and as tall as the grid the rooms are drawn on")
+                .Given(AThreeRoomTimeSpaceAt_, "0.8 4.9 2.10")
+                .WhenAsync(ThePlayerEntersRoom_, 1)
+                .Then(TheMapShouldOpen_Wide_Tall, (short)5, (short)11)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheFirstRoomShowsEveryRoomAndOpensTheMap()
         {
             await new Spec("Entering a time-space shows every room, the one entered as found, marks the player there and opens the map")
@@ -119,12 +129,15 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
-        private void AThreeRoomTimeSpace()
+        private void AThreeRoomTimeSpace() => AThreeRoomTimeSpaceAt_("3.11 3.10 3.9");
+
+        private void AThreeRoomTimeSpaceAt_(string cells)
         {
+            var at = cells.Split(' ').Select(c => c.Split('.').Select(byte.Parse).ToArray()).ToArray();
             var definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithLives(1)
-                .WithRoom(2004, out var first, 3, 11)
-                .WithRoom(2004, out var second, 3, 10)
-                .WithRoom(2004, out var third, 3, 9)
+                .WithRoom(2004, out var first, at[0][0], at[0][1])
+                .WithRoom(2004, out var second, at[1][0], at[1][1])
+                .WithRoom(2004, out var third, at[2][0], at[2][1])
                 .Build();
             foreach (var key in new[] { first, second, third })
             {
@@ -203,6 +216,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void TheMapShouldCarryTimeSpace_(short timeSpaceId) =>
             PacketAssert.AreEqual(new RsfmPacket { TimeSpaceId = timeSpaceId, Type = RsfmPacketType.Open },
+                _session.LastPackets.OfType<RsfmPacket>().Single());
+
+        private void TheMapShouldOpen_Wide_Tall(short width, short height) =>
+            PacketAssert.AreEqual(new RsfmPacket { TimeSpaceId = 1, Type = RsfmPacketType.Open, Width = width, Height = height },
                 _session.LastPackets.OfType<RsfmPacket>().Single());
 
         private void TheMapShouldOpenForThePartner() =>
