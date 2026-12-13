@@ -894,11 +894,11 @@ Bird's Eggs (797, 798) and Valakus' Eggs (2013, 2016).
 
 - [ ] Empty one of these monsters' MP with an MP leech (`DrainAndStealLeechEnemyMp`, on a skill or a
       debuff such as Mana Drain, card 228): the moment its MP reaches 0 the monsters its card names
-      appear on or around it, as many as the card says
+      appear on its cell, as many as the card says
 - [ ] A leech that leaves it some MP calls nobody, and further leeches once it is at 0 call nobody else
-- [ ] Not verifiable yet: these monsters are flagged to lose MP on their own, at a rate no data file
-      gives, and NosCore does not drain it; until a packet trace of one of them losing MP is
-      available, only an MP leech from a player or a partner empties them
+- [ ] Leave a Weak Skull (258) alone: about 21 s after it appears it dies by its own hand and one Furious
+      Skull (255) appears on its cell; a Weak Skull 259 gives a Cursed Skull (256) the same way
+- [ ] An ordinary monster next to it keeps its MP
 
 ### Meteorites — BCard type 83 subtype 4
 
