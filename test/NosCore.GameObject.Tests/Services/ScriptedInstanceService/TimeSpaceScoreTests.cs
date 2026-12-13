@@ -706,7 +706,8 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 XpLoad = World.Create<IExperienceService>().GetExperience(LevelMinimum),
                 JobXpLoad = World.Create<IJobExperienceService>().GetJobExperience(character.Class, JobLevel),
                 Reputation = character.Reputation,
-                SkillCp = character.RemainingSkillPoints(World.Create<ISkillPointService>())
+                SkillCp = character.RemainingSkillPoints(World.Create<ISkillPointService>()),
+                HeroXpLoad = 1
             }, lev);
             Assert.IsTrue(packets.IndexOf(packets.OfType<ScorePacket>().Single()) < packets.IndexOf(lev));
         }
