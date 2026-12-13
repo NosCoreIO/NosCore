@@ -22,15 +22,13 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
-using NosCore.PacketHandlers.Parcel;
-using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Tests.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Parcel
+namespace NosCore.GameObject.Tests.Services.MailService
 {
     // An item given back to a full bag goes through the real parcel box and is taken out again.
     [TestClass]
@@ -58,7 +56,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             World.Freeze<Mock<IPubSubHub>>().Setup(p => p.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             _parcels = World.Create<ParcelRegistry>();
             World.Inject<IParcelRegistry>(_parcels);
-            World.Inject<IMailHub>(new MailHub(World.Create<MailService>()));
+            World.Inject<IMailHub>(new MailHub(World.Create<NosCore.GameObject.Services.MailService.MailService>()));
             _delivery = World.Create<ItemDeliveryService>();
         }
 
@@ -281,10 +279,10 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             return hub.Object;
         }
 
-        private Task ClaimAsync(IMailHub hub, MailData mail)
+        private Task<ParcelClaim> ClaimAsync(IMailHub hub, MailData mail)
         {
             World.Inject(hub);
-            return World.Create<PclPacketHandler>().ExecuteAsync(new PclPacket { Type = 4, GiftId = (int)mail.MailId }, _session);
+            return World.Create<ParcelClaimService>().ClaimAsync(_session.Character, mail.MailId);
         }
 
         private int WeaponsInTheBag() =>
@@ -305,7 +303,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
             inventory.DeleteFromTypeAndSlot(NoscorePocketType.Equipment, 0);
             var mail = _parcels.GetMails(_session.Character.CharacterId, false).Values.Single();
-            await World.Create<PclPacketHandler>().ExecuteAsync(new PclPacket { Type = 4, GiftId = (int)mail.MailId }, _session);
+            await World.Create<ParcelClaimService>().ClaimAsync(_session.Character, mail.MailId);
             return inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull();
         }
 

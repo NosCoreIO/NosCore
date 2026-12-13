@@ -4,18 +4,16 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
-using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MailService;
 using NosCore.PacketHandlers.Parcel;
 using NosCore.Packets.ClientPackets.Parcel;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Parcel;
@@ -23,10 +21,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
-using System;
-using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Parcel
@@ -35,52 +30,38 @@ namespace NosCore.PacketHandlers.Tests.Parcel
     public class PclPacketHandlerTests
     {
         private TestWorld World;
-        private Mock<IMailHub> MailHttpClient;
-        private PclPacketHandler PclPacketHandler;
-        private IItemGenerationService Item;
+        private Mock<IParcelClaimService> Claims;
+        private PclPacketHandler Handler;
         private ClientSession Session;
-        private Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao;
-        private MailData Mail;
+        private long CharacterId;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.UseReal<IParcelClaimService, ParcelClaimService>();
             Session = await World.CreateSessionAsync();
-            Item = World.GenerateItemProvider();
-            MailHttpClient = World.Freeze<Mock<IMailHub>>();
-            ItemInstanceDao = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
-            PclPacketHandler = World.Create<PclPacketHandler>();
+            CharacterId = Session.Character.VisualId;
+            Claims = World.Freeze<Mock<IParcelClaimService>>();
+            Claims.Setup(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).ReturnsAsync(ParcelClaim.Nothing);
+            Handler = World.Create<PclPacketHandler>();
         }
 
         [TestMethod]
-        public async Task GiftNotFoundShouldReturnNoPacket()
+        public async Task AGiftThatIsNotThereIsNotAnsweredOnDelete()
         {
-            await new Spec("Gift not found should return no packet")
-                .Given(NoGiftExists)
+            await new Spec("A gift that is not there is not answered on delete")
                 .WhenAsync(DeletingGift)
                 .Then(NoParcelPacketShouldBeSent)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task DeletingGiftShouldReturnDeletePacket()
+        public async Task ADeletedGiftIsAnswered()
         {
-            await new Spec("Deleting gift should return delete packet")
-                .Given(GiftExists)
+            await new Spec("A deleted gift is answered")
+                .Given(TheGiftCanBeDeleted)
                 .WhenAsync(DeletingGift)
-                .Then(DeleteParcelPacketShouldBeSent)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task ReceivingGiftShouldReturnReceivePacket()
-        {
-            await new Spec("Receiving gift should return receive packet")
-                .Given(GiftExists)
-                .WhenAsync(ReceivingGift)
-                .Then(ReceiveParcelPacketShouldBeSent)
+                .Then(TheParcelShouldBe_, ParcelPacketType.Deleted)
                 .ExecuteAsync();
         }
 
@@ -88,21 +69,29 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         public async Task OneClickOnAParcelAnswersTheBagTheChatLineAndTheParcelOnce()
         {
             await new Spec("One click on a parcel answers the bag, the chat line and the parcel once")
-                .Given(GiftExists)
+                .Given(TheGiftCanBeClaimed)
                 .WhenAsync(ClickingTakeOnTheParcel)
                 .Then(TheBagTheChatLineAndTheParcelShouldBeSentInThatOrder)
                 .ExecuteAsync();
         }
 
         [TestMethod]
-        public async Task ReceivingGiftWithNoSpaceShouldReturnNoSpacePacket()
+        public async Task AFullBagShowsTheFullInventoryWindow()
         {
-            await new Spec("Receiving gift with no space should return no space packet")
-                .Given(GiftExists)
-                .And(InventoryIsFull)
+            await new Spec("A full bag shows the full inventory window")
+                .Given(TheBagIsFull)
                 .WhenAsync(ReceivingGift)
-                .Then(NoSpaceParcelPacketShouldBeSent)
+                .Then(TheParcelShouldBe_, ParcelPacketType.NotEnoughSpace)
                 .And(TheFullInventoryWindowShouldBeShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGiftThatCouldNotBeClaimedIsNotAnswered()
+        {
+            await new Spec("A gift that could not be claimed is not answered")
+                .WhenAsync(ReceivingGift)
+                .Then(NoParcelPacketShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -110,165 +99,43 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         public async Task AGiftIdBelowZeroIsIgnored()
         {
             await new Spec("A gift id below zero is ignored")
-                .Given(GiftExists)
                 .WhenAsync(ReceivingGiftWithIdBelowZero)
-                .Then(NoItemShouldBeReceived)
-                .And(NoMailShouldBeDeleted)
+                .Then(NothingShouldBeAskedOfTheParcelBox)
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task AGiftThatCouldNotBeClaimedIsNotReceived()
+        private void TheGiftCanBeDeleted()
         {
-            await new Spec("A gift that could not be claimed is not received")
-                .Given(GiftExists)
-                .And(GiftWasAlreadyClaimed)
-                .WhenAsync(ReceivingGift)
-                .Then(NoItemShouldBeReceived)
-                .And(NoParcelPacketShouldBeSent)
-                .ExecuteAsync();
+            var characterId = CharacterId;
+            Claims.Setup(s => s.DeleteAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == characterId), 1)).ReturnsAsync(true);
         }
 
-        [TestMethod]
-        public async Task AClaimWhoseOutcomeCannotBeReadIsFinishedByRemovingTheStoredMail()
+        private void TheGiftCanBeClaimed()
         {
-            await new Spec("A claim whose outcome cannot be read is finished by removing the stored mail")
-                .Given(GiftExists)
-                .And(TheClaimFailsAndTheBoxCannotBeReadAgain)
-                .WhenAsync(ReceivingGift)
-                .Then(TheItemShouldBeInTheBag)
-                .And(ReceiveParcelPacketShouldBeSent)
-                .And(TheStoredMailShouldHaveBeenRemovedOnTheSecondTry)
-                .ExecuteAsync();
+            var item = World.GenerateItemProvider().Create(1);
+            var stack = InventoryItemInstance.Create(item, CharacterId);
+            Session.Character.InventoryService.AddItemToPocket(stack);
+            var characterId = CharacterId;
+            Claims.Setup(s => s.ClaimAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == characterId), 1))
+                .ReturnsAsync(new ParcelClaim(ParcelClaimOutcome.Claimed, [new PlacedStack(stack, 1, 1)], 1, 1));
         }
 
-        [TestMethod]
-        public async Task AClaimWhoseOutcomeStaysUnknownLeavesTheItemWithThePlayer()
+        private void TheBagIsFull()
         {
-            await new Spec("A claim whose outcome stays unknown leaves the item with the player")
-                .Given(GiftExists)
-                .And(TheClaimFailsAndTheBoxCannotBeReadAgain)
-                .And(NothingCanBeRemovedEither)
-                .WhenAsync(ReceivingGift)
-                .Then(TheItemShouldBeInTheBag)
-                .And(ReceiveParcelPacketShouldBeSent)
-                .ExecuteAsync();
+            Claims.Setup(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), 1)).ReturnsAsync(ParcelClaim.NotEnoughSpace);
         }
 
-        private void NoGiftExists()
-        {
-            var characterId = Session.Character.CharacterId;
-            MailHttpClient.Setup(s => s.GetMails(1, characterId, false)).ReturnsAsync(new List<MailData>());
-        }
+        private Task DeletingGift() => Handler.ExecuteAsync(new PclPacket { Type = 5, GiftId = 1 }, Session);
 
-        private void GiftExists()
-        {
-            var item = Item.Create(1);
-            Mail = new MailData
-            {
-                ItemInstance = (ItemInstanceDto)item,
-                MailId = 1,
-                MailDto = new MailDto
-                {
-                    ItemInstanceId = item.Id
-                }
-            };
-            ItemInstanceDao.Setup(o => o.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
-                .ReturnsAsync(item);
-            var characterId = Session.Character.CharacterId;
-            MailHttpClient.Setup(s => s.GetMails(1, characterId, false)).ReturnsAsync(new List<MailData> { Mail });
-            MailHttpClient.Setup(s => s.GetMails(-1, characterId, false)).ReturnsAsync(new List<MailData> { Mail });
-            MailHttpClient.Setup(s => s.DeleteMailAsync(1, characterId, false)).ReturnsAsync(true);
-            MailHttpClient.Setup(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId)).ReturnsAsync(true);
-        }
+        private Task ReceivingGift() => Handler.ExecuteAsync(new PclPacket { Type = 4, GiftId = 1 }, Session);
 
-        private void TheClaimFailsAndTheBoxCannotBeReadAgain()
-        {
-            var characterId = Session.Character.CharacterId;
-            MailHttpClient.SetupSequence(s => s.GetMails(1, characterId, false))
-                .ReturnsAsync(new List<MailData> { Mail })
-                .ThrowsAsync(new InvalidOperationException());
-            MailHttpClient.SetupSequence(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId))
-                .ThrowsAsync(new InvalidOperationException())
-                .ReturnsAsync(true);
-        }
-
-        private void NothingCanBeRemovedEither()
-        {
-            var characterId = Session.Character.CharacterId;
-            MailHttpClient.SetupSequence(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId))
-                .ThrowsAsync(new InvalidOperationException())
-                .ThrowsAsync(new InvalidOperationException());
-        }
-
-        private void TheItemShouldBeInTheBag()
-        {
-            Assert.AreEqual(1, Session.Character.InventoryService.Count);
-        }
-
-        private void TheStoredMailShouldHaveBeenRemovedOnTheSecondTry()
-        {
-            var characterId = Session.Character.CharacterId;
-            MailHttpClient.Verify(s => s.DeleteStoredMailAsync(1, characterId, false, Mail.MailDto.MailId), Times.Exactly(2));
-            MailHttpClient.Verify(s => s.DeleteMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
-        }
-
-        private void GiftWasAlreadyClaimed()
-        {
-            MailHttpClient.Setup(s => s.DeleteMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync(false);
-            MailHttpClient.Setup(s => s.DeleteStoredMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>()))
-                .ReturnsAsync(false);
-        }
-
-        private async Task ReceivingGiftWithIdBelowZero()
-        {
-            await PclPacketHandler.ExecuteAsync(new PclPacket
-            {
-                Type = 4,
-                GiftId = -1
-            }, Session);
-        }
-
-        private void NoItemShouldBeReceived()
-        {
-            Assert.AreEqual(0, Session.Character.InventoryService.Count);
-        }
-
-        private void NoMailShouldBeDeleted()
-        {
-            MailHttpClient.Verify(s => s.DeleteMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()), Times.Never);
-            MailHttpClient.Verify(s => s.DeleteStoredMailAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>(), It.IsAny<long>()),
-                Times.Never);
-        }
-
-        private void InventoryIsFull()
-        {
-            World.WorldConfiguration.Value.BackpackSize = 0;
-        }
-
-        private async Task DeletingGift()
-        {
-            await PclPacketHandler.ExecuteAsync(new PclPacket
-            {
-                Type = 5,
-                GiftId = 1
-            }, Session);
-        }
-
-        private async Task ReceivingGift()
-        {
-            await PclPacketHandler.ExecuteAsync(new PclPacket
-            {
-                Type = 4,
-                GiftId = 1
-            }, Session);
-        }
+        private Task ReceivingGiftWithIdBelowZero() => Handler.ExecuteAsync(new PclPacket { Type = 4, GiftId = -1 }, Session);
 
         private async Task ClickingTakeOnTheParcel()
         {
             Session.LastPackets.Clear();
-            await PclPacketHandler.ExecuteAsync(new PclPacket { Type = 4, GiftId = 1 }, Session);
-            await PclPacketHandler.ExecuteAsync(new PclPacket { Type = 2, GiftId = 1 }, Session);
+            await Handler.ExecuteAsync(new PclPacket { Type = 4, GiftId = 1 }, Session);
+            await Handler.ExecuteAsync(new PclPacket { Type = 2, GiftId = 1 }, Session);
         }
 
         private void TheBagTheChatLineAndTheParcelShouldBeSentInThatOrder()
@@ -280,45 +147,35 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             var expectedLine = new SayiPacket
             {
                 VisualType = VisualType.Player,
-                VisualId = Session.Character.VisualId,
+                VisualId = CharacterId,
                 Type = SayColorType.Red,
                 Message = Game18NConstString.ParcelReceived,
                 ArgumentType = 2,
             };
             expectedLine.Game18NArguments.Add("1");
-            expectedLine.Game18NArguments.Add(Mail.ItemInstance?.Amount ?? 0);
+            expectedLine.Game18NArguments.Add((short)1);
             PacketAssert.AreEqual(expectedLine, sent[1] as SayiPacket);
             PacketAssert.AreEqual(new ParcelPacket { Type = ParcelPacketType.Received, Box = MailBoxType.Received, Id = 1 },
                 sent[2] as ParcelPacket);
         }
 
-        private void NoParcelPacketShouldBeSent()
-        {
-            var packet = (ParcelPacket?)Session.LastPackets.FirstOrDefault(s => s is ParcelPacket);
-            Assert.IsNull(packet);
-        }
-
-        private void DeleteParcelPacketShouldBeSent()
-        {
-            var packet = (ParcelPacket?)Session.LastPackets.FirstOrDefault(s => s is ParcelPacket);
-            Assert.IsTrue(packet?.Type == ParcelPacketType.Deleted);
-        }
-
-        private void ReceiveParcelPacketShouldBeSent()
-        {
-            var packet = (ParcelPacket?)Session.LastPackets.FirstOrDefault(s => s is ParcelPacket);
-            Assert.IsTrue(packet?.Type == ParcelPacketType.Received);
-        }
-
-        private void NoSpaceParcelPacketShouldBeSent() =>
-            PacketAssert.AreEqual(new ParcelPacket { Type = ParcelPacketType.NotEnoughSpace, Box = MailBoxType.Received, Id = 1 },
+        private void TheParcelShouldBe_(ParcelPacketType type) =>
+            PacketAssert.AreEqual(new ParcelPacket { Type = type, Box = MailBoxType.Received, Id = 1 },
                 Session.LastPackets.OfType<ParcelPacket>().Single());
+
+        private void NoParcelPacketShouldBeSent() => Assert.IsFalse(Session.LastPackets.OfType<ParcelPacket>().Any());
 
         private void TheFullInventoryWindowShouldBeShown()
         {
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.FullInventory },
                 Session.LastPackets.OfType<InfoiPacket>().Single());
             Assert.IsFalse(Session.LastPackets.OfType<MsgiPacket>().Any());
+        }
+
+        private void NothingShouldBeAskedOfTheParcelBox()
+        {
+            Claims.Verify(s => s.ClaimAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()), Times.Never);
+            Claims.Verify(s => s.DeleteAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>()), Times.Never);
         }
     }
 }
