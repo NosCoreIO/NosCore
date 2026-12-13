@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Services.EventService
         {
             await new Spec("A schedule holding only the Icebreaker keeps waiting while one is under way, and starts the next once it has ended")
                 .GivenAsync(OnlyTheIcebreakerIsScheduledWhileOneIsUnderWay)
-                .WhenAsync(TheRunUnderWayEndsAGapAgo)
+                .When(TheRunUnderWayEndsAGapAgo)
                 .ThenAsync(TheNextIcebreakerShouldStart)
                 .ExecuteAsync();
         }
@@ -122,16 +122,16 @@ namespace NosCore.GameObject.Tests.Services.EventService
             _events.Setup(s => s.CountdownLength(EventType.IceBreaker)).Returns(Duration.FromTimeSpan(FiveMinutes));
             _events.Setup(s => s.FreeSince(EventType.IceBreaker)).Returns(() => _freeSince);
             var schedule = _world.Create<EventSchedule>();
+            var armed = _world.Clock.ArmedTimers;
             await schedule.StartAsync(CancellationToken.None);
-            await Task.Delay(50);
+            await _world.Clock.WhenArmedAsync(armed);
             Assert.IsFalse(schedule.ExecuteTask.NotNull().IsCompleted);
         }
 
-        private async Task TheRunUnderWayEndsAGapAgo()
+        private void TheRunUnderWayEndsAGapAgo()
         {
             _freeSince = _world.Clock.GetCurrentInstant().Minus(Duration.FromTimeSpan(new TimeSpan(0, 40, 15)));
             _world.Clock.AdvanceSeconds(60);
-            await Task.Delay(50);
         }
 
         private async Task TheNextIcebreakerShouldStart()

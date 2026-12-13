@@ -263,8 +263,10 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
 
         private async Task TheSignUpOpens()
         {
+            var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_scheduled.TryStart(false));
             await UntilAsync(() => _defender.LastPackets.OfType<MsgiPacket>().Any());
+            await World.Clock.WhenArmedAsync(armed);
         }
 
         private static MsgiPacket Notification(Game18NConstString message) =>
