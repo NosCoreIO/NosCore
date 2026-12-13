@@ -13,6 +13,7 @@ using Moq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using SkillPurchase = NosCore.GameObject.Services.SkillService.SkillPurchase;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.ServerPackets.Chats;
@@ -57,7 +58,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.Gold = 100_000;
             _dao = new RememberingSkillDao();
             Vitality = new Mock<IVitalityService>();
-            var skills = new List<SkillDto> { Beginner, Advanced, SwordsmanOnly, PvpDamageBoost, Slash, StrongSlash };
+            var skills = new List<SkillDto> { Beginner, Advanced, SwordsmanOnly, PvpDamageBoost, Slash, StrongSlash,
+                SlashUpgrade(311, 1), SlashUpgrade(312, 1), SlashUpgrade(313, 2) };
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, skills, new NosCore.GameObject.Services.SkillService.SkillCatalog(skills),
                 Vitality.Object, new Mock<IBattleStatsProvider>().Object,
                 World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
@@ -348,6 +350,62 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             };
 
             Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88));
+        }
+
+        private static SkillDto SlashUpgrade(short vnum, short upgradeType, byte cp = 0) => new()
+        {
+            SkillVNum = vnum, SkillType = 2, Class = 1, CastId = 0, UpgradeSkill = 220, UpgradeType = upgradeType,
+            LevelMinimum = 10, Price = 1000, CpCost = cp
+        };
+
+        [TestMethod]
+        public async Task ASecondUpgradeOfTheSameKindWaitsForTheReplaceAnswer()
+        {
+            Know(Slash);
+            Know(SlashUpgrade(311, 1));
+
+            Assert.AreEqual(SkillPurchase.AsksToReplace, await _service.BuyAsync(_session.Character, SlashUpgrade(312, 1)));
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(311));
+            Assert.IsFalse(_session.Character.Skills.ContainsKey(312));
+            Assert.AreEqual(100_000, _session.Character.Gold);
+        }
+
+        [TestMethod]
+        public async Task AnAgreedReplacementForgetsTheOldUpgrade()
+        {
+            Know(Slash);
+            await _service.BuyAsync(_session.Character, SlashUpgrade(311, 1));
+
+            Assert.AreEqual(SkillPurchase.Learned, await _service.BuyAsync(_session.Character, SlashUpgrade(312, 1), replace: true));
+
+            Assert.IsFalse(_session.Character.Skills.ContainsKey(311));
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(312));
+            CollectionAssert.AreEqual(new short[] { 312 }, _dao.Rows.Select(r => r.SkillVNum).ToList());
+            Assert.AreEqual(100_000 - 2000, _session.Character.Gold);
+        }
+
+        [TestMethod]
+        public async Task UpgradesOfDifferentKindsAreKeptTogether()
+        {
+            Know(Slash);
+            Know(SlashUpgrade(311, 1));
+
+            Assert.AreEqual(SkillPurchase.Learned, await _service.BuyAsync(_session.Character, SlashUpgrade(313, 2)));
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(311));
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(313));
+        }
+
+        [TestMethod]
+        public async Task TheReplacedUpgradeGivesItsCpBack()
+        {
+            // 80 CP at job level 20: the known upgrade spends 75 of them.
+            Know(Slash);
+            Know(SlashUpgrade(311, 1, cp: 75));
+
+            Assert.AreEqual(SkillPurchase.Learned,
+                await _service.BuyAsync(_session.Character, SlashUpgrade(312, 1, cp: 80), replace: true));
         }
 
         [TestMethod]

@@ -1594,6 +1594,11 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
       level is too low to learn this skill".
 - [ ] Drop the reputation below a worn card's minimum (`$SetReputation`) and transform: "Cannot
       transform. Reputation level is insufficient."
+- [ ] As a Swordsman at job level 25 with Basic Slash, learn Skilful Slash (311), then Specialised
+      Slash for High-level Plants (312) from the same teacher: "You already have a plus skill. Do you
+      want to overwrite it?" appears. No keeps 311 and the gold. Yes forgets 311, learns 312, takes its
+      price, and the skill window shows only 312 next to Basic Slash. The CP shown goes back up by 311's cost.
+- [ ] Learn an upgrade of another kind of the same skill (a different upgrade type): no question, both stay.
 
 ### Sacrifice — BCard type 68 subtype 5
 
