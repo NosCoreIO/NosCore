@@ -234,6 +234,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 .WhenAsync(TheSenderSendsAFriendRequestAsync)
                 .Then(BothAreToldTheyAreRegistered)
                 .And(BothGetTheirFriendListRefreshed)
+                .And(EachGetsTheListBeforeTheConfirmation)
                 .ExecuteAsync();
         }
 
@@ -297,6 +298,15 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         {
             Assert.AreEqual(1, Session.LastPackets.OfType<FinitPacket>().Count());
             Assert.AreEqual(1, TargetSession.LastPackets.OfType<FinitPacket>().Count());
+        }
+
+        private void EachGetsTheListBeforeTheConfirmation()
+        {
+            foreach (var packets in new[] { Session.LastPackets, TargetSession.LastPackets })
+            {
+                var sent = packets.ToList();
+                Assert.IsTrue(sent.FindIndex(p => p is FinitPacket) < sent.FindIndex(p => p is InfoiPacket));
+            }
         }
 
         private LanguageKey _result;
