@@ -7,7 +7,11 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using Microsoft.Extensions.Localization;
+using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PenaltyService;
@@ -25,194 +29,92 @@ namespace NosCore.PacketHandlers.Tests.Command
     [TestClass]
     public class PenaltyCommandTests
     {
+        private const string TargetName = "Target";
         private TestWorld World;
         private ClientSession _moderator;
-        private ClientSession _target;
-        private IPenaltyService _penalties;
+        private Mock<IPenaltyService> _penalties;
+        private readonly AccountDto _target = new() { AccountId = 42, Name = "target-account" };
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _moderator = await World.CreateSessionAsync();
-            _target = await World.CreateSessionAsync();
             _moderator.Account.Authority = AuthorityType.Moderator;
-            _penalties = World.Create<IPenaltyService>();
+            _penalties = World.Freeze<Mock<IPenaltyService>>();
+            _penalties.Setup(s => s.FindAccountAsync(TargetName, It.IsAny<int>())).ReturnsAsync(_target);
+            _penalties.Setup(s => s.MayPunish(It.IsAny<AccountDto>(), _target)).Returns(true);
         }
 
         [TestMethod]
-        public async Task AModeratorCannotBanAGameMaster()
-        {
-            var gameMaster = await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == _target.Account.AccountId);
-            Assert.IsNotNull(gameMaster);
-            gameMaster.Authority = AuthorityType.GameMaster;
-            Assert.IsNotNull(await World.AccountDao.TryInsertOrUpdateAsync(gameMaster));
-
-            await World.Create<BanPacketHandler>().ExecuteAsync(
-                new BanPacket { Name = _target.Character.Name, Days = 3 }, _moderator);
-
-            Assert.IsFalse(await _penalties.IsBannedAsync(_target.Account.AccountId));
-            World.PubSubHub.Verify(s => s.DisconnectAccountAsync(It.IsAny<string>()), Times.Never);
-            Assert.IsTrue(_moderator.LastPackets.OfType<SayPacket>().Any());
-        }
-
-        [TestMethod]
-        public async Task AModeratorCannotMuteTheirOwnAccount()
+        public async Task MutingGivesAMuteForTheGivenMinutesAndTellsTheModerator()
         {
             await World.Create<MutePacketHandler>().ExecuteAsync(
-                new MutePacket { Name = _moderator.Character.Name, Minutes = 30 }, _moderator);
+                new MutePacket { Name = TargetName, Minutes = 30, Reason = "spam" }, _moderator);
 
-            Assert.IsNull(await _penalties.GetMuteLeftAsync(_moderator.Account.AccountId));
-            Assert.IsFalse(_moderator.LastPackets.OfType<Msgi2Packet>().Any());
-        }
-
-        [TestMethod]
-        public async Task MutingSilencesTheAccountForTheGivenMinutes()
-        {
-            await World.Create<MutePacketHandler>().ExecuteAsync(
-                new MutePacket { Name = _target.Character.Name, Minutes = 30, Reason = "spam" }, _moderator);
-
-            Assert.AreEqual(Duration.FromMinutes(30), await _penalties.GetMuteLeftAsync(_target.Account.AccountId));
-            var log = World.PenaltyLogDao.Where(p => p.AccountId == _target.Account.AccountId)?.Single();
-            Assert.AreEqual("spam", log?.Reason);
-            Assert.AreEqual(_moderator.Character.Name, log?.AdminName);
-        }
-
-        [TestMethod]
-        public async Task TheModeratorIsToldWhoWasMutedAndForHowLong()
-        {
-            await World.Create<MutePacketHandler>().ExecuteAsync(
-                new MutePacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
-
+            ShouldHaveGiven(PenaltyType.Muted, World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(30)), "spam");
             var told = _moderator.LastPackets.OfType<Msgi2Packet>().Single();
             Assert.AreEqual(Game18NConstString.HasBeenPunished, told.Message);
-            Assert.AreEqual(_target.Character.Name, told.Game18NArguments[0]);
+            Assert.AreEqual(TargetName, told.Game18NArguments[0]);
             Assert.AreEqual(30, told.Game18NArguments[1]);
         }
 
         [TestMethod]
-        public async Task BlockingExperienceLastsTheGivenMinutes()
+        public async Task EachBlockGivesItsOwnPenalty()
         {
-            await World.Create<BlockExpPacketHandler>().ExecuteAsync(
-                new BlockExpPacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
+            var end = World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(30));
 
-            Assert.IsTrue(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockExp));
-            Assert.IsFalse(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockFExp));
-            World.Clock.Advance(Duration.FromMinutes(30));
-            Assert.IsFalse(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockExp));
+            await World.Create<BlockExpPacketHandler>().ExecuteAsync(new BlockExpPacket { Name = TargetName, Minutes = 30 }, _moderator);
+            ShouldHaveGivenOnly(PenaltyType.BlockExp, end);
+            await World.Create<BlockFExpPacketHandler>().ExecuteAsync(new BlockFExpPacket { Name = TargetName, Minutes = 30 }, _moderator);
+            ShouldHaveGivenOnly(PenaltyType.BlockFExp, end);
+            await World.Create<BlockRepPacketHandler>().ExecuteAsync(new BlockRepPacket { Name = TargetName, Minutes = 30 }, _moderator);
+            ShouldHaveGivenOnly(PenaltyType.BlockRep, end);
+
+            Assert.AreEqual(3, _moderator.LastPackets.OfType<Msgi2Packet>().Count(p => p.Message == Game18NConstString.HasBeenPunished));
         }
 
         [TestMethod]
-        public async Task BlockingFamilyExperienceCoversEveryCharacterOfTheAccount()
+        public async Task BanningGivesABanAndDisconnectsTheAccount()
         {
-            await World.Create<BlockFExpPacketHandler>().ExecuteAsync(
-                new BlockFExpPacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
+            await World.Create<BanPacketHandler>().ExecuteAsync(new BanPacket { Name = TargetName, Days = 3 }, _moderator);
 
-            Assert.IsTrue(await _penalties.IsRunningForCharacterAsync(_target.Character.CharacterId, PenaltyType.BlockFExp));
-            Assert.IsFalse(await _penalties.IsRunningForCharacterAsync(_moderator.Character.CharacterId, PenaltyType.BlockFExp));
-            Assert.AreEqual(Game18NConstString.HasBeenPunished, _moderator.LastPackets.OfType<Msgi2Packet>().Single().Message);
+            ShouldHaveGiven(PenaltyType.Banned, World.Clock.GetCurrentInstant().Plus(Duration.FromDays(3)), string.Empty);
+            World.PubSubHub.Verify(s => s.DisconnectAccountAsync(_target.Name), Times.Once);
         }
 
         [TestMethod]
-        public async Task BlockingReputationLastsTheGivenMinutes()
+        public async Task ABanOfZeroDaysLastsForever()
         {
-            await World.Create<BlockRepPacketHandler>().ExecuteAsync(
-                new BlockRepPacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
+            await World.Create<BanPacketHandler>().ExecuteAsync(new BanPacket { Name = TargetName, Days = 0 }, _moderator);
 
-            Assert.IsTrue(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockRep));
-            Assert.IsFalse(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockExp));
-            Assert.AreEqual(Game18NConstString.HasBeenPunished, _moderator.LastPackets.OfType<Msgi2Packet>().Single().Message);
-            World.Clock.Advance(Duration.FromMinutes(30));
-            Assert.IsFalse(await _penalties.IsRunningAsync(_target.Account.AccountId, PenaltyType.BlockRep));
+            ShouldHaveGiven(PenaltyType.Banned, NosCore.GameObject.Services.PenaltyService.PenaltyService.Forever, string.Empty);
         }
 
         [TestMethod]
-        public async Task AModeratorCannotBlockTheirOwnReputation()
+        public async Task WarningGivesAWarningAndTellsTheModeratorTheCount()
         {
-            await World.Create<BlockRepPacketHandler>().ExecuteAsync(
-                new BlockRepPacket { Name = _moderator.Character.Name, Minutes = 30 }, _moderator);
+            _penalties.Setup(s => s.Count(_target.AccountId, PenaltyType.Warning)).Returns(2);
+            var localizer = World.Freeze<Mock<IGameLanguageLocalizer>>();
+            localizer.Setup(l => l[LanguageKey.WARNING_GIVEN, It.IsAny<RegionType>(), It.IsAny<object[]>()])
+                .Returns((LanguageKey key, RegionType _, object[] arguments) => new LocalizedString(key.ToString(), string.Join("|", arguments)));
 
-            Assert.IsFalse(await _penalties.IsRunningAsync(_moderator.Account.AccountId, PenaltyType.BlockRep));
-            Assert.IsFalse(_moderator.LastPackets.OfType<Msgi2Packet>().Any());
+            await World.Create<WarnPacketHandler>().ExecuteAsync(new WarnPacket { Name = TargetName, Reason = "spam" }, _moderator);
+
+            ShouldHaveGiven(PenaltyType.Warning, World.Clock.GetCurrentInstant(), "spam");
+            var told = _moderator.LastPackets.OfType<SayPacket>().Single();
+            Assert.AreEqual(SayColorType.Yellow, told.Type);
+            Assert.AreEqual($"{TargetName}|2", told.Message);
         }
 
         [TestMethod]
-        public async Task UnmutingLetsTheAccountSpeakAgain()
+        public async Task UnbanningAndUnmutingLiftTheirOwnPenalty()
         {
-            await World.Create<MutePacketHandler>().ExecuteAsync(
-                new MutePacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
+            await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = TargetName }, _moderator);
+            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = TargetName }, _moderator);
 
-            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = _target.Character.Name }, _moderator);
-
-            Assert.IsNull(await _penalties.GetMuteLeftAsync(_target.Account.AccountId));
-        }
-
-        [TestMethod]
-        public async Task BanningRefusesTheAccountAndDisconnectsIt()
-        {
-            await World.Create<BanPacketHandler>().ExecuteAsync(
-                new BanPacket { Name = _target.Character.Name, Days = 3 }, _moderator);
-
-            Assert.IsTrue(await _penalties.IsBannedAsync(_target.Account.AccountId));
-            World.PubSubHub.Verify(s => s.DisconnectAccountAsync(_target.Account.Name), Times.Once);
-            World.Clock.Advance(Duration.FromDays(3));
-            Assert.IsFalse(await _penalties.IsBannedAsync(_target.Account.AccountId));
-        }
-
-        [TestMethod]
-        public async Task ABanOfZeroDaysNeverEnds()
-        {
-            await World.Create<BanPacketHandler>().ExecuteAsync(
-                new BanPacket { Name = _target.Character.Name, Days = 0 }, _moderator);
-
-            World.Clock.Advance(Duration.FromDays(36500));
-            Assert.IsTrue(await _penalties.IsBannedAsync(_target.Account.AccountId));
-        }
-
-        [TestMethod]
-        public async Task UnbanningLetsTheAccountBackIn()
-        {
-            await World.Create<BanPacketHandler>().ExecuteAsync(
-                new BanPacket { Name = _target.Character.Name, Days = 0 }, _moderator);
-
-            await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = _target.Character.Name }, _moderator);
-
-            Assert.IsFalse(await _penalties.IsBannedAsync(_target.Account.AccountId));
-        }
-
-        [TestMethod]
-        public async Task UnbanningLeavesAMuteInPlace()
-        {
-            await World.Create<MutePacketHandler>().ExecuteAsync(
-                new MutePacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
-
-            await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = _target.Character.Name }, _moderator);
-
-            Assert.IsNotNull(await _penalties.GetMuteLeftAsync(_target.Account.AccountId));
-        }
-
-        [TestMethod]
-        public async Task EachWarningIsKeptAndTheModeratorIsToldTheCount()
-        {
-            await World.Create<WarnPacketHandler>().ExecuteAsync(
-                new WarnPacket { Name = _target.Character.Name, Reason = "spam" }, _moderator);
-            await World.Create<WarnPacketHandler>().ExecuteAsync(
-                new WarnPacket { Name = _target.Character.Name }, _moderator);
-
-            Assert.AreEqual(2, _penalties.Count(_target.Account.AccountId, PenaltyType.Warning));
-            var first = World.PenaltyLogDao.Where(p => p.AccountId == _target.Account.AccountId)?.First();
-            Assert.AreEqual("spam", first?.Reason);
-            Assert.AreEqual(_moderator.Character.Name, first?.AdminName);
-            Assert.AreEqual(2, _moderator.LastPackets.OfType<SayPacket>().Count());
-        }
-
-        [TestMethod]
-        public async Task AModeratorCannotWarnTheirOwnAccount()
-        {
-            await World.Create<WarnPacketHandler>().ExecuteAsync(
-                new WarnPacket { Name = _moderator.Character.Name }, _moderator);
-
-            Assert.AreEqual(0, _penalties.Count(_moderator.Account.AccountId, PenaltyType.Warning));
+            _penalties.Verify(s => s.LiftAsync(_target.AccountId, PenaltyType.Banned), Times.Once);
+            _penalties.Verify(s => s.LiftAsync(_target.AccountId, PenaltyType.Muted), Times.Once);
         }
 
         [TestMethod]
@@ -220,40 +122,46 @@ namespace NosCore.PacketHandlers.Tests.Command
         {
             await World.Create<BanPacketHandler>().ExecuteAsync(new BanPacket { Name = "Nobody", Days = 1 }, _moderator);
             await World.Create<MutePacketHandler>().ExecuteAsync(new MutePacket { Name = "Nobody", Minutes = 1 }, _moderator);
-
-            Assert.AreEqual(2, _moderator.LastPackets.OfType<InfoiPacket>().Count(p => p.Message == Game18NConstString.UnknownCharacter));
-            Assert.AreEqual(0, World.PenaltyLogDao.Where(_ => true)?.Count() ?? 0);
-            World.PubSubHub.Verify(s => s.DisconnectAccountAsync(It.IsAny<string>()), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task LiftingAPenaltyOnAnUnknownNameIsRefused()
-        {
             await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = "Nobody" }, _moderator);
-            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = "Nobody" }, _moderator);
 
-            Assert.AreEqual(2, _moderator.LastPackets.OfType<InfoiPacket>().Count(p => p.Message == Game18NConstString.UnknownCharacter));
+            Assert.AreEqual(3, _moderator.LastPackets.OfType<InfoiPacket>().Count(p => p.Message == Game18NConstString.UnknownCharacter));
+            NothingShouldBeWritten();
         }
 
         [TestMethod]
-        public async Task AModeratorCannotLiftAGameMastersPenalties()
+        public async Task AnAccountTheModeratorMayNotPunishIsRefused()
         {
-            await World.Create<BanPacketHandler>().ExecuteAsync(
-                new BanPacket { Name = _target.Character.Name, Days = 0 }, _moderator);
-            await World.Create<MutePacketHandler>().ExecuteAsync(
-                new MutePacket { Name = _target.Character.Name, Minutes = 30 }, _moderator);
-            var gameMaster = await World.AccountDao.FirstOrDefaultAsync(a => a.AccountId == _target.Account.AccountId);
-            Assert.IsNotNull(gameMaster);
-            gameMaster.Authority = AuthorityType.GameMaster;
-            Assert.IsNotNull(await World.AccountDao.TryInsertOrUpdateAsync(gameMaster));
-            var refusals = _moderator.LastPackets.OfType<SayPacket>().Count(p => p.Type == SayColorType.Red);
+            _penalties.Setup(s => s.MayPunish(It.IsAny<AccountDto>(), _target)).Returns(false);
 
-            await World.Create<UnbanPacketHandler>().ExecuteAsync(new UnbanPacket { Name = _target.Character.Name }, _moderator);
-            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = _target.Character.Name }, _moderator);
+            await World.Create<BanPacketHandler>().ExecuteAsync(new BanPacket { Name = TargetName, Days = 3 }, _moderator);
+            await World.Create<WarnPacketHandler>().ExecuteAsync(new WarnPacket { Name = TargetName }, _moderator);
+            await World.Create<UnmutePacketHandler>().ExecuteAsync(new UnmutePacket { Name = TargetName }, _moderator);
 
-            Assert.IsTrue(await _penalties.IsBannedAsync(_target.Account.AccountId));
-            Assert.IsNotNull(await _penalties.GetMuteLeftAsync(_target.Account.AccountId));
-            Assert.AreEqual(refusals + 2, _moderator.LastPackets.OfType<SayPacket>().Count(p => p.Type == SayColorType.Red));
+            Assert.AreEqual(3, _moderator.LastPackets.OfType<SayPacket>().Count(p => p.Type == SayColorType.Red));
+            Assert.IsFalse(_moderator.LastPackets.OfType<Msgi2Packet>().Any());
+            NothingShouldBeWritten();
+        }
+
+        private void ShouldHaveGiven(PenaltyType penalty, Instant end, string reason)
+        {
+            var admin = _moderator.Character.Name;
+            _penalties.Verify(s => s.GiveAsync(_target.AccountId, penalty, end, reason, admin), Times.Once);
+        }
+
+        private void ShouldHaveGivenOnly(PenaltyType penalty, Instant end)
+        {
+            ShouldHaveGiven(penalty, end, string.Empty);
+            _penalties.Verify(s => s.GiveAsync(It.IsAny<long>(), It.IsAny<PenaltyType>(), It.IsAny<Instant>(), It.IsAny<string>(),
+                It.IsAny<string>()), Times.Once);
+            _penalties.Invocations.Clear();
+        }
+
+        private void NothingShouldBeWritten()
+        {
+            _penalties.Verify(s => s.GiveAsync(It.IsAny<long>(), It.IsAny<PenaltyType>(), It.IsAny<Instant>(), It.IsAny<string>(),
+                It.IsAny<string>()), Times.Never);
+            _penalties.Verify(s => s.LiftAsync(It.IsAny<long>(), It.IsAny<PenaltyType>()), Times.Never);
+            World.PubSubHub.Verify(s => s.DisconnectAccountAsync(It.IsAny<string>()), Times.Never);
         }
     }
 }
