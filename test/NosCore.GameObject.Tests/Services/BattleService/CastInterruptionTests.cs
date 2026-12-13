@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
@@ -42,6 +43,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<IRandomProvider> _random;
         private Mock<ITargetResolver> _targetResolver;
         private Mock<ICastDelayService> _castDelay;
+        private Mock<IEquipmentStatsService> _equipment;
         private GameObject.Services.BattleService.BattleService _battle;
         private byte _castType = Magic;
         private byte _blowType = Melee;
@@ -65,6 +67,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(new IAliveEntity[] { _caster.Character });
             _castDelay = World.Freeze<Mock<ICastDelayService>>();
             _castDelay.Setup(d => d.WaitAsync(It.IsAny<NodaTime.Duration>())).Returns(Task.CompletedTask);
+            _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
+            _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _battle = World.Create<GameObject.Services.BattleService.BattleService>();
         }
 
@@ -123,6 +127,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Then(TheCastShouldGoAhead)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TheUndisturbedShellKeepsAWindUpGoing()
+        {
+            await new Spec("A weapon shell that leaves casting undisturbed keeps a magic wind-up going through a monster's melee blow")
+                .Given(TheCasterWearsTheUndisturbedShell)
+                .And(AMonsterHitsTheCasterDuringTheWindUp)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldGoAhead)
+                .ExecuteAsync();
+        }
+
+        private void TheCasterWearsTheUndisturbedShell() =>
+            _equipment.Setup(s => s.Resolve(It.Is<IAliveEntity>(e => e is PlayerComponentBundle)))
+                .Returns(EquipmentStats.None with { UninterruptedCasting = true });
 
         private static SkillInfo Skill(byte type, short castTime) => new(
             SkillVnum: 1, CastId: (short)CastId, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,

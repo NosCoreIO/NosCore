@@ -58,6 +58,7 @@ namespace NosCore.GameObject.Services.BattleService
         IOnyxDragonService onyxDragonService,
         ISavedLocationService savedLocations,
         IBattleStatsProvider statsProvider,
+        EquipmentService.IEquipmentStatsService equipmentStats,
         IRandomProvider random,
         ILogger<BattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IBattleService, ISingletonService
     {
@@ -819,6 +820,7 @@ namespace NosCore.GameObject.Services.BattleService
                 && origin is MonsterComponentBundle
                 && outcome is { Status: HitStatus.Landed, Damage: > 0 }
                 && DamageCalculator.KindOf(skill, CharacterClassType.Adventurer) != AttackKind.Magical
+                && !equipmentStats.Resolve(player).UninterruptedCasting
                 && random.RollsPercent(HitInterruptsMagicCastChance))
             {
                 player.WindUpInterrupted = true;
