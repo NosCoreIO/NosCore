@@ -42,6 +42,35 @@ namespace NosCore.GameObject.Tests
             Assert.IsFalse(map.IsWalkable(0, -1));
         }
 
+        // Every value the client's map grids hold: odd ones carry the obstacle bit.
+        [TestMethod]
+        [DataRow((byte)0, true)]
+        [DataRow((byte)2, true)]
+        [DataRow((byte)8, true)]
+        [DataRow((byte)10, true)]
+        [DataRow((byte)12, true)]
+        [DataRow((byte)14, true)]
+        [DataRow((byte)16, true)]
+        [DataRow((byte)18, true)]
+        [DataRow((byte)30, true)]
+        [DataRow((byte)1, false)]
+        [DataRow((byte)3, false)]
+        [DataRow((byte)7, false)]
+        [DataRow((byte)9, false)]
+        [DataRow((byte)11, false)]
+        [DataRow((byte)13, false)]
+        [DataRow((byte)15, false)]
+        [DataRow((byte)17, false)]
+        [DataRow((byte)19, false)]
+        [DataRow((byte)31, false)]
+        public void OnlyTheObstacleBitBlocksACell(byte cell, bool walkable)
+        {
+            var map = OpenMap(1, 1);
+            map.Data[4] = cell;
+
+            Assert.AreEqual(walkable, map.IsWalkable(0, 0));
+        }
+
         [TestMethod]
         public void ThePathfinderStaysOnAMapWhoseEdgeIsOpen()
         {
