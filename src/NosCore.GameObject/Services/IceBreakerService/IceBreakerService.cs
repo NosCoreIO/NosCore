@@ -52,8 +52,6 @@ namespace NosCore.GameObject.Services.IceBreakerService
     {
         public const string Script = "ice-breaker";
         public const int MaxPlayers = 50;
-        // The 80-99 bracket costs 20000 gold; every other bracket 500.
-        public static long EntryFee(byte levelMinimum) => levelMinimum >= 80 ? 20000 : 500;
         public const byte FrozenEffect = 35;
 
         // The client formats the delay line with the first two arguments and puts it before the message,
@@ -67,7 +65,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
         private IInstanceScript? _script;
         private int _bracket;
         private volatile MapInstance? _signUpMap;
-        private int _bracketMinimum;
+        private int _signUpBracket;
         private readonly Lock _endSync = new();
         private DateTimeOffset? _freeSince = time.GetUtcNow();
 
@@ -145,7 +143,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            var fee = EntryFee((byte)Volatile.Read(ref _bracketMinimum));
+            var fee = rewardService.GetEntryFee(Volatile.Read(ref _signUpBracket));
             if (!await character.TrySpendGoldAsync(fee, I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughGold)))
             {
                 return;
@@ -207,7 +205,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
 
             await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.IcebreakerStarted));
-            Volatile.Write(ref _bracketMinimum, levelMinimum);
+            Volatile.Write(ref _signUpBracket, bracket);
             _signUpMap = mapInstance;
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
                          && s.Character.Level >= levelMinimum && s.Character.Level <= levelMaximum
@@ -219,7 +217,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     YesPacket = new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.IceBreaker },
                     Question = Game18NConstString.AskJoinIcebreaker,
                     ArgumentType = 4,
-                    Game18NArguments = { EntryFee(levelMinimum) },
+                    Game18NArguments = { rewardService.GetEntryFee(bracket) },
                 });
             }
 
