@@ -185,6 +185,12 @@ namespace NosCore.Data.Enumerations.Items
         // Opens the protected tattoo upgrade window, where a major failure keeps the tattoo's level.
         TattooSafeguardScroll = 1033,
 
+        // Used on a worn tattoo: switches it to a skill of another loa, to a picked skill of its loa, or
+        // to a random skill of its loa.
+        LoaSwitchCrystal = 1034,
+        TattooSwitchScroll = 1035,
+        RandomTattooSwitchScroll = 1036,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }

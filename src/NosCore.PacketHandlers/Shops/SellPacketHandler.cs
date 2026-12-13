@@ -16,7 +16,8 @@ namespace NosCore.PacketHandlers.Shops
     public class SellPacketHandler(INpcSellService npcSellService) : PacketHandler<SellPacket>, IWorldPacketHandler
     {
         public override Task ExecuteAsync(SellPacket sellPacket, ClientSession clientSession) =>
-            npcSellService.SellAsync(clientSession, (NoscorePocketType)sellPacket.Data, sellPacket.Slot,
-                sellPacket.Amount);
+            sellPacket is { Slot: { } slot, Amount: { } amount }
+                ? npcSellService.SellAsync(clientSession, (NoscorePocketType)sellPacket.Data, slot, amount)
+                : Task.CompletedTask;
     }
 }

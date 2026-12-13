@@ -70,7 +70,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             new() { VisualType = VisualType.Npc, VisualId = WorldData.Grocer, Slot = slot, Amount = amount };
 
         private static SellPacket Sell(PocketType pocket, byte slot, short amount) =>
-            new() { Unknown1 = 0, Unknown2 = 0, Data = (short)pocket, Slot = slot, Amount = amount };
+            new() { VisualType = VisualType.Npc, VisualId = WorldData.Grocer, Data = (short)pocket, Slot = slot, Amount = amount };
 
         private static readonly ShoppingPacket SecondShelf = new() { ShopType = 1, Unknown = 0, VisualType = VisualType.Npc, VisualId = WorldData.Grocer };
 
