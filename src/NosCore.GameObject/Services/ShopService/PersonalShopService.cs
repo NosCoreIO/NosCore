@@ -94,6 +94,13 @@ namespace NosCore.GameObject.Services.ShopService
                     return;
                 }
 
+                if (!inv.ItemInstance.Item.IsSoldable)
+                {
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ContainsItemsNotForSell));
+                    await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
+                    return;
+                }
+
                 shop.ShopItems.TryAdd(shopSlot, new ShopItem
                 {
                     Amount = item.Amount,

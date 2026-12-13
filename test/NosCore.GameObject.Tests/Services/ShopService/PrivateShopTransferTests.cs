@@ -71,8 +71,8 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             _secondBuyer = await World.CreateSessionAsync();
             _items = World.CreateItemGenerator(new List<ItemDto>
             {
-                new Item { Type = NoscorePocketType.Etc, VNum = ItemVNum, IsTradable = true },
-                new Item { Type = NoscorePocketType.Equipment, VNum = WeaponVNum, ItemType = ItemType.Weapon, IsTradable = true }
+                new Item { Type = NoscorePocketType.Etc, VNum = ItemVNum, IsTradable = true, IsSoldable = true },
+                new Item { Type = NoscorePocketType.Equipment, VNum = WeaponVNum, ItemType = ItemType.Weapon, IsTradable = true, IsSoldable = true }
             });
             _shops = World.Create<PersonalShopService>();
 
