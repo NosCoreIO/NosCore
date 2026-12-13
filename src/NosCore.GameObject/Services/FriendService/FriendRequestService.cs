@@ -129,13 +129,13 @@ namespace NosCore.GameObject.Services.FriendService
                     break;
 
                 case LanguageKey.FRIEND_ADDED:
-                    await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
-                    await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
-
+                    // The refreshed list comes first, then the confirmation.
                     await targetCharacter.SendPacketAsync(await targetCharacter.GenerateFinitAsync(friendHttpClient, channelHttpClient,
                         pubSubHub));
+                    await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
                     await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient,
                         channelHttpClient, pubSubHub));
+                    await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
                     break;
 
                 case LanguageKey.FRIEND_REJECTED:
