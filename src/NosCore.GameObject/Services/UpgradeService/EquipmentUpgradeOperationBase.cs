@@ -35,7 +35,8 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // spent, in which case the item is kept and not fixed.
 //
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
-// attempt; a success releases the fixed level. It does not protect against destruction.
+// attempt; a success releases the fixed level. It does not protect against destruction. The amulets
+// for fixed-level weapons and for reinforced equipment do the same for weapons or armour only.
 public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
@@ -80,7 +81,7 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
     {
         var source = LoadSource(session, packet);
         if (source?.ItemInstance is not WearableInstance wearable || wearable.IsFixed != true
-            || WornReinforcementAmulet(session) is not null)
+            || WornReinforcementAmulet(session, wearable) is not null)
         {
             return null;
         }
@@ -133,7 +134,7 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
             Target: null,
             GoldCost: equipmentUpgradeService.GetGoldCost(upgrade) / GoldAndCellaDivisor,
             MaterialCosts: materials,
-            ExtraData: wearable.IsFixed == true && WornReinforcementAmulet(session) is { } amulet
+            ExtraData: wearable.IsFixed == true && WornReinforcementAmulet(session, wearable) is { } amulet
                 ? new ReinforcementState(amulet)
                 : null);
     }
@@ -204,8 +205,10 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
                 ? Game18NConstString.AmuletReinforcingUsedFixedLevels
                 : message);
 
-    private static InventoryItemInstance? WornReinforcementAmulet(ClientSession session) =>
-        WornAmulet(session, ItemEffectType.ReinforcementAmulet);
+    private static InventoryItemInstance? WornReinforcementAmulet(ClientSession session, WearableInstance wearable) =>
+        WornAmulet(session, ItemEffectType.ReinforcementAmulet, wearable.Item.EquipmentSlot == EquipmentType.Armor
+            ? ItemEffectType.ArmorReinforcementAmulet
+            : ItemEffectType.WeaponReinforcementAmulet);
 
     private sealed class ReinforcementState(InventoryItemInstance amulet)
     {

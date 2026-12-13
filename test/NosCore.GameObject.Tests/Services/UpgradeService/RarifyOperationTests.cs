@@ -288,6 +288,66 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task ACarriedBettingProtectionAmuletTakesTheLossOfAFailedGamble()
+        {
+            await new Spec("A failed gamble with an Amulet of Betting Protection (Equipment) in the bag keeps the armour and spends a use")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(BettingGuardWith_UsesIsCarried_, ItemEffectType.ArmorBettingProtectionAmulet, 3)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.90)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)5)
+                .And(TheBettingGuardShouldHave_UsesLeft, 2)
+                .And(TheResultShouldSay_, Game18NConstString.ItemSurvivedWithProtection)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABettingProtectionAmuletIsGoneAfterItsLastUse()
+        {
+            await new Spec("The last use of an Amulet of Betting Protection takes it out of the bag")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(BettingGuardWith_UsesIsCarried_, ItemEffectType.ArmorBettingProtectionAmulet, 1)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.90)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)5)
+                .And(NoBettingGuardShouldBeCarried)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABettingProtectionAmuletIsNotSpentOnASuccessfulGamble()
+        {
+            await new Spec("A successful gamble leaves the Amulet of Betting Protection's uses alone")
+                .Given(WearableAtRarity_, (sbyte)0)
+                .And(BettingGuardWith_UsesIsCarried_, ItemEffectType.ArmorBettingProtectionAmulet, 3)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.01)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(TheBettingGuardShouldHave_UsesLeft, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheWeaponBettingProtectionAmuletDoesNotGuardArmour()
+        {
+            await new Spec("An Amulet of Betting Protection (Weapon) in the bag does not save armour")
+                .Given(WearableAtRarity_, (sbyte)5)
+                .And(BettingGuardWith_UsesIsCarried_, ItemEffectType.WeaponBettingProtectionAmulet, 3)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.90)
+                .WhenAsync(UnprotectedRarifyIsExecuted)
+                .Then(SourceSlotShouldBeEmpty)
+                .And(TheBettingGuardShouldHave_UsesLeft, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACarriedRarityAmuletRaisesTheRarityByOneWithoutRolling()
         {
             await new Spec("A gamble with an Amulet for Increasing Rarity in the bag adds one rarity level and uses it up")
@@ -628,6 +688,38 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             amulet.Type = NoscorePocketType.Equipment;
             _session.Character.InventoryService[amulet.ItemInstanceId] = amulet;
         }
+
+        private const short BettingGuardVNum = 258;
+
+        private void BettingGuardWith_UsesIsCarried_(ItemEffectType effect, int uses)
+        {
+            var item = new Item
+            {
+                VNum = BettingGuardVNum,
+                Type = NoscorePocketType.Equipment,
+                ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.Amulet,
+                Effect = effect,
+                EffectValue = 3,
+            };
+            var amulet = InventoryItemInstance.Create(
+                new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
+                {
+                    DurabilityPoint = uses,
+                },
+                _session.Character.CharacterId);
+            amulet.Slot = 2;
+            amulet.Type = NoscorePocketType.Equipment;
+            _session.Character.InventoryService[amulet.ItemInstanceId] = amulet;
+        }
+
+        private InventoryItemInstance? CarriedBettingGuard() => _session.Character.InventoryService.GetAll()
+            .FirstOrDefault(i => i.ItemInstance.Item.VNum == BettingGuardVNum);
+
+        private void TheBettingGuardShouldHave_UsesLeft(int uses) =>
+            Assert.AreEqual(uses, CarriedBettingGuard().NotNull().ItemInstance.DurabilityPoint);
+
+        private void NoBettingGuardShouldBeCarried() => Assert.IsNull(CarriedBettingGuard());
 
         private void PlaceWearable(sbyte rare, EquipmentType slot)
         {

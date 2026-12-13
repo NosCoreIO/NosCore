@@ -98,6 +98,14 @@ namespace NosCore.Data.Enumerations.Items
         // Protection Amulet.
         BlueAmulet = 792,
         ReinforcementAmulet = 793,
+        // ReinforcementAmulet for weapons only.
+        WeaponReinforcementAmulet = 782,
+        // ReinforcementAmulet for armour only.
+        ArmorReinforcementAmulet = 783,
+        // Carried while gambling a weapon's rarity: a lost gamble spends one of its uses instead of the weapon.
+        WeaponBettingProtectionAmulet = 780,
+        // The armour counterpart of WeaponBettingProtectionAmulet.
+        ArmorBettingProtectionAmulet = 781,
         Heroic = 794,
         RandomHeroic = 795,
         // Carried while gambling, it raises the rarity by one instead of rolling.

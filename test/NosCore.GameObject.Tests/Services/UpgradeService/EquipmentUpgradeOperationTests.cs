@@ -338,6 +338,39 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        public async Task TheReinforcedEquipmentAmuletUpgradesFixedArmour()
+        {
+            await new Spec("A fixed armour is upgraded through a worn Amulet of Reinforced Equipment")
+                .Given(WearableAtUpgrade_, (byte)2)
+                .And(WearableIsLocked)
+                .And(AmuletOf_With_UsesIsWorn, ItemEffectType.ArmorReinforcementAmulet, 2)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)3)
+                .And(WearableShouldNotBeFixed)
+                .And(TheAmuletShouldHave_UsesLeft, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFixedLevelWeaponAmuletDoesNotTakeArmour()
+        {
+            await new Spec("An Amulet for Improving Fixed-Level Weapons leaves a fixed armour refused")
+                .Given(WearableAtUpgrade_, (byte)2)
+                .And(WearableIsLocked)
+                .And(AmuletOf_With_UsesIsWorn, ItemEffectType.WeaponReinforcementAmulet, 2)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 1_000_000L)
+                .And(NextRollWillSucceed)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)2)
+                .And(TheAmuletShouldHave_UsesLeft, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AReinforcementAmuletIsNotSpentOnAnItemThatIsNotFixed()
         {
             await new Spec("Upgrading an item that is not fixed leaves the amulet's uses alone")
@@ -515,7 +548,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _session.Character.InventoryService[_wearable.ItemInstanceId] = _wearable;
         }
 
-        private void ReinforcementAmuletWith_UsesIsWorn(int uses)
+        private void ReinforcementAmuletWith_UsesIsWorn(int uses) =>
+            AmuletOf_With_UsesIsWorn(ItemEffectType.ReinforcementAmulet, uses);
+
+        private void AmuletOf_With_UsesIsWorn(ItemEffectType effect, int uses)
         {
             var item = new Item
             {
@@ -523,7 +559,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Type = NoscorePocketType.Equipment,
                 ItemType = ItemType.Fashion,
                 EquipmentSlot = EquipmentType.Amulet,
-                Effect = ItemEffectType.ReinforcementAmulet,
+                Effect = effect,
                 EffectValue = 3,
             };
             var amulet = InventoryItemInstance.Create(

@@ -953,6 +953,22 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((short)257, ItemEffectType.WeaponBettingProtectionAmulet, 3)]
+        [DataRow((short)258, ItemEffectType.ArmorBettingProtectionAmulet, 3)]
+        [DataRow((short)260, ItemEffectType.WeaponReinforcementAmulet, 2)]
+        [DataRow((short)261, ItemEffectType.ArmorReinforcementAmulet, 2)]
+        public async Task ItemParser_TheWeaponAndArmourAmuletsDoWhatTheirDescriptionSays(short vnum, ItemEffectType effect, int uses)
+        {
+            CreateTestFile(Amulet(vnum, uses));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(effect, _savedItems.Single().Effect);
+            Assert.AreEqual(uses, _savedItems.Single().EffectValue);
+        }
+
+        [TestMethod]
         public async Task ItemParser_AFairyKeepsTheClassMaskOfItsData()
         {
             CreateTestFile(CreateItemData(vnum: 800, indexSubType: 3, indexItemType: 3, equipmentSlot: 10, typeClass: 0,

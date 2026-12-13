@@ -107,7 +107,9 @@ namespace NosCore.GameObject.Services.ItemGenerationService
                             }
                             if (itemToCreate.Effect is ItemEffectType.RedAmulet or ItemEffectType.BlueAmulet
                                 or ItemEffectType.ReinforcementAmulet or ItemEffectType.Heroic or ItemEffectType.RandomHeroic
-                                or ItemEffectType.HeroicProtectionAmulet)
+                                or ItemEffectType.HeroicProtectionAmulet or ItemEffectType.WeaponReinforcementAmulet
+                                or ItemEffectType.ArmorReinforcementAmulet or ItemEffectType.WeaponBettingProtectionAmulet
+                                or ItemEffectType.ArmorBettingProtectionAmulet)
                             {
                                 wear.DurabilityPoint = itemToCreate.EffectValue;
                             }
