@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Linq;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -26,6 +27,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
 namespace NosCore.GameObject.Tests.Services.MateService
@@ -93,6 +95,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .WhenAsync(TheOwnerCastsSlot_OnMonster_, 0, NearMonsterId)
                 .Then(ThePartnerShouldHitMonster_With_, NearMonsterId, AttackSkill)
                 .And(ThePartnerShouldHave_Mp, 6)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASkillNotLearnedYetCannotBeCast()
+        {
+            await new Spec("A transformed partner cannot use a skill of its card it has not learned yet")
+                .GivenAsync(APartnerWearingItsCardIsOut)
+                .And(TheSkillInSlot_WasLearnedAtRank_, 0, SpPartnerRank.NotIdentifiedYet)
+                .AndAsync(ThePartnerIsTransformed)
+                .WhenAsync(TheOwnerCastsSlot_OnMonster_, 0, NearMonsterId)
+                .Then(ThePartnerShouldNotHitAnything)
                 .ExecuteAsync();
         }
 
@@ -220,8 +234,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[_partner.MateTransportId] = _partner;
             await _partner.SpawnAsync(_session.Character, _map, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var card = (SpecialistInstance)_items.Create(PartnerSpecialist, 1);
+            foreach (var slot in Enumerable.Range(0, 3))
+            {
+                card.SetPartnerSkillRank(slot, SpPartnerRank.F);
+            }
+
             _session.Character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(_items.Create(PartnerSpecialist, 1), _session.Character.CharacterId),
+                InventoryItemInstance.Create(card, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
             await new PartnerEquipmentService(_specialists, World.Create<PartnerSkillCatalog>()).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
@@ -248,6 +268,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private void TheSkillInSlot_WasLearnedAtRank_(int slot, SpPartnerRank rank) =>
             _partner.Specialist(_session.Character.InventoryService).NotNull().SetPartnerSkillRank(slot, rank);
+
+        private void ThePartnerShouldNotHitAnything() =>
+            _battleService.Verify(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Never);
 
         private void ThePartnerShouldCastAtRank_(SpPartnerRank rank) =>
             _battleService.Verify(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),

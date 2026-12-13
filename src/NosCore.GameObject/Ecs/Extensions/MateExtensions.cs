@@ -25,6 +25,7 @@ using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Ecs.Extensions
@@ -32,6 +33,9 @@ namespace NosCore.GameObject.Ecs.Extensions
     public static class MateExtensions
     {
         public const short PickUpAuraEffect = 3007;
+
+        // The client shows the creature's own name, in its own language, for a mate sent under this name.
+        private const string NoNameGiven = "@";
         public const short PickUpAuraDelayMilliseconds = 5000;
 
         // A pet that picks up items shows it every few seconds while it is out.
@@ -60,7 +64,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             _ => null
         };
 
-        public static ScpPacket GenerateScp(this Mate mate, RegionType language)
+        public static ScpPacket GenerateScp(this Mate mate)
         {
             return new ScpPacket
             {
@@ -95,7 +99,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 IsTeamMember = mate.IsTeamMember,
                 XpLoad = mate.XpLoad,
                 CanPickUp = mate.CanPickUp,
-                Name = mate.DisplayName(language),
+                Name = mate.WireName(),
                 IsSummonable = mate.IsSummonable,
                 Unknow3 = mate.StarRating,
                 // The client divides the pet page's training percentage by this; traces send 1 for an untrained pet.
@@ -112,18 +116,23 @@ namespace NosCore.GameObject.Ecs.Extensions
                 : inventory.LoadBySlotAndType(EquipmentType.Sp, pocket.Value)?.ItemInstance as SpecialistInstance;
         }
 
-        /// <summary>The skills of the partner specialist the partner is transformed into, if any.</summary>
-        public static IReadOnlyList<SkillDto> SpecialistSkills(this Mate partner, IInventoryService inventory,
+        /// <summary>
+        /// The skill bar of the partner specialist the partner is transformed into, if any: one entry per skill of the
+        /// card, null for a skill the partner has not learned yet.
+        /// </summary>
+        public static IReadOnlyList<SkillDto?> SpecialistSkills(this Mate partner, IInventoryService inventory,
             IPartnerSkillCatalog partnerSkillCatalog) =>
             partner.SpecialistMorph != null && partner.Specialist(inventory) is { } specialist
                 ? partnerSkillCatalog.CardSkills(specialist)
+                    .Select((skill, slot) => specialist.PartnerSkillRank(slot) == SpPartnerRank.NotIdentifiedYet ? null : skill)
+                    .ToList()
                 : [];
 
-        public static PSkiPacket GeneratePski(this IReadOnlyList<SkillDto> skills) => new()
+        public static PSkiPacket GeneratePski(this IReadOnlyList<SkillDto?> skills) => new()
         {
             FirstSkill = SkillAt(skills, 0),
             SecondSkill = SkillAt(skills, 1),
-            ThirdSkill = SkillAt(skills, 2)
+            ThirdSkill = skills.Count > 2 && skills[2] is { } third ? third.SkillVNum : null
         };
 
         public static PetskiPacket GeneratePetski(this IReadOnlyList<SkillDto> skills) => new()
@@ -133,8 +142,8 @@ namespace NosCore.GameObject.Ecs.Extensions
             ThirdSkillVNum = SkillAt(skills, 2, -1)
         };
 
-        private static short SkillAt(IReadOnlyList<SkillDto>? skills, int slot, short empty = 0) =>
-            skills != null && slot < skills.Count ? skills[slot].SkillVNum : empty;
+        private static short SkillAt(IReadOnlyList<SkillDto?>? skills, int slot, short empty = 0) =>
+            skills != null && slot < skills.Count && skills[slot] is { } skill ? skill.SkillVNum : empty;
 
         public static ScnPacket.ScSkillDetails? PartnerSkillDetails(this SpecialistInstance card,
             IReadOnlyList<SkillDto> cardSkills, int slot) =>
@@ -142,7 +151,14 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ? new ScnPacket.ScSkillDetails { SkillId = cardSkills[slot].SkillVNum, Rank = card.PartnerSkillRank(slot) }
                 : null;
 
-        public static ScnPacket GenerateScn(this Mate mate, RegionType language, IInventoryService inventory,
+        // The partner window shows an empty slot for a skill the partner has not learned yet.
+        private static ScnPacket.ScSkillDetails? LearnedSkillDetails(this SpecialistInstance card,
+            IReadOnlyList<SkillDto> cardSkills, int slot) =>
+            slot < cardSkills.Count && card.PartnerSkillRank(slot) == SpPartnerRank.NotIdentifiedYet
+                ? new ScnPacket.ScSkillDetails()
+                : card.PartnerSkillDetails(cardSkills, slot);
+
+        public static ScnPacket GenerateScn(this Mate mate, IInventoryService inventory,
             IPartnerSkillCatalog partnerSkills)
         {
             var specialist = mate.Specialist(inventory);
@@ -182,23 +198,22 @@ namespace NosCore.GameObject.Ecs.Extensions
                 MpMax = mate.MaxMp,
                 IsTeamMember = mate.IsTeamMember,
                 LevelXp = (int)mate.XpLoad,
-                Name = mate.DisplayName(language),
+                Name = mate.WireName(),
                 MorphId = mate.Morph,
                 IsSummonable = mate.IsSummonable,
                 SpDetails = specialist is null
                     ? null
                     : new ScnPacket.ScSpDetails { ItemId = specialist.ItemVNum, AgilityPercentage = specialist.Agility },
-                Skill1Details = specialist?.PartnerSkillDetails(cardSkills, 0),
-                Skill2Details = specialist?.PartnerSkillDetails(cardSkills, 1),
-                Skill3Details = specialist?.PartnerSkillDetails(cardSkills, 2),
+                Skill1Details = specialist?.LearnedSkillDetails(cardSkills, 0),
+                Skill2Details = specialist?.LearnedSkillDetails(cardSkills, 1),
+                Skill3Details = specialist?.LearnedSkillDetails(cardSkills, 2),
                 Unknown6 = specialist is null ? null : (byte)0,
                 SpecialistName = mate.SpecialistName
             };
         }
 
         // The NPC shape every non-player entity shares, filled in with what marks it as someone's mate.
-        public static InPacket GenerateIn(this MateComponentBundle entity, RegionType language,
-            IReadOnlyList<SkillDto>? skills = null)
+        public static InPacket GenerateIn(this MateComponentBundle entity, IReadOnlyList<SkillDto?>? skills = null)
         {
             var mate = entity.Mate;
             var packet = entity.GenerateIn(SpawnEffectType.NoEffect);
@@ -209,7 +224,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 npc.Owner = mate.CharacterId;
                 npc.IsSitting = false;
                 npc.Morph = mate.Morph;
-                npc.Name = mate.DisplayName(language);
+                npc.Unknow2 = mate.MateType == MateType.Partner ? mate.PetSlot : null;
+                npc.Name = mate.WireName();
                 npc.Title = mate.SpecialistName;
                 // The client fires a pet's skill bar only when it is marked.
                 npc.MateType = mate.MateType == MateType.Partner ? MateVisualType.Partner : MateVisualType.Pet;
@@ -222,7 +238,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             return packet;
         }
 
-        public static PinitSubPacket GenerateSubPinit(this Mate mate, RegionType language)
+        public static PinitSubPacket GenerateSubPinit(this Mate mate)
         {
             return new PinitSubPacket
             {
@@ -230,7 +246,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 VisualId = mate.MateTransportId,
                 GroupPosition = (int)mate.MateType,
                 Level = mate.Level,
-                Name = mate.DisplayName(language),
+                Name = mate.WireName(),
                 Unknown = -1,
                 VNum = mate.SpecialistMorph ?? mate.VNum,
                 // The party panel shows this text in place of the partner's own name; 0 keeps the name.
@@ -314,7 +330,7 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             // A hidden owner's pet would put the owner back on screen.
             var skills = mate.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
-            var spawn = entity.GenerateIn(owner.AccountLanguage, skills);
+            var spawn = entity.GenerateIn(skills);
             await (owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn));
             if (skills.Count > 0)
             {
@@ -365,17 +381,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
-        private static string DisplayName(this Mate mate, RegionType language)
-        {
-            if (!string.IsNullOrEmpty(mate.Name))
-            {
-                return mate.Name;
-            }
-
-            return mate.NpcMonster.Name.TryGetValue(language, out var localized)
-                ? localized
-                : mate.NpcMonster.Name[RegionType.EN];
-        }
+        private static string WireName(this Mate mate) => string.IsNullOrEmpty(mate.Name) ? NoNameGiven : mate.Name;
 
         private static int Percent(int current, int maximum, int whenUnknown) =>
             maximum > 0 ? (int)(current / (float)maximum * 100) : whenUnknown;

@@ -33,7 +33,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static async Task<(TestClient Owner, long Partner)> EnterWithATransformedPartnerAsync(string name)
         {
             var player = await Harness.AddPlayerAsync(name, WorldData.Meadow, 59, 59);
-            await Harness.GivePartnerAsync(player);
+            await Harness.GivePartnerAsync(player, skillRank: SpPartnerRank.F);
             var owner = Harness.Client(player);
             try
             {

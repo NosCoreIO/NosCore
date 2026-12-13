@@ -11,6 +11,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.Shared.Enumerations;
@@ -156,10 +157,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         // Gives a character a partner in its team wearing a partner card. Call it before the character enters the world.
-        public static async Task GivePartnerAsync(Player player, byte agility = 0)
+        public static async Task GivePartnerAsync(Player player, byte agility = 0,
+            SpPartnerRank skillRank = SpPartnerRank.NotIdentifiedYet)
         {
             await using var context = Database.CreateContext();
-            await WorldData.GivePartnerAsync(context, player.CharacterId, agility);
+            await WorldData.GivePartnerAsync(context, player.CharacterId, agility, skillRank);
         }
 
         // A family name no other scenario of the run uses.

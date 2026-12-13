@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Services.MateService
 
         private Task RefreshAsync(PlayerComponentBundle owner, Mate mate) =>
             owner.SendPacketAsync(mate.MateType == MateType.Pet
-                ? mate.GenerateScp(owner.AccountLanguage)
-                : mate.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+                ? mate.GenerateScp()
+                : mate.GenerateScn(owner.InventoryService, partnerSkillCatalog));
     }
 }

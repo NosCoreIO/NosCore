@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Services.MateService
         private const int TransformEffect = 196;
         private const uint TransformAnimation = 10;
 
-        public IReadOnlyList<SkillDto> Skills(PlayerComponentBundle owner, Mate partner) =>
+        public IReadOnlyList<SkillDto?> Skills(PlayerComponentBundle owner, Mate partner) =>
             partner.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
 
         public Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target)
@@ -59,10 +59,10 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var skills = Skills(owner, partner);
-            var index = skills.ToList().FindIndex(s => s.CastId == slot);
-            return index < 0
+            var index = skills.ToList().FindIndex(s => s?.CastId == slot);
+            return index < 0 || skills[index] is not { } skill
                 ? Task.FromResult(false)
-                : MateSkillCast.CastAsync(owner, partner, skills[index], target, battleService, distanceCalculator,
+                : MateSkillCast.CastAsync(owner, partner, skill, target, battleService, distanceCalculator,
                     clock.GetCurrentInstant(), card.PartnerSkillRank(index));
         }
 
@@ -170,14 +170,14 @@ namespace NosCore.GameObject.Services.MateService
             var partnerSkills = Skills(owner, partner);
             await owner.SendPacketAsync(partner.GenerateCond());
             await SendAsync(owner, entity.GenerateCMode());
-            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
             if (partner.SpecialistMorph != null)
             {
                 await owner.SendPacketAsync(partnerSkills.GeneratePski());
             }
 
             await SendAsync(owner, entity.GenerateOut());
-            await SendAsync(owner, entity.GenerateIn(owner.AccountLanguage, partnerSkills));
+            await SendAsync(owner, entity.GenerateIn(partnerSkills));
         }
 
         public async Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot)
@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Services.MateService
 
             card.SetPartnerSkillRank(skillSlot, RollRank());
             card.Agility = 0;
-            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
             await SayAsync(owner, Game18NConstString.YourPartnerNowHasSkill);
         }
 
@@ -310,7 +310,7 @@ namespace NosCore.GameObject.Services.MateService
 
             card.Agility = partnerAgilityService.MaxAgility;
             await owner.UseUpOneAsync(ticket);
-            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
             await SayAsync(owner, resetsAll ? Game18NConstString.AllSkillReset : Game18NConstString.SkillLevelChanged);
         }
 

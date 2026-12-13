@@ -291,7 +291,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var scn = _session.LastPackets.OfType<ScnPacket>().Last();
             var skill = slot switch { 0 => scn.Skill1Details, 1 => scn.Skill2Details, _ => scn.Skill3Details };
-            PacketAssert.AreEqual(new ScnPacket.ScSkillDetails { SkillId = (short)(1315 + slot), Rank = rank }, skill.NotNull());
+            var shown = rank == SpPartnerRank.NotIdentifiedYet ? 0 : (short)(1315 + slot);
+            PacketAssert.AreEqual(new ScnPacket.ScSkillDetails { SkillId = shown, Rank = rank }, skill.NotNull());
         }
     }
 }

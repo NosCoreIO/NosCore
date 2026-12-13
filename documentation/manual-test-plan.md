@@ -836,6 +836,18 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       1235, +75 melee attack) on a level 60 partner and hit a monster at rank C, then at rank S: the
       damage grows by about 75, then about 187 attack, not by 75 x 60
 
+### Pet and partner names and unlearned partner skills
+
+- [ ] Take out a pet and a partner you never renamed: above their heads, in the pet window, the partner
+      window and the party panel each shows the creature's name in the client's language; rename the pet
+      with a Name Tag and its new name shows everywhere instead
+- [ ] Put Foxy's partner card 4807 on a partner with its first two skills learned and the third not, and
+      transform it: the partner skill bar holds two skills, the third slot stays empty, and casting from
+      that slot does nothing
+- [ ] Open Character Info on that partner: the third skill shows as not learned yet, double-clicking it
+      once the card's agility is full still learns it, and after transforming again the bar holds three
+- [ ] A second client watching the transformed partner sees the same look and name as on the official server
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its
