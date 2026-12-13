@@ -212,7 +212,8 @@ public sealed class PlayerRevivalService(
         var respawnMapTypeId = respawnService.ResolveRevivalMapTypeId(character);
         var (mapId, x, y) = respawnService.GetRespawnLocation(character, respawnMapTypeId);
 
-        RestoreLife(character, 100);
+        // The save point gives a single point of HP and MP back.
+        RestoreLife(character, 0);
         await mapChangeService.ChangeMapAsync(session, mapId, x, y);
         await BroadcastReviveAsync(session, x, y, inPlace: false);
     }

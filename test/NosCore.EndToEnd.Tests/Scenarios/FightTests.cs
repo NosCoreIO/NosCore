@@ -188,7 +188,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 await alice.ExpectSinceAsync(revived, InTown, "the town she revives in");
                 var stat = await alice.ExpectSinceAsync<StatPacket>(revived, p => p.Hp > 0, "her HP after reviving");
-                Assert.AreEqual((MostHp, MostMp), (stat.Hp, stat.Mp));
+                Assert.AreEqual((1, 1), (stat.Hp, stat.Mp));
                 await bob.ExpectSinceAsync<OutPacket>(watched, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId,
                     "her leaving the meadow");
             }
@@ -196,7 +196,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var back = await Harness.ComeBackAsync(player);
             var stored = await Harness.StoredAsync(player.CharacterId);
             Assert.AreEqual(WorldData.Town, stored.MapId, "she is stored in town");
-            Assert.AreEqual(MostHp, stored.Hp, "and alive");
+            Assert.IsTrue(stored.Hp > 0, "and alive");
         }
 
         [TestMethod]
