@@ -120,7 +120,6 @@ namespace NosCore.GameObject.Services.ShopService
 
             shop.OwnerCharacter = character;
             shop.MenuType = 3;
-            shop.ShopId = 501;
             shop.Size = 60;
 
             var shopName = string.IsNullOrWhiteSpace(name)

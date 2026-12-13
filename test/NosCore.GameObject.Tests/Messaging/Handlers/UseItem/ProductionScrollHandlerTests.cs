@@ -76,9 +76,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 }));
 
         private void TheScrollWindowShouldOpenFor_(short vnum) =>
-            _productionService.Verify(s => s.OpenScrollAsync(_session, vnum), Times.Once);
+            _productionService.Verify(s => s.OpenScrollAsync(_session, _item.Slot, vnum), Times.Once);
 
         private void NoScrollWindowShouldOpen() =>
-            _productionService.Verify(s => s.OpenScrollAsync(It.IsAny<ClientSession>(), It.IsAny<short>()), Times.Never);
+            _productionService.Verify(s => s.OpenScrollAsync(It.IsAny<ClientSession>(), It.IsAny<short>(), It.IsAny<short>()), Times.Never);
     }
 }

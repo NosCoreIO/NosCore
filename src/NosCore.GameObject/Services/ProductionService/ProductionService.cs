@@ -33,7 +33,6 @@ namespace NosCore.GameObject.Services.ProductionService
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
-        private const short ProductionSlot = 29;
         private const uint ProducedEffect = 1324;
 
         private readonly Dictionary<short, List<Recipe>> _scrollRecipes = LoadScrollRecipes(recipes, recipeItems);
@@ -53,17 +52,21 @@ namespace NosCore.GameObject.Services.ProductionService
             });
         }
 
-        public Task OpenScrollAsync(ClientSession session, short scrollVNum)
+        public Task OpenScrollAsync(ClientSession session, short scrollSlot, short scrollVNum)
         {
-            return OpenAsync(session, _scrollRecipes.GetValueOrDefault(scrollVNum) ?? new List<Recipe>(), WindowType.Production2);
+            return OpenAsync(session, _scrollRecipes.GetValueOrDefault(scrollVNum) ?? new List<Recipe>(),
+                new WopenPacket { Type = WindowType.Production2, Argument = (byte)scrollSlot, Argument2 = scrollVNum });
         }
 
-        private static Task OpenAsync(ClientSession session, IEnumerable<Recipe> recipes, WindowType window)
+        private static Task OpenAsync(ClientSession session, IEnumerable<Recipe> recipes, WindowType window) =>
+            OpenAsync(session, recipes, new WopenPacket { Type = window });
+
+        private static Task OpenAsync(ClientSession session, IEnumerable<Recipe> recipes, WopenPacket window)
         {
             return session.SendPacketsAsync(new IPacket[]
             {
                 new MlistPacket { ItemVNums = Listed(recipes) },
-                new WopenPacket { Type = window }
+                window
             });
         }
 
@@ -136,7 +139,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 Type = PdtiPacketType.Produced,
                 Vnum = item.ItemVNum,
                 RecipeAmount = recipe.Amount,
-                Slot = ProductionSlot,
+                Slot = produced[0].Slot,
                 ItemUpgrade = item.Upgrade,
                 Rare = 0
             });

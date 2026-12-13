@@ -265,13 +265,19 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ? aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount, "+", bonus, goldName)
                 : aliveEntity.GenerateSayi2(SayColorType.Green, Game18NConstString.ItemReceived, 9, amount + bonus, goldName);
 
+        // The shop line's third field is 1 for any open shop, whatever the shop; a closing player shop sends 0.
+        private const long OpenShop = 1;
+
+        // Every player shop flag carries this value, open or closed.
+        private const long PersonalShopSign = 501;
+
         public static ShopPacket GenerateShop(this IAliveEntity visualEntity, RegionType language)
         {
             return new ShopPacket
             {
                 VisualType = visualEntity.VisualType,
                 VisualId = visualEntity.VisualId,
-                ShopId = visualEntity.Shop?.ShopId ?? 0,
+                ShopId = visualEntity.Shop == null ? 0 : OpenShop,
                 MenuType = visualEntity.Shop?.MenuType ?? 0,
                 ShopType = visualEntity.Shop?.ShopType,
                 Name = visualEntity.Shop?.Name[language]
@@ -473,7 +479,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             {
                 VisualType = aliveEntity.VisualType,
                 VisualId = aliveEntity.VisualId,
-                Flag = aliveEntity.Shop?.ShopId ?? 0
+                Flag = PersonalShopSign
             };
         }
     }

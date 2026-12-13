@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return Task.CompletedTask;
             }
 
-            return productionService.OpenScrollAsync(evt.ClientSession, item.VNum);
+            return productionService.OpenScrollAsync(evt.ClientSession, evt.InventoryItem.Slot, item.VNum);
         }
     }
 }
