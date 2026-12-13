@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Warehouse;
@@ -34,6 +35,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
+using NodaTime;
 
 namespace NosCore.GameObject.Tests.Services.WarehouseService
 {
@@ -59,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         private bool _readBackFailed;
 
         private const short QuestItem = 1216;
+        private const short TimedCostume = 187;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -70,6 +73,7 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 new Item { Type = NoscorePocketType.Main, VNum = 1012 },
                 new Item { Type = NoscorePocketType.Main, VNum = QuestItem, ItemType = ItemType.Quest1 },
                 new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon },
+                new Item { Type = NoscorePocketType.Equipment, VNum = TimedCostume, ItemType = ItemType.Fashion, EquipmentSlot = EquipmentType.CostumeSuit, ItemValidTime = 86400 },
                 new Item { Type = NoscorePocketType.Miniland, VNum = 3001, ItemType = ItemType.Minigame, MinilandObjectPoint = 21, IsWarehouse = true }
             });
             _session.Character.OpenWarehouse(WarehouseType.Warehouse);
@@ -218,6 +222,16 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             _instances[item.Id] = item;
             _stored.Add((Guid.NewGuid(), type, slot, item.Id));
         }
+
+        private void StoreWornCostume(short slot, Duration left)
+        {
+            Store(WarehouseType.Warehouse, TimedCostume, 1, slot);
+            At(WarehouseType.Warehouse, slot).ItemDeleteTime = World.Clock.GetCurrentInstant().Plus(left);
+        }
+
+        private void ThePlayerIsToldTheItemDisappeared() =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ItemDisappeared, 2,
+                TimedCostume.ToString()), _session.LastPackets.OfType<SayiPacket>().Single());
 
         private IItemInstanceDto At(WarehouseType type, short slot) =>
             _instances[_stored.Single(s => s.Type == type && s.Slot == slot).ItemInstanceId];
@@ -612,6 +626,48 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
             Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
             Assert.AreEqual(7, At(WarehouseType.Warehouse, 3).Amount);
             Assert.IsFalse(_stored.Any(s => s.Type == WarehouseType.PetWarehouse));
+        }
+
+        [TestMethod]
+        public async Task OpeningTheWarehouseTakesOutATimedItemWhoseTimeRanOut()
+        {
+            OwnsAMinilandWarehouse();
+            StoreWornCostume(2, Duration.FromMinutes(-1));
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+
+            await Service().OpenAsync(_session, WarehouseType.Warehouse);
+
+            Assert.AreEqual(3, _session.LastPackets.OfType<StashAllPacket>().Single().Items.NotNull().Single().Slot);
+            Assert.IsFalse(_stored.Any(s => s.Slot == 2));
+            ThePlayerIsToldTheItemDisappeared();
+        }
+
+        [TestMethod]
+        public async Task ATimedItemWithTimeLeftStaysInTheWarehouse()
+        {
+            OwnsAMinilandWarehouse();
+            StoreWornCostume(2, Duration.FromHours(1));
+
+            await Service().OpenAsync(_session, WarehouseType.Warehouse);
+
+            Assert.AreEqual(2, _session.LastPackets.OfType<StashAllPacket>().Single().Items.NotNull().Single().Slot);
+            Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task WithdrawingATimedItemWhoseTimeRanOutEmptiesTheSlotInstead()
+        {
+            OwnsAMinilandWarehouse();
+            StoreWornCostume(2, Duration.FromHours(1));
+            World.Clock.AdvanceHours(2);
+
+            await Service().WithdrawAsync(_session, WarehouseType.Warehouse, 2, 1);
+
+            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(TimedCostume));
+            Assert.AreEqual(0, _stored.Count);
+            PacketAssert.AreEqual(new StashClientPacket { Items = [((IItemInstance?)null).GenerateWarehouseSubPacket(2)] },
+                _session.LastPackets.OfType<StashClientPacket>().Single());
+            ThePlayerIsToldTheItemDisappeared();
         }
     }
 }

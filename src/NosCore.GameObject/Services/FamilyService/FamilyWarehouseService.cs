@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var items = await transfer.GetItemsAsync(family.FamilyId, WarehouseType.FamilyWareHouse);
+            var items = await transfer.OpenItemsAsync(session, family.FamilyId, WarehouseType.FamilyWareHouse);
             session.Character.OpenWarehouse(WarehouseType.FamilyWareHouse);
             await session.SendPacketAsync(new FStashAllPacket
             {

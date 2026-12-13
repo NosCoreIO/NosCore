@@ -5,6 +5,7 @@
 //
 
 using NosCore.GameObject.Mapping;
+using NodaTime;
 using Microsoft.Extensions.Logging;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -35,9 +36,41 @@ namespace NosCore.GameObject.Services.WarehouseService
     public class WarehouseTransferService(IWarehouseHub warehouseHub, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IItemGenerationService itemProvider,
         ISaveService saveService, IItemDeliveryService itemDelivery, IShellOptionService shellOptionService,
-        ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock)
         : IWarehouseTransferService
     {
+        private const byte ItemArgument = 2;
+
+        public async Task<List<StoredItem>> OpenItemsAsync(ClientSession session, long ownerId, WarehouseType warehouseType)
+        {
+            var items = await GetItemsAsync(ownerId, warehouseType);
+            var kept = new List<StoredItem>();
+            foreach (var stored in items)
+            {
+                if (!IsExpired(stored.Item) || !await DiscardExpiredAsync(session, stored))
+                {
+                    kept.Add(stored);
+                }
+            }
+
+            return kept;
+        }
+
+        private bool IsExpired(IItemInstance item) =>
+            item.ItemDeleteTime is { } deleteTime && deleteTime <= clock.GetCurrentInstant();
+
+        private async Task<bool> DiscardExpiredAsync(ClientSession session, StoredItem stored)
+        {
+            if (!await warehouseHub.TakeWarehouseItemAsync(stored.LinkId, stored.Item.Amount))
+            {
+                return false;
+            }
+
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow,
+                Game18NConstString.ItemDisappeared, ItemArgument, stored.Item.ItemVNum.ToString()));
+            return true;
+        }
+
         public async Task<List<StoredItem>> GetItemsAsync(long ownerId, WarehouseType warehouseType)
         {
             var items = new List<StoredItem>();
@@ -188,6 +221,16 @@ namespace NosCore.GameObject.Services.WarehouseService
             var stored = (await GetItemsAsync(warehouse.OwnerId, warehouse.Type)).FirstOrDefault(s => s.Slot == warehouseSlot);
             if (stored.Item == null || amount <= 0 || amount > stored.Item.Amount)
             {
+                return null;
+            }
+
+            if (IsExpired(stored.Item))
+            {
+                if (await DiscardExpiredAsync(session, stored))
+                {
+                    await SendSlotAsync(session, warehouse.Type, null, warehouseSlot);
+                }
+
                 return null;
             }
 

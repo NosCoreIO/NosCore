@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         public async Task OpenAsync(ClientSession session, WarehouseType warehouseType)
         {
             var slots = Slots(session, warehouseType);
-            var items = (await transfer.GetItemsAsync(slots.OwnerId, slots.Type))
+            var items = (await transfer.OpenItemsAsync(session, slots.OwnerId, slots.Type))
                 .Select(s => s.Item.GenerateWarehouseSubPacket(s.Slot)).ToList();
             IPacket packet = warehouseType == WarehouseType.PetWarehouse
                 ? new PStashAllPacket { WarehouseSize = (byte)slots.Size, Items = items }
