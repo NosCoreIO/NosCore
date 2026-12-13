@@ -89,6 +89,8 @@ compute and will mask a regression.
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
       open the server list from a second client: that channel's colour has moved off the empty
       one, and the server's other channels still show empty
+- [ ] Log in with an account that has characters on the server: the server list shows the server
+      as `S1-NosCore (n)`, n being its number of characters; a server where it has none shows no count
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
       dignity, compliment, SP points, hair, faction, biography and a few game options, move on a
       base map, log out and back in: every value comes back as it was, HP and MP included
@@ -98,6 +100,8 @@ compute and will mask a regression.
 - [ ] Wear a weapon, armour, a hat and a fairy, own a pet and a partner, then log out: on the
       character list the character shows that gear, with the pet and the partner beside it
 - [ ] Keep a weapon in the bag only: the character list shows the character without it
+- [ ] Wear a weapon skin over the weapon: the character list shows the skin, not the weapon
+- [ ] Start the game: the inventory is full as it was, after the character appears on the map
 
 ### NPCs after an import
 
