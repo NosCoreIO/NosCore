@@ -4,73 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
-using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ClientPackets.Commands;
-using NosCore.Packets.Enumerations;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
 {
-    public class FamilyDismissPacketHandler(IFamilyService familyService, IPubSubHub pubSubHub,
-            IFamilyLogService familyLogService)
-        : PacketHandler<FamilyDismissPacket>, IWorldPacketHandler
+    public class FamilyDismissPacketHandler(IFamilyMembershipService familyMembershipService) : PacketHandler<FamilyDismissPacket>, IWorldPacketHandler
     {
-        public override async Task ExecuteAsync(FamilyDismissPacket packet, ClientSession session)
-        {
-            var family = session.Character.Family;
-            if (family == null || string.IsNullOrWhiteSpace(packet.CharacterName))
-            {
-                return;
-            }
-
-            var authority = family.AuthorityOf(session.Character.CharacterId);
-            if (authority != FamilyAuthority.Head && authority != FamilyAuthority.Assistant)
-            {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorizedToAcceptFamily));
-                return;
-            }
-
-            var target = await familyService.FindCharacterAsync(packet.CharacterName);
-            var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
-            if (target == null || membership == null)
-            {
-                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, packet.CharacterName));
-                return;
-            }
-
-            // A lower value is a higher rank: nobody dismisses the head, their own rank or above.
-            if (membership.Authority <= authority)
-            {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotDismissedDeputy));
-                return;
-            }
-
-            if (!await familyService.RemoveMemberAsync(family.FamilyId, session.Character.CharacterId, target.CharacterId))
-            {
-                // The master refused what this session's copy of the family allowed: the copy is behind.
-                await pubSubHub.SendMessageAsync(new FamilyChangedData
-                {
-                    FamilyId = family.FamilyId,
-                    CharacterIds = { session.Character.CharacterId }
-                });
-                return;
-            }
-
-            await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, target.Name);
-            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Dismissed2));
-            await pubSubHub.SendMessageAsync(new FamilyChangedData
-            {
-                FamilyId = family.FamilyId,
-                CharacterIds = { target.CharacterId }
-            });
-        }
+        public override Task ExecuteAsync(FamilyDismissPacket packet, ClientSession session) =>
+            familyMembershipService.DismissAsync(session, packet.CharacterName);
     }
 }

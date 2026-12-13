@@ -46,6 +46,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IFamilyMembershipService, FamilyMembershipService>();
             _familyService = World.Freeze<Mock<IFamilyService>>();
             _pubSubHub = World.PubSubHub;
             _head = await World.CreateSessionAsync();
