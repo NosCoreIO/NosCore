@@ -52,12 +52,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var character = session.Character;
             if (character.HeroLevel < destination.MinimumHeroLevel)
             {
-                // Without any champion level the menu does not answer at all.
-                if (character.HeroLevel > 0)
-                {
-                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouMustBeChampionLevelOr,
+                await session.SendPacketAsync(character.HeroLevel == 0
+                    ? character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantBeUsed)
+                    : I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouMustBeChampionLevelOr,
                         4, destination.MinimumHeroLevel));
-                }
 
                 return;
             }
