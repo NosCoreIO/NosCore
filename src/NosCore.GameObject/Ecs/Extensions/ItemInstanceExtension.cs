@@ -41,8 +41,8 @@ namespace NosCore.GameObject.Ecs.Extensions
             }.ShapedFor(type);
         }
 
-        // The client reads a different number of item fields per pocket: equipment all seven,
-        // specialist cards and costumes five, mounts and the raid pocket three and the other pockets four.
+        // The client reads a different number of item fields per pocket: equipment all seven, specialist cards
+        // and costumes five, the other pockets four in a one-slot ivn and three in a whole-pocket inv.
         public static IvnSubPacket ShapedFor(this IvnSubPacket packet, PocketType type)
         {
             if (type == PocketType.Equipment)
@@ -58,7 +58,13 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
 
             packet.SecondUpgrade = null;
-            if (type is PocketType.Mount or PocketType.Raid)
+            return packet;
+        }
+
+        public static IvnSubPacket ShapedForInv(this IvnSubPacket packet, PocketType type)
+        {
+            packet.ShapedFor(type);
+            if (type is not (PocketType.Equipment or PocketType.Specialist or PocketType.Costume))
             {
                 packet.UpgradeDesign = null;
             }

@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public void AnEtcItemIsListedWithFourFields()
+        public void AnEtcItemIsListedWithThreeFields()
         {
             _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
                 new ItemInstance(new Item { VNum = 2025, Type = NoscorePocketType.Etc }) { Amount = 1 },
@@ -162,8 +162,30 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             PacketAssert.AreEqual(new IvnSubPacket
             {
-                Slot = 0, VNum = 2025, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
+                Slot = 0, VNum = 2025, RareAmount = 1, UpgradeDesign = null, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
             }, Pocket(PocketType.Etc).IvnSubPackets.NotNull().Single());
+        }
+
+        [TestMethod]
+        public void AnEtcItemsPocketChangeHasFourFields()
+        {
+            var item = new ItemInstance(new Item { VNum = 2025, Type = NoscorePocketType.Etc }) { Amount = 1 };
+
+            PacketAssert.AreEqual(new IvnSubPacket
+            {
+                Slot = 3, VNum = 2025, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
+            }, item.GenerateIvnSubPacket(PocketType.Etc, 3));
+        }
+
+        [TestMethod]
+        public void AMountsPocketChangeHasFourFields()
+        {
+            var mount = new ItemInstance(new Item { VNum = 9149, Type = NoscorePocketType.Mount }) { Amount = 1 };
+
+            PacketAssert.AreEqual(new IvnSubPacket
+            {
+                Slot = 2, VNum = 9149, RareAmount = 1, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null,
+            }, mount.GenerateIvnSubPacket(PocketType.Mount, 2));
         }
 
         [TestMethod]
@@ -342,6 +364,27 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
 
             Assert.AreEqual((short)4115, worn?.VNum);
             Assert.AreEqual(true, worn?.IsLimited);
+        }
+
+        [TestMethod]
+        public void AWornSpecialistCardShowsItsPerfectionInTheEquipmentList()
+        {
+            var card = new SpecialistInstance(new Item
+            {
+                VNum = 913, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp
+            })
+            {
+                Amount = 1,
+                Upgrade = 13,
+                SpStoneUpgrade = 8,
+            };
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(card, _session.Character.CharacterId), NoscorePocketType.Wear, (short)EquipmentType.Sp);
+
+            PacketAssert.AreEqual(new EquipmentSubPacket
+            {
+                EquipmentType = EquipmentType.Sp, VNum = 913, Rare = 0, Upgrade = 13, Unknown = 8,
+            }, _session.Character.GenerateEquipment().Sp);
         }
     }
 }
