@@ -22,7 +22,7 @@ namespace NosCore.PacketHandlers.Game
         {
             var character = session.Character;
 
-            if (Math.Abs(character.PositionX - packet.X) > 1 || Math.Abs(character.PositionY - packet.Y) > 1)
+            if (Math.Abs((long)character.PositionX - packet.X) > 1 || Math.Abs((long)character.PositionY - packet.Y) > 1)
             {
                 return Task.CompletedTask;
             }

@@ -33,18 +33,24 @@ namespace NosCore.GameObject.Services.InventoryService
 
         public int GetMaxSlots(NoscorePocketType pocket)
         {
+            // A pocket number the character has no pocket for, such as one a client sent, holds nothing.
+            if (!Expensions.TryGetValue(pocket, out var expansion))
+            {
+                return 0;
+            }
+
             //TODO make this configurable
             return (byte)(pocket switch
             {
-                NoscorePocketType.Miniland => 50 + Expensions[pocket],
-                NoscorePocketType.Specialist => 45 + Expensions[pocket],
-                NoscorePocketType.Costume => 60 + Expensions[pocket],
+                NoscorePocketType.Miniland => 50 + expansion,
+                NoscorePocketType.Specialist => 45 + expansion,
+                NoscorePocketType.Costume => 60 + expansion,
                 NoscorePocketType.Wear => (int)EquipmentType.MiniPet + 1,
                 NoscorePocketType.FirstPartnerInventory
                     or NoscorePocketType.SecondPartnerInventory or NoscorePocketType.ThirdPartnerInventory => 17,
-                NoscorePocketType.Mount => 20 + Expensions[pocket],
-                NoscorePocketType.Raid => 63 + Expensions[pocket],
-                _ => configuration.Value.BackpackSize + Expensions[pocket]
+                NoscorePocketType.Mount => 20 + expansion,
+                NoscorePocketType.Raid => 63 + expansion,
+                _ => configuration.Value.BackpackSize + expansion
             });
         }
 

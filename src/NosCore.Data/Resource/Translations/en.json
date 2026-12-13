@@ -253,6 +253,7 @@
   "REVIVE_TIMEOUT_FAILED": "Sending {CharacterId} back to the save point after an unanswered revive failed",
   "RAID_REWARD_NO_ROOM": "{Raid} could not give item {VNum} to {CharacterId}: no room",
   "WALK_DROPPED_SPEED": "walk dropped: server speed {ServerSpeed} < packet speed {PacketSpeed} for character {VisualId} from ({FromX},{FromY}) to ({ToX},{ToY})",
+  "WALK_DROPPED_NO_SPEED": "walk dropped: packet speed {PacketSpeed} cannot move character {VisualId} to ({ToX},{ToY})",
   "WALK_DROPPED_DISTANCE": "walk dropped: distance {Distance} > speed/2 ({HalfSpeed}) for character {VisualId} from ({FromX},{FromY}) to ({ToX},{ToY}) packetSpeed={PacketSpeed}",
   "WALK_DROPPED_UNREACHABLE": "walk dropped: character {VisualId} cannot reach ({ToX},{ToY}) from ({FromX},{FromY}) at speed {Speed} yet",
   "WALK_ACCEPTED": "walk accepted: character {VisualId} wrote ({WrittenX},{WrittenY}); ECS now reads PositionX/Y=({StoredX},{StoredY}) MapX/Y=({StoredMapX},{StoredMapY})",

@@ -65,6 +65,17 @@ namespace NosCore.PacketHandlers.Tests.Game
         }
 
         [TestMethod]
+        public async Task ATreqAtTheLowestCoordinateIsIgnored()
+        {
+            await new Spec("A treq at the lowest coordinate a number holds is ignored rather than failing the session")
+                .Given(AStoneIsUnderTheCharacter)
+                .WhenAsync(SendingATreqAtTheLowestCoordinate)
+                .Then(NoCardIsShown)
+                .And(TheTimeSpaceIsNotEntered)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ATreqFarFromTheCharacterIsIgnored()
         {
             await new Spec("A treq far from the character is ignored")
@@ -133,6 +144,9 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private Task SendingATreqFarAway() =>
             SendAsync(new TreqPacket { X = Stone.PositionX + 5, Y = Stone.PositionY, StartPress = true });
+
+        private Task SendingATreqAtTheLowestCoordinate() =>
+            SendAsync(new TreqPacket { X = int.MinValue, Y = int.MinValue, StartPress = true });
 
         private Task Pressing_(TreqPacket packet)
         {
