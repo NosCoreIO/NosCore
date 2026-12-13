@@ -21,6 +21,7 @@ using NosCore.Tests.Shared.AutoFixture;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.PacketHandlers.Tests.Family
 {
@@ -35,6 +36,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IFamilyMembershipService, FamilyMembershipService>();
             World.PubSubHub
                 .Setup(s => s.SendMessageAsync(It.IsAny<IMessage>()))
                 .Callback<IMessage>(_sent.Add)

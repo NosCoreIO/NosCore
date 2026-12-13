@@ -25,6 +25,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
+using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.PacketHandlers.Tests.Chat
 {
@@ -40,6 +41,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IFamilyMembershipService, FamilyMembershipService>();
             World.UseReal<NosCore.GameObject.Services.ChatService.IChatService, NosCore.GameObject.Services.ChatService.ChatService>();
             World.PubSubHub
                 .Setup(s => s.SendMessageAsync(It.IsAny<IMessage>()))
