@@ -37,6 +37,7 @@
     <PackageReference Include="JetBrains.Annotations" />
     <PackageReference Include="NosCore.Packets" />
     <PackageReference Include="NosCore.Shared" />
+    <PackageReference Include="System.IdentityModel.Tokens.Jwt" />
     <PackageReference Include="NodaTime" />
   </ItemGroup>
   <ItemGroup>
