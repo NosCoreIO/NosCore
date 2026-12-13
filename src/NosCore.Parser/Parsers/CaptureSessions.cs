@@ -132,12 +132,23 @@ namespace NosCore.Parser.Parsers
             var npcsByDialog = dialogSightings
                 .Where(d => d.Value.Select(s => s.VNum).Distinct().Count() == 1 && d.Value.Any(ids.ContainsKey))
                 .ToDictionary(d => d.Key, d => d.Value.Where(ids.ContainsKey).Min(s => ids[s]));
-            var openedDialogs = new Dictionary<long, long>();
+            // A capture can name the wrong map for what follows, so failing that, the id and the dialog
+            // together name the NPC when one NPC of the capture was shown under both.
+            var npcsByIdAndDialog = dialogSightings
+                .SelectMany(d => d.Value.Where(ids.ContainsKey).Select(s => (Key: (s.Id, d.Key.Dialog), Kept: ids[s])))
+                .GroupBy(s => s.Key, s => s.Kept)
+                .Where(g => g.Distinct().Count() == 1)
+                .ToDictionary(g => g.Key, g => g.First());
+            // Only the dialog open right now counts: the capture was stitched together by hand in places,
+            // and a talk can name an NPC other than the one whose dialog was opened before it.
+            (long Npc, long Dialog)? opened = null;
 
             long Resolve(VisualType type, long id) =>
                 currentIds.TryGetValue((type, map, id), out var merged) ? merged
                 : type != VisualType.Npc ? id
-                : openedDialogs.TryGetValue(id, out var dialog) && npcsByDialog.TryGetValue((map, dialog), out var talked) ? talked
+                : opened is not { } open || open.Npc != id ? UnknownNpc
+                : npcsByDialog.TryGetValue((map, open.Dialog), out var talked) ? talked
+                : npcsByIdAndDialog.TryGetValue((id, open.Dialog), out var named) ? named
                 : UnknownNpc;
 
             map = 0;
@@ -145,6 +156,7 @@ namespace NosCore.Parser.Parsers
             {
                 if (ShownMaps.Follow(packet, ref map))
                 {
+                    opened = null;
                     continue;
                 }
 
@@ -154,8 +166,8 @@ namespace NosCore.Parser.Parsers
                         currentIds[(entity.VisualType, map, entity.VisualId)] = kept;
                         entity.VisualId = kept;
                         break;
-                    case NpcReqPacket { Type: VisualType.Npc, Data: { } dialog } request:
-                        openedDialogs[request.TargetId] = dialog;
+                    case NpcReqPacket { Type: VisualType.Npc } request:
+                        opened = request.Data is { } dialog ? (request.TargetId, dialog) : opened?.Npc == request.TargetId ? opened : null;
                         break;
                     case EffectPacket effect:
                         effect.VisualEntityId = Resolve(effect.EffectType, effect.VisualEntityId);

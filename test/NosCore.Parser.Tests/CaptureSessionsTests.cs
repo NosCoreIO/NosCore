@@ -70,6 +70,26 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(-1, shared.VisualId);
         }
 
+        [TestMethod]
+        public void AnNpcOnAMapTheCaptureMislabelsIsFoundByItsIdAndTheDialogItOpened()
+        {
+            var stock = Captured.SkillShop(1903, 1, 260);
+
+            Merge(Captured.Arrival(30), Captured.Npc(400, 1903, 48, 38, dialog: 77), Captured.Arrival(1), DialogOpened(1903, 77), stock);
+
+            Assert.AreEqual(1903, stock.VisualId);
+        }
+
+        [TestMethod]
+        public void ADialogOpenedOnAnotherNpcNamesNoNpc()
+        {
+            var talk = Captured.Talk(NrunRunnerType.Teleport, 0, 4321);
+
+            Merge(Captured.Arrival(30), Captured.Npc(400, 1903, 48, 38, dialog: 77), Captured.Arrival(30), DialogOpened(5000, 77), talk);
+
+            Assert.AreEqual(-1, talk.VisualId);
+        }
+
         private static NpcReqPacket DialogOpened(long npcId, long dialog) =>
             new() { Type = VisualType.Npc, TargetId = npcId, Data = dialog };
 
