@@ -1655,7 +1655,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         // A partner in the team wearing the partner card. It has to be owned before the character is selected.
-        public static async Task GivePartnerAsync(NosCoreContext context, long characterId, byte agility = 0)
+        // A partner skill not learned yet is off the skill bar, so a partner that casts needs its card's skills learned.
+        public static async Task GivePartnerAsync(NosCoreContext context, long characterId, byte agility = 0,
+            SpPartnerRank skillRank = SpPartnerRank.NotIdentifiedYet)
         {
             context.Add(new Mate
             {
@@ -1663,7 +1665,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 Mp = short.MaxValue, IsTeamMember = true, IsSummonable = true
             });
             await context.SaveChangesAsync();
-            await GiveAsync(context, characterId, new SpecialistInstance { ItemVNum = PartnerCard, Amount = 1, Agility = agility }, (short)EquipmentType.Sp,
+            await GiveAsync(context, characterId, new SpecialistInstance
+            {
+                ItemVNum = PartnerCard, Amount = 1, Agility = agility, FirstPartnerSkillRank = skillRank,
+                SecondPartnerSkillRank = skillRank, ThirdPartnerSkillRank = skillRank
+            }, (short)EquipmentType.Sp,
                 NoscorePocketType.FirstPartnerInventory);
         }
 
