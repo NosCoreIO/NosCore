@@ -15,7 +15,6 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -41,11 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (character.SpPoint >= configuration.MaxSpPoints
                 && character.SpAdditionPoint >= configuration.MaxAdditionalSpPoints)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CannotBeUsedExceedsCapacity
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotBeUsedExceedsCapacity));
                 return;
             }
 
@@ -55,13 +50,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             character.AddSpPoints(item.EffectValue, worldConfiguration);
             character.AddAdditionalSpPoints(item.EffectValue * AdditionalPointsPerBasicPoint, worldConfiguration);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.BasicSpecialistPointsIncreased,
-                ArgumentType = 4,
-                Game18NArguments = { item.EffectValue }
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.BasicSpecialistPointsIncreased,
+                4, item.EffectValue));
         }
     }
 }

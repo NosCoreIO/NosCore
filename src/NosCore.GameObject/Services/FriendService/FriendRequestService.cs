@@ -37,10 +37,7 @@ namespace NosCore.GameObject.Services.FriendService
         {
             if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
             {
-                return session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
+                return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
             }
 
             return RequestAsync(session, new FinsPacket
@@ -63,33 +60,19 @@ namespace NosCore.GameObject.Services.FriendService
             switch (result)
             {
                 case LanguageKey.FRIENDLIST_FULL:
-                    await session.Character.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.MaxFriendReachedAdd
-                    });
+                    await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MaxFriendReachedAdd));
                     break;
 
                 case LanguageKey.BLACKLIST_BLOCKED:
-                    await session.Character.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.AlreadyBlacklisted
-                    });
+                    await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                     break;
 
                 case LanguageKey.ALREADY_FRIEND:
-                    await session.Character.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.RegisteredAsFriend
-                    });
+                    await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.RegisteredAsFriend));
                     break;
 
                 case LanguageKey.FRIEND_REQUEST_BLOCKED:
-                    await session.Character.SendPacketAsync(new Infoi2Packet
-                    {
-                        Message = Game18NConstString.HAsFriendRequestBlocked,
-                        ArgumentType = 1,
-                        Game18NArguments = { targetCharacter.Name }
-                    });
+                    await session.Character.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.HAsFriendRequestBlocked, 1, targetCharacter.Name));
                     break;
 
                 case LanguageKey.FRIEND_REQUEST_SENT:
@@ -111,14 +94,8 @@ namespace NosCore.GameObject.Services.FriendService
                     break;
 
                 case LanguageKey.FRIEND_ADDED:
-                    await session.Character.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.Registered
-                    });
-                    await targetCharacter.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.Registered
-                    });
+                    await session.Character.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
+                    await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Registered));
 
                     await targetCharacter.SendPacketAsync(await targetCharacter.GenerateFinitAsync(friendHttpClient, channelHttpClient,
                         pubSubHub));
@@ -127,10 +104,7 @@ namespace NosCore.GameObject.Services.FriendService
                     break;
 
                 case LanguageKey.FRIEND_REJECTED:
-                    await targetCharacter.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.YouAreBlocked
-                    });
+                    await targetCharacter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreBlocked));
                     break;
 
                 default:

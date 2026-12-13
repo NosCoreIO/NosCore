@@ -16,7 +16,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
@@ -72,11 +71,7 @@ namespace NosCore.GameObject.Services.MateService
             var removed = character.InventoryService.MoveInPocket((short)slot, pocket.Value, NoscorePocketType.Equipment);
             if (removed == null)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpace
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 

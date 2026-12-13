@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
@@ -85,11 +84,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 packets.Add((pearl.ItemInstance.Amount > 0 ? pearl : null).GeneratePocketChange(pearl.Type.ToPocketType(), pearl.Slot));
             }
 
-            packets.Add(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.OptionsIdentified });
+            packets.Add(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OptionsIdentified));
             await session.SendPacketsAsync(packets);
         }
 
         private static Task SendAsync(GuriPacketReceivedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

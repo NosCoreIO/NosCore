@@ -50,7 +50,7 @@ public sealed class FactionEggHandler(IFamilyService familyService, IPubSubHub p
         var faction = item.EffectValue is IndividualAngelEgg or FamilyAngelEgg ? FactionType.Angel : FactionType.Demon;
         if (Refusal(character, forFamily, faction) is { } refusal)
         {
-            await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, refusal));
             return;
         }
 

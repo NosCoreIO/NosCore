@@ -15,7 +15,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.MallService
 {
@@ -44,12 +43,7 @@ namespace NosCore.GameObject.Services.MallService
                     continue;
                 }
 
-                await player.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.ThanksPurchaseInNosmall,
-                    ArgumentType = 1,
-                    Game18NArguments = { delivery.VNum }
-                });
+                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ThanksPurchaseInNosmall, 1, delivery.VNum));
             }
         }
     }

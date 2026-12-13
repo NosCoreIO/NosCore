@@ -15,7 +15,6 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
@@ -34,7 +33,7 @@ namespace NosCore.PacketHandlers.Command
             var account = await PenaltyService.FindAccountAsync(packet.Name, session.Character.ServerId);
             if (account == null)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.UnknownCharacter });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
                 return;
             }
 
@@ -60,13 +59,8 @@ namespace NosCore.PacketHandlers.Command
             await PenaltyService.GiveAsync(account.AccountId, penalty,
                 clock.GetCurrentInstant().Plus(Duration.FromMinutes(packet.Minutes)), packet.Reason ?? string.Empty,
                 session.Character.Name);
-            await session.SendPacketAsync(new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.HasBeenPunished,
-                ArgumentType = 3,
-                Game18NArguments = { packet.Name ?? string.Empty, packet.Minutes },
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.HasBeenPunished,
+                3, packet.Name ?? string.Empty, packet.Minutes));
         }
     }
 

@@ -22,7 +22,6 @@ using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
 using System;
@@ -79,12 +78,7 @@ namespace NosCore.PacketHandlers.Chat
 
             if (receiver == null)
             {
-                await session.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.IsNotPlaying,
-                    ArgumentType = 1,
-                    Game18NArguments = { receiverName }
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.IsNotPlaying, 1, receiverName));
                 return;
             }
 
@@ -98,20 +92,13 @@ namespace NosCore.PacketHandlers.Chat
             if (receiverId != null && (blacklisteds.Any(s => s.CharacterId == receiverId)
                 || (await blacklistCache.GetBlacklistedAsync(receiverId.Value)).Any(s => s.CharacterId == session.Character.VisualId)))
             {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.AlreadyBlacklisted
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                 return;
             }
 
             if (receiver.ConnectedCharacter?.WhisperBlocked == true)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.ThisPersonRefuseWhisper
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisPersonRefuseWhisper));
                 return;
             }
 

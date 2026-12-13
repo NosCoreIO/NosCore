@@ -106,11 +106,7 @@ namespace NosCore.GameObject.Services.QuestService
         private async Task PointAtOfferAsync(PlayerComponentBundle character, ScriptOfferDto offer)
         {
             await character.SendPacketAsync(offer.GenerateQnpcPacket(taken: false));
-            await character.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ClickButtonToSearachNewQuests
-            });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ClickButtonToSearachNewQuests));
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ClickButtonToSearachNewQuests));
         }
 
@@ -130,11 +126,7 @@ namespace NosCore.GameObject.Services.QuestService
 
             if (scripts.Any(s => s.ScriptId == current.ScriptId && s.ScriptStepId > current.ScriptStepId))
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.AlreadyAMainQuest
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AlreadyAMainQuest));
                 return false;
             }
 
@@ -411,11 +403,7 @@ namespace NosCore.GameObject.Services.QuestService
                     return false;
                 }
 
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.QuestComplete
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.QuestComplete));
                 await character.SendPacketAsync(characterQuest.Value.GenerateQstiPacket(false));
                 await character.SendPacketAsync(character.GenerateQuestPacket());
             }
@@ -437,31 +425,19 @@ namespace NosCore.GameObject.Services.QuestService
 
             if (quest.LevelMin > character.Level)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.LevelTooLow
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelTooLow));
                 return false;
             }
 
             if (quest.LevelMax < character.Level)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.LevelTooHigh
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelTooHigh));
                 return false;
             }
 
             if (quest.IsDaily && charQues.Value?.IsDoneAt(clock.GetCurrentInstant()) == true)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.DailyQuestOncePerDay
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.DailyQuestOncePerDay));
                 return false;
             }
 
@@ -569,11 +545,7 @@ namespace NosCore.GameObject.Services.QuestService
                 quest.CompletedOn ??= clock.GetCurrentInstant();
             }
 
-            await character.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.QuestComplete
-            });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.QuestComplete));
             if (quest.Quest.TargetMap != null)
             {
                 await character.SendPacketAsync(quest.Quest.GenerateTargetOffPacket());

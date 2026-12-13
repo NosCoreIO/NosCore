@@ -16,7 +16,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -55,11 +54,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
             else
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CannotBeUsedExceedsCapacity
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotBeUsedExceedsCapacity));
             }
         }
     }

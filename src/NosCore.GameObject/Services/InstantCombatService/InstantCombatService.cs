@@ -229,13 +229,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
             foreach (var session in run.Players().ToList())
             {
                 await ReturnAsync(session);
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.InstantCombatOver,
-                    ArgumentType = MessageThenReason,
-                    Game18NArguments = { (int)Game18NConstString.TimeLimitExceeded },
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstantCombatOver,
+                    MessageThenReason, (int)Game18NConstString.TimeLimitExceeded));
             }
         }
 
@@ -330,13 +325,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
         {
             foreach (var type in new[] { MessageType.Notification, MessageType.Default })
             {
-                await sessionRegistry.BroadcastPacketAsync(new MsgiPacket
-                {
-                    Type = type,
-                    Message = Game18NConstString.InstantCombatWillBegin,
-                    ArgumentType = DelayThenMessage,
-                    Game18NArguments = { (int)delay, amount },
-                });
+                await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(type, Game18NConstString.InstantCombatWillBegin,
+                    DelayThenMessage, (int)delay, amount));
             }
         }
     }

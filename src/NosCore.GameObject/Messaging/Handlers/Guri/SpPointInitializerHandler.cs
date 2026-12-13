@@ -18,7 +18,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ItemInfoService;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
@@ -46,11 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 || character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                     is not SpecialistInstance specialist)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.SpecialistCardMustBeEquipped
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistCardMustBeEquipped));
                 return;
             }
 
@@ -58,21 +53,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 i.Type == NoscorePocketType.Main && i.ItemInstance.Item.Effect == ItemEffectType.PointInitialisation);
             if (potion == null)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpecialistPoints
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpecialistPoints));
                 return;
             }
 
             if (!specialistCardService.TryResetPoints(specialist))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.SpecialistCardAlreadyReset
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistCardAlreadyReset));
                 return;
             }
 
@@ -80,11 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             await vitalityService.RefreshAndNotifyAsync(character);
             await session.SendPacketAsync(itemInfoService.GenerateInfo(specialist));
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.PointsRestored
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PointsRestored));
         }
     }
 }

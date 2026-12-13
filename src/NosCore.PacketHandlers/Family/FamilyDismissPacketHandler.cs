@@ -6,6 +6,7 @@
 
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -13,7 +14,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -34,7 +34,7 @@ namespace NosCore.PacketHandlers.Family
             var authority = family.AuthorityOf(session.Character.CharacterId);
             if (authority != FamilyAuthority.Head && authority != FamilyAuthority.Assistant)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotAuthorizedToAcceptFamily });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorizedToAcceptFamily));
                 return;
             }
 
@@ -42,19 +42,14 @@ namespace NosCore.PacketHandlers.Family
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (target == null || membership == null)
             {
-                await session.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.CanNotFind,
-                    ArgumentType = 1,
-                    Game18NArguments = { packet.CharacterName }
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, packet.CharacterName));
                 return;
             }
 
             // A lower value is a higher rank: nobody dismisses the head, their own rank or above.
             if (membership.Authority <= authority)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CanNotDismissedDeputy });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotDismissedDeputy));
                 return;
             }
 
@@ -70,7 +65,7 @@ namespace NosCore.PacketHandlers.Family
             }
 
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, target.Name);
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.Dismissed2 });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Dismissed2));
             await pubSubHub.SendMessageAsync(new FamilyChangedData
             {
                 FamilyId = family.FamilyId,

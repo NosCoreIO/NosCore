@@ -68,11 +68,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 if (item.LevelMaximum > 0 && character.Level > item.LevelMaximum)
                 {
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.LevelTooHigh
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelTooHigh));
                     return;
                 }
 

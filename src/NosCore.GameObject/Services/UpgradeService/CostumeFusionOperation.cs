@@ -19,7 +19,6 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
@@ -59,7 +58,7 @@ public sealed class CostumeFusionOperation(IRandomProvider random,
                         : null;
         return rejection is null ? null : new IPacket[]
         {
-            new MsgiPacket { Type = MessageType.Default, Message = rejection.Value },
+            I18NPackets.Msgi(MessageType.Default, rejection.Value),
             new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
         };
     }

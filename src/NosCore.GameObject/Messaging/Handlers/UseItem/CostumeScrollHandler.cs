@@ -18,7 +18,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -53,13 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (character.UseSp || character.IsVehicled)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = character.UseSp
-                        ? Game18NConstString.CantTrasformInMonsterWhileSpecialist
-                        : Game18NConstString.CannotTransformInMonsterInVehicle
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, character.UseSp ? Game18NConstString.CantTrasformInMonsterWhileSpecialist : Game18NConstString.CannotTransformInMonsterInVehicle));
                 return;
             }
 

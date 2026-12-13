@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
@@ -11,7 +12,6 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
@@ -37,11 +37,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
 
                 if (cleared)
                 {
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.ContributionAndBattleStatsReset,
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ContributionAndBattleStatsReset));
                 }
             }
         }

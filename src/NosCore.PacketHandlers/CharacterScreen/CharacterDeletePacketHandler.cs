@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.AuthService;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
@@ -16,7 +17,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Authentication;
 using System.Threading.Tasks;
 
@@ -58,10 +58,7 @@ namespace NosCore.PacketHandlers.CharacterScreen
             }
             else
             {
-                await clientSession.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.IncorrectPassword
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.IncorrectPassword));
             }
         }
     }

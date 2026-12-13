@@ -32,7 +32,6 @@ using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -144,11 +143,7 @@ public sealed class PlayerRevivalService(
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
             if (character.InventoryService.CountItem(seedOfPower) < SeedsRequired)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughPowerSeed,
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughPowerSeed));
                 await ReviveAtSavePointAsync(session);
                 return;
             }
@@ -157,13 +152,7 @@ public sealed class PlayerRevivalService(
                 character.InventoryService.RemoveItemAmountByVNum(seedOfPower, SeedsRequired));
             percent = 50;
 
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.YouHaveUsed,
-                ArgumentType = 2,
-                Game18NArguments = { seedOfPower, SeedsRequired },
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouHaveUsed, 2, seedOfPower, SeedsRequired));
         }
 
         await ReviveHereAsync(session, percent);

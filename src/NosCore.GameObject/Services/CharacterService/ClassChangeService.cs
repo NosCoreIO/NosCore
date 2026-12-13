@@ -101,11 +101,7 @@ namespace NosCore.GameObject.Services.CharacterService
             var condPacket = character.GenerateCond();
             var levPacket = levelService.GenerateLev(character);
             var cmodePacket = character.GenerateCMode();
-            var msgiPacket = new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ClassChanged
-            };
+            var msgiPacket = I18NPackets.Msgi(MessageType.Default, Game18NConstString.ClassChanged);
 
             await session.SendPacketAsync(titPacket);
             await session.SendPacketAsync(statPacket);

@@ -18,7 +18,6 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -75,7 +74,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var price = upgradeItem.Price;
-            if (!await session.Character.CanPayAsync(price, new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.InsufficientGoldAvailable }))
+            if (!await session.Character.CanPayAsync(price, I18NPackets.Msgi(MessageType.Default, Game18NConstString.InsufficientGoldAvailable)))
             {
                 return;
             }
@@ -88,13 +87,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             await session.Character.SpendGoldAsync(price);
-            await session.SendPacketAsync(new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.PurchasedItemX,
-                ArgumentType = 2,
-                Game18NArguments = { upgrade.ItemVNum.ToString() }
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PurchasedItemX, 2, upgrade.ItemVNum.ToString()));
             await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
 
             session.Character.Family = await familyService.GetFamilyAsync(session.Character.CharacterId);
@@ -140,7 +133,7 @@ namespace NosCore.GameObject.Services.FamilyService
             };
             return message == null
                 ? Task.CompletedTask
-                : session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message.Value });
+                : session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message.Value));
         }
     }
 }

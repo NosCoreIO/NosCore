@@ -14,7 +14,6 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
@@ -33,7 +32,7 @@ namespace NosCore.PacketHandlers.Family
 
             if (packet.Type != FamilyInviteAnswerType.Accept)
             {
-                await inviter.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.PlayerRefusedFamilyInvite });
+                await inviter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerRefusedFamilyInvite));
                 return;
             }
 
@@ -46,14 +45,14 @@ namespace NosCore.PacketHandlers.Family
 
             if (family.Members.Count >= family.MaxSize)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyReachedMaxCapacity });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyReachedMaxCapacity));
                 return;
             }
 
             var addition = await familyService.AddMemberAsync(family.FamilyId, inviter.CharacterId, session.Character.CharacterId);
             if (addition == FamilyMemberAddition.FamilyFull)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyReachedMaxCapacity });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyReachedMaxCapacity));
             }
 
             if (addition == FamilyMemberAddition.NotAdded)

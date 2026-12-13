@@ -12,7 +12,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
@@ -94,11 +93,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
             if (Messages.TryGetValue(option, out var message))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = value ? message.WhenSet : message.WhenCleared
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, value ? message.WhenSet : message.WhenCleared));
             }
 
             await session.SendPacketAsync(character.GenerateStat());

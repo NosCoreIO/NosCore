@@ -4,13 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Group
@@ -22,10 +22,7 @@ namespace NosCore.PacketHandlers.Group
         {
             if (!sessionRegistry.TryGetCharacter(s => s.Name == packet.CharacterName, out var target))
             {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
                 return;
             }
 

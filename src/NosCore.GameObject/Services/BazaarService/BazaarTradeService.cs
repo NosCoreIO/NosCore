@@ -30,7 +30,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Bazaar;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -110,11 +109,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var tax = bazaarFeeService.GetListingFee(price, medal != null);
             if (session.Character.Gold < tax)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughGold
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughGold));
                 return;
             }
 
@@ -129,13 +124,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var maxPrice = medal == null ? bazaarFeeService.GetMaxPriceWithoutMedal() : configuration.Value.MaxGoldAmount;
             if (price > maxPrice)
             {
-                await session.SendPacketAsync(new ModaliPacket
-                {
-                    Type = 1,
-                    Message = Game18NConstString.NotExceedMaxPrice,
-                    ArgumentType = 4,
-                    Game18NArguments = { maxPrice }
-                });
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.NotExceedMaxPrice, 4, maxPrice));
                 return;
             }
 
@@ -210,11 +199,7 @@ namespace NosCore.GameObject.Services.BazaarService
 
                 case TradeState.Refused when result == LanguageKey.LIMIT_EXCEEDED:
                     _ = await itemInstanceDao.TryDeleteAsync(listed.Id);
-                    await session.SendPacketAsync(new ModaliPacket
-                    {
-                        Type = 1,
-                        Message = Game18NConstString.ListedMaxItemsNumber
-                    });
+                    await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.ListedMaxItemsNumber));
                     break;
 
                 case TradeState.Settled:
@@ -222,11 +207,7 @@ namespace NosCore.GameObject.Services.BazaarService
                         listing.Inventory == 4 ? PocketType.Equipment : (PocketType)listing.Inventory, listing.Slot));
                     await session.SendPacketAsync(session.Character.GenerateGold());
                     await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ItemAddedToBazar));
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.ItemAddedToBazar
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemAddedToBazar));
                     await session.SendPacketAsync(new RCRegPacket { Type = VisualType.Player });
                     break;
             }
@@ -256,18 +237,14 @@ namespace NosCore.GameObject.Services.BazaarService
             var price = bz.BazaarItem.Price * purchase.Amount;
             if (!session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
                 return;
             }
 
             if (session.Character.Gold < price)
             {
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.InsufficientGoldAvailable));
-                await session.SendPacketAsync(new ModaliPacket
-                {
-                    Type = 1,
-                    Message = Game18NConstString.InsufficientGoldAvailable
-                });
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.InsufficientGoldAvailable));
                 return;
             }
 
@@ -335,7 +312,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 case TradeState.NotApplied:
                     if (BazaarHubOperations.CanApply(session))
                     {
-                        await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
+                        await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
                     }
 
                     return;
@@ -365,7 +342,7 @@ namespace NosCore.GameObject.Services.BazaarService
             if ((bz.ItemInstance.Amount > 0) &&
                 !session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSpace });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
                 await SendClaimFailureAsync(session, bz.BazaarItem);
                 return;
             }
@@ -373,11 +350,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var maxGold = configuration.Value.MaxGoldAmount;
             if (session.Character.Gold + Payout(bz.BazaarItem, bz.BazaarItem.Amount) > maxGold)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.MaxGoldReached
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
                 await SendClaimFailureAsync(session, bz.BazaarItem);
                 return;
             }
@@ -459,7 +432,7 @@ namespace NosCore.GameObject.Services.BazaarService
         }
 
         private static Task SendOfferUpdatedAsync(ClientSession session) =>
-            session.SendPacketAsync(new ModaliPacket { Type = 1, Message = Game18NConstString.OfferUpdated });
+            session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
 
         private static Task SendClaimFailureAsync(ClientSession session, BazaarItemDto listing) =>
             session.SendPacketAsync(new RCScalcPacket

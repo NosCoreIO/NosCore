@@ -74,11 +74,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             character.AddSpPoints(stone.ItemInstance.Item.EffectValue, worldConfiguration);
             await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.CardSoulRevived
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CardSoulRevived));
         }
     }
 }

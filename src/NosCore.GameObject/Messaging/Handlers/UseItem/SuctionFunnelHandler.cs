@@ -19,7 +19,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Ecs.Components;
 
@@ -51,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var inventory = character.InventoryService;
             if (!inventory.HasRoomFor(reward))
             {
-                await character.SendPacketAsync(Message(Game18NConstString.NotEnoughSpace));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
@@ -82,7 +81,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 if (monster.IsAlive)
                 {
-                    await character.SendPacketAsync(Message(Game18NConstString.CanBeUsedIfHpLessTwentyPercent));
+                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanBeUsedIfHpLessTwentyPercent));
                 }
 
                 return;
@@ -100,8 +99,5 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 .GeneratePocketChange(funnel.Type.ToPocketType(), funnel.Slot));
             await gameEvents.RaiseAsync(new EntityDiedEvent(monster, character));
         }
-
-        private static MsgiPacket Message(Game18NConstString message) =>
-            new() { Type = MessageType.Default, Message = message };
     }
 }

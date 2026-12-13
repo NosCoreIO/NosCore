@@ -14,7 +14,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -29,11 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             character.ResetMasterArenaIfDue(clock.GetCurrentInstant());
             character.MasterTicket++;
             await character.UseUpOneAsync(evt.InventoryItem);
-            await evt.ClientSession.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ArenaMastersEntriesIncreased,
-            });
+            await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaMastersEntriesIncreased));
         }
     }
 }

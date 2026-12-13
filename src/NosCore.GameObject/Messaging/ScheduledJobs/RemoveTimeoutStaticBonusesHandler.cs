@@ -15,7 +15,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
@@ -48,16 +47,12 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                     character.StaticBonusList.RemoveAll(expired.Contains);
                     foreach (var bonus in expired)
                     {
-                        await session.SendPacketAsync(new MsgiPacket
+                        await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, bonus.StaticBonusType switch
                         {
-                            Type = MessageType.Default,
-                            Message = bonus.StaticBonusType switch
-                            {
-                                StaticBonusType.MedalOfErenia => Game18NConstString.MedalEreniaExpired,
-                                StaticBonusType.AdventurersMedal => Game18NConstString.AdventurerMedalExpired,
-                                _ => Game18NConstString.MagicItemExpired,
-                            }
-                        });
+                            StaticBonusType.MedalOfErenia => Game18NConstString.MedalEreniaExpired,
+                            StaticBonusType.AdventurersMedal => Game18NConstString.AdventurerMedalExpired,
+                            _ => Game18NConstString.MagicItemExpired,
+                        }));
                     }
 
                     character.LoadExpensions();

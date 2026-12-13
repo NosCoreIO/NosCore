@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.SubscriberCacheService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Linq;
@@ -67,10 +66,7 @@ namespace NosCore.PacketHandlers.Chat
             var receiver = isHere ? null : await subscriberCache.FindAsync(x => x.ConnectedCharacter?.Id == btkPacket.CharacterId);
             if (receiver == null)
             {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.FriendOffline
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FriendOffline));
                 return;
             }
 

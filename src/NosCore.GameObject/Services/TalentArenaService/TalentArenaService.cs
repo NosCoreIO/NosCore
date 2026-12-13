@@ -118,13 +118,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     return;
                 }
 
-                await sessionRegistry.BroadcastPacketAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = kind == ArenaKind.Masters ? Game18NConstString.MasterArenaOpening : Game18NConstString.TalentArenaOpening,
-                    ArgumentType = 1,
-                    Game18NArguments = { channels.NumberOf(here).ToString() },
-                });
+                await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Default, kind == ArenaKind.Masters ? Game18NConstString.MasterArenaOpening : Game18NConstString.TalentArenaOpening,
+                    1, channels.NumberOf(here).ToString()));
             }
             catch (Exception ex)
             {
@@ -143,19 +138,19 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     ? npc.GenerateSayi2(SayColorType.BubbleOnly, Game18NConstString.TalentArenaOpen, 2,
                         next.ToString("HH:mm", CultureInfo.InvariantCulture),
                         next.PlusTicks(OpenLength.Ticks).ToString("HH:mm", CultureInfo.InvariantCulture))
-                    : Message(Game18NConstString.NotAuthorised));
+                    : I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotAuthorised));
                 return;
             }
 
             if (player.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance)
             {
-                await player.SendPacketAsync(Message(Game18NConstString.RegisterAtArena));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RegisterAtArena));
                 return;
             }
 
             if (player.Group.Count > 1)
             {
-                await player.SendPacketAsync(Message(Game18NConstString.TeamMembersCantUseArena));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TeamMembersCantUseArena));
                 return;
             }
 
@@ -185,19 +180,19 @@ namespace NosCore.GameObject.Services.TalentArenaService
             var player = session.Character;
             if (!IsMastersOpen)
             {
-                await player.SendPacketAsync(Message(Game18NConstString.ArenaOfMasterOver));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaOfMasterOver));
                 return;
             }
 
             if (player.MapInstance?.MapInstanceType != MapInstanceType.ArenaInstance)
             {
-                await player.SendPacketAsync(Message(Game18NConstString.RegisterAtArena));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RegisterAtArena));
                 return;
             }
 
             if (player.Group.Count != TalentArenaTeams.TeamSize)
             {
-                await player.SendPacketAsync(Message(Game18NConstString.ThreeMemberInGroupRequired));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThreeMemberInGroupRequired));
                 return;
             }
 
@@ -205,7 +200,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 .Select(k => Session(k.Item2)).ToList();
             if (members.Any(m => m == null || m.Character.MapInstanceId != player.MapInstanceId))
             {
-                await player.SendPacketAsync(Message(Game18NConstString.AllParticipantMustStayOnMap));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AllParticipantMustStayOnMap));
                 return;
             }
 
@@ -218,7 +213,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
             if (party.Any(m => m.Character.MasterTicket < 1))
             {
-                await player.SendPacketAsync(Message(Game18NConstString.OneParticipantsNumberofEntriesIsTooLowForTheArenaofMasters));
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OneParticipantsNumberofEntriesIsTooLowForTheArenaofMasters));
                 return;
             }
 
@@ -227,7 +222,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             {
                 if (party.Any(m => m.Character.TalentArenaTeam != null || _registrants.Any(r => r.CharacterId == m.Character.CharacterId)))
                 {
-                    await player.SendPacketAsync(Message(Game18NConstString.AmongTheUsersThereArePlayersWhoAreAlreadyRegistered));
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AmongTheUsersThereArePlayersWhoAreAlreadyRegistered));
                     return;
                 }
 
@@ -286,13 +281,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     teammate.Next = BsInfoText.SearchTeammatesAgain;
                     if (Session(teammate.CharacterId) is { } other)
                     {
-                        await other.SendPacketAsync(new Msgi2Packet
-                        {
-                            Type = MessageType.Default,
-                            Message = Game18NConstString.LeftArenaTeam,
-                            ArgumentType = 1,
-                            Game18NArguments = { session.Character.Name },
-                        });
+                        await other.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.LeftArenaTeam,
+                            1, session.Character.Name));
                     }
                 }
             }
@@ -319,7 +309,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
             {
                 if (_registrants.Any(r => r.CharacterId == player.CharacterId))
                 {
-                    await player.SendPacketAsync(Message(Game18NConstString.CanNotWatchWhileRegistered));
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotWatchWhileRegistered));
                     return;
                 }
             }
@@ -334,7 +324,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 : running.FirstOrDefault(r => ((Match)r.Host).Fights(fighterName));
             if (run == null)
             {
-                await player.SendPacketAsync(Message(fighterName == null ? Game18NConstString.NoBattleCurrently
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, fighterName == null ? Game18NConstString.NoBattleCurrently
                     : Game18NConstString.OpponentNotInBattle));
                 return;
             }
@@ -626,7 +616,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await SendAsync(member, Search(ArenaKind.Masters, BsInfoMode.Close, 0, BsInfoText.WaitForEntry));
                 if (member != leaving)
                 {
-                    await SendAsync(member, Message(Game18NConstString.ParticipantCancelledRegistration));
+                    await SendAsync(member, I18NPackets.Msgi(MessageType.Default, Game18NConstString.ParticipantCancelledRegistration));
                 }
             }
         }
@@ -724,8 +714,6 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 .Select(e => EventSchedule.Start(e, now, TimeSpan.Zero))
                 .Min();
         }
-
-        private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
 
         private sealed record Registrant(long CharacterId, Guid ReturnMapInstanceId, short ReturnX, short ReturnY)
         {
@@ -1005,13 +993,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 }
             }
 
-            private static MsgiPacket Called(int seconds) => new()
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.CalledByAnotherParticipant,
-                ArgumentType = 4,
-                Game18NArguments = { seconds },
-            };
+            private static MsgiPacket Called(int seconds) =>
+                I18NPackets.Msgi(MessageType.Default, Game18NConstString.CalledByAnotherParticipant, 4, seconds);
 
             public async Task EndedAsync(ScriptedInstanceRun run, EndStateType state)
             {
@@ -1043,13 +1026,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                         session.Character.Update((ref ArenaRecordComponent record) => points = RecordMasters(ref record, fighter.Team, result, now));
                         if (points > 0)
                         {
-                            await session.SendPacketAsync(new MsgiPacket
-                            {
-                                Type = MessageType.Default,
-                                Message = Game18NConstString.PointsEarned,
-                                ArgumentType = 4,
-                                Game18NArguments = { points },
-                            });
+                            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PointsEarned, 4, points));
                         }
 
                         continue;
@@ -1175,13 +1152,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await player.TeleportAsync(bench.X, bench.Y);
                 if (winner != null && service.Session(winner.CharacterId) is { } winnerSession)
                 {
-                    await run.BroadcastAsync(new Msgi2Packet
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.PlayerHasDefeteadPlayerX,
-                        ArgumentType = 2,
-                        Game18NArguments = { winnerSession.Character.Name, player.Name },
-                    });
+                    await run.BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PlayerHasDefeteadPlayerX,
+                        2, winnerSession.Character.Name, player.Name));
                 }
             }
 

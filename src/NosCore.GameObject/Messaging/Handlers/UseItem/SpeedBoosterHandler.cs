@@ -21,7 +21,6 @@ using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
@@ -41,11 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = session.Character;
             if (!character.IsVehicled)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CanOnlyUseMounted
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanOnlyUseMounted));
                 return;
             }
 

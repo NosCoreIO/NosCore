@@ -7,7 +7,6 @@
 using System.Threading.Tasks;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
@@ -56,12 +55,6 @@ public static class FactionExtensions
         }
 
         await character.ChangeFactionAsync(faction);
-        await character.SendPacketAsync(new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = faction == FactionType.Neutral
-                ? Game18NConstString.LostProtectionAsNeutralFamilly
-                : Game18NConstString.ChangeIntoFamillyPower
-        });
+        await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, faction == FactionType.Neutral ? Game18NConstString.LostProtectionAsNeutralFamilly : Game18NConstString.ChangeIntoFamillyPower));
     }
 }

@@ -6,6 +6,7 @@
 
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -15,7 +16,6 @@ using NosCore.GameObject.Services.MapSpotService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.ShipService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Linq;
@@ -61,11 +61,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
             var left = departure - Clock.GetCurrentInstant();
             if (left > BoardingOpensFor)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.ShipHasNotReturnedYet
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ShipHasNotReturnedYet));
                 return;
             }
 
@@ -83,13 +79,7 @@ namespace NosCore.GameObject.Services.Act5ShipService
             var minutes = (long)left.TotalMinutes;
             if (minutes > 0)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.ShipLeaveInMinutes,
-                    ArgumentType = 4,
-                    Game18NArguments = { minutes }
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ShipLeaveInMinutes, 4, minutes));
             }
         }
 

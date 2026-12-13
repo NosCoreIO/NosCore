@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.Packets.Interfaces;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Warehouse;
 using System;
 using System.Collections.Generic;
@@ -228,7 +227,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                         GameObjectMapper.ToItemInstanceDto(taken)).OrThrowAsync();
                 }
 
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return null;
             }
 

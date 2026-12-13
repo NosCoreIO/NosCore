@@ -14,7 +14,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.MateService
 {
@@ -41,7 +40,7 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
             if (card.Agility == partnerAgilityService.MaxAgility)
             {
-                await owner.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.PartnersAgilityMax });
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartnersAgilityMax));
             }
         }
 

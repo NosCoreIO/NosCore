@@ -19,7 +19,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Warehouse;
 using System;
 using System.Collections.Generic;
@@ -39,7 +38,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var family = session.Character.Family;
             if (family == null || family.WarehouseSize == 0 || !CanPut(session, family))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotQualifiedForWarehouse });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotQualifiedForWarehouse));
                 return;
             }
 
@@ -65,7 +64,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var family = session.Character.Family;
             if (family == null || !family.CanGetHistory(session.Character.CharacterId))
             {
-                return session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotAuthorized });
+                return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorized));
             }
 
             return session.SendPacketAsync(GenerateFslog(familyLogService.GetWarehouseHistory(family.FamilyId), clock.GetCurrentInstant()));
@@ -81,7 +80,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var family = session.Character.Family;
             if (family == null || !CanPut(session, family))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotQualifiedForWarehouse });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotQualifiedForWarehouse));
                 return;
             }
 
@@ -93,7 +92,7 @@ namespace NosCore.GameObject.Services.FamilyService
             };
             if (refusal is { } message)
             {
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
                 return;
             }
 
@@ -114,7 +113,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var family = session.Character.Family;
             if (family == null || !CanTake(session, family))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotQualifiedForWarehouse });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotQualifiedForWarehouse));
                 return;
             }
 
@@ -135,7 +134,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var family = session.Character.Family;
             if (family == null || !CanTake(session, family))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotQualifiedForWarehouse });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotQualifiedForWarehouse));
                 return;
             }
 

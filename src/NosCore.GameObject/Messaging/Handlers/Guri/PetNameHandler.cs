@@ -16,7 +16,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
@@ -63,11 +62,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             await owner.SendPacketAsync(mate.GenerateScp(owner.AccountLanguage));
             await owner.SendPacketAsync(owner.GeneratePinit());
             await owner.SendPacketsAsync(owner.Mates.Values.Where(s => s.IsTeamMember).Select(s => s.GeneratePst()));
-            await owner.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.NewNameAssignedToCompanion
-            });
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NewNameAssignedToCompanion));
         }
     }
 }

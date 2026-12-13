@@ -37,11 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (character.InventoryService.Values.Any(v => v.Type == NoscorePocketType.Wear))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.RemoveEquipment
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RemoveEquipment));
                 return;
             }
 
@@ -58,11 +54,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await session.ChangeGenderAsync();
 
             await character.UseUpOneAsync(evt.InventoryItem);
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.GenderChanged
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.GenderChanged));
         }
     }
 }

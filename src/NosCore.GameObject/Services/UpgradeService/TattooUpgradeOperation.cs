@@ -24,7 +24,6 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -87,12 +86,12 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
             .ToList();
         if (character.Gold < gold)
         {
-            return [new InfoiPacket { Message = Game18NConstString.NotEnoughGold }, .. Close()];
+            return [I18NPackets.Infoi(Game18NConstString.NotEnoughGold), .. Close()];
         }
 
         if (materials.Any(m => character.InventoryService.CountItem(m.VNum) < m.Amount))
         {
-            return [new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients }, .. Close()];
+            return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
         }
 
         var roll = random.Next(0, 100);
@@ -106,18 +105,8 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
         await character.SpendGoldAsync(gold);
 
         var message = newLevel > level
-            ? new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.TattooUpgraded,
-                ArgumentType = SkillArgument,
-                Game18NArguments = { tattoo.SkillVNum, newLevel },
-            }
-            : new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = newLevel < level ? Game18NConstString.LevelHasBeenReducedByOne : Game18NConstString.TattooingFailed,
-            };
+            ? I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooUpgraded, SkillArgument, tattoo.SkillVNum, newLevel)
+            : I18NPackets.Msgi(MessageType.Default, newLevel < level ? Game18NConstString.LevelHasBeenReducedByOne : Game18NConstString.TattooingFailed);
         return [message, .. Close(), .. spent, character.GenerateSki(character.UseSp)];
     }
 
@@ -132,20 +121,14 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
         var remover = itemCatalog.GetMaterialVNum(MaterialType.TattooRemover);
         if (character.InventoryService.CountItem(remover) < 1)
         {
-            return [new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients }, .. Close()];
+            return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
         }
 
         await skillService.RemoveTattooAsync(character, tattoo);
         var spent = character.InventoryService.RemoveItemAmountByVNum(remover, 1);
         return
         [
-            new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.TattooRemoved,
-                ArgumentType = SkillArgument,
-                Game18NArguments = { tattoo.SkillVNum },
-            },
+            I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooRemoved, SkillArgument, tattoo.SkillVNum),
             .. Close(),
             .. spent,
             character.GenerateSki(character.UseSp),
@@ -172,5 +155,5 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
     private static IPacket[] Close() => [new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
 
     private static IPacket[] Refuse(Game18NConstString message) =>
-        [new MsgiPacket { Type = MessageType.Default, Message = message }, .. Close()];
+        [I18NPackets.Msgi(MessageType.Default, message), .. Close()];
 }

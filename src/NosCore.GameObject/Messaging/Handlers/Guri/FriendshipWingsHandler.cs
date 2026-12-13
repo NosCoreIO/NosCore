@@ -84,11 +84,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var friend = sessionRegistry.GetSessionByCharacterId(friendId)?.Character;
             if (friend == null)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.YourFriendIsOffline
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YourFriendIsOffline));
                 return;
             }
 

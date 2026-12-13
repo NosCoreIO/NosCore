@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService;
@@ -59,10 +58,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
                 return;
             }
 
-            await newLeader.SendPacketAsync(new InfoiPacket
-            {
-                Message = Game18NConstString.YouAreNowGroupLeader
-            });
+            await newLeader.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreNowGroupLeader));
         }
 
         if (group.Type != GroupType.Group)
@@ -98,11 +94,7 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
                 continue;
             }
 
-            await target.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.PartyDisbanded
-            });
+            await target.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartyDisbanded));
 
             await target.LeaveGroupAsync(sessionGroupFactory, sessionRegistry);
             await target.SendPacketAsync(target.GeneratePinit());

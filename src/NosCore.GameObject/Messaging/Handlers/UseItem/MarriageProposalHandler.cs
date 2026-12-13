@@ -39,42 +39,26 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 : sessionRegistry.GetSessionByCharacterId(evt.Packet.VisualId)?.Character;
             if (target is not { } spouse)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.SelectAppropriateTarget
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SelectAppropriateTarget));
                 return;
             }
 
             var friends = await friendHub.GetFriendsAsync(character.CharacterId);
             if (friends.Any(f => f.RelationType == CharacterRelationType.Spouse))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.AlreadyMarried
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AlreadyMarried));
                 return;
             }
 
             if (!friends.Any(f => f.CharacterId == spouse.CharacterId && f.RelationType == CharacterRelationType.Friend))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.SelectAppropriateTarget
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SelectAppropriateTarget));
                 return;
             }
 
             if ((await friendHub.GetFriendsAsync(spouse.CharacterId)).Any(f => f.RelationType == CharacterRelationType.Spouse))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.PlayerAlreadyMarried
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PlayerAlreadyMarried));
                 return;
             }
 
@@ -99,13 +83,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             character.MarriageProposalCharacterIds[spouse.CharacterId] = spouse.CharacterId;
             await character.UseUpOneAsync(itemInstance);
-            await session.SendPacketAsync(new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.HaveProposed,
-                ArgumentType = 1,
-                Game18NArguments = { spouse.Name }
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.HaveProposed, 1, spouse.Name));
             await spouse.SendPacketAsync(new Dlgi2Packet
             {
                 YesPacket = new ClientGuriPacket

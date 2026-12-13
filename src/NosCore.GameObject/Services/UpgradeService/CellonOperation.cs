@@ -25,7 +25,6 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
@@ -173,7 +172,7 @@ public sealed class CellonOperation(
     private static IPacket[] Reject(Game18NConstString message) =>
         new IPacket[]
         {
-            new MsgiPacket { Type = MessageType.Default, Message = message },
+            I18NPackets.Msgi(MessageType.Default, message),
             new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
         };
 

@@ -33,7 +33,7 @@ namespace NosCore.PacketHandlers.Friend
             var idtorem = list.FirstOrDefault(s => s.CharacterId == fdelPacket.CharacterId);
             if (idtorem?.RelationType == CharacterRelationType.Spouse)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CantDeleteSpouse });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CantDeleteSpouse));
                 return;
             }
 

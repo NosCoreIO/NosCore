@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -44,11 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var dye = dyes.FirstOrDefault(d => d.ItemVNum == item.VNum && d.HairStyle == character.HairStyle);
             if (dye == null)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.OnlyWithPunkAndBomb
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OnlyWithPunkAndBomb));
                 return;
             }
 

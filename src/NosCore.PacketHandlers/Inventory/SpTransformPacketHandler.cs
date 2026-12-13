@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.ItemInfoService;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Inventory
@@ -46,11 +45,7 @@ namespace NosCore.PacketHandlers.Inventory
             switch (result)
             {
                 case SpecialistPointsOutcome.CardNotWorn:
-                    await clientSession.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SpecialistCardMustBeEquipped
-                    });
+                    await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistCardMustBeEquipped));
                     break;
                 case SpecialistPointsSpent(var card):
                     await clientSession.SendPacketAsync(itemInfoService.GenerateInfo(card));

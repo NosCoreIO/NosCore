@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
 using NodaTime;
@@ -203,7 +202,7 @@ namespace NosCore.GameObject.Services.CharacterService
                     catch (InvalidOperationException e)
                     {
                         logger.LogError(e, logLanguage[LogLanguageKey.STARTER_ITEMS_FAILED], @class, characterName);
-                        await clientSession.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CreationFailed });
+                        await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CreationFailed));
                         return;
                     }
 
@@ -215,7 +214,7 @@ namespace NosCore.GameObject.Services.CharacterService
                     if (!await StoreAsync(chara, inventory, skillsToAdd))
                     {
                         logger.LogError(logLanguage[LogLanguageKey.CHARACTER_NOT_STORED], characterName);
-                        await clientSession.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CreationFailed });
+                        await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CreationFailed));
                         return;
                     }
 
@@ -224,18 +223,12 @@ namespace NosCore.GameObject.Services.CharacterService
                 }
                 else
                 {
-                    await clientSession.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.CharacterNameAlreadyTaken
-                    });
+                    await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
                 }
             }
             else
             {
-                await clientSession.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.NameIsInvalid
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NameIsInvalid));
             }
         }
     }

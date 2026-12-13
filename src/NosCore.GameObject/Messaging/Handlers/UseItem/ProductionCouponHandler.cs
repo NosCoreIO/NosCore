@@ -12,7 +12,6 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
@@ -29,13 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var points = coupon.ItemInstance.Item.EffectValue;
             minilandService.GetMiniland(character.CharacterId).MinilandPoint += points;
             await character.UseUpOneAsync(coupon);
-            await evt.ClientSession.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ProductionPointsToppedUp,
-                ArgumentType = 4,
-                Game18NArguments = { points },
-            });
+            await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ProductionPointsToppedUp, 4, points));
         }
     }
 }

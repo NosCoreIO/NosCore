@@ -18,7 +18,6 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.MateService
 {
@@ -77,19 +76,13 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            await owner.SendPacketAsync(Message(Game18NConstString.PetLoyaltyIsEmpty));
-            await owner.SendPacketAsync(Message(Game18NConstString.FeedPetOrGoToMiniland));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PetLoyaltyIsEmpty));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FeedPetOrGoToMiniland));
         }
 
         private Task RefreshAsync(PlayerComponentBundle owner, Mate mate) =>
             owner.SendPacketAsync(mate.MateType == MateType.Pet
                 ? mate.GenerateScp(owner.AccountLanguage)
                 : mate.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
-
-        private static MsgiPacket Message(Game18NConstString message) => new()
-        {
-            Type = MessageType.Default,
-            Message = message
-        };
     }
 }

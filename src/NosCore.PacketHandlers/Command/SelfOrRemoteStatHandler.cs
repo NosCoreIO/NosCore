@@ -6,11 +6,11 @@
 
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RemoteCharacterService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets;
 using System.Threading.Tasks;
 
@@ -29,7 +29,7 @@ namespace NosCore.PacketHandlers.Command
 
             if (!await remoteCharacterService.UpdateStatAsync(packet.Name, action, Value(packet)))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.UnknownCharacter });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
             }
         }
 

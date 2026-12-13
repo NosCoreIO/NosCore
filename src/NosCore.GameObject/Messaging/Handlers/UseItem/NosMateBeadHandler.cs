@@ -200,10 +200,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private static Task SendAsync(PlayerComponentBundle owner, Game18NConstString message) =>
-            owner.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = message
-            });
+            owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

@@ -51,23 +51,13 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (clientSession.Character.InExchange || (hasTarget && target.InExchange))
             {
-                await clientSession.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.TradingWithSomeoneElse,
-                    ArgumentType = 1,
-                    Game18NArguments = { hasTarget ? target.Name : "" }
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, hasTarget ? target.Name : ""));
                 return;
             }
 
             if (!hasTarget || target.ExchangeBlocked || (target.VisualId == clientSession.Character.VisualId))
             {
-                await clientSession.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.BlockingTrades,
-                    ArgumentType = 1,
-                    Game18NArguments = { hasTarget ? target.Name : "" }
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.BlockingTrades, 1, hasTarget ? target.Name : ""));
                 return;
             }
 
@@ -79,57 +69,40 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (clientSession.Character.InShop || target.InShop)
             {
-                await clientSession.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.CanNotTradeShopOwners
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotTradeShopOwners));
                 return;
             }
 
             var now = clock.GetCurrentInstant();
             if (clientSession.Character.IsInCombat(now))
             {
-                await clientSession.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CanNotTradeDuringCombat });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotTradeDuringCombat));
                 return;
             }
 
             if (target.IsInCombat(now))
             {
-                await clientSession.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CanNotTradeSomeoneInCombat });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotTradeSomeoneInCombat));
                 return;
             }
 
             if (await IsBlacklistedByAsync(target.VisualId, clientSession.Character.VisualId))
             {
-                await clientSession.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.BlockingTrades,
-                    ArgumentType = 1,
-                    Game18NArguments = { target.Name }
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.BlockingTrades, 1, target.Name));
                 return;
             }
 
             var cooldown = exchangeService.GetRequestCooldown(clientSession.Character);
             if (cooldown.HasValue)
             {
-                await clientSession.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.CannotSendInvite,
-                    ArgumentType = 4,
-                    Game18NArguments = { (int)Math.Ceiling(cooldown.Value.TotalSeconds) }
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotSendInvite,
+                    4, (int)Math.Ceiling(cooldown.Value.TotalSeconds)));
                 return;
             }
 
             exchangeService.RegisterRequest(clientSession.Character, target.VisualId);
 
-            await clientSession.SendPacketAsync(new Infoi2Packet
-            {
-                Message = Game18NConstString.YouInvitedToTrade,
-                ArgumentType = 1,
-                Game18NArguments = { target.Name }
-            });
+            await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.YouInvitedToTrade, 1, target.Name));
 
             await target.SendPacketAsync(new Dlgi2Packet
             {
@@ -218,10 +191,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             var claim = exchangeService.ConfirmExchange(clientSession.Character);
             if (claim == null)
             {
-                await clientSession.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.TradeWaitingConfirm
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.TradeWaitingConfirm));
                 return;
             }
 

@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.PotionService;
 using NosCore.Shared.Enumerations;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -40,11 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var fullRestore = item.RestoresAllHp || item.RestoresAllMp;
             if (fullRestore && session.Character.MapInstance is { IsPvp: true } or { IsAct4: true })
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CanNotUseInPvp
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotUseInPvp));
                 return;
             }
 

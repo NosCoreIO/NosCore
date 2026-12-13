@@ -136,11 +136,7 @@ namespace NosCore.GameObject.Services.TransformationService
                 && (sp.Item.Element != 0) && (fairy.Item.Element != sp.Item.Element)
                 && (fairy.Item.Element != sp.Item.SecondaryElement))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.SpecialistAndFairyDifferentElement
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistAndFairyDifferentElement));
                 return;
             }
 

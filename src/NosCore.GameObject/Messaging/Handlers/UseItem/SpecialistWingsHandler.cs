@@ -37,21 +37,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var sp = character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear);
             if (!character.UseSp || sp == null)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.TransformToChangeWings
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TransformToChangeWings));
                 return;
             }
 
             if (sp.ItemInstance.Upgrade < 1)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.WingsOnlyFromPlusOne
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.WingsOnlyFromPlusOne));
                 return;
             }
 
@@ -72,11 +64,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await character.UseUpOneAsync(itemInstance);
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
             await session.SendPacketAsync(character.GenerateStat());
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.WingsChanged
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.WingsChanged));
         }
     }
 }

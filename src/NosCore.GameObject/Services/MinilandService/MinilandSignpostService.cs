@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MinilandService;
@@ -74,10 +73,10 @@ public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInsta
             switch (miniland.State)
             {
                 case MinilandState.Lock:
-                    await visitor.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.MinilandLocked });
+                    await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
                     return true;
                 case MinilandState.Private when !await IsFriendAsync(ownerId, visitor.Character.CharacterId):
-                    await visitor.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.MinilandIsPrivate });
+                    await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandIsPrivate));
                     return true;
             }
         }

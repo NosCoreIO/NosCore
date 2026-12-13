@@ -28,11 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (character.ShouldRename)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.YouHaveAlreadyUsedThisItemToRenameThisCharacter
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouHaveAlreadyUsedThisItemToRenameThisCharacter));
                 return;
             }
 
@@ -48,11 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             character.ShouldRename = true;
             await character.UseUpOneAsync(evt.InventoryItem);
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ToChangeYourCharacterNameYouHaveToLogoutAndGoBackToInitial
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ToChangeYourCharacterNameYouHaveToLogoutAndGoBackToInitial));
         }
     }
 }

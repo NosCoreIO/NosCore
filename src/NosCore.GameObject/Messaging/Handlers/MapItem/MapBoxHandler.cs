@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
 
                 var leftOver = LeaveTheRest(mapInstance, boxes, box, spot);
                 await mapInstance.SendPacketAsync(opened);
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.BoxIsEmpty });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.BoxIsEmpty));
                 await mapInstance.SendPacketAsync(evt.GenerateGet());
                 await ShowAsync(mapInstance, leftOver);
                 return;
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             var inventory = character.InventoryService;
             if (!inventory.HasRoomFor(rewards))
             {
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
@@ -140,13 +140,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             {
                 await session.SendPacketAsync(pocketChange);
                 await session.SendPacketAsync(character.GenerateIcon(1, vNum));
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.ItemReceived,
-                    ArgumentType = 1,
-                    Game18NArguments = { vNum }
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemReceived, 1, vNum));
             }
 
             await mapInstance.SendPacketAsync(evt.GenerateGet());

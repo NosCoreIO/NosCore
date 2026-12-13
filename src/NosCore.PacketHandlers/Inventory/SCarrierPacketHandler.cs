@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.SpecialistHolderService;
 using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Inventory
@@ -25,22 +24,14 @@ namespace NosCore.PacketHandlers.Inventory
             switch (specialistHolderService.StoreFromEquipment(clientSession.Character, packet.Slot, packet.HolderSlot))
             {
                 case SpecialistStoreOutcome.CannotStore:
-                    await clientSession.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.NotBeAbleToPutTheSelectedSpecialistCardIntoCardHolder
-                    });
+                    await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotBeAbleToPutTheSelectedSpecialistCardIntoCardHolder));
                     return;
 
                 case SpecialistStored(var card, var remaining, var holder):
                     await clientSession.SendPacketAsync(remaining.GeneratePocketChange(card.Type.ToPocketType(), card.Slot));
                     await clientSession.SendPacketAsync(holder.GeneratePocketChange(holder.Type.ToPocketType(), holder.Slot));
                     await clientSession.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow });
-                    await clientSession.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SpecialistInTheHolder
-                    });
+                    await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistInTheHolder));
                     return;
             }
         }

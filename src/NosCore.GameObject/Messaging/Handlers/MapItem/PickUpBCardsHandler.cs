@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -14,7 +15,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
@@ -45,11 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             var bCards = cardCatalog.GetItemBCards(evt.VNum);
             if (bCards.Any(IsHarmful))
             {
-                await evt.ClientSession.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.FakePotionUsed
-                });
+                await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FakePotionUsed));
             }
 
             await buffService.ApplyOnceAsync(character, bCards);

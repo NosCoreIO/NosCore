@@ -11,7 +11,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGrantService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
 
@@ -26,19 +25,11 @@ namespace NosCore.PacketHandlers.Command
                 createItemPacket.DesignOrAmount, createItemPacket.Upgrade))
             {
                 case ItemGrantOutcome.UnknownItem:
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.ItemDoesNotExist
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemDoesNotExist));
                     return;
 
                 case ItemGrantOutcome.NotEnoughSpace:
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.NotEnoughSpace
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                     return;
 
                 case ItemGranted(var items, var amount):

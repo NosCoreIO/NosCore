@@ -6,7 +6,6 @@
 
 using NodaTime;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Threading.Tasks;
 
@@ -34,12 +33,7 @@ public static class InviteExtensions
             var remaining = last + InviteCooldown - now;
             if (remaining > Duration.Zero)
             {
-                await player.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.CannotSendInvite,
-                    ArgumentType = 4,
-                    Game18NArguments = { (long)Math.Ceiling(remaining.TotalSeconds) }
-                });
+                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotSendInvite, 4, (long)Math.Ceiling(remaining.TotalSeconds)));
                 return false;
             }
         }

@@ -23,7 +23,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Player;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
@@ -67,7 +66,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             if (!player.HasFreePartnerSlot())
             {
-                await player.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MaximumPartnerSlots });
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaximumPartnerSlots));
                 return false;
             }
 

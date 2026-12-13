@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Shared.Enumerations;
 
@@ -56,13 +55,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 // Without any champion level the menu does not answer at all.
                 if (character.HeroLevel > 0)
                 {
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.YouMustBeChampionLevelOr,
-                        ArgumentType = 4,
-                        Game18NArguments = { destination.MinimumHeroLevel },
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouMustBeChampionLevelOr,
+                        4, destination.MinimumHeroLevel));
                 }
 
                 return;

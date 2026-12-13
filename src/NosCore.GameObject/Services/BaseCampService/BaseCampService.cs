@@ -19,7 +19,6 @@ using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.BaseCampService;
@@ -79,11 +78,7 @@ public sealed class BaseCampService(IClock clock, ISessionRegistry sessionRegist
 
         await map.SendPacketAsync(building.GenerateIn());
         var message = faction == FactionType.Angel ? Game18NConstString.AngelCampBuilt : Game18NConstString.DevilCampBuilt;
-        await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = message,
-        })));
+        await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message))));
     }
 
     public bool CampFell(MonsterComponentBundle monster)

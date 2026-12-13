@@ -15,7 +15,6 @@ using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Linq;
 using System.Threading.Tasks;
@@ -52,7 +51,7 @@ namespace NosCore.PacketHandlers.Miniland
                 var invitedTo = minilandProvider.GetMiniland(mJoinPacket.VisualId);
                 if (invitedTo.State == MinilandState.Lock)
                 {
-                    await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.MinilandLocked });
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
                     return;
                 }
 
@@ -83,10 +82,7 @@ namespace NosCore.PacketHandlers.Miniland
                         await mapChangeService.ChangeMapInstanceAsync(session, miniland.MapInstanceId, 5, 8);
                         return;
                     }
-                    await session.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.MinilandLocked
-                    });
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
                 }
             }
         }

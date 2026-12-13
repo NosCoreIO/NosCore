@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Exchanges;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -101,74 +100,49 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (exchangeInfo.Gold > session.Character.Gold || exchangeInfo.BankGold > session.Character.BankGold)
             {
-                dictionary.Add(session.Character.CharacterId, new InfoiPacket
-                {
-                    Message = exchangeInfo.Gold > session.Character.Gold
-                        ? Game18NConstString.NotEnoughGold
-                        : Game18NConstString.NotEnoughFounds
-                });
+                dictionary.Add(session.Character.CharacterId, I18NPackets.Infoi(exchangeInfo.Gold > session.Character.Gold ? Game18NConstString.NotEnoughGold : Game18NConstString.NotEnoughFounds));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
 
             if (targetInfo.Gold > targetSession.Gold || targetInfo.BankGold > targetSession.BankGold)
             {
-                dictionary.Add(targetSession.VisualId, new InfoiPacket
-                {
-                    Message = targetInfo.Gold > targetSession.Gold
-                        ? Game18NConstString.NotEnoughGold
-                        : Game18NConstString.NotEnoughFounds
-                });
+                dictionary.Add(targetSession.VisualId, I18NPackets.Infoi(targetInfo.Gold > targetSession.Gold ? Game18NConstString.NotEnoughGold : Game18NConstString.NotEnoughFounds));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
 
             if (exchangeInfo.Gold + targetSession.Gold > worldConfiguration.Value.MaxGoldAmount)
             {
-                dictionary.Add(targetSession.VisualId, new InfoiPacket
-                {
-                    Message = Game18NConstString.MaxGoldReached
-                });
+                dictionary.Add(targetSession.VisualId, I18NPackets.Infoi(Game18NConstString.MaxGoldReached));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
 
             if (targetInfo.Gold + session.Character.Gold > worldConfiguration.Value.MaxGoldAmount)
             {
-                dictionary.Add(session.Character.CharacterId, new InfoiPacket
-                {
-                    Message = Game18NConstString.MaxGoldReached
-                });
+                dictionary.Add(session.Character.CharacterId, I18NPackets.Infoi(Game18NConstString.MaxGoldReached));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
 
             if (exchangeInfo.BankGold + targetSession.BankGold > worldConfiguration.Value.MaxBankGoldAmount)
             {
-                dictionary.Add(targetSession.VisualId, new InfoiPacket
-                {
-                    Message = Game18NConstString.CanNotDepositAnymore
-                });
+                dictionary.Add(targetSession.VisualId, I18NPackets.Infoi(Game18NConstString.CanNotDepositAnymore));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
 
             if (targetInfo.BankGold + session.Character.BankGold > worldConfiguration.Value.MaxBankGoldAmount)
             {
-                dictionary.Add(session.Character.CharacterId, new InfoiPacket
-                {
-                    Message = Game18NConstString.CanNotDepositAnymore
-                });
+                dictionary.Add(session.Character.CharacterId, I18NPackets.Infoi(Game18NConstString.CanNotDepositAnymore));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
 
             if (exchangeInfo.ExchangeItems.Keys.Any(s => !s.ItemInstance.Item.IsTradable))
             {
-                dictionary.Add(session.Character.CharacterId, new InfoiPacket
-                {
-                    Message = Game18NConstString.ItemCanNotBeSold
-                });
+                dictionary.Add(session.Character.CharacterId, I18NPackets.Infoi(Game18NConstString.ItemCanNotBeSold));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                     dictionary);
             }
@@ -190,16 +164,8 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             // The trade closes for both sides, including the one that had room.
-            dictionary.Add(session.Character.CharacterId, new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.NotEnoughSpaceForTrade
-            });
-            dictionary.Add(targetSession.VisualId, new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.NotEnoughSpaceForTrade
-            });
+            dictionary.Add(session.Character.CharacterId, I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpaceForTrade));
+            dictionary.Add(targetSession.VisualId, I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpaceForTrade));
             return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,
                 dictionary);
 

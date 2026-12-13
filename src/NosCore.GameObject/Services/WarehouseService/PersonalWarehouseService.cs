@@ -14,7 +14,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Mates;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Warehouse;
 using System.Linq;
 using System.Threading.Tasks;
@@ -67,11 +66,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 && session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance?.Item.ItemType
                     is ItemType.Quest1 or ItemType.Quest2)
             {
-                return session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CannotStoreInWarehouse
-                });
+                return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotStoreInWarehouse));
             }
 
             return transfer.DepositAsync(session, Slots(session, warehouseType), pocket, slot, amount, warehouseSlot);
