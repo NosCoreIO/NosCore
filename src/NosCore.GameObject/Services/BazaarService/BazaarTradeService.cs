@@ -23,6 +23,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Networking;
@@ -58,7 +59,7 @@ namespace NosCore.GameObject.Services.BazaarService
             ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
             IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer,
-            IBazaarListService bazaarList)
+            IBazaarListService bazaarList, IMinilandService minilandService)
         : IBazaarTradeService
     {
         private enum TradeState
@@ -119,7 +120,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var pocket = listing.Inventory == 4 ? NoscorePocketType.Equipment : (NoscorePocketType)listing.Inventory;
             var bazar = session.Character.InventoryService.LoadBySlotAndType(listing.Slot, pocket);
             if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated() ||
-                (listing.Amount > bazar.ItemInstance.Amount))
+                (listing.Amount > bazar.ItemInstance.Amount) || minilandService.IsInstalled(session.Character.CharacterId, bazar))
             {
                 return;
             }

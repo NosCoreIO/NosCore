@@ -16,6 +16,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MinilandService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.Data.Enumerations;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -79,6 +81,38 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .Then(MinilandShouldBeInitialized)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnObjectCountsAsInstalledUntilItIsTakenDown()
+        {
+            await new Spec("An object counts as installed from its placement until it is taken down")
+                .GivenAsync(MinilandIsInitialized)
+                .And(AnObjectIsInstalled)
+                .Then(TheObjectIsInstalled_, true)
+                .WhenAsync(TakingTheObjectDown)
+                .Then(TheObjectIsInstalled_, false)
+                .ExecuteAsync();
+        }
+
+        private InventoryItemInstance? MinilandObject;
+
+        private void AnObjectIsInstalled()
+        {
+            var items = World.CreateItemGenerator(new List<ItemDto>
+            {
+                new GameObject.Services.ItemGenerationService.Item.Item { Type = NoscorePocketType.Miniland, VNum = 3125 }
+            });
+            MinilandObject = Session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(items.Create(3125, 1), Session.Character.CharacterId), NoscorePocketType.Miniland)?.Single();
+            Service.AddMinilandObject(new MapDesignObject { MinilandObjectId = Guid.NewGuid(), MapX = 5, MapY = 5 },
+                Session.Character.CharacterId, MinilandObject.NotNull());
+        }
+
+        private async Task TakingTheObjectDown() =>
+            await Service.RemoveMinilandObjectAsync(Session.Character.CharacterId, MinilandObject.NotNull());
+
+        private void TheObjectIsInstalled_(bool installed) =>
+            Assert.AreEqual(installed, Service.IsInstalled(Session.Character.CharacterId, MinilandObject.NotNull()));
 
         [TestMethod]
         public async Task GettingMinilandShouldReturnMiniland()

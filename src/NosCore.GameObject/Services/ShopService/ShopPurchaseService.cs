@@ -19,6 +19,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
@@ -29,7 +30,7 @@ namespace NosCore.GameObject.Services.ShopService
 {
     public sealed class ShopPurchaseService(IOptions<WorldConfiguration> worldConfiguration,
         IItemGenerationService itemProvider, IDignityService dignityService, IShellOptionService shellOptionService,
-        IDao<IItemInstanceDto?, Guid> itemInstanceDao) : IShopPurchaseService
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService) : IShopPurchaseService
     {
         public async Task BuyAsync(PlayerComponentBundle characterEntity, Shop shop, short slot, short amount)
         {
@@ -156,7 +157,7 @@ namespace NosCore.GameObject.Services.ShopService
                 }
                 else if (!owner.InventoryService.TryGetValue(item.ItemInstance.Id, out var live)
                     || live.ItemInstance == null || live.ItemInstance.ItemVNum != item.ItemInstance.ItemVNum
-                    || live.ItemInstance.Amount < amount)
+                    || live.ItemInstance.Amount < amount || minilandService.IsInstalled(owner.CharacterId, live))
                 {
                     return;
                 }

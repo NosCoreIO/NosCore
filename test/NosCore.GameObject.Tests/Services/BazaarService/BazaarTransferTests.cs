@@ -340,7 +340,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             new(World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
                 NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
                 World.GenerateItemProvider(), World.PubSubHub.Object,
-                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()));
+                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
 
         private async Task AListingOf_At_(short amount, long price) =>
             _listingId = await _master.ListAsync(_seller.Character.CharacterId, _seller.Character.Name, ItemVNum,

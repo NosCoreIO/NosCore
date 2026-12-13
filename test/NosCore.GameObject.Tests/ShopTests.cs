@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Tests
         }
 
         private ShopPurchaseService Purchases(IItemGenerationService items) => new(World.WorldConfiguration, items,
-            World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao);
+            World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao, new Moq.Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
 
         private Shop CreateShop(ItemGenerationService itemBuilder, short amount = -1, long? price = null, byte slot = 0)
         {

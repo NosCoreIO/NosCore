@@ -431,14 +431,14 @@ namespace NosCore.GameObject.Services.InventoryService
                 }
 
                 if (sourceInstance.ItemInstance is WearableInstance && (targetType != NoscorePocketType.Equipment) &&
-                    (targetType != NoscorePocketType.Costume) && !IsWorn(targetType))
+                    (targetType != NoscorePocketType.Costume) && !targetType.IsWorn())
                 {
                     logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                     return null;
                 }
 
                 if (sourceInstance.ItemInstance is SpecialistInstance && (targetType != NoscorePocketType.Equipment) &&
-                    (targetType != NoscorePocketType.Specialist) && !IsWorn(targetType))
+                    (targetType != NoscorePocketType.Specialist) && !targetType.IsWorn())
                 {
                     logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                     return null;
@@ -480,7 +480,7 @@ namespace NosCore.GameObject.Services.InventoryService
 
                 // check for free target slot
                 short? nextFreeSlot;
-                if (IsWorn(targetType))
+                if (targetType.IsWorn())
                 {
                     nextFreeSlot =
                         this.LoadBySlotAndType(sourceInstance.ItemInstance.Item.EquipmentSlot, targetType) == null
@@ -510,10 +510,6 @@ namespace NosCore.GameObject.Services.InventoryService
             source.ItemInstance.Item.Type == NoscorePocketType.Mount
             && source.Type is NoscorePocketType.Mount or NoscorePocketType.Main
             && targetType is NoscorePocketType.Mount or NoscorePocketType.Main;
-
-        private static bool IsWorn(NoscorePocketType type) => type is NoscorePocketType.Wear
-            or NoscorePocketType.FirstPartnerInventory or NoscorePocketType.SecondPartnerInventory
-            or NoscorePocketType.ThirdPartnerInventory;
 
         public bool TryMoveItem(NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
             out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket)
