@@ -11,6 +11,9 @@ namespace NosCore.GameObject.Services.MovementService;
 // The eight directions an entity can face, as the dir packet numbers them. Y grows downwards.
 public static class Facing
 {
+    // Everyone arriving on a map faces the screen.
+    public const byte South = 2;
+
     // Indexed by the 45° sector of a move, starting east and turning towards +Y.
     private static readonly byte[] DirectionBySector = [1, 6, 2, 7, 3, 4, 0, 5];
 

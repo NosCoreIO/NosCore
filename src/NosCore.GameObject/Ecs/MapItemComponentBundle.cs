@@ -25,7 +25,7 @@ public partial struct MapItemComponentBundle
         {
             Amount = Amount,
             IsQuestRelative = false,
-            Owner = OwnerId ?? 0
+            Owner = OwnerId ?? -1
         }
     };
 

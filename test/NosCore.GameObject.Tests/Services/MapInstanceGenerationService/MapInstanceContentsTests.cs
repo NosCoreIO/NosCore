@@ -14,6 +14,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -63,6 +64,20 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             var map = MapWithTwoMonsters();
 
             CollectionAssert.AreEquivalent(new List<long> { 1, 2 }, MonstersShown(map));
+        }
+
+        [TestMethod]
+        public void AnArrivingPlayerSeesTheMonstersWithoutTheSummonEffect()
+        {
+            var map = MapWithTwoMonsters();
+
+            var effects = map.GetMapItems(RegionType.EN).OfType<InPacket>()
+                .Where(p => p.VisualType == VisualType.Monster)
+                .Select(p => p.InNonPlayerSubPacket?.SpawnEffect)
+                .Distinct()
+                .ToList();
+
+            CollectionAssert.AreEqual(new List<SpawnEffectType?> { SpawnEffectType.NoEffect }, effects);
         }
 
         [TestMethod]

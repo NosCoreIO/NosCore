@@ -31,9 +31,10 @@ namespace NosCore.GameObject.Ecs;
 )]
 public readonly partial struct MonsterComponentBundle : INonPlayableEntity
 {
-    public InPacket GenerateIn()
+    // Spawning plays the summon animation; a monster already standing there is shown without it.
+    public InPacket GenerateIn(SpawnEffectType spawnEffect = SpawnEffectType.Summon)
     {
-        var packet = this.GenerateIn(SpawnEffectType.Summon, Dialog ?? 0);
+        var packet = this.GenerateIn(spawnEffect, Dialog ?? 0);
         if (IsTarget && packet.InNonPlayerSubPacket is { } nonPlayer)
         {
             nonPlayer.IsRaidTarget = true;

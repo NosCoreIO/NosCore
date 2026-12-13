@@ -460,7 +460,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     continue;
                 }
 
-                packets.Add(s.GenerateIn());
+                packets.Add(s.GenerateIn(SpawnEffectType.NoEffect));
 
                 if (s.Size != 10)
                 {
