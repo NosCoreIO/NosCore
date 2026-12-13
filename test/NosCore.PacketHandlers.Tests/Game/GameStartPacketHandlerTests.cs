@@ -9,6 +9,16 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Ecs;
 using Moq;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Miniland;
+using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Packets.ServerPackets.Quicklist;
+using NosCore.Packets.ServerPackets.Relations;
+using NosCore.Packets.ServerPackets.Specialists;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Data.WebApi;
@@ -42,7 +52,13 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Services.CharacterRankingService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.MinilandService;
+using NosCore.GameObject.Services.WorldEntryService;
 using NosCore.Shared.I18N;
 
 namespace NosCore.PacketHandlers.Tests.Game
@@ -54,13 +70,14 @@ namespace NosCore.PacketHandlers.Tests.Game
         private GameStartPacketHandler Handler;
         private ClientSession Session;
         private Mock<IMapChangeService> MapChangeService;
-        private readonly Mock<IChannelService> ChannelService = new();
+        private Mock<IChannelService> ChannelService;
         private Mock<ISkillService> SkillService;
         private Mock<IBuffService> BuffService;
         private Mock<IQuestService> QuestService;
-        private readonly Mock<NosCore.GameObject.Services.BattleService.IRespawnService> RespawnService = new();
-        private readonly Mock<ILogger<GameStartPacketHandler>> Logger = new();
-        private readonly Mock<NosCore.GameObject.Services.MinilandService.IMinilandRegistry> Minilands = new();
+        private Mock<IRespawnService> RespawnService;
+        private Mock<ILogger<QuestScriptStep>> Logger;
+        private Mock<IMinilandRegistry> Minilands;
+        private Mock<IMailHub> Mails;
         private TaskCompletionSource ScriptRun;
         private Task GameStart;
 
@@ -70,51 +87,127 @@ namespace NosCore.PacketHandlers.Tests.Game
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
 
-            var friendHub = new Mock<IFriendHub>();
-            var channelHub = new Mock<IChannelHub>();
-            var pubSubHub = new Mock<IPubSubHub>();
-            var blacklistHub = new Mock<IBlacklistHub>();
-            var mailHub = new Mock<IMailHub>();
-            QuestService = new Mock<IQuestService>();
-            MapChangeService = new Mock<IMapChangeService>();
-            SkillService = new Mock<ISkillService>();
-            BuffService = new Mock<IBuffService>();
-            var serializer = new Mock<ISerializer>();
-
-            friendHub.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
+            MapChangeService = World.Freeze<Mock<IMapChangeService>>();
+            ChannelService = World.Freeze<Mock<IChannelService>>();
+            SkillService = World.Freeze<Mock<ISkillService>>();
+            BuffService = World.Freeze<Mock<IBuffService>>();
+            QuestService = World.Freeze<Mock<IQuestService>>();
+            RespawnService = World.Freeze<Mock<IRespawnService>>();
+            Logger = World.Freeze<Mock<ILogger<QuestScriptStep>>>();
+            Minilands = World.Freeze<Mock<IMinilandRegistry>>();
+            Mails = World.Freeze<Mock<IMailHub>>();
+            World.Freeze<Mock<IFriendHub>>().Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
                 .ReturnsAsync(new List<CharacterRelationStatus>());
-            blacklistHub.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>()))
+            World.Freeze<Mock<IBlacklistHub>>().Setup(s => s.GetBlacklistedAsync(It.IsAny<long>()))
                 .ReturnsAsync(new List<CharacterRelationStatus>());
-            mailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
+            Mails.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
                 .ReturnsAsync(new List<MailData>());
+            World.Inject(new List<QuestDto> { new() { QuestId = 1 }, new() { QuestId = 6042 } });
+            World.UseReal<ICharacterRankingService, CharacterRankingService>()
+                .UseReal<IPartnerSkillCatalog, PartnerSkillCatalog>()
+                .UseReal<IExpiredItemService, ExpiredItemService>();
 
-            Handler = new GameStartPacketHandler(
-                World.WorldConfiguration,
-                friendHub.Object,
-                channelHub.Object,
-                pubSubHub.Object,
-                blacklistHub.Object,
-                serializer.Object,
-                mailHub.Object,
-                QuestService.Object,
-                MapChangeService.Object,
-                SkillService.Object,
-                new NosCore.Algorithm.FamilyExperienceService.FamilyExperienceService(),
-                Logger.Object,
-                TestLocalizers.Log,
-                BuffService.Object,
-                new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
-                World.Create<NosCore.GameObject.Services.CharacterRankingService.CharacterRankingService>(),
-                new Mock<NosCore.GameObject.Services.WarehouseService.IPersonalWarehouseService>().Object,
-                RespawnService.Object,
-                Minilands.Object,
-                [new QuestDto { QuestId = 1 }, new QuestDto { QuestId = 6042 }],
-                World.Clock,
-                ChannelService.Object,
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
-                World.Create<NosCore.GameObject.Services.InventoryService.ExpiredItemService>(),
-                World.Create<NosCore.GameObject.Services.PenaltyService.IPenaltyService>(),
-                World.GameLanguageLocalizer);
+            World.Inject<IEnumerable<IWorldEntryStep>>(EveryWorldEntryStep());
+            Handler = World.Create<GameStartPacketHandler>();
+        }
+
+        private List<IWorldEntryStep> EveryWorldEntryStep()
+        {
+            var create = typeof(TestWorld).GetMethod(nameof(TestWorld.Create)).NotNull();
+            return typeof(IWorldEntryStep).Assembly.GetTypes()
+                .Where(t => t is { IsClass: true, IsAbstract: false } && typeof(IWorldEntryStep).IsAssignableFrom(t))
+                .Select(t => (IWorldEntryStep)create.MakeGenericMethod(t).Invoke(World, null).NotNull())
+                .ToList();
+        }
+
+        [TestMethod]
+        public async Task AFreshCharacterReceivesTheWorldEntryPacketsInOrder()
+        {
+            CharacterIsReadyToStart();
+            Session.LastPackets.Clear();
+
+            await ExecutingGameStart();
+
+            CollectionAssert.AreEqual(new[]
+            {
+                typeof(TitPacket), typeof(SpPacket), typeof(RsfiPacket), typeof(QstlistPacket),
+                typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket),
+                typeof(FdPacket), typeof(StatPacket),
+                typeof(ExtsPacket),
+                typeof(TwkPacket),
+                typeof(FsPacket),
+                typeof(PclearPacket), typeof(ScPStcPacket), typeof(PinitPacket), typeof(PstPacket),
+                typeof(GoldPacket), typeof(CondPacket),
+                typeof(SkiPacket), typeof(QSlotPacket), typeof(QSlotPacket),
+                typeof(FinitPacket), typeof(BlinitPacket),
+                typeof(ClinitPacket), typeof(FlinitPacket), typeof(KdlinitPacket),
+                typeof(TitlePacket), typeof(FishPacket),
+                typeof(NowTimePacket),
+            }, Session.LastPackets.Select(p => p?.GetType()).ToList());
+        }
+
+        [TestMethod]
+        public async Task ACharacterWithEverythingToShowReceivesTheWorldEntryPacketsInOrder()
+        {
+            CharacterIsReadyToStart();
+            await EverythingTheWorldEntryCanShowIsSetAsync();
+            Session.LastPackets.Clear();
+
+            await ExecutingGameStart();
+
+            CollectionAssert.AreEqual(new[]
+            {
+                typeof(TitPacket), typeof(SpPacket), typeof(RsfiPacket), typeof(QstlistPacket),
+                typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket),
+                typeof(ScriptPacket),
+                typeof(FdPacket), typeof(StatPacket), typeof(SayiPacket),
+                typeof(BnPacket), typeof(SayPacket),
+                typeof(ExtsPacket),
+                typeof(MlinfoPacket),
+                typeof(TwkPacket),
+                typeof(TargetPacket),
+                typeof(FsPacket),
+                typeof(PclearPacket), typeof(ScpPacket), typeof(ScPStcPacket), typeof(PinitPacket), typeof(PstPacket), typeof(PstPacket),
+                typeof(GInfoPacket), typeof(FmiPacket), typeof(FhisStcPacket),
+                typeof(GoldPacket), typeof(CondPacket),
+                typeof(SkiPacket), typeof(QSlotPacket), typeof(QSlotPacket),
+                typeof(FinitPacket), typeof(BlinitPacket),
+                typeof(ClinitPacket), typeof(FlinitPacket), typeof(KdlinitPacket),
+                typeof(PostPacket), typeof(PostPacket),
+                typeof(TitlePacket), typeof(FishPacket),
+                typeof(SayiPacket), typeof(SayiPacket),
+                typeof(NowTimePacket),
+            }, Session.LastPackets.Select(p => p?.GetType()).ToList());
+        }
+
+        private async Task EverythingTheWorldEntryCanShowIsSetAsync()
+        {
+            var character = Session.Character;
+            character.Script = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 1, ScriptStepId = 10, StepType = "talk" };
+            character.StaticBonusList.Add(new StaticBonusDto
+            {
+                CharacterId = character.CharacterId,
+                StaticBonusType = StaticBonusType.BazaarMedalGold,
+                DateEnd = World.Clock.GetCurrentInstant().Plus(NodaTime.Duration.FromDays(1)),
+            });
+            World.WorldConfiguration.Value.NoticeBoard = ["Rules: see the forum"];
+            await World.Create<NosCore.GameObject.Services.PenaltyService.IPenaltyService>().GiveAsync(
+                Session.Account.AccountId, PenaltyType.Warning, World.Clock.GetCurrentInstant(), "spam", "Moderator");
+            Minilands.Setup(m => m.GetByCharacterId(character.CharacterId))
+                .Returns(new NosCore.GameObject.Services.MinilandService.Miniland { MinilandPoint = 1500 });
+            character.Quests.TryAdd(Guid.NewGuid(), new CharacterQuest
+            {
+                QuestId = 1,
+                Quest = new NosCore.GameObject.Services.QuestService.Quest { QuestId = 1, QuestObjectives = [] }
+            });
+            CharacterHasAPetOut();
+            CharacterIsInAFamily();
+            Mails.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
+                .ReturnsAsync(new List<MailData>
+                {
+                    new() { MailId = 1, MailDto = new MailDto { ReceiverId = character.CharacterId, ItemInstanceId = Guid.NewGuid() } },
+                    new() { MailId = 2, MailDto = new MailDto { ReceiverId = character.CharacterId } },
+                });
         }
 
         [TestMethod]
@@ -500,7 +593,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void NoHistoryRefreshShouldBeSent() => Assert.IsFalse(Session.LastPackets.Any(p => p is FhisStcPacket));
 
-        private NosCore.GameObject.Services.MateService.Mate _pet;
+        private Mate _pet;
 
         private void CharacterHasAPetOut()
         {
