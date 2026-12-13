@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             BattleService.IBattleStatsProvider battleStatsProvider,
             FactionWarService.IFactionWarService factionWarService,
             ChannelService.IChannelService channelService, IRandomProvider random,
-            MateService.IPartnerSkillCatalog partnerSkillCatalog)
+            MateService.IPartnerSkillCatalog partnerSkillCatalog, ExchangeService.IExchangeService exchangeService)
         : IMapChangeService
     {
         public async Task ChangeMapAsync(ClientSession session, short? mapId = null, short? mapX = null, short? mapY = null)
@@ -161,6 +161,13 @@ namespace NosCore.GameObject.Services.MapChangeService
                 if (character.Shop != null)
                 {
                     await character.CloseShopAsync();
+                }
+
+                // A trade only settles between two players on the same map. It is closed before leaving,
+                // while no map's work is held, since closing it also writes the partner left behind.
+                if (character.InExchange)
+                {
+                    await exchangeService.CancelExchangeAsync(session);
                 }
 
                 var currentMapInstance = character.MapInstance;

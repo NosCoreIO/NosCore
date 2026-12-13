@@ -10,14 +10,17 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Exchanges;
+using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -28,6 +31,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class TradeTests
     {
         private const int BagSlots = 48;
+
+        // A portal cannot be taken in the four seconds after arriving on a map.
+        private static readonly TimeSpan PortalRest = TimeSpan.FromSeconds(4.2);
 
         private static ExchangeRequestPacket Request(RequestExchangeType type, TestClient other) =>
             new() { RequestType = type, VisualId = other.CharacterId };
@@ -179,6 +185,49 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
             await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
             Assert.IsTrue(await bob.NoneSinceAsync<ServerExcListPacket>(offered, null, TimeSpan.Zero), "the pebbles were shown on offer");
+        }
+
+        [TestMethod]
+        public async Task OfferingATimedItemWhoseTimeHasStartedEndsTheTrade()
+        {
+            var seller = await Harness.AddPlayerAsync("Alice", x: 80, y: 116);
+            await Harness.GiveAsync(seller, new WearableInstance
+            {
+                ItemVNum = WorldData.Blade, Amount = 1, ItemDeleteTime = SystemClock.Instance.GetCurrentInstant() + Duration.FromHours(1)
+            }, NoscorePocketType.Equipment);
+            await using var alice = await EnterAsync(seller);
+            await using var bob = await Harness.EnterAsync("Bob", x: 81, y: 116);
+            await OpenTradeAsync(alice, bob);
+
+            var offered = bob.Mark();
+            await alice.SendAsync(Items(PocketType.Equipment, 0, 1));
+
+            await alice.ExpectAsync<ExcClosePacket>(p => p.Type == ExchangeResultType.Failure, "the trade ending for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(offered, p => p.Type == ExchangeResultType.Failure, "the trade ending for Bob");
+            Assert.IsTrue(await bob.NoneSinceAsync<ServerExcListPacket>(offered, null, TimeSpan.Zero), "the blade was shown on offer");
+        }
+
+        [TestMethod]
+        public async Task TakingAPortalEndsAnOpenTradeForBothSides()
+        {
+            await using var alice = await Harness.EnterAsync("Alice", x: 89, y: 116, configure: c => c.Gold = 1000);
+            await using var bob = await Harness.EnterAsync("Bob", x: 88, y: 116);
+            await OpenTradeAsync(alice, bob);
+            await alice.SendAsync(new ExcListPacket { Gold = 400, BankGold = 0 });
+            await bob.ExpectAsync<ServerExcListPacket>(Offer(alice, 400), "Alice's offer");
+            await Task.Delay(PortalRest);
+            var left = alice.Mark();
+            var bobLeft = bob.Mark();
+
+            await alice.WalkAsync(90, 116);
+            await alice.SendAsync(new PreqPacket());
+
+            await alice.ExpectSinceAsync<AtPacket>(left, p => p.MapId == WorldData.Meadow, "Alice on the other map");
+            await alice.ExpectSinceAsync<ExcClosePacket>(left, p => p.Type == ExchangeResultType.Failure, "the trade closing for Alice");
+            await bob.ExpectSinceAsync<ExcClosePacket>(bobLeft, p => p.Type == ExchangeResultType.Failure, "the trade closing for Bob");
+            await bob.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed });
+            Assert.IsTrue(await bob.NoneSinceAsync<GoldPacket>(bobLeft, null, TimeSpan.FromSeconds(1)), "Bob was paid");
+            Assert.AreEqual(1000, (await Harness.StoredAsync(alice.CharacterId)).Gold);
         }
 
         [TestMethod]

@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
@@ -492,6 +493,30 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             Assert.AreEqual(0, Listed(back, PocketType.Equipment).Length);
             Same([], await StoredAsync(player.CharacterId, NoscorePocketType.Equipment));
             Assert.AreEqual(WorldData.BladePrice / 20, await GoldOnEnteringAsync(back));
+        }
+
+        [TestMethod]
+        public async Task ATimedWeaponWhoseTimeHasStartedCannotBeSold()
+        {
+            var player = await CustomerAsync();
+            await Harness.GiveAsync(player, new WearableInstance
+            {
+                ItemVNum = WorldData.Blade, Amount = 1, ItemDeleteTime = SystemClock.Instance.GetCurrentInstant() + Duration.FromHours(1)
+            }, NoscorePocketType.Equipment);
+            await using (var alice = await EnterAsync(player))
+            {
+                await TalkAsync(alice);
+                var refused = alice.Mark();
+
+                await alice.SendAsync(Sell(PocketType.Equipment, 0, 1));
+
+                await alice.ExpectSinceAsync(refused, Memo(SMemoType.FailNpc, Game18NConstString.ItemCanNotBeSold), "the refusal");
+                Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(refused, Moves, TimeSpan.FromSeconds(1)), "nothing moves");
+            }
+
+            await using var back = await Harness.ComeBackAsync(player);
+            Assert.AreEqual(1, Listed(back, PocketType.Equipment).Length, "the blade is still held");
+            Assert.AreEqual(0, await GoldOnEnteringAsync(back));
         }
 
         [TestMethod]
