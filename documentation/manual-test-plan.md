@@ -217,6 +217,10 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] With items imported by the current parser, untransformed and with no maximum HP effect
       active, wear the Hellhound Necklace (331), "Maximum HP is increased by 100": the maximum
       HP in the character window goes up by exactly 100
+- [ ] As a martial artist, wear any fairy (Fire Fairy 800): it goes on like it does for the
+      other classes
+- [ ] Wear a Blessing Amulet (282) and upgrade a piece three times: the amulet is gone after the
+      third use; a Double Use amulet (498) after the second
 
 Both the item model and the instance count. A +0 and a +10 of the same vnum giving the
 same damage means only one of the two is being read.
