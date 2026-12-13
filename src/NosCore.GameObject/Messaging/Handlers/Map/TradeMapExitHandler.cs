@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Map
             }
 
             await evt.ClientSession.SendPacketAsync(close);
-            if (sessionRegistry.GetSenderByCharacterId(exchange.PartnerId) is { } partner)
+            if (sessionRegistry.TryGetCharacter(c => c.VisualId == exchange.PartnerId, out var partner))
             {
                 await partner.SendPacketAsync(close);
             }
