@@ -12,6 +12,7 @@ using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.PacketHandlers.Shops;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Enumerations;
@@ -58,6 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 World.SessionRegistry,
                 World.NpcDialogService,
                 new[] { _fakeHandlerMock.Object, _npcHandlerMock.Object });
+            World.UseReal<INpcRequestService, NpcRequestService>();
             _requestNpcPacketHandler = World.Create<RequestNpcPacketHandler>();
         }
 

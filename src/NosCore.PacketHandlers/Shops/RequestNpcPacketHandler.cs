@@ -4,105 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Map;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.Messaging.Events;
-using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.ShopService;
-using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.Services.MapTeleporterService;
-using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.GameObject.Services.RainbowBattleService;
 using NosCore.Packets.ClientPackets.Npcs;
-using NosCore.Packets.ServerPackets.Npcs;
-using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
-using Microsoft.Extensions.Logging;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Shops
 {
-    public class RequestNpcPacketHandler(ILogger<RequestNpcPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRegistry sessionRegistry,
-            IGameEventDispatcher gameEvents, INpcDialogService npcDialogService, IRainbowBattleService rainbowBattleService,
-            IMapTeleporterService mapTeleporterService, IMinilandSignpostService signpostService, IShopOpeningService shopOpening)
-        : PacketHandler<RequestNpcPacket>, IWorldPacketHandler
+    public class RequestNpcPacketHandler(INpcRequestService npcRequestService) : PacketHandler<RequestNpcPacket>, IWorldPacketHandler
     {
-        public override async Task ExecuteAsync(RequestNpcPacket requestNpcPacket, ClientSession clientSession)
-        {
-            var character = clientSession.Character;
-            switch (requestNpcPacket.Type)
-            {
-                case VisualType.Player:
-                    if (sessionRegistry.TryGetCharacter(s => s.VisualId == requestNpcPacket.TargetId, out var player)
-                        && npcDialogService.IsWithinReach(character, player))
-                    {
-                        // No trace shows whether the client reaches a frozen teammate through npc_req.
-                        if (character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
-                        {
-                            await rainbowBattleService.StartRescueAsync(character, player);
-                            return;
-                        }
-
-                        npcDialogService.Open(character, player, NpcDialogWindow.Shop);
-                        await player.AnswerRequestAsync(clientSession);
-                        return;
-                    }
-                    break;
-                case VisualType.Npc:
-                    var npc = character.MapInstance.FindNpc(s => s.VisualId == requestNpcPacket.TargetId);
-                    if (npc is { } found && npcDialogService.IsWithinReach(character, found))
-                    {
-                        if (found.NpcMonster is { CanCollect: true }
-                            || character.MapInstance.MapInstanceType == MapInstanceType.RainbowBattleInstance)
-                        {
-                            await gameEvents.RaiseAsync(new NpcTalkedEvent(character, found));
-                            return;
-                        }
-
-                        if (await signpostService.VisitAsync(clientSession, found)
-                            || await mapTeleporterService.StartAsync(character, found))
-                        {
-                            return;
-                        }
-
-                        npcDialogService.Open(character, found, NpcDialogWindow.Conversation);
-                        var open = character.Quests.Values.Where(q => q.ObjectivesCompletedOn == null).ToList();
-                        var progressBefore = open.Sum(q => q.ObjectiveProgress.Values.Sum());
-                        await gameEvents.RaiseAsync(new NpcTalkedEvent(character, found));
-                        // A talk that hands in quest items or meets a quest's objectives answers with the quest instead of the dialog.
-                        if (open.Any(q => q.ObjectivesCompletedOn != null) || open.Sum(q => q.ObjectiveProgress.Values.Sum()) != progressBefore)
-                        {
-                            return;
-                        }
-
-                        await found.AnswerRequestAsync(clientSession, shopOpening);
-                        return;
-                    }
-                    break;
-                case VisualType.Monster:
-                    var monster = character.MapInstance.FindMonster(s => s.VisualId == requestNpcPacket.TargetId);
-                    if (monster is { } target && npcDialogService.IsWithinReach(character, target))
-                    {
-                        await clientSession.SendPacketAsync(new NpcReqPacket
-                        {
-                            Type = VisualType.Monster,
-                            TargetId = target.VisualId,
-                            Data = target.Dialog ?? 0
-                        });
-                        return;
-                    }
-                    break;
-                default:
-                    logger.LogError(logLanguage[LogLanguageKey.VISUALTYPE_UNKNOWN], requestNpcPacket.Type);
-                    return;
-            }
-
-            logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], requestNpcPacket.TargetId);
-        }
+        public override Task ExecuteAsync(RequestNpcPacket packet, ClientSession clientSession) =>
+            npcRequestService.RequestAsync(clientSession, packet);
     }
 }
