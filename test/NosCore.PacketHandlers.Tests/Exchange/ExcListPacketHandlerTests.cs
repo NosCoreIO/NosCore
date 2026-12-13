@@ -8,6 +8,7 @@ using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
@@ -51,7 +52,9 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             var items = new List<ItemDto>
             {
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
-                new Item { Type = NoscorePocketType.Main, VNum = 1013, IsTradable = false }
+                new Item { Type = NoscorePocketType.Main, VNum = 1013, IsTradable = false },
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1014, IsTradable = true, ItemType = ItemType.Fashion },
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1015, IsTradable = true, ItemType = ItemType.Weapon }
             };
             ItemProvider = World.CreateItemGenerator(items);
 
@@ -76,6 +79,29 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 .And(ExchangeIsOpenWithTarget)
                 .WhenAsync(AddingNonTradableItemToExchange)
                 .Then(ExchangeShouldBeClosed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AddingABoundItemShouldCloseExchange()
+        {
+            await new Spec("A costume bound to its wearer cannot be offered in a trade")
+                .Given(CharacterHasEquipment_Of_, (short)1014, 99L)
+                .And(ExchangeIsOpenWithTarget)
+                .WhenAsync(AddingTheEquipmentToExchange)
+                .Then(ExchangeShouldBeClosed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AddingAWeaponWithAnOwnerShouldSucceed()
+        {
+            await new Spec("A weapon's owner only gates its shell options, so it can still be offered")
+                .Given(CharacterHasEquipment_Of_, (short)1015, 99L)
+                .And(ExchangeIsOpenWithTarget)
+                .WhenAsync(AddingTheEquipmentToExchange)
+                .Then(ExchangeShouldNotBeClosed)
+                .And(OneItemShouldBeOffered)
                 .ExecuteAsync();
         }
 
@@ -149,6 +175,35 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 InventoryItemInstance.Create(ItemProvider.Create(1012, 10), 0),
                 NoscorePocketType.Main, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private void CharacterHasEquipment_Of_(short vnum, long ownerId)
+        {
+            var item = ItemProvider.Create(vnum, 1);
+            item.BoundCharacterId = ownerId;
+            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0),
+                NoscorePocketType.Equipment, 0);
+            Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private async Task AddingTheEquipmentToExchange()
+        {
+            await Handler.ExecuteAsync(new ExcListPacket
+            {
+                Gold = 0,
+                BankGold = 0,
+                SubPackets = new List<ExcListSubPacket?>
+                {
+                    new() { Slot = 0, PocketType = PocketType.Equipment, Amount = 1 }
+                }
+            }, Session);
+        }
+
+        private void OneItemShouldBeOffered()
+        {
+            var characterId = Session.Character.CharacterId;
+            ExchangeService.Verify(x => x.SetOffer(It.Is<PlayerComponentBundle>(p => p.CharacterId == characterId), 0, 0,
+                It.Is<IReadOnlyDictionary<InventoryItemInstance, short>>(d => d.Count == 1)), Times.Once);
         }
 
         private void ExchangeIsOpenWithTarget()

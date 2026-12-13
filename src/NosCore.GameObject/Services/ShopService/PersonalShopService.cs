@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.ShopService
 {
@@ -86,7 +87,7 @@ namespace NosCore.GameObject.Services.ShopService
                     return;
                 }
 
-                if (!inv.ItemInstance.Item.IsTradable || (inv.ItemInstance.BoundCharacterId != null))
+                if (!inv.ItemInstance.CanChangeHands())
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.SomeItemsCannotBeTraded));
                     await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });

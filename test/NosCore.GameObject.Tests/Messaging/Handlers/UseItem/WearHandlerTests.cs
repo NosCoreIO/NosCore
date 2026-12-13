@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task SuccessfulEquipBindsTheItemToTheCharacter()
         {
-            await new Spec("Successful equip sets BoundCharacterId to the character's id (needed for resale / rebind gates)")
+            await new Spec("Armour put on records its wearer as the owner of its shell options")
                 .Given(ItemInInventoryOfType_, ItemType.Armor)
                 .And(CharacterIsLevel_, (byte)50)
                 .WhenAsync(UsingTheItemWithMode_, (byte)1)
@@ -130,6 +130,48 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(NoCanNotWearPacketSent)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AnOwnedWeaponKeepsItsOwnerWhenWorn()
+        {
+            await new Spec("A weapon worn by a player other than its owner keeps its owner, which only a perfume changes")
+                .Given(ItemInInventoryOfType_, ItemType.Weapon)
+                .And(CharacterIsLevel_, (byte)50)
+                .And(ItemIsOwnedBy_, 99L)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldBeOwnedBy_, 99L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACostumeThatDoesNotBindStaysUnbound()
+        {
+            await new Spec("A costume that does not bind on wear can still change hands after it was worn")
+                .Given(ItemInInventoryOfType_, ItemType.Fashion)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldBeUnbound)
+                .And(NoCanNotWearPacketSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ACostumeThatBindsIsBoundOnceConfirmed()
+        {
+            await new Spec("A costume that binds on wear is bound to its wearer once the question is answered")
+                .Given(ItemInInventoryOfType_, ItemType.Fashion)
+                .And(ItemRequiresBinding)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldBeBoundToCharacter)
+                .ExecuteAsync();
+        }
+
+        private void ItemIsOwnedBy_(long ownerId) => _item.ItemInstance.BoundCharacterId = ownerId;
+
+        private void ItemShouldBeOwnedBy_(long ownerId) => Assert.AreEqual(ownerId, _item.ItemInstance.BoundCharacterId);
+
+        private void ItemShouldBeUnbound() => Assert.IsNull(_item.ItemInstance.BoundCharacterId);
 
         [TestMethod]
         public async Task SuccessfulEquipAnnouncesTheWornItem()
