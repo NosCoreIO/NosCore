@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var refusal = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance switch
             {
                 { Item.ItemType: ItemType.Quest1 or ItemType.Quest2 } => Game18NConstString.CannotStoreInWarehouse,
-                { } item when !item.Item.IsTradable || item.BoundCharacterId != null => Game18NConstString.CannotPutInWarehouse,
+                { } item when !item.CanChangeHands() => Game18NConstString.CannotPutInWarehouse,
                 _ => (Game18NConstString?)null
             };
             if (refusal is { } message)

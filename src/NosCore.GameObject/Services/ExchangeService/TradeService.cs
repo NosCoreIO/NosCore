@@ -29,6 +29,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Threading;
 using System;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.ExchangeService
 {
@@ -297,7 +298,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                         return;
                     }
 
-                    if (!item.ItemInstance.Item.IsTradable)
+                    if (!item.ItemInstance.CanChangeHands())
                     {
                         await CancelOfferAsync(clientSession, target);
                         logger.LogError(

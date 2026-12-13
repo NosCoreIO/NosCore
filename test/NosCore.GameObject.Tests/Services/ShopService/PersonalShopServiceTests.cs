@@ -8,6 +8,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Map;
@@ -153,6 +154,46 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 .And(ShopShouldNotBeCreated)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AWeaponWithAnOwnerCanBeSold()
+        {
+            await new Spec("A weapon's owner only gates its shell options, so it can still be put in a shop")
+                .Given(CharacterHasAnOwned_, ItemType.Weapon)
+                .WhenAsync(SellingTheEquipment)
+                .Then(ShopShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABoundSpecialistCardCannotBeSold()
+        {
+            await new Spec("A bound specialist card cannot be put in a shop")
+                .Given(CharacterHasAnOwned_, ItemType.Specialist)
+                .WhenAsync(SellingTheEquipment)
+                .Then(ShopShouldNotBeCreated)
+                .ExecuteAsync();
+        }
+
+        private void CharacterHasAnOwned_(ItemType itemType)
+        {
+            var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
+            {
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, ItemType = itemType }
+            });
+            var item = itemBuilder.Create(1, 1);
+            item.BoundCharacterId = Session.Character.CharacterId;
+            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0), NoscorePocketType.Equipment, 0);
+            Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private Task SellingTheEquipment() =>
+            OpeningAsync(new MShopPacket
+            {
+                Type = CreateShopPacketType.Open,
+                ItemList = new List<MShopItemSubPacket?> { new() { Type = PocketType.Equipment, Slot = 0, Amount = 1, Price = 1000 } },
+                Name = "TEST SHOP"
+            });
 
         [TestMethod]
         public async Task ANegativePriceClosesTheShopWindow()

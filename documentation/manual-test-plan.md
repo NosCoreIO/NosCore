@@ -2015,6 +2015,10 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] `$CreateItem` an item that binds when worn and double-click it: the client's own
       "cannot be traded after wearing" question opens, in the client's language
 - [ ] Answer yes: the item is worn; answer no: it stays in the inventory
+- [ ] Wear a specialist card and a ring, take them off and list both on the NosBazaar and in a
+      personal shop: both are accepted. The costume that bound itself above is refused by both, by
+      the family warehouse, and closes a trade window it is dropped into
+- [ ] Wear a weapon, take it off and trade it to a second character: the trade goes through
 - [ ] With a melee partner (Tom, 318) in the team, drag the magic partner armour (995) and
       Freya's partner specialist card (4803, worn by magic partners) onto it: both are refused
       with the client's partner-cannot-use-this message and stay in the bag. The melee partner

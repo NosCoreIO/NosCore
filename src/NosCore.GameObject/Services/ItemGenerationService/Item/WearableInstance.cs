@@ -32,9 +32,6 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
         }
 
 
-        public bool IsBound => BoundCharacterId.HasValue && (Item?.ItemType != ItemType.Armor)
-            && (Item?.ItemType != ItemType.Weapon);
-
         public Item Item { get; set; }
 
         // The options live in their own table, so they are read on first use rather than with

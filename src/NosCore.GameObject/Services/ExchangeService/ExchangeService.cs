@@ -23,6 +23,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.ExchangeService
 {
@@ -140,7 +141,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                     dictionary);
             }
 
-            if (exchangeInfo.ExchangeItems.Keys.Any(s => !s.ItemInstance.Item.IsTradable))
+            if (exchangeInfo.ExchangeItems.Keys.Any(s => !s.ItemInstance.CanChangeHands()))
             {
                 dictionary.Add(session.Character.CharacterId, I18NPackets.Infoi(Game18NConstString.ItemCanNotBeSold));
                 return new Tuple<ExchangeResultType, Dictionary<long, IPacket>?>(ExchangeResultType.Failure,

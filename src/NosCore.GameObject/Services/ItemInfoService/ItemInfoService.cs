@@ -224,7 +224,7 @@ public sealed class ItemInfoService(
     }
 
     private static TradeRestriction TradeRestriction(IItemInstance item) =>
-        !item.Item.IsTradable || item.BoundCharacterId != null ? Packets.Enumerations.TradeRestriction.NotTradable
+        !item.CanChangeHands() ? Packets.Enumerations.TradeRestriction.NotTradable
         : item.Item.RequireBinding ? Packets.Enumerations.TradeRestriction.TradableUntilEquipped
         : Packets.Enumerations.TradeRestriction.None;
 
