@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ConfirmingMovesTheCardIntoTheHolder()
         {
-            await new Spec("Confirming moves the partner's card and its progress into the holder")
+            await new Spec("Confirming moves the partner's card, its progress and its skill ranks into the holder")
                 .Given(APartnerWearingACard)
                 .And(AnEmptyHolder)
                 .WhenAsync(TheHolderIsUsedOnThePartner_, (short)1)
@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task AFilledHolderGivesTheCardBack()
         {
-            await new Spec("A filled partner holder gives the card back to the bag and disappears")
+            await new Spec("A filled partner holder gives the card back with its skill ranks and disappears")
                 .Given(APartnerWearingACard)
                 .And(AnEmptyHolder)
                 .AndAsync(TheHolderIsUsedOnThePartner_, (short)1)
@@ -132,6 +132,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var card = (SpecialistInstance)ItemProvider.Create(CardVNum, 1);
             card.SpLevel = 40;
             card.Upgrade = 3;
+            card.Agility = 60;
+            card.FirstPartnerSkillRank = SpPartnerRank.A;
+            card.ThirdPartnerSkillRank = SpPartnerRank.D;
             Session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(card, Session.Character.CharacterId),
                 NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.Sp);
@@ -180,6 +183,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(CardVNum, holder.HoldingVNum);
             Assert.AreEqual((byte)40, holder.SpLevel);
             Assert.AreEqual((byte)3, holder.Upgrade);
+            Assert.AreEqual((byte)60, holder.Agility);
+            Assert.AreEqual(SpPartnerRank.A, holder.FirstPartnerSkillRank);
+            Assert.AreEqual(SpPartnerRank.D, holder.ThirdPartnerSkillRank);
         }
 
         private void TheCardIsInTheBag()
@@ -188,6 +194,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Where(i => i.Type == NoscorePocketType.Equipment)
                 .Select(i => i.ItemInstance).OfType<SpecialistInstance>().Single(i => i.ItemVNum == CardVNum);
             Assert.AreEqual((byte)40, card.SpLevel);
+            Assert.AreEqual((byte)60, card.Agility);
+            Assert.AreEqual(SpPartnerRank.A, card.PartnerSkillRank(0));
+            Assert.AreEqual(SpPartnerRank.NotIdentifiedYet, card.PartnerSkillRank(1));
+            Assert.AreEqual(SpPartnerRank.D, card.PartnerSkillRank(2));
         }
 
         private void TheHolderIsGone() =>
