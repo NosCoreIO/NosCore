@@ -130,5 +130,24 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(generalDrops, dropDao.LoadAll().Count(s => s.MonsterVNum == null));
             Assert.AreEqual(1, dropDao.LoadAll().Count(s => s.MonsterVNum == 24));
         }
+
+        [TestMethod]
+        public async Task ARerunKeepsTheGeneralDropRowsAndPutsBackAChangedChance()
+        {
+            var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
+            var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, () => new NosCoreContext(options), EntityMapper.Instance);
+            var parser = new DropParser(dropDao);
+            await parser.InsertDropAsync();
+            var ids = dropDao.LoadAll().Select(s => s.DropId).OrderBy(s => s).ToList();
+            var gold = dropDao.LoadAll().First(s => s.VNum == 1012 && s.MapTypeId == MapTypeType.Act1);
+            gold.DropChance = 1;
+            await dropDao.TryInsertOrUpdateAsync(gold).OrThrowAsync();
+            await dropDao.TryInsertOrUpdateAsync(parser.GenerateDropDto(2359, 1, null, 100000, MapTypeType.Act1)).OrThrowAsync();
+
+            await parser.InsertDropAsync();
+
+            CollectionAssert.AreEqual(ids, dropDao.LoadAll().Select(s => s.DropId).OrderBy(s => s).ToList());
+            Assert.AreEqual(12000, dropDao.LoadAll().Single(s => s.DropId == gold.DropId).DropChance);
+        }
     }
 }
