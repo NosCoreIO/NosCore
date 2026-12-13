@@ -2071,6 +2071,10 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Wear a Protection Amulet (283), take it off and drop it into a trade window: it is offered.
       Wear Protection Amulet (Event) (8542): the client asks first, and once worn it is bound
 - [ ] Wear a weapon, take it off and trade it to a second character: the trade goes through
+- [ ] A timed amulet (Amulet of Attack Level, 180) that was never worn can be listed on the
+      NosBazaar, put in a personal shop, sold to an NPC and traded. Wear it once and take it off: its
+      usage time keeps counting, the NosBazaar ignores the listing, a personal shop refuses to open,
+      the NPC says the item cannot be sold, and dropping it into a trade window closes the trade
 - [ ] With a melee partner (Tom, 318) in the team, drag the magic partner armour (995) and
       Freya's partner specialist card (4803, worn by magic partners) onto it: both are refused
       with the client's partner-cannot-use-this message and stay in the bag. The melee partner
@@ -3831,9 +3835,8 @@ IconVNum = slot puts an inventory slot on it.
       minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
       sees "The offer has been updated" and nothing is charged
-- [ ] Wear a timed amulet (Amulet of Attack Level, 180), take it off and list it; once its usage
-      time has run out, buy it from another character: "The offer has been updated", nothing is
-      charged
+- [ ] A listing whose usage time has run out (an item listed before this rule existed): buying it
+      shows "The offer has been updated" and nothing is charged
 - [ ] Log out and back in on both characters: the bought item, the returned rest and the gold are kept
 - [ ] Buy from the NosBazaar, then stop the world server without logging out: after a restart the
       buyer has the item and was charged, and the seller can collect the sale

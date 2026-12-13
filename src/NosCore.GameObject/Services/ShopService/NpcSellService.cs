@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
@@ -39,7 +40,7 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            if (!inv.ItemInstance.Item.IsSoldable)
+            if (!inv.ItemInstance.Item.IsSoldable || inv.ItemInstance.IsActivated())
             {
                 await session.SendPacketAsync(new SMemoiPacket
                 {

@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Items;
@@ -173,6 +174,42 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 .WhenAsync(SellingTheEquipment)
                 .Then(ShopShouldNotBeCreated)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATimedItemWhoseTimeHasStartedCannotBeSold()
+        {
+            await new Spec("A timed amulet whose usage time has started cannot be put in a shop")
+                .Given(CharacterHasAnActivatedTimedAmulet)
+                .WhenAsync(SellingTheEquipment)
+                .Then(ShopShouldNotBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ATimedItemNotYetWornCanBeSold()
+        {
+            await new Spec("A timed amulet that was never worn can still be put in a shop")
+                .Given(CharacterHasATimedAmulet)
+                .WhenAsync(SellingTheEquipment)
+                .Then(ShopShouldBeCreated)
+                .ExecuteAsync();
+        }
+
+        private void CharacterHasATimedAmulet() => CharacterHasATimedAmulet(null);
+
+        private void CharacterHasAnActivatedTimedAmulet() => CharacterHasATimedAmulet(Instant.FromUtc(2030, 1, 1, 0, 0));
+
+        private void CharacterHasATimedAmulet(Instant? deleteTime)
+        {
+            var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
+            {
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, IsSoldable = true, ItemType = ItemType.Jewelery, ItemValidTime = 1800 }
+            });
+            var item = itemBuilder.Create(1, 1);
+            item.ItemDeleteTime = deleteTime;
+            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0), NoscorePocketType.Equipment, 0);
+            Session.Character.MapInstance = World.GetBaseMap(1);
         }
 
         private void CharacterHasAnOwned_(ItemType itemType)

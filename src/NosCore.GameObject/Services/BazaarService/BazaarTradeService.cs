@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Services.BazaarService
 
             var pocket = listing.Inventory == 4 ? NoscorePocketType.Equipment : (NoscorePocketType)listing.Inventory;
             var bazar = session.Character.InventoryService.LoadBySlotAndType(listing.Slot, pocket);
-            if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() ||
+            if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated() ||
                 (listing.Amount > bazar.ItemInstance.Amount))
             {
                 return;

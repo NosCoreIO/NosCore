@@ -18,6 +18,10 @@ namespace NosCore.GameObject.Services.ItemGenerationService.Item
         public static bool IsBound(this IItemInstance item) =>
             item.BoundCharacterId != null && item.Item.ItemType is not (ItemType.Weapon or ItemType.Armor);
 
-        public static bool CanChangeHands(this IItemInstance item) => item.Item.IsTradable && !item.IsBound();
+        // A timed item whose usage time has started counting down stays with the one who started it.
+        public static bool IsActivated(this IItemInstance item) => item.ItemDeleteTime != null;
+
+        public static bool CanChangeHands(this IItemInstance item) =>
+            item.Item.IsTradable && !item.IsBound() && !item.IsActivated();
     }
 }
