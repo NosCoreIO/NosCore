@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var service = World.Create<OnyxDragonService>();
             var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0,
                 Effect: Effect, Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
-                Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+                Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
             return service.StrikeAsync(_session.Character, _target, skill, damage);
         }
 

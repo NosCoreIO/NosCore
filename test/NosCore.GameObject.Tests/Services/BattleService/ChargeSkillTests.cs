@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static SkillInfo Skill(short vnum, byte targetType, byte type, IReadOnlyList<BCardDto> cards) =>
-            new(vnum, vnum, 0, 0, 0, 0, type, TargetHitType.SingleTargetHit, 1, 0, targetType, 0, 0, 0, cards);
+            new(vnum, vnum, 0, 0, 0, 0, type, TargetHitType.SingleTargetHit, 1, 0, targetType, 0, 0, cards);
 
         [TestMethod]
         public async Task CastingAChargeStoresItAndShowsItOnTheCaster()

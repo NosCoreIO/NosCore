@@ -27,7 +27,6 @@ public sealed record SkillInfo(
     byte TargetRange,
     byte TargetType,
     byte Element,
-    short Duration,
     short MpCost,
     IReadOnlyList<BCardDto> BCards,
     string? CellPattern = null,

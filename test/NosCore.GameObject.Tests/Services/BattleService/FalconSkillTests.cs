@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static SkillInfo Skill(short vnum, IReadOnlyList<BCardDto> cards) =>
-            new(vnum, vnum, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 13, 0, SkillReach.TargetedSkill, 0, 0, 0, cards);
+            new(vnum, vnum, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 13, 0, SkillReach.TargetedSkill, 0, 0, cards);
 
         [TestMethod]
         public async Task SpyOutSendsTheFalconAfterItsTarget()

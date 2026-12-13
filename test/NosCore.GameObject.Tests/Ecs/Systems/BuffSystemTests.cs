@@ -89,17 +89,6 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             CollectionAssert.AreEqual(new[] { (mate.Entity, VisualType.Npc) }, FindDue());
         }
 
-        [TestMethod]
-        public async Task ASkillBuffNeverPulses()
-        {
-            var monster = Monster(9001);
-            await _buffs.ApplySkillBuffAsync(monster, 1, 600, [HpReduced(steps: 1)], null);
-
-            World.Clock.Advance(Duration.FromSeconds(10));
-
-            Assert.AreEqual(0, FindDue().Count);
-        }
-
         private List<(Entity, VisualType)> FindDue()
         {
             var due = new List<(Entity Entity, VisualType VisualType)>();

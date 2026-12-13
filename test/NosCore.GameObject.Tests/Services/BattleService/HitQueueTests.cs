@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static SkillInfo MakeSkill() => new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
-            Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
         [TestMethod]
         public async Task EnqueueLandedHitSubtractsDamage()
@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task LandedHitAppliesSkillBuffsWhenSkillHasDuration()
+        public async Task ALandedHitInflictsTheSkillsCards()
         {
             var target = Fighter(100, maxHp: 100);
             var attacker = Fighter();
@@ -108,18 +108,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
 
-            var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
+            var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
             var skill = MakeSkill() with
             {
                 SkillVnum = 7,
-                Duration = 100,
                 BCards = new[] { new BCardDto { Type = BCardType.CardType.AttackPower /*AttackPower*/, FirstData = 10 } },
             };
             var request = Request(attacker, target) with { Skill = skill };
 
             await queue.EnqueueAsync(request);
-
-            buffs.Verify(b => b.ApplySkillBuffAsync(target, (short)7, (short)100, skill.BCards, attacker), Times.Once);
 
             buffs.Verify(b => b.InflictCardsAsync(target, attacker, skill.BCards), Times.Once);
         }
@@ -133,7 +130,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(new DamageResult(200, SuPacketHitMode.SuccessAttack));
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
-            var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
+            var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
 
             var outcome = await queue.EnqueueAsync(Request(Fighter(), target) with { Skill = MakeSkill() with { DamagePercent = 50 } });
 
@@ -163,7 +160,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 });
 
             var queue = new HitQueue(calc.Object, stats.Object, buffs.Object,
-                new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
+                new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
                 new Mock<IDamageAbsorptionService>().Object,
                 new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
             var skill = MakeSkill() with { BCards = new[] { new BCardDto { Type = BCardType.CardType.AttackPower } } };
@@ -203,12 +200,10 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
 
-            var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
-            var skill = MakeSkill() with { Duration = 100, BCards = new[] { new BCardDto { Type = BCardType.CardType.AttackPower } } };
+            var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
+            var skill = MakeSkill() with { BCards = new[] { new BCardDto { Type = BCardType.CardType.AttackPower } } };
 
             await queue.EnqueueAsync(Request(attacker, target) with { Skill = skill });
-
-            buffs.Verify(b => b.ApplySkillBuffAsync(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<System.Collections.Generic.IReadOnlyList<BCardDto>>(), It.IsAny<IAliveEntity>()), Times.Never);
 
             buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
                 It.IsAny<System.Collections.Generic.IReadOnlyList<BCardDto>>()), Times.Never);
@@ -269,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
             return new HitQueue(calc.Object, statsProvider ?? stats.Object, buffs ?? new Mock<IBuffService>().Object,
-                new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object,
+                new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object,
                 leech ?? new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, shield ?? ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
                 absorption ?? new Mock<IDamageAbsorptionService>().Object,
                 new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), raidDamage ?? new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
@@ -290,7 +285,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var limited = new Mock<ILimitedUseChanceService>();
             limited.Setup(l => l.TryDodge(target)).Returns(true);
             var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object,
-                new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object,
+                new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object,
                 new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(),
                 new Mock<IDamageAbsorptionService>().Object, limited.Object, new Mock<IAggroService>().Object, new RandomProvider(),
                 new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
@@ -369,7 +364,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             calc.Setup(c => c.Calculate(It.IsAny<CombatStats>(), It.IsAny<CombatStats>(), It.IsAny<SkillInfo>()))
                 .Returns(new DamageResult(300, SuPacketHitMode.SuccessAttack));
             var queue = new HitQueue(calc.Object, stats.Object, buffs.Object, new Mock<IRegenerationService>().Object,
-                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object,
+                new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object,
                 ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
             var skill = MakeSkill() with
             {
@@ -397,7 +392,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(new DamageResult(0, SuPacketHitMode.Miss));
             var leech = new Mock<IDamageLeechService>();
             var queue = new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object,
-                new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, leech.Object, new Mock<IDamageReflectionService>().Object,
+                new Mock<IOnHitBuffService>().Object, leech.Object, new Mock<IDamageReflectionService>().Object,
                 ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
 
             var outcome = await queue.EnqueueAsync(Request(Fighter(), target));
@@ -722,7 +717,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var stats = new Mock<IBattleStatsProvider>();
             stats.Setup(s => s.GetStats(It.IsAny<IAliveEntity>())).Returns(new CombatStats());
 
-            return new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object, new Mock<IVitalityService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
+            return new HitQueue(calc.Object, stats.Object, new Mock<IBuffService>().Object, new Mock<IRegenerationService>().Object, new Mock<IOnHitBuffService>().Object, new Mock<IDamageLeechService>().Object, new Mock<IDamageReflectionService>().Object, ManaShieldMock.Shieldless(), ManaShieldMock.Armourless(), new Mock<IDamageAbsorptionService>().Object, new Mock<ILimitedUseChanceService>().Object, new Mock<IAggroService>().Object, new RandomProvider(), new Mock<IRaidDamageService>().Object, new Mock<ILogger<HitQueue>>().Object, TestLocalizers.Log);
         }
 
         private class MutableDamage

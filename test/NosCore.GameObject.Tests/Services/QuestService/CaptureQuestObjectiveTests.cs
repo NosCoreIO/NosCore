@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private const short ChickenVNum = 333;
         private const short DanderVNum = 24;
 
-        private static readonly SkillInfo CaptureSkill = new(209, 16, 150, 15, -1, 0, 0, default, 1, 0, 0, 0, 0, 0,
+        private static readonly SkillInfo CaptureSkill = new(209, 16, 150, 15, -1, 0, 0, default, 1, 0, 0, 0, 0,
             new List<BCardDto>
             {
                 new() { Type = BCardEffect.CaptureCaptureAnimal.Type(), SubType = BCardEffect.CaptureCaptureAnimal.SubType() }

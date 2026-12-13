@@ -202,7 +202,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static SkillInfo Skill(short vnum, short castId, IReadOnlyList<BCardDto> cards) =>
-            new(vnum, castId, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 13, 0, SkillReach.TargetedSkill, 0, 0, 0, cards);
+            new(vnum, castId, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 13, 0, SkillReach.TargetedSkill, 0, 0, cards);
 
         private FollowUpSkillService Service => World.Create<FollowUpSkillService>();
 

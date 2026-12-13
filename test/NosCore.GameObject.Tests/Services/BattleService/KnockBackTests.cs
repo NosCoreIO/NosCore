@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: Attacker.Character,
                 Target: Target.Character,
-                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, 0, bCards),
+                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, bCards),
                 IsPrimaryTarget: true,
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
                 Cancellation: CancellationToken.None));
@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: Attacker.Character,
                 Target: monster,
-                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, 0,
+                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0,
                     new[] { Card(BCardEffect.JumpBackPushPushBackChanceNegated, 100, 2) }),
                 IsPrimaryTarget: true,
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: Attacker.Character,
                 Target: monster,
-                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, 0,
+                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0,
                     new[] { Card(BCardEffect.SpecialActionsPushBack, 1, 0) }),
                 IsPrimaryTarget: true,
                 Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),

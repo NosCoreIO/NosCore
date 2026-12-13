@@ -124,18 +124,5 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(0, service.GetActiveBuffs(immune).Count);
         }
-
-        [TestMethod]
-        public async Task ASkillBuffSharingACardIdHasNoFollowUp()
-        {
-            RollGives(0);
-            await _service.ApplySkillBuffAsync(_target, FirstCardId, 10,
-                new[] { new BCardDto { Type = BCardType.CardType.AttackPower } }, null);
-
-            _clock.Advance(Duration.FromSeconds(1));
-            await _service.TickAsync(_target);
-
-            Assert.AreEqual(0, _service.GetActiveBuffs(_target).Count);
-        }
     }
 }

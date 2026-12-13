@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void CastsASkillCarrying(params BCardDto[] cards) =>
             _skills.Setup(r => r.ResolveBasic(It.IsAny<IAliveEntity>()))
                 .Returns(new SkillInfo(0, 0, 12, 11, -1, 0, 0, Data.Enumerations.Battle.TargetHitType.SingleTargetHit,
-                    1, 0, 0, 0, 0, 0, cards));
+                    1, 0, 0, 0, 0, cards));
 
         private static BCardDto SkillExplosion(short radius, short damage) => new()
         {

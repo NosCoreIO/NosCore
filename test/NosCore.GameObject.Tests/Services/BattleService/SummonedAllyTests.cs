@@ -481,7 +481,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private static SkillInfo BasicAttack() =>
-            new(0, 0, 10, 11, -1, 4869, 0, TargetHitType.SingleTargetHit, 1, 0, 0, 0, 0, 0, []);
+            new(0, 0, 10, 11, -1, 4869, 0, TargetHitType.SingleTargetHit, 1, 0, 0, 0, 0, []);
 
         private List<MonsterComponentBundle> Allies() =>
             _map.EnumerateMonsters().Where(m => m.VNum == MiniInferno).ToList();

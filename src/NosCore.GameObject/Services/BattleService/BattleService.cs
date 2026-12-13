@@ -216,7 +216,6 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 TargetRange = (byte)Math.Min(radius, byte.MaxValue),
                 FixedDamage = damage,
-                Duration = 0,
                 BCards = [],
                 ChargeBCards = null,
             };
@@ -455,10 +454,6 @@ namespace NosCore.GameObject.Services.BattleService
                     }
 
                     await buffService.InflictCardsAsync(friendly, origin, skill.BCards);
-                    if (skill.Duration > 0 && skill.BCards.Count > 0)
-                    {
-                        await buffService.ApplySkillBuffAsync(friendly, skill.SkillVnum, skill.Duration, skill.BCards, origin);
-                    }
 
                     if (friendly is MateComponentBundle)
                     {
