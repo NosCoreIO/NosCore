@@ -27,7 +27,9 @@ namespace NosCore.GameObject.Services.TransformationService;
 
 public sealed record SpecialistOnCooldown(short SecondsLeft);
 
-public union SpecialistTransformationResult(SpecialistOnCooldown, SpecialistTransformationOutcome);
+public sealed record SpecialistCardLocked(short SecondsLeft);
+
+public union SpecialistTransformationResult(SpecialistOnCooldown, SpecialistCardLocked, SpecialistTransformationOutcome);
 
 public sealed record SpecialistPointsSpent(SpecialistInstance Card);
 
@@ -38,6 +40,10 @@ public interface ISpecialistTransformationService
     // Takes the worn specialist off, starts the transformation bar, or, once the bar has run,
     // transforms.
     Task<SpecialistTransformationResult> ToggleAsync(ClientSession session, bool barCompleted);
+
+    // Ends the transformation before the worn card comes off, and keeps the card on while the
+    // transformation's side effect lasts.
+    Task<SpecialistTransformationResult> TakeOffCardAsync(ClientSession session);
 
     Task<SpecialistPointsResult> SpendPointsAsync(ClientSession session, long? transportId, short damage,
         short defence, short element, short hp);
@@ -76,6 +82,13 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
 
         var currentRunningSeconds = (clock.GetCurrentInstant() - character.LastSp).TotalSeconds;
 
+        if (skillCastService.IsCasting(character))
+        {
+            return character.UseSp
+                ? SpecialistTransformationOutcome.CancelWhileCasting
+                : SpecialistTransformationOutcome.TransformWhileCasting;
+        }
+
         if (character.UseSp)
         {
             character.LastSp = clock.GetCurrentInstant();
@@ -83,9 +96,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return SpecialistTransformationOutcome.Handled;
         }
 
-        var now = clock.GetCurrentInstant();
-        if (character.Skills.Values.Any(s => s.LastUse is { } lastUse
-                && lastUse.Plus(skillCastService.CooldownOf(character, s)) > now))
+        if (skillCastService.IsAnySkillCoolingDown(character))
         {
             return SpecialistTransformationOutcome.SkillsCoolingDown;
         }
@@ -117,6 +128,20 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             Packet = new SpTransformPacket { Type = SlPacketType.WearSpAndTransform }
         }, specialistInstance.Id, clock.GetCurrentInstant());
         return SpecialistTransformationOutcome.Handled;
+    }
+
+    public async Task<SpecialistTransformationResult> TakeOffCardAsync(ClientSession session)
+    {
+        var character = session.Character;
+        if (character.UseSp)
+        {
+            return await ToggleAsync(session, true);
+        }
+
+        var elapsedSeconds = (clock.GetCurrentInstant() - character.LastSp).TotalSeconds;
+        return elapsedSeconds < character.SpCooldown
+            ? new SpecialistCardLocked((short)(character.SpCooldown - (int)Math.Round(elapsedSeconds)))
+            : SpecialistTransformationOutcome.Handled;
     }
 
     public async Task<SpecialistPointsResult> SpendPointsAsync(ClientSession session, long? transportId, short damage,

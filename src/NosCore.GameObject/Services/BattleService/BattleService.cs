@@ -765,7 +765,13 @@ namespace NosCore.GameObject.Services.BattleService
                 return true;
             }
 
-            await castDelayService.WaitAsync(Duration.FromMilliseconds(skill.CastTime * 100));
+            var castTime = Duration.FromMilliseconds(skill.CastTime * 100);
+            if (origin is PlayerComponentBundle caster)
+            {
+                caster.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
+            }
+
+            await castDelayService.WaitAsync(castTime);
             return ReferenceEquals(origin.MapInstance, map) && !IsStunned(origin)
                 && (target == null ? CanCast(origin) : CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map));
         }

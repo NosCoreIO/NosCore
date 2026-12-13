@@ -154,6 +154,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task APlayerIsCastingUntilTheWindUpEnds()
+        {
+            var origin = await PlayerAsync(100);
+            var target = Monster(100);
+            SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit) with { CastTime = 10 });
+            var cast = new TaskCompletionSource();
+            _castDelay.Setup(d => d.WaitAsync(NodaTime.Duration.FromSeconds(1))).Returns(cast.Task);
+
+            var hit = _service.Hit(origin, target, new HitArguments { SkillId = 1 });
+
+            Assert.AreEqual(World.Clock.GetCurrentInstant().Plus(NodaTime.Duration.FromSeconds(1)), ((PlayerComponentBundle)origin).CastEndsAt);
+            cast.SetResult();
+            await hit;
+        }
+
+        [TestMethod]
         public async Task AnAttackRevealsAHiddenAttacker()
         {
             var origin = await PlayerAsync(100);

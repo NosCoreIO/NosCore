@@ -112,6 +112,14 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     }
 
     // Buffs that change a cooldown can end before it does, so the length is fixed when the skill is cast.
+    public bool IsAnySkillCoolingDown(PlayerComponentBundle character)
+    {
+        var now = clock.GetCurrentInstant();
+        return character.Skills.Values.Any(s => s.LastUse is { } lastUse && lastUse.Plus(CooldownOf(character, s)) > now);
+    }
+
+    public bool IsCasting(PlayerComponentBundle character) => character.CastEndsAt > clock.GetCurrentInstant();
+
     public Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill) =>
         skill.CommittedCooldown ?? Cooldown(character, skill.Skill.Cooldown, skill.Skill.Type);
 

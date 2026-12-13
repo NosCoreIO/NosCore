@@ -26,5 +26,11 @@ public interface ISkillCastService
     // A skill's cooldown once the caster's buffs and gear have lengthened or shortened it.
     Duration CooldownOf(PlayerComponentBundle character, CharacterSkill skill);
 
+    // Whether any skill the character knows is still cooling down.
+    bool IsAnySkillCoolingDown(PlayerComponentBundle character);
+
+    // Whether a skill with a cast time is still winding up.
+    bool IsCasting(PlayerComponentBundle character);
+
     Duration Cooldown(PlayerComponentBundle character, short cooldown, byte skillType);
 }

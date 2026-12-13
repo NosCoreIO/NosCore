@@ -16,10 +16,13 @@ public static class SpecialistTransformationRefusals
     public static MsgiPacket? Refusal(this SpecialistTransformationResult result) => result switch
     {
         SpecialistOnCooldown(var secondsLeft) => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTrasformWithSideEffect, 4, secondsLeft),
+        SpecialistCardLocked(var secondsLeft) => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantRemoveSpecialistWithSideEffect, 4, secondsLeft),
         SpecialistTransformationOutcome.NoSpecialistCardEquipped => I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoSpecialistCardEquipped),
         SpecialistTransformationOutcome.InVehicle => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseInVehicle),
         SpecialistTransformationOutcome.NoPoints => I18NPackets.Msgi(MessageType.Default, Game18NConstString.ZeroPointsTransformationCancelled),
         SpecialistTransformationOutcome.SkillsCoolingDown => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanTransformWithCooldownComplete),
+        SpecialistTransformationOutcome.TransformWhileCasting => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTransfromWhileUsingSkill),
+        SpecialistTransformationOutcome.CancelWhileCasting => I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantCancelWhileUsingSkill),
         _ => null,
     };
 }

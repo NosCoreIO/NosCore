@@ -46,18 +46,17 @@ namespace NosCore.PacketHandlers.Inventory
                 return;
             }
 
-            if (inventory.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp)
+            if (inventory.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp
+                && (await specialistTransformationService.TakeOffCardAsync(clientSession)).Refusal() is { } refusal)
             {
-                if ((await specialistTransformationService.ToggleAsync(clientSession, true)).Refusal() is { } refusal)
-                {
-                    await clientSession.SendPacketAsync(refusal);
-                }
+                await clientSession.SendPacketAsync(refusal);
+                return;
+            }
 
-                // The card stays on while its transformation could not be undone, as on a mount.
-                if (clientSession.Character.UseSp)
-                {
-                    return;
-                }
+            // The card stays on while its transformation could not be undone.
+            if (inventory.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp && clientSession.Character.UseSp)
+            {
+                return;
             }
 
             var inv = clientSession.Character.InventoryService.MoveInPocket((short)removePacket.InventorySlot,

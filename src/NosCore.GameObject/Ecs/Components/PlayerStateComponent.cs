@@ -37,5 +37,7 @@ public record struct PlayerStateComponent(
     // A raid won since login: the next seal used offers to invite that team again.
     bool HasWonRaid = false,
     // The Etc slot of the speaker whose message window is open: the client's answer leaves it out.
-    short? OpenSpeakerSlot = null
+    short? OpenSpeakerSlot = null,
+    // While a skill with a cast time winds up, the player can neither transform nor learn a skill.
+    Instant CastEndsAt = default
 );

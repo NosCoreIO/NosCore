@@ -60,7 +60,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             var skills = new List<SkillDto> { Beginner, Advanced, SwordsmanOnly, PvpDamageBoost, Slash, StrongSlash };
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, skills, new NosCore.GameObject.Services.SkillService.SkillCatalog(skills),
                 Vitality.Object, new Mock<IBattleStatsProvider>().Object,
-                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService());
+                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
+                World.Create<SkillCastService>());
         }
 
         private void Know(SkillDto skill) =>
@@ -173,7 +174,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(88));
             Assert.AreEqual(100_000, _session.Character.Gold);
-            Assert.AreEqual(Game18NConstString.YouCanNotLearnThat, LastMessage());
+            Assert.AreEqual(Game18NConstString.HerolevelTooLowToLearnSkill, LastMessage());
         }
 
         [TestMethod]
@@ -208,7 +209,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             Assert.IsFalse(await _service.LearnFromBookAsync(_session.Character, 88));
 
             Assert.IsFalse(_session.Character.Skills.ContainsKey(88));
-            Assert.AreEqual(Game18NConstString.YouCanNotLearnThat, LastMessage());
+            Assert.AreEqual(Game18NConstString.HerolevelTooLowToLearnSkill, LastMessage());
         }
 
         [TestMethod]
@@ -305,6 +306,48 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 new SkillDto { SkillVNum = 20, SkillType = 0, CastId = 0, Price = 480, MinimumAdventurerLevel = 4, CpCost = 50 });
 
             Assert.IsTrue(_session.Character.Skills.ContainsKey(20));
+        }
+
+        [TestMethod]
+        public async Task NoSkillIsSoldWhileAKnownSkillCoolsDown()
+        {
+            _session.Character.Skills[Slash.SkillVNum] = new CharacterSkill
+            {
+                SkillVNum = Slash.SkillVNum,
+                Skill = new SkillDto { SkillVNum = 220, SkillType = 1, Class = 1, CastId = 0, Cooldown = 100 },
+                LastUse = World.Clock.GetCurrentInstant()
+            };
+
+            await _service.BuyAsync(_session.Character, Beginner);
+
+            Assert.IsFalse(_session.Character.Skills.ContainsKey(20));
+            Assert.AreEqual(100_000, _session.Character.Gold);
+            Assert.AreEqual(Game18NConstString.CanNotLearnSkillOnCooldown, LastMessage());
+        }
+
+        [TestMethod]
+        public async Task NoSkillIsSoldWhileACastWindsUp()
+        {
+            _session.Character.CastEndsAt = World.Clock.GetCurrentInstant().Plus(NodaTime.Duration.FromSeconds(1));
+
+            await _service.BuyAsync(_session.Character, Beginner);
+
+            Assert.IsFalse(_session.Character.Skills.ContainsKey(20));
+            Assert.AreEqual(Game18NConstString.CanNotLearnSkillWhileCasting, LastMessage());
+        }
+
+        [TestMethod]
+        public async Task ABookIgnoresCooldowns()
+        {
+            _session.Character.HeroLevel = 10;
+            _session.Character.Skills[Slash.SkillVNum] = new CharacterSkill
+            {
+                SkillVNum = Slash.SkillVNum,
+                Skill = new SkillDto { SkillVNum = 220, SkillType = 1, Class = 1, CastId = 0, Cooldown = 100 },
+                LastUse = World.Clock.GetCurrentInstant()
+            };
+
+            Assert.IsTrue(await _service.LearnFromBookAsync(_session.Character, 88));
         }
 
         [TestMethod]

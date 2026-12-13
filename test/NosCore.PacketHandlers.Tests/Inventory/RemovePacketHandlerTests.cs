@@ -11,6 +11,8 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.TransformationService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -99,6 +101,31 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .And(CharacterShouldStillBeTransformed)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task RemovingTheSpecialistCardDuringTheSideEffectShouldKeepItWorn()
+        {
+            await new Spec("Removing the specialist card during the side effect should keep it worn")
+                .Given(CharacterIsTransformedWithASpecialistCard)
+                .And(TheSideEffectLocksTheCardForTwentySeconds)
+                .WhenAsync(RemovingTheSpecialistCard)
+                .Then(SpecialistCardShouldStillBeWorn)
+                .And(ShouldBeToldTheCardIsLockedFor_Seconds, 20)
+                .ExecuteAsync();
+        }
+
+        private void TheSideEffectLocksTheCardForTwentySeconds()
+        {
+            Session.Character.UseSp = false;
+            World.Freeze<Mock<ISpecialistTransformationService>>()
+                .Setup(s => s.TakeOffCardAsync(Session))
+                .ReturnsAsync(new SpecialistTransformationResult(new SpecialistCardLocked(20)));
+            RemovePacketHandler = World.Create<RemovePacketHandler>();
+        }
+
+        private void ShouldBeToldTheCardIsLockedFor_Seconds(int seconds) =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantRemoveSpecialistWithSideEffect, 4, seconds),
+                Session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void CharacterIsTransformedWithASpecialistCard()
         {

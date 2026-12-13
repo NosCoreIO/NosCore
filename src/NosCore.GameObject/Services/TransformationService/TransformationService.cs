@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Services.TransformationService
 
             if (character.ReputIconValue < sp.Item.ReputationMinimum)
             {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeWornReputationLow));
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotTransformReputation));
                 return;
             }
 
