@@ -14,8 +14,7 @@ namespace NosCore.GameObject.Ecs.Systems;
 // Standing regeneration waits for 4 seconds without damage; without it the bar refills mid-fight.
 public class RegenerationSystem
 {
-    private static readonly Duration SittingInterval = Duration.FromMilliseconds(1500);
-    private static readonly Duration StandingInterval = Duration.FromMilliseconds(2000);
+    private static readonly Duration Interval = Duration.FromSeconds(2);
     private static readonly Duration StandingDefenceGrace = Duration.FromSeconds(4);
 
     private readonly QueryDescription _playerQuery = new QueryDescription()
@@ -37,7 +36,7 @@ public class RegenerationSystem
                 timing = timing with { LastRegen = now };
             }
 
-            if (now - timing.LastRegen < (visual.IsSitting ? SittingInterval : StandingInterval))
+            if (now - timing.LastRegen < Interval)
             {
                 return;
             }

@@ -241,6 +241,12 @@ confirms it. The server log line `walk dropped` names every refused packet.
 Both the item model and the instance count. A +0 and a +10 of the same vnum giving the
 same damage means only one of the two is being read.
 
+### Natural regeneration
+
+- [ ] Below max HP and MP, standing out of combat: HP rises every 2 seconds, MP does not rise at all
+- [ ] Sitting (rest): HP rises every 2 seconds, MP every 4 seconds
+- [ ] A hit stops standing HP regeneration for 4 seconds
+
 ### A player's hit on a monster
 
 - [ ] A level 30 swordsman wielding a +0 Short Sword (1), untransformed and with no buff, hits a

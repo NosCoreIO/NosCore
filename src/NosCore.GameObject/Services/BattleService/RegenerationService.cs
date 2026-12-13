@@ -23,6 +23,9 @@ public sealed class RegenerationService(
     SkillService.IPassiveSkillService passiveSkillService,
     IRecoveryRateService recoveryRates) : IRegenerationService, ISingletonService
 {
+    // Mana only comes back while sitting, and on every second tick.
+    private static readonly Duration MpInterval = Duration.FromSeconds(4);
+
     // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
     // armour shells' resting options only while sitting.
     private (int Hp, int HpPercent, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
@@ -69,16 +72,27 @@ public sealed class RegenerationService(
         }
 
         var hpRate = recoveryRates.GetRestingHpRate(character.Class);
-        var mpRate = recoveryRates.GetRestingMpRate(character.Class);
+        var mpRate = 0;
         if (!character.IsSitting)
         {
             hpRate = recoveryRates.GetStandingRate(hpRate, character.Level);
-            mpRate = recoveryRates.GetStandingRate(mpRate, character.Level);
+        }
+        else
+        {
+            var now = clock.GetCurrentInstant();
+            if (now - character.LastMpRegen >= MpInterval)
+            {
+                character.LastMpRegen = now;
+                mpRate = recoveryRates.GetRestingMpRate(character.Class);
+            }
         }
 
         var (hpBonus, hpPercent, mpBonus, mpPercent) = RecoveryBonus(character);
         hpRate = (hpRate + hpBonus) * (100 + hpPercent) / 100;
-        mpRate = (mpRate + mpBonus) * (100 + mpPercent) / 100;
+        if (mpRate > 0)
+        {
+            mpRate = (mpRate + mpBonus) * (100 + mpPercent) / 100;
+        }
 
         if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery))
         {
