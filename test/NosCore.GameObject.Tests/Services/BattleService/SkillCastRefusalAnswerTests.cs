@@ -13,7 +13,6 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
@@ -23,12 +22,12 @@ using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.PacketHandlers.Tests.Battle
+namespace NosCore.GameObject.Tests.Services.BattleService
 {
     // Reagents and ammunition are checked and spent by SkillCastService (SkillReagentTests,
     // SkillAmmunitionTests); these check how both cast handlers act on its answer.
     [TestClass]
-    public class SkillCastRefusalHandlerTests
+    public class SkillCastRefusalAnswerTests
     {
         private const short Bandage = 2087;
         private const short CastId = 16;
@@ -154,20 +153,20 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 .ReturnsAsync(false);
 
         private Task CastingOnTheAlly() =>
-            World.Create<UseSkillPacketHandler>().ExecuteAsync(new UseSkillPacket
+            World.Create<NosCore.GameObject.Services.BattleService.SkillUseService>().UseAsync(_session, new UseSkillPacket
             {
                 CastId = CastId,
                 TargetVisualType = VisualType.Player,
                 TargetId = _ally.Character.VisualId,
-            }, _session);
+            });
 
         private Task CastingAtACell() =>
-            World.Create<UseAoeSkillPacketHandler>().ExecuteAsync(new UseAoeSkillPacket
+            World.Create<NosCore.GameObject.Services.BattleService.SkillUseService>().UseAtAsync(_session, new UseAoeSkillPacket
             {
                 CastId = CastId,
                 MapX = (short)(_session.Character.PositionX + 1),
                 MapY = _session.Character.PositionY,
-            }, _session);
+            });
 
         private void TheMissingItemMessageShouldNameTheBandage() =>
             PacketAssert.AreEqual(new SayiPacket

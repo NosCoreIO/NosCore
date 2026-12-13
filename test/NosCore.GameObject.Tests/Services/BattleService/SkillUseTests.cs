@@ -13,7 +13,6 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
-using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
@@ -30,18 +29,18 @@ using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Battle
+namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
-    public class UseSkillPacketHandlerTests
+    public class SkillUseTests
     {
         private TestWorld World;
-        private UseSkillPacketHandler Handler;
+        private NosCore.GameObject.Services.BattleService.SkillUseService Skills;
         private ClientSession Session;
         private ClientSession TargetSession;
         private Mock<IBattleService> BattleService;
         private BuffService Buffs;
-        private readonly ILogger<UseSkillPacketHandler> Logger = new Mock<ILogger<UseSkillPacketHandler>>().Object;
+        private readonly ILogger<NosCore.GameObject.Services.BattleService.SkillUseService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BattleService.SkillUseService>>().Object;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -55,7 +54,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(), It.IsAny<HitArguments>())).ReturnsAsync(true);
 
             Buffs = World.Create<BuffService>();
-            Handler = new UseSkillPacketHandler(
+            Skills = new NosCore.GameObject.Services.BattleService.SkillUseService(
                 Logger,
                 World.LogLanguageLocalizer,
                 BattleService.Object,
@@ -578,12 +577,12 @@ namespace NosCore.PacketHandlers.Tests.Battle
 
         private async Task UsingSkill_OnExistingPlayer(short castId)
         {
-            await Handler.ExecuteAsync(new UseSkillPacket
+            await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = castId,
                 TargetVisualType = VisualType.Player,
                 TargetId = TargetSession.Character.VisualId
-            }, Session);
+            });
         }
 
         private void BattleServiceShouldBeCalled_Times(int times)
@@ -619,14 +618,14 @@ namespace NosCore.PacketHandlers.Tests.Battle
 
         private async Task UsingSkillOnExistingPlayerReportingCell_(short x)
         {
-            await Handler.ExecuteAsync(new UseSkillPacket
+            await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = 1,
                 TargetVisualType = VisualType.Player,
                 TargetId = TargetSession.Character.VisualId,
                 MapX = x,
                 MapY = 0
-            }, Session);
+            });
         }
 
         private void CharacterIsOnMap()
@@ -688,32 +687,32 @@ namespace NosCore.PacketHandlers.Tests.Battle
 
         private async Task UsingSkillOnUnknownVisualType()
         {
-            await Handler.ExecuteAsync(new UseSkillPacket
+            await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = 1,
                 TargetVisualType = (VisualType)99,
                 TargetId = 1
-            }, Session);
+            });
         }
 
         private async Task UsingSkillOnNonExistentPlayer()
         {
-            await Handler.ExecuteAsync(new UseSkillPacket
+            await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = 1,
                 TargetVisualType = VisualType.Player,
                 TargetId = 99999
-            }, Session);
+            });
         }
 
         private async Task UsingSkillOnExistingPlayer()
         {
-            await Handler.ExecuteAsync(new UseSkillPacket
+            await Skills.UseAsync(Session, new UseSkillPacket
             {
                 CastId = 1,
                 TargetVisualType = VisualType.Player,
                 TargetId = TargetSession.Character.VisualId
-            }, Session);
+            });
         }
 
         private void TheCastShouldBeCancelled() =>
