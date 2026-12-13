@@ -63,7 +63,7 @@ outcome is a packet or a stored row, add a scenario for it as well (`test/README
       is not GM and none of the rest will work)
 
 Useful commands: `$CreateItem <vnum> [amount] [upgrade]`, `$SetLevel`, `$SetJobLevel`,
-`$Teleport`, `$Position`, `$Kill`, `$ChangeClass`, `$Invisible`, `$ClearInventory`,
+`$Teleport`, `$Position`, `$Kill`, `$ChangeClass`, `$Invisible`,
 `$SpawnMonster <vnum> <count>`, `$KillMonsters [radius]`.
 
 Avoid `$Speed` while testing movement — it overrides the value the mount and buff paths
