@@ -675,6 +675,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(AddingAnotherNonSecondaryQuest)
                 .Then(AddResultShouldBeFalse)
                 .And(TheMainQuestShouldNotBeAdded)
+                .And(ThePlayerShouldBeToldTheyCannotAcceptMoreQuests)
                 .ExecuteAsync();
         }
 
@@ -1732,6 +1733,14 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 Session.LastPackets.OfType<MsgiPacket>().Last());
             PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.ClickButtonToSearachNewQuests),
                 Session.LastPackets.OfType<SayiPacket>().Last());
+        }
+
+        private void ThePlayerShouldBeToldTheyCannotAcceptMoreQuests()
+        {
+            PacketAssert.AreEqual(Session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TooManyQuests),
+                Session.LastPackets.OfType<SayiPacket>().Single());
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.TooManyQuests },
+                Session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         private void TheOnlyStepSentShouldBe_OfScript_(short stepId, byte scriptId)

@@ -107,7 +107,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             await new Spec("Blacklisting twice is refused")
                 .Given(TheBlacklistAnswers_, LanguageKey.ALREADY_BLACKLISTED)
                 .WhenAsync(BlacklistingDisconnectedCharacter)
-                .Then(TheCharacterIsTold_, Game18NConstString.AlreadyBlacklisted)
+                .Then(TheCharacterIsTold_, Game18NConstString.CharacterAlreadyBlacklisted)
                 .And(TheCachedBlacklistShouldBeKept)
                 .ExecuteAsync();
         }

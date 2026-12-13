@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Services.BlackListService
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotBlackListFamily));
                     break;
                 case LanguageKey.ALREADY_BLACKLISTED:
-                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterAlreadyBlacklisted));
                     break;
                 case LanguageKey.BLACKLIST_ADDED:
                     blacklistCache.Invalidate(session.Character.VisualId);
