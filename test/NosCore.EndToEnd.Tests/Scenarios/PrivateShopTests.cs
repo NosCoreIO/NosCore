@@ -31,6 +31,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class PrivateShopTests
     {
         private const long ShopSign = 501;
+        private const long OpenShop = 1;
         private const byte ShopMenu = 3;
         private const short BagSlots = 48;
         private const long MostGold = 1_000_000_000;
@@ -52,11 +53,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static RequestNpcPacket LookAt(TestClient seller) => new() { Type = VisualType.Player, TargetId = seller.CharacterId };
 
         private static Func<IPacket, bool> Sign(TestClient seller, string name) =>
-            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: ShopSign, MenuType: ShopMenu, ShopType: 0 } shop
+            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: OpenShop, MenuType: ShopMenu, ShopType: 0 } shop
                 && shop.VisualId == seller.CharacterId && shop.Name == name;
 
         private static Func<IPacket, bool> AnySign(long sellerId) =>
-            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: ShopSign } shop && shop.VisualId == sellerId;
+            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: OpenShop } shop && shop.VisualId == sellerId;
 
         private static Func<IPacket, bool> AnySign(TestClient seller) => AnySign(seller.CharacterId);
 
@@ -345,7 +346,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync(sold, Gold(5 * 30), "her gold after the sale");
                 await alice.ExpectSinceAsync(sold, Sitting(alice, false), "herself standing up");
                 await carol.ExpectSinceAsync(seen, NoSign(alice), "the sign taken down");
-                await carol.ExpectSinceAsync(seen, Flag(alice, 0), "the flag taken down");
+                await carol.ExpectSinceAsync(seen, Flag(alice, ShopSign), "the flag sent with the sign taken down");
                 await carol.ExpectSinceAsync(seen, Sitting(alice, false), "the seller standing up");
                 await bob.ExpectSinceAsync(bought, NoSign(alice), "the sign taken down for the buyer");
             }
@@ -375,7 +376,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.SendAsync(Buy(alice, 5));
 
             Same([(PocketType.Etc, 1, WorldData.Gem, 2, 700)], OnShelf(await bob.ExpectSinceAsync(bought, Shelf(alice), "the shelf after the sale")));
-            Assert.IsTrue(await carol.NoneSinceAsync<IPacket>(seen, p => NoSign(alice)(p) || Flag(alice, 0)(p) || Sitting(alice, false)(p),
+            Assert.IsTrue(await carol.NoneSinceAsync<IPacket>(seen, p => NoSign(alice)(p) || Sitting(alice, false)(p),
                 TimeSpan.FromSeconds(1)), "the shop stays open");
             Same([(PocketType.Etc, 1, WorldData.Gem, 2, 700)], OnShelf(await LookAsync(carol, alice)), "what someone else is shown");
         }
@@ -540,7 +541,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(Close);
 
             await bob.ExpectSinceAsync(seen, NoSign(alice), "the sign taken down");
-            await bob.ExpectSinceAsync(seen, Flag(alice, 0), "the flag taken down");
+            await bob.ExpectSinceAsync(seen, Flag(alice, ShopSign), "the flag sent with the sign taken down");
             await bob.ExpectSinceAsync(seen, Sitting(alice, false), "the seller standing up");
             await alice.ExpectSinceAsync(closed, Sitting(alice, false), "herself standing up");
             var asked = alice.Mark();

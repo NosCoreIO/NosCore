@@ -34,33 +34,21 @@ public static class ShopPackets
 
     public static NInvPacket GenerateNInv(this IAliveEntity aliveEntity, Shop shop, double percent, short typeshop)
     {
-        var shopItemList = new List<NInvItemSubPacket?>();
-        var list = shop.ShopItems.Values.Where(s => s.Type == typeshop).ToList();
-        for (var i = 0; i < shop.Size; i++)
-        {
-            var item = list.Find(s => s.Slot == i);
-            if (item == null)
+        var shopItemList = shop.ShopItems.Values.Where(s => s.Type == typeshop && s.Slot < shop.Size).OrderBy(s => s.Slot)
+            .Select(item => (NInvItemSubPacket?)new NInvItemSubPacket
             {
-                shopItemList.Add(null);
-            }
-            else
-            {
-                shopItemList.Add(new NInvItemSubPacket
-                {
-                    Type = item.ItemInstance.Item.Type.ToPocketType(),
-                    Slot = item.Slot,
-                    Price = (int)(item.Price ?? (item.ItemInstance.Item.ReputPrice > 0
-                        ? item.ItemInstance.Item.ReputPrice : item.ItemInstance.Item.Price * percent)),
-                    RareAmount = item.ItemInstance.Item.Type == NoscorePocketType.Equipment
-                        ? item.ItemInstance.Rare
-                        : item.Amount,
-                    UpgradeDesign = item.ItemInstance.Item.Type == NoscorePocketType.Equipment
-                        ? item.ItemInstance.Item.IsColored
-                            ? item.ItemInstance.Item.Color : item.ItemInstance.Upgrade : (short?)null,
-                    VNum = item.ItemInstance.Item.VNum
-                });
-            }
-        }
+                Type = item.ItemInstance.Item.Type.ToPocketType(),
+                Slot = item.Slot,
+                Price = (int)(item.Price ?? (item.ItemInstance.Item.ReputPrice > 0
+                    ? item.ItemInstance.Item.ReputPrice : item.ItemInstance.Item.Price * percent)),
+                RareAmount = item.ItemInstance.Item.Type == NoscorePocketType.Equipment
+                    ? item.ItemInstance.Rare
+                    : item.Amount,
+                UpgradeDesign = item.ItemInstance.Item.Type == NoscorePocketType.Equipment
+                    ? item.ItemInstance.Item.IsColored
+                        ? item.ItemInstance.Item.Color : item.ItemInstance.Upgrade : (short?)null,
+                VNum = item.ItemInstance.Item.VNum
+            }).ToList();
 
         return new NInvPacket
         {

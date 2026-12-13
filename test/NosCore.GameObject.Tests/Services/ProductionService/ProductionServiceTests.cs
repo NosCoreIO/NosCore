@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private const short Material = 1012;
         private const short Product = 1013;
         private const short Scroll = 1014;
+        private const byte ScrollSlot = 9;
         private const short ScrollProduct = 1015;
 
         private ClientSession _session;
@@ -322,7 +323,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_itemProvider.Create(Scroll, 1), _session.Character.CharacterId));
 
-        private Task TheScrollIsUsed() => _service.OpenScrollAsync(_session, Scroll);
+        private Task TheScrollIsUsed() => _service.OpenScrollAsync(_session, ScrollSlot, Scroll);
 
         private Task TheScrollRecipeIsShown() => _service.ShowRecipeAsync(_session, ScrollProduct);
 
@@ -333,7 +334,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             var list = _session.LastPackets.OfType<MlistPacket>().Single();
             CollectionAssert.AreEqual(new List<short> { ScrollProduct }, list.ItemVNums);
             var wopen = _session.LastPackets.OfType<WopenPacket>().Single();
-            Assert.AreEqual(WindowType.Production2, wopen.Type);
+            PacketAssert.AreEqual(new WopenPacket { Type = WindowType.Production2, Argument = ScrollSlot, Argument2 = Scroll }, wopen);
             var packets = _session.LastPackets.ToList();
             Assert.IsTrue(packets.IndexOf(list) < packets.IndexOf(wopen));
         }
@@ -410,10 +411,16 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
 
         private void TheProductionShouldBeConfirmed()
         {
-            var pdti = _session.LastPackets.OfType<PdtiPacket>().Single();
-            Assert.AreEqual(PdtiPacketType.Produced, pdti.Type);
-            Assert.AreEqual(Product, pdti.Vnum);
-            Assert.AreEqual(2, pdti.RecipeAmount);
+            var produced = _session.Character.InventoryService.Values.Single(s => s.ItemInstance.ItemVNum == Product);
+            PacketAssert.AreEqual(new PdtiPacket
+            {
+                Type = PdtiPacketType.Produced,
+                Vnum = Product,
+                RecipeAmount = 2,
+                Slot = produced.Slot,
+                ItemUpgrade = 0,
+                Rare = 0
+            }, _session.LastPackets.OfType<PdtiPacket>().Single());
             var guri = _session.LastPackets.OfType<GuriPacket>().Single();
             Assert.AreEqual(GuriPacketType.AfterSumming, guri.Type);
             Assert.AreEqual(1324u, guri.Value);
