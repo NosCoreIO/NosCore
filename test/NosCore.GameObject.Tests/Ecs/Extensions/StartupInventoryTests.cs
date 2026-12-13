@@ -277,7 +277,25 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             var listed = Pocket(PocketType.Costume).IvnSubPackets.NotNull().Single();
 
             Assert.AreEqual((short)4064, listed.VNum);
-            Assert.AreEqual((short)1, listed.UpgradeDesign);
+            Assert.AreEqual((short)0, listed.UpgradeDesign);
+        }
+
+        [TestMethod]
+        public void ATimedCostumeNeverWornShowsItsWholeValidityInHours()
+        {
+            Hold(Wearable(new Item { VNum = 4178, Type = NoscorePocketType.Costume, ItemType = ItemType.Fashion, ItemValidTime = 720 * 3600 },
+                w => w.Amount = 1), NoscorePocketType.Costume, 0);
+
+            Assert.AreEqual((short)720, Pocket(PocketType.Costume).IvnSubPackets.NotNull().Single().UpgradeDesign);
+        }
+
+        [TestMethod]
+        public void ATimedCostumeAlreadyWornShowsNoHours()
+        {
+            var costume = Wearable(new Item { VNum = 4178, Type = NoscorePocketType.Costume, ItemType = ItemType.Fashion, ItemValidTime = 720 * 3600 },
+                w => { w.Amount = 1; w.ItemDeleteTime = NodaTime.Instant.FromUtc(2030, 1, 1, 0, 0); });
+
+            Assert.AreEqual((short)0, costume.GenerateIvnSubPacket(PocketType.Costume, 2).UpgradeDesign);
         }
 
         [TestMethod]

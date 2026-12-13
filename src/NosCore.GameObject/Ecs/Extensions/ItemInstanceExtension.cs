@@ -36,10 +36,14 @@ namespace NosCore.GameObject.Ecs.Extensions
                 RareAmount = type is PocketType.Equipment or PocketType.Specialist or PocketType.Costume
                     ? itemInstance.Rare
                     : itemInstance.Amount,
-                UpgradeDesign = itemInstance.Upgrade,
+                UpgradeDesign = type == PocketType.Costume ? itemInstance.CostumeHours() : itemInstance.Upgrade,
                 SecondUpgrade = itemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (byte)0
             }.ShapedFor(type);
         }
+
+        // A time-limited costume shows its whole validity until it is first worn, and 0 from then on.
+        public static short CostumeHours(this IItemInstance item) =>
+            item.ItemDeleteTime == null && item.Item.ItemValidTime > 0 ? (short)(item.Item.ItemValidTime / 3600) : (short)0;
 
         // The client reads a different number of item fields per pocket: equipment all seven, specialist cards
         // and costumes five, the other pockets four in a one-slot ivn and three in a whole-pocket inv.
