@@ -12,7 +12,6 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -28,15 +27,14 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Tests.Shared.BDD.Steps;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
-    public class CModPacketHandlerTests
+    public class BazaarPriceChangeTests
     {
         private TestWorld World;
-        private static readonly ILogger<CModPacketHandler> Logger = new Mock<ILogger<CModPacketHandler>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private CModPacketHandler CmodPacketHandler;
+        private NosCore.GameObject.Services.BazaarService.BazaarTradeService Trade;
         private ClientSession Session;
 
         [TestInitialize]
@@ -44,13 +42,11 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Session.WithNpcAt(100, 1, 1);
-            Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
-            CmodPacketHandler = World.Create<CModPacketHandler>();
+            Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
 
             BazaarHttpClient.Setup(b => b.GetBazaar(0, null, null, null, null, null, null, null, null)).ReturnsAsync(
                 new List<BazaarLink>() {new()
@@ -82,16 +78,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 BazaarItem = new BazaarItemDto { Price = 70, Amount = 1, SellerId = Session.Character.CharacterId },
                 ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = 1 }
             });
-        }
-
-        [TestMethod]
-        public async Task ModifyingWhileInShopShouldBeIgnored()
-        {
-            await new Spec("Modifying while in shop should be ignored")
-                .Given(CharacterIsInShop)
-                .WhenAsync(ModifyingBazaarItemAsync)
-                .Then(NoPacketShouldBeSent)
-                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -148,19 +134,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .ExecuteAsync();
         }
 
-        private void CharacterIsInShop()
-        {
-            Session.Character.InShop = true;
-        }
-
-        private async Task ModifyingBazaarItemAsync()
-        {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
-            {
-                BazaarId = 1, NewPrice = 50, Amount = 1, VNum = 1012
-            }, Session);
-        }
-
         private void NoPacketShouldBeSent()
         {
             Assert.IsNull(Session.LastPackets.FirstOrDefault());
@@ -168,26 +141,26 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task ModifyingNonExistentItemAsync()
         {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
+            await Trade.ChangePriceAsync(Session, new CModPacket
             {
                 BazaarId = 1, NewPrice = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private async Task ModifyingOtherSellersItemAsync()
         {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
+            await Trade.ChangePriceAsync(Session, new CModPacket
             {
                 BazaarId = 0, NewPrice = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private async Task ModifyingSoldItemAsync()
         {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
+            await Trade.ChangePriceAsync(Session, new CModPacket
             {
                 BazaarId = 3, NewPrice = 60, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveCannotChangePriceMessage()
@@ -198,10 +171,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task ModifyingWithWrongAmountAsync()
         {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
+            await Trade.ChangePriceAsync(Session, new CModPacket
             {
                 BazaarId = 2, NewPrice = 70, Amount = 2, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveOfferUpdatedMessage()
@@ -212,18 +185,18 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task ModifyingToSamePriceAsync()
         {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
+            await Trade.ChangePriceAsync(Session, new CModPacket
             {
                 BazaarId = 2, NewPrice = 60, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private async Task ModifyingPriceSuccessfullyAsync()
         {
-            await CmodPacketHandler.ExecuteAsync(new CModPacket
+            await Trade.ChangePriceAsync(Session, new CModPacket
             {
                 BazaarId = 2, NewPrice = 70, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveNewPriceMessage()

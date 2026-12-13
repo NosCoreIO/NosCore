@@ -4,29 +4,17 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.WebApi;
-using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
-using Microsoft.Extensions.Logging;
-using System;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Bazaar
 {
-    public class CModPacketHandler(IBazaarHub bazaarHttpClient, ILogger<CModPacketHandler> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            INpcDialogService npcDialogService, IBazaarListService bazaarList)
+    public class CModPacketHandler(INpcDialogService npcDialogService, IBazaarTradeService bazaarTrade)
         : PacketHandler<CModPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(CModPacket packet, ClientSession clientSession)
@@ -36,48 +24,7 @@ namespace NosCore.PacketHandlers.Bazaar
                 return;
             }
 
-            var bzs = await bazaarHttpClient.GetBazaar(packet.BazaarId, null, null, null, null, null, null, null, null);
-            var bz = bzs.FirstOrDefault();
-            if ((bz != null) && (bz.BazaarItem?.SellerId == clientSession.Character.CharacterId) &&
-                (bz.BazaarItem?.Price != packet.NewPrice))
-            {
-                if (bz.BazaarItem?.Amount != bz.ItemInstance?.Amount)
-                {
-                    await clientSession.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.CannotChangePriceSoldItems));
-                    return;
-                }
-
-                if (bz.BazaarItem?.Amount == packet.Amount)
-                {
-                    BazaarLink? bzMod;
-                    try
-                    {
-                        var operationId = Guid.NewGuid();
-                        bzMod = await BazaarHubOperations.RequestAsync(() => bazaarHttpClient.ModifyBazaarAsync(
-                            operationId, packet.BazaarId, clientSession.Character.CharacterId, packet.NewPrice));
-                    }
-                    catch (MasterUnreachableException e)
-                    {
-                        logger.LogError(e, logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
-                        bzMod = null;
-                    }
-
-                    if ((bzMod != null) && (bzMod.BazaarItem?.Price == packet.NewPrice))
-                    {
-                        await bazaarList.SendOwnListingsAsync(clientSession, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
-                        await clientSession.SendPacketAsync(clientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewSellingPrice,
-                            4, bzMod.BazaarItem?.Price ?? 0));
-                        return;
-                    }
-                }
-
-                await clientSession.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
-
-            }
-            else
-            {
-                logger.LogError(logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
-            }
+            await bazaarTrade.ChangePriceAsync(clientSession, packet);
         }
     }
 }

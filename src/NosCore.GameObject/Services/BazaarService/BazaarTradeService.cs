@@ -18,6 +18,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -46,6 +47,8 @@ namespace NosCore.GameObject.Services.BazaarService
         Task BuyAsync(ClientSession session, CBuyPacket purchase);
 
         Task ClaimAsync(ClientSession session, CScalcPacket claim);
+
+        Task ChangePriceAsync(ClientSession session, CModPacket change);
     }
 
     // The channel side of a trade: reserve on the master, compensate when the master cannot be
@@ -463,6 +466,50 @@ namespace NosCore.GameObject.Services.BazaarService
                 ReceiverType = ReceiverType.OnlySomeone,
                 ReceiverCharacter = new Character { Id = sold.SellerId, Name = listing.SellerName }
             });
+        }
+
+        public async Task ChangePriceAsync(ClientSession session, CModPacket packet)
+        {
+            var bzs = await bazaarHub.GetBazaar(packet.BazaarId, null, null, null, null, null, null, null, null);
+            var bz = bzs.FirstOrDefault();
+            if ((bz == null) || (bz.BazaarItem?.SellerId != session.Character.CharacterId) ||
+                (bz.BazaarItem?.Price == packet.NewPrice))
+            {
+                logger.LogError(logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
+                return;
+            }
+
+            if (bz.BazaarItem?.Amount != bz.ItemInstance?.Amount)
+            {
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.CannotChangePriceSoldItems));
+                return;
+            }
+
+            if (bz.BazaarItem?.Amount == packet.Amount)
+            {
+                BazaarLink? bzMod;
+                try
+                {
+                    var operationId = Guid.NewGuid();
+                    bzMod = await BazaarHubOperations.RequestAsync(() => bazaarHub.ModifyBazaarAsync(
+                        operationId, packet.BazaarId, session.Character.CharacterId, packet.NewPrice));
+                }
+                catch (MasterUnreachableException e)
+                {
+                    logger.LogError(e, logLanguage[LogLanguageKey.BAZAAR_MOD_ERROR]);
+                    bzMod = null;
+                }
+
+                if ((bzMod != null) && (bzMod.BazaarItem?.Price == packet.NewPrice))
+                {
+                    await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
+                    await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewSellingPrice,
+                        4, bzMod.BazaarItem?.Price ?? 0));
+                    return;
+                }
+            }
+
+            await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
         }
     }
 }

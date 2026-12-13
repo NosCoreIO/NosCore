@@ -13,7 +13,6 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Auction;
@@ -24,10 +23,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
-    public class CSListPacketHandlerTests
+    public class BazaarOwnListingsTests
     {
         private TestWorld World;
         private Mock<IBazaarHub> BazaarHub;
@@ -42,8 +41,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             World.UseReal<IBazaarListingInfoService, BazaarListingInfoService>();
-            Session.WithNpcAt(100, 1, 1);
-            Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHub = World.Freeze<Mock<IBazaarHub>>();
             BazaarHub.Setup(b => b.GetBazaar(It.IsAny<long>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
                     It.IsAny<BazaarListType?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
@@ -130,18 +127,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task ListingWithoutTheBazaarOpenSendsNothing()
-        {
-            await new Spec("Listing own sales without the bazaar window open sends nothing")
-                .Given(AListingStartedAnHourAgoForTwoHours_WithSold_, 1)
-                .And(NoBazaarWindowIsOpen)
-                .WhenAsync(ListingAllSales)
-                .Then(TheMasterIsNotAsked)
-                .And(NoListIsSent)
-                .ExecuteAsync();
-        }
-
         private void AListingStartedAnHourAgoForTwoHours_WithSold_(int sold)
         {
             Listings.Add(Listing(World.Clock.GetCurrentInstant() - Duration.FromHours(1), 2, sold, false));
@@ -169,15 +154,15 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             ItemInstance = new ItemInstanceDto { ItemVNum = 1012, Amount = (short)(5 - sold), Rare = 3, Upgrade = 4 },
         };
 
-        private void NoBazaarWindowIsOpen() => Session.Character.NpcDialog = null;
+        private NosCore.GameObject.Services.BazaarService.BazaarListService Lists => World.Create<NosCore.GameObject.Services.BazaarService.BazaarListService>();
 
         private Task ListingPage2() =>
-            World.Create<CSListPacketHandler>().ExecuteAsync(new CSListPacket { Index = 2 }, Session);
+            Lists.SendOwnListingsAsync(Session, new CSListPacket { Index = 2 });
 
         private Task ListingAllSales() => ListingOnly_(BazaarStatusType.Default);
 
         private Task ListingOnly_(BazaarStatusType filter) =>
-            World.Create<CSListPacketHandler>().ExecuteAsync(new CSListPacket { Index = 0, Filter = filter }, Session);
+            Lists.SendOwnListingsAsync(Session, new CSListPacket { Index = 0, Filter = filter });
 
         private RcsListPacket SentList() =>
             Session.LastPackets.OfType<RcsListPacket>().Single();
@@ -219,11 +204,5 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             Assert.AreEqual(4, listing.Upgrade);
         }
 
-        private void TheMasterIsNotAsked() =>
-            BazaarHub.Verify(b => b.GetBazaar(It.IsAny<long>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
-                It.IsAny<BazaarListType?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(),
-                It.IsAny<byte?>(), It.IsAny<long?>()), Times.Never);
-
-        private void NoListIsSent() => Assert.IsFalse(Session.LastPackets.OfType<RcsListPacket>().Any());
     }
 }

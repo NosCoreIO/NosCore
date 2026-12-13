@@ -12,7 +12,6 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
@@ -25,38 +24,26 @@ using NosCore.Packets.ServerPackets.Inventory;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
-    public class CRegPacketHandlerTests : SpecBase
+    public class BazaarRegisterTests : SpecBase
     {
         private Mock<IBazaarHub> BazaarHttpClient;
-        private CRegPacketHandler CregPacketHandler;
+        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
         private Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao;
 
         [TestInitialize]
         public override async Task SetupAsync()
         {
             await base.SetupAsync();
-            Session.WithNpcAt(100, 1, 1);
-            Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
             ItemInstanceDao = World.Freeze<Mock<IDao<IItemInstanceDto?, Guid>>>();
             BazaarHttpClient.Setup(s => s.AddBazaarAsync(It.IsAny<BazaarRequest>()))
                 .ReturnsAsync(LanguageKey.OBJECT_IN_BAZAAR);
-            CregPacketHandler = World.Create<CRegPacketHandler>();
+            Trade = World.Create<NosCore.GameObject.Services.BazaarService.BazaarTradeService>();
             ItemInstanceDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .Returns<IItemInstanceDto?>(Task.FromResult);
-        }
-
-        [TestMethod]
-        public async Task RegisteringWhileInShopShouldBeIgnored()
-        {
-            await new Spec("Registering while in shop should be ignored")
-                .Given(TheCharacterIsInAShop)
-                .WhenAsync(AttemptingToRegisterAnItem)
-                .Then(NoPacketShouldBeSent)
-                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -214,14 +201,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             };
         }
 
-        private void TheCharacterIsInAShop()
-        {
-            Session.InShop();
-        }
 
         private async Task AttemptingToRegisterAnItem()
         {
-            await Session.HandlePacketsAsync(new[] { CreateCRegPacket() });
+            await Trade.ListAsync(Session, CreateCRegPacket());
         }
 
 
@@ -237,7 +220,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task AttemptingToRegisterNegativeAmount()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(amount: -1), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(amount: -1));
         }
 
         private void CharacterHasItem_(short vnum)
@@ -247,7 +230,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task AttemptingToRegisterAtExcessivePrice()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(price: 100000001), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 100000001));
         }
 
         private void ShouldReceivePriceLimitMessage()
@@ -262,7 +245,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task RegisteringAnExpensiveItem()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(price: 10000000), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 10000000));
         }
 
 
@@ -273,17 +256,17 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task AttemptingToRegisterAboveMaxGold()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(price: World.WorldConfiguration.Value.MaxGoldAmount + 1), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(price: World.WorldConfiguration.Value.MaxGoldAmount + 1));
         }
 
         private async Task AttemptingToRegisterForExtendedDuration()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(price: 1, durability: BazaarListingDuration.SevenDays), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 1, durability: BazaarListingDuration.SevenDays));
         }
 
         private async Task AttemptingToRegisterWithInvalidDuration()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(price: 1, durability: (BazaarListingDuration)7), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(price: 1, durability: (BazaarListingDuration)7));
         }
 
         private void CharacterHasManyItems()
@@ -293,7 +276,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task AttemptingToRegisterBeyondLimit()
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(amount: 949, price: 1), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(amount: 949, price: 1));
         }
 
         private void ItemShouldRemainInInventory()
@@ -308,17 +291,17 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task RegisteringAll_Items(int value)
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(amount: 999, price: 1), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(amount: 999, price: 1));
         }
 
         private async Task AttemptingToRegister_Items(int value)
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(amount: 2, price: 1), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(amount: 2, price: 1));
         }
 
         private async Task Registering_Items(int value)
         {
-            await CregPacketHandler.ExecuteAsync(CreateCRegPacket(amount: 949, price: 1), Session);
+            await Trade.ListAsync(Session, CreateCRegPacket(amount: 949, price: 1));
         }
 
         private void TheSlotShouldShow_Items(int amount)

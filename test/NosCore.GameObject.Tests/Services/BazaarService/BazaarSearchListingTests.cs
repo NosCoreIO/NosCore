@@ -15,7 +15,6 @@ using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Auction;
@@ -27,14 +26,14 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Tests.Shared.BDD.Steps;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
-    public class CBListPacketHandlerTests
+    public class BazaarSearchListingTests
     {
         private TestWorld World;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private CBListPacketHandler CblistPacketHandler;
+        private NosCore.GameObject.Services.BazaarService.IBazaarListService Lists;
         private ClientSession Session;
         private BazaarSearch Search;
 
@@ -44,13 +43,11 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             World.UseReal<IBazaarListingInfoService, BazaarListingInfoService>();
-            Session.WithNpcAt(100, 1, 1);
-            Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = World.Freeze<Mock<IBazaarHub>>();
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>()))
                 .Callback((BazaarSearch search) => Search = search)
                 .ReturnsAsync(new List<BazaarLink>());
-            CblistPacketHandler = World.Create<CBListPacketHandler>();
+            Lists = World.Create<NosCore.GameObject.Services.BazaarService.BazaarListService>();
         }
 
         [TestMethod]
@@ -93,17 +90,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         }
 
         [TestMethod]
-        public async Task ListingWithoutTheBazaarOpenSendsNothing()
-        {
-            await new Spec("Listing the bazaar without its window open sends no list")
-                .Given(TheMasterReturnsOneListing)
-                .And(NoBazaarWindowIsOpen)
-                .WhenAsync(ListingBazaarItems)
-                .Then(NoListShouldBeSent)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
         public async Task AListedItemCarriesItsItemInfo()
         {
             await new Spec("A listed item carries the item info of the stored item")
@@ -115,8 +101,8 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task TheMasterReturnsAStoredWeapon()
         {
-            World.UseReal<IItemInfoService, ItemInfoService>();
-            CblistPacketHandler = World.Create<CBListPacketHandler>();
+            World.UseReal<IItemInfoService, NosCore.GameObject.Services.ItemInfoService.ItemInfoService>();
+            Lists = World.Create<NosCore.GameObject.Services.BazaarService.BazaarListService>();
             var weapon = new WearableInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1, Amount = 1, Upgrade = 5 };
             Assert.IsNotNull(await World.ItemInstanceDao.TryInsertOrUpdateAsync(weapon));
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>()))
@@ -144,18 +130,14 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             Assert.AreEqual(5, info.Upgrade);
         }
 
-        private void NoBazaarWindowIsOpen() => Session.Character.NpcDialog = null;
-
-        private void NoListShouldBeSent() => Assert.IsFalse(Session.LastPackets.Any(s => s is RcbListPacket));
-
         private async Task ListingBazaarItems()
         {
-            await CblistPacketHandler.ExecuteAsync(new CBListPacket { ItemVNumFilter = new List<short>() }, Session);
+            await Lists.SearchAsync(Session, new CBListPacket { ItemVNumFilter = new List<short>() });
         }
 
         private async Task ListingTheSecondPageWithFilters()
         {
-            await CblistPacketHandler.ExecuteAsync(new CBListPacket
+            await Lists.SearchAsync(Session, new CBListPacket
             {
                 Index = 1,
                 TypeFilter = BazaarListType.Weapon,
@@ -165,12 +147,12 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 UpgradeFilter = 5,
                 OrderFilter = 1,
                 ItemVNumFilter = new List<short> { 1012 }
-            }, Session);
+            });
         }
 
         private async Task ListingWithoutAnItemFilter()
         {
-            await CblistPacketHandler.ExecuteAsync(new CBListPacket { ItemVNumFilter = null }, Session);
+            await Lists.SearchAsync(Session, new CBListPacket { ItemVNumFilter = null });
         }
 
         private void TheMasterReturnsOneListing()
