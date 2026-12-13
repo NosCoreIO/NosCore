@@ -4,6 +4,7 @@
 	FLAG	{Unused}	{Unused}	{NotAvailable}	{IsSoldable}	{IsDroppable}	{IsTradable}	{IsMinilandActionable}	{IsWarehouse}	{Flag9}	{Flag1}	{Flag2}	{Flag3}	{Flag4}	{RequireBinding}	{IsColored}	{FemaleOnly}	{MaleOnly}	{Unused}	{Flag6}	{ReputationPrice}	{IsHeroic}	{Flag7}	{Flag8}	{Unused}	{RaidItem}
 	INDEX	{Pocket}	{Category}	{ItemSubType}
 	NAME	{NameI18NKey}
+	TYPE	{AttackType}	{Class}
 	VNUM	{VNum}	{Price}
 ```
 
@@ -53,6 +54,13 @@
 |---:|---|---|---|---|
 | 2 | Parsed | NameI18NKey | String | Localization key (zts##e) |
 
+## TYPE
+
+| Column | Status | Name | Type | Description |
+|---:|---|---|---|---|
+| 2 | NonParsed | AttackType |  | The attack type the equipment is made for (0 melee, 1 ranged, 2 magic); read into AttackType. |
+| 3 | Parsed | Class | Byte | Class restriction bitmask; 0 = every class |
+
 ## VNUM
 
 | Column | Status | Name | Type | Description |
@@ -68,7 +76,6 @@
 | AttackType | AttackType | TYPE[2], or DATA[19] on partner specialist cards | Attack type of the wearer the equipment is made for; partners only wear their own |
 | BasicUpgrade | Byte | DATA[varies] | Base upgrade level |
 | BCards | ICollection`1 | BUFF[0..24] | Up to 5 BCard groups (5 fields each) |
-| Class | Byte | TYPE[1] (fairy override: 15) | Class restriction bitmask |
 | CloseDefence | Int16 | DATA[varies] | Melee defence |
 | CriticalLuckRate | Byte | DATA[varies] | Critical luck multiplier |
 | CriticalRate | Int16 | DATA[varies] | Critical hit chance |

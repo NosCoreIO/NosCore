@@ -65,8 +65,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Morph, chunk => ImportEffect(chunk) is ItemEffectType.ApplySkinPartner or ItemEffectType.SpecialistSkin ? Convert.ToInt16(chunk["DATA"][0][4]) :
                     ImportEquipmentType(chunk) != EquipmentType.Amulet ? Convert.ToInt16(chunk["INDEX"][0][7]) : default,
                     source: "DATA[4] (partner or specialist skin) or INDEX[7]", description: "Morph id: a skin's look, else the item's own")
-                .Field(x => x.Class, chunk => ImportEquipmentType(chunk) == EquipmentType.Fairy ? (byte)15 : Convert.ToByte(chunk["TYPE"][0][3]),
-                    source: "TYPE[1] (fairy override: 15)", description: "Class restriction bitmask")
+                .Field(x => x.Class, "TYPE", 0, 3, "Class restriction bitmask; 0 = every class")
                 .Field(x => x.Flag8, "FLAG", 0, 24, "Variant of another item (INDEX[6] holds the original's icon); the client appends a fixed word to its name")
                 .Field(x => x.Flag7, "FLAG", 0, 23, "Headgear that also hides the mask; only changes what the client draws")
                 .Field(x => x.IsHeroic, "FLAG", 0, 22, "Heroic item")
@@ -187,6 +186,7 @@ namespace NosCore.Parser.Parsers
                 .Doc("FLAG", 21, "ReputationPrice", "The shop tooltip labels the price \"Reputation\"; read into ReputPrice.")
                 .Doc("FLAG", 25, "Unused", "0 on every item.")
                 .Doc("FLAG", 26, "RaidItem", "Set on raid seals, raid boxes, chests and drops. The client keeps them in the main inventory.")
+                .Doc("TYPE", 2, "AttackType", "The attack type the equipment is made for (0 melee, 1 ranged, 2 magic); read into AttackType.")
                 .Doc("INDEX", 2, "Pocket", "The pocket the item goes to (8, 9, 10 are Equipment, Main, Etc); read into Type.")
                 .Doc("INDEX", 3, "Category", "The kind of item within its pocket; read with the pocket into ItemType.");
         }
@@ -584,6 +584,8 @@ namespace NosCore.Parser.Parsers
             private static readonly DataLayout Jewel = new() { LevelMinimum = 2 };
             private static readonly DataLayout Fairy = new() { Element = 2, ElementRate = 3 };
             private static readonly DataLayout CellonJewel = Jewel with { MaxCellonLvl = 3, MaxCellon = 4 };
+            // DATA[3] is the amulet's durability: uses left on the upgrade amulets, tenths of a second on the timed ones.
+            private static readonly DataLayout Amulet = Jewel with { EffectValue = 3 };
 
             private static readonly Dictionary<ItemType, DataLayout> ByType = new()
             {
@@ -615,6 +617,7 @@ namespace NosCore.Parser.Parsers
             {
                 (ItemType.Jewelery, EquipmentType.Fairy) => Fairy,
                 (ItemType.Jewelery, EquipmentType.Necklace or EquipmentType.Ring or EquipmentType.Bracelet) => CellonJewel,
+                (ItemType.Jewelery, EquipmentType.Amulet) => Amulet,
                 _ => ByType.GetValueOrDefault(type, None),
             };
         }
@@ -670,10 +673,7 @@ namespace NosCore.Parser.Parsers
                 4503 => 4544,
                 5904 => 100,
                 4504 => 4294,
-                var x when x == 282 || x == 283 || x == 284 || x == 4264 || x == 4262 || x == 4194 || x == 1248 || x == 9022
-                    || x == 8541 || x == 8542 || x == 8543 || x == 8544 => 3,
-                498 or 499 => 2,
-                4574 => 1,
+                var x when x == 4194 || x == 1248 || x == 9022 => 3,
                 var x when x == 287 || x == 1246 || x == 9020 || x == 5062 || x == 9068 => 1,
                 var x when x == 4240 || x == 1247 || x == 9021 => 2,
                 var x when x == 4106 || x == 1249 || x == 9023 => 4,
