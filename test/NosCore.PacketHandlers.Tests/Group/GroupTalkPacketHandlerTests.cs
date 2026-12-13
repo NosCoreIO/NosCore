@@ -34,10 +34,9 @@ namespace NosCore.PacketHandlers.Tests.Group
     public class GroupTalkPacketHandlerTests
     {
         private TestWorld World;
-        private static readonly ILogger<PjoinPacketHandler> Logger = new Mock<ILogger<PjoinPacketHandler>>().Object;
         private readonly Dictionary<int, ClientSession> _sessions = new();
         private GroupTalkPacketHandler _groupTalkPacketHandler;
-        private PjoinPacketHandler _pJoinPacketHandler;
+        private IGroupInviteService _invites;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -61,7 +60,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             _groupTalkPacketHandler = World.Create<GroupTalkPacketHandler>();
 
             var mock = new Mock<IBlacklistHub>();
-            _pJoinPacketHandler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
+            _invites = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().Create<GroupInviteService>();
         }
 
         [TestMethod]
@@ -118,13 +117,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             _sessions[1].Character.GroupRequestCharacterIds
                 .TryAdd(_sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
-            var pjoinPacket = new PjoinPacket
-            {
-                RequestType = GroupRequestType.Accepted,
-                CharacterId = _sessions[1].Character.CharacterId
-            };
-
-            await _pJoinPacketHandler.ExecuteAsync(pjoinPacket, _sessions[0]);
+            await _invites.AcceptAsync(_sessions[0].Character, _sessions[1].Character);
         }
 
         private async Task ThreeSessionsAreGroupedAsync()
@@ -134,13 +127,7 @@ namespace NosCore.PacketHandlers.Tests.Group
                 _sessions[i].Character.GroupRequestCharacterIds
                     .TryAdd(_sessions[0].Character.CharacterId, World.Clock.GetCurrentInstant());
 
-                var pjoinPacket = new PjoinPacket
-                {
-                    RequestType = GroupRequestType.Accepted,
-                    CharacterId = _sessions[i].Character.CharacterId
-                };
-
-                await _pJoinPacketHandler.ExecuteAsync(pjoinPacket, _sessions[0]);
+                await _invites.AcceptAsync(_sessions[0].Character, _sessions[i].Character);
             }
         }
 
