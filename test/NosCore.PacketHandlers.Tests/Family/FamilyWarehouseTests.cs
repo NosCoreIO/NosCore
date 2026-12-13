@@ -66,7 +66,8 @@ namespace NosCore.PacketHandlers.Tests.Family
                 new Item { Type = NoscorePocketType.Main, VNum = 1012, IsTradable = true },
                 new Item { Type = NoscorePocketType.Main, VNum = 1013 },
                 new Item { Type = NoscorePocketType.Main, VNum = QuestItem, ItemType = ItemType.Quest1, IsTradable = true },
-                new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon, IsTradable = true }
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1, ItemType = ItemType.Weapon, IsTradable = true },
+                new Item { Type = NoscorePocketType.Equipment, VNum = 2, ItemType = ItemType.Fashion, IsTradable = true }
             });
             JoinFamily(FamilyAuthority.Head, 21);
             _session.Character.OpenWarehouse(WarehouseType.FamilyWareHouse);
@@ -437,9 +438,9 @@ namespace NosCore.PacketHandlers.Tests.Family
         [TestMethod]
         public async Task ABoundItemCannotBeDeposited()
         {
-            var weapon = _items.Create(1, 1);
-            weapon.BoundCharacterId = _session.Character.CharacterId;
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(weapon, _session.Character.CharacterId));
+            var costume = _items.Create(2, 1);
+            costume.BoundCharacterId = _session.Character.CharacterId;
+            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(costume, _session.Character.CharacterId));
 
             await new FDepositPacketHandler(Service()).ExecuteAsync(
                 new FDepositPacket { Inventory = PocketType.Equipment, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
