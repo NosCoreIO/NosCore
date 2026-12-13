@@ -23,7 +23,6 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.GameObject.Services.WarehouseService;
-using NosCore.PacketHandlers.Warehouse;
 using NosCore.Packets.ClientPackets.Families;
 using NosCore.Packets.ClientPackets.Warehouse;
 using NosCore.Packets.ServerPackets.Families;
@@ -39,7 +38,7 @@ using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 
-namespace NosCore.PacketHandlers.Tests.Family
+namespace NosCore.GameObject.Tests.Services.FamilyService
 {
     [TestClass]
     public class FamilyWarehouseTests
@@ -187,7 +186,7 @@ namespace NosCore.PacketHandlers.Tests.Family
 
             return new FamilyWarehouseService(new WarehouseTransferService(hub.Object, instances.Object,
                 new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _items, _saves.Object,
-                World.Create<ItemDeliveryService>(), World.Create<ShellOptionService>(),
+                World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                 NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer), _log.Object, World.Clock);
         }
 
@@ -250,8 +249,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 4, NewSlot = 2 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 4, 2);
 
             Assert.AreEqual(4, At(2).Amount);
             Assert.AreEqual(6, _session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
@@ -265,8 +263,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 10, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(10, At(0).Amount);
             Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main));
@@ -278,8 +275,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 10, NewSlot = 21 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 21);
 
             Assert.AreEqual(0, _stored.Count);
         }
@@ -290,9 +286,8 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
-            await new FStashEndPackettHandler().ExecuteAsync(new FStashEndPacket(), _session);
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 10, NewSlot = 0 }, _session);
+            _session.Character.CloseWarehouse(WarehouseType.FamilyWareHouse);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1012));
@@ -306,8 +301,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             JoinFamily(FamilyAuthority.Head, 21);
             _session.Character.Family.NotNull().FamilyId = FamilyId + 1;
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 10, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(0, _stored.Count);
         }
@@ -319,8 +313,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 10, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(Game18NConstString.NotQualifiedForWarehouse, LastInfo(_session));
             Assert.AreEqual(0, _stored.Count);
@@ -332,7 +325,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             JoinFamily(FamilyAuthority.Member, 21, FamilyAuthorityType.PUT);
             Store(1012, 5, 3);
 
-            await new FWithdrawPacketHandler(Service()).ExecuteAsync(new FWithdrawPacket { Slot = 3, Amount = 5 }, _session);
+            await Service().WithdrawAsync(_session, 3, 5);
 
             Assert.AreEqual(Game18NConstString.NotQualifiedForWarehouse, LastInfo(_session));
             Assert.AreEqual(1, _stored.Count);
@@ -385,7 +378,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             Store(1012, 5, 3);
 
-            await new FWithdrawPacketHandler(Service()).ExecuteAsync(new FWithdrawPacket { Slot = 3, Amount = 2 }, _session);
+            await Service().WithdrawAsync(_session, 3, 2);
 
             Assert.AreEqual(3, At(3).Amount);
             Assert.AreEqual(2, _session.Character.InventoryService.CountItem(1012));
@@ -398,7 +391,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             Store(1012, 5, 3);
 
-            await new FWithdrawPacketHandler(Service()).ExecuteAsync(new FWithdrawPacket { Slot = 3, Amount = 5 }, _session);
+            await Service().WithdrawAsync(_session, 3, 5);
 
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
@@ -410,8 +403,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(1013, 10), _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 10, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1013));
@@ -426,8 +418,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(_items.Create(QuestItem, 1), _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Main, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, PocketType.Main, 0, 1, 0);
 
             Assert.AreEqual(0, _stored.Count);
             Assert.AreEqual(1, _session.Character.InventoryService.CountItem(QuestItem));
@@ -442,8 +433,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             costume.BoundCharacterId = _session.Character.CharacterId;
             _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(costume, _session.Character.CharacterId));
 
-            await new FDepositPacketHandler(Service()).ExecuteAsync(
-                new FDepositPacket { Inventory = PocketType.Equipment, Slot = 0, Amount = 1, NewSlot = 0 }, _session);
+            await Service().DepositAsync(_session, PocketType.Equipment, 0, 1, 0);
 
             Assert.AreEqual(0, _stored.Count);
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotPutInWarehouse },
@@ -456,7 +446,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             Store(1012, 5, 3);
             _takenElsewhere = true;
 
-            await new FWithdrawPacketHandler(Service()).ExecuteAsync(new FWithdrawPacket { Slot = 3, Amount = 5 }, _session);
+            await Service().WithdrawAsync(_session, 3, 5);
 
             Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
         }
@@ -471,7 +461,7 @@ namespace NosCore.PacketHandlers.Tests.Family
 
             Store(1012, 5, 3);
 
-            await new FWithdrawPacketHandler(Service()).ExecuteAsync(new FWithdrawPacket { Slot = 3, Amount = 5 }, _session);
+            await Service().WithdrawAsync(_session, 3, 5);
 
             Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
             Assert.AreEqual(5, At(3).Amount);
@@ -495,7 +485,7 @@ namespace NosCore.PacketHandlers.Tests.Family
                 }
             });
 
-            await new FslogCtsPacketHandler(Service()).ExecuteAsync(new FslogCtsPacket(), _session);
+            await Service().OpenHistoryAsync(_session);
 
             var entry = _session.LastPackets.OfType<FslogStcPacket>().Single().Entries?.Single();
             Assert.IsNotNull(entry);
@@ -509,7 +499,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             Store(1012, 5, 3);
             Store(1, 1, 4);
 
-            await new FReposPacketHandler(Service()).ExecuteAsync(new FReposPacket { OldSlot = 3, Amount = 5, NewSlot = 4 }, _session);
+            await Service().MoveAsync(_session, 3, 5, 4);
 
             Assert.AreEqual(1012, At(4).ItemVNum);
             Assert.AreEqual(1, At(3).ItemVNum);
@@ -520,7 +510,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         {
             Store(1012, 5, 3);
 
-            await new FReposPacketHandler(Service()).ExecuteAsync(new FReposPacket { OldSlot = 3, Amount = 2, NewSlot = 6 }, _session);
+            await Service().MoveAsync(_session, 3, 2, 6);
 
             Assert.AreEqual(3, At(3).Amount);
             Assert.AreEqual(2, At(6).Amount);
