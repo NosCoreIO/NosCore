@@ -285,17 +285,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(SendingRevivalOfType_, RevivalType.InPlace)
                 .Then(NotEnoughPowerSeedMessageShouldBeSent)
                 .And(MapChangeShouldHaveBeenCalledWith_, (short)1, (short)50, (short)60)
+                .And(HpAndMpShouldBeOne)
                 .ExecuteAsync();
         }
 
         [TestMethod]
         public async Task ReviveAtSavePointWarpsToRespawnServiceLocation()
         {
-            await new Spec("Type 1 warps the character to the respawn service's resolved location at full HP/MP")
+            await new Spec("Type 1 warps the character to the respawn service's resolved location with 1 HP and 1 MP")
                 .Given(CharacterIsDeadAtLevel_, (byte)30)
                 .WhenAsync(SendingRevivalOfType_, RevivalType.AtSavePoint)
                 .Then(MapChangeShouldHaveBeenCalledWith_, (short)1, (short)50, (short)60)
-                .And(HpShouldBeFullyRestored)
+                .And(HpAndMpShouldBeOne)
                 .ExecuteAsync();
         }
 
@@ -597,6 +598,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Task SendingRevivalOfType_ThrowsAsync(RevivalType type) =>
             Assert.ThrowsExactlyAsync<InvalidOperationException>(() => SendingRevivalOfType_(type));
+
+        private void HpAndMpShouldBeOne() =>
+            Assert.AreEqual((1, 1), (_session.Character.Hp, _session.Character.Mp));
 
         private void HpShouldBeFullyRestored() =>
             Assert.AreEqual(_session.Character.MaxHp, _session.Character.Hp);
