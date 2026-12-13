@@ -8,7 +8,6 @@
     "text": "Client {0} : {1} erfolgreich authentifiziert!",
     "note": "check"
   },
-  "AUTH_API_SUCCESS": "Authentifikation-API erfolgreich",
   "AUTH_ERROR": "Authentifizierungs Fehler",
   "AUTH_INCORRECT": "Ungültige Authentifizierung",
   "BAD_DROP_AMOUNT": "Ungültige Abwurfmenge",
@@ -20,10 +19,8 @@
   "CANT_FIND_CHARACTER": "Kann den Charakter nicht finden!",
   "CARDS_PARSED": "{0} Karten geladen!",
   "CHANNEL": "Channel",
-  "CHUNK_FORMAT_INVALID": "Das Chunkformat ist falsch.",
   "CLIENT_ARRIVED": "Client verbunden, SessionId: {0}",
   "CLIENT_DISCONNECTED": "Client getrennt. ClientId = {SessionId}",
-  "CONNECTION_LOST": "Verbindung verloren!",
   "CORRUPTED_KEEPALIVE": "Beschädigtes Keepalive auf dem Client {0}",
   "CORRUPT_PACKET": {
     "text": "Paket ohne Header ist beschädigt. Inhalt: {0}",
@@ -56,10 +53,8 @@
   "I18N_NPCMONSTERTALK_PARSED": "{0} I18N NpcMonsterTalk geladen! Region: {1}",
   "I18N_QUEST_PARSED": "{0} I18N Quests geladen! Region: {1}",
   "I18N_SKILL_PARSED": "{0} I18N Skills geladen! Region: {1}",
-  "INVALID_ACCOUNT": "Falsche ID!",
   "INVALID_EXCHANGE": "Ungültiger Tausch.",
   "INVALID_EXCHANGE_LIST": "Ungültige Tausch Liste.",
-  "INVALID_PASSWORD": "Falsches Password!",
   "INVITETYPE_UNKNOWN": {
     "text": "Unbekannter Einladungstyp",
     "note": "insert missing type data"

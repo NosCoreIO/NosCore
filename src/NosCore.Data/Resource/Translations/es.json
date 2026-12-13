@@ -13,7 +13,6 @@
   "CHANNEL": "Canal",
   "CLIENT_ARRIVED": "Cliente ha llegado con SessionId = {0}",
   "CLIENT_DISCONNECTED": "Cliente desconectado. ClientId = {SessionId}",
-  "CONNECTION_LOST": "ConexiÃ³n perdida.",
   "CORRUPTED_KEEPALIVE": "\"KeepAlive\" corrupto en el cliente: {0}",
   "CORRUPT_PACKET": "Paquete sin cabecera corrupto. Contenido: {0}",
   "DATABASE_INITIALIZED": "La base de datos ha sido inicializada.",
@@ -41,8 +40,6 @@
   "I18N_NPCMONSTERTALK_PARSED": "Â¡{0} I18N NpcMonsterTalk (MonÃ³logos de los NPCs Monstruos) Analizadas! RegiÃ³n: {1}",
   "I18N_QUEST_PARSED": "Â¡{0} I18N Quests (Misiones) Analizadas! RegiÃ³n: {1}",
   "I18N_SKILL_PARSED": "Â¡{0} I18N Skills (Habilidades) Analizadas! RegiÃ³n: {1}",
-  "INVALID_ACCOUNT": "Â¡Id incorrecta!",
-  "INVALID_PASSWORD": "Â¡ContraseÃ±a incorrecta!",
   "INVITETYPE_UNKNOWN": {
     "text": "InviteType desconocida",
     "note": "insert missing type data"

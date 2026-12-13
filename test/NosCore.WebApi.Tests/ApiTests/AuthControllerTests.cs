@@ -75,13 +75,19 @@ namespace NosCore.WebApi.Tests.ApiTests
             });
         }
 
+        private bool IsSuccessLog(object? state)
+        {
+            var template = ((IReadOnlyList<KeyValuePair<string, object?>>)state.NotNull()).Single(v => v.Key == "{OriginalFormat}").Value;
+            return Equals(template, World.LogLanguageLocalizer[LogLanguageKey.AUTH_API_SUCCESS].Value);
+        }
+
         private void SuccessShouldBeLogged()
         {
             Logger.Verify(
                 x => x.Log(
                     LogLevel.Information,
                     It.IsAny<EventId>(),
-                    It.Is<It.IsAnyType>((o, t) => string.Equals(string.Format(World.LogLanguageLocalizer[LogLanguageKey.AUTH_API_SUCCESS], Session.Account.Name, It.IsAny<Guid>(), "en-GB"), o.NotNull().ToString(), StringComparison.InvariantCultureIgnoreCase)),
+                    It.Is<It.IsAnyType>((o, t) => IsSuccessLog(o)),
                     It.IsAny<Exception>(),
                     It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
                 Times.Once);

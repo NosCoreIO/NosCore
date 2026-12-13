@@ -170,7 +170,7 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             if (clientSession.Character.InShop)
             {
-                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP]);
+                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
                 return;
             }
 
@@ -234,7 +234,7 @@ namespace NosCore.GameObject.Services.ExchangeService
         {
             if (clientSession.Character.InShop)
             {
-                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP]);
+                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
                 return;
             }
 
@@ -337,7 +337,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             if (clientSession.Character.InShop || (hasTarget && target.InShop))
             {
-                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP]);
+                logger.LogError(logLanguage[LogLanguageKey.PLAYER_IN_SHOP], clientSession.Character.Name ?? "");
                 return false;
             }
 
