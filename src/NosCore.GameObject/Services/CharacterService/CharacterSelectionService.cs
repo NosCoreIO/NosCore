@@ -42,11 +42,7 @@ namespace NosCore.GameObject.Services.CharacterService
                     && (s.State == CharacterState.Active) && s.ServerId == configuration.Value.ServerId);
             if (characterDto == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.CHARACTER_SLOT_EMPTY], new
-                {
-                    session.Account.AccountId,
-                    Slot = slot
-                });
+                logger.LogError(logLanguage[LogLanguageKey.CHARACTER_SLOT_EMPTY], slot, session.Account.AccountId);
                 return;
             }
 

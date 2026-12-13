@@ -94,20 +94,14 @@ namespace NosCore.GameObject.Services.AuthService
 
             if (account == null)
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_ACCOUNT], new
-                {
-                    accountName
-                });
+                logger.LogError(logLanguage[LogLanguageKey.INVALID_ACCOUNT], accountName);
                 await clientSession.DisconnectAsync();
                 return;
             }
 
             if (!await authorize(account))
             {
-                logger.LogError(logLanguage[LogLanguageKey.INVALID_PASSWORD], new
-                {
-                    accountName
-                });
+                logger.LogError(logLanguage[LogLanguageKey.INVALID_PASSWORD], accountName);
                 await clientSession.DisconnectAsync();
                 return;
             }
@@ -135,10 +129,7 @@ namespace NosCore.GameObject.Services.AuthService
 
             if (!await clientSession.ClaimAccountAsync(account))
             {
-                logger.LogError(logLanguage[LogLanguageKey.ALREADY_CONNECTED], new
-                {
-                    accountName
-                });
+                logger.LogError(logLanguage[LogLanguageKey.ALREADY_CONNECTED], accountName);
                 await clientSession.DisconnectAsync();
                 return;
             }

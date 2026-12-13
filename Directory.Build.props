@@ -7,4 +7,7 @@
   <PropertyGroup Condition="'$(NOSCORE_LOCAL_PACKAGES)' != ''">
     <RestoreAdditionalProjectSources>$(RestoreAdditionalProjectSources);$(NOSCORE_LOCAL_PACKAGES)</RestoreAdditionalProjectSources>
   </PropertyGroup>
+  <ItemGroup Condition="'$(MSBuildProjectName)' != 'NosCore.Data'">
+    <AdditionalFiles Include="$(MSBuildThisFileDirectory)src/NosCore.Data/Resource/Translations/en.json" />
+  </ItemGroup>
 </Project>

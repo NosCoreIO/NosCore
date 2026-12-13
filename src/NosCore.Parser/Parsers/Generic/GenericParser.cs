@@ -71,7 +71,7 @@ namespace NosCore.Parser.Parsers.Generic
                 }
                 catch (Exception ex)
                 {
-                    logger.LogTrace(logLanguage[LogLanguageKey.CHUNK_FORMAT_INVALID], lines, ex);
+                    logger.LogTrace(ex, logLanguage[LogLanguageKey.CHUNK_FORMAT_INVALID], lines.Keys.FirstOrDefault() ?? "");
                 }
             })));
             return resultCollection.ToList();

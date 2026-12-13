@@ -8,7 +8,6 @@
     "text": "Клиент {0} : {1} успешно авторизован!",
     "note": "check"
   },
-  "AUTH_API_SUCCESS": "Успешная авторизация API.",
   "AUTH_ERROR": "Ошибка авторизации",
   "AUTH_INCORRECT": {
     "text": "Некорректная авторизация",
@@ -37,7 +36,6 @@
     "text": "Клиент отключился. ClientId = {SessionId}",
     "note": "Проверить контекст, возможно, нужно использователь \"Пользователь\""
   },
-  "CONNECTION_LOST": "Соединение потеряно.",
   "CORRUPTED_KEEPALIVE": "Поврежденный пакет Keepalive на клиенте {0}",
   "CORRUPT_PACKET": "Пакет без заголовка поврежден. Контент: {0}",
   "DATABASE_INITIALIZED": "База данных инициализирована.",
@@ -70,10 +68,8 @@
   "I18N_NPCMONSTERTALK_PARSED": "Импортировано {0} I18N NpcMonsterTalk! Регион: {1}",
   "I18N_QUEST_PARSED": "Импортировано {0} I18N Quests! Регион: {1}",
   "I18N_SKILL_PARSED": "Импортировано {0} I18N Skills! Регион: {1}",
-  "INVALID_ACCOUNT": "Неверный ID!",
   "INVALID_EXCHANGE": "Некорректный обмен.",
   "INVALID_EXCHANGE_LIST": "Некорректный список обмена.",
-  "INVALID_PASSWORD": "Неверный пароль!",
   "INVITETYPE_UNKNOWN": {
     "text": "Неизвестный тип приглашения",
     "note": "insert missing type data"

@@ -236,7 +236,7 @@ namespace NosCore.Parser.Parsers
                 }
             };
             await dropDao.TryInsertOrUpdateAsync(mts).OrThrowAsync();
-            logger.LogInformation(logLanguage[LogLanguageKey.MAPTYPES_PARSED]);
+            logger.LogInformation(logLanguage[LogLanguageKey.MAPTYPES_PARSED], mts.Count);
         }
     }
 }
