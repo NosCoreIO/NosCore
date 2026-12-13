@@ -66,6 +66,19 @@ namespace NosCore.Parser.Tests
             }
         }
 
+        [TestMethod]
+        public void TheCardValuedEffectsAreTheOnesTheClientShowsAsACard()
+        {
+            var result = string.Join(Environment.NewLine, ReadVocabulary()
+                .Where(row => Enum.TryParse<BCardEffect>(row.Effect, out var effect) && effect.NamesCard() != (row.Value == "card"))
+                .Select(row => $"{row.Effect} (type {row.Type}, subtype {row.SubType}) is shown as \"{row.Value}\""));
+
+            if (result.Length != 0)
+            {
+                Assert.Fail(result);
+            }
+        }
+
         private static IEnumerable<VocabularyRow> ReadVocabulary()
         {
             var path = DocumentationPaths.For("BCard.dat.md");
@@ -77,17 +90,17 @@ namespace NosCore.Parser.Tests
                 }
 
                 var cells = line.Split('|', StringSplitOptions.None);
-                if (cells.Length < 6 || !byte.TryParse(cells[1].Trim(), out var type))
+                if (cells.Length < 7 || !byte.TryParse(cells[1].Trim(), out var type))
                 {
                     continue;
                 }
 
                 yield return new VocabularyRow(type, byte.Parse(cells[2].Trim()),
-                    cells[3].Trim() == "yes", cells[4].Trim(), cells[5].Trim());
+                    cells[3].Trim() == "yes", cells[4].Trim(), cells[5].Trim(), cells[6].Trim());
             }
         }
 
-        private sealed record VocabularyRow(byte Type, byte SubType, bool Declared, string? Effect, string Text)
+        private sealed record VocabularyRow(byte Type, byte SubType, bool Declared, string? Effect, string Text, string Value)
         {
             public short Key => (short)(Type * 100 + SubType);
         }

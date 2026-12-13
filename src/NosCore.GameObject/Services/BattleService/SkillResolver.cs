@@ -94,8 +94,7 @@ public sealed class SkillResolver : ISkillResolver
     };
 
     private static bool IsRanked(BCardDto bCard) =>
-        bCard.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving
-        && bCard.SecondData is >= FirstRankedCard and <= LastRankedCard;
+        bCard.Effect().NamesCard() && bCard.SecondData is >= FirstRankedCard and <= LastRankedCard;
 
     private static bool IsRankScaled(BCardDto bCard) => bCard.IsLevelScaled && !bCard.IsLevelDivided;
 
