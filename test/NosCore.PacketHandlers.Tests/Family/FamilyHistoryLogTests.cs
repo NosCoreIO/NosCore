@@ -40,9 +40,9 @@ namespace NosCore.PacketHandlers.Tests.Family
         private TestWorld World;
         private const long FamilyId = 42;
         private readonly List<FamilyLogDto> _logs = new();
+        private Mock<IFamilyLogService> _familyLog;
         private ClientSession _head;
         private ClientSession _other;
-        private Mock<IDao<FamilyLogDto, long>> _logDao;
         private Mock<IFamilyService> _familyService;
         private Mock<IPubSubHub> _pubSubHub;
         private Mock<ISessionRegistry> _sessionRegistry;
@@ -51,8 +51,7 @@ namespace NosCore.PacketHandlers.Tests.Family
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            World.UseReal<IFamilyLogService, FamilyLogService>();
-            _logDao = World.Freeze<Mock<IDao<FamilyLogDto, long>>>();
+            _familyLog = World.Freeze<Mock<IFamilyLogService>>();
             _familyService = World.Freeze<Mock<IFamilyService>>();
             _pubSubHub = World.PubSubHub;
             _sessionRegistry = World.Freeze<Mock<ISessionRegistry>>();
@@ -63,11 +62,17 @@ namespace NosCore.PacketHandlers.Tests.Family
             _head.Character.Family = FamilyOf((_head.Character.CharacterId, FamilyAuthority.Head));
             _other.Character.Family = null;
 
-            _logDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<FamilyLogDto>()))
-                .Callback<FamilyLogDto>(_logs.Add)
-                .ReturnsAsync((FamilyLogDto log) => log);
-            _logDao.Setup(s => s.Where(It.IsAny<Expression<Func<FamilyLogDto, bool>>>()))
-                .Returns((Expression<Func<FamilyLogDto, bool>> p) => _logs.Where(p.Compile()));
+            _familyLog.Setup(s => s.AddAsync(It.IsAny<long>(), It.IsAny<FamilyLogType>(), It.IsAny<object[]>()))
+                .Callback((long familyId, FamilyLogType type, object[] arguments) => _logs.Add(new FamilyLogDto
+                {
+                    FamilyId = familyId,
+                    FamilyLogType = type,
+                    FirstArgument = arguments.ElementAtOrDefault(0)?.ToString(),
+                    SecondArgument = arguments.ElementAtOrDefault(1)?.ToString(),
+                    ThirdArgument = arguments.ElementAtOrDefault(2)?.ToString(),
+                    FourthArgument = arguments.ElementAtOrDefault(3)?.ToString()
+                }))
+                .Returns(Task.CompletedTask);
 
             _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(), It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);
             _familyService.Setup(s => s.AddMemberAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>())).ReturnsAsync(FamilyMemberAddition.Added);
