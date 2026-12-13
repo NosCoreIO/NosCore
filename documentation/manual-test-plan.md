@@ -794,12 +794,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Mecha Flame Wings (card 4183, 125/42): attacking sometimes gives Flame Overclock (card 4185), and the
       hits grow while it lasts
 
-### Damage and cards around the bearer — BCard type 104 subtypes 21 and 51
+### Damage and cards around the bearer — BCard type 104 subtypes 21, 51 and 52
 
 - [ ] Hold card 1959 (Frost Power level 6) next to a monster within 4 cells: every 1.5 seconds the
       monster takes 8 damage, and it also carries card 1054
 - [ ] A monster further than 4 cells away takes nothing
 - [ ] The damage never takes a monster's last hit point
+- [ ] Hold card 4428 with a second player (not in PvP) within 3 cells: every 1.5 seconds that
+      player gets card 4429 in their buff bar; the bearer does not get it, and a player 4 cells or
+      more away does not either (subtype 52)
 
 ### Monsters that call help when hit — BCard type 104 subtypes 31 and 32
 

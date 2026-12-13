@@ -34,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private TestWorld World;
         private PlayerComponentBundle _bearer;
         private PlayerComponentBundle _neighbour;
+        private PlayerComponentBundle _ally;
         private BuffService _buffs;
         private BCardDto[] _auraBCards = [];
 
@@ -45,6 +46,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _neighbour = (await World.CreateSessionAsync()).Character;
             _neighbour.MaxHp = 1000;
             _neighbour.Hp = 1000;
+            _ally = (await World.CreateSessionAsync()).Character;
 
             var catalog = new Mock<ICardCatalog>();
             catalog.Setup(c => c.GetCard(AuraCardId)).Returns(AuraCard);
@@ -53,6 +55,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var resolver = new Mock<ITargetResolver>();
             resolver.Setup(r => r.ResolveAround(It.IsAny<IAliveEntity>(), It.IsAny<MapInstance>(), 4))
                 .Returns(() => new List<IAliveEntity> { _neighbour });
+            resolver.Setup(r => r.ResolveAlliesAround(It.IsAny<IAliveEntity>(), It.IsAny<MapInstance>(), 4))
+                .Returns(() => new List<IAliveEntity> { _ally });
             _buffs = new BuffService(World.Clock, catalog.Object, new Mock<IRandomProvider>().Object,
                 new Mock<IDebuffResistanceService>().Object, new Mock<IGameEventDispatcher>().Object, resolver.Object);
         }
@@ -94,6 +98,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AllyAreaCardLandsOnAlliesOnly()
+        {
+            await new Spec("104/52 puts its card on the bearer's allies around, not on its enemies")
+                .GivenAsync(TheBearerHoldsAnAllyAuraCastingTheCard)
+                .WhenAsync(_MillisecondsPass, 1000)
+                .Then(TheAllyShouldHaveTheCard_, false)
+                .AndAsync(_MillisecondsPass, 500)
+                .Then(TheAllyShouldHaveTheCard_, true)
+                .And(TheNeighbourShouldHaveTheCard_, false)
+                .ExecuteAsync();
+        }
+
         private void TheNeighbourHas_Hp(int hp) => _neighbour.Hp = hp;
 
         private Task TheBearerHoldsAnAuraOf_Damage(int damage) => HoldAsync(new BCardDto
@@ -104,6 +121,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Task TheBearerHoldsAnAuraCastingTheCard() => HoldAsync(new BCardDto
         {
             Type = BCardType.CardType.AreaEffectsAndSummons, SubType = 51, FirstData = 4, SecondData = InflictedCardId,
+        });
+
+        private Task TheBearerHoldsAnAllyAuraCastingTheCard() => HoldAsync(new BCardDto
+        {
+            Type = BCardType.CardType.AreaEffectsAndSummons, SubType = 52, FirstData = 4, SecondData = InflictedCardId,
         });
 
         private Task HoldAsync(BCardDto bCard)
@@ -119,6 +141,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         private void TheNeighbourShouldHave_Hp(int hp) => Assert.AreEqual(hp, _neighbour.Hp);
+
+        private void TheAllyShouldHaveTheCard_(bool has) => Assert.AreEqual(has, _buffs.HasBuff(_ally, InflictedCardId));
 
         private void TheNeighbourShouldHaveTheCard_(bool has) => Assert.AreEqual(has, _buffs.HasBuff(_neighbour, InflictedCardId));
     }

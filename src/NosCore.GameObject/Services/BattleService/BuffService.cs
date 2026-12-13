@@ -628,9 +628,13 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                         }
                     }
                 }
-                else if (effect == BCardEffect.AreaBuffEachSecond && cardCatalog.GetCard((short)bCard.SecondData) is { } card)
+                else if (effect is BCardEffect.AreaBuffEachSecond or BCardEffect.AreaBuffOnAlliesEachSecond
+                    && cardCatalog.GetCard((short)bCard.SecondData) is { } card)
                 {
-                    foreach (var target in targetResolver.ResolveAround(bearer, map, bCard.FirstData))
+                    var targets = effect == BCardEffect.AreaBuffEachSecond
+                        ? targetResolver.ResolveAround(bearer, map, bCard.FirstData)
+                        : targetResolver.ResolveAlliesAround(bearer, map, bCard.FirstData);
+                    foreach (var target in targets)
                     {
                         if (!await ResistsAsync(target, card))
                         {
