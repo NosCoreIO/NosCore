@@ -732,13 +732,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         [TestMethod]
-        public void ARangedHitCloserThanFourCellsLosesFifteenPercentOfWhatPassesTheDefence()
+        public void ARangedHitOnANeighbouringCellKeepsSeventyPercentOfWhatPassesTheDefence()
         {
-            var far = Hit(Archer() with { TargetDistance = 4 }, Chicken(), RangedSkill);
-            var near = Hit(Archer() with { TargetDistance = 3 }, Chicken(), RangedSkill);
+            var far = Hit(Archer() with { TargetDistance = 2 }, Chicken(), RangedSkill);
+            var near = Hit(Archer() with { TargetDistance = 1 }, Chicken(), RangedSkill);
             var gap = 30 - 1;
 
-            Assert.AreEqual((int)((far - gap) * 0.85) + gap, near);
+            Assert.AreEqual((int)Math.Ceiling((far - gap) * 0.7) + gap, near);
+        }
+
+        [TestMethod]
+        public void ARangedHitOnTheSameCellKeepsSeventyPercentOfWhatPassesTheDefence()
+        {
+            Assert.AreEqual(Hit(Archer() with { TargetDistance = 1 }, Chicken(), RangedSkill),
+                Hit(Archer() with { TargetDistance = 0 }, Chicken(), RangedSkill));
+        }
+
+        [TestMethod]
+        public void ARangedHitTwoCellsAwayKeepsItsDamage()
+        {
+            Assert.AreEqual(Hit(Archer(), Chicken(), RangedSkill), Hit(Archer() with { TargetDistance = 2 }, Chicken(), RangedSkill));
         }
 
         [TestMethod]
@@ -763,11 +776,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public void AMonstersRangedHitAtCloseRangeLosesFifteenPercent()
+        public void AMonstersRangedHitOnANeighbouringCellLosesDamage()
         {
             var monster = StatsBuilder.Default() with { MinHit = 200, MaxHit = 200, MinDistance = 200, MaxDistance = 200, HitRate = 999, DistanceRate = 999 };
 
-            Assert.IsTrue(Hit(monster with { TargetDistance = 2 }, Chicken(), RangedSkill) < Hit(monster, Chicken(), RangedSkill));
+            Assert.IsTrue(Hit(monster with { TargetDistance = 1 }, Chicken(), RangedSkill) < Hit(monster, Chicken(), RangedSkill));
         }
 
         [TestMethod]
