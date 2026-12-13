@@ -18,7 +18,7 @@ using SpecLight;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
-    // Types 25/1 and 25/3 carried by a card act on the card's own bearer.
+    // Lines without an interval act once on the card's bearer as it lands; 25/1 and 25/3 also at each interval.
     [TestClass]
     public class CardChanceOnBearerTests
     {
@@ -101,6 +101,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(_SecondsPass, 1)
                 .Then(TheBearerShouldHave_, NamedCardId, false)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFlatHpLineWithoutIntervalLandsOnce()
+        {
+            await new Spec("22/11 without an interval restores its amount once, as the card lands")
+                .Given(TheBearerHas_Hp, 100)
+                .WhenAsync(TheBearerReceivesACardRestoring_Hp, 50, false)
+                .Then(TheBearerShouldHave_Hp, 150)
+                .WhenAsync(_SecondsPass, 10)
+                .Then(TheBearerShouldHave_Hp, 150)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APercentHpLineWithoutIntervalLandsOnce()
+        {
+            await new Spec("37/11 without an interval restores its share of maximum HP once, as the card lands")
+                .Given(TheBearerHas_Hp, 1)
+                .WhenAsync(TheBearerReceivesACardRestoring_Hp, 10, true)
+                .Then(TheBearerShouldHave_Hp, 1 + _bearer.MaxHp / 10)
+                .ExecuteAsync();
+        }
+
+        private void TheBearerHas_Hp(int hp) => _bearer.Hp = hp;
+
+        private void TheBearerShouldHave_Hp(int hp) => Assert.AreEqual(hp, _bearer.Hp);
+
+        private Task TheBearerReceivesACardRestoring_Hp(int amount, bool percent)
+        {
+            var effect = percent ? BCardEffect.RecoveryAndDamagePercentHpRecovered : BCardEffect.HealingBurningAndCastingRestoreHp;
+            return _buffs.ApplyAsync(_bearer, new CardDto { CardId = BearerCardId, Duration = 3000 },
+            [
+                new BCardDto { CardId = BearerCardId, Type = effect.Type(), SubType = effect.SubType(), FirstData = amount },
+            ], null);
         }
 
         private void TheRollIs_(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);
