@@ -657,6 +657,15 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornArmoursFoodRecoveryOptionIsKept()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.IncreasedItemRecovery, 25);
+
+            Assert.AreEqual(25, _service.Resolve(_session.Character).FoodRecoveryPercent);
+        }
+
+        [TestMethod]
         public void AWornArmoursPvpShellOptionsAreKeptForPlayerHits()
         {
             var armour = Wear(EquipmentType.Armor, ArmourVnum);

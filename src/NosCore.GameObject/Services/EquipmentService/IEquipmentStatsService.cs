@@ -64,6 +64,8 @@ public readonly record struct EquipmentStats(
     // Flat points added to each regeneration tick while sitting.
     int RestingHpRecovery = 0,
     int RestingMpRecovery = 0,
+    // Percentage added to what food and snacks heal.
+    int FoodRecoveryPercent = 0,
     IReadOnlyList<BattleService.Model.DebuffFamilyResistance>? DebuffFamilyResistances = null)
 {
     public static EquipmentStats None => new() { BCards = System.Array.Empty<BCardDto>() };

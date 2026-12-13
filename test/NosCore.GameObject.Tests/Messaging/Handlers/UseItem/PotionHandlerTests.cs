@@ -85,6 +85,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task AFoodRecoveryShellDoesNotBoostPotions()
+        {
+            await new Spec("An armour shell that makes food heal more leaves a potion's heal unchanged")
+                .Given(APotionRestoring_Hp_Mp, 300, 0)
+                .And(CharacterHas_Hp_Mp, 500, 200)
+                .And(TheWornArmourMakesFoodHeal_PercentMore, 20)
+                .WhenAsync(DrinkingThePotion)
+                .Then(HpShouldBe_, 800)
+                .ExecuteAsync();
+        }
+
+        private void TheWornArmourMakesFoodHeal_PercentMore(int percent) =>
+            _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { FoodRecoveryPercent = percent });
+
+        [TestMethod]
         public async Task ACardThatStopsHpRecoveryKeepsAHealthPotionInTheBag()
         {
             await new Spec("Under a no-HP-recovery card a health potion heals nothing and stays in the bag")
