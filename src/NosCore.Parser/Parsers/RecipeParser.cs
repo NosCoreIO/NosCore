@@ -17,7 +17,10 @@ using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Production;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,8 +28,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // An NPC's production window opens through its runner and a scroll's when the scroll is used. The
-    // window lists what it makes; showing one recipe answers with the amount made and the materials.
+    // An NPC's production window opens through its runner, or from its dialog when the capture lacks the
+    // runner, and a scroll's when the scroll is used. The window lists what it makes; showing one recipe
+    // answers with the amount made and the materials.
     public class RecipeParser(IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<RecipeParser> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
@@ -43,6 +47,7 @@ namespace NosCore.Parser.Parsers
 
             var listed = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), bool>();
             var recipes = new Dictionary<(int? MapNpcId, short? ScrollVNum, short ItemVNum), (byte Amount, bool IsExchange, List<RecipeItemDto> Items)>();
+            var npcShowings = new Dictionary<(bool IsExchange, short ItemVNum), Dictionary<string, (int Count, byte Amount, List<RecipeItemDto> Items)>>();
             var mainPocket = new Dictionary<short, short>();
             int? mapNpcId = null;
             short? scrollVNum = null;
@@ -60,11 +65,23 @@ namespace NosCore.Parser.Parsers
             void Show(short amount, IEnumerable<MlistMaterialSubPacket> materials, bool isExchange)
             {
                 var key = (mapNpcId, scrollVNum, shownItem ?? 0);
-                if (shownItem != null && shownExchange == isExchange && listed.TryGetValue(key, out var listedExchange)
-                    && listedExchange == isExchange && !recipes.ContainsKey(key) && amount is >= 0 and <= byte.MaxValue)
+                if (shownItem is not { } itemVNum || shownExchange != isExchange || !listed.TryGetValue(key, out var listedExchange)
+                    || listedExchange != isExchange || amount is < 0 or > byte.MaxValue)
                 {
-                    recipes[key] = ((byte)amount, isExchange, materials
-                        .Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList());
+                    shownItem = null;
+                    return;
+                }
+
+                var items = materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList();
+                if (mapNpcId == null)
+                {
+                    recipes.TryAdd(key, ((byte)amount, isExchange, items));
+                }
+                else
+                {
+                    var showings = npcShowings.TryGetValue((isExchange, itemVNum), out var found) ? found : npcShowings[(isExchange, itemVNum)] = [];
+                    var signature = $"{amount}:{string.Join(',', Materials(items))}";
+                    showings[signature] = showings.TryGetValue(signature, out var seen) ? seen with { Count = seen.Count + 1 } : (1, (byte)amount, items);
                 }
 
                 shownItem = null;
@@ -84,6 +101,16 @@ namespace NosCore.Parser.Parsers
 
                     case IvnPacket { Type: PocketType.Main, IvnSubPackets: [var change, ..] }:
                         mainPocket[change.Slot] = change.VNum;
+                        break;
+
+                    case NpcReqPacket { Type: VisualType.Npc } request:
+                        mapNpcId = (int)request.TargetId;
+                        scrollVNum = null;
+                        break;
+
+                    case AtPacket:
+                        mapNpcId = null;
+                        scrollVNum = null;
                         break;
 
                     case NrunPacket { VisualId: { } npcId } nrun:
@@ -117,6 +144,19 @@ namespace NosCore.Parser.Parsers
                     case MlistExchangeCostPacket { Type: MlistType.ExchangeCost } exchange:
                         Show(exchange.Amount, exchange.Materials, true);
                         break;
+                }
+            }
+
+            // A recipe makes the same item from the same materials at every NPC that lists it, so an NPC
+            // whose window was never opened on it takes what the others show, and an answer that
+            // arrived for an earlier question is outvoted.
+            foreach (var ((npc, scroll, itemVNum), isExchange) in listed.Where(s => s.Key.MapNpcId != null))
+            {
+                if (npcShowings.TryGetValue((isExchange, itemVNum), out var showings)
+                    && showings.Values.MaxBy(s => s.Count) is var (shownCount, shownAmount, shownItems)
+                    && shownCount * 2 > showings.Values.Sum(s => s.Count))
+                {
+                    recipes[(npc, scroll, itemVNum)] = (shownAmount, isExchange, shownItems.Select(s => new RecipeItemDto { ItemVNum = s.ItemVNum, Amount = s.Amount }).ToList());
                 }
             }
 
