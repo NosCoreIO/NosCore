@@ -4,7 +4,9 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
+using NosCore.Algorithm.PartnerSkillMultiplierService;
 using NosCore.GameObject.Ecs;
 using System.Linq;
 using NosCore.Data.Enumerations.Battle;
@@ -27,12 +29,15 @@ public sealed class SkillResolver : ISkillResolver
     private readonly ISkillCatalog _skills;
     private readonly INpcCombatCatalog _catalog;
     private readonly ICardCatalog _cards;
+    private readonly IPartnerSkillMultiplierService _partnerSkillMultiplier;
 
-    public SkillResolver(ISkillCatalog skills, INpcCombatCatalog catalog, ICardCatalog cards)
+    public SkillResolver(ISkillCatalog skills, INpcCombatCatalog catalog, ICardCatalog cards,
+        IPartnerSkillMultiplierService partnerSkillMultiplier)
     {
         _skills = skills;
         _catalog = catalog;
         _cards = cards;
+        _partnerSkillMultiplier = partnerSkillMultiplier;
     }
 
     public SkillInfo? Resolve(IAliveEntity caster, long castId)
@@ -53,28 +58,33 @@ public sealed class SkillResolver : ISkillResolver
     public SkillInfo Describe(SkillDto skill, SpPartnerRank rank) =>
         BuildInfo(skill, null, skill.CastId, AtRank(_catalog.GetSkillBCards(skill.SkillVNum), rank));
 
-    private static IReadOnlyList<BCardDto> AtRank(IReadOnlyList<BCardDto> bCards, SpPartnerRank rank)
+    // A partner skill's level-scaled values scale with its rank instead of a level, as its tooltip shows them.
+    private IReadOnlyList<BCardDto> AtRank(IReadOnlyList<BCardDto> bCards, SpPartnerRank rank)
     {
-        var offset = (int)rank - (int)SpPartnerRank.F;
-        if (offset <= 0 || !bCards.Any(IsRanked))
+        if (rank is < SpPartnerRank.F or > SpPartnerRank.S || !bCards.Any(b => IsRanked(b) || IsRankScaled(b)))
         {
             return bCards;
         }
 
-        return bCards.Select(b => IsRanked(b) ? WithCard(b, b.SecondData + offset) : b).ToList();
+        var offset = (int)rank - (int)SpPartnerRank.F;
+        var tenths = (int)Math.Round(_partnerSkillMultiplier.GetMultiplier((byte)rank) * 10);
+        return bCards.Select(b =>
+            IsRanked(b) ? Copy(b, b.FirstData, b.SecondData + offset, b.IsLevelScaled)
+            : IsRankScaled(b) ? Copy(b, b.FirstData * tenths / 10, b.SecondData, isLevelScaled: false)
+            : b).ToList();
     }
 
-    private static BCardDto WithCard(BCardDto bCard, int cardId) => new()
+    private static BCardDto Copy(BCardDto bCard, int firstData, int secondData, bool isLevelScaled) => new()
     {
         BCardId = bCard.BCardId,
         SkillVNum = bCard.SkillVNum,
         Type = bCard.Type,
         SubType = bCard.SubType,
-        FirstData = bCard.FirstData,
-        SecondData = cardId,
+        FirstData = firstData,
+        SecondData = secondData,
         ThirdData = bCard.ThirdData,
         CastType = bCard.CastType,
-        IsLevelScaled = bCard.IsLevelScaled,
+        IsLevelScaled = isLevelScaled,
         IsLevelDivided = bCard.IsLevelDivided,
         AppliesToCaster = bCard.AppliesToCaster,
         Chance = bCard.Chance,
@@ -86,6 +96,8 @@ public sealed class SkillResolver : ISkillResolver
     private static bool IsRanked(BCardDto bCard) =>
         bCard.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving
         && bCard.SecondData is >= FirstRankedCard and <= LastRankedCard;
+
+    private static bool IsRankScaled(BCardDto bCard) => bCard.IsLevelScaled && !bCard.IsLevelDivided;
 
     private SkillInfo? ResolveCharacter(PlayerComponentBundle character, long castId)
     {

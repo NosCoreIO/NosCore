@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Tests.Shared;
 using Moq;
+using NosCore.Algorithm.PartnerSkillMultiplierService;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.I18N;
@@ -64,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var catalog = new NpcCombatCatalog(new() { new NpcMonsterSkillDto { NpcMonsterVNum = 111, SkillVNum = 300, Rate = 100 } }, new(), new(), new());
             var monster = new Mock<INonPlayableEntity>();
             monster.Setup(m => m.NpcMonster).Returns(new NpcMonsterDto { NpcMonsterVNum = 111, BasicCooldown = 20 });
-            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(skills.Values.ToList()), catalog, _cards.Object);
+            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(skills.Values.ToList()), catalog, _cards.Object, new PartnerSkillMultiplierService());
 
             Assert.AreEqual((short?)300, resolver.Resolve(monster.Object, 0)?.SkillVnum);
             Assert.AreEqual((short?)0, resolver.ResolveBasic(monster.Object)?.SkillVnum);
@@ -75,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private SkillResolver ResolverWithAFireballThatParalyses() => new(
             new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = FireballVnum, CastId = 0, Cooldown = 50, Range = 9, Effect = 1029, AttackAnimation = 12, SkillType = 1 }]),
             new NpcCombatCatalog(new(), new(), [Causes(FireballVnum, 194, 80)], []),
-            _cards.Object);
+            _cards.Object, new PartnerSkillMultiplierService());
 
         private static INonPlayableEntity AFireVampie()
         {
@@ -107,15 +108,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private SkillResolver ResolverWithRuthlessAxeAttack() => new(
             new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = RuthlessAxeAttack, CastId = 0, SkillType = 5 }]),
-            new NpcCombatCatalog(new(), new(), [Causes(RuthlessAxeAttack, HeavyBleedingF, 80), Causes(RuthlessAxeAttack, Blackout, 20)], []),
-            _cards.Object);
+            new NpcCombatCatalog(new(), new(), [Causes(RuthlessAxeAttack, HeavyBleedingF, 80), Causes(RuthlessAxeAttack, Blackout, 20), LevelScaled(MeleeAttack(RuthlessAxeAttack, 75))], []),
+            _cards.Object, new PartnerSkillMultiplierService());
 
         [TestMethod]
         public void APartnerSkillAtRankBCausesTheBCardOfItsFamily()
         {
             var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.B);
 
-            CollectionAssert.AreEqual(new[] { HeavyBleedingF + 4, (int)Blackout }, skill.BCards.Select(b => b.SecondData).ToArray());
+            CollectionAssert.AreEqual(new[] { HeavyBleedingF + 4, (int)Blackout }, skill.BCards.Take(2).Select(b => b.SecondData).ToArray());
             Assert.AreEqual(80, skill.BCards[0].FirstData);
         }
 
@@ -124,7 +125,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.F);
 
-            CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Select(b => b.SecondData).ToArray());
+            CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Take(2).Select(b => b.SecondData).ToArray());
         }
 
         [TestMethod]
@@ -132,7 +133,35 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.NotIdentifiedYet);
 
-            CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Select(b => b.SecondData).ToArray());
+            CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Take(2).Select(b => b.SecondData).ToArray());
+        }
+
+        [TestMethod]
+        [DataRow(SpPartnerRank.F, 22)]
+        [DataRow(SpPartnerRank.E, 37)]
+        [DataRow(SpPartnerRank.C, 75)]
+        [DataRow(SpPartnerRank.S, 187)]
+        public void APartnerSkillsLevelScaledValueScalesWithItsRank(SpPartnerRank rank, int attack)
+        {
+            var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, rank);
+
+            Assert.AreEqual(attack, skill.BCards[2].FirstData);
+            Assert.IsFalse(skill.BCards[2].IsLevelScaled);
+        }
+
+        [TestMethod]
+        public void ASkillWithoutAPartnerRankKeepsItsLevelScaledValue()
+        {
+            var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.NotIdentifiedYet);
+
+            Assert.AreEqual(75, skill.BCards[2].FirstData);
+            Assert.IsTrue(skill.BCards[2].IsLevelScaled);
+        }
+
+        private static BCardDto LevelScaled(BCardDto bCard)
+        {
+            bCard.IsLevelScaled = true;
+            return bCard;
         }
 
         [TestMethod]
@@ -157,7 +186,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var resolver = new SkillResolver(
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = 790, CastId = 0, Cooldown = 80, Range = 3, Effect = 791 }]),
                 new NpcCombatCatalog([new NpcMonsterSkillDto { NpcMonsterVNum = 709, SkillVNum = 790 }], new(), [Causes(790, 1, 100)], []),
-                _cards.Object);
+                _cards.Object, new PartnerSkillMultiplierService());
 
             var basic = resolver.ResolveBasic(pet.Entity.NotNull());
 
@@ -173,7 +202,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public void UnknownCasterReturnsNull()
         {
-            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object);
+            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService());
             Assert.IsNull(resolver.Resolve(new Mock<IAliveEntity>().Object, 1));
         }
 
@@ -186,7 +215,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.TryAdd(100, new CharacterSkill { SkillVNum = 100, Skill = _skills[100] });
             skills.TryAdd(200, new CharacterSkill { SkillVNum = 200, Skill = _skills[200] });
 
-            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object);
+            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService());
             var resolved = resolver.Resolve(character, 2);
 
             Assert.IsNotNull(resolved);
@@ -236,7 +265,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.TryAdd(100, new CharacterSkill { SkillVNum = 100, Skill = _skills[100] });
             skills.TryAdd(209, new CharacterSkill { SkillVNum = 209, Skill = capture });
 
-            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object).Resolve(character, 16);
+            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 16);
 
             Assert.AreEqual((short)209, resolved?.SkillVnum);
         }
@@ -250,7 +279,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.Clear();
             skills.TryAdd(101, new CharacterSkill { SkillVNum = 101, Skill = upgrade });
 
-            Assert.IsNull(new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object).Resolve(character, 1));
+            Assert.IsNull(new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1));
         }
 
         [TestMethod]
@@ -264,7 +293,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.TryAdd(100, new CharacterSkill { SkillVNum = 100, Skill = baseSkill });
             skills.TryAdd(101, new CharacterSkill { SkillVNum = 101, Skill = upgrade });
 
-            Assert.AreEqual((short)539, new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object).Resolve(character, 1)?.Effect);
+            Assert.AreEqual((short)539, new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1)?.Effect);
         }
 
         private const short BaseSkill = 100;
@@ -296,7 +325,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 });
             }
 
-            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), new NpcCombatCatalog(new(), new(), bCards, new()), _cards.Object).Resolve(character, 1);
+            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), new NpcCombatCatalog(new(), new(), bCards, new()), _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1);
             return resolved?.BCards.ToList() ?? throw new InvalidOperationException();
         }
 
@@ -368,7 +397,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             skills.Clear();
             skills.TryAdd(100, new CharacterSkill { SkillVNum = 100, Skill = _skills[100] });
 
-            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object);
+            var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), _catalog, _cards.Object, new PartnerSkillMultiplierService());
             Assert.IsNull(resolver.Resolve(character, 999));
         }
     }
