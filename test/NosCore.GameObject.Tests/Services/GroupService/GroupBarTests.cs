@@ -58,6 +58,18 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Assert.AreEqual((short)2, Bar().Morph);
         }
 
+        [TestMethod]
+        public void AMemberBarCarriesTheCurrentHpAndMp()
+        {
+            _member.Character.Hp = 40;
+            _member.Character.Mp = 30;
+
+            var bar = Bar();
+
+            Assert.AreEqual(40, bar.HpLoad);
+            Assert.AreEqual(30, bar.MpLoad);
+        }
+
         private PstPacket Bar()
         {
             var group = new Group(GroupType.Group, World.SessionGroupFactory) { GroupId = new IdService<Group>(1).GetNextId() };

@@ -172,7 +172,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var bar = await alice.ExpectSinceAsync(formed, BarsOf(bob), "Bob's bars");
             Assert.AreEqual(100 * 100 / MostHp, bar.HpLeft, "the part of his HP he has left");
-            Assert.AreEqual(MostHp, bar.HpLoad);
+            Assert.AreEqual(100, bar.HpLoad, "the HP he has left");
         }
 
         [TestMethod]

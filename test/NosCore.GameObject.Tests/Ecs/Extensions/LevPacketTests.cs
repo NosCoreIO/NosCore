@@ -65,6 +65,14 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             Assert.AreEqual(7, lev.JobLevelXp);
         }
 
+        [TestMethod]
+        public void APlayerWithoutAHeroLevelGetsAHeroBarSizeOfOne()
+        {
+            _session.Character.HeroLevel = 0;
+
+            Assert.AreEqual(1, Lev().HeroXpLoad);
+        }
+
         private LevPacket Lev() => World.Create<LevelService>().GenerateLev(_session.Character);
     }
 }
