@@ -179,7 +179,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
             {
-                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, ItemType = itemType }
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, IsSoldable = true, ItemType = itemType }
             });
             var item = itemBuilder.Create(1, 1);
             item.BoundCharacterId = Session.Character.CharacterId;
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
             {
-                new Item { Type = NoscorePocketType.Etc, VNum = 1, IsTradable = true }
+                new Item { Type = NoscorePocketType.Etc, VNum = 1, IsTradable = true, IsSoldable = true }
             });
             for (short slot = 0; slot < 3; slot++)
             {
@@ -231,6 +231,40 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
         private void TheShopWindowShouldBeClosed() =>
             Assert.IsTrue(Session.LastPackets.OfType<ShopEndPacket>().Any());
+
+        [TestMethod]
+        public async Task AnItemThatCannotBeSoldKeepsTheShopClosed()
+        {
+            await new Spec("An item that cannot be sold keeps the shop closed")
+                .Given(CharacterHasTradableItemsThatCannotBeSold)
+                .WhenAsync(CreatingShop)
+                .Then(ShouldReceiveItemsNotForSellError)
+                .And(TheShopWindowShouldBeClosed)
+                .And(ShopShouldNotBeCreated)
+                .ExecuteAsync();
+        }
+
+        private void CharacterHasTradableItemsThatCannotBeSold()
+        {
+            var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
+            {
+                new Item { Type = NoscorePocketType.Etc, VNum = 1, IsTradable = true, IsSoldable = false }
+            });
+            for (short slot = 0; slot < 3; slot++)
+            {
+                Session.Character.InventoryService.AddItemToPocket(
+                    InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0), NoscorePocketType.Etc, slot);
+            }
+
+            Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private void ShouldReceiveItemsNotForSellError()
+        {
+            var packet = Session.LastPackets.OfType<SayiPacket>().Single();
+            Assert.AreEqual(SayColorType.Red, packet.Type);
+            Assert.AreEqual(Game18NConstString.ContainsItemsNotForSell, packet.Message);
+        }
 
         [TestMethod]
         public async Task ClickingAnOpenShopListsItsItems()
@@ -319,7 +353,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             var items = new List<ItemDto>
             {
-                new Item { Type = NoscorePocketType.Etc, VNum = 1, IsTradable = true }
+                new Item { Type = NoscorePocketType.Etc, VNum = 1, IsTradable = true, IsSoldable = true }
             };
             var itemBuilder = World.CreateItemGenerator(items);
 

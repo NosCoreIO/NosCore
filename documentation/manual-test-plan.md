@@ -3726,6 +3726,9 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
       "Reputation reduced: -N" in red, with N the difference; the same value shows nothing
 - [ ] Give a player `$SetGold` up to the gold cap and have them open a private shop; buying from
       it shows the client's "Trade failed because shop owner has too much money." and no gold moves
+- [ ] Put an item that can be traded but not sold to an NPC (Altair's Heart, 1250) in a private
+      shop and open it: chat shows "You have items that cannot be sold in your shop!" in red, the
+      shop window closes and no shop sign appears; the same shop with a Small Health Potion opens
 
 ### NosMall deliveries
 
