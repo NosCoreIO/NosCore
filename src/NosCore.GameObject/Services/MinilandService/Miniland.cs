@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Dto;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
 using System;
 
@@ -24,7 +25,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 Name = CharacterName,
                 MinilandMessage = MinilandMessage,
                 DailyVisitCount = DailyVisitCount,
-                Unknown2 = 0,
+                Unknown2 = 10,
                 VisitCount = VisitCount
             };
         }
@@ -36,11 +37,11 @@ namespace NosCore.GameObject.Services.MinilandService
                 WelcomeMusicInfo = WelcomeMusicInfo,
                 DailyVisitCount = DailyVisitCount,
                 VisitCount = VisitCount,
-                Unknown2 = 0,
-                Unknown3 = 0,
+                Unknown2 = 100,
+                Unknown3 = 10,
                 MinilandPoint = MinilandPoint,
                 MinilandState = State,
-                MinilandWelcomeMessage = MinilandMessage ?? "", //todo this has a default value in number in the new mlinfo
+                MinilandWelcomeMessage = MinilandMessage ?? ((short)Game18NConstString.Welcome).ToString(),
                 WelcomeMusicInfo2 = WelcomeMusicInfo
             };
         }
