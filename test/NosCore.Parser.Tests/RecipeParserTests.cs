@@ -220,5 +220,58 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(1897, recipe.MapNpcId);
             Assert.IsNull(recipe.ScrollVNum);
         }
+
+        [TestMethod]
+        public async Task AnNpcNeverAskedForARecipeTakesTheMaterialsAnotherNpcShows()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10), (2097, 5)),
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1895),
+                Captured.Makes(1002)));
+
+            CollectionAssert.AreEquivalent(new[] { 1897, 1895 }, _savedRecipes.Select(s => s.MapNpcId ?? 0).ToList());
+            Assert.IsTrue(_savedRecipes.All(s => s.ItemVNum == 1002 && s.Amount == 10));
+            Assert.AreEqual(4, _savedItems.Count);
+            Assert.AreEqual(2, _savedItems.Select(s => s.RecipeId).Distinct().Count());
+        }
+
+        [TestMethod]
+        public async Task ALateAnswerShownOnceIsOutvotedByTheOtherNpcs()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(1, (2102, 5)),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10)),
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1895),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10))));
+
+            Assert.AreEqual(2, _savedRecipes.Count);
+            Assert.IsTrue(_savedRecipes.All(s => s.Amount == 10));
+            Assert.IsTrue(_savedItems.All(s => s.ItemVNum == 2029 && s.Amount == 10));
+        }
+
+        [TestMethod]
+        public async Task RecipesShownAsOftenOneWayAsTheOtherAreSkipped()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(1, (2102, 5)),
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1895),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10))));
+
+            Assert.AreEqual(0, _savedRecipes.Count);
+        }
     }
 }
