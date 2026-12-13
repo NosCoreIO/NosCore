@@ -87,7 +87,27 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
                 new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object,
                 new Mock<NosCore.GameObject.Services.FactionWarService.IFactionWarService>().Object,
                 ChannelService.Object, new NosCore.GameObject.Services.BattleService.RandomProvider(),
-                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>(),
+                Exchange = World.Create<NosCore.GameObject.Services.ExchangeService.ExchangeService>());
+        }
+
+        private NosCore.GameObject.Services.ExchangeService.IExchangeService Exchange;
+
+        [TestMethod]
+        public async Task ChangingMapClosesAnOpenTradeForBothSides()
+        {
+            var partner = await World.CreateSessionAsync();
+            Assert.IsTrue(Exchange.OpenExchange(Session.Character, partner.Character));
+            Session.LastPackets.Clear();
+            partner.LastPackets.Clear();
+
+            await Service.ChangeMapInstanceAsync(Session, World.GetBaseMap(1).MapInstanceId, 12, 12);
+
+            Assert.IsFalse(Session.Character.InExchange);
+            Assert.IsFalse(partner.Character.InExchange);
+            var closed = new NosCore.Packets.ServerPackets.Exchanges.ExcClosePacket { Type = ExchangeResultType.Failure };
+            PacketAssert.AreEqual(closed, Session.LastPackets.OfType<NosCore.Packets.ServerPackets.Exchanges.ExcClosePacket>().Single());
+            PacketAssert.AreEqual(closed, partner.LastPackets.OfType<NosCore.Packets.ServerPackets.Exchanges.ExcClosePacket>().Single());
         }
 
         [TestMethod]
