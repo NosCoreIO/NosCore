@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Ecs;
 using System;
 using System.Collections.Generic;
@@ -26,8 +27,50 @@ namespace NosCore.GameObject.Services.MateService
 {
     public class MateService(IDao<MateDto, long> mateDao, INpcMonsterCatalog npcMonsters,
         IIdService<Mate> mateIdService, IMateStatsService mateStatsService,
-        ILogger<MateService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateService
+        ILogger<MateService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+        IPartnerSkillCatalog partnerSkillCatalog) : IMateService
     {
+        private const short NewMateLoyalty = 1000;
+
+        public async Task GiveAsync(PlayerComponentBundle owner, short vnum, MateType mateType, byte level)
+        {
+            if (npcMonsters.GetNpcMonster(vnum) is not { } monster)
+            {
+                return;
+            }
+
+            var joins = !owner.Mates.Values.Any(m => m.MateType == mateType && m.IsTeamMember);
+            var row = await mateDao.TryInsertOrUpdateAsync(new MateDto
+            {
+                CharacterId = owner.CharacterId,
+                VNum = (short)monster.NpcMonsterVNum,
+                MateType = mateType,
+                Level = level,
+                Loyalty = NewMateLoyalty,
+                Hp = monster.MaxHp,
+                Mp = monster.MaxMp,
+                IsSummonable = true,
+                IsTeamMember = joins
+            });
+            if (row == null)
+            {
+                return;
+            }
+
+            var mate = Adopt(row, monster, owner.Mates.Values);
+            owner.Mates[mate.MateTransportId] = mate;
+            if (joins)
+            {
+                var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, owner.MapInstance.Map, new[] { mate })[0];
+                await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
+                await owner.SendPacketAsync(mate.GenerateCond());
+            }
+
+            await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
+            await owner.SendPacketAsync(owner.GeneratePinit());
+            await owner.SendPacketsAsync(owner.Mates.Values.Where(m => m.IsTeamMember).Select(m => m.GeneratePst()));
+        }
+
         public Task<List<Mate>> LoadAsync(long characterId)
         {
             var rows = mateDao.Where(s => s.CharacterId == characterId)?.ToList() ?? new List<MateDto>();

@@ -8,26 +8,24 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.PacketHandlers.Command;
-using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Tests.Shared;
-using SpecLight;
-using System;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Command
 {
+    // How long a buff lasts and how it shows is tested on BuffService; these check what the command asks of it.
     [TestClass]
     public class BuffCommandPacketHandlerTests
     {
-        private const short CardId = 378;
+        private const short CardId = 140;
         private TestWorld World;
-        private BuffService Buffs;
-        private BuffCommandPacketHandler Handler;
         private ClientSession Session;
+        private Mock<IBuffService> Buffs;
+        private readonly BCardDto[] CardEffects = [new BCardDto { CardId = CardId }];
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -36,43 +34,26 @@ namespace NosCore.PacketHandlers.Tests.Command
             Session = await World.CreateSessionAsync();
             var cards = World.Freeze<Mock<ICardCatalog>>();
             cards.Setup(c => c.GetCard(CardId)).Returns(new CardDto { CardId = CardId, Duration = 6000 });
-            cards.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns(Array.Empty<BCardDto>());
-            Buffs = World.Create<BuffService>();
-            World.Inject<IBuffService>(Buffs);
-            Handler = World.Create<BuffCommandPacketHandler>();
+            cards.Setup(c => c.GetCardBCards(CardId)).Returns(CardEffects);
+            Buffs = World.Freeze<Mock<IBuffService>>();
         }
 
         [TestMethod]
-        public async Task TheGameMasterGetsTheBuffForItsDuration()
+        public async Task TheGameMasterBuffsItselfWithTheCard()
         {
-            await new Spec("The game master gets the buff for as long as the card lasts")
-                .WhenAsync(Buffing_, CardId)
-                .Then(TheBuffShouldLast_Seconds, 600)
-                .And(ItsIconShouldShow)
-                .ExecuteAsync();
+            await World.Create<BuffCommandPacketHandler>().ExecuteAsync(new BuffCommandPacket { CardId = CardId }, Session);
+
+            var id = Session.Character.VisualId;
+            Buffs.Verify(s => s.ApplyAsync(It.Is<IAliveEntity>(t => t.VisualId == id), It.Is<CardDto>(c => c.CardId == CardId),
+                CardEffects, It.Is<IAliveEntity>(c => c.VisualId == id), -1), Times.Once);
         }
 
         [TestMethod]
-        public async Task AnUnknownCardChangesNothing()
+        public async Task AnUnknownCardGivesNoBuff()
         {
-            await new Spec("An unknown card gives no buff")
-                .WhenAsync(Buffing_, (short)9999)
-                .Then(TheGameMasterShouldHaveNoBuff)
-                .ExecuteAsync();
+            await World.Create<BuffCommandPacketHandler>().ExecuteAsync(new BuffCommandPacket { CardId = 9999 }, Session);
+
+            Buffs.VerifyNoOtherCalls();
         }
-
-        private Task Buffing_(short cardId) => Handler.ExecuteAsync(new BuffCommandPacket { CardId = cardId }, Session);
-
-        private void TheBuffShouldLast_Seconds(int seconds)
-        {
-            var buff = Buffs.GetActiveBuffs(Session.Character).Single();
-            Assert.AreEqual((CardId, seconds), (buff.CardId, (int)(buff.ExpiresAt - World.Clock.GetCurrentInstant()).TotalSeconds));
-        }
-
-        private void ItsIconShouldShow() =>
-            Assert.AreEqual(CardId, Session.Character.MapInstance.LastPackets.OfType<BfPacket>().Single().Buff?.BuffId);
-
-        private void TheGameMasterShouldHaveNoBuff() =>
-            Assert.IsFalse(Buffs.GetActiveBuffs(Session.Character).Any());
     }
 }

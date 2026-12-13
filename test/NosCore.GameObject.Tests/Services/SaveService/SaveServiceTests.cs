@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                     new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>()),
                     new NosCore.Core.Services.IdService.IdService<NosCore.GameObject.Services.MateService.Mate>(2000000),
                     World.Create<NosCore.GameObject.Services.MateService.MateStatsService>(),
-                    NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log),
+                    NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new())),
                 new DaoTransactionScope(contextBuilder),
                 StaticBuffs);
             Service = Build(titleDao);

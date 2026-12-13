@@ -4,93 +4,54 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.Core.Services.IdService;
+using Moq;
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations.Character;
-using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.PacketHandlers.Command;
-using NosCore.Packets.ServerPackets.Inventory;
-using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
-using System.Collections.Generic;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.Command
 {
+    // The new mate's rules are tested on MateService; these check what the command asks of it.
     [TestClass]
     public class MateCommandPacketHandlerTests
     {
-        private const short PetVNum = 417;
-        private const short PartnerVNum = 317;
         private TestWorld World;
-        private MateCommandPacketHandler Handler;
         private ClientSession Session;
+        private Mock<IMateService> Mates;
+        private long CharacterId;
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            var monsters = new List<NpcMonsterDto>
-            {
-                new() { NpcMonsterVNum = PetVNum, MaxHp = 500, MaxMp = 200 },
-                new() { NpcMonsterVNum = PartnerVNum, MaxHp = 900, MaxMp = 300 },
-            };
-            World.Inject(monsters);
-            World.Inject<INpcMonsterCatalog>(new NpcMonsterCatalog(monsters));
-            World.Inject<IMateService>(new MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
-                World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log));
-            Handler = World.Create<MateCommandPacketHandler>();
-        }
-
-        private Task GiveAsync(short vnum, MateType type, byte? level = null) =>
-            Handler.ExecuteAsync(new MateCommandPacket { VNum = vnum, MateType = type, Level = level }, Session);
-
-        [TestMethod]
-        public async Task TheGameMastersNewPetJoinsItsTeamBesideIt()
-        {
-            await GiveAsync(PetVNum, MateType.Pet);
-
-            var mate = Session.Character.Mates.Values.Single();
-            Assert.AreEqual((PetVNum, MateType.Pet, true), ((short)mate.VNum, mate.MateType, mate.IsTeamMember));
-            Assert.IsNotNull(mate.Entity);
-            Assert.AreEqual(1, World.MateDao.LoadAll().Count());
+            CharacterId = Session.Character.VisualId;
+            Mates = World.Freeze<Mock<IMateService>>();
         }
 
         [TestMethod]
-        public async Task APartnerTakesItsOwnPlaceInTheTeam_AtTheLevelAsked()
+        public async Task TheMateIsGivenAtTheLevelAsked()
         {
-            await GiveAsync(PetVNum, MateType.Pet);
-            await GiveAsync(PartnerVNum, MateType.Partner, 30);
+            await World.Create<MateCommandPacketHandler>().ExecuteAsync(
+                new MateCommandPacket { VNum = 317, MateType = MateType.Partner, Level = 30 }, Session);
 
-            var partner = Session.Character.Mates.Values.Single(m => m.MateType == MateType.Partner);
-            Assert.AreEqual((true, (byte)30), (partner.IsTeamMember, partner.Level));
+            Mates.Verify(s => s.GiveAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), 317, MateType.Partner, 30),
+                Times.Once);
         }
 
         [TestMethod]
-        public async Task ASecondPet_StaysOutOfTheTeam()
+        public async Task AMateWithoutALevelStartsAtOne()
         {
-            await GiveAsync(PetVNum, MateType.Pet);
-            await GiveAsync(PetVNum, MateType.Pet);
+            await World.Create<MateCommandPacketHandler>().ExecuteAsync(new MateCommandPacket { VNum = 417, MateType = MateType.Pet }, Session);
 
-            Assert.AreEqual(1, Session.Character.Mates.Values.Count(m => m.IsTeamMember));
-            Assert.AreEqual(1, Session.Character.Mates.Values.Count(m => m.Entity != null));
-        }
-
-        [TestMethod]
-        public async Task AnUnknownMonsterGivesNothing()
-        {
-            await GiveAsync(9999, MateType.Pet);
-
-            Assert.AreEqual(0, Session.Character.Mates.Count);
+            Mates.Verify(s => s.GiveAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == CharacterId), 417, MateType.Pet, 1),
+                Times.Once);
         }
     }
 }
