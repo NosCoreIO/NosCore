@@ -179,6 +179,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.DodgeAndDefencePercentAct8MonsterDamageTakenReduced, (byte)8)]
+        [DataRow(BCardEffect.Act9MonsterDamageTakenReduced, (byte)9)]
+        [DataRow(BCardEffect.Act10MonsterDamageTakenReduced, (byte)10)]
+        public void EachActsDamageTakenCardOnlyCountsInThatAct(BCardEffect effect, byte act)
+        {
+            Character.MapInstance.ExpansionAct = (byte)(act == 10 ? 8 : act + 1);
+            Assert.AreEqual(0, StatsWith(effect, 4).MonsterDamageTakenReducedPercent);
+
+            Character.MapInstance.ExpansionAct = act;
+            Assert.AreEqual(4, StatsWith(effect, 4).MonsterDamageTakenReducedPercent);
+
+            Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+            Assert.AreEqual(0, StatsWith(effect, 4).MonsterDamageTakenReducedPercent);
+        }
+
+        [TestMethod]
+        public void GlacernonPvpPenaltiesAndDamageCardsCountInGlacernon()
+        {
+            Assert.AreEqual(0, StatsWith(BCardEffect.GlacernonPvpAttackReduced, 20).PvpAttackPercent);
+            Assert.AreEqual(0, StatsWith(BCardEffect.GlacernonPvpDamageIncreased, 15).PvpAttackPercent);
+
+            Character.MapInstance.IsAct4 = true;
+
+            Assert.AreEqual(-20, StatsWith(BCardEffect.GlacernonPvpAttackReduced, 20).PvpAttackPercent);
+            Assert.AreEqual(15, StatsWith(BCardEffect.GlacernonPvpDamageIncreased, 15).PvpAttackPercent);
+        }
+
+        [TestMethod]
         public void TheActBonusesSkipRaids()
         {
             Character.MapInstance.ExpansionAct = 10;

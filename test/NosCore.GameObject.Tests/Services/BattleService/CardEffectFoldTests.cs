@@ -29,7 +29,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const int Dodge = 50;
         private const int ElementRate = 20;
 
-        private static CombatStats StatsWith(params BCardDto[] bCards)
+        private static CombatStats StatsWith(params BCardDto[] bCards) => StatsOf(1, bCards);
+
+        private static CombatStats StatsOf(byte element, params BCardDto[] bCards)
         {
             var monster = new NpcMonsterDto
             {
@@ -43,7 +45,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 MagicDefence = Defence,
                 DefenceDodge = Dodge,
                 DistanceDefenceDodge = Dodge,
-                Element = 1,
+                Element = element,
                 ElementRate = ElementRate,
             };
 
@@ -321,6 +323,45 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void ElementCardsOnlyCountForTheBearersElement(BCardEffect effect, int expected)
         {
             Assert.AreEqual(expected, StatsWith(Card(effect)).ElementRate);
+        }
+
+        [TestMethod]
+        [DataRow((byte)2, BCardEffect.ElementWaterIncreased, ElementRate + 10)]
+        [DataRow((byte)2, BCardEffect.ElementWaterDecreased, ElementRate - 10)]
+        [DataRow((byte)2, BCardEffect.IncreaseDamageWaterIncreased, ElementRate + 10)]
+        [DataRow((byte)2, BCardEffect.IncreaseDamageWaterDecreased, ElementRate - 10)]
+        [DataRow((byte)2, BCardEffect.ElementFireIncreased, ElementRate)]
+        [DataRow((byte)3, BCardEffect.ElementLightIncreased, ElementRate + 10)]
+        [DataRow((byte)3, BCardEffect.ElementLightDecreased, ElementRate - 10)]
+        [DataRow((byte)3, BCardEffect.IncreaseDamageLightIncreased, ElementRate + 10)]
+        [DataRow((byte)3, BCardEffect.IncreaseDamageLightDecreased, ElementRate - 10)]
+        [DataRow((byte)3, BCardEffect.ElementDarkIncreased, ElementRate)]
+        [DataRow((byte)4, BCardEffect.ElementDarkIncreased, ElementRate + 10)]
+        [DataRow((byte)4, BCardEffect.ElementDarkDecreased, ElementRate - 10)]
+        [DataRow((byte)4, BCardEffect.IncreaseDamageDarkIncreased, ElementRate + 10)]
+        [DataRow((byte)4, BCardEffect.IncreaseDamageDarkDecreased, ElementRate - 10)]
+        [DataRow((byte)4, BCardEffect.ElementAllIncreased, ElementRate + 10)]
+        [DataRow((byte)0, BCardEffect.ElementAllIncreased, ElementRate + 10)]
+        [DataRow((byte)0, BCardEffect.ElementFireIncreased, ElementRate)]
+        public void ElementCardsFollowEachElement(byte element, BCardEffect effect, int expected)
+        {
+            Assert.AreEqual(expected, StatsOf(element, Card(effect)).ElementRate);
+        }
+
+        [TestMethod]
+        [DataRow((byte)2, BCardEffect.ElementPercentageIncreaseWaterElement, 10)]
+        [DataRow((byte)2, BCardEffect.ElementPercentageDecreaseWaterElement, -10)]
+        [DataRow((byte)2, BCardEffect.ElementPercentageIncreaseFireElement, 0)]
+        [DataRow((byte)3, BCardEffect.ElementPercentageIncreaseLightElement, 10)]
+        [DataRow((byte)3, BCardEffect.ElementPercentageDecreaseLightElement, -10)]
+        [DataRow((byte)4, BCardEffect.ElementPercentageIncreaseShadowElement, 10)]
+        [DataRow((byte)4, BCardEffect.ElementPercentageDecreaseShadowElement, -10)]
+        [DataRow((byte)4, BCardEffect.ElementPercentageIncreaseLightElement, 0)]
+        [DataRow((byte)0, BCardEffect.ElementPercentageIncreaseAllElements, 10)]
+        [DataRow((byte)0, BCardEffect.ElementPercentageIncreaseFireElement, 0)]
+        public void ElementPercentageCardsFollowEachElement(byte element, BCardEffect effect, int expected)
+        {
+            Assert.AreEqual(expected, StatsOf(element, Card(effect)).ElementPercent);
         }
 
         [TestMethod]
