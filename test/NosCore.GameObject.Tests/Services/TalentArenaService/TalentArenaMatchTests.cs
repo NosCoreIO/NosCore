@@ -16,6 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
@@ -65,6 +66,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _arena = World.GetBaseMap(TestWorld.TestMapId);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             var scripts = World.Freeze<Mock<IScriptedInstanceService>>();

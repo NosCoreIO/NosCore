@@ -51,7 +51,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
         IRandomProvider random,
         IClock clock,
         Wolverine.IMessageBus messageBus,
-        ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time)
+        ILogger<RainbowBattleService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
+        IItemDeliveryService itemDelivery)
         : IRainbowBattleService, ISingletonService
     {
         public const string Script = "rainbow-battle";
@@ -393,17 +394,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
         private async Task RewardAsync(PlayerComponentBundle player, short vNum, short amount)
         {
-            var item = itemGenerationService.Create(vNum, amount);
-            var added = player.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, player.CharacterId));
-            if (added is not { Count: > 0 })
-            {
-                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return;
-            }
-
-            await player.SendPacketAsync(added.GeneratePocketChange());
-            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                2, vNum.ToString(), amount));
+            await itemDelivery.DeliverAsync(player, itemGenerationService.Create(vNum, amount), ItemOverflow.Refuse);
         }
 
         private async Task ReturnAsync(ClientSession session)

@@ -20,6 +20,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Enumerations;
@@ -74,6 +75,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _map = World.GetBaseMap(TestWorld.TestMapId);
             _mapChange = World.Freeze<Mock<IMapChangeService>>();
             _bus = World.Freeze<Mock<IMessageBus>>();

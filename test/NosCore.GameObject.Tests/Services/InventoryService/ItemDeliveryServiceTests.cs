@@ -20,7 +20,11 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.InventoryService
@@ -242,6 +246,61 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
             Assert.AreEqual(1, Kept(1012));
             ErrorWasLogged();
+        }
+
+        [TestMethod]
+        public async Task ARefusedRewardThatDoesNotFitStaysOutOfTheBagAndTheParcelBox()
+        {
+            FillMain();
+            _session.LastPackets.Clear();
+
+            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
+                ItemOverflow.Refuse);
+
+            Assert.IsFalse(landed);
+            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
+            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+            Assert.IsFalse(_session.LastPackets.OfType<IvnPacket>().Any());
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace),
+                _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ARefusedRewardThatFitsLandsWithItsLine()
+        {
+            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
+                ItemOverflow.Refuse);
+
+            Assert.IsTrue(landed);
+            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual((short)1012, _session.LastPackets.OfType<IvnPacket>().Single().IvnSubPackets.NotNull().Single().VNum);
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
+                2, "1012", (short)5), _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AGivenLineReplacesTheOneNamingTheItem()
+        {
+            var line = _session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived);
+
+            await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
+                ItemOverflow.Parcel, line);
+
+            Assert.AreSame(line, _session.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task AParcelledRewardThatDoesNotFitReachesTheParcelBoxWithoutALine()
+        {
+            FillMain();
+            _session.LastPackets.Clear();
+
+            var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
+                ItemOverflow.Parcel, _session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
+
+            Assert.IsFalse(landed);
+            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
+            Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any());
         }
 
         private List<HeldParcel> Held()

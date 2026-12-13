@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
             _gameEvents = new Mock<IGameEventDispatcher>();
             _service = new GameObject.Services.CollectService.CollectService(catalog.Object,
                 World.GenerateItemProvider(), World.Clock, _gameEvents.Object, (_quests = new Mock<IQuestService>()).Object,
-                (_random = new Mock<IRandomProvider>()).Object);
+                (_random = new Mock<IRandomProvider>()).Object, World.Create<ItemDeliveryService>());
         }
 
         [TestMethod]
