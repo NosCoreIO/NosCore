@@ -23,6 +23,7 @@ namespace NosCore.GameObject.Services.BroadcastService
         IPacketSender? GetSenderByChannelId(string channelId);
         IPacketSender? GetSenderByCharacterId(long characterId);
         ClientSession? GetSessionByCharacterId(long characterId);
+        ClientSession? GetClientSessionOnMap(Guid mapInstanceId, long characterId);
         ClientSession? GetSession(Func<ClientSession, bool> predicate);
         IEnumerable<ClientSession> GetSessions(Func<ClientSession, bool>? predicate = null);
         IEnumerable<SessionInfo> GetSessionsByMapInstance(Guid mapInstanceId);

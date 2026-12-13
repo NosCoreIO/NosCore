@@ -434,14 +434,10 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         switch (visualType)
         {
             case VisualType.Player:
-                foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(entity.MapInstanceId))
-                {
-                    if (session.HasPlayerEntity && session.Character.VisualId == visualId)
-                    {
-                        return session.Character;
-                    }
-                }
-                return null;
+                return sessionRegistry.GetClientSessionOnMap(entity.MapInstanceId, visualId) is { } client
+                    && client.TryGetCharacter(out var player) && player.VisualId == visualId
+                        ? player
+                        : null;
             case VisualType.Monster:
                 foreach (var monster in map.EnumerateMonsters())
                 {
