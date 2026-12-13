@@ -39,7 +39,7 @@ public static class InventoryPackets
         Type = pocket.ToPocketType(),
         IvnSubPackets = inventory.Values.Where(i => i.Type == pocket)
             .OrderBy(i => i.Slot)
-            .Select(i => i.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), i.Slot).ShapedForInv(pocket.ToPocketType()))
+            .Select(i => i.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), i.Slot))
             .ToList()
     };
 
@@ -173,11 +173,6 @@ public static class InventoryPackets
                         logLanguageLocalizer[LogLanguageKey.POCKETTYPE_UNKNOWN]);
                     break;
             }
-        }
-
-        foreach (var pocket in new[] { inv0, inv1, inv2, inv3, inv6, inv7, inv9, inv10 })
-        {
-            pocket.IvnSubPackets?.ForEach(item => item.ShapedForInv(pocket.Type));
         }
 
         return new List<IPacket> { inv0, inv1, inv2, inv3, inv6, inv7, inv9, inv10 };

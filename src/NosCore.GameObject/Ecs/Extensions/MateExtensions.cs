@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 npc.Owner = mate.CharacterId;
                 npc.IsSitting = false;
                 npc.Morph = mate.Morph;
-                npc.Unknow2 = mate.MateType == MateType.Partner ? mate.PetSlot : null;
+                npc.PartnerSlot = mate.MateType == MateType.Partner ? mate.PetSlot : null;
                 npc.Name = mate.WireName();
                 npc.Title = mate.SpecialistName;
                 // The client fires a pet's skill bar only when it is marked.

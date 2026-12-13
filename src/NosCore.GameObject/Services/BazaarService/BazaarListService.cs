@@ -64,8 +64,8 @@ namespace NosCore.GameObject.Services.BazaarService
                         IsPackage = bzlink.BazaarItem.IsPackage,
                         Price = bzlink.BazaarItem.Price,
                         MinutesLeft = (long)(bzlink.BazaarItem.ExpiresAt() - now).TotalMinutes,
-                        Unknown1 = false,
-                        Unknown = 2,
+                        Unknown1 = 2,
+                        Unknown = 0,
                         Rarity = bzlink.ItemInstance.Rare,
                         Upgrade = bzlink.ItemInstance.Upgrade,
                         EInfo = infos.GetValueOrDefault(bzlink.ItemInstance.Id)

@@ -195,9 +195,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var secondPartner = mates.Last(s => s.MateType == MateType.Partner);
 
             Assert.IsNull((await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().Unknow2);
+                .GenerateIn().InNonPlayerSubPacket.NotNull().PartnerSlot);
             Assert.AreEqual((short)secondPartner.PetSlot, (await OutAsync(secondPartner))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().Unknow2);
+                .GenerateIn().InNonPlayerSubPacket.NotNull().PartnerSlot);
             Assert.AreEqual(1, secondPartner.PetSlot);
         }
 

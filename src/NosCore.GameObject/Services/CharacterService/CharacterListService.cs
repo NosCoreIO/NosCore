@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Services.CharacterService
                 (s.AccountId == session.Account.AccountId) && (s.State == CharacterState.Active) && s.ServerId == configuration.Value.ServerId) ?? [];
 
             // load characterlist packet for each character in Character
-            await session.SendPacketAsync(new ClistStartPacket { AllClassesAvailable = configuration.Value.AllClassAvailableOnCreate });
+            await session.SendPacketAsync(new ClistStartPacket { Mode = configuration.Value.AllClassAvailableOnCreate ? CharacterCreationMode.AllClasses : CharacterCreationMode.Default });
             foreach (var character in characters)
             {
                 var equipment = LoadWornItems(character.CharacterId);
