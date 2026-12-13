@@ -328,12 +328,21 @@ public static class PlayerBundleExtensions
     public static long GetBankWithdrawalFee(this PlayerComponentBundle player, IBankService bankService) =>
         player.HasBankVip ? 0 : bankService.GetWithdrawalFee(player.ReputIcon);
 
-    // The dignity a death or a failed instance costs, less the armour shells' reduction.
+    // The dignity a failed or abandoned instance costs, less the armour shells' reduction.
     public static short DignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,
+        IEquipmentStatsService equipmentStatsService) =>
+        player.ReducedDignityLoss(dignityService.GetDignityLoss(player.Level), equipmentStatsService);
+
+    // The dignity a death on a normal map costs, less the armour shells' reduction.
+    public static short DeathDignityPenalty(this PlayerComponentBundle player, IDignityService dignityService,
+        IEquipmentStatsService equipmentStatsService) =>
+        player.ReducedDignityLoss(dignityService.GetDeathDignityLoss(player.Level), equipmentStatsService);
+
+    private static short ReducedDignityLoss(this PlayerComponentBundle player, short loss,
         IEquipmentStatsService equipmentStatsService)
     {
         var reduction = Math.Clamp(equipmentStatsService.Resolve(player).DignityLossReduction, 0, 100);
-        return (short)(dignityService.GetDignityLoss(player.Level) * (100 - reduction) / 100);
+        return (short)(loss * (100 - reduction) / 100);
     }
 
     // Type 85 subtypes 21 and 22 on worn gear change the reputation a PvP death costs by a percentage.

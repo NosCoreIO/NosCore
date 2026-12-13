@@ -2885,7 +2885,8 @@ Two clients, A and B, in NosVille. A has a Small or Large Signpost (1084, 1085).
 
 The maximum comes from the parser, so re-run it on an existing database first.
 
-- [ ] Die a few times so dignity drops below 0 (each death costs the character's level, at most 50)
+- [ ] Die a few times so dignity drops below 0 (from level 10, each death costs the character's
+      level, at most 50)
 - [ ] `$CreateItem 2156` and use it: the reputation window shows dignity 100 higher, a green
       "Dignity increased: +100" line appears in chat, and the item is gone
 - [ ] `$CreateItem 2168` and use it: dignity lands on 100, and the chat line names only the
@@ -2895,8 +2896,10 @@ The maximum comes from the parser, so re-run it on an existing database first.
 
 ### Dignity lost on death
 
-- [ ] At level 8, die to a monster outside an arena or Glacernon: the chat says
-      "Dignity reduced: -8" and the reputation window shows dignity 8 lower
+- [ ] At level 8, die to a monster outside an arena or Glacernon: no dignity line appears in chat
+      and the reputation window shows the same dignity as before
+- [ ] At level 12, die the same way: the chat says "Dignity reduced: -12" and the reputation
+      window shows dignity 12 lower
 - [ ] At level 70, die the same way: the chat says "Dignity reduced: -50"
 - [ ] At -990 dignity, die at level 70: dignity stops at -1000 and the chat says
       "Dignity reduced: -10"
