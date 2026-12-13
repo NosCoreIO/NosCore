@@ -6,6 +6,8 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
@@ -16,7 +18,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.SubscriberCacheService;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.PacketHandlers.Chat;
+using NosCore.GameObject.Services.ChatService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -28,22 +30,21 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Chat
+namespace NosCore.GameObject.Tests.Services.ChatService
 {
     [TestClass]
-    public class BtkPacketHandlerTests
+    public class TalkToFriendTests
     {
         private TestWorld World;
-        private BtkPacketHandler Handler;
+        private NosCore.GameObject.Services.ChatService.ChatService Chat;
         private ClientSession Session;
         private ClientSession FriendSession;
         private Mock<IFriendHub> FriendHub;
         private Mock<IPubSubHub> PubSubHub;
         private Mock<ISerializer> Serializer;
         private Mock<ISessionRegistry> SessionRegistry;
-        private SubscriberCacheService SubscriberCache;
+        private NosCore.GameObject.Services.SubscriberCacheService.SubscriberCacheService SubscriberCache;
         private const long LeavingSessionId = 4242;
-        private readonly ILogger<BtkPacketHandler> Logger = new Mock<ILogger<BtkPacketHandler>>().Object;
         private const long OfflineFriendId = 99998;
         private const long DifferentChannelFriendId = 99997;
 
@@ -67,17 +68,20 @@ namespace NosCore.PacketHandlers.Tests.Chat
             Serializer.Setup(x => x.Serialize(It.IsAny<IPacket[]>()))
                 .Returns("serialized");
 
-            SubscriberCache = World.Create<SubscriberCacheService>();
+            SubscriberCache = World.Create<NosCore.GameObject.Services.SubscriberCacheService.SubscriberCacheService>();
             var channel = new Channel { ChannelId = 1, ClientName = "TestChannel", Host = "localhost" };
 
-            Handler = new BtkPacketHandler(
-                Logger,
+            Chat = new NosCore.GameObject.Services.ChatService.ChatService(
+                new Mock<ILogger<NosCore.GameObject.Services.ChatService.ChatService>>().Object,
+                World.LogLanguageLocalizer,
                 Serializer.Object,
                 FriendHub.Object,
                 PubSubHub.Object,
+                new Mock<IChannelHub>().Object,
                 SubscriberCache,
+                new Mock<IBlacklistCacheService>().Object,
                 channel,
-                World.LogLanguageLocalizer,
+                World.GameLanguageLocalizer,
                 SessionRegistry.Object,
                 World.Create<IPenaltyService>());
         }
@@ -257,48 +261,28 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
         private async Task SendingMessageToNonFriendAsync()
         {
-            await Handler.ExecuteAsync(new BtkPacket
-            {
-                CharacterId = 99999,
-                Message = "Hello friend!"
-            }, Session);
+            await Chat.TalkToFriendAsync(Session, 99999, "Hello friend!");
         }
 
         private async Task SendingMessageToOfflineFriendAsync()
         {
-            await Handler.ExecuteAsync(new BtkPacket
-            {
-                CharacterId = OfflineFriendId,
-                Message = "Hello friend!"
-            }, Session);
+            await Chat.TalkToFriendAsync(Session, OfflineFriendId, "Hello friend!");
         }
 
         private async Task SendingMessageToFriendAsync()
         {
-            await Handler.ExecuteAsync(new BtkPacket
-            {
-                CharacterId = FriendSession.Character.CharacterId,
-                Message = "Hello friend!"
-            }, Session);
+            await Chat.TalkToFriendAsync(Session, FriendSession.Character.CharacterId, "Hello friend!");
         }
 
         private async Task SendingMessageToFriendOnDifferentChannelAsync()
         {
-            await Handler.ExecuteAsync(new BtkPacket
-            {
-                CharacterId = DifferentChannelFriendId,
-                Message = "Hello friend!"
-            }, Session);
+            await Chat.TalkToFriendAsync(Session, DifferentChannelFriendId, "Hello friend!");
         }
 
         private async Task SendingLongMessageToFriendAsync()
         {
             var longMessage = new string('a', 100);
-            await Handler.ExecuteAsync(new BtkPacket
-            {
-                CharacterId = FriendSession.Character.CharacterId,
-                Message = longMessage
-            }, Session);
+            await Chat.TalkToFriendAsync(Session, FriendSession.Character.CharacterId, longMessage);
         }
 
         private void NoPacketShouldBeSent()

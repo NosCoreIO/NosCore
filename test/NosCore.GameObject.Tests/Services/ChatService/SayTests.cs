@@ -18,7 +18,7 @@ using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.Interfaces;
 using System.Collections.Generic;
-using NosCore.PacketHandlers.Chat;
+using NosCore.GameObject.Services.ChatService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -27,13 +27,13 @@ using SpecLight;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Chat
+namespace NosCore.GameObject.Tests.Services.ChatService
 {
     [TestClass]
-    public class ClientSayPacketHandlerTests
+    public class SayTests
     {
         private TestWorld World;
-        private ClientSayPacketHandler Handler;
+        private NosCore.GameObject.Services.ChatService.ChatService Chat;
         private ClientSession Session;
         private ClientSession Onlooker;
         private Mock<IBlacklistCacheService> BlacklistCache;
@@ -44,11 +44,11 @@ namespace NosCore.PacketHandlers.Tests.Chat
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            World.Inject<IPenaltyService>(World.Create<PenaltyService>());
+            World.Inject<IPenaltyService>(World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>());
             BlacklistCache = World.Freeze<Mock<IBlacklistCacheService>>();
             BlacklistCache.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>()))
                 .ReturnsAsync(new List<CharacterRelationStatus>());
-            Handler = World.Create<ClientSayPacketHandler>();
+            Chat = World.Create<NosCore.GameObject.Services.ChatService.ChatService>();
         }
 
         [TestMethod]
@@ -224,18 +224,12 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
         private async Task SendingSayMessage()
         {
-            await Handler.ExecuteAsync(new ClientSayPacket
-            {
-                Message = "Hello everyone!"
-            }, Session);
+            await Chat.SayAsync(Session, "Hello everyone!");
         }
 
         private async Task SendingEmptyMessage()
         {
-            await Handler.ExecuteAsync(new ClientSayPacket
-            {
-                Message = ""
-            }, Session);
+            await Chat.SayAsync(Session, "");
         }
 
         private void HandlerShouldCompleteSuccessfully()
