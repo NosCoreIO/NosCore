@@ -164,6 +164,7 @@ namespace NosCore.Parser.Parsers
                 if (_listPortals1.Any(s =>
                         (s.SourceMapId == map) && (s.SourceX == portal.SourceX) && (s.SourceY == portal.SourceY)
                         && (s.DestinationMapId == portal.DestinationMapId))
+                    || portal.DestinationMapId == portal.SourceMapId
                     || maps.All(s => s.MapId != portal.SourceMapId)
                     || maps.All(s => s.MapId != portal.DestinationMapId))
                 {
@@ -199,6 +200,9 @@ namespace NosCore.Parser.Parsers
                     && portal.SourceX == stale.SourceX && portal.SourceY == stale.SourceY
                     && maps.Any(m => m.MapId == portal.DestinationMapId && m.GridMapId == stale.DestinationMapId)))
                 .ToList();
+            // A gp leading to the map it is shown on is a portal of another map that the capture filed under
+            // the wrong one, so no portal leads to its own map.
+            regridded.AddRange(portalsdb.Where(stale => stale.SourceMapId == stale.DestinationMapId));
             if (regridded.Count > 0)
             {
                 await portalDao.TryDeleteAsync(regridded.Select(s => s.PortalId).ToList()).OrThrowAsync();
