@@ -40,7 +40,6 @@ public sealed class HitQueue(
     IBattleStatsProvider statsProvider,
     IBuffService buffService,
     IRegenerationService regenerationService,
-    IVitalityService vitalityService,
     IOnHitBuffService onHitBuffService,
     IDamageLeechService damageLeechService,
     IDamageReflectionService damageReflectionService,
@@ -120,14 +119,6 @@ public sealed class HitQueue(
 
     private static void Cancel(HitRequest request) =>
         request.Completion.TrySetResult(new HitOutcome(HitStatus.Cancelled, 0, SuPacketHitMode.SuccessAttack, false));
-
-    private async Task RefreshVitalityAsync(IAliveEntity entity)
-    {
-        if (entity is PlayerComponentBundle character)
-        {
-            await vitalityService.RefreshAndNotifyAsync(character);
-        }
-    }
 
     // async because the effects a blow carries are awaited below: they have to follow the
     // blow, not race it.
@@ -309,20 +300,6 @@ public sealed class HitQueue(
             if (target is PlayerComponentBundle hurtCharacter)
             {
                 regenerationService.NotifyDamaged(hurtCharacter);
-            }
-
-            if (!killed && request.Skill.Duration > 0 && request.Skill.BCards.Count > 0)
-            {
-                await buffService
-                    .ApplySkillBuffAsync(target, request.Skill.SkillVnum, request.Skill.Duration,
-                        request.Skill.BCards, request.Origin)
-                    ;
-
-                await RefreshVitalityAsync(target);
-                if (!ReferenceEquals(request.Origin, target))
-                {
-                    await RefreshVitalityAsync(request.Origin);
-                }
             }
 
             if (!killed && request.Skill.BCards.Count > 0)

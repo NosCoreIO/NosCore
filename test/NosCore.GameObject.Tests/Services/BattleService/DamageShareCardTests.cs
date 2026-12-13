@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var defender = new CombatStats { Level = 50 };
             var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
-                TargetType: 0, Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+                TargetType: 0, Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
             var plain = calculator.Calculate(attacker, defender, skill).Damage;
 
@@ -125,7 +125,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var attacker = new CombatStats { Level = 50, MinHit = 1000, MaxHit = 1000, HitRate = 5000, Morale = 50, IsPlayer = true };
             var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
-                TargetType: 0, Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+                TargetType: 0, Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
             LowLevelDamageTaken[] resistance = [new(4, -30)];
 
             var plain = calculator.Calculate(attacker, new CombatStats { Level = 50 }, skill).Damage;
@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var attacker = new CombatStats { Level = 50, MinHit = 1000, MaxHit = 1000, HitRate = 5000, Morale = 50, IsPlayer = true };
             var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
-                TargetType: 0, Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+                TargetType: 0, Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
             var plain = calculator.Calculate(attacker, new CombatStats { Level = 50 }, skill).Damage;
 
             Assert.AreEqual(plain, calculator.Calculate(attacker,

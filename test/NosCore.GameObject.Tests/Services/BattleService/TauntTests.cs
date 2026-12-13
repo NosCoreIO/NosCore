@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _outcome = await World.Create<HitQueue>().EnqueueAsync(new HitRequest(
                 Origin: _alice.Character,
                 Target: target,
-                Skill: new SkillInfo(230, 10, 100, 23, 527, 528, 1, TargetHitType.SingleTargetHit, 10, 0, 0, 0, 0, 30, bCards,
+                Skill: new SkillInfo(230, 10, 100, 23, 527, 528, 1, TargetHitType.SingleTargetHit, 10, 0, 0, 0, 30, bCards,
                     Kind: kind),
                 IsPrimaryTarget: true,
                 Completion: completion,

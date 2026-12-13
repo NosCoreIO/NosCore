@@ -534,6 +534,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static SkillInfo MakeSkill(TargetHitType hitType, byte range = 0, byte targetType = 0) => new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: hitType, Range: range, TargetRange: 2, TargetType: targetType,
-            Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
     }
 }

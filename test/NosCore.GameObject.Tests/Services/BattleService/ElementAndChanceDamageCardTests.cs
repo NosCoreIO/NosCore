@@ -157,7 +157,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static SkillInfo Skill(byte element) => new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
-            TargetType: 0, Element: element, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            TargetType: 0, Element: element, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
         private static readonly CombatStats Attacker = new()
         {

@@ -168,7 +168,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Describe(_monsterSkill, It.IsAny<SpPartnerRank>())).Returns(new SkillInfo(
                 SkillVnum: 567, CastId: 0, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: hitType, Range: 2, TargetRange: 4, TargetType: 1,
-                Element: 0, Duration: 0, MpCost: 0, BCards: cards));
+                Element: 0, MpCost: 0, BCards: cards));
             IAliveEntity monster = _monsters[0];
             IAliveEntity player = _caster.Character;
             _targetResolver.Setup(r => r.Resolve(monster, player, It.IsAny<SkillInfo>())).Returns(new[] { player });
@@ -358,7 +358,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(attacker, It.IsAny<long>())).Returns(new SkillInfo(
                 SkillVnum: 0, CastId: 0, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 1, TargetRange: 0, TargetType: 1,
-                Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()));
+                Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()));
         }
 
         private async Task ThePetAttacksAMonster()
@@ -392,7 +392,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(attacker, It.IsAny<long>())).Returns(new SkillInfo(
                 SkillVnum: 1880, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 1, TargetRange: 0, TargetType: 1,
-                Element: 0, Duration: 0, MpCost: 0, BCards: new[] { SelfAndOwnerCard }));
+                Element: 0, MpCost: 0, BCards: new[] { SelfAndOwnerCard }));
         }
 
         private bool IsTheCaster(IAliveEntity entity) =>
@@ -559,7 +559,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
                 SkillVnum: 1330, CastId: 1, Cooldown: 10, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleAoeTargetHit, Range: 0, TargetRange: 5, TargetType: 1,
-                Element: 0, Duration: 0, MpCost: 0, BCards: new[]
+                Element: 0, MpCost: 0, BCards: new[]
                 {
                     new BCardDto
                     {
@@ -635,7 +635,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
                 SkillVnum: 277, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 1,
-                Element: 0, Duration: 0, MpCost: 0, BCards: new[]
+                Element: 0, MpCost: 0, BCards: new[]
                 {
                     new BCardDto
                     {
@@ -658,7 +658,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
                 SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: hitType, Range: 0, TargetRange: 4, TargetType: targetType,
-                Element: 0, Duration: 0, MpCost: 0, BCards: Cards));
+                Element: 0, MpCost: 0, BCards: Cards));
         }
 
         private void TheSkillAroundTheCasterCarriesAnAmbushOf_(int damage)
@@ -667,7 +667,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
                 SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHitCombo, Range: 0, TargetRange: 4, TargetType: 1,
-                Element: 0, Duration: 0, MpCost: 0, BCards: new[]
+                Element: 0, MpCost: 0, BCards: new[]
                 {
                     new BCardDto
                     {

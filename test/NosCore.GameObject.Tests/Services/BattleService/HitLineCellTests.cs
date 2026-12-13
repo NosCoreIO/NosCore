@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static SkillInfo Skill(byte attackClass, byte targetType, TargetHitType hitType, byte targetRange = 0) => new(
             SkillVnum: 830, CastId: 3, Cooldown: 20, AttackAnimation: 13, CastEffect: 0, Effect: 4316,
             Type: attackClass, HitType: hitType, Range: 8, TargetRange: targetRange, TargetType: targetType,
-            Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
         private Task<bool> CastingOnAsync(IAliveEntity target) =>
             World.Create<GameObject.Services.BattleService.BattleService>()

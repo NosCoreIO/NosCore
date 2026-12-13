@@ -22,12 +22,6 @@ public interface IBuffService
 {
     Task ApplyAsync(IAliveEntity target, CardDto card, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster, int overrideDuration = -1);
 
-    // Convenience wrapper for skill-originated buffs: the skill itself doesn't come with
-    // a CardDto, so we use the skill's SkillVnum as the dedup key and the skill's
-    // Duration (in centiseconds) as the lifetime. BCards with Type=15 (Damage) are
-    // filtered out because damage is applied immediately, not as a lasting buff.
-    Task ApplySkillBuffAsync(IAliveEntity target, short skillVnum, short skillDuration, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster);
-
     // Stays until removed, through death included, and shows in the static buff bar.
     Task ApplyPermanentAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards);
 

@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213102340_AddWeaponAndArmourAmulets";
+    public override string LastMigrationId => "20261213105041_DropUnfilledSkillColumns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3727,9 +3727,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("CpCost")
                     .HasColumnType("smallint");
 
-                b.Property<short>("Duration")
-                    .HasColumnType("smallint");
-
                 b.Property<short>("Effect")
                     .HasColumnType("smallint");
 
@@ -3746,9 +3743,6 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<byte>("Kind")
-                    .HasColumnType("smallint");
-
-                b.Property<byte>("Level")
                     .HasColumnType("smallint");
 
                 b.Property<byte>("LevelMinimum")

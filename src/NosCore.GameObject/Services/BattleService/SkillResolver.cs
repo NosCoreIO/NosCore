@@ -200,7 +200,6 @@ public sealed class SkillResolver : ISkillResolver
             TargetRange: mob.BasicArea,
             TargetType: 1,
             Element: mob.Element,
-            Duration: 0,
             MpCost: 0,
             BCards: System.Array.Empty<BCardDto>());
     }
@@ -232,7 +231,6 @@ public sealed class SkillResolver : ISkillResolver
             TargetRange: main.TargetRange,
             TargetType: main.TargetType,
             Element: main.Element,
-            Duration: main.Duration,
             MpCost: main.MpCost,
             BCards: bCards,
             CellPattern: main.CellPattern,

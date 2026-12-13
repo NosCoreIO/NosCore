@@ -21,7 +21,6 @@ public sealed record BuffInstance(
     Instant StartedAt,
     Instant ExpiresAt,
     IReadOnlyList<BCardDto> BCards,
-    bool FromSkill = false,
     bool Static = false)
 {
     private static readonly Duration PulseStep = Duration.FromSeconds(2);
@@ -101,11 +100,6 @@ public sealed record BuffInstance(
         if (ExpiresAt <= now)
         {
             return true;
-        }
-
-        if (FromSkill)
-        {
-            return false;
         }
 
         if (SideEffectsDue(now))

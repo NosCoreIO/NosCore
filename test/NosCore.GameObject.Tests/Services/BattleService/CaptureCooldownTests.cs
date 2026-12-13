@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const long CastId = 16;
 
         private static readonly SkillInfo Capture = new(209, CastId, 150, 15, -1, 0, 0, TargetHitType.SingleTargetHit,
-            1, 0, 0, 0, 0, 10, new List<BCardDto>
+            1, 0, 0, 0, 10, new List<BCardDto>
             {
                 new() { Type = BCardEffect.CaptureCaptureAnimal.Type(), SubType = BCardEffect.CaptureCaptureAnimal.SubType() }
             });

@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var skill = new SkillInfo(SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0,
-                TargetType: 0, Element: 1, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+                TargetType: 0, Element: 1, MpCost: 0, BCards: Array.Empty<BCardDto>());
             int Hit(double roll, ChanceDamage[]? surge)
             {
                 var random = new Mock<IRandomProvider>();

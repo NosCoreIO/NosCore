@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SkillVnum: vnum, CastId: castId, Cooldown: 0, AttackAnimation: 11,
             CastEffect: 0, Effect: vnum == BasicAttack ? (short)4100 : (short)9000,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 2, TargetRange: 0, TargetType: 0,
-            Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
         private async Task TheCasterUses_(long[] castIds)
         {

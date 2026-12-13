@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static SkillInfo GroundSkill(byte targetRange) => new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.ZoneHit, Range: 8, TargetRange: targetRange, TargetType: 0,
-            Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
         [TestMethod]
         public async Task AGroundSkillHitsOnlyTheMonstersInsideItsArea()

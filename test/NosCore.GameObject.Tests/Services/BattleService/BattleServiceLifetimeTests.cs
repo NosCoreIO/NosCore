@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var skill = new SkillInfo(
                 SkillVnum: 1, CastId: 7, Cooldown: 6, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
-                Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+                Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
             var skillResolver = new Mock<ISkillResolver>();
             skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), 7L)).Returns(skill);
             var targetResolver = new Mock<ITargetResolver>();

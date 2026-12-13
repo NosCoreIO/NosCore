@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private static readonly SkillInfo MeleeSkill = new(
             SkillVnum: 1, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
             Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 0, TargetRange: 0, TargetType: 0,
-            Element: 0, Duration: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
+            Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>());
 
         private static readonly SkillInfo MagicSkill = MeleeSkill with { Type = 2 };
 

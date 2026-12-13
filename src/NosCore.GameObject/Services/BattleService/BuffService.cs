@@ -194,44 +194,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     // A card applied again while it still runs keeps pulsing on the rhythm it started with.
     private static BuffInstance Refresh(BuffInstance current, BuffInstance applied, Instant now) =>
-        current.ExpiresAt > now && !current.FromSkill && !current.Static
+        current.ExpiresAt > now && !current.Static
             ? applied with { StartedAt = current.StartedAt, PulsedUntil = current.PulsedUntil, AuraPulsedUntil = current.AuraPulsedUntil }
             : applied;
-
-    public async Task ApplySkillBuffAsync(IAliveEntity target, short skillVnum, short skillDuration, IReadOnlyList<BCardDto> bCards, IAliveEntity? caster)
-    {
-        if (skillDuration <= 0 || bCards.Count == 0)
-        {
-            return;
-        }
-
-        var lasting = bCards
-            .Where(b => b.Type != BCardType.CardType.Damage)
-            .ToArray();
-        if (lasting.Length == 0)
-        {
-            return;
-        }
-
-        var buffs = target.BuffState();
-        if (buffs == null)
-        {
-            return;
-        }
-
-        var now = clock.GetCurrentInstant();
-        var buff = new BuffInstance(
-            CardId: skillVnum,
-            BuffType: BuffType.Neutral,
-            Caster: caster,
-            StartedAt: now,
-            ExpiresAt: now.Plus(Duration.FromMilliseconds(skillDuration * 100)),
-            BCards: lasting,
-            FromSkill: true);
-
-        buffs.AddOrUpdate(skillVnum, buff, (_, _) => buff);
-        await NotifyMovementAsync(target, buff);
-    }
 
     public async Task ApplyPermanentAsync(PlayerComponentBundle target, CardDto card, IReadOnlyList<BCardDto> bCards)
     {
@@ -364,7 +329,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
 
             var removable = buffs
-                .Where(b => !b.Value.FromSkill && b.Value.BuffType == BuffType.Bad && b.Value.ExpiresAt > now
+                .Where(b => b.Value.BuffType == BuffType.Bad && b.Value.ExpiresAt > now
                     && cardCatalog.GetCard(b.Key) is { } card && card.Level <= bCard.FirstData)
                 .Select(b => b.Key)
                 .ToList();
@@ -389,7 +354,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var (cardId, buff) in buffs)
         {
-            if (!buff.FromSkill && cardCatalog.GetCard(cardId) is { } card && removes(buff, card)
+            if (cardCatalog.GetCard(cardId) is { } card && removes(buff, card)
                 && buffs.TryRemove(cardId, out var removed))
             {
                 await SendIconRemovalAsync(target, removed);
@@ -481,7 +446,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     // Only the bearer reads which card started or ended, and only for a card with a bf icon.
     private static Task AnnounceAsync(IAliveEntity target, BuffInstance buff, Game18NConstString message) =>
-        target is PlayerComponentBundle player && !buff.Static && !buff.FromSkill
+        target is PlayerComponentBundle player && !buff.Static
             ? player.SendPacketAsync(player.GenerateSayi(SayColorType.WhiteTimeout, message, CardArgument, buff.CardId.ToString()))
             : Task.CompletedTask;
 
@@ -497,7 +462,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
-        if (target.MapInstance == null || buff.FromSkill)
+        if (target.MapInstance == null)
         {
             return;
         }
@@ -623,7 +588,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
             await SendIconRemovalAsync(target, buff);
             await ApplyTimeoutBuffAsync(target, buff);
-            if (target is PlayerComponentBundle player && !buff.FromSkill)
+            if (target is PlayerComponentBundle player)
             {
                 await gameEvents.RaiseAsync(new BuffExpiredEvent(player, buff.CardId));
             }
@@ -640,7 +605,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     {
         foreach (var (cardId, buff) in buffs)
         {
-            if (buff.FromSkill || buff.ExpiresAt <= now || !buff.BCards.Any(BuffInstance.IsAura) || !buff.AuraDue(now)
+            if (buff.ExpiresAt <= now || !buff.BCards.Any(BuffInstance.IsAura) || !buff.AuraDue(now)
                 || !buffs.TryUpdate(cardId, buff with { AuraPulsedUntil = now }, buff)
                 || !bearer.IsAlive || bearer.MapInstance is not { } map)
             {
@@ -693,7 +658,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         List<(BCardDto BCard, long Times)>? spreads = null;
         foreach (var (cardId, buff) in buffs)
         {
-            if (buff.FromSkill || buff.ExpiresAt <= now || buff.PulsedUntil >= now)
+            if (buff.ExpiresAt <= now || buff.PulsedUntil >= now)
             {
                 continue;
             }
@@ -1269,11 +1234,6 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     private async Task ApplyTimeoutBuffAsync(IAliveEntity target, BuffInstance expired)
     {
-        if (expired.FromSkill)
-        {
-            return;
-        }
-
         var card = cardCatalog.GetCard(expired.CardId);
         if (card == null || card.TimeoutBuff == 0 || !randomProvider.RollsPercent(card.TimeoutBuffChance))
         {
@@ -1346,7 +1306,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         foreach (var (cardId, buff) in buffs)
         {
-            if (cardId != card.CardId && !buff.FromSkill && cardCatalog.GetCard(cardId)?.GroupId == card.GroupId
+            if (cardId != card.CardId && cardCatalog.GetCard(cardId)?.GroupId == card.GroupId
                 && buffs.TryRemove(cardId, out var removed))
             {
                 await SendIconRemovalAsync(target, removed);

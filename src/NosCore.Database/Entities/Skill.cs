@@ -50,8 +50,6 @@ namespace NosCore.Database.Entities
 
         public byte CpCost { get; set; }
 
-        public short Duration { get; set; }
-
         public short Effect { get; set; }
 
         public byte Element { get; set; }
@@ -59,8 +57,6 @@ namespace NosCore.Database.Entities
         public byte HitType { get; set; }
 
         public short ItemVNum { get; set; }
-
-        public byte Level { get; set; }
 
         public byte LevelMinimum { get; set; }
 

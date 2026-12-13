@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private CaptureService _service;
         private MateServiceImpl _mateService;
 
-        private static readonly SkillInfo Capture = new(209, 16, 150, 15, -1, 0, 0, default, 1, 0, 0, 0, 0, 0,
+        private static readonly SkillInfo Capture = new(209, 16, 150, 15, -1, 0, 0, default, 1, 0, 0, 0, 0,
             new List<BCardDto>
             {
                 new() { Type = BCardEffect.CaptureCaptureAnimal.Type(), SubType = BCardEffect.CaptureCaptureAnimal.SubType() }
