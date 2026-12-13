@@ -19,20 +19,18 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MovementService;
-using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.PacketHandlers.Tests.Battle
+namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
-    public class MultiTargetListPacketHandlerTests
+    public class ListedTargetCastTests
     {
         private TestWorld World;
-        private MultiTargetListPacketHandler _listHandler;
-        private UseSkillPacketHandler _castHandler;
+        private NosCore.GameObject.Services.BattleService.SkillUseService _skills;
         private ClientSession _session;
         private MapInstance _map;
         private Mock<IBattleService> _battleService;
@@ -53,9 +51,8 @@ namespace NosCore.PacketHandlers.Tests.Battle
             _battleService.Setup(b => b.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()))
                 .Callback<IAliveEntity, IAliveEntity, HitArguments>((_, _, arguments) => _casts.Add(arguments))
                 .ReturnsAsync(true);
-            _listHandler = new MultiTargetListPacketHandler();
-            _castHandler = new UseSkillPacketHandler(
-                new Mock<ILogger<UseSkillPacketHandler>>().Object,
+            _skills = new NosCore.GameObject.Services.BattleService.SkillUseService(
+                new Mock<ILogger<NosCore.GameObject.Services.BattleService.SkillUseService>>().Object,
                 World.LogLanguageLocalizer,
                 _battleService.Object,
                 World.SessionRegistry,
@@ -71,7 +68,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
             await new Spec("The cast after an mtlist carries the listed monsters within the skill's range")
                 .Given(MonstersStandAtX_, new short[] { 2, 3, 4, 20 })
                 .And(TheCharacterKnowsASkillOfRange_, (byte)5)
-                .WhenAsync(Listing_, new long[] { 201, 202, 203, 999 })
+                .When(Listing_, new long[] { 201, 202, 203, 999 })
                 .AndAsync(CastingOnMonster_, 200L)
                 .Then(TheListedTargetsShouldBe_, new long[] { 201, 202 })
                 .ExecuteAsync();
@@ -83,20 +80,8 @@ namespace NosCore.PacketHandlers.Tests.Battle
             await new Spec("A second cast without a new mtlist hits only its own target")
                 .Given(MonstersStandAtX_, new short[] { 2, 3 })
                 .And(TheCharacterKnowsASkillOfRange_, (byte)5)
-                .WhenAsync(Listing_, new long[] { 201 })
+                .When(Listing_, new long[] { 201 })
                 .AndAsync(CastingOnMonster_, 200L)
-                .AndAsync(CastingOnMonster_, 200L)
-                .Then(TheLastCastShouldListNothing)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task AListWhoseCountDoesNotMatchIsIgnored()
-        {
-            await new Spec("A list whose announced count differs from its entries is dropped")
-                .Given(MonstersStandAtX_, new short[] { 2, 3 })
-                .And(TheCharacterKnowsASkillOfRange_, (byte)5)
-                .WhenAsync(ListingWithCount_, (byte)3)
                 .AndAsync(CastingOnMonster_, 200L)
                 .Then(TheLastCastShouldListNothing)
                 .ExecuteAsync();
@@ -108,7 +93,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
             await new Spec("A cast id the character has not learned carries no listed target")
                 .Given(MonstersStandAtX_, new short[] { 2, 3 })
                 .And(TheCharacterKnowsNoSkill)
-                .WhenAsync(Listing_, new long[] { 201 })
+                .When(Listing_, new long[] { 201 })
                 .AndAsync(CastingOnMonster_, 200L)
                 .Then(TheLastCastShouldListNothing)
                 .ExecuteAsync();
@@ -133,20 +118,8 @@ namespace NosCore.PacketHandlers.Tests.Battle
 
         private void TheCharacterKnowsNoSkill() => _session.Character.Skills = new ConcurrentDictionary<short, CharacterSkill>();
 
-        private Task Listing_(long[] ids) => _listHandler.ExecuteAsync(new MultiTargetListPacket
-        {
-            TargetsAmount = (byte)ids.Length,
-            Targets = ids.Select(id => new MultiTargetListSubPacket { VisualType = VisualType.Monster, VisualId = id }).ToList(),
-        }, _session);
-
-        private Task ListingWithCount_(byte count) => _listHandler.ExecuteAsync(new MultiTargetListPacket
-        {
-            TargetsAmount = count,
-            Targets = new List<MultiTargetListSubPacket>
-            {
-                new() { VisualType = VisualType.Monster, VisualId = 201 },
-            },
-        }, _session);
+        private void Listing_(long[] ids) =>
+            _session.Character.ListedTargets = ids.Select(id => (VisualType.Monster, id)).ToList();
 
         private async Task CastingOnMonster_(long id)
         {
@@ -155,12 +128,12 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 skill.LastUse = null;
             }
 
-            await _castHandler.ExecuteAsync(new UseSkillPacket
+            await _skills.UseAsync(_session, new UseSkillPacket
             {
                 CastId = 5,
                 TargetVisualType = VisualType.Monster,
                 TargetId = id,
-            }, _session);
+            });
         }
 
         private void TheListedTargetsShouldBe_(long[] ids) =>

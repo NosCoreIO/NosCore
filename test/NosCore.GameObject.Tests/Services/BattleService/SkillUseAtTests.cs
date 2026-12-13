@@ -7,14 +7,15 @@
 using System.Collections.Concurrent;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.GameObject.Services.MovementService;
 using Moq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
-using NosCore.PacketHandlers.Battle;
 using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
@@ -22,13 +23,13 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.PacketHandlers.Tests.Battle
+namespace NosCore.GameObject.Tests.Services.BattleService
 {
     [TestClass]
-    public class UseAoeSkillPacketHandlerTests
+    public class SkillUseAtTests
     {
         private TestWorld World;
-        private UseAoeSkillPacketHandler _handler;
+        private NosCore.GameObject.Services.BattleService.SkillUseService _skills;
         private ClientSession _session;
         private Mock<IBattleService> _battleService;
         private readonly Mock<IEquipmentStatsService> _gear = new();
@@ -46,10 +47,14 @@ namespace NosCore.PacketHandlers.Tests.Battle
             _battleService = new Mock<IBattleService>();
             _battleService.Setup(b => b.HitArea(It.IsAny<IAliveEntity>(), It.IsAny<short>(), It.IsAny<short>(), It.IsAny<HitArguments>()))
                 .ReturnsAsync(true);
-            _handler = new UseAoeSkillPacketHandler(
+            _skills = new NosCore.GameObject.Services.BattleService.SkillUseService(
+                NullLogger<NosCore.GameObject.Services.BattleService.SkillUseService>.Instance,
+                World.LogLanguageLocalizer,
                 _battleService.Object,
+                World.SessionRegistry,
                 new SkillCastService(World.Clock, _gear.Object, World.Create<BuffService>(), new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object, Mock.Of<NosCore.GameObject.Services.BattleService.INpcCombatCatalog>(c => c.GetSkillBCards(It.IsAny<short>()) == System.Array.Empty<NosCore.Data.StaticEntities.BCardDto>())),
                 World.DistanceCalculator,
+                World.Create<WalkService>(),
                 World.Create<BuffService>());
         }
 
@@ -178,7 +183,7 @@ namespace NosCore.PacketHandlers.Tests.Battle
                 .ReturnsAsync(false);
 
         private Task CastingAt_(short x) =>
-            _handler.ExecuteAsync(new UseAoeSkillPacket { CastId = 3, MapX = x, MapY = 0 }, _session);
+            _skills.UseAtAsync(_session, new UseAoeSkillPacket { CastId = 3, MapX = x, MapY = 0 });
 
         private void TheAreaShouldBeHitAt_(short x)
         {
