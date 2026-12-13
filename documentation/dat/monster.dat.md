@@ -17,7 +17,7 @@
 	PARTNER	{partnerUnused}
 	PETINFO	{petInfoVal1}	{petInfoVal2}	{PetInfoVal3}	{PetInfoVal4}	{BaseStarRating}
 	PREATT	{IsHostile}	{GroupAttack}	{NoticeRange}	{Speed}	{RespawnTime}
-	RACE	{Race}	{RaceType}
+	RACE	{Race}	{RaceType}	{HeroLevel}
 	SETTING	{IconId}	{SpawnMobOrColor}	{amountOrItem}	{SpriteSize}	{CellSize}	{unknown0}
 	SKILL	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}	{NpcMonsterSkill}
 	VNUM	{NpcMonsterVNum}
@@ -160,9 +160,9 @@
 | 2 | Parsed | AmountRequired | Byte | Amount of the required item |
 | 2 | Parsed | CanCatch | Boolean | ETC bit 3 -> catchable (mate) |
 | 2 | Parsed | CanCollect | Boolean | Gathering object: race Object, subtype 7 or 8, with ETC bit 1 set |
+| 2 | Parsed | CantBeMoved | Boolean | ETC bit 11 -> cannot be pushed or pulled |
 | 2 | Parsed | CantDebuff | Boolean | ETC bit 2 -> immune to debuffs |
 | 2 | Parsed | CantTargetInfo | Boolean | ETC bit 31 -> hidden from target-info UI |
-| 2 | Parsed | CantVoke | Boolean | ETC bit 11 -> immune to voke |
 | 2 | Parsed | CanWalk | Boolean | ETC bit 0 clear -> can walk |
 | 2 | Parsed | DisappearAfterHitting | Boolean | ETC bit 5 -> despawns after a hit |
 | 2 | Parsed | DisappearAfterSeconds | Boolean | ETC bit 4 -> despawns on a timer |
@@ -380,6 +380,7 @@
 | 3 | Parsed | MonsterType | MonsterType | Categorisation (Boss when ETC bit 30 is set, Elite, Special or Unknown) |
 | 3 | Parsed | NoAggresiveIcon | Boolean | Talkable / trap entities: suppress the aggressive icon |
 | 3 | Parsed | RaceType | Byte | Subtype within the race group |
+| 4 | Parsed | HeroLevel | Byte | Champion level, shown after the level as (+N) |
 
 ## SETTING
 

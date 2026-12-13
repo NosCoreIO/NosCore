@@ -165,7 +165,10 @@ public sealed class BattleStatsProvider(
         Race: (MonsterRace)mob.Race,
         RaceType: mob.RaceType,
         IsMapBoss: mob.MonsterType == MonsterType.Boss,
-        IsMonster: true);
+        IsMonster: true,
+        ForcedMovementResistance: mob.CantBeMoved ? AlwaysResists : 0);
+
+    private const int AlwaysResists = 100;
 
     private static CombatStats FromMate(MateService.Mate mate, byte level, byte heroLevel)
     {

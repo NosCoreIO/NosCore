@@ -82,7 +82,7 @@ namespace NosCore.Parser.Tests
             string weaponModifiers = "0\t0\t0\t0\t0", string armorModifiers = "0\t0\t0\t0", byte attackClass = 0,
             long etc = 0, string winfo = "0\t0\t0", string ainfo = "0\t0", string preatt = "0\t0\t0\t0\t0\t0",
             string setting = "0\t0\t0\t0\t0\t0", string? mode = null, string? basic = null, string? card = null,
-            string petInfo = "0\t0\t0\t0\t0", string? item = null)
+            string petInfo = "0\t0\t0\t0\t0", string? item = null, byte heroLevel = 0)
         {
             var zeros50 = string.Join("\t", Enumerable.Repeat("0", 50));
             var zeros20 = string.Join("\t", Enumerable.Repeat("0", 20));
@@ -93,7 +93,7 @@ namespace NosCore.Parser.Tests
                 $"\tVNUM\t{vnum}\r\n" +
                 $"\tNAME\t{name}\r\n" +
                 $"\tLEVEL\t{level}\r\n" +
-                $"\tRACE\t{race}\t{raceType}\r\n" +
+                $"\tRACE\t{race}\t{raceType}\t{heroLevel}\r\n" +
                 $"\tATTRIB\t0\t0\t0\t0\t0\t0\r\n" +
                 $"\tHP/MP\t{hp}\t{mp}\r\n" +
                 $"\tEXP\t{xp}\t{jxp}\r\n" +
@@ -217,6 +217,32 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(MonsterType.Boss, _savedMonsters.Single(m => m.NpcMonsterVNum == 284).MonsterType);
             Assert.AreEqual(MonsterType.Unknown, _savedMonsters.Single(m => m.NpcMonsterVNum == 27).MonsterType);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_TheThirdRaceColumnIsTheChampionLevel()
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"),
+                BuildMonster(1619, "zts1619e", 98, race: 3, raceType: 3, heroLevel: 100) + BuildMonster(27, "zts27e", 14));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.AreEqual(100, _savedMonsters.Single(m => m.NpcMonsterVNum == 1619).HeroLevel);
+            Assert.AreEqual(0, _savedMonsters.Single(m => m.NpcMonsterVNum == 27).HeroLevel);
+        }
+
+        [TestMethod]
+        public async Task NpcMonsterParser_EtcBit11MarksAMonsterThatCannotBeMoved()
+        {
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"),
+                BuildMonster(1619, "zts1619e", 98, etc: 2048) + BuildMonster(166, "zts166e", 30, etc: 4));
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            Assert.IsTrue(_savedMonsters.Single(m => m.NpcMonsterVNum == 1619).CantBeMoved);
+            Assert.IsFalse(_savedMonsters.Single(m => m.NpcMonsterVNum == 166).CantBeMoved);
         }
 
         [TestMethod]
