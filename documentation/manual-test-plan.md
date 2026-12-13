@@ -291,6 +291,16 @@ same damage means only one of the two is being read.
 - [ ] A monster's basic attacks are never closer together than its basic cooldown counted in fifths
       of a second: one with a basic cooldown of 10 hits you at most once every 2 seconds
 
+### A blow breaking a magic cast
+
+- [ ] As a Magician, keep casting Fire Bolt (262) while a Fox (1) or a Miner (106) hits you: about
+      one damaging hit in four during the wind-up ends the cast with the red "skill interrupted"
+      line and a `cancel 0` naming the skill, and the bolt never leaves
+- [ ] A blow that misses or does no damage never ends the cast
+- [ ] Let a Mandra (19) or a Fire Vampie (58), which attack with magic, hit you instead: the casts
+      always go off
+- [ ] A melee or ranged skill with a cast time is never broken by a blow
+
 ### Dying on a normal map
 
 - [ ] Let a monster kill you on a normal map: the revive question opens

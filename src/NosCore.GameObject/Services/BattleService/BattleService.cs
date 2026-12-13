@@ -64,6 +64,10 @@ namespace NosCore.GameObject.Services.BattleService
         private const long StartCooldownMark = -10;
         private const int RandomTeleportAttempts = 100;
 
+        // Measured over the official captures: the share of damaging hits that broke a magic cast.
+        // It falls when the caster far outlevels the monster, which this flat rate does not model.
+        private const int HitInterruptsMagicCastChance = 25;
+
         public async Task<bool> Hit(IAliveEntity origin, IAliveEntity target, HitArguments arguments)
         {
             if (await RefusesFollowUpAsync(origin, arguments))
@@ -122,9 +126,10 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
-            if (!await CastAsync(origin, target, skill))
+            var windUp = await CastAsync(origin, target, skill);
+            if (windUp != WindUp.Ready)
             {
-                await CancelAsync(origin, arguments.SkillId, AttackRefusal(origin, target));
+                await RefuseCastAsync(origin, arguments.SkillId, windUp, AttackRefusal(origin, target));
                 return false;
             }
 
@@ -277,9 +282,10 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             skill = skill with { AmbushDamage = AmbushDamage(origin, skill), FromHiding = IsHidden(origin) };
-            if (!await CastAsync(origin, null, skill))
+            var windUp = await CastAsync(origin, null, skill);
+            if (windUp != WindUp.Ready)
             {
-                await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
+                await RefuseCastAsync(origin, arguments.SkillId, windUp, CancelPacketType.CancelAutoAttack);
                 return false;
             }
 
@@ -372,9 +378,16 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             if (mapInstance == null || !recipient.IsAlive || !ReferenceEquals(recipient.MapInstance, mapInstance)
-                || !ReferenceEquals(recipient, origin) && CanAttack(origin, recipient) || !await CastAsync(origin, null, skill))
+                || !ReferenceEquals(recipient, origin) && CanAttack(origin, recipient))
             {
                 await CancelAsync(origin, castId, CancelPacketType.CancelAutoAttack);
+                return false;
+            }
+
+            var windUp = await CastAsync(origin, null, skill);
+            if (windUp != WindUp.Ready)
+            {
+                await RefuseCastAsync(origin, castId, windUp, CancelPacketType.CancelAutoAttack);
                 return false;
             }
 
@@ -604,6 +617,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             // stat goes to the target before su: the client paints the damage number first and
             // re-reads its cached HP for the bar, so a stat arriving later leaves the bar frozen.
+            TryInterruptWindUp(origin, target, skill, outcome);
             await SendTargetStatAsync(target);
             await BroadcastHitAsync(origin, target, skill, outcome, presentation);
             if (outcome.OnyxDamage > 0)
@@ -729,7 +743,7 @@ namespace NosCore.GameObject.Services.BattleService
         // A cast at a cell is always announced with ct_n, cast time or not. A player's cast at an
         // entity only needs ct when there is a wind-up to show; a monster, NPC or mate announces
         // every attack, a basic one with no cast animation or effect.
-        private async Task<bool> CastAsync(IAliveEntity origin, IAliveEntity? target, SkillInfo skill)
+        private async Task<WindUp> CastAsync(IAliveEntity origin, IAliveEntity? target, SkillInfo skill)
         {
             var map = origin.MapInstance;
             if (target == null && map != null)
@@ -762,18 +776,65 @@ namespace NosCore.GameObject.Services.BattleService
 
             if (skill.CastTime <= 0)
             {
-                return true;
+                return WindUp.Ready;
             }
 
             var castTime = Duration.FromMilliseconds(skill.CastTime * 100);
-            if (origin is PlayerComponentBundle caster)
+            var caster = origin as PlayerComponentBundle?;
+            if (caster is { } winding)
             {
-                caster.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
+                winding.CastEndsAt = clock.GetCurrentInstant().Plus(castTime);
+                winding.MagicWindUp = DamageCalculator.KindOf(skill, winding.Class) == AttackKind.Magical;
+                winding.WindUpInterrupted = false;
             }
 
             await castDelayService.WaitAsync(castTime);
+            if (caster is { } wound)
+            {
+                var interrupted = wound.WindUpInterrupted;
+                wound.MagicWindUp = false;
+                wound.WindUpInterrupted = false;
+                if (interrupted)
+                {
+                    return WindUp.Interrupted;
+                }
+            }
+
             return ReferenceEquals(origin.MapInstance, map) && !IsStunned(origin)
-                && (target == null ? CanCast(origin) : CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map));
+                && (target == null ? CanCast(origin) : CanAttack(origin, target) && ReferenceEquals(target.MapInstance, map))
+                ? WindUp.Ready
+                : WindUp.Refused;
+        }
+
+        private static async Task RefuseCastAsync(IAliveEntity origin, long castId, WindUp windUp, CancelPacketType refusal)
+        {
+            if (windUp == WindUp.Interrupted && origin is PlayerComponentBundle player)
+            {
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.SkillInterrupted));
+                refusal = CancelPacketType.CancelCast;
+            }
+
+            await CancelAsync(origin, castId, refusal);
+        }
+
+        // Only a melee or ranged blow from a monster that does damage breaks a magic wind-up.
+        private void TryInterruptWindUp(IAliveEntity origin, IAliveEntity target, SkillInfo skill, HitOutcome outcome)
+        {
+            if (target is PlayerComponentBundle { MagicWindUp: true, WindUpInterrupted: false } player
+                && origin is MonsterComponentBundle
+                && outcome is { Status: HitStatus.Landed, Damage: > 0 }
+                && DamageCalculator.KindOf(skill, CharacterClassType.Adventurer) != AttackKind.Magical
+                && random.RollsPercent(HitInterruptsMagicCastChance))
+            {
+                player.WindUpInterrupted = true;
+            }
+        }
+
+        private enum WindUp
+        {
+            Ready,
+            Refused,
+            Interrupted,
         }
 
         // After the hits, so a cast never lands on the adds it calls.
