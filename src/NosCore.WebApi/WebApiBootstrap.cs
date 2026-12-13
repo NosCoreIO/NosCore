@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.AspNetCore.Hosting;
 using NosCore.Core.I18N;
 using Autofac;
 using Autofac.Extensions.DependencyInjection;
@@ -53,6 +54,7 @@ namespace NosCore.WebApi
                 ?? throw new InvalidOperationException("The ApiConfiguration section could not be read.");
             DatabaseReadiness.EnsureUpToDate(loginConfiguration.Database.ConnectionString);
 
+            builder.WebHost.ConfigureKestrel(options => options.ListenAnyIP(loginConfiguration.Port));
             builder.Services.AddNosCoreContext(loginConfiguration.Database.ConnectionString);
             builder.Services.AddOptions<LoginConfiguration>().Bind(conf).ValidateDataAnnotations();
             builder.Services.AddOptions<ServerConfiguration>().Bind(conf).ValidateDataAnnotations();
