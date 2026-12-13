@@ -5355,6 +5355,14 @@ dropping their `MaxHp` makes the run quick.
       score shows
 - [ ] Leaving a run by any way out closes the mission window before the open world loads
 - [ ] Back on the open world, the minimap shows the ordinary map again
+- [ ] With time-spaces 0 to 12 cleared, open Character Info (P), Act tab: "Act.1-1" has every
+      crystal lit and "Act.1-2" has three of five lit. A new character sees only "Act.1-1",
+      every crystal grey
+- [ ] Clear a time-space of the current chapter for the first time: one more crystal lights up.
+      Clearing the chapter's last one adds the next chapter's row; a time-space of another
+      chapter, or one cleared before, changes nothing
+- [ ] Not verifiable yet: act 2 and acts 6 onwards. Their chapters have no time-space ranges, so
+      progress stops at the first chapter of act 2
 - [ ] Three hostile monsters appear in the first room and are drawn as soon as the room is, and a padlocked portal stands at its
       east edge; walking onto the padlock does nothing
 - [ ] No time-space stone is drawn inside the rooms

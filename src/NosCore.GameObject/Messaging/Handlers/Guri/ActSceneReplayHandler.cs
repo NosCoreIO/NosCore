@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ActProgressService;
 using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -23,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     [OnGuri(GuriPacketType.ReplayAct3Scene)]
     [OnGuri(GuriPacketType.ReplayAct4Scene)]
     [OnGuri(GuriPacketType.ReplayAct5Scene)]
-    public sealed class ActSceneReplayHandler
+    public sealed class ActSceneReplayHandler(IActProgressService actProgressService)
     {
         private const byte FirstActScene = 40;
 
@@ -41,7 +42,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         {
             var act = Array.IndexOf(ActButtons, evt.Packet.Type) + 1;
             var character = evt.ClientSession.Character;
-            if (act == 0 || act > character.GenerateRsfi().Act)
+            if (act == 0 || act > actProgressService.GenerateRsfi(character.CompletedTimeSpaces).Act)
             {
                 return Task.CompletedTask;
             }

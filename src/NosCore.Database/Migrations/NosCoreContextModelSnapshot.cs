@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213105041_DropUnfilledSkillColumns";
+    public override string LastMigrationId => "20261213114039_AddActChapterTimeSpaces";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -177,7 +177,13 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("ActPartNumber")
                     .HasColumnType("smallint");
 
+                b.Property<short?>("FirstTimeSpaceId")
+                    .HasColumnType("smallint");
+
                 b.Property<byte>("MaxTs")
+                    .HasColumnType("smallint");
+
+                b.Property<byte?>("TimeSpaceCount")
                     .HasColumnType("smallint");
 
                 b.HasKey("ActPartId");
