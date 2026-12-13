@@ -8,6 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.GameObject.Services.EntityInfoService;
 using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
@@ -63,6 +64,7 @@ namespace NosCore.PacketHandlers.Tests.Game
             };
 
             World.Inject(NpcMonsters);
+            World.UseReal<IEntityInfoService, EntityInfoService>();
             Handler = World.Create<ReqInfoPacketHandler>();
         }
 
