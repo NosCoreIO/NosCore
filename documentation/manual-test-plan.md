@@ -727,6 +727,13 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Hold one good card and get hit by skill 1510 (card 2426 Shadowfall, 87/41, 50%), putting the good card back
       after each removal: about every second landing takes it away
 
+### Cards that cause or remove another card on their bearer — BCard type 25 subtypes 1 and 3
+
+- [ ] `$Buff 919` (Voodoo doll, 25/1 100%): Deadly Blackout (66) lands on you with it
+- [ ] Hold Celine's aura (S) (card 3202, 25/1, interval 15): Petal Blessing (4419) lands every 30 seconds, not before
+- [ ] Hold Bed of Lotus Flowers (705), then `$Buff 690` (Full Moon, 25/3 in 2ST, delay 2): Bed of Lotus Flowers is
+      gone a moment later
+
 ### Armour that adapts to critical hits — BCard types 11/51 and 31/51
 
 - [ ] Under cards 101 (always takes criticals) and 1529 (Malleable Pelt, 7% per critical, at most 5), let a hostile

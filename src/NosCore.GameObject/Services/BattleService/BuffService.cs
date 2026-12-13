@@ -126,6 +126,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             await SpreadAsync(target, bCard, 1);
         }
 
+        foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0 && IsCardChance(b.Effect())))
+        {
+            await CauseOrRemoveCardAsync(target, buff, bCard, 1);
+        }
+
         // Type 87 subtype 4: a bad card that may strip one of its bearer's good cards as it lands.
         foreach (var bCard in buff.BCards.Where(b => b.Effect() == BCardEffect.RemoveEnemyBuffChance && randomProvider.RollsPercent(b.FirstData)))
         {
@@ -691,6 +696,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         List<BuffInstance>? startedSideEffects = null;
         var debuffs = buffs.Values.Count(b => b.BuffType == BuffType.Bad && b.ExpiresAt > now);
         List<(BCardDto BCard, long Times)>? spreads = null;
+        List<(BuffInstance Buff, BCardDto BCard, long Times)>? cardChances = null;
         foreach (var (cardId, buff) in buffs)
         {
             if (buff.FromSkill || buff.ExpiresAt <= now || buff.PulsedUntil >= now)
@@ -761,6 +767,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     case BCardEffect.HpmpDecreaseRemainingMp: mpLeftKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
                     case BCardEffect.DrainTransferEnemyHp: drainedHp += fixedAmount; break;
                     case var spread when IsSpread(spread): (spreads ??= []).Add((bCard, times)); break;
+                    case var chance when IsCardChance(chance): (cardChances ??= []).Add((buff, bCard, times)); break;
                     case BCardEffect.DrainAndStealLeechEnemyMp: drainedMp += Successes(times, bCard.FirstData) * bCard.SecondData; break;
                     case BCardEffect.ReflectionRemainingMpLostChance:
                         for (var i = Successes(times, bCard.FirstData); i > 0; i--)
@@ -776,6 +783,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         foreach (var (bCard, times) in spreads ?? [])
         {
             await SpreadAsync(target, bCard, times);
+        }
+
+        foreach (var (source, bCard, times) in cardChances ?? [])
+        {
+            await CauseOrRemoveCardAsync(target, source, bCard, times);
         }
 
         foreach (var started in startedSideEffects ?? [])
@@ -1113,6 +1125,37 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 {
                     await RemoveAsync(ally, card.CardId);
                 }
+            }
+        }
+    }
+
+    private static bool IsCardChance(BCardEffect effect) => effect is BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving;
+
+    // Type 25 subtypes 1 and 3 on a card: its bearer rolls to receive or lose the named card. A card never names itself.
+    private async Task CauseOrRemoveCardAsync(IAliveEntity bearer, BuffInstance source, BCardDto bCard, long times)
+    {
+        var cardId = (short)bCard.SecondData;
+        if (cardId == source.CardId)
+        {
+            return;
+        }
+
+        for (var interval = 0; interval < times && bearer.IsAlive; interval++)
+        {
+            if (!randomProvider.RollsPercent(bCard.FirstData))
+            {
+                continue;
+            }
+
+            if (bCard.Effect() == BCardEffect.BuffChanceRemoving)
+            {
+                await RemoveAsync(bearer, cardId);
+                continue;
+            }
+
+            if (cardCatalog.GetCard(cardId) is { } card && !await ResistsAsync(bearer, card))
+            {
+                await ApplyAsync(bearer, card, cardCatalog.GetCardBCards(cardId), source.Caster);
             }
         }
     }
