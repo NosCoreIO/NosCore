@@ -17,7 +17,10 @@ using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Production;
+using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,8 +28,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.Parser.Parsers
 {
-    // An NPC's production window opens through its runner and a scroll's when the scroll is used. The
-    // window lists what it makes; showing one recipe answers with the amount made and the materials.
+    // An NPC's production window opens through its runner, or from its dialog when the capture lacks the
+    // runner, and a scroll's when the scroll is used. The window lists what it makes; showing one recipe
+    // answers with the amount made and the materials.
     public class RecipeParser(IDao<RecipeDto, short> recipeDao, IDao<RecipeItemDto, short> recipeItemDao,
         IDao<MapNpcDto, int> mapNpcDao, IDao<ItemDto, short> itemDao, ILogger<RecipeParser> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
@@ -97,6 +101,16 @@ namespace NosCore.Parser.Parsers
 
                     case IvnPacket { Type: PocketType.Main, IvnSubPackets: [var change, ..] }:
                         mainPocket[change.Slot] = change.VNum;
+                        break;
+
+                    case NpcReqPacket { Type: VisualType.Npc } request:
+                        mapNpcId = (int)request.TargetId;
+                        scrollVNum = null;
+                        break;
+
+                    case AtPacket:
+                        mapNpcId = null;
+                        scrollVNum = null;
                         break;
 
                     case NrunPacket { VisualId: { } npcId } nrun:

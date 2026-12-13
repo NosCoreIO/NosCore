@@ -16,6 +16,7 @@ using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
@@ -267,6 +268,33 @@ namespace NosCore.Parser.Tests
                 Captured.ShowRecipe(1002),
                 Captured.Materials(1, (2102, 5)),
                 Captured.Talk(NrunRunnerType.OpenProduction, 17, 1895),
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10))));
+
+            Assert.AreEqual(0, _savedRecipes.Count);
+        }
+
+        [TestMethod]
+        public async Task AListShownAfterAnNpcsDialogIsCreditedToThatNpc()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 30, 1897),
+                Captured.Exchanges(1003),
+                new NpcReqPacket { Type = VisualType.Npc, TargetId = 1895, Data = 451 },
+                Captured.Makes(1002),
+                Captured.ShowRecipe(1002),
+                Captured.Materials(10, (2029, 10))));
+
+            Assert.AreEqual(1895, _savedRecipes.Single().MapNpcId);
+        }
+
+        [TestMethod]
+        public async Task AListShownOnAnotherMapIsNotCreditedToTheLastNpc()
+        {
+            await _parser.InsertRecipesAsync(Packets(
+                Captured.Talk(NrunRunnerType.OpenProduction, 17, 1897),
+                Captured.Arrival(1),
                 Captured.Makes(1002),
                 Captured.ShowRecipe(1002),
                 Captured.Materials(10, (2029, 10))));
