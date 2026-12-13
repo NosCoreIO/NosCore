@@ -471,6 +471,7 @@ public sealed class EquipmentStatsService(
         ArmorShellOptionType.IncreasedAllResistances => BCardEffect.ElementResistanceAllIncreased,
         ArmorShellOptionType.IncreasedNaturalHpRecovery => BCardEffect.RecoveryHpRecoveryIncreased,
         ArmorShellOptionType.IncreasedNaturalMpRecovery => BCardEffect.RecoveryMpRecoveryIncreased,
+        ArmorShellOptionType.ReducedProductionPointConsumption => BCardEffect.DecreaseProductionPointConsume,
         _ => null,
     });
 

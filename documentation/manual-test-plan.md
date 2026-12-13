@@ -7008,6 +7008,9 @@ Use a character that has never logged in before, or one whose points were spent 
       their own miniland or as a visitor
 - [ ] With fewer than 100 points, starting a game asks whether to play without production
       points, and choosing a reward afterwards gives nothing and leaves the points unchanged
+- [ ] Wearing armour whose shell has "Reduced production point consumption: 20%", each reward
+      takes 80 points instead of 100, and 80 points are enough to start a game without the
+      "no production points" question
 - [ ] Spend some points, wait past midnight UTC while still logged in: within a minute the
       points are back to 2000 and the daily visit count is 0
 - [ ] Spend some points, log out and back in the same day: the points are unchanged; log in
