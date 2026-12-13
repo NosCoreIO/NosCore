@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                     await character.SetReputationAsync(data.Data);
                     break;
                 case UpdateStatActionType.UpdateGold:
-                    if (character.Gold + data.Data > worldConfiguration.Value.MaxGoldAmount)
+                    if (data.Data > worldConfiguration.Value.MaxGoldAmount)
                     {
                         return;
                     }

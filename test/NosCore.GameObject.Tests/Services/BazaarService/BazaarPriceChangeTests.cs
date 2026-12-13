@@ -134,6 +134,35 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task RaisingPriceAboveTheCapWithoutMedalShouldBeRefused()
+        {
+            await new Spec("Raising price above the cap without medal should be refused")
+                .WhenAsync(RaisingPriceAboveTheCapAsync)
+                .Then(ShouldReceiveMaxPriceMessage)
+                .And(PriceShouldNotBeSentToTheBazaar)
+                .ExecuteAsync();
+        }
+
+        private async Task RaisingPriceAboveTheCapAsync()
+        {
+            await Trade.ChangePriceAsync(Session, new CModPacket
+            {
+                BazaarId = 2, NewPrice = 1_000_000_000, Amount = 1, VNum = 1012
+            });
+        }
+
+        private void ShouldReceiveMaxPriceMessage()
+        {
+            var packet = (ModaliPacket?)Session.LastPackets.FirstOrDefault(s => s is ModaliPacket);
+            Assert.IsTrue(packet?.Type == 1 && packet?.Message == Game18NConstString.NotExceedMaxPrice);
+        }
+
+        private void PriceShouldNotBeSentToTheBazaar()
+        {
+            BazaarHttpClient.Verify(b => b.ModifyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
+        }
+
         private void NoPacketShouldBeSent()
         {
             Assert.IsNull(Session.LastPackets.FirstOrDefault());
