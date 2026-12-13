@@ -17,5 +17,9 @@ namespace NosCore.GameObject.Services.CharacterService
     public interface ICharacterCreationService
     {
         Task CreateAsync(ClientSession session, CharacterCreationRequest request);
+
+        // The job screen creates the classes beyond Adventurer; a Martial Artist needs a level 80 character
+        // on the account unless every class is open on creation, and only one may exist.
+        Task CreateFromJobAsync(ClientSession session, CharacterCreationRequest request);
     }
 }

@@ -4,10 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Options;
-using NosCore.Core.Configuration;
-using NosCore.Dao.Interfaces;
-using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -18,49 +14,14 @@ using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.CharacterScreen
 {
-    public class CharNewJobPacketHandler(IDao<CharacterDto, long> characterDao,
-            IOptions<WorldConfiguration> configuration, ICharacterCreationService characterCreation)
+    public class CharNewJobPacketHandler(ICharacterCreationService characterCreation)
         : PacketHandler<CharNewJobPacket>, IWorldPacketHandler
     {
-        public override async Task ExecuteAsync(CharNewJobPacket packet, ClientSession clientSession)
-        {
-            if (clientSession.HasSelectedCharacter)
-            {
-                return;
-            }
-
-            var targetClass = MapJobClass(packet.JobClass);
-            if (targetClass == null)
-            {
-                return;
-            }
-
-            if (targetClass == CharacterClassType.MartialArtist)
-            {
-                var alreadyMartialArtist = await characterDao.FirstOrDefaultAsync(s =>
-                    (s.AccountId == clientSession.Account.AccountId) &&
-                    (s.Class == CharacterClassType.MartialArtist) && (s.State == CharacterState.Active));
-                if (alreadyMartialArtist != null)
-                {
-                    return;
-                }
-
-                if (!configuration.Value.AllClassAvailableOnCreate)
-                {
-                    var hasLevel80 = await characterDao.FirstOrDefaultAsync(s =>
-                        (s.Level >= 80) && (s.AccountId == clientSession.Account.AccountId) && (s.ServerId == configuration.Value.ServerId) &&
-                        (s.State == CharacterState.Active));
-                    if (hasLevel80 == null)
-                    {
-                        return;
-                    }
-                    //todo add cooldown for recreate 30days
-                }
-            }
-
-            await characterCreation.CreateAsync(clientSession, new CharacterCreationRequest(packet.Name, packet.Slot,
-                targetClass.Value, packet.Gender, packet.HairStyle, packet.HairColor));
-        }
+        public override Task ExecuteAsync(CharNewJobPacket packet, ClientSession clientSession) =>
+            MapJobClass(packet.JobClass) is { } targetClass
+                ? characterCreation.CreateFromJobAsync(clientSession, new CharacterCreationRequest(packet.Name, packet.Slot,
+                    targetClass, packet.Gender, packet.HairStyle, packet.HairColor))
+                : Task.CompletedTask;
 
         private static CharacterClassType? MapJobClass(byte? jobClass) => jobClass switch
         {
