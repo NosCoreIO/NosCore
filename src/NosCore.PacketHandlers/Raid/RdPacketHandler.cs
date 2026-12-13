@@ -8,6 +8,7 @@ using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RaidService;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.Enumerations;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Raid
@@ -16,15 +17,15 @@ namespace NosCore.PacketHandlers.Raid
     {
         public override Task ExecuteAsync(RdPacket packet, ClientSession session)
         {
-            return (RdRequest)packet.Type switch
+            return packet.Type switch
             {
                 // The leader names who to invite; the invited player answers with the leader's id.
-                RdRequest.Join when packet.Parameter == null && session.Character.Group.Raid != null =>
+                RdPacketType.Join when packet.Parameter == null && session.Character.Group.Raid != null =>
                     raidService.InviteAsync(session, packet.CharacterId),
-                RdRequest.Join => raidService.JoinAsync(session, packet.CharacterId),
-                RdRequest.Leave => raidService.LeaveAsync(session),
-                RdRequest.Kick => raidService.KickAsync(session, packet.CharacterId),
-                RdRequest.Disband => raidService.DisbandAsync(session),
+                RdPacketType.Join => raidService.JoinAsync(session, packet.CharacterId),
+                RdPacketType.Leave => raidService.LeaveAsync(session),
+                RdPacketType.Kick => raidService.KickAsync(session, packet.CharacterId),
+                RdPacketType.Disband => raidService.DisbandAsync(session),
                 _ => Task.CompletedTask
             };
         }

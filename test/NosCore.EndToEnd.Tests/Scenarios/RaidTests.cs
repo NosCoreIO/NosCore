@@ -88,7 +88,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static async Task JoinAsync(TestClient leader, TestClient member)
         {
             var invited = member.Mark();
-            await leader.SendAsync(new RdPacket { Type = 1, CharacterId = member.CharacterId });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Join, CharacterId = member.CharacterId });
             var invitation = await member.ExpectSinceAsync<Qnai2Packet>(invited, p => p.Question == Game18NConstString.AskJoinToTeam,
                 "the invitation");
             var joined = member.Mark();
@@ -151,13 +151,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await JoinAsync(leader, bob);
 
             var listed = leader.Mark();
-            await leader.SendAsync(new RlPacket { Type = (short)RlPacketType.WantToRegister });
+            await leader.SendAsync(new RlPacket { Type = RlPacketType.WantToRegister });
             PacketAssert.AreEqual(new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 },
                 await leader.ExpectSinceAsync<InfoiPacket>(listed, p => p.Message == Game18NConstString.AlreadyRegistered2,
                     "the leader told the team is listed"));
 
             var left = leader.Mark();
-            await bob.SendAsync(new RdPacket { Type = 2, CharacterId = leader.CharacterId });
+            await bob.SendAsync(new RdPacket { Type = RdPacketType.Leave, CharacterId = leader.CharacterId });
             PacketAssert.AreEqual(new Sayi2Packet
             {
                 VisualType = VisualType.Player,
@@ -180,7 +180,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await OpenTeamAsync(leader);
             var listed = carol.Mark();
 
-            await leader.SendAsync(new RlPacket { Type = (short)RlPacketType.WantToRegister });
+            await leader.SendAsync(new RlPacket { Type = RlPacketType.WantToRegister });
 
             PacketAssert.AreEqual(new Qnamli2Packet
             {
@@ -218,7 +218,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var invited = leader.Mark();
             var asked = target.Mark();
-            await leader.SendAsync(new RdPacket { Type = 1, CharacterId = target.CharacterId });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Join, CharacterId = target.CharacterId });
             var refusal = await leader.ExpectSinceAsync<InfoiPacket>(invited, p => p.Message == Game18NConstString.AlreadyBlacklisted,
                 "the leader told the invitation is refused");
             Assert.IsTrue(await target.NoneSinceAsync<Qnai2Packet>(asked, p => p.Question == Game18NConstString.AskJoinToTeam,
@@ -234,7 +234,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 WorldData.RaidGateY + 1, c => { c.Level = WorldData.RaidLevel; c.GroupRequestBlocked = true; }));
 
             var invited = leader.Mark();
-            await leader.SendAsync(new RdPacket { Type = 1, CharacterId = bob.CharacterId });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Join, CharacterId = bob.CharacterId });
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.TargetGroupBlocked },
                 await leader.ExpectSinceAsync(invited, Told(Game18NConstString.TargetGroupBlocked), "the leader told requests are blocked"));
             Assert.IsTrue(await bob.NoneSinceAsync<Qnai2Packet>(0, p => p.Question == Game18NConstString.AskJoinToTeam,
@@ -302,7 +302,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var kicked = leader.Mark();
             var told = member.Mark();
-            await leader.SendAsync(new RdPacket { Type = 3, CharacterId = member.CharacterId });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId });
 
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.YouKickedFromTeam },
                 await member.ExpectSinceAsync(told, Told(Game18NConstString.YouKickedFromTeam), "the member told they were kicked"));
@@ -319,7 +319,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var _m = member;
 
             var tried = leader.Mark();
-            await member.SendAsync(new RdPacket { Type = 3, CharacterId = leader.CharacterId });
+            await member.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = leader.CharacterId });
 
             Assert.IsTrue(await leader.NoneSinceAsync<MsgiPacket>(tried, Told(Game18NConstString.YouKickedFromTeam),
                 TimeSpan.FromSeconds(1)), "a member cannot kick the leader");
@@ -334,7 +334,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var disbanded = leader.Mark();
             var heard = member.Mark();
-            await leader.SendAsync(new RdPacket { Type = 4 });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Disband });
 
             await leader.ExpectSinceAsync(disbanded, Told(Game18NConstString.TeamDisbanded), "the leader told the team is gone");
             await member.ExpectSinceAsync(heard, Told(Game18NConstString.TeamDisbanded), "the member told the team is gone");
@@ -348,7 +348,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await using var _m = member;
 
             var handed = member.Mark();
-            await leader.SendAsync(new RdPacket { Type = 2, CharacterId = member.CharacterId });
+            await leader.SendAsync(new RdPacket { Type = RdPacketType.Leave, CharacterId = member.CharacterId });
 
             PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerBecameNewRaidLeader, memberPlayer.Name),
                 await member.ExpectSinceAsync<Msgi2Packet>(handed, p => p.Message == Game18NConstString.PlayerBecameNewRaidLeader,

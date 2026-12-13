@@ -87,7 +87,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         }
 
         private Task Sending_(RlPacketType type, string? characterName) =>
-            World.Create<RlPacketHandler>().ExecuteAsync(new RlPacket { Type = (short)type, CharacterName = characterName }, Session);
+            World.Create<RlPacketHandler>().ExecuteAsync(new RlPacket { Type = type, CharacterName = characterName }, Session);
 
         private Task SendingTheBareLine() =>
             World.Create<RlPacketHandler>().ExecuteAsync(new RlPacket(), Session);

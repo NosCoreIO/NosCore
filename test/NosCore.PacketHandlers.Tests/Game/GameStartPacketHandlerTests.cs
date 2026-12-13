@@ -391,7 +391,7 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             var packets = Session.LastPackets.ToList();
             var fishLog = packets.OfType<FishPacket>().Single();
-            Assert.AreEqual((byte)NosCore.Packets.Enumerations.FishPacketType.Login, fishLog.Type);
+            Assert.AreEqual(NosCore.Packets.Enumerations.FishPacketType.Login, fishLog.Type);
             Assert.IsInstanceOfType(packets[packets.IndexOf(fishLog) - 1], typeof(TitlePacket));
         }
 
