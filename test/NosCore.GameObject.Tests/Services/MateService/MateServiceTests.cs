@@ -403,6 +403,25 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task AMatesWindowShowsItsAttackTypeAsync()
+        {
+            var magicPet = Creature(ChickenVNum, "Joyeux Mouton", 157, 10);
+            magicPet.AttackClass = 2;
+            var archer = Creature(PartnerVNum, "Bob", 870, 200);
+            archer.AttackClass = 1;
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
+                new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
+            }, magicPet, archer);
+            var mates = await service.LoadAsync(CharacterId);
+
+            Assert.AreEqual(2L, mates.Single(s => s.MateType == MateType.Pet).GenerateScp().Unknow1);
+            Assert.AreEqual((short)1, mates.Single(s => s.MateType == MateType.Partner)
+                .GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Unknown3);
+        }
+
+        [TestMethod]
         public void AnAdoptedPetTakesTheNextPetSlot()
         {
             var service = Build(System.Array.Empty<MateDto>());
