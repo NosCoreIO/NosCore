@@ -143,7 +143,7 @@ public static class InventoryPackets
                             VNum = inv.ItemInstance.ItemVNum,
                             IsLimited = inv.ItemInstance.IsLimited,
                             RareAmount = costumeInstance.Rare,
-                            UpgradeDesign = costumeInstance.Upgrade
+                            UpgradeDesign = costumeInstance.CostumeHours()
                         });
                     }
 

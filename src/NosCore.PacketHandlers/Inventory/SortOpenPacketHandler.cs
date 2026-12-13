@@ -35,19 +35,10 @@ namespace NosCore.PacketHandlers.Inventory
                     IvnSubPackets = inventory.Select(s => s.Value)
                         .Where(i => i.Type == pocket)
                         .OrderBy(i => i.Slot)
-                        .Select(item => GenerateSubPacket(item).ShapedForInv(pocket.ToPocketType()))
+                        .Select(item => item.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), item.Slot).ShapedForInv(pocket.ToPocketType()))
                         .ToList()
                 });
             }
         }
-
-        private static IvnSubPacket GenerateSubPacket(InventoryItemInstance item) => new()
-        {
-            Slot = item.Slot,
-            VNum = item.ItemInstance.ItemVNum,
-            RareAmount = item.ItemInstance.Rare,
-            UpgradeDesign = item.ItemInstance.Upgrade,
-            SecondUpgrade = (item.ItemInstance as SpecialistInstance)?.SpStoneUpgrade ?? 0
-        };
     }
 }
