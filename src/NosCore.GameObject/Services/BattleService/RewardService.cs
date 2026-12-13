@@ -142,7 +142,7 @@ public sealed class RewardService(
     }
 
     // A group splits the kill by its members' summed damage. Each member on the map receives
-    // the group's part times their share of it, whether they hit the monster or not.
+    // the group's part times their level's share of it, whether they hit the monster or not.
     private async Task AwardExperienceAsync(IAliveEntity victim, NpcMonsterDto mob, int totalDamage,
         IReadOnlyDictionary<Entity, int> hitSnapshot, long? firstHitCharacterId)
     {
@@ -167,15 +167,14 @@ public sealed class RewardService(
         foreach (var (members, damage) in parties.Values.Where(p => p.Members.Count > 0))
         {
             var share = damage / (double)totalDamage;
-            var groupSize = (byte)Math.Max(1, members[0].Group.Count);
+            var levelSum = members.Sum(m => m.Level);
             // The first hitter may have left the map since, but their party still counts as first.
             var landedFirst = firstHitCharacterId is not { } first
                 || members.Any(m => m.CharacterId == first || m.Group.IsMember(first));
             foreach (var member in members)
             {
                 await AwardMemberExperienceAsync(member, mob,
-                    share * experienceShareService.GetExperienceShare(groupSize),
-                    share * experienceShareService.GetJobExperienceShare(groupSize), landedFirst);
+                    share * experienceShareService.GetExperienceShare(member.Level, levelSum), landedFirst);
             }
         }
     }
@@ -183,13 +182,13 @@ public sealed class RewardService(
     private static long PartyKey(PlayerComponentBundle player) =>
         player.Group.Count > 1 ? player.Group.GroupId : -player.CharacterId - 1;
 
-    private async Task AwardMemberExperienceAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share, double jobShare,
+    private async Task AwardMemberExperienceAsync(PlayerComponentBundle player, NpcMonsterDto mob, double share,
         bool landedFirst)
     {
         var bonus = experienceBonusService.GetBonus(player);
         var rate = player.MapInstance?.XpRate ?? 1;
-        var baseLevelXp = (long)(mob.Xp * share
-            * levelPenaltyService.GetExperiencePenalty(player.Level, mob.Level)
+        var levelGapPenalty = levelPenaltyService.GetExperiencePenalty(player.Level, mob.Level);
+        var baseLevelXp = (long)(mob.Xp * share * levelGapPenalty
             * lowLevelBoostService.GetExperienceBoost(player.Level) * rate);
         if (!landedFirst)
         {
@@ -198,7 +197,12 @@ public sealed class RewardService(
         }
 
         var levelXp = bonus.ApplyToExperience(baseLevelXp);
-        var jobXp = bonus.ApplyToJobExperience((long)(mob.JobXp * jobShare * lowLevelBoostService.GetJobExperienceBoost(player.Level) * rate));
+        // A hero-level character's job experience kept its full value against monsters 12 to 22 levels
+        // below it in a trace, while every character without one lost the same share as its level
+        // experience; that single character is all that backs the exemption.
+        var jobLevelGapPenalty = player.HeroLevel > 0 ? 1 : levelGapPenalty;
+        var jobXp = bonus.ApplyToJobExperience((long)(mob.JobXp * share * jobLevelGapPenalty
+            * lowLevelBoostService.GetJobExperienceBoost(player.Level) * rate));
         var heroXp = bonus.ApplyToHeroExperience((long)(mob.HeroXp * share));
 
         var spXp = 0L;
@@ -209,7 +213,7 @@ public sealed class RewardService(
                 ?.ItemInstance as SpecialistInstance;
             if (spInstance != null)
             {
-                spXp = (long)(mob.JobXp * jobShare * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
+                spXp = (long)(mob.JobXp * share * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
                 jobXp /= spExperienceService.GetJobExperienceDivisor(spInstance.SpLevel);
             }
         }

@@ -1695,8 +1695,12 @@ with Volcanic Roar on the quicklist:
       experience: the job experience boost follows the character's level, not its job level
 - [ ] At level 19 and job level 3, the kill gives the plain experience and twice the job
       experience; at level 21, the plain amount of both
-- [ ] In a group of two at the same level, each member gets 75 % of the kill; in a group of
-      three, 70 %
+- [ ] In a group of two at the same level on the same map, each member gets half of the kill; a
+      level 30 grouped with a level 60 on the map gets a third and the level 60 two thirds, for
+      experience and job experience alike
+- [ ] When the other member is on another map, the one who killed gets the whole kill
+- [ ] At level 40 without a hero level, kill a level 30 monster: the job experience drops to a
+      tenth like the level experience; a character with a hero level keeps the whole job experience
 - [ ] As a Swordsman at job level 8 (`$ChangeClass`, `$SetJobLevel 8`), kill monsters until job
       level 9: "You've learned a new skill" is written in yellow in the chat and across the screen,
       Taunting Shot (230) appears under Skill Info and the quick bar is redrawn
@@ -1709,7 +1713,7 @@ with Volcanic Roar on the quicklist:
 
 ### Gold from kills
 
-- [ ] A monster at your level drops 6 to 12 gold per monster level on every kill
+- [ ] A monster at your level drops 4 to 12 gold per monster level on every kill
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
       one kill in twenty
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a

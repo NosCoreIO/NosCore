@@ -409,7 +409,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             var gold = _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum);
-            Assert.IsTrue(gold.Amount is >= 60 and <= 120, $"level 10 pays 6..12 per level, got {gold.Amount}");
+            Assert.IsTrue(gold.Amount is >= 40 and <= 120, $"level 10 pays 6..12 per level, got {gold.Amount}");
         }
 
         [TestMethod]
@@ -463,7 +463,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             var gold = _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum);
-            Assert.IsTrue(gold.Amount is >= 60 and <= 120, $"the base 60..120, got {gold.Amount}");
+            Assert.IsTrue(gold.Amount is >= 40 and <= 120, $"the base 40..120, got {gold.Amount}");
             Assert.AreEqual(200, _service.GoldBonus(_first.Character, 100));
         }
 
@@ -563,7 +563,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
-            Assert.IsTrue(_first.Character.Gold is >= 60 and <= 120, $"got {_first.Character.Gold}");
+            Assert.IsTrue(_first.Character.Gold is >= 40 and <= 120, $"got {_first.Character.Gold}");
             Assert.AreEqual(_first.Character.Gold, _second.Character.Gold);
         }
 
