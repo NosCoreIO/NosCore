@@ -10,6 +10,7 @@ using System.Linq;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Packets.ServerPackets.Visibility;
@@ -37,6 +38,7 @@ namespace NosCore.Parser.Parsers
             var sightings = new Dictionary<InPacket, Sighting>(ReferenceEqualityComparer.Instance);
             var firstCells = new Dictionary<Sighting, (short X, short Y)>();
             var visits = new Dictionary<Sighting, HashSet<int>>();
+            var dialogSightings = new Dictionary<(short Map, long Dialog), List<Sighting>>();
             short map = 0;
             var visit = 0;
             foreach (var packet in packets)
@@ -54,6 +56,11 @@ namespace NosCore.Parser.Parsers
                         sightings[entity] = sighting;
                         firstCells.TryAdd(sighting, (entity.PositionX, entity.PositionY));
                         (visits.TryGetValue(sighting, out var seen) ? seen : visits[sighting] = []).Add(visit);
+                        if (entity is { VisualType: VisualType.Npc, InNonPlayerSubPacket.Dialog: > 0 and var dialog })
+                        {
+                            (dialogSightings.TryGetValue((map, dialog), out var same) ? same : dialogSightings[(map, dialog)] = []).Add(sighting);
+                        }
+
                         break;
                 }
             }
@@ -120,8 +127,18 @@ namespace NosCore.Parser.Parsers
                 currentIds[(sighting.Type, sighting.Map, sighting.Id)] = ids[sighting];
             }
 
+            // An NPC talked to in a session that never showed it is the one on the map with the dialog it
+            // opened, when that dialog belongs to one kind of NPC there.
+            var npcsByDialog = dialogSightings
+                .Where(d => d.Value.Select(s => s.VNum).Distinct().Count() == 1 && d.Value.Any(ids.ContainsKey))
+                .ToDictionary(d => d.Key, d => d.Value.Where(ids.ContainsKey).Min(s => ids[s]));
+            var openedDialogs = new Dictionary<long, long>();
+
             long Resolve(VisualType type, long id) =>
-                currentIds.TryGetValue((type, map, id), out var merged) ? merged : type == VisualType.Npc ? UnknownNpc : id;
+                currentIds.TryGetValue((type, map, id), out var merged) ? merged
+                : type != VisualType.Npc ? id
+                : openedDialogs.TryGetValue(id, out var dialog) && npcsByDialog.TryGetValue((map, dialog), out var talked) ? talked
+                : UnknownNpc;
 
             map = 0;
             foreach (var packet in packets)
@@ -136,6 +153,9 @@ namespace NosCore.Parser.Parsers
                     case InPacket entity when sightings.TryGetValue(entity, out var sighting) && ids.TryGetValue(sighting, out var kept):
                         currentIds[(entity.VisualType, map, entity.VisualId)] = kept;
                         entity.VisualId = kept;
+                        break;
+                    case NpcReqPacket { Type: VisualType.Npc, Data: { } dialog } request:
+                        openedDialogs[request.TargetId] = dialog;
                         break;
                     case EffectPacket effect:
                         effect.VisualEntityId = Resolve(effect.EffectType, effect.VisualEntityId);

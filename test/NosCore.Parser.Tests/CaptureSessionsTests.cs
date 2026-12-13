@@ -9,6 +9,7 @@ using System.Linq;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Parser.Parsers;
@@ -43,6 +44,34 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(1903, stock.VisualId);
             Assert.AreEqual(1903, talk.VisualId);
         }
+
+        [TestMethod]
+        public void AnNpcTalkedToWithoutAnInLineIsTheOneOnTheMapWithTheDialogItOpened()
+        {
+            var talk = Captured.Talk(NrunRunnerType.Teleport, 0, 4321);
+
+            Merge(Captured.Arrival(30), Captured.Npc(400, 1903, 48, 38, dialog: 77), Captured.Arrival(30), DialogOpened(4321, 77), talk);
+
+            Assert.AreEqual(1903, talk.VisualId);
+        }
+
+        [TestMethod]
+        public void ADialogOnAnotherMapOrSharedByTwoKindsOfNpcNamesNoNpc()
+        {
+            var elsewhere = Captured.Talk(NrunRunnerType.Teleport, 0, 4321);
+            var shared = Captured.Talk(NrunRunnerType.Teleport, 0, 4322);
+
+            Merge(Captured.Arrival(30), Captured.Npc(400, 1903, 48, 38, dialog: 77),
+                Captured.Arrival(31), Captured.Npc(401, 1904, 10, 10, dialog: 78), Captured.Npc(402, 1905, 20, 20, dialog: 78),
+                Captured.Arrival(20), DialogOpened(4321, 77), elsewhere,
+                Captured.Arrival(31), DialogOpened(4322, 78), shared);
+
+            Assert.AreEqual(-1, elsewhere.VisualId);
+            Assert.AreEqual(-1, shared.VisualId);
+        }
+
+        private static NpcReqPacket DialogOpened(long npcId, long dialog) =>
+            new() { Type = VisualType.Npc, TargetId = npcId, Data = dialog };
 
         [TestMethod]
         public void AnIdAnotherNpcAlreadyHoldsIsNotReused()
