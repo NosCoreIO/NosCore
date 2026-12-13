@@ -132,7 +132,7 @@ ACT4_CHANNEL=true WORLD_PORT=1338 dotnet NosCore.WorldServer.dll
 | WebApi | 8080 (`API_PORT`) | optional: account login for the launcher |
 
 `dotnet NosCore.WebApi.dll` is only needed for clients that log in through
-[NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher).
+[NosCore.Launcher](https://github.com/NosCoreIO/NosCore.Launcher), which is not released yet.
 
 Stop the world server with Ctrl+C rather than killing it: it saves its characters on the way
 out.
