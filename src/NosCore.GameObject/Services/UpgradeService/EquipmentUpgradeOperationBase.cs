@@ -14,6 +14,8 @@ using NosCore.Algorithm.EquipmentUpgradeService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.FamilyService;
+using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
@@ -35,11 +37,15 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
 // attempt; a success releases the fixed level. It does not protect against destruction.
 public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
-        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements)
+        IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
+        IFamilyLogService familyLog)
     : UpgradeOperation(random)
 {
     // Every player is told of an item reaching this level or above.
     private const byte AnnouncedFrom = 10;
+
+    // The family history records an item reaching this level or above.
+    private const byte FamilyLoggedFrom = 5;
 
     public override NpcService? Service => NpcService.EquipmentUpgrade;
 
@@ -176,6 +182,13 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
         if (outcome == UpgradeOutcome.Success && ctx.Source.ItemInstance is WearableInstance { Upgrade: >= AnnouncedFrom } wearable)
         {
             await announcements.AnnounceAsync(session, wearable, wearable.Upgrade);
+        }
+
+        if (outcome == UpgradeOutcome.Success && session.Character.Family is { } family
+            && ctx.Source.ItemInstance is WearableInstance { Upgrade: >= FamilyLoggedFrom } upgraded)
+        {
+            await familyLog.AddAsync(family.FamilyId, FamilyLogType.ItemUpgraded, session.Character.Name,
+                upgraded.ItemVNum, upgraded.Upgrade);
         }
 
         if (ctx.ExtraData is ReinforcementState { AmuletExpired: true })
