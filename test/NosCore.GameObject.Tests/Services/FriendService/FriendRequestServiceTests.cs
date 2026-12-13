@@ -19,7 +19,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FriendService;
-using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Relations;
@@ -34,10 +33,10 @@ using System.Linq;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
 
-namespace NosCore.PacketHandlers.Tests.Friend
+namespace NosCore.GameObject.Tests.Services.FriendService
 {
     [TestClass]
-    public class FinsPacketHandlerTests
+    public class FriendRequestServiceTests
     {
         private TestWorld World;
         private static readonly ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry> Logger = new Mock<ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry>>().Object;
@@ -45,7 +44,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
         private Mock<IPubSubHub> ConnectedAccountHttpClient => World.PubSubHub;
         private Mock<IChannelHub> ChannelHub;
-        private FinsPacketHandler FinsPacketHandler;
+        private NosCore.GameObject.Services.FriendService.FriendRequestService FriendRequests;
         private Mock<IFriendHub> FriendHttpClient => World.FriendHub;
         private FriendRequestRegistry FriendRequestHolder;
         private ClientSession Session;
@@ -79,18 +78,18 @@ namespace NosCore.PacketHandlers.Tests.Friend
                         ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
                     }
                 });
-            FinsPacketHandler = new FinsPacketHandler(new NosCore.GameObject.Services.FriendService.FriendRequestService(
+            FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(
                 FriendHttpClient.Object,
                 ChannelHttpClient.Object,
                 ConnectedAccountHttpClient.Object,
                 World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(),
-                World.Clock));
+                World.Clock, World.GameLanguageLocalizer);
         }
 
-        private FriendService CreateFriendService()
+        private NosCore.GameObject.Services.FriendService.FriendService CreateFriendService()
         {
-            return new FriendService(
-                new Mock<ILogger<FriendService>>().Object,
+            return new NosCore.GameObject.Services.FriendService.FriendService(
+                new Mock<ILogger<NosCore.GameObject.Services.FriendService.FriendService>>().Object,
                 CharacterRelationDao,
                 World.CharacterDao,
                 FriendRequestHolder,
@@ -252,11 +251,11 @@ namespace NosCore.PacketHandlers.Tests.Friend
         private void TheHubAnswers_(LanguageKey result)
         {
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>())).ReturnsAsync(result);
-            FinsPacketHandler = World.Create<FinsPacketHandler>();
+            FriendRequests = World.Create<NosCore.GameObject.Services.FriendService.FriendRequestService>();
         }
 
         private Task TheSenderAsksSomeoneNotOnTheChannelAsync() =>
-            FinsPacketHandler.ExecuteAsync(new FinsPacket { CharacterId = 99999, Type = FinsPacketType.Accepted }, Session);
+            FriendRequests.RequestAsync(Session, new FinsPacket { CharacterId = 99999, Type = FinsPacketType.Accepted });
 
         private void TheHubIsNotAsked() =>
             FriendHttpClient.Verify(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()), Times.Never);
@@ -335,15 +334,15 @@ namespace NosCore.PacketHandlers.Tests.Friend
         {
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
                 .ReturnsAsync(LanguageKey.FRIEND_REQUEST_SENT);
-            FinsPacketHandler = World.Create<FinsPacketHandler>();
+            FriendRequests = World.Create<NosCore.GameObject.Services.FriendService.FriendRequestService>();
         }
 
         private Task TheSenderSendsAFriendRequestAsync() =>
-            FinsPacketHandler.ExecuteAsync(new FinsPacket
+            FriendRequests.RequestAsync(Session, new FinsPacket
             {
                 CharacterId = TargetSession.Character.CharacterId,
                 Type = FinsPacketType.Accepted
-            }, Session);
+            });
 
         private void TheCooldownPasses() => World.Clock.Advance(Duration.FromSeconds(6));
 
@@ -370,7 +369,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
                 .Returns(friend.AddFriendAsync(Session.Character.CharacterId,
                     finsPacket.CharacterId, finsPacket.Type));
-            await FinsPacketHandler.ExecuteAsync(finsPacket, Session);
+            await FriendRequests.RequestAsync(Session, finsPacket);
         }
 
         private void TwoFriendRelationsShouldBeCreated()
@@ -389,7 +388,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
                 .Returns(friend.AddFriendAsync(Session.Character.CharacterId,
                     finsPacket.CharacterId, finsPacket.Type));
-            await FinsPacketHandler.ExecuteAsync(finsPacket, Session);
+            await FriendRequests.RequestAsync(Session, finsPacket);
         }
 
         private void NoRelationShouldBeCreated()
@@ -408,7 +407,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
             FriendHttpClient.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
                 .Returns(friend.AddFriendAsync(Session.Character.CharacterId,
                     finsPacket.CharacterId, finsPacket.Type));
-            await FinsPacketHandler.ExecuteAsync(finsPacket, Session);
+            await FriendRequests.RequestAsync(Session, finsPacket);
         }
     }
 }

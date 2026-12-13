@@ -11,17 +11,16 @@ using Moq;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.PacketHandlers.Tests.Friend
+namespace NosCore.GameObject.Tests.Services.FriendService
 {
     [TestClass]
-    public class FriendInvitePacketHandlerTests
+    public class FriendInviteTests
     {
         private TestWorld World;
         private ClientSession Session;
@@ -57,8 +56,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
         }
 
         private Task Adding_(string? name) =>
-            World.Create<FriendInvitePacketHandler>().ExecuteAsync(
-                new FriendInvitePacket { CharacterName = name ?? TargetSession.Character.Name }, Session);
+            World.Create<NosCore.GameObject.Services.FriendService.FriendRequestService>().InviteAsync(Session, name ?? TargetSession.Character.Name);
 
         private void TheTargetShouldBeAskedToBecomeAFriend()
         {

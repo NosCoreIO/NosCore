@@ -12,7 +12,6 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
-using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -25,14 +24,13 @@ using System.Linq;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
 
-namespace NosCore.PacketHandlers.Tests.Friend
+namespace NosCore.GameObject.Tests.Services.BlacklistService
 {
     [TestClass]
-    public class BlInsPacketHandlerTests
+    public class BlacklistRequestServiceTests
     {
         private TestWorld World;
-        private static readonly ILogger<BlInsPackettHandler> Logger = new Mock<ILogger<BlInsPackettHandler>>().Object;
-        private BlInsPackettHandler BlInsPacketHandler;
+        private NosCore.GameObject.Services.BlackListService.BlacklistRequestService BlacklistRequests;
         private ClientSession Session;
 
         [TestInitialize]
@@ -51,7 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Friend
                     }
                 });
             BlacklistCache = World.Freeze<Mock<IBlacklistCacheService>>();
-            BlInsPacketHandler = World.Create<BlInsPackettHandler>();
+            BlacklistRequests = World.Create<NosCore.GameObject.Services.BlackListService.BlacklistRequestService>();
             World.PubSubHub.Setup(s => s.GetSubscribersAsync())
                 .ReturnsAsync(new List<Subscriber>(){
                     new Subscriber
@@ -135,19 +133,19 @@ namespace NosCore.PacketHandlers.Tests.Friend
                         ChannelId = 1, ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
                     }
                 });
-            var blacklist = World.Create<BlacklistService>();
+            var blacklist = World.Create<NosCore.GameObject.Services.BlackListService.BlacklistService>();
             World.BlacklistHub.Setup(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>()))
                 .Returns(blacklist.BlacklistPlayerAsync(Session.Character.CharacterId, TargetSession.Character.VisualId));
         }
 
         private async Task BlacklistingDisconnectedCharacter()
         {
-            await BlInsPacketHandler.ExecuteAsync(new BlInsPacket { CharacterId = 2 }, Session);
+            await BlacklistRequests.BlacklistAsync(Session, new BlInsPacket { CharacterId = 2 });
         }
 
         private async Task BlacklistingTargetCharacter()
         {
-            await BlInsPacketHandler.ExecuteAsync(new BlInsPacket { CharacterId = TargetSession.Character.CharacterId }, Session);
+            await BlacklistRequests.BlacklistAsync(Session, new BlInsPacket { CharacterId = TargetSession.Character.CharacterId });
         }
 
         private async Task NoBlockedRelationShouldExist()

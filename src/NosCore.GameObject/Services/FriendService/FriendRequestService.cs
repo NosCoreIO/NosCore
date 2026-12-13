@@ -17,7 +17,10 @@ using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Core.I18N;
+using NosCore.Shared.Enumerations;
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FriendService
@@ -27,12 +30,44 @@ namespace NosCore.GameObject.Services.FriendService
         Task InviteAsync(ClientSession session, string characterName);
 
         Task RequestAsync(ClientSession session, FinsPacket finsPacket);
+
+        Task DeleteAsync(ClientSession session, long characterId);
     }
 
     public class FriendRequestService(IFriendHub friendHttpClient, IChannelHub channelHttpClient,
-            IPubSubHub pubSubHub, ISessionRegistry sessionRegistry, IClock clock)
+            IPubSubHub pubSubHub, ISessionRegistry sessionRegistry, IClock clock,
+            IGameLanguageLocalizer gameLanguageLocalizer)
         : IFriendRequestService
     {
+        public async Task DeleteAsync(ClientSession session, long characterId)
+        {
+            var list = await friendHttpClient.GetFriendsAsync(session.Character.VisualId);
+            var relation = list.FirstOrDefault(s => s.CharacterId == characterId);
+            if (relation?.RelationType == CharacterRelationType.Spouse)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CantDeleteSpouse));
+                return;
+            }
+
+            if (relation == null)
+            {
+                await session.SendPacketAsync(new InfoPacket
+                {
+                    Message = gameLanguageLocalizer[LanguageKey.NOT_IN_FRIENDLIST, session.Account.Language]
+                });
+                return;
+            }
+
+            await friendHttpClient.DeleteAsync(relation.CharacterRelationId);
+            if (sessionRegistry.TryGetCharacter(s => s.VisualId == characterId, out var target))
+            {
+                await target.SendPacketAsync(await target.GenerateFinitAsync(friendHttpClient, channelHttpClient, pubSubHub));
+            }
+
+            await session.Character.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHttpClient, channelHttpClient,
+                pubSubHub));
+        }
+
         public Task InviteAsync(ClientSession session, string characterName)
         {
             if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
