@@ -238,24 +238,13 @@ namespace NosCore.GameObject.Services.ExchangeService
                 return;
             }
 
-            var cancelId = clientSession.Character.Exchange?.PartnerId;
-            if (!cancelId.HasValue)
+            if (!clientSession.Character.InExchange)
             {
                 logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
                 return;
             }
 
-            var cancelled = exchangeService.CancelExchange(clientSession.Character);
-            if (cancelled == null)
-            {
-                return;
-            }
-
-            if (sessionRegistry.TryGetCharacter(s => s.VisualId == cancelId.Value, out var cancelTarget))
-            {
-                await cancelTarget.SendPacketAsync(cancelled);
-            }
-            await clientSession.SendPacketAsync(cancelled);
+            await exchangeService.CancelExchangeAsync(clientSession);
         }
 
         public async Task OfferAsync(ClientSession clientSession, long gold, long bankGold, IReadOnlyList<ExcListSubPacket?>? items)
@@ -293,14 +282,14 @@ namespace NosCore.GameObject.Services.ExchangeService
 
                     if ((value == null) || (item == null) || (item.ItemInstance.Amount < value.Amount) || offer.ContainsKey(item))
                     {
-                        await CancelOfferAsync(clientSession, target);
+                        await exchangeService.CancelExchangeAsync(clientSession);
                         logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE_LIST]);
                         return;
                     }
 
                     if (!item.ItemInstance.CanChangeHands())
                     {
-                        await CancelOfferAsync(clientSession, target);
+                        await exchangeService.CancelExchangeAsync(clientSession);
                         logger.LogError(
                             logLanguage[LogLanguageKey.CANNOT_TRADE_NOT_TRADABLE_ITEM]);
                         return;
@@ -400,17 +389,6 @@ namespace NosCore.GameObject.Services.ExchangeService
             return ExchangeResultType.Success;
         }
 
-        private async Task CancelOfferAsync(ClientSession clientSession, PlayerComponentBundle target)
-        {
-            var closeExchange = exchangeService.CancelExchange(clientSession.Character);
-            if (closeExchange == null)
-            {
-                return;
-            }
-
-            await clientSession.SendPacketAsync(closeExchange);
-            await target.SendPacketAsync(closeExchange);
-        }
 
         private async Task<bool> IsBlacklistedByAsync(long characterId, long otherId)
         {

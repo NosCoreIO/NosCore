@@ -243,19 +243,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             await CancellingExchange();
 
-            ExchangeService.Verify(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
-        }
-
-        [TestMethod]
-        public async Task CancellingATradeAlreadySettlingSendsNothing()
-        {
-            ExchangeIsOpen();
-            ExchangeService.Setup(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>())).Returns((ExcClosePacket?)null);
-
-            await CancellingExchange();
-
-            Assert.IsFalse(Session.LastPackets.OfType<ExcClosePacket>().Any());
-            Assert.IsFalse(TargetSession.LastPackets.OfType<ExcClosePacket>().Any());
+            ExchangeService.Verify(x => x.CancelExchangeAsync(It.IsAny<ClientSession>()), Times.Never);
         }
 
         [TestMethod]
@@ -358,8 +346,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             var (own, partner) = ExchangeData.Pair(Session.Character.VisualId, TargetSession.Character.VisualId);
             Session.Character.Exchange = own;
             TargetSession.Character.Exchange = partner;
-            ExchangeService.Setup(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>()))
-                .Returns(new ExcClosePacket { Type = ExchangeResultType.Failure });
+            ExchangeService.Setup(x => x.CancelExchangeAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
         }
 
         private void TheRequesterAttacked_SecondsAgo(int seconds) =>
@@ -424,7 +411,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private void ExchangeShouldBeClosed()
         {
-            ExchangeService.Verify(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>()), Times.Once);
+            ExchangeService.Verify(x => x.CancelExchangeAsync(It.IsAny<ClientSession>()), Times.Once);
         }
     }
 }

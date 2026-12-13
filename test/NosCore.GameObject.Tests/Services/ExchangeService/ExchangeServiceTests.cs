@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Exchanges;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
@@ -247,6 +248,77 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 .Then(ResultTypeShouldBe_, ExchangeResultType.Success)
                 .And(DictionaryShouldBeNull)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CancellingATradeTellsBothSides()
+        {
+            await new Spec("Cancelling a trade closes it and tells both players")
+                .Given(AAndBAreTrading)
+                .WhenAsync(ACancels)
+                .Then(TheCancelShouldHaveClosed_, true)
+                .And(BothShouldBeToldTheTradeFailed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CancellingATradeAlreadySettlingSendsNothing()
+        {
+            await new Spec("A trade both players confirmed cannot be cancelled any more")
+                .Given(AAndBAreTrading)
+                .And(BothConfirm)
+                .WhenAsync(ACancels)
+                .Then(TheCancelShouldHaveClosed_, false)
+                .And(NobodyShouldBeToldAnything)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ThePartnersCloseWaitsUntilTheyFinishTheirPacket()
+        {
+            // While B handles a packet, such as accepting another trade, the close of this one waits for it,
+            // so it can never arrive after that other trade's window.
+            AAndBAreTrading();
+            var handlingAPacket = await _sessionB.AcquirePacketLockAsync();
+            var cancel = ExchangeProvider.CancelExchangeAsync(_sessionA);
+            Assert.IsFalse(cancel.IsCompleted);
+            Assert.IsFalse(_sessionB.LastPackets.OfType<ExcClosePacket>().Any());
+
+            handlingAPacket.Dispose();
+            Assert.IsTrue(await cancel);
+            BothShouldBeToldTheTradeFailed();
+        }
+
+        private bool _cancelled;
+
+        private void AAndBAreTrading()
+        {
+            Assert.IsTrue(ExchangeProvider.OpenExchange(_sessionA.Character, _sessionB.Character));
+            _sessionA.LastPackets.Clear();
+            _sessionB.LastPackets.Clear();
+        }
+
+        private void BothConfirm()
+        {
+            ExchangeProvider.ConfirmExchange(_sessionA.Character);
+            Assert.IsNotNull(ExchangeProvider.ConfirmExchange(_sessionB.Character));
+        }
+
+        private async Task ACancels() => _cancelled = await ExchangeProvider.CancelExchangeAsync(_sessionA);
+
+        private void TheCancelShouldHaveClosed_(bool closed) => Assert.AreEqual(closed, _cancelled);
+
+        private void BothShouldBeToldTheTradeFailed()
+        {
+            var expected = new ExcClosePacket { Type = ExchangeResultType.Failure };
+            PacketAssert.AreEqual(expected, _sessionA.LastPackets.OfType<ExcClosePacket>().Single());
+            PacketAssert.AreEqual(expected, _sessionB.LastPackets.OfType<ExcClosePacket>().Single());
+        }
+
+        private void NobodyShouldBeToldAnything()
+        {
+            Assert.IsFalse(_sessionA.LastPackets.OfType<ExcClosePacket>().Any());
+            Assert.IsFalse(_sessionB.LastPackets.OfType<ExcClosePacket>().Any());
         }
 
         private ClientSession _sessionA;

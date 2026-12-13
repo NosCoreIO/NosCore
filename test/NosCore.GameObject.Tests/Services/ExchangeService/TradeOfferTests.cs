@@ -208,8 +208,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             var (own, partner) = ExchangeData.Pair(visualId, targetVisualId);
             Session.Character.Exchange = own;
             TargetSession.Character.Exchange = partner;
-            ExchangeService.Setup(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>()))
-                .Returns(new ExcClosePacket { Type = ExchangeResultType.Failure });
+            ExchangeService.Setup(x => x.CancelExchangeAsync(It.IsAny<ClientSession>())).ReturnsAsync(true);
         }
 
         private async Task SettingGoldInExchange()
@@ -246,7 +245,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private void ExchangeShouldNotBeClosed()
         {
-            ExchangeService.Verify(x => x.CancelExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
+            ExchangeService.Verify(x => x.CancelExchangeAsync(It.IsAny<ClientSession>()), Times.Never);
         }
 
         private void ExchangeGoldShouldBeSet()
@@ -258,8 +257,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private void ExchangeShouldBeClosed()
         {
-            var visualId = Session.Character.VisualId;
-            ExchangeService.Verify(x => x.CancelExchange(It.Is<PlayerComponentBundle>(p => p.VisualId == visualId)), Times.Once);
+            ExchangeService.Verify(x => x.CancelExchangeAsync(Session), Times.Once);
         }
 
         private void ItemShouldBeAddedToExchange()
