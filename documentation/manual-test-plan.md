@@ -1950,7 +1950,8 @@ and 686):
 A character with a few Halloween Costume Scrolls (1913) in the Main bag, and a second player watching.
 
 - [ ] Use one: the character turns into one of the ten monsters the scroll's description names, the
-      watcher sees the same monster, and the stack drops by one
+      watcher sees the same monster, and the stack drops by one; the Catrisha it can give is the
+      plain Catrisha (morph 1000454), never Princess Catrisha (1000324)
 - [ ] Change map: the character arrives still in that form, for the watcher too
 - [ ] After re-running the parser on a database imported before costume morphs moved to
       1000000 + the monster vnum, use a scroll: the character still turns into a monster from the
