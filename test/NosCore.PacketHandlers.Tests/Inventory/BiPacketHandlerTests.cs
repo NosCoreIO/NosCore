@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -28,6 +29,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         public override async Task SetupAsync()
         {
             await base.SetupAsync();
+            World.UseReal<IItemDestroyService, ItemDestroyService>();
             BiPacketHandler = World.Create<BiPacketHandler>();
         }
 
