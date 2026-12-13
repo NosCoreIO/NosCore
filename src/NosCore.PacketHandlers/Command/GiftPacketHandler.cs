@@ -11,7 +11,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RemoteCharacterService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
 
@@ -25,10 +24,7 @@ namespace NosCore.PacketHandlers.Command
             if (!await remoteCharacterService.SendGiftAsync(session.Character, giftPacket.CharacterName, giftPacket.VNum,
                     giftPacket.Amount, giftPacket.Rare, giftPacket.Upgrade))
             {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.UnknownCharacter
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UnknownCharacter));
                 return;
             }
 

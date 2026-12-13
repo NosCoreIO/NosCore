@@ -71,18 +71,9 @@ namespace NosCore.PacketHandlers.Group
                         return;
                     }
 
-                    await character.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.RefusedSharePointOfReturn
-                    });
-                    await target.SendPacketAsync(new Msgi2Packet
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SomeoneRefusedToSharePointOfReturn,
-                        ArgumentType = 1,
-                        Game18NArguments = { character.Name ?? "" }
-                    });
+                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RefusedSharePointOfReturn));
+                    await target.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.SomeoneRefusedToSharePointOfReturn,
+                        1, character.Name ?? ""));
                     break;
                 default:
                     logger.LogError(logLanguage[LogLanguageKey.GROUPREQUESTTYPE_UNKNOWN]);
@@ -96,8 +87,8 @@ namespace NosCore.PacketHandlers.Group
             switch (result.Outcome)
             {
                 case GroupAcceptOutcome.GroupFull:
-                    await invited.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.GroupIsFull });
-                    await inviter.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.GroupIsFull });
+                    await invited.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
+                    await inviter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
                     return;
                 case GroupAcceptOutcome.Ignored:
                     return;
@@ -131,11 +122,11 @@ namespace NosCore.PacketHandlers.Group
 
             if (!returnPointShareService.HasReturnPoint(sharer))
             {
-                await sharer.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CantSharePoint });
+                await sharer.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CantSharePoint));
                 return;
             }
 
-            await sharer.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.RequestedSharePointOfReturn });
+            await sharer.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.RequestedSharePointOfReturn));
             await Task.WhenAll(returnPointShareService.Offer(sharer).Select(member => member.SendPacketAsync(new Dlgi2Packet
             {
                 Question = Game18NConstString.ConfirmSetPointOfReturn,
@@ -163,22 +154,13 @@ namespace NosCore.PacketHandlers.Group
 
             if (!returnPointShareService.Accept(member, sharer))
             {
-                await member.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CantSharePoint });
+                await member.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CantSharePoint));
                 return;
             }
 
-            await member.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ChangedSamePointOfReturn
-            });
-            await sharer.SendPacketAsync(new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.SomeoneChangedPointOfReturn,
-                ArgumentType = 1,
-                Game18NArguments = { member.Name ?? "" }
-            });
+            await member.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ChangedSamePointOfReturn));
+            await sharer.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.SomeoneChangedPointOfReturn,
+                1, member.Name ?? ""));
         }
     }
 }

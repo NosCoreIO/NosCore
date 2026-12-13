@@ -15,7 +15,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
@@ -54,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!await character.CanPayAsync(gold, new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughGold }))
+            if (!await character.CanPayAsync(gold, I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughGold)))
             {
                 return;
             }
@@ -68,6 +67,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         }
 
         private static Task SendAsync(GuriPacketReceivedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

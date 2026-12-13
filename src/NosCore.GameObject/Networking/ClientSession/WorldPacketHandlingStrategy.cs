@@ -6,6 +6,7 @@
 
 using NosCore.Data.CommandPackets;
 using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -251,7 +252,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             Refused("sender_state");
             if (refusal.Message is { } message)
             {
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             }
 
             return false;

@@ -15,7 +15,6 @@ using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -44,11 +43,7 @@ namespace NosCore.PacketHandlers.Bazaar
             {
                 if (bz.BazaarItem?.Amount != bz.ItemInstance?.Amount)
                 {
-                    await clientSession.SendPacketAsync(new ModaliPacket
-                    {
-                        Type = 1,
-                        Message = Game18NConstString.CannotChangePriceSoldItems
-                    });
+                    await clientSession.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.CannotChangePriceSoldItems));
                     return;
                 }
 
@@ -76,11 +71,7 @@ namespace NosCore.PacketHandlers.Bazaar
                     }
                 }
 
-                await clientSession.SendPacketAsync(new ModaliPacket
-                {
-                    Type = 1,
-                    Message = Game18NConstString.OfferUpdated
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
 
             }
             else

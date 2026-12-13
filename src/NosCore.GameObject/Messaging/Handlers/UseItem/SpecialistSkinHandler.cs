@@ -15,7 +15,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -64,10 +63,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private static Task SendAsync(ItemUsedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = message
-            });
+            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

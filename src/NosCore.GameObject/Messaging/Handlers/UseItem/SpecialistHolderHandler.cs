@@ -81,11 +81,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await session.SendPacketAsync(inventory.LoadBySlotAndType(source.Slot, source.Type)
                 .GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.SpecialistOutOfHolder
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistOutOfHolder));
         }
 
         private async Task StorePartnerCardAsync(ItemUsedEvent evt, BoxInstance holder)
@@ -147,10 +143,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         private static Task SendNotEnoughSpaceAsync(ItemUsedEvent evt) => SendAsync(evt, Game18NConstString.NotEnoughSpace);
 
         private static Task SendAsync(ItemUsedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = message
-            });
+            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

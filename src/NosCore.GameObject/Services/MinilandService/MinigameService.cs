@@ -69,19 +69,14 @@ namespace NosCore.GameObject.Services.MinilandService
                 .FirstOrDefault();
             if (item == null)
             {
-                await table.Session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NoCoupons });
+                await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoCoupons));
                 return;
             }
 
             var point = item.ItemInstance.Item.EffectValue;
             await table.Session.Character.UseUpOneAsync(item);
             table.Instance.DurabilityPoint += point;
-            await table.Session.SendPacketAsync(new InfoiPacket
-            {
-                Message = Game18NConstString.ToppedUpPoints,
-                ArgumentType = 4,
-                Game18NArguments = { point }
-            });
+            await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ToppedUpPoints, 4, point));
             await ShowManagementAsync(table);
         }
 
@@ -178,12 +173,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             await table.Session.Character.SpendGoldAsync(cost);
             table.Instance.DurabilityPoint += points;
-            await table.Session.SendPacketAsync(new InfoiPacket
-            {
-                Message = Game18NConstString.ToppedUpPoints,
-                ArgumentType = 4,
-                Game18NArguments = { points }
-            });
+            await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ToppedUpPoints, 4, points));
             await ShowManagementAsync(table);
         }
 
@@ -191,11 +181,7 @@ namespace NosCore.GameObject.Services.MinilandService
         {
             if (!table.Miniland.CanPayMinigameReward())
             {
-                await table.Session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughProductionPoints
-                });
+                await table.Session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughProductionPoints));
                 return;
             }
 

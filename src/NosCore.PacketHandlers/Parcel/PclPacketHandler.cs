@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Parcel;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,7 +48,7 @@ namespace NosCore.PacketHandlers.Parcel
             switch (claim.Outcome)
             {
                 case ParcelClaimOutcome.NotEnoughSpace:
-                    await clientSession.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FullInventory });
+                    await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FullInventory));
                     await clientSession.SendPacketAsync(new ParcelPacket { Type = ParcelPacketType.NotEnoughSpace, Box = MailBoxType.Received, Id = id });
                     break;
                 case ParcelClaimOutcome.Claimed:

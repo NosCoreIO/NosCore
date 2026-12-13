@@ -6,6 +6,7 @@
 
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -13,7 +14,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ClientPackets.Commands;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Family
@@ -32,7 +32,7 @@ namespace NosCore.PacketHandlers.Family
 
             if (family.AuthorityOf(session.Character.CharacterId) == FamilyAuthority.Head)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyHeadCanNotLeave });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyHeadCanNotLeave));
                 return;
             }
 
@@ -48,7 +48,7 @@ namespace NosCore.PacketHandlers.Family
             }
 
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, session.Character.Name);
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.LeftFamily });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.LeftFamily));
             await pubSubHub.SendMessageAsync(new FamilyChangedData
             {
                 FamilyId = family.FamilyId,

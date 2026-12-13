@@ -11,7 +11,6 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 
@@ -30,12 +29,7 @@ namespace NosCore.PacketHandlers.Game
                 return;
             }
 
-            await session.SendPacketAsync(new InfoiPacket
-            {
-                Message = visibility
-                    ? Game18NConstString.TitleChangedOrHidden
-                    : Game18NConstString.TitleEffectChangedOrDeactivated
-            });
+            await session.SendPacketAsync(I18NPackets.Infoi(visibility ? Game18NConstString.TitleChangedOrHidden : Game18NConstString.TitleEffectChangedOrDeactivated));
             await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateTitInfo());
             await session.Character.SendPacketAsync(session.Character.GenerateTitle());
             if (!visibility)

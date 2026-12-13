@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!await character.CanPayAsync(fee, new InfoiPacket { Message = Game18NConstString.NotEnoughGold }))
+            if (!await character.CanPayAsync(fee, I18NPackets.Infoi(Game18NConstString.NotEnoughGold)))
             {
                 return;
             }

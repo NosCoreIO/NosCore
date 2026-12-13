@@ -114,11 +114,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             if (!character.HasClearedRequiredTimeSpaces(entrance))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.SomeTimeSpaceStonesNotDone
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SomeTimeSpaceStonesNotDone));
                 return;
             }
 
@@ -248,20 +244,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var character = session.Character;
             if (missing.VNum != itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.FollowingItemRequired,
-                    ArgumentType = 2,
-                    Game18NArguments = { (int)missing.VNum }
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FollowingItemRequired, 2, (int)missing.VNum));
                 return;
             }
 
-            await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSeedOfPower });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSeedOfPower));
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Default, Game18NConstString.SeedsOfPowerNeededForMission,
                 4, (long)missing.Amount));
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CouldNotExecuteEnergyField });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CouldNotExecuteEnergyField));
         }
 
         private static Task RefuseAsync(ClientSession session, Game18NConstString message)

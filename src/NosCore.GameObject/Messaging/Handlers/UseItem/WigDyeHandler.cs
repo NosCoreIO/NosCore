@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -44,11 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var wig = character.InventoryService.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear);
             if (wig == null || !wig.ItemInstance.Item.IsColored)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.YouAreNotWearingItem
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouAreNotWearingItem));
                 return;
             }
 

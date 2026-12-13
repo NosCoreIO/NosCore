@@ -21,7 +21,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Portals;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Networking;
 using System;
@@ -283,11 +282,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         }
 
         await camp.SendPacketAsync(guardian.GenerateIn());
-        await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(new MsgiPacket
-        {
-            Type = MessageType.Default,
-            Message = side.GuardianMessage,
-        })));
+        await Task.WhenAll(Act4Players().Select(p => p.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, side.GuardianMessage))));
     }
 
     private async Task DismissGuardianAsync(Guid mapInstanceId, long monsterId)

@@ -16,7 +16,6 @@ using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Specialists;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 using NosCore.GameObject.Messaging.Events;
 
@@ -66,11 +65,7 @@ namespace NosCore.PacketHandlers.Inventory
 
             if (inv == null)
             {
-                await clientSession.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpace
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 

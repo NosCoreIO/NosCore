@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ItemInfoService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
 
@@ -32,13 +31,8 @@ public sealed class UpgradeAnnouncementService(ISessionRegistry sessionRegistry,
     public async Task AnnounceAsync(ClientSession session, IItemInstance item, byte upgrade)
     {
         var character = session.Character;
-        await sessionRegistry.BroadcastPacketAsync(new Msgi2Packet
-        {
-            Type = MessageType.DefaultAndNotification,
-            Message = Game18NConstString.PetUpgradedSkill,
-            ArgumentType = NameItemLevel,
-            Game18NArguments = { character.Name, item.ItemVNum, upgrade },
-        });
+        await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.DefaultAndNotification, Game18NConstString.PetUpgradedSkill,
+            NameItemLevel, character.Name, item.ItemVNum, upgrade));
         await sessionRegistry.BroadcastPacketAsync(new SayItemtPacket
         {
             VisualType = VisualType.Player,

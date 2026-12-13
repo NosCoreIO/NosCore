@@ -5,11 +5,11 @@
 //
 
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MinilandService
@@ -32,11 +32,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             if (minilandProvider.GetMiniland(session.Character.CharacterId).State != MinilandState.Lock)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.RemoveOnlyLockMode
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RemoveOnlyLockMode));
                 return;
             }
 

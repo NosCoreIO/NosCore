@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Services.CharacterService;
@@ -46,7 +47,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             session.FailedMfaAttempts++;
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.IncorrectPassword });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.IncorrectPassword));
             if (session.FailedMfaAttempts >= MaxAttempts)
             {
                 await session.DisconnectAsync();

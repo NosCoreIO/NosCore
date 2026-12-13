@@ -23,7 +23,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.ExperienceService
@@ -105,11 +104,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                 await player.SendPacketAsync(player.GeneratePinit());
             }
 
-            await player.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.LevelIncreased
-            });
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
         }
 
         public async Task SetJobLevelAsync(PlayerComponentBundle player, byte jobLevel)
@@ -119,11 +114,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                 : jobLevel;
             player.JobLevelXp = 0;
             await player.SendPacketAsync(GenerateLev(player));
-            await player.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.JobLevelIncreased
-            });
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
         }
 
         public async Task SetHeroLevelAsync(PlayerComponentBundle player, byte level)
@@ -133,11 +124,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             await player.SendPacketAsync(player.GenerateStat());
             await player.SendPacketAsync(player.GenerateStatInfo());
             await player.SendPacketAsync(GenerateLev(player));
-            await player.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.HeroLevelIncreased
-            });
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
         }
     }
 }

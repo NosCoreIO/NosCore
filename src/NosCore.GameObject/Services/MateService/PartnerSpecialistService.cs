@@ -72,24 +72,15 @@ namespace NosCore.GameObject.Services.MateService
 
             if (partner.Specialist(owner.InventoryService) is not { } specialist)
             {
-                await owner.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NoSpecialistCardEquipped
-                });
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoSpecialistCardEquipped));
                 return;
             }
 
             var now = clock.GetCurrentInstant();
             if (partner.SpecialistCooldownEndsAt > now)
             {
-                await owner.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CantTrasformWithSideEffect,
-                    ArgumentType = 4,
-                    Game18NArguments = { (short)Math.Ceiling((partner.SpecialistCooldownEndsAt - now).TotalSeconds) }
-                });
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTrasformWithSideEffect,
+                    4, (short)Math.Ceiling((partner.SpecialistCooldownEndsAt - now).TotalSeconds)));
                 return;
             }
 
@@ -334,7 +325,7 @@ namespace NosCore.GameObject.Services.MateService
         }
 
         private static Task SayAsync(PlayerComponentBundle owner, Game18NConstString message) =>
-            owner.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+            owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
 
         private static Mate? TeamPartner(PlayerComponentBundle owner) =>
             owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.IsTeamMember && s.Entity != null);

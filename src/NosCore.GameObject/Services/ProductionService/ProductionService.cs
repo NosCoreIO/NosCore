@@ -119,11 +119,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId));
             if (produced == null || produced.Count == 0)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpace
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
@@ -151,13 +147,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 EntityId = character.CharacterId,
                 Value = ProducedEffect
             });
-            packets.Add(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ItemProduced,
-                ArgumentType = 1,
-                Game18NArguments = { (int)item.ItemVNum }
-            });
+            packets.Add(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemProduced, 1, (int)item.ItemVNum));
             await session.SendPacketsAsync(packets);
             await gameEvents.RaiseAsync(new ItemProducedEvent(character, item.ItemVNum, recipe.Amount));
         }
@@ -169,11 +159,7 @@ namespace NosCore.GameObject.Services.ProductionService
                 return true;
             }
 
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.RawMaterialsMissing
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
             return false;
         }
 

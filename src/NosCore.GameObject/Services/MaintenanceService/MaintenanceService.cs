@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
@@ -12,7 +13,6 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System;
 using System.Linq;
@@ -111,8 +111,8 @@ namespace NosCore.GameObject.Services.MaintenanceService
             if (step is { } countdown)
             {
                 await sessionRegistry.BroadcastPacketAsync(countdown.Seconds is { } seconds
-                    ? new MsgiPacket { Message = countdown.Message, ArgumentType = 4, Game18NArguments = { seconds } }
-                    : new MsgiPacket { Message = countdown.Message });
+                    ? I18NPackets.Msgi(MessageType.Default, countdown.Message, 4, seconds)
+                    : I18NPackets.Msgi(MessageType.Default, countdown.Message));
             }
 
             if (shutDown)
@@ -133,13 +133,8 @@ namespace NosCore.GameObject.Services.MaintenanceService
         }
 
         private Task WarnAsync(int minutes) =>
-            Task.WhenAll(sessionRegistry.GetSessions().Select(session => session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Shout,
-                Message = Game18NConstString.ServerWillDisconnectShortly,
-                ArgumentType = 4,
-                Game18NArguments = { minutes },
-            })));
+            Task.WhenAll(sessionRegistry.GetSessions().Select(session => session.SendPacketAsync(I18NPackets.Msgi(MessageType.Shout, Game18NConstString.ServerWillDisconnectShortly,
+                4, minutes))));
 
         // Game masters may enter during maintenance, so they are left connected.
         private async Task ShutDownAsync()

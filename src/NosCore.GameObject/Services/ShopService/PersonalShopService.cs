@@ -13,7 +13,6 @@ using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using System;
@@ -34,7 +33,7 @@ namespace NosCore.GameObject.Services.ShopService
                 distanceCalculator.GetDistance((character.PositionX, character.PositionY), (portal.SourceX, portal.SourceY)) <= PortalClearance);
             if (nearPortal)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.OpenShopAwayPortal });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OpenShopAwayPortal));
                 return false;
             }
 
@@ -46,7 +45,7 @@ namespace NosCore.GameObject.Services.ShopService
 
             if (!character.MapInstance.ShopAllowed)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.UseCommercialMapToShop });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.UseCommercialMapToShop));
                 await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
                 return false;
             }
@@ -127,7 +126,7 @@ namespace NosCore.GameObject.Services.ShopService
             character.Shop = shop;
 
             await character.MapInstance.SendPacketAsync(character.GenerateShop(character.AccountLanguage));
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.ShopOpened });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ShopOpened));
             await character.MapInstance.SendPacketAsync(character.GeneratePFlag(), new EveryoneBut(session.ConnectedChannel.Id));
             character.IsSitting = true;
             await session.SendPacketAsync(character.GenerateCond());

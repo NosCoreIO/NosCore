@@ -14,7 +14,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
@@ -36,19 +35,14 @@ public sealed class MinilandSignpostHandler(IMinilandSignpostService signpostSer
         var character = session.Character;
         if (!signpostService.AllowsSignposts(character.MapInstance))
         {
-            await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.SignPostOnlyNosville });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SignPostOnlyNosville));
             return;
         }
 
         if (signpostService.TimeLeft(character.CharacterId) is { } left)
         {
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.AlreadyASignPost,
-                ArgumentType = 4,
-                Game18NArguments = { (long)Math.Ceiling(left.TotalSeconds) },
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AlreadyASignPost,
+                4, (long)Math.Ceiling(left.TotalSeconds)));
             return;
         }
 

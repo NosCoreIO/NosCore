@@ -106,6 +106,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private static Task SendAsync(ItemUsedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
     }
 }

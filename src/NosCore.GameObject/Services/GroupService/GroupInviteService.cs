@@ -89,32 +89,22 @@ public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub,
         {
             if (refusal.Message == Game18NConstString.TargetGroupBlocked)
             {
-                await inviter.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal.Message });
+                await inviter.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, refusal.Message));
             }
             else if (refusal.WaitSeconds > 0)
             {
-                await inviter.SendPacketAsync(new InfoiPacket
-                {
-                    Message = refusal.Message,
-                    ArgumentType = 4,
-                    Game18NArguments = { refusal.WaitSeconds }
-                });
+                await inviter.SendPacketAsync(I18NPackets.Infoi(refusal.Message, 4, refusal.WaitSeconds));
             }
             else
             {
-                await inviter.SendPacketAsync(new InfoiPacket { Message = refusal.Message });
+                await inviter.SendPacketAsync(I18NPackets.Infoi(refusal.Message));
             }
 
             return;
         }
 
         RegisterInvite(inviter, invited.CharacterId);
-        await inviter.SendPacketAsync(new Infoi2Packet
-        {
-            Message = Game18NConstString.YouInvitedToGroup,
-            ArgumentType = 1,
-            Game18NArguments = { invited.Name ?? "" }
-        });
+        await inviter.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.YouInvitedToGroup, 1, invited.Name ?? ""));
         await invited.SendPacketAsync(new Dlgi2Packet
         {
             Question = Game18NConstString.GroupInvite,

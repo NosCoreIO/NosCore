@@ -75,10 +75,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private static Task SendNotEnoughSpaceAsync(ItemUsedEvent evt) =>
-            evt.ClientSession.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.NotEnoughSpace
-            });
+            evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
     }
 }

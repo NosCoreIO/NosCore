@@ -14,7 +14,6 @@ using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
@@ -181,7 +180,7 @@ namespace NosCore.GameObject.Services.SkillService
             if (announce)
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.SkillLearned));
-                await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.SkillLearned });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SkillLearned));
             }
 
             await SendSkillListAsync(character, useSpecialist: false);
@@ -238,7 +237,7 @@ namespace NosCore.GameObject.Services.SkillService
             var refusal = LearningRefusal(character, skill, price);
             if (refusal != null)
             {
-                await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = refusal.Value });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, refusal.Value));
                 return false;
             }
 
@@ -294,7 +293,7 @@ namespace NosCore.GameObject.Services.SkillService
             }
             else
             {
-                await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.SkillLearned });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SkillLearned));
             }
 
             return true;

@@ -131,11 +131,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (entrance.Definition is { } definition
                 && await timeSpaceRecordService.TryBreakAsync(definition.Id, character.CharacterId, points))
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.BrokeRecordScore
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.BrokeRecordScore));
             }
 
             return points;
@@ -271,13 +267,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             await player.SendPacketAsync(player.GenerateStat());
             await run.ResetScoreAsync(player);
-            await player.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.YouCanBeRevivedMoreTime,
-                ArgumentType = 4,
-                Game18NArguments = { (entrance.Definition?.Lives ?? 0) - _livesLost }
-            });
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouCanBeRevivedMoreTime,
+                4, (entrance.Definition?.Lives ?? 0) - _livesLost));
             await player.SendPacketAsync(new EffObPacket { IsVisible = false, EffectId = DeathEffect });
             run.SendLater(RevivalQuestionDelay, () => AskToContinueAsync(run, player));
         }

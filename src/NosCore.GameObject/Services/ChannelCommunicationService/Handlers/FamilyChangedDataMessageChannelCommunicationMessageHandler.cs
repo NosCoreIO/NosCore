@@ -13,7 +13,6 @@ using NosCore.GameObject.Services.FamilyService;
 using NosCore.Data.Enumerations.Family;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
-using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -71,24 +70,12 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
 
             if (data.JoinedCharacterName != null && character.Family != null)
             {
-                await session.SendPacketAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.JoinedFamily,
-                    ArgumentType = 1,
-                    Game18NArguments = { data.JoinedCharacterName }
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.JoinedFamily, 1, data.JoinedCharacterName));
             }
 
             if (data.ReachedFamilyLevel is { } familyLevel && character.Family?.FamilyId == data.FamilyId)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.FamilyLevelIncreased,
-                    ArgumentType = 4,
-                    Game18NArguments = { (long)familyLevel }
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FamilyLevelIncreased, 4, (long)familyLevel));
             }
 
             if (character.Family?.FamilyId == data.FamilyId && character.Family is { } family)
@@ -121,13 +108,8 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                     continue;
                 }
 
-                await session.SendPacketAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.FamilyUnlockAchievement,
-                    ArgumentType = 5,
-                    Game18NArguments = { family.Name, (long)quest.Quest.NameItemVNum }
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyUnlockAchievement,
+                    5, family.Name, (long)quest.Quest.NameItemVNum));
             }
         }
     }

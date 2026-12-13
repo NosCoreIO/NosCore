@@ -23,7 +23,6 @@ using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.ExperienceService
@@ -216,11 +215,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (leveledUp)
                 {
-                    await player.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.LevelIncreased
-                    });
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelIncreased));
                     await mapInstance.SendPacketAsync(player.GenerateEff(6));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
                     await lowLevelBuffService.RefreshAsync(player);
@@ -236,24 +231,12 @@ namespace NosCore.GameObject.Services.ExperienceService
                     if (player.Class == CharacterClassType.Adventurer && player.HasClassChangeLevels)
                     {
                         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelForClassChangeReached));
-                        await player.SendPacketAsync(new MsgiPacket
-                        {
-                            Type = MessageType.Default,
-                            Message = Game18NConstString.LevelForClassChangeReached
-                        });
-                        await player.SendPacketAsync(new MsgiPacket
-                        {
-                            Type = MessageType.Default,
-                            Message = Game18NConstString.MaxJobLevelReached
-                        });
+                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LevelForClassChangeReached));
+                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxJobLevelReached));
                     }
                     else
                     {
-                        await player.SendPacketAsync(new MsgiPacket
-                        {
-                            Type = MessageType.Default,
-                            Message = Game18NConstString.JobLevelIncreased
-                        });
+                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.JobLevelIncreased));
                     }
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
                     await skillService.LearnClassSkillsAsync(player, announce: true);
@@ -261,11 +244,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (heroLeveledUp)
                 {
-                    await player.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.HeroLevelIncreased
-                    });
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HeroLevelIncreased));
                 }
 
                 if ((leveledUp || heroLeveledUp) && player.Family is { } memberFamily)
@@ -281,11 +260,7 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (spLeveledUp)
                 {
-                    await player.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SpecialistLevelIncreased
-                    });
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistLevelIncreased));
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
                 }
@@ -297,13 +272,8 @@ namespace NosCore.GameObject.Services.ExperienceService
                 // push a per-fairy toast. %s is the item name (using vnum for now, client
                 // resolves).
                 var fairyName = fairy?.Item?.VNum.ToString() ?? string.Empty;
-                await player.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = fairyMaxed ? Game18NConstString.ReachedMaxLeve : Game18NConstString.HasLevelledUp,
-                    ArgumentType = 10,
-                    Game18NArguments = { fairyName }
-                });
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, fairyMaxed ? Game18NConstString.ReachedMaxLeve : Game18NConstString.HasLevelledUp,
+                    10, fairyName));
                 await player.SendPacketAsync(player.GeneratePairy(fairy));
             }
 

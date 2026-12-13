@@ -13,7 +13,6 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
@@ -59,11 +58,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             character.Biography = introduction;
             await character.UseUpOneAsync(item);
-            await character.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.SelfIntroductionRegistered
-            });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SelfIntroductionRegistered));
         }
     }
 }

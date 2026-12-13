@@ -64,7 +64,7 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         var drop = catalog.GetDrops(mapObject.NpcMonsterVNum).FirstOrDefault();
         if (drop is { DropChance: > 0 } && random.Next(0, RewardService.DropChanceScale) >= drop.DropChance)
         {
-            await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.AttemptFailed });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AttemptFailed));
             return false;
         }
 
@@ -84,13 +84,8 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
             await character.SendPacketAsync(added.GeneratePocketChange());
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem,
                 2, drop.VNum.ToString(), amount));
-            await character.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ReceivedThisItem,
-                ArgumentType = 2,
-                Game18NArguments = { drop.VNum.ToString(), amount },
-            });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
+                2, drop.VNum.ToString(), amount));
         }
 
         // The object stays on the map, so it can be harvested again straight away.

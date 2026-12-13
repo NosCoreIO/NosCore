@@ -97,19 +97,11 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
         {
             if (evt.Packet.PickerType != VisualType.Npc)
             {
-                await evt.ClientSession.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpace
-                });
+                await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
-            await evt.ClientSession.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.FullInventory
-            });
+            await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FullInventory));
             await evt.ClientSession.SendPacketAsync(new GuriPacket
             {
                 Type = GuriPacketType.MatePickUpRefused,

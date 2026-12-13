@@ -48,33 +48,17 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             if (packet.Argument != Accept)
             {
-                await BroadcastAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.ProposalDeclined,
-                    ArgumentType = 2,
-                    Game18NArguments = { character.Name, proposer.Name }
-                });
+                await BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.ProposalDeclined, 2, character.Name, proposer.Name));
                 return;
             }
 
             if (!await friendHub.MarryAsync(proposer.CharacterId, character.CharacterId))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CannotAcceptProposal
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotAcceptProposal));
                 return;
             }
 
-            await BroadcastAsync(new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.PlayersMarried,
-                ArgumentType = 2,
-                Game18NArguments = { proposer.Name, character.Name }
-            });
+            await BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PlayersMarried, 2, proposer.Name, character.Name));
             await session.SendPacketAsync(await character.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
             await proposer.SendPacketAsync(await proposer.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
             await coupleBuffService.RefreshAsync([character, proposer]);

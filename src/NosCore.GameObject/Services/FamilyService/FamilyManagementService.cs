@@ -49,12 +49,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var target = await familyService.FindCharacterAsync(characterName);
             if (target == null || await ChangeAuthorityAsync(session, target.CharacterId, authority) == FamilyAuthorityChange.NotInFamily)
             {
-                await session.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.CanNotFind,
-                    ArgumentType = 1,
-                    Game18NArguments = { characterName }
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName));
             }
         }
 
@@ -88,7 +83,7 @@ namespace NosCore.GameObject.Services.FamilyService
             };
             if (message != null)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = message.Value });
+                await session.SendPacketAsync(I18NPackets.Infoi(message.Value));
             }
 
             if (result == FamilyAuthorityChange.Changed)
@@ -166,25 +161,25 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (session.Character.Gold < CreationPrice)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NeedMoneyForFamily });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NeedMoneyForFamily));
                 return;
             }
 
             if (name.Length is < NameMinLength or > NameMaxLength)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyNameTooShortOrTooLong });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyNameTooShortOrTooLong));
                 return;
             }
 
             if (!NameRules.HasOnlyAllowedCharacters(name))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.InvalidCharacterInName });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.InvalidCharacterInName));
                 return;
             }
 
             if (await familyService.IsNameTakenAsync(name))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyAlreadyExist });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyAlreadyExist));
                 return;
             }
 
@@ -192,18 +187,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 founders.Where(s => s.CharacterId != session.Character.CharacterId).Select(s => s.CharacterId));
             if (familyId == null)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyCreationFailed });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyCreationFailed));
                 return;
             }
 
             await session.Character.SpendGoldAsync(CreationPrice);
-            var created = new Msgi2Packet
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.FamilyCreated,
-                ArgumentType = 1,
-                Game18NArguments = { name }
-            };
+            var created = I18NPackets.Msgi2(MessageType.Default, Game18NConstString.FamilyCreated, 1, name);
             await Task.WhenAll(sessionRegistry.GetSessions(s => s.HasSelectedCharacter).Select(s => s.SendPacketAsync(created)));
 
             var changed = new FamilyChangedData { FamilyId = familyId.Value };
@@ -235,11 +224,11 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (!await familyService.DisbandAsync(family, session.Character.CharacterId))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FailedToDisbandFamily });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FailedToDisbandFamily));
                 return;
             }
 
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.FamilyDisbanded });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyDisbanded));
             var changed = new FamilyChangedData { FamilyId = family.FamilyId };
             changed.CharacterIds.AddRange(family.Members.Select(s => s.CharacterId));
             await pubSubHub.SendMessageAsync(changed);
@@ -253,7 +242,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return family;
             }
 
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.OnlyHeadCanDisbandFamily });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OnlyHeadCanDisbandFamily));
             return null;
         }
 
@@ -274,24 +263,19 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (founders.Count != FoundingMembers)
             {
-                await session.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.NeedThreeMember,
-                    ArgumentType = 4,
-                    Game18NArguments = { FoundingMembers }
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.NeedThreeMember, 4, FoundingMembers));
                 return null;
             }
 
             if (founders.Any(s => s.Family != null))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.OneMemberAlreadyHaveAFamily });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OneMemberAlreadyHaveAFamily));
                 return null;
             }
 
             if (founders.Any(s => s.Class == CharacterClassType.Adventurer))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.OneOrMoreMemberHaveToChangeClass });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OneOrMoreMemberHaveToChangeClass));
                 return null;
             }
 
@@ -308,7 +292,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (!family.CanNotice(session.Character.CharacterId))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotAuthorizedToChangeNoticed });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorizedToChangeNoticed));
                 return;
             }
 
@@ -340,7 +324,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (await familyLogService.HasWrittenDailyMessageTodayAsync(family.FamilyId, session.Character.Name))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.OnlyOncePerDay });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.OnlyOncePerDay));
                 return;
             }
 
@@ -369,12 +353,7 @@ namespace NosCore.GameObject.Services.FamilyService
             var membership = target == null ? null : family.Members.FirstOrDefault(s => s.CharacterId == target.CharacterId);
             if (membership == null)
             {
-                await session.SendPacketAsync(new Infoi2Packet
-                {
-                    Message = Game18NConstString.CanNotFind,
-                    ArgumentType = 1,
-                    Game18NArguments = { characterName }
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.CanNotFind, 1, characterName));
                 return;
             }
 

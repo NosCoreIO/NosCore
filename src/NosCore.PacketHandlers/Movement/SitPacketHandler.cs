@@ -11,7 +11,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -49,11 +48,7 @@ namespace NosCore.PacketHandlers.Movement
                         }
                         if (!player.IsSitting && player.IsVehicled)
                         {
-                            return clientSession.SendPacketAsync(new MsgiPacket
-                            {
-                                Type = MessageType.Default,
-                                Message = Game18NConstString.CantUseInVehicle
-                            });
+                            return clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseInVehicle));
                         }
                         return player.RestAsync();
                     case VisualType.Npc:

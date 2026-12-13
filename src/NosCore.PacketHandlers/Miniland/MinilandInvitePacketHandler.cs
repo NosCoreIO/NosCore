@@ -39,31 +39,31 @@ namespace NosCore.PacketHandlers.Miniland
             var miniland = minilandService.GetMiniland(character.CharacterId);
             if (character.MapInstanceId != miniland.MapInstanceId)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.InvitationOnlyPossibleInMiniland });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.InvitationOnlyPossibleInMiniland));
                 return;
             }
 
             if (miniland.State == MinilandState.Lock)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CanNotInviteInLockedMiniland });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotInviteInLockedMiniland));
                 return;
             }
 
             if (!sessionRegistry.TryGetCharacter(s => s.Name == packet.CharacterName, out var target))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.PlayerIsNotLoggedIn });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
                 return;
             }
 
             if (target.CharacterId == character.CharacterId || target.MinilandInviteBlocked)
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.PlayerCanNotBeInvited });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotBeInvited));
                 return;
             }
 
             if (await blacklistHub.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
             {
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                 return;
             }
 
@@ -93,7 +93,7 @@ namespace NosCore.PacketHandlers.Miniland
             if (seed == null)
             {
                 character.MinilandInviteCharacterIds.TryRemove(target.CharacterId, out _);
-                await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.NotEnoughSeedToInvite });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSeedToInvite));
                 return;
             }
 

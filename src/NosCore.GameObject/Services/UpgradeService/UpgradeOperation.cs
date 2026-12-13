@@ -211,7 +211,7 @@ public abstract class UpgradeOperation(IRandomProvider random)
         rejection = null;
         if (session.Character.Gold < ctx.GoldCost)
         {
-            rejection = new InfoiPacket { Message = Game18NConstString.NotEnoughGold };
+            rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughGold);
             return false;
         }
 
@@ -219,7 +219,7 @@ public abstract class UpgradeOperation(IRandomProvider random)
         {
             if (session.Character.InventoryService.CountItem(cost.VNum) < cost.Amount)
             {
-                rejection = new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients };
+                rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients);
                 return false;
             }
         }

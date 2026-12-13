@@ -73,5 +73,5 @@ public sealed class BaseCampTeleportHandler(IBaseCampService baseCampService, IM
     }
 
     private static Task TellAsync(ClientSession session, Game18NConstString message) =>
-        session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+        session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
 }

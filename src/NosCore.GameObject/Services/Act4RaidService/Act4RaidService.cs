@@ -27,7 +27,6 @@ using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Event;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -84,7 +83,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             if (character.Family is not { } family)
             {
-                await character.SendPacketAsync(Message(Game18NConstString.FamilyMemberOnlyEnterDungeon));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FamilyMemberOnlyEnterDungeon));
                 return true;
             }
 
@@ -95,20 +94,15 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             if (character.Level < script.Definition.LevelMinimum)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.TooLowLevelToEntry,
-                    ArgumentType = 4,
-                    Game18NArguments = { script.Definition.LevelMinimum },
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TooLowLevelToEntry,
+                    4, script.Definition.LevelMinimum));
                 return true;
             }
 
             var openedAt = closesAt - FactionWarService.FactionWarService.RaidTime;
             if (await GetOrCreateRunAsync(family.FamilyId, character.Faction, raid, script, openedAt) is not { } room)
             {
-                await character.SendPacketAsync(Message(Game18NConstString.PortalHasClosed));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PortalHasClosed));
                 return true;
             }
 
@@ -237,8 +231,6 @@ namespace NosCore.GameObject.Services.Act4RaidService
 
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
-
-        private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
 
         private sealed class RaidHost(Act4RaidService service, IClock clock, long familyId, Act4RaidType raid, Instant openedAt,
             ScriptedInstanceDefinition definition) : IInstanceRunHost

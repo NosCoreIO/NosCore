@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
@@ -11,7 +12,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
@@ -25,11 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         protected override async Task TravelAsync(ClientSession session, TeleporterDto destination)
         {
             await base.TravelAsync(session, destination);
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.UsedRunePieceToArriveAtTempleEntrance,
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.UsedRunePieceToArriveAtTempleEntrance));
         }
     }
 }

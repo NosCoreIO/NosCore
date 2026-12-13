@@ -4,13 +4,13 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Miniland
@@ -26,39 +26,24 @@ namespace NosCore.PacketHandlers.Miniland
                 case MinilandEditType.Intro:
                     await clientSession.SendPacketAsync(new MlintroPacket { Intro = mlEditPacket.Introduction });
                     miniland.MinilandMessage = mlEditPacket.Introduction;
-                    await clientSession.SendPacketAsync(new InfoiPacket
-                    {
-                        Message = Game18NConstString.MinilandChanged
-                    });
+                    await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandChanged));
                     break;
 
                 case MinilandEditType.State:
                     switch (mlEditPacket.State)
                     {
                         case MinilandState.Private:
-                            await clientSession.SendPacketAsync(new MsgiPacket
-                            {
-                                Type = MessageType.Default,
-                                Message = Game18NConstString.MinilandPrivate
-                            });
+                            await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MinilandPrivate));
                             await minilandProvider.SetStateAsync(clientSession.Character.CharacterId, MinilandState.Private);
                             break;
 
                         case MinilandState.Lock:
-                            await clientSession.SendPacketAsync(new MsgiPacket
-                            {
-                                Type = MessageType.Default,
-                                Message = Game18NConstString.MinilandLocked
-                            });
+                            await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MinilandLocked));
                             await minilandProvider.SetStateAsync(clientSession.Character.CharacterId, MinilandState.Lock);
                             break;
 
                         case MinilandState.Open:
-                            await clientSession.SendPacketAsync(new MsgiPacket
-                            {
-                                Type = MessageType.Default,
-                                Message = Game18NConstString.MinilandPublic
-                            });
+                            await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MinilandPublic));
                             await minilandProvider.SetStateAsync(clientSession.Character.CharacterId, MinilandState.Open);
                             break;
 

@@ -89,13 +89,13 @@ namespace NosCore.GameObject.Services.LandOfDeathService
             var character = session.Character;
             if (character.Family == null)
             {
-                await character.SendPacketAsync(Message(Game18NConstString.NeedFamilyForLandOfDeath));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NeedFamilyForLandOfDeath));
                 return false;
             }
 
             if (!IsGateOpen)
             {
-                await character.SendPacketAsync(Message(Game18NConstString.NotAuthorised));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotAuthorised));
                 return false;
             }
 
@@ -108,13 +108,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
             var minimumLevel = script.Definition.LevelMinimum;
             if (character.Level < minimumLevel)
             {
-                await character.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.TooLowLevelToEntry,
-                    ArgumentType = 4,
-                    Game18NArguments = { minimumLevel },
-                });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TooLowLevelToEntry, 4, minimumLevel));
                 return false;
             }
 
@@ -177,7 +171,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
             var player = session.Character;
             await player.ReviveAsync(fully: false);
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
-            await player.SendPacketAsync(Message(Game18NConstString.ReturnToEntranceLandOfDeath));
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToEntranceLandOfDeath));
         }
 
         public Task LeaveAsync(ClientSession session) =>
@@ -231,7 +225,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
             }
 
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
-            await player.SendPacketAsync(Message(Game18NConstString.OutOfLandOfDeath));
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.OutOfLandOfDeath));
         }
 
         private sealed class LandHost(LandOfDeathService service, IClock clock, Instant openedAt) : IInstanceRunHost
@@ -244,7 +238,5 @@ namespace NosCore.GameObject.Services.LandOfDeathService
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
         }
-
-        private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
     }
 }

@@ -6,6 +6,7 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Networking.ClientSession;
@@ -13,7 +14,6 @@ using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
-using NosCore.Packets.ServerPackets.UI;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -34,21 +34,13 @@ namespace NosCore.PacketHandlers.Miniland
 
             if (clientSession.Character.MapInstance.MapDesignObjects.ContainsKey(minilandobject.Id))
             {
-                await clientSession.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.YouAlreadyHaveThisMinilandObject
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouAlreadyHaveThisMinilandObject));
                 return;
             }
 
             if (minilandProvider.GetMiniland(clientSession.Character.CharacterId).State != MinilandState.Lock)
             {
-                await clientSession.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.InstallationOnlyLockMode
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.InstallationOnlyLockMode));
                 return;
             }
 

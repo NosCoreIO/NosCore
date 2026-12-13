@@ -9,10 +9,10 @@ using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService
@@ -39,19 +39,13 @@ namespace NosCore.GameObject.Services.CharacterService
 
             if (name == null || !NameRules.HasOnlyAllowedCharacters(name))
             {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.NameIsInvalid
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NameIsInvalid));
                 return;
             }
 
             if (await characterDao.FirstOrDefaultAsync(s => (s.Name == name) && (s.State == CharacterState.Active)) != null)
             {
-                await session.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.CharacterNameAlreadyTaken
-                });
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterNameAlreadyTaken));
                 return;
             }
 

@@ -19,7 +19,6 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
@@ -50,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (bonus == StaticBonusType.BackPack && session.Character.StaticBonusList.Any(s =>
                     s.StaticBonusType is StaticBonusType.MedalOfErenia or StaticBonusType.AdventurersMedal))
             {
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotWithKnapsack });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotWithKnapsack));
                 return;
             }
 

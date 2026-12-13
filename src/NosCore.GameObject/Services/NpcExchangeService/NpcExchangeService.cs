@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.NpcExchangeService
@@ -51,11 +50,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
 
             if (cost.Any(s => character.InventoryService.CountItem(s.ItemVNum) < s.Amount))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.RawMaterialsMissing
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
                 return;
             }
 
@@ -68,11 +63,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 InventoryItemInstance.Create(itemProvider.Create(exchange.ItemVNum, exchange.Amount), character.CharacterId));
             if (received == null || received.Count == 0)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpace
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
             }
 

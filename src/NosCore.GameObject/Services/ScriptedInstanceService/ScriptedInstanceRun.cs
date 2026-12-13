@@ -494,11 +494,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     || (_script.Definition.KillsAllMonsters && !_killedAll))
                 {
                     var exitRoom = _rooms[room];
-                    _pending.Add(() => OnRoom(exitRoom, () => exitRoom.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.HaveIncompleteMission
-                    })));
+                    _pending.Add(() => OnRoom(exitRoom, () => exitRoom.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.HaveIncompleteMission))));
                     return;
                 }
 
@@ -1025,11 +1021,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         if (_script.Definition.AnnouncesProtectedNpcFall)
                         {
-                            _pending.Add(() => BroadcastAsync(new MsgiPacket
-                            {
-                                Type = MessageType.Notification,
-                                Message = Game18NConstString.QuickMissionFailed
-                            }));
+                            _pending.Add(() => BroadcastAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.QuickMissionFailed)));
                         }
 
                         End(EndStateType.Fail);
@@ -1651,7 +1643,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                         return;
                     }
 
-                    await mapInstance.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.LeverHasBeenPulled });
+                    await mapInstance.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.LeverHasBeenPulled));
                 }));
                 if (CountsTowardsObjective(used))
                 {
@@ -1910,18 +1902,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void Message(Game18NConstString message)
         {
-            _pending.Add(() => BroadcastAsync(new MsgiPacket { Type = MessageType.Default, Message = message }));
+            _pending.Add(() => BroadcastAsync(I18NPackets.Msgi(MessageType.Default, message)));
         }
 
         public void Message(Game18NConstString message, long value)
         {
-            _pending.Add(() => BroadcastAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = message,
-                ArgumentType = 4,
-                Game18NArguments = { value }
-            }));
+            _pending.Add(() => BroadcastAsync(I18NPackets.Msgi(MessageType.Default, message, 4, value)));
         }
 
         public void Message(LanguageKey message, params object[] arguments)
@@ -1969,7 +1955,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Message(int room, Game18NConstString message)
         {
             var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message })));
+            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message))));
         }
 
         public void Message(int room, LanguageKey message, params object[] arguments)

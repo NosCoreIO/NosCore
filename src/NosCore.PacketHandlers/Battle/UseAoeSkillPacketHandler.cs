@@ -15,7 +15,6 @@ using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 
@@ -95,12 +94,12 @@ namespace NosCore.PacketHandlers.Battle
 
         internal static Task OnCooldownAsync(PlayerComponentBundle character)
         {
-            return character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CantUseIt });
+            return character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
         }
 
         internal static Task NoAmmoAsync(PlayerComponentBundle character)
         {
-            return character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoAmmo });
+            return character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoAmmo));
         }
 
         internal static Task CancelAsync(ClientSession session, long castId, CancelPacketType type)

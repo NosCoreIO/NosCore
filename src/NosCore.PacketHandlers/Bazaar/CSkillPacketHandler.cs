@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.BazaarService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Bazaar
@@ -23,21 +22,14 @@ namespace NosCore.PacketHandlers.Bazaar
         {
             if (clientSession.Character.BazaarMedal != null)
             {
-                await clientSession.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.AttackWhileBazar
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AttackWhileBazar));
 
                 npcDialogService.OpenRemotely(clientSession.Character, NpcDialogWindow.Bazaar);
                 await clientSession.SendPacketAsync(clientSession.Character.GenerateBazaarWindow(clock));
             }
             else
             {
-                await clientSession.SendPacketAsync(new InfoiPacket
-                {
-                    Message = Game18NConstString.NosMerchantMedaleAllowPlayerToUseNosbazarOnAllGeneralMaps
-                });
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NosMerchantMedaleAllowPlayerToUseNosbazarOnAllGeneralMaps));
             }
         }
     }

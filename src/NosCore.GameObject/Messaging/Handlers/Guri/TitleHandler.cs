@@ -17,7 +17,6 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
@@ -46,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 CharacterId = session.Character.VisualId
             });
             await session.SendPacketAsync(session.Character.GenerateTitle());
-            await session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.TitleChangedOrHidden });
+            await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.TitleChangedOrHidden));
             await session.Character.UseUpOneAsync(inv);
         }
     }

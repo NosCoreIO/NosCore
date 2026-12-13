@@ -85,11 +85,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     && itemInstance.ItemInstance.Item.Element != sp.ItemInstance.Item.Element
                     && itemInstance.ItemInstance.Item.Element != sp.ItemInstance.Item.SecondaryElement)
                 {
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SpecialistAndFairyDifferentElement
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistAndFairyDifferentElement));
                     return;
                 }
             }
@@ -101,13 +97,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     EquipmentType.Sp, NoscorePocketType.Wear);
                 if (timeSpanSinceLastSpUsage < session.Character.SpCooldown && sp != null)
                 {
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.CantTrasformWithSideEffect,
-                        ArgumentType = 4,
-                        Game18NArguments = { session.Character.SpCooldown - (int)Math.Round(timeSpanSinceLastSpUsage) }
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantTrasformWithSideEffect,
+                        4, session.Character.SpCooldown - (int)Math.Round(timeSpanSinceLastSpUsage)));
                     return;
                 }
 
@@ -125,11 +116,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
                 if (itemInstance.ItemInstance.Rare == -2)
                 {
-                    await session.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.CantUseBecauseSoulDestroyed
-                    });
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseBecauseSoulDestroyed));
                     return;
                 }
             }
@@ -138,11 +125,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             // is the job level and was answering with the class message.
             if (session.Character.JobLevel < itemInstance.ItemInstance.Item.LevelJobMinimum)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CanNotBeWornLowJobLevel
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotBeWornLowJobLevel));
                 return;
             }
 

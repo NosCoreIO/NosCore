@@ -24,7 +24,6 @@ using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.ShopService
 {
@@ -118,11 +117,7 @@ namespace NosCore.GameObject.Services.ShopService
             }
             else
             {
-                await characterEntity.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.NotEnoughSpace
-                });
+                await characterEntity.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
             }
         }
 
@@ -220,7 +215,7 @@ namespace NosCore.GameObject.Services.ShopService
                             _ = await itemInstanceDao.TryDeleteAsync(persisted.Id);
                         }
 
-                        failure = new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NotEnoughSpace };
+                        failure = I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace);
                     }
                     else
                     {

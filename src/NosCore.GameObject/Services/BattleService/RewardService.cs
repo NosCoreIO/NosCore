@@ -42,7 +42,6 @@ using NosCore.Shared.I18N;
 using Microsoft.Extensions.Options;
 using NosCore.Core.Configuration;
 using NosCore.GameObject.Messaging.Events;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -461,7 +460,7 @@ public sealed class RewardService(
         if (player.Gold + amount + bonus > maxGold)
         {
             player.Gold = maxGold;
-            await player.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MaxGoldReached });
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
         }
         else
         {

@@ -5,12 +5,12 @@
 //
 
 using NosCore.Data.CommandPackets;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Command
@@ -28,7 +28,7 @@ namespace NosCore.PacketHandlers.Command
                         targetSession.PositionY);
                 }
 
-                return session.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.PlayerIsNotLoggedIn });
+                return session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
             }
 
             return mapChangeService.ChangeMapAsync(session, mapId, teleportPacket.MapX, teleportPacket.MapY);

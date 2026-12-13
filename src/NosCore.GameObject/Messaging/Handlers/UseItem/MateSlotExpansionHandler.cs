@@ -32,11 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var slots = isPet ? character.PetSlots() : character.PartnerSlots();
             if (slots + item.EffectValue > (isPet ? MateSlotExtensions.MaxPetSlots : MateSlotExtensions.MaxPartnerSlots))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = isPet ? Game18NConstString.MaxPetSlots : Game18NConstString.MaximumPartnerSlots
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, isPet ? Game18NConstString.MaxPetSlots : Game18NConstString.MaximumPartnerSlots));
                 return;
             }
 
@@ -62,13 +58,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.UseUpOneAsync(evt.InventoryItem);
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = isPet ? Game18NConstString.PetSlotsIncreased : Game18NConstString.PartnerSlotsIncreased,
-                ArgumentType = 4,
-                Game18NArguments = { item.EffectValue }
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, isPet ? Game18NConstString.PetSlotsIncreased : Game18NConstString.PartnerSlotsIncreased,
+                4, item.EffectValue));
             await session.SendPacketAsync(character.GenerateScPStc());
         }
     }

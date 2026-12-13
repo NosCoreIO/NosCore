@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             if (button.BarType == DelayPacketType.Button && character.PendingDelayType == DelayPacketType.Button
                 && ReferenceEquals(character.PendingDelayTarget, button) && now < character.PendingDelayReadyAt)
             {
-                await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ThisObjectIsAlreadyInUse });
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisObjectIsAlreadyInUse));
                 return true;
             }
 
@@ -63,7 +63,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 if (button.BarType == DelayPacketType.Button && (!button.IsOn || button.Toggles))
                 {
-                    await character.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ThisObjectHasNotBeenUsedYet });
+                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThisObjectHasNotBeenUsedYet));
                 }
 
                 return;

@@ -26,7 +26,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Mates;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Ecs.Components;
@@ -88,14 +87,14 @@ namespace NosCore.GameObject.Services.BattleService
             // rather than the cast ends the client's cast.
             if (!owner.CapturedMonsterGoesToQuest(monster.NpcMonster.NpcMonsterVNum) && !owner.HasFreePetSlot())
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.MaxPets));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxPets));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
                 return true;
             }
 
             if (monster.NpcMonster.Level > owner.Level)
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.CaptureToHighLevel));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureToHighLevel));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
                 return true;
             }
@@ -104,7 +103,7 @@ namespace NosCore.GameObject.Services.BattleService
             var hpPercent = maxHp > 0 ? monster.Hp * 100 / maxHp : 100;
             if (maxHp <= 0 || monster.Hp * 100L > maxHp * (long)CaptureHpThresholdPercent)
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.CaptureTooMuchLife));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureTooMuchLife));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
                 return true;
             }
@@ -112,7 +111,7 @@ namespace NosCore.GameObject.Services.BattleService
             var rate = owner.Level < LowLevelCutoff ? LowLevelCaptureRate : DefaultCaptureRate;
             if (random.Next(0, 100) >= rate)
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.CaptureFailed));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureFailed));
                 await monster.MapInstance.SendPacketAsync(Animation(owner, monster, hpPercent, EscapedAnimation));
                 return true;
             }
@@ -131,7 +130,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (owner.CapturedMonsterGoesToQuest(monster.NpcMonster.NpcMonsterVNum))
             {
                 await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: false));
-                await owner.SendPacketAsync(Message(Game18NConstString.CaptureSuccessfulQuest));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureSuccessfulQuest));
                 await owner.SendPacketAsync(Cancel(skill.SkillVnum));
                 await monster.MapInstance.SendPacketAsync(monster.GenerateOut());
                 return true;
@@ -157,7 +156,7 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 Type = VisualType.Npc, PetId = mate.MateTransportId, Action = 3, Unknown = 0
             });
-            await owner.SendPacketAsync(Message(Game18NConstString.CaptureSuccessful));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CaptureSuccessful));
             await gameEvents.RaiseAsync(new EntityCapturedEvent(monster, owner, BecamePet: true));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             if (mate.IsTeamMember)
@@ -206,9 +205,6 @@ namespace NosCore.GameObject.Services.BattleService
 
         private static CancelPacket Cancel(long castOrSkill) =>
             new() { Type = CancelPacketType.CancelAutoAttack, TargetId = castOrSkill };
-
-        private static MsgiPacket Message(Game18NConstString message) =>
-            new() { Type = MessageType.Default, Message = message };
 
         private static bool HasCaptureBCard(SkillInfo skill) =>
             skill.BCards.Any(b => b.Effect() == BCardEffect.CaptureCaptureAnimal);

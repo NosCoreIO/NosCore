@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             };
             if (refusal is { } message)
             {
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
                 return;
             }
 
@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
                 active.DateEnd = (active.DateEnd ?? clock.GetCurrentInstant()).Plus(days);
                 await character.UseUpOneAsync(evt.InventoryItem);
-                await session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MedalUsablePeriodChanged });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MedalUsablePeriodChanged));
                 return;
             }
 
@@ -85,8 +85,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await character.UseUpOneAsync(evt.InventoryItem);
             await session.SendPacketAsync(bonus switch
             {
-                StaticBonusType.MedalOfErenia => new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.EreniaMedalActivated },
-                StaticBonusType.AdventurersMedal => new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.AdventurerMedalActivated },
+                StaticBonusType.MedalOfErenia => I18NPackets.Msgi(MessageType.Default, Game18NConstString.EreniaMedalActivated),
+                StaticBonusType.AdventurersMedal => I18NPackets.Msgi(MessageType.Default, Game18NConstString.AdventurerMedalActivated),
                 _ => new SayiPacket
                 {
                     VisualType = VisualType.Player,

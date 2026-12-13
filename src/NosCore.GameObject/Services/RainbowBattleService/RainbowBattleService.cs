@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             {
                 if (IsRunning)
                 {
-                    await player.SendPacketAsync(Message(Game18NConstString.NoRequestWhileRainbowBattle));
+                    await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoRequestWhileRainbowBattle));
                 }
 
                 return;
@@ -157,13 +157,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             if (player.Level < script.Definition.LevelMinimum)
             {
-                await player.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.TooLowLevelToEntry,
-                    ArgumentType = 4,
-                    Game18NArguments = { script.Definition.LevelMinimum },
-                });
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TooLowLevelToEntry,
+                    4, script.Definition.LevelMinimum));
                 return;
             }
 
@@ -174,7 +169,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
             var left = Math.Max(0, (_startsAt - clock.GetCurrentInstant()).TotalSeconds);
             await player.SendPacketAsync(Search(BsInfoMode.Open, (short)left));
-            await player.SendPacketAsync(Message(Game18NConstString.SignedToRainbowBattle));
+            await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SignedToRainbowBattle));
         }
 
         public async Task CancelAsync(ClientSession session)
@@ -285,13 +280,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 {
                     foreach (var type in new[] { MessageType.Notification, MessageType.Default })
                     {
-                        var line = new MsgiPacket
-                        {
-                            Type = type,
-                            Message = Game18NConstString.TheRainbowBattleIsStarting,
-                            ArgumentType = DelayThenMessage,
-                            Game18NArguments = { (int)delay, amount },
-                        };
+                        var line = I18NPackets.Msgi(type, Game18NConstString.TheRainbowBattleIsStarting, DelayThenMessage, (int)delay, amount);
                         foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
                         {
                             await session.SendPacketAsync(line);
@@ -303,11 +292,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             _registrants.Clear();
             _startsAt = clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(SignUpTime));
             _open = true;
-            await sessionRegistry.BroadcastPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Notification,
-                Message = Game18NConstString.CanSignUpForTheRainbowBattleNow,
-            });
+            await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.CanSignUpForTheRainbowBattleNow));
 
             // Unlike the Instant Combat's, the question also reaches players inside a time-space.
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
@@ -348,7 +333,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             {
                 foreach (var session in registered)
                 {
-                    await session.SendPacketAsync(Message(Game18NConstString.NobodyReadyRainbowBattle));
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NobodyReadyRainbowBattle));
                 }
 
                 return;
@@ -452,8 +437,6 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             Text = BsInfoText.WaitForEntry,
         };
 
-        private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
-
         private sealed class Crystal(short vNum, RainbowCrystalSize size)
         {
             public short VNum { get; } = vNum;
@@ -510,7 +493,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 await player.SendPacketAsync(new FbtMembersPacket { CharacterIds = [.. _members[team]] });
                 await player.SendPacketAsync(MemberList(team));
                 await player.SendPacketAsync(Scores(team));
-                await player.SendPacketAsync(Message(team == RainbowBattleTeamType.Red
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, team == RainbowBattleTeamType.Red
                     ? Game18NConstString.InRedTeam
                     : Game18NConstString.InBlueTeam));
             }
@@ -546,13 +529,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 crystal.Holder = team;
                 await run.BroadcastAsync(new FbtCrystalPacket { NpcId = npc.VisualId, Size = crystal.Size, Team = team });
                 var opponent = Opponent(team);
-                await SendAsync(opponent, new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = lostBy == opponent ? Game18NConstString.FlagCapturedByEnemies : Game18NConstString.EnemyHasCapturedTheFlagX,
-                    ArgumentType = 8,
-                    Game18NArguments = { crystal.VNum },
-                });
+                await SendAsync(opponent, I18NPackets.Msgi(MessageType.Default, lostBy == opponent ? Game18NConstString.FlagCapturedByEnemies : Game18NConstString.EnemyHasCapturedTheFlagX,
+                    8, crystal.VNum));
                 await SendScoresAsync();
             }
 
@@ -565,13 +543,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
 
                 await ThawAsync(run, frozen, toBase: false);
-                await run.BroadcastAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.PlayerFreedPlayerXFromTheIce,
-                    ArgumentType = 2,
-                    Game18NArguments = { rescuer.Name, frozen.Name },
-                });
+                await run.BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.PlayerFreedPlayerXFromTheIce,
+                    2, rescuer.Name, frozen.Name));
             }
 
             public async Task DefeatedAsync(ScriptedInstanceRun run, PlayerComponentBundle winner)
@@ -582,13 +555,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 }
 
                 winner.RainbowBattleKills++;
-                await run.BroadcastAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.AmoutOfPlayersDefeatedByPlayerX,
-                    ArgumentType = 3,
-                    Game18NArguments = { winner.Name, winner.RainbowBattleKills },
-                });
+                await run.BroadcastAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.AmoutOfPlayersDefeatedByPlayerX,
+                    3, winner.Name, winner.RainbowBattleKills));
                 await SendAsync(team, MemberList(team));
             }
 
@@ -620,13 +588,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
 
                 await player.SendPacketAsync(player.GenerateStat());
                 await player.SendPacketAsync(player.GenerateCond());
-                await player.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.IceEffect,
-                    ArgumentType = 4,
-                    Game18NArguments = { (int)FrozenTime.TotalSeconds },
-                });
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.IceEffect, 4, (int)FrozenTime.TotalSeconds));
             }
 
             public async Task TickAsync(ScriptedInstanceRun run)
@@ -683,7 +645,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 var blue = _points[RainbowBattleTeamType.Blue];
                 RainbowBattleTeamType? winner = red == blue ? null
                     : red > blue ? RainbowBattleTeamType.Red : RainbowBattleTeamType.Blue;
-                await run.BroadcastAsync(Message(winner switch
+                await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winner switch
                 {
                     RainbowBattleTeamType.Red => Game18NConstString.RedTeamWon,
                     RainbowBattleTeamType.Blue => Game18NConstString.BlueTeamWon,
@@ -704,7 +666,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                     var won = winner == team;
                     if (winner != null)
                     {
-                        await player.SendPacketAsync(Message(won ? Game18NConstString.WonRainbowBattle : Game18NConstString.LostRainbowBattle));
+                        await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, won ? Game18NConstString.WonRainbowBattle : Game18NConstString.LostRainbowBattle));
                     }
 
                     foreach (var gift in won ? definition.GiftItems : definition.ConsolationItems)
@@ -729,13 +691,8 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                     }
 
                     _points[team] += earned;
-                    await run.BroadcastAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = team == RainbowBattleTeamType.Red ? Game18NConstString.RedEarnedPoints : Game18NConstString.BlueEarnedPoints,
-                        ArgumentType = 4,
-                        Game18NArguments = { earned },
-                    });
+                    await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, team == RainbowBattleTeamType.Red ? Game18NConstString.RedEarnedPoints : Game18NConstString.BlueEarnedPoints,
+                        4, earned));
                 }
 
                 await SendScoresAsync();

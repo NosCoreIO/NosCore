@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             if (mate.Level + LevelUpGap > owner.Level)
             {
-                await owner.SendPacketAsync(Message(mate.MateType == MateType.Pet
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
                     ? Game18NConstString.TooLowLevelToUpPet
                     : Game18NConstString.TooLowLevelToUpPartner));
                 return false;
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             mateStatsService.ApplyLevel(mate);
             mate.FitToLevel();
             await RefreshAsync(owner, mate);
-            await owner.SendPacketAsync(Message(mate.MateType == MateType.Pet
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
                 ? Game18NConstString.MateEatTentatively
                 : Game18NConstString.PartnerEatHesitantly));
             return true;
@@ -170,7 +170,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await RefreshAsync(owner, mate);
-            await owner.SendPacketAsync(Message(Game18NConstString.PetCollectItems));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PetCollectItems));
             return true;
         }
 
@@ -178,19 +178,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             if (mate.IsSummonable)
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.SummoningBookAlreadyUsed));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SummoningBookAlreadyUsed));
                 return false;
             }
 
             mate.IsSummonable = true;
             await RefreshAsync(owner, mate);
-            await owner.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.UsedMateSummoningBook,
-                ArgumentType = 8,
-                Game18NArguments = { mate.VNum }
-            });
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.UsedMateSummoningBook, 8, mate.VNum));
             return true;
         }
 
@@ -199,7 +193,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var isPet = mate.MateType == MateType.Pet;
             if (mate.IsTeamMember)
             {
-                await owner.SendPacketAsync(Message(isPet
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, isPet
                     ? Game18NConstString.CanNotReleasePetInYourTeam
                     : Game18NConstString.CannotSeparateFromPartnerInTeam));
                 return false;
@@ -207,7 +201,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (mate.EquipmentPocket is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.ReleasePartnerWithoutEquipmentOnly));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReleasePartnerWithoutEquipmentOnly));
                 return false;
             }
 
@@ -224,7 +218,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             if (mate.MateType != MateType.Partner || mate.VNum != partnerVNum || skin == 0)
             {
-                await owner.SendPacketAsync(Message(Game18NConstString.CostumeNotFit));
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CostumeNotFit));
                 return false;
             }
 
@@ -248,11 +242,5 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             owner.SendPacketAsync(mate.MateType == MateType.Pet
                 ? mate.GenerateScp(owner.AccountLanguage)
                 : mate.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
-
-        private static MsgiPacket Message(Game18NConstString message) => new()
-        {
-            Type = MessageType.Default,
-            Message = message
-        };
     }
 }

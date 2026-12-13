@@ -96,25 +96,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     await StayAsync(character, mate, false);
                     await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.SentBackToMiniland,
                         8, mate.VNum));
-                    await character.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.SentBackToMiniland,
-                        ArgumentType = 8,
-                        Game18NArguments = { mate.VNum }
-                    });
+                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SentBackToMiniland, 8, mate.VNum));
                     break;
 
                 case PetManagementAction.Summon:
                     if (character.Mates.Values.Any(s => s.IsTeamMember && s.MateType == mate.MateType))
                     {
-                        await character.SendPacketAsync(new MsgiPacket
-                        {
-                            Type = MessageType.Default,
-                            Message = mate.MateType == MateType.Pet
-                                ? Game18NConstString.PetAlreadyAccompanying
-                                : Game18NConstString.PartnerAlreadyAccompanying
-                        });
+                        await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet ? Game18NConstString.PetAlreadyAccompanying : Game18NConstString.PartnerAlreadyAccompanying));
                         return;
                     }
 
@@ -141,11 +129,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                     }
 
                     await JoinAsync(character, mate);
-                    await character.SendPacketAsync(new MsgiPacket
-                    {
-                        Type = MessageType.Default,
-                        Message = Game18NConstString.MateSummoned
-                    });
+                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MateSummoned));
                     break;
 
                 default:
@@ -167,11 +151,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return true;
             }
 
-            await character.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.CantSetNosmateWithHigherLevel
-            });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantSetNosmateWithHigherLevel));
             return false;
         }
 

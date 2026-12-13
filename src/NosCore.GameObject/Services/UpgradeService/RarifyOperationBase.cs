@@ -128,7 +128,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         return refusal is { } message
             ? new IPacket[]
             {
-                new MsgiPacket { Type = MessageType.Default, Message = message },
+                I18NPackets.Msgi(MessageType.Default, message),
                 new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
             }
             : null;

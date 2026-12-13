@@ -14,7 +14,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ShopService
@@ -62,11 +61,7 @@ namespace NosCore.GameObject.Services.ShopService
 
             if (session.Character.Gold + totalPrice > worldConfiguration.Value.MaxGoldAmount)
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.MaxGoldReached
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
                 return;
             }
 

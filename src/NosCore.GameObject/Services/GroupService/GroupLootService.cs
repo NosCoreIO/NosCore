@@ -15,7 +15,6 @@ using NosCore.Networking;
 using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.PathFinder.Interfaces;
 
@@ -74,26 +73,18 @@ namespace NosCore.GameObject.Services.GroupService
             if (!IsParty(group))
             {
                 player.GroupSharing = shareAsGroup;
-                await player.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = shareAsGroup ? Game18NConstString.LootShareInGroup : Game18NConstString.LootInTurn
-                });
+                await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, shareAsGroup ? Game18NConstString.LootShareInGroup : Game18NConstString.LootInTurn));
                 return;
             }
 
             if (!group.IsGroupLeader(player.CharacterId))
             {
-                await player.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.CanNotChangeGroupMode });
+                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotChangeGroupMode));
                 return;
             }
 
             player.GroupSharing = shareAsGroup;
-            await group.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = shareAsGroup ? Game18NConstString.ShareAsGroupChanged : Game18NConstString.LootInTurnChanged
-            });
+            await group.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, shareAsGroup ? Game18NConstString.ShareAsGroupChanged : Game18NConstString.LootInTurnChanged));
         }
 
         public Game18NConstString PickUpRefusal(PlayerComponentBundle picker, MapItemComponentBundle mapItem) =>
@@ -128,10 +119,10 @@ namespace NosCore.GameObject.Services.GroupService
         {
             if (formed)
             {
-                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.YouAreGroupLeader });
+                await leader.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouAreGroupLeader));
             }
 
-            await joiner.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.JoinedParty });
+            await joiner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.JoinedParty));
             await joiner.SendPacketAsync(joiner.GenerateSayi(SayColorType.Yellow,
                 GetSharingType(joiner.Group) == GroupSharingType.Everyone
                     ? Game18NConstString.LootShareInGroup

@@ -16,7 +16,6 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -39,11 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var owner = evt.ClientSession.Character;
             if (!await mateTrainingService.SummonTrainerAsync(owner, trainer))
             {
-                await owner.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.TrainingOnlyMiniland
-                });
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TrainingOnlyMiniland));
                 return;
             }
 

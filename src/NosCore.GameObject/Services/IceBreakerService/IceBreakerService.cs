@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             var character = session.Character;
             if (_signUpMap is not { } mapInstance)
             {
-                await character.SendPacketAsync(Message(Game18NConstString.CanNotJoinStartedIceBreaker));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotJoinStartedIceBreaker));
                 return;
             }
 
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
 
             var fee = EntryFee((byte)Volatile.Read(ref _bracketMinimum));
-            if (!await character.TrySpendGoldAsync(fee, Message(Game18NConstString.NotEnoughGold)))
+            if (!await character.TrySpendGoldAsync(fee, I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughGold)))
             {
                 return;
             }
@@ -176,13 +176,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     VisualId = player.VisualId,
                     Data = 0,
                 });
-                await mapInstance.SendPacketAsync(new Msgi2Packet
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.IsFrozen,
-                    ArgumentType = 1,
-                    Game18NArguments = { player.Name },
-                });
+                await mapInstance.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.IsFrozen, 1, player.Name));
             }
 
             await player.SendPacketAsync(player.GenerateStat());
@@ -212,7 +206,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return false;
             }
 
-            await sessionRegistry.BroadcastPacketAsync(Notification(Game18NConstString.IcebreakerStarted));
+            await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.IcebreakerStarted));
             Volatile.Write(ref _bracketMinimum, levelMinimum);
             _signUpMap = mapInstance;
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
@@ -233,7 +227,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             _signUpMap = null;
             if (await scriptedInstanceService.DisposeIfEmptyAsync(run))
             {
-                await sessionRegistry.BroadcastPacketAsync(Notification(Game18NConstString.IcebreakerTimeElapsed));
+                await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.IcebreakerTimeElapsed));
                 return false;
             }
 
@@ -267,7 +261,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                         .Where(s => s.HasPlayerEntity && !run.IsDown(s.Character.CharacterId))
                         .Select(s => s.Character)
                         .ToList();
-                    await run.BroadcastAsync(Message(winners.Count == 0
+                    await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, winners.Count == 0
                         ? Game18NConstString.EverybodyIsFrozen
                         : Game18NConstString.IceBreakerOver));
                     foreach (var winner in winners)
@@ -276,7 +270,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                     }
                 }
 
-                await run.BroadcastAsync(Message(Game18NConstString.ReturnToStartingPosition));
+                await run.BroadcastAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturnToStartingPosition));
             }
 
             public Task ReturnAsync(ClientSession session) => service.ReturnAsync(session);
@@ -293,12 +287,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             }
 
             await character.GainReputationAsync(penaltyService, rewardService.GetReputation(character.Level));
-            await character.SendPacketAsync(new MsgiPacket
-            {
-                Message = Game18NConstString.EarnedReputationAndReward,
-                ArgumentType = 4,
-                Game18NArguments = { gold },
-            });
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.EarnedReputationAndReward, 4, gold));
         }
 
         private string NameOf(int bracket) => $"Icebreaker {rewardService.GetLevelMinimum(bracket)}+";
@@ -326,19 +315,9 @@ namespace NosCore.GameObject.Services.IceBreakerService
             return mapInstance.Map.RandomWalkableCell(random, 100) ?? (0, 0);
         }
 
-        private static MsgiPacket Message(Game18NConstString message) => new() { Message = message };
-
-        private static MsgiPacket Notification(Game18NConstString message) =>
-            new() { Type = MessageType.Notification, Message = message };
-
         // Unlike the Instant Combat's, the Icebreaker's lines come as a notification only, with no chat copy.
         private Task AnnounceAsync(Game18NConstString delay, int amount, byte levelMinimum, byte levelMaximum) =>
-            sessionRegistry.BroadcastPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Notification,
-                Message = Game18NConstString.IceBreakerWillStartForLevels,
-                ArgumentType = DelayThenTwoNumbers,
-                Game18NArguments = { (int)delay, amount, levelMinimum, levelMaximum },
-            });
+            sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(MessageType.Notification, Game18NConstString.IceBreakerWillStartForLevels,
+                DelayThenTwoNumbers, (int)delay, amount, levelMinimum, levelMaximum));
     }
 }

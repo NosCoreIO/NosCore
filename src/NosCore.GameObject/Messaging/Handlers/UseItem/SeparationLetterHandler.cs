@@ -37,11 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = session.Character;
             if (!(await friendHub.GetFriendsAsync(character.CharacterId)).Any(f => f.RelationType == CharacterRelationType.Spouse))
             {
-                await session.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.CantBeUsed
-                });
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantBeUsed));
                 return;
             }
 
@@ -61,11 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.UseUpOneAsync(itemInstance);
-            await session.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.SpouseSeparated
-            });
+            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpouseSeparated));
             await session.SendPacketAsync(await character.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
             if (sessionRegistry.GetSessionByCharacterId(spouseId)?.Character is { } spouse)
             {

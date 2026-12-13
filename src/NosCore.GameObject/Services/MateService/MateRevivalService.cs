@@ -22,7 +22,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 
@@ -67,8 +66,8 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketsAsync(owner.InventoryService.RemoveItemAmountByVNum(seedOfPower, SeedsRequired));
             mate.Hp = 0;
             mate.RevivesAt = clock.GetCurrentInstant().Plus(ReviveDelay);
-            await owner.SendPacketAsync(Message(Game18NConstString.FivePowerSeedUsed));
-            await owner.SendPacketAsync(Message(Game18NConstString.NosmateDeadThreeMinutes));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FivePowerSeedUsed));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosmateDeadThreeMinutes));
             await owner.SendPacketAsync(mate.GeneratePst());
         }
 
@@ -137,15 +136,9 @@ namespace NosCore.GameObject.Services.MateService
         {
             mate.IsTeamMember = false;
             mate.Refill();
-            await owner.SendPacketAsync(Message(message));
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
             await owner.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             await owner.SendPacketAsync(owner.GeneratePinit());
         }
-
-        private static MsgiPacket Message(Game18NConstString message) => new()
-        {
-            Type = MessageType.Default,
-            Message = message
-        };
     }
 }

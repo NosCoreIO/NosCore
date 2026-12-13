@@ -23,7 +23,6 @@ using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
-using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -82,12 +81,12 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
         var materials = costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId).ToList();
         if (character.Gold < cost.Gold)
         {
-            return [new InfoiPacket { Message = Game18NConstString.NotEnoughGold }];
+            return [I18NPackets.Infoi(Game18NConstString.NotEnoughGold)];
         }
 
         if (materials.Any(s => character.InventoryService.CountItem(s.ItemVNum) < s.Amount))
         {
-            return [new InfoiPacket { Message = Game18NConstString.NotEnoughIngredients }];
+            return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients)];
         }
 
         // Stored before anything is spent, and everything is spent before anything is sent: a failed
@@ -99,13 +98,7 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
         await character.SpendGoldAsync(cost.Gold);
         return
         [
-            new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.TattooAplied,
-                ArgumentType = SkillArgument,
-                Game18NArguments = { tattoo.SkillVNum },
-            },
+            I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooAplied, SkillArgument, tattoo.SkillVNum),
             new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
             left.GeneratePocketChange(patternSlot.Type.ToPocketType(), patternSlot.Slot),
             .. spent,
@@ -115,7 +108,7 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
 
     private static IPacket[] Refuse(Game18NConstString message) =>
     [
-        new MsgiPacket { Type = MessageType.Default, Message = message },
+        I18NPackets.Msgi(MessageType.Default, message),
         new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
     ];
 }

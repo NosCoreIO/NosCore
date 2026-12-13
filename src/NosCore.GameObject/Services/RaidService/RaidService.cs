@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (await blacklistHub.IsBlacklistedEitherWayAsync(leader.Character.CharacterId, characterId))
             {
-                await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyBlacklisted });
+                await leader.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                 return;
             }
 
@@ -186,11 +186,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (target.Character.GroupRequestBlocked)
             {
-                await leader.SendPacketAsync(new MsgiPacket
-                {
-                    Type = MessageType.Default,
-                    Message = Game18NConstString.TargetGroupBlocked
-                });
+                await leader.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TargetGroupBlocked));
                 return;
             }
 
@@ -499,13 +495,8 @@ namespace NosCore.GameObject.Services.RaidService
 
                 if (team.IsHardcore && run.BossVNum is { } boss && team.Leader is { Name: { } leaderName })
                 {
-                    await sessionRegistry.BroadcastPacketAsync(new Msgi2Packet
-                    {
-                        Type = MessageType.Notification,
-                        Message = Game18NConstString.STeamHasCompletedTheHardcore,
-                        ArgumentType = 14,
-                        Game18NArguments = { leaderName, boss },
-                    });
+                    await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Notification, Game18NConstString.STeamHasCompletedTheHardcore,
+                        14, leaderName, boss));
                 }
 
                 var helped = await HelpersAsync(raid, winners);
@@ -637,12 +628,7 @@ namespace NosCore.GameObject.Services.RaidService
             if (falls <= RevivesPerRun)
             {
                 host.RevivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
-                await player.SendPacketAsync(new InfoiPacket
-                {
-                    Message = falls < RevivesPerRun
-                        ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable
-                        : Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable
-                });
+                await player.SendPacketAsync(I18NPackets.Infoi(falls < RevivesPerRun ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable : Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable));
                 return;
             }
 
@@ -995,7 +981,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             team.Listed = true;
             await leader.SendPacketAsync(Board(RlPacketType.WantToRegister));
-            await leader.SendPacketAsync(new InfoiPacket { Message = Game18NConstString.AlreadyRegistered2 });
+            await leader.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyRegistered2));
             await CallForMembersAsync(leader, team);
         }
 
@@ -1175,7 +1161,7 @@ namespace NosCore.GameObject.Services.RaidService
         }
 
         private static Task MessageAsync(ClientSession session, Game18NConstString message) =>
-            session.SendPacketAsync(new MsgiPacket { Type = MessageType.Default, Message = message });
+            session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
 
         private sealed class RaidHost(RaidService service, Group team, ScriptedInstance raid) : IInstanceRunHost
         {

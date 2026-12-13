@@ -22,7 +22,6 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.ShipService;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System;
@@ -93,13 +92,13 @@ namespace NosCore.GameObject.Services.Act4ShipService
 
             if (character.Faction is not (FactionType.Angel or FactionType.Demon))
             {
-                await character.SendPacketAsync(Message(Game18NConstString.FactionRequired));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FactionRequired));
                 return;
             }
 
             if (!IsBoarding)
             {
-                await character.SendPacketAsync(Message(Game18NConstString.ShipHasNotReturnedYet));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ShipHasNotReturnedYet));
                 return;
             }
 
@@ -139,7 +138,5 @@ namespace NosCore.GameObject.Services.Act4ShipService
             FactionType.Demon => mapSpots.Find(MapSpotType.Act4ShipLandingDemon),
             _ => null,
         };
-
-        private static MsgiPacket Message(Game18NConstString message) => new() { Type = MessageType.Default, Message = message };
     }
 }
