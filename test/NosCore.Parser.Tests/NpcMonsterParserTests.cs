@@ -149,6 +149,36 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task NpcMonsterParser_ARerunBringsTheStoredDropsInLineWithTheItemRow()
+        {
+            var item = string.Join("\t", new[] { "1076", "70000", "1", "2425", "5000", "1", "2425", "1000", "2" }
+                .Concat(Enumerable.Repeat("-1\t0\t0", 17)));
+            File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"), BuildMonster(140, "zts140e", 28, item: item));
+            _dropDaoMock.Setup(x => x.LoadAll()).Returns(new List<DropDto>
+            {
+                new() { DropId = 1, MonsterVNum = 140, VNum = 1076, DropChance = 12000, Amount = 1 },
+                new() { DropId = 2, MonsterVNum = 140, VNum = 2000, DropChance = 5000, Amount = 1 },
+                new() { DropId = 3, MonsterVNum = 141, VNum = 2000, DropChance = 5000, Amount = 1 },
+            });
+            var saved = new List<DropDto>();
+            var deleted = new List<short>();
+            _dropDaoMock.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))
+                .Callback<IEnumerable<DropDto>>(d => saved.AddRange(d))
+                .ReturnsAsync(true);
+            _dropDaoMock.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
+                .Callback<IEnumerable<short>>(d => deleted.AddRange(d))
+                .ReturnsAsync(new List<DropDto>());
+            var parser = new NpcMonsterParser(_skillDaoMock.Object, _bCardDaoMock.Object, _dropDaoMock.Object,
+                _npcMonsterSkillDaoMock.Object, _npcMonsterDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object, MonsterStats);
+            await parser.InsertNpcMonstersAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new List<short> { 2 }, deleted);
+            Assert.AreEqual(70000, saved.Single(s => s.VNum == 1076 && s.DropId == 1).DropChance);
+            CollectionAssert.AreEquivalent(new[] { (5000, 1), (1000, 2) },
+                saved.Where(s => s.VNum == 2425).Select(s => (s.DropChance, s.Amount)).ToArray());
+        }
+
+        [TestMethod]
         public async Task NpcMonsterParser_APetsStarRatingIsTheLastPetInfoColumn()
         {
             File.WriteAllText(Path.Combine(_tempFolder, "monster.dat"),

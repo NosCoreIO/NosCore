@@ -63,7 +63,6 @@ namespace NosCore.Parser.Parsers
         private readonly IDao<SkillDto, short> _skillDao;
         private readonly IMonsterStatService _monsterStatService;
         private Dictionary<short, SkillDto>? _skilldb;
-        private Dictionary<short, List<DropDto>>? _dropdb;
         private readonly ILogLanguageLocalizer<LogLanguageKey> _logLanguage;
 
         public NpcMonsterParser(IDao<SkillDto, short> skillDao, IDao<BCardDto, int> bCardDao,
@@ -302,7 +301,6 @@ namespace NosCore.Parser.Parsers
         public async Task InsertNpcMonstersAsync(string folder)
         {
             _skilldb = _skillDao.LoadAll().ToDictionary(x => x.SkillVNum, x => x);
-            _dropdb = _dropDao.LoadAll().Where(x => x.MonsterVNum != null).GroupBy(x => x.MonsterVNum).ToDictionary(x => x.Key ?? 0, x => x.ToList());
             var parser = BuildParser(folder).Build(_loggerFactory, _logLanguage);
             var monsters = (await parser.GetDtosAsync()).GroupBy(p => p.NpcMonsterVNum).Select(g => g.First()).ToList();
             foreach (var monster in monsters)
@@ -314,7 +312,8 @@ namespace NosCore.Parser.Parsers
             var monsterVNums = monsters.Select(s => s.NpcMonsterVNum).ToHashSet();
             await _bCardDao.TryDeleteAsync(_bCardDao.Where(s => s.NpcMonsterVNum != null && monsterVNums.Contains(s.NpcMonsterVNum.Value))?.Select(s => s.BCardId).ToList() ?? []).OrThrowAsync();
             await _bCardDao.TryInsertOrUpdateAsync(monsters.Where(s => s.BCards != null).SelectMany(s => s.BCards)).OrThrowAsync();
-            await _dropDao.TryInsertOrUpdateAsync(monsters.Where(s => s.Drop != null).SelectMany(s => s.Drop)).OrThrowAsync();
+            await DropRows.SyncAsync(_dropDao, _dropDao.LoadAll().Where(s => s.MonsterVNum is { } vnum && monsterVNums.Contains(vnum)),
+                monsters.Where(s => s.Drop != null).SelectMany(s => s.Drop));
             await _npcMonsterSkillDao.TryDeleteAsync(_npcMonsterSkillDao.Where(s => monsterVNums.Contains(s.NpcMonsterVNum))?.Select(s => s.NpcMonsterSkillId).ToList() ?? []).OrThrowAsync();
             await _npcMonsterSkillDao.TryInsertOrUpdateAsync(monsters.Where(s => s.NpcMonsterSkill != null).SelectMany(s => s.NpcMonsterSkill)).OrThrowAsync();
             _logger.LogInformation(_logLanguage[LogLanguageKey.NPCMONSTERS_PARSED], monsters.Count);
@@ -425,11 +424,6 @@ namespace NosCore.Parser.Parsers
                 // An emptied slot keeps its chance, and the slots after it still drop.
                 var vnum = Convert.ToInt16(chunk["ITEM"][0][i]);
                 if (vnum == -1)
-                {
-                    continue;
-                }
-
-                if (_dropdb?.ContainsKey(monstervnum) == true && (_dropdb[monstervnum].Count(s => s.VNum == vnum) != 0))
                 {
                     continue;
                 }
