@@ -43,6 +43,9 @@ namespace NosCore.GameObject.Services.MinilandService
 
     public interface IMinigameService
     {
+        // Checks the packet names a minigame the player may use, then runs what it asks for.
+        Task AnswerAsync(ClientSession session, MinigamePacket packet);
+
         Task PlayAsync(MinigameTable table);
 
         Task BroadcastEffectAsync(MinigameTable table);
@@ -65,8 +68,49 @@ namespace NosCore.GameObject.Services.MinilandService
     public class MinigameService(IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
         IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IBuffService buffService,
         IEquipmentStatsService equipmentStatsService, ICardCatalog cardCatalog,
-        IPassiveSkillService passiveSkillService) : IMinigameService
+        IPassiveSkillService passiveSkillService,
+        IMinilandService minilandProvider) : IMinigameService
     {
+        public Task AnswerAsync(ClientSession session, MinigamePacket packet)
+        {
+            var miniland = minilandProvider.GetMiniland(session.Character.CharacterId);
+            var minilandObject =
+                session.Character.MapInstance.MapDesignObjects.Values.FirstOrDefault(s =>
+                    s.Slot == packet.Id);
+            if ((minilandObject == null) || (miniland == null))
+            {
+                return Task.CompletedTask;
+            }
+
+            if (minilandObject.InventoryItemInstance?.ItemInstance is not { Item.IsWarehouse: false } instance
+                || instance.Item.MinigameType is not { } game)
+            {
+                return Task.CompletedTask;
+            }
+
+            var ownerOnly = packet.Type is MinigamePacketType.ShowManagement or MinigamePacketType.Refill
+                or MinigamePacketType.ShowGifts or MinigamePacketType.OpenGiftBatch or MinigamePacketType.UseCoupon;
+            if (ownerOnly && minilandObject.InventoryItemInstance.CharacterId != session.Character.CharacterId)
+            {
+                return Task.CompletedTask;
+            }
+
+            var table = new MinigameTable(session, packet, miniland, minilandObject, instance, game);
+            return packet.Type switch
+            {
+                MinigamePacketType.Play => PlayAsync(table),
+                MinigamePacketType.BroadcastEffect => BroadcastEffectAsync(table),
+                MinigamePacketType.ShowBoxLevels => ShowBoxLevelsAsync(table),
+                MinigamePacketType.SelectGift => SelectGiftAsync(table),
+                MinigamePacketType.ShowManagement => ShowManagementAsync(table),
+                MinigamePacketType.Refill => RefillAsync(table),
+                MinigamePacketType.ShowGifts => ShowGiftsAsync(table),
+                MinigamePacketType.OpenGiftBatch => OpenGiftBatchAsync(table),
+                MinigamePacketType.UseCoupon => UseCouponAsync(table),
+                _ => Task.CompletedTask
+            };
+        }
+
         private const int GiftSlots = 9;
 
         private long RewardCost(PlayerComponentBundle player)

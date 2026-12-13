@@ -6,6 +6,7 @@
 
 using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -17,7 +18,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.PacketHandlers.Miniland;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
@@ -29,13 +29,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Miniland
+namespace NosCore.GameObject.Tests.Services.MinilandService
 {
     [TestClass]
-    public class AddobjPacketHandlerTests
+    public class AddMinilandObjectTests
     {
         private TestWorld World;
-        private AddobjPacketHandler _addobjPacketHandler;
+        private MinilandObjectService _minilandObjects;
         private ClientSession _session;
         private IMinilandService _minilandProvider;
         private InventoryItemInstance _minilandObject;
@@ -56,9 +56,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 OwnerId = _session.Character.CharacterId,
             }).OrThrowAsync();
             await World.SeedMinilandEntrancesAsync();
-            _minilandProvider = new MinilandService(World.MapInstanceAccessorService,
+            _minilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
                 World.FriendHub.Object,
-                new List<MapDto> {new Map
+                new List<MapDto> {new NosCore.GameObject.Map.Map
                 {
                     MapId = 20001,
                     NameI18NKey = "miniland",
@@ -70,7 +70,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             var miniland = _minilandProvider.GetMiniland(_session.Character.CharacterId);
             var mapInstance = World.GetMap(miniland.MapInstanceId);
             _session.Character.MapInstance = mapInstance;
-            _addobjPacketHandler = new AddobjPacketHandler(_minilandProvider, new MinilandObjectService(_minilandProvider));
+            _minilandObjects = new MinilandObjectService(_minilandProvider, new Mock<NosCore.GameObject.Services.WarehouseService.IPersonalWarehouseService>().Object, new Mock<IMinigameRewardService>().Object);
             _itemProvider = World.CreateItemGenerator(MinilandItems);
         }
 
@@ -172,7 +172,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 PositionX = 5,
                 PositionY = 5
             };
-            await _addobjPacketHandler.ExecuteAsync(addobjPacket, _session);
+            await _minilandObjects.AddAsync(_session, addobjPacket.Slot, addobjPacket.PositionX, addobjPacket.PositionY);
         }
 
         private async Task AddingMinilandObject()
@@ -183,7 +183,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 PositionX = 5,
                 PositionY = 5
             };
-            await _addobjPacketHandler.ExecuteAsync(addobjPacket, _session);
+            await _minilandObjects.AddAsync(_session, addobjPacket.Slot, addobjPacket.PositionX, addobjPacket.PositionY);
         }
 
         private void NoObjectShouldBeAdded()

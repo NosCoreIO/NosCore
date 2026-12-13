@@ -24,7 +24,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.PacketHandlers.Miniland.MinilandObjects;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
@@ -46,13 +45,13 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.GameObject.Ecs.Interfaces;
 
-namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
+namespace NosCore.GameObject.Tests.Services.MinilandService
 {
     [TestClass]
-    public class MgPacketHandlerTests
+    public class MinigameAnswerTests
     {
         private TestWorld World;
-        private MgPacketHandler _mgPacketHandler;
+        private MinigameService _minigames;
         private ClientSession _session;
         private IMinilandService _minilandProvider;
         private InventoryItemInstance _minilandObject;
@@ -92,9 +91,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 OwnerId = _session.Character.CharacterId,
             }).OrThrowAsync();
             await World.SeedMinilandEntrancesAsync();
-            _minilandProvider = new MinilandService(World.MapInstanceAccessorService,
+            _minilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
                 World.FriendHub.Object,
-                new List<MapDto> {new Map
+                new List<MapDto> {new NosCore.GameObject.Map.Map
                 {
                     MapId = 20001,
                     NameI18NKey = "miniland",
@@ -109,9 +108,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             _itemProvider = World.CreateItemGenerator(MinilandItems);
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            _mgPacketHandler = new MgPacketHandler(_minilandProvider, new MinigameService(_itemProvider, MinigameRewards,
+            _minigames = new MinigameService(_itemProvider, MinigameRewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), World.Create<BuffService>(),
-                _equipment.Object, World.Create<ICardCatalog>(), World.Create<IPassiveSkillService>()));
+                _equipment.Object, World.Create<ICardCatalog>(), World.Create<IPassiveSkillService>(), _minilandProvider);
         }
 
         [TestMethod]
@@ -664,13 +663,13 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         private Task Send_(MinigamePacketType type, int? point) =>
-            _mgPacketHandler.ExecuteAsync(new MinigamePacket
+            _minigames.AnswerAsync(_session, new MinigamePacket
             {
                 Type = type,
                 Id = 0,
                 MinigameVNum = 3000,
                 Point = point
-            }, _session);
+            });
 
         private Task SelectingGift_(int tier) => Send_(MinigamePacketType.SelectGift, tier);
 
@@ -724,12 +723,12 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, 1), _session.Character.CharacterId));
 
         private Task UsingACoupon() =>
-            _mgPacketHandler.ExecuteAsync(new MinigamePacket
+            _minigames.AnswerAsync(_session, new MinigamePacket
             {
                 Type = MinigamePacketType.UseCoupon,
                 Id = 0,
                 MinigameVNum = 3000
-            }, _session);
+            });
 
         private void DurabilityShouldBe_(int expected) =>
             Assert.AreEqual(expected, _minilandObject.ItemInstance.DurabilityPoint);
@@ -803,7 +802,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 Id = 99,
                 MinigameVNum = 3000
             };
-            await _mgPacketHandler.ExecuteAsync(minigamePacket, _session);
+            await _minigames.AnswerAsync(_session, minigamePacket);
         }
 
         private async Task PlayingMinigameOnWarehouse()
@@ -814,7 +813,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 Id = 0,
                 MinigameVNum = 3001
             };
-            await _mgPacketHandler.ExecuteAsync(minigamePacket, _session);
+            await _minigames.AnswerAsync(_session, minigamePacket);
         }
 
         private async Task PlayingMinigame()
@@ -825,7 +824,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 Id = 0,
                 MinigameVNum = 3000
             };
-            await _mgPacketHandler.ExecuteAsync(minigamePacket, _session);
+            await _minigames.AnswerAsync(_session, minigamePacket);
         }
 
         private async Task ConfirmingTheQuestion()
@@ -833,7 +832,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             await PlayingMinigame();
             var question = _session.LastPackets.OfType<QnaiPacket>().Single();
             _session.LastPackets.Clear();
-            await _mgPacketHandler.ExecuteAsync((MinigamePacket)question.YesPacket.NotNull(), _session);
+            await _minigames.AnswerAsync(_session, (MinigamePacket)question.YesPacket.NotNull());
         }
 
         private async Task ShowingManagement()
@@ -844,7 +843,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 Id = 0,
                 MinigameVNum = 3000
             };
-            await _mgPacketHandler.ExecuteAsync(minigamePacket, _session);
+            await _minigames.AnswerAsync(_session, minigamePacket);
         }
 
         private async Task ShowingGifts()
@@ -855,17 +854,17 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 Id = 0,
                 MinigameVNum = 3000
             };
-            await _mgPacketHandler.ExecuteAsync(minigamePacket, _session);
+            await _minigames.AnswerAsync(_session, minigamePacket);
         }
 
         private Task Scoring_(int score) =>
-            _mgPacketHandler.ExecuteAsync(new MinigamePacket
+            _minigames.AnswerAsync(_session, new MinigamePacket
             {
                 Type = MinigamePacketType.ShowBoxLevels,
                 Id = 0,
                 MinigameVNum = 3000,
                 Point = score
-            }, _session);
+            });
 
         private void TheStartedMinigameShouldBe_(MinigameType expected) =>
             Assert.AreEqual((short)expected, _session.LastPackets.OfType<MloStPacket>().Single().Game);
