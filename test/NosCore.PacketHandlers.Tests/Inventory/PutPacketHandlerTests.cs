@@ -35,6 +35,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             World = await TestWorld.CreateAsync();
             Item = World.GenerateItemProvider();
             Session = await World.CreateSessionAsync();
+            World.UseReal<IItemDropService, ItemDropService>();
             PutPacketHandler = World.Create<PutPacketHandler>();
         }
 

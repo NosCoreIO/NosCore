@@ -12,6 +12,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.MateService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -43,10 +44,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             var session = await World.CreateSessionAsync();
             var partners = new Mock<IPartnerEquipmentService>();
 
-            await new RemovePacketHandler(new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
-                    new Mock<NosCore.GameObject.Services.BattleService.IBattleStatsProvider>().Object, partners.Object,
-                    new Mock<IGameEventDispatcher>().Object,
-                    new Mock<NosCore.GameObject.Services.TransformationService.ISpecialistTransformationService>().Object)
+            await new RemovePacketHandler(partners.Object, new Mock<IUnequipService>().Object)
                 .ExecuteAsync(new RemovePacket { InventorySlot = EquipmentType.Boots, Type = 1 }, session);
 
             partners.Verify(s => s.RemoveAsync(It.IsAny<PlayerComponentBundle>(), EquipmentType.Boots, 1), Times.Once);

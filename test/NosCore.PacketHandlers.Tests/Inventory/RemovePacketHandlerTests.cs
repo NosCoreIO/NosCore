@@ -13,6 +13,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.TransformationService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -35,6 +36,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         public override async Task SetupAsync()
         {
             await base.SetupAsync();
+            World.UseReal<IUnequipService, UnequipService>();
             RemovePacketHandler = World.Create<RemovePacketHandler>();
         }
 
