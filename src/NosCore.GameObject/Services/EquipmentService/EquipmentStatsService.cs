@@ -120,10 +120,7 @@ public sealed class EquipmentStatsService(
             && inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                 is SpecialistInstance specialist)
         {
-            var titleBCards = character.Titles.FirstOrDefault(t => t.Active) is { } worn
-                ? cardCatalog.GetItemBCards(worn.TitleType)
-                : [];
-            stats = AddSpecialist(stats, specialist, LevelBoost(inventory, titleBCards, main, secondary));
+            stats = AddSpecialist(stats, specialist, SpecialistLevelBoost(character));
         }
 
         foreach (var slot in Enum.GetValues<EquipmentType>())
@@ -277,9 +274,14 @@ public sealed class EquipmentStatsService(
     }
 
     // Weapon shells and the effects of any worn piece both raise the card's skill points.
-    private SpecialistLevelBoost LevelBoost(IInventoryService inventory, IReadOnlyList<BCardDto> titleBCards, params WearableInstance?[] weapons)
+    public SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character)
     {
-        var options = weapons.OfType<WearableInstance>().SelectMany(Options).ToList();
+        var inventory = character.InventoryService;
+        IReadOnlyList<BCardDto> titleBCards = character.Titles.FirstOrDefault(t => t.Active) is { } worn
+            ? cardCatalog.GetItemBCards(worn.TitleType)
+            : [];
+        var options = new[] { Worn(character, EquipmentType.MainWeapon), Worn(character, EquipmentType.SecondaryWeapon) }
+            .OfType<WearableInstance>().SelectMany(Options).ToList();
         int Sum(WeaponShellOptionType type) =>
             options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
         var all = Sum(WeaponShellOptionType.IncreasedSlAll);

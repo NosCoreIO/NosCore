@@ -6,6 +6,8 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -38,8 +40,9 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Service = new Mock<ISpecialistTransformationService>();
-            ItemInfo.Setup(i => i.GenerateInfo(It.IsAny<IItemInstance>())).Returns(new SlInfoPacket());
-            Handler = new SpTransformPacketHandler(Service.Object, ItemInfo.Object, new Mock<IBattleStatsProvider>().Object);
+            ItemInfo.Setup(i => i.GenerateInfo(It.IsAny<IItemInstance>(), It.IsAny<SpecialistLevelBoost>())).Returns(new SlInfoPacket());
+            Handler = new SpTransformPacketHandler(Service.Object, ItemInfo.Object, new Mock<IBattleStatsProvider>().Object,
+                new Mock<IEquipmentStatsService>().Object);
         }
 
         [TestMethod]

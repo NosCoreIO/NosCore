@@ -6,7 +6,9 @@
 
 using System.Collections.Generic;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.EquipmentService;
@@ -15,6 +17,9 @@ public interface IEquipmentStatsService
 {
     /// <summary>The sum of the worn equipment, or zeros if nothing is worn.</summary>
     EquipmentStats Resolve(IAliveEntity entity);
+
+    /// <summary>The specialist levels the character's weapon shells and worn effects add to any card they use.</summary>
+    SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character);
 }
 
 public readonly record struct EquipmentStats(

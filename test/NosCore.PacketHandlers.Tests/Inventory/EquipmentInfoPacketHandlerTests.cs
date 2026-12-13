@@ -12,6 +12,8 @@ using Moq;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Miniland;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
@@ -40,7 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         {
             await base.SetupAsync();
             var itemInfoService = new Mock<IItemInfoService>();
-            itemInfoService.Setup(s => s.GenerateInfo(It.Is<IItemInstance>(i => i.ItemVNum == 1 || i.ItemVNum == 912))).Returns(_info);
+            itemInfoService.Setup(s => s.GenerateInfo(It.Is<IItemInstance>(i => i.ItemVNum == 1 || i.ItemVNum == 912), It.IsAny<SpecialistLevelBoost>())).Returns(_info);
             var itemCatalog = new Mock<IItemCatalog>();
             itemCatalog.Setup(c => c.GetItem(1)).Returns(new Item { VNum = 1 });
             var personalWarehouse = new Mock<IPersonalWarehouseService>();
@@ -49,7 +51,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             var familyWarehouse = new Mock<IFamilyWarehouseService>();
             familyWarehouse.Setup(w => w.GetItemAsync(Session, 6)).ReturnsAsync(ItemProvider.Create(1, 1));
             _handler = new EquipmentInfoPacketHandler(itemInfoService.Object, itemCatalog.Object, ItemProvider, World.SessionRegistry,
-                personalWarehouse.Object, familyWarehouse.Object);
+                personalWarehouse.Object, familyWarehouse.Object, new Mock<IEquipmentStatsService>().Object);
         }
 
         [TestMethod]
