@@ -8,6 +8,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.Packets.Enumerations;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.Services.MailService;
 using NodaTime;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -47,6 +48,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             MailHub = World.Freeze<Mock<IMailHub>>();
             MailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>()))
                 .ReturnsAsync(new List<MailData>());
+            World.UseReal<INoteService, NoteService>();
             Handler = World.Create<PstClientPacketHandler>();
         }
 
