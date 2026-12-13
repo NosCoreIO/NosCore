@@ -28,6 +28,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Networking;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
 
@@ -98,6 +99,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual((short)12, basic.Cooldown);
             Assert.AreEqual((byte)4, basic.Range);
             Assert.AreEqual(0, basic.BCards.Count);
+        }
+
+        private const short RuthlessAxeAttack = 1235;
+        private const short HeavyBleedingF = 2028;
+        private const short Blackout = 28;
+
+        private SkillResolver ResolverWithRuthlessAxeAttack() => new(
+            new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = RuthlessAxeAttack, CastId = 0, SkillType = 5 }]),
+            new NpcCombatCatalog(new(), new(), [Causes(RuthlessAxeAttack, HeavyBleedingF, 80), Causes(RuthlessAxeAttack, Blackout, 20)], []),
+            _cards.Object);
+
+        [TestMethod]
+        public void APartnerSkillAtRankBCausesTheBCardOfItsFamily()
+        {
+            var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.B);
+
+            CollectionAssert.AreEqual(new[] { HeavyBleedingF + 4, (int)Blackout }, skill.BCards.Select(b => b.SecondData).ToArray());
+            Assert.AreEqual(80, skill.BCards[0].FirstData);
+        }
+
+        [TestMethod]
+        public void APartnerSkillAtRankFCausesTheCardItNames()
+        {
+            var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.F);
+
+            CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Select(b => b.SecondData).ToArray());
+        }
+
+        [TestMethod]
+        public void ASkillWithoutAPartnerRankCausesTheCardItNames()
+        {
+            var skill = ResolverWithRuthlessAxeAttack().Describe(new SkillDto { SkillVNum = RuthlessAxeAttack, SkillType = 5 }, SpPartnerRank.NotIdentifiedYet);
+
+            CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Select(b => b.SecondData).ToArray());
         }
 
         [TestMethod]

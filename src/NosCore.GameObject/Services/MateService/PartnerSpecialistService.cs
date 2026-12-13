@@ -50,12 +50,21 @@ namespace NosCore.GameObject.Services.MateService
         public IReadOnlyList<SkillDto> Skills(PlayerComponentBundle owner, Mate partner) =>
             partner.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
 
-        public Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target) =>
-            owner.Mates.TryGetValue(mateTransportId, out var partner)
-            && Skills(owner, partner).FirstOrDefault(s => s.CastId == slot) is { } skill
-                ? MateSkillCast.CastAsync(owner, partner, skill, target, battleService, distanceCalculator,
-                    clock.GetCurrentInstant())
-                : Task.FromResult(false);
+        public Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target)
+        {
+            if (!owner.Mates.TryGetValue(mateTransportId, out var partner)
+                || partner.Specialist(owner.InventoryService) is not { } card)
+            {
+                return Task.FromResult(false);
+            }
+
+            var skills = Skills(owner, partner);
+            var index = skills.ToList().FindIndex(s => s.CastId == slot);
+            return index < 0
+                ? Task.FromResult(false)
+                : MateSkillCast.CastAsync(owner, partner, skills[index], target, battleService, distanceCalculator,
+                    clock.GetCurrentInstant(), card.PartnerSkillRank(index));
+        }
 
         public async Task ToggleAsync(PlayerComponentBundle owner)
         {

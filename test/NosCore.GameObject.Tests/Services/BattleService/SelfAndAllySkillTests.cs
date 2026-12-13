@@ -165,7 +165,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheMonstersSkillTargets_WithHitType_(TargetHitType hitType, IReadOnlyList<BCardDto> cards)
         {
             _monsterSkill = new SkillDto { SkillVNum = 567, CastId = 0, TargetType = 1, HitType = (byte)hitType, TargetRange = 4 };
-            _skillResolver.Setup(r => r.Describe(_monsterSkill)).Returns(new SkillInfo(
+            _skillResolver.Setup(r => r.Describe(_monsterSkill, It.IsAny<SpPartnerRank>())).Returns(new SkillInfo(
                 SkillVnum: 567, CastId: 0, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
                 Type: 0, HitType: hitType, Range: 2, TargetRange: 4, TargetType: 1,
                 Element: 0, Duration: 0, MpCost: 0, BCards: cards));

@@ -787,6 +787,17 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
       monster: card 3063 lands on the partner and on its owner, both icons show
 - [ ] A skill without the row leaves the owner's buff bar unchanged
 
+### Partner skill ranks pick the card a skill causes
+
+A partner skill names the F card of a family of seven (F, E, D, C, B, A, S, cards 2000 to 3999), and the
+rank the partner learned the skill at picks the card its cast causes.
+
+- [ ] Put Foxy's partner card 4807 on a partner with its second skill (Nine Tails!, 1293) learned at
+      rank F, transform it and cast that skill: Fluffy Tail (F, card 2105) lands on the partner for 5 s
+- [ ] Learn the skill again until it is rank S and cast it: Fluffy Tail (S, card 2111) lands instead,
+      with its own icon and animation, for 10 s, and the skill tooltip names the same card
+- [ ] A monster or pet casting a skill that names one of these cards still causes the card it names
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its

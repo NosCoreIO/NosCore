@@ -13,6 +13,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -44,7 +45,47 @@ public sealed class SkillResolver : ISkillResolver
         };
     }
 
-    public SkillInfo Describe(SkillDto skill) => BuildInfo(skill, null, skill.CastId, _catalog.GetSkillBCards(skill.SkillVNum));
+    // Cards 2000-3999 come in families of seven, one per partner skill rank from F to S, and a skill names the
+    // F card: the client shows card + rank - 1 in a partner skill's tooltip, and that is the card the cast causes.
+    private const int FirstRankedCard = 2000;
+    private const int LastRankedCard = 3999;
+
+    public SkillInfo Describe(SkillDto skill, SpPartnerRank rank) =>
+        BuildInfo(skill, null, skill.CastId, AtRank(_catalog.GetSkillBCards(skill.SkillVNum), rank));
+
+    private static IReadOnlyList<BCardDto> AtRank(IReadOnlyList<BCardDto> bCards, SpPartnerRank rank)
+    {
+        var offset = (int)rank - (int)SpPartnerRank.F;
+        if (offset <= 0 || !bCards.Any(IsRanked))
+        {
+            return bCards;
+        }
+
+        return bCards.Select(b => IsRanked(b) ? WithCard(b, b.SecondData + offset) : b).ToList();
+    }
+
+    private static BCardDto WithCard(BCardDto bCard, int cardId) => new()
+    {
+        BCardId = bCard.BCardId,
+        SkillVNum = bCard.SkillVNum,
+        Type = bCard.Type,
+        SubType = bCard.SubType,
+        FirstData = bCard.FirstData,
+        SecondData = cardId,
+        ThirdData = bCard.ThirdData,
+        CastType = bCard.CastType,
+        IsLevelScaled = bCard.IsLevelScaled,
+        IsLevelDivided = bCard.IsLevelDivided,
+        AppliesToCaster = bCard.AppliesToCaster,
+        Chance = bCard.Chance,
+        IsSideEffect = bCard.IsSideEffect,
+        Slot = bCard.Slot,
+        Recipient = bCard.Recipient
+    };
+
+    private static bool IsRanked(BCardDto bCard) =>
+        bCard.Effect() is BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving
+        && bCard.SecondData is >= FirstRankedCard and <= LastRankedCard;
 
     private SkillInfo? ResolveCharacter(PlayerComponentBundle character, long castId)
     {

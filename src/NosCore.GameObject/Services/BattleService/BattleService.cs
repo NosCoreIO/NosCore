@@ -720,7 +720,7 @@ namespace NosCore.GameObject.Services.BattleService
         // ct starts the cast animation, and the hit resolves once the cast time has passed and
         // both sides can still fight.
         private SkillInfo? Resolve(IAliveEntity origin, HitArguments arguments) =>
-            arguments.Skill is { } skill ? skillResolver.Describe(skill)
+            arguments.Skill is { } skill ? skillResolver.Describe(skill, arguments.PartnerSkillRank)
             : arguments.BasicAttack ? skillResolver.ResolveBasic(origin)
             : skillResolver.Resolve(origin, arguments.SkillId);
 

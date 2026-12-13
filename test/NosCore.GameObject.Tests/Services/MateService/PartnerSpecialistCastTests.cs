@@ -97,6 +97,18 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ASkillIsCastAtTheRankThePartnerLearnedIt()
+        {
+            await new Spec("A partner casts a skill at the rank it learned that skill at")
+                .GivenAsync(APartnerWearingItsCardIsOut)
+                .And(TheSkillInSlot_WasLearnedAtRank_, 0, SpPartnerRank.B)
+                .AndAsync(ThePartnerIsTransformed)
+                .WhenAsync(TheOwnerCastsSlot_OnMonster_, 0, NearMonsterId)
+                .Then(ThePartnerShouldCastAtRank_, SpPartnerRank.B)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task APartnerThatIsNotTransformedHasNoSkills()
         {
             await new Spec("A partner that is not transformed has no skill bar to cast from")
@@ -233,6 +245,13 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 It.Is<IAliveEntity>(e => e.VisualType == VisualType.Npc && e.VisualId == _partner.MateTransportId),
                 It.Is<IAliveEntity>(e => e.VisualType == VisualType.Monster && e.VisualId == monsterId),
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == skill)), Times.Once);
+
+        private void TheSkillInSlot_WasLearnedAtRank_(int slot, SpPartnerRank rank) =>
+            _partner.Specialist(_session.Character.InventoryService).NotNull().SetPartnerSkillRank(slot, rank);
+
+        private void ThePartnerShouldCastAtRank_(SpPartnerRank rank) =>
+            _battleService.Verify(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(),
+                It.Is<HitArguments>(a => a.PartnerSkillRank == rank)), Times.Once);
 
         private void ThePartnerShouldHave_Mp(int mp)
         {
