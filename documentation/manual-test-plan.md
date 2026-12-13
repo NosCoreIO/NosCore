@@ -128,6 +128,8 @@ several times.
 
 - [ ] Take quest 1510 and talk to Guard Sam: the quest completes and the next one is offered
 - [ ] A quest with several objectives lists each objective once in the quest window
+- [ ] With all five main quest slots taken, take another main quest from an NPC: the chat and
+      the centre of the screen say "You cannot accept any more quests." and the quest window is unchanged
 
 ### Story chapter deliveries and rewards
 
@@ -4661,6 +4663,8 @@ Two characters, A and B, on the same channel, then on different channels.
 - [ ] B logs out while A has B's conversation window open; A's friend messages from then on,
       including the first ones, each show "Friend is not online"
 - [ ] The blacklist window lists every blocked character by name
+- [ ] Blacklist a character already on the list: "The character has already been blacklisted."
+      and the list is unchanged
 - [ ] A and B are friends and B logs in: A reads "B is online" as a yellow chat line, and B shows
       as online in A's friend list
 
