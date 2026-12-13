@@ -62,6 +62,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Certificate = 1015;
         private const short HardcoreSeal = 1016;
         private const short Boss = 282;
+        // Leaving clears the leader with an explicit -1, not an empty field.
+        private const long NoLeader = -1;
         private const short Cuby = 283;
         private const short BoxesWon = 2;
         private const byte HudValue = 25;
@@ -423,7 +425,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .GivenAsync(AStartedRaidOf_Async, 3)
                 .And(Player_ForgetsWhatTheySaw, 2)
                 .WhenAsync(Player_LeavesAsync, 2)
-                .Then(Player_LastSaw_, 2, new IPacket[] { new RaidPacket { Type = 2, Value = null }, HudCleared })
+                .Then(Player_LastSaw_, 2, new IPacket[] { new RaidPacket { Type = 2, Value = NoLeader }, HudCleared })
                 .ExecuteAsync();
         }
 
@@ -1248,7 +1250,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheBossDiesAsync)
                 .And(Player_ForgetsWhatTheySaw, 0)
                 .WhenAsync(TheReturnDelayPassesAsync)
-                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidPacket { Type = 2, Value = null }, HudCleared })
+                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidPacket { Type = 2, Value = NoLeader }, HudCleared })
                 .And(Player_IsOutOfTheRaidAndAlive, 0)
                 .And(TheTeamIsDissolved)
                 .ExecuteAsync();
@@ -1371,8 +1373,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheBossDiesAsync)
                 .And(Player_ForgetsWhatTheySaw, 0)
                 .WhenAsync(TheReturnDelayPassesAsync)
-                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidfPacket { Type = 2, Value = null }, HudCleared })
+#pragma warning disable NosCorePacketMinusOne // raidf's value is optional: null drops the field, and the client needs the -1.
+                .Then(Player_LastSaw_, 0, new IPacket[] { new RaidfPacket { Type = 2, Value = NoLeader }, HudCleared })
                 .ExecuteAsync();
+#pragma warning restore NosCorePacketMinusOne
         }
 
         private static readonly EventPacket HudCleared = new()
