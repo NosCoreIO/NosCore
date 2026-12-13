@@ -730,6 +730,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 ### Cards that cause or remove another card on their bearer — BCard type 25 subtypes 1 and 3
 
 - [ ] `$Buff 919` (Voodoo doll, 25/1 100%): Deadly Blackout (66) lands on you with it
+- [ ] The same `$Buff 919` takes level x 80 HP (never the last point) and level x 40 MP once, as it lands
+- [ ] `$Buff 611` (Energy of Light, 37/11 7%) restores 7% of maximum HP once
 - [ ] Hold Celine's aura (S) (card 3202, 25/1, interval 15): Petal Blessing (4419) lands every 30 seconds, not before
 - [ ] Hold Bed of Lotus Flowers (705), then `$Buff 690` (Full Moon, 25/3 in 2ST, delay 2): Bed of Lotus Flowers is
       gone a moment later
