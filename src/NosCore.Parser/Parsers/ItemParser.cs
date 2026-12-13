@@ -763,6 +763,7 @@ namespace NosCore.Parser.Parsers
                 5931 or 9109 => ItemEffectType.PartnerSkillTicket,
                 5932 or 9110 => ItemEffectType.PartnerSkillTicketAll,
                 5856 or 9113 => ItemEffectType.PartnerSlotExpansion,
+                5815 or 9466 => ItemEffectType.TattooSafeguardScroll,
                 _ when item.ItemType == ItemType.Event && item.EffectValue > 1 => ItemEffectType.PlayEffect,
                 _ => item.Effect,
             };

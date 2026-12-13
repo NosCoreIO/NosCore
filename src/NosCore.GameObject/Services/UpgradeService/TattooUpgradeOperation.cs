@@ -27,87 +27,35 @@ using NosCore.Packets.ServerPackets.Shop;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
-// The tattooist's upgrade window works on a worn tattoo. Its first mode spends gold and materials on
-// one roll: success raises the tattoo a level, a major failure lowers it one, and a failure leaves it.
-// Its second mode spends a Tattoo Remover to take the tattoo off. Neither is allowed while a skill
-// is cooling down.
+// The tattooist's upgrade window works on a worn tattoo. Its first mode is the plain upgrade roll; its
+// second spends a Tattoo Remover to take the tattoo off.
 [UsedImplicitly]
 public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService skillService,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : IUpgradeOperation
+    : TattooUpgradeOperationBase(random, skillService, tattooUpgradeService, itemCatalog, clock)
 {
     private const byte UpgradeMode = 1;
     private const byte RemovalMode = 2;
 
-    private const byte SkillArgument = 5;
+    public override UpgradePacketType Kind => UpgradePacketType.UpgradeTattoo;
 
-    public UpgradePacketType Kind => UpgradePacketType.UpgradeTattoo;
+    public override NpcDialogWindow Window => NpcDialogWindow.Upgrade;
 
-    public NpcDialogWindow Window => NpcDialogWindow.Upgrade;
+    public override NpcService? Service => NpcService.TattooUpgrade;
 
-    public NpcService? Service => NpcService.TattooUpgrade;
-
-    public Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
+    public override Task<IReadOnlyList<IPacket>> ExecuteAsync(ClientSession session, UpgradePacket packet)
     {
-        var character = session.Character;
-        if (character.InExchangeOrShop
-            || !character.Skills.TryGetValue(packet.Slot, out var tattoo)
-            || !tattoo.Skill.IsTattoo())
+        if (session.Character.InExchangeOrShop || FindTattoo(session, packet) is not { } tattoo)
         {
             return Task.FromResult<IReadOnlyList<IPacket>>([]);
         }
 
         return (byte)packet.InventoryType switch
         {
-            UpgradeMode => UpgradeAsync(session, tattoo),
+            UpgradeMode => UpgradeAsync(session, tattoo, safeguardVNum: null),
             RemovalMode => RemoveAsync(session, tattoo),
             _ => Task.FromResult<IReadOnlyList<IPacket>>([]),
         };
-    }
-
-    private async Task<IReadOnlyList<IPacket>> UpgradeAsync(ClientSession session, CharacterSkill tattoo)
-    {
-        var character = session.Character;
-        var level = tattoo.Level;
-        if (level >= tattooUpgradeService.MaxLevel)
-        {
-            return Close();
-        }
-
-        if (IsCoolingDown(session))
-        {
-            return Refuse(Game18NConstString.CantUpTattooWhileUseSkill);
-        }
-
-        var gold = tattooUpgradeService.GetGoldCost(level);
-        var materials = Enum.GetValues<TattooUpgradeMaterial>()
-            .Select(m => (VNum: itemCatalog.GetMaterialVNum(ToMaterialType(m)), Amount: tattooUpgradeService.GetMaterialCost(level, m)))
-            .Where(m => m.Amount > 0)
-            .ToList();
-        if (character.Gold < gold)
-        {
-            return [I18NPackets.Infoi(Game18NConstString.NotEnoughGold), .. Close()];
-        }
-
-        if (materials.Any(m => character.InventoryService.CountItem(m.VNum) < m.Amount))
-        {
-            return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
-        }
-
-        var roll = random.Next(0, 100);
-        var success = tattooUpgradeService.GetSuccessRate(level);
-        var newLevel = roll < success ? (byte)(level + 1)
-            : roll < success + tattooUpgradeService.GetMajorFailureRate(level) ? (byte)Math.Max(level - 1, 0)
-            : level;
-
-        await skillService.SetTattooLevelAsync(tattoo, newLevel);
-        var spent = materials.SelectMany(m => character.InventoryService.RemoveItemAmountByVNum(m.VNum, m.Amount)).ToList();
-        await character.SpendGoldAsync(gold);
-
-        var message = newLevel > level
-            ? I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooUpgraded, SkillArgument, tattoo.SkillVNum, newLevel)
-            : I18NPackets.Msgi(MessageType.Default, newLevel < level ? Game18NConstString.LevelHasBeenReducedByOne : Game18NConstString.TattooingFailed);
-        return [message, .. Close(), .. spent, character.GenerateSki(character.UseSp)];
     }
 
     private async Task<IReadOnlyList<IPacket>> RemoveAsync(ClientSession session, CharacterSkill tattoo)
@@ -118,13 +66,13 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
             return Refuse(Game18NConstString.AbleToRemoveTattooWhenCooldownOff);
         }
 
-        var remover = itemCatalog.GetMaterialVNum(MaterialType.TattooRemover);
+        var remover = ItemCatalog.GetMaterialVNum(MaterialType.TattooRemover);
         if (character.InventoryService.CountItem(remover) < 1)
         {
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
         }
 
-        await skillService.RemoveTattooAsync(character, tattoo);
+        await SkillService.RemoveTattooAsync(character, tattoo);
         var spent = character.InventoryService.RemoveItemAmountByVNum(remover, 1);
         return
         [
@@ -134,26 +82,4 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
             character.GenerateSki(character.UseSp),
         ];
     }
-
-    private bool IsCoolingDown(ClientSession session)
-    {
-        var now = clock.GetCurrentInstant();
-        return session.Character.PendingResets.Values.Any(readyAt => readyAt > now);
-    }
-
-    private static MaterialType ToMaterialType(TattooUpgradeMaterial material) => material switch
-    {
-        TattooUpgradeMaterial.LoaRunicPowder => MaterialType.LoaRunicPowder,
-        TattooUpgradeMaterial.MoritiusObsidian => MaterialType.MoritiusObsidian,
-        TattooUpgradeMaterial.OccultBonePowder => MaterialType.OccultBonePowder,
-        TattooUpgradeMaterial.Jade => MaterialType.Jade,
-        TattooUpgradeMaterial.FernonMagicCrystal => MaterialType.FernonMagicCrystal,
-        TattooUpgradeMaterial.SpiritKingFragment => MaterialType.SpiritKingFragment,
-        _ => throw new ArgumentOutOfRangeException(nameof(material)),
-    };
-
-    private static IPacket[] Close() => [new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow }];
-
-    private static IPacket[] Refuse(Game18NConstString message) =>
-        [I18NPackets.Msgi(MessageType.Default, message), .. Close()];
 }
