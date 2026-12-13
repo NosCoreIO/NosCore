@@ -1,0 +1,101 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.Core.Services.IdService;
+using NosCore.Data.Enumerations.Group;
+using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.Networking;
+using NosCore.Networking.SessionGroup;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.Packets.ServerPackets.Groups;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Tests.Shared;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Tests.Services.GroupService
+{
+    [TestClass]
+    public class GroupInviteEdgeCaseTests
+    {
+        private TestWorld World;
+        private readonly List<ClientSession> _sessions = new();
+        private GroupInviteService _invites;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            for (var i = 0; i < 4; i++)
+            {
+                var session = await World.CreateSessionAsync();
+                var channel = new Mock<IChannel>();
+                channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
+                session.RegisterChannel(channel.Object);
+                var groups = new Mock<ISessionGroupFactory>();
+                groups.Setup(x => x.Create()).Returns(new Mock<ISessionGroup>().Object);
+                session.Character.Group = new NosCore.GameObject.Services.GroupService.Group(GroupType.Group, groups.Object);
+                session.Character.Group.JoinGroup(session.Character);
+                _sessions.Add(session);
+            }
+
+            _invites = World.UseReal<IGroupLootService, GroupLootService>().Create<GroupInviteService>();
+        }
+
+        private Task InviteAsync(int from, int to) => _invites.InviteAsync(_sessions[from].Character, _sessions[to].Character);
+
+        private async Task PartyAsync(int leader, int member)
+        {
+            _sessions[leader].Character.GroupRequestCharacterIds.TryAdd(_sessions[member].Character.CharacterId, World.Clock.GetCurrentInstant());
+            await _invites.AcceptAsync(_sessions[member].Character, _sessions[leader].Character);
+            foreach (var session in _sessions)
+            {
+                session.LastPackets.Clear();
+            }
+        }
+
+        private Game18NConstString? LastInfo(int session) => _sessions[session].LastPackets.OfType<InfoiPacket>().LastOrDefault()?.Message;
+
+        [TestMethod]
+        public async Task InvitingYourselfDoesNothing()
+        {
+            await InviteAsync(0, 0);
+
+            Assert.IsFalse(_sessions[0].LastPackets.Any());
+            Assert.IsTrue(_sessions[0].Character.GroupRequestCharacterIds.IsEmpty);
+        }
+
+        [TestMethod]
+        public async Task InvitingAMemberOfAFullPartyIsRefused()
+        {
+            await PartyAsync(0, 1);
+            await PartyAsync(0, 2);
+
+            await InviteAsync(3, 0);
+
+            Assert.AreEqual(Game18NConstString.GroupIsFull, LastInfo(3));
+        }
+
+        [TestMethod]
+        public async Task TwoPartiesCannotInviteEachOther()
+        {
+            await PartyAsync(0, 1);
+            await PartyAsync(2, 3);
+
+            await InviteAsync(0, 2);
+
+            Assert.AreEqual(Game18NConstString.AlreadyInAnotherGroup, LastInfo(0));
+            Assert.IsFalse(_sessions[2].LastPackets.OfType<Dlgi2Packet>().Any());
+        }
+    }
+}

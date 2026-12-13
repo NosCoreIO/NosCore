@@ -4,20 +4,18 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Collections.Generic;
+using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
 
 namespace NosCore.GameObject.Services.GroupService;
 
 public interface IReturnPointShareService
 {
-    bool HasReturnPoint(PlayerComponentBundle sharer);
+    // Offers the sharer's point of return to every other member online.
+    Task ShareAsync(PlayerComponentBundle sharer);
 
-    // Records an offer to every other member online and returns them.
-    IReadOnlyList<PlayerComponentBundle> Offer(PlayerComponentBundle sharer);
+    // Copies the sharer's point of return onto a member who was offered it.
+    Task AcceptAsync(PlayerComponentBundle member, PlayerComponentBundle sharer);
 
-    bool TakeOffer(PlayerComponentBundle sharer, long memberId);
-
-    // Copies the sharer's point of return onto the member; false when the sharer has none here.
-    bool Accept(PlayerComponentBundle member, PlayerComponentBundle sharer);
+    Task DeclineAsync(PlayerComponentBundle member, PlayerComponentBundle sharer);
 }

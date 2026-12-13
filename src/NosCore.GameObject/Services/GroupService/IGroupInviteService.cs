@@ -32,7 +32,9 @@ public interface IGroupInviteService
 
     void RegisterInvite(PlayerComponentBundle inviter, long invitedId);
 
-    bool TakeInvite(PlayerComponentBundle inviter, long invitedId);
-
+    // Joins the two players and tells every member of the resulting party.
     Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter);
+
+    // Drops the invitation and tells the inviter, unless it had already expired.
+    Task DeclineAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter);
 }
