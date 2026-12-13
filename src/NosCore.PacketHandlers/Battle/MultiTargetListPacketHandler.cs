@@ -17,7 +17,7 @@ namespace NosCore.PacketHandlers.Battle
     {
         public override Task ExecuteAsync(MultiTargetListPacket packet, ClientSession clientSession)
         {
-            clientSession.Character.ListedTargets = packet.Targets is { Count: > 0 } targets && packet.TargetsAmount == targets.Count
+            clientSession.Character.ListedTargets = packet.Targets is { Count: > 0 } targets && packet.TargetsAmount == targets.Count && targets.All(t => t != null)
                 ? targets.Select(t => (t.VisualType, t.VisualId)).ToList()
                 : null;
             return Task.CompletedTask;

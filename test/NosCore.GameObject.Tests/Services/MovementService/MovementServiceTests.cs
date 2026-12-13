@@ -331,6 +331,17 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         }
 
         [TestMethod]
+        public async Task AWalkAtNoSpeedIsRefused()
+        {
+            await new Spec("A walk packet claiming a speed of zero is refused rather than failing the session")
+                .Given(CharacterIsAt_WithSpeed_, (short)3, (short)3, (byte)10)
+                .WhenAsync(WalkAsync, (short)3, (short)3, (short)0, (byte)0)
+                .Then(CharacterShouldBeAt_, (short)3, (short)3)
+                .And(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WalkingThroughAWallIsRefused()
         {
             await new Spec("A destination on the far side of a wall with no way round is refused")

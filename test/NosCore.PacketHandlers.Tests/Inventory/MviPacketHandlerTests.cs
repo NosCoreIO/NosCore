@@ -42,6 +42,16 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         [TestMethod]
+        public async Task MovingInsideTheWornPocketDoesNothing()
+        {
+            await new Spec("An mvi naming the worn pocket moves nothing rather than failing the session")
+                .Given(CharacterHasStackOf999ItemsInSlot0)
+                .WhenAsync(MovingInsideTheWornPocket)
+                .Then(Slot0ShouldHave999Items)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task MovingPartialStackShouldSplitItems()
         {
             await new Spec("Moving partial stack should split items")
@@ -114,6 +124,18 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 InventoryItemInstance.Create(item2, Session.Character.CharacterId),
                 NoscorePocketType.Main, 1);
         }
+
+        private Task MovingInsideTheWornPocket() =>
+            MviPacketHandler.ExecuteAsync(new MviPacket
+            {
+                Slot = 0,
+                InventoryType = PocketType.Wear,
+                Amount = 1,
+                DestinationSlot = 1
+            }, Session);
+
+        private void Slot0ShouldHave999Items() =>
+            Assert.AreEqual((short?)999, Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.Amount);
 
         private async Task MovingFullStackFromSlot0ToSlot1()
         {
