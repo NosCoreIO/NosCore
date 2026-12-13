@@ -7,6 +7,8 @@
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Map;
+using NosCore.Packets.ServerPackets.Portals;
+using NosCore.Packets.ServerPackets.Shop;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
 using NosCore.Packets.ServerPackets.Player;
@@ -443,6 +445,100 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var mapOut = sent.FindIndex(p => p is MapOutPacket);
             var info = sent.FindIndex(p => p is CInfoPacket);
             Assert.IsTrue(left >= 0 && left < mapOut && mapOut < info, "c_map 0 leaves the old map and mapout follows, both before c_info");
+        }
+
+        [TestMethod]
+        public async Task ANewcomerIsShownThePlayersAlreadyOnTheMap()
+        {
+            var other = await World.CreateSessionAsync();
+            await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var otherId = other.Character.VisualId;
+            Assert.IsTrue(Session.LastPackets.OfType<InPacket>().Any(p => p.VisualType == VisualType.Player && p.VisualId == otherId));
+            Assert.IsTrue(Session.LastPackets.OfType<GidxPacket>().Any(p => p.VisualId == otherId));
+            Assert.IsFalse(Session.LastPackets.OfType<ShopPacket>().Any(), "nobody has a shop open");
+        }
+
+        [TestMethod]
+        public async Task ANewcomerSeesAPlayersOpenShop()
+        {
+            var other = await World.CreateSessionAsync();
+            await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
+            other.Character.Shop = new NosCore.GameObject.Services.ShopService.Shop { ShopId = 3 };
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var otherId = other.Character.VisualId;
+            PacketAssert.AreEqual(other.Character.GeneratePFlag(), Session.LastPackets.OfType<PflagPacket>().Single(p => p.VisualId == otherId));
+            PacketAssert.AreEqual(other.Character.GenerateShop(Session.Account.Language),
+                Session.LastPackets.OfType<ShopPacket>().Single(p => p.VisualId == otherId));
+        }
+
+        [TestMethod]
+        public async Task ANewcomerSeesThePetsOfThePlayersAlreadyThere()
+        {
+            var other = await World.CreateSessionAsync();
+            var pet = TestMates.Pet(other.Character.CharacterId);
+            other.Character.Mates[pet.MateTransportId] = pet;
+            await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsTrue(Session.LastPackets.OfType<InPacket>().Any(p => p.VisualType == VisualType.Npc && p.VisualId == pet.MateTransportId));
+        }
+
+        [TestMethod]
+        public async Task AnInvisiblePlayersPetIsNotShownToANewcomer()
+        {
+            var other = await World.CreateSessionAsync();
+            var pet = TestMates.Pet(other.Character.CharacterId);
+            other.Character.Mates[pet.MateTransportId] = pet;
+            await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
+            other.Character.Invisible = true;
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsFalse(Session.LastPackets.OfType<InPacket>().Any(p => p.VisualType == VisualType.Npc && p.VisualId == pet.MateTransportId));
+            Assert.IsTrue(Session.LastPackets.OfType<InPacket>().Any(p => p.VisualType == VisualType.Player && p.VisualId == other.Character.VisualId),
+                "the player themselves is still listed, flagged hidden by their in packet");
+        }
+
+        [TestMethod]
+        public async Task AnInvisibleArrivalIsAnnouncedWithoutItsFamilyBadge()
+        {
+            Session.Character.Invisible = true;
+            var map = World.GetBaseMap(1);
+
+            await ChangingToBaseMap1();
+
+            var me = Session.Character.VisualId;
+            Assert.IsTrue(map.LastPackets.OfType<InPacket>().Any(p => p.VisualType == VisualType.Player && p.VisualId == me));
+            Assert.IsFalse(map.LastPackets.OfType<GidxPacket>().Any(p => p.VisualId == me));
+        }
+
+        [TestMethod]
+        public async Task OnlyTheMinilandPortalsStandingOnTheNewMapAreDrawn()
+        {
+            var map1 = World.GetBaseMap(1);
+            var characterId = Session.Character.CharacterId;
+            MinilandService.Setup(s => s.GetMinilandPortals(characterId)).Returns(new List<Map.Portal>
+            {
+                new() { PortalId = 9001, SourceMapInstanceId = map1.MapInstanceId, DestinationMapInstanceId = World.MinilandId, SourceX = 3, SourceY = 4 },
+                new() { PortalId = 9002, SourceMapInstanceId = World.GetBaseMap(0).MapInstanceId, DestinationMapInstanceId = World.MinilandId },
+            });
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var portals = Session.LastPackets.OfType<GpPacket>().ToList();
+            Assert.IsTrue(portals.Any(p => p.PortalId == 9001));
+            Assert.IsFalse(portals.Any(p => p.PortalId == 9002), "that portal stands on another map");
         }
 
         private async Task ChangingToBaseMap1()

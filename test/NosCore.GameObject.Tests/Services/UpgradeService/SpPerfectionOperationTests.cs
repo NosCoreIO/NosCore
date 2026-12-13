@@ -85,6 +85,36 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
+        [DataRow(0, Game18NConstString.Attack, nameof(SpecialistInstance.SpDamage))]
+        [DataRow(2, Game18NConstString.Attack, nameof(SpecialistInstance.SpDamage))]
+        [DataRow(3, Game18NConstString.Defence, nameof(SpecialistInstance.SpDefence))]
+        [DataRow(5, Game18NConstString.Defence, nameof(SpecialistInstance.SpDefence))]
+        [DataRow(6, Game18NConstString.Element, nameof(SpecialistInstance.SpElement))]
+        [DataRow(8, Game18NConstString.Element, nameof(SpecialistInstance.SpElement))]
+        [DataRow(9, Game18NConstString.HpMp, nameof(SpecialistInstance.SpHp))]
+        [DataRow(11, Game18NConstString.HpMp, nameof(SpecialistInstance.SpHp))]
+        [DataRow(12, Game18NConstString.FireResistance, nameof(SpecialistInstance.SpFire))]
+        [DataRow(13, Game18NConstString.WaterResistance, nameof(SpecialistInstance.SpWater))]
+        [DataRow(14, Game18NConstString.LightResistance, nameof(SpecialistInstance.SpLight))]
+        [DataRow(15, Game18NConstString.ShadowResistance, nameof(SpecialistInstance.SpDark))]
+        public async Task EachFaceOfTheStatRollRaisesItsOwnStat(int face, Game18NConstString stat, string property)
+        {
+            PlaceCard(MaterialType.SmallRubyOfCompletion, perfection: 0);
+            AddStones(UpgradeMaterials.VNum(MaterialType.SmallRubyOfCompletion));
+            _random.SetupSequence(r => r.NextDouble()).Returns(0.0).Returns(0.0).Returns((face + 0.5) / 16);
+
+            await PerfectAsync();
+
+            Assert.AreEqual((byte)1, typeof(SpecialistInstance).GetProperty(property)?.GetValue(_card));
+            Assert.AreEqual((long)stat, Msgi().Game18NArguments[0]);
+            var others = new[]
+            {
+                _card.SpDamage, _card.SpDefence, _card.SpElement, _card.SpHp, _card.SpFire, _card.SpWater, _card.SpLight, _card.SpDark,
+            };
+            Assert.AreEqual(1, others.Sum(v => (int)v), "only the rolled stat moves");
+        }
+
+        [TestMethod]
         public async Task TheLastFaceOfTheRollIsShadowResistance()
         {
             PlaceCard(MaterialType.SmallObsidianOfCompletion, perfection: 0);

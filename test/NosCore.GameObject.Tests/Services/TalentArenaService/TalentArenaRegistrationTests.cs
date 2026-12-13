@@ -44,6 +44,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private ClientSession _second;
         private ClientSession _third;
         private NpcComponentBundle _npc;
+        private int _otherTimers;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -258,6 +259,88 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 .And(_ShouldBeTold_, 0, Game18NConstString.ParticipantCancelledRegistration)
                 .And(_ShouldBeTold_, 2, Game18NConstString.ParticipantCancelledRegistration)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASearchThatFindsNobodySaysSoAndStartsAgain()
+        {
+            _otherTimers = World.Clock.ArmedTimers;
+            Assert.IsTrue(_service.TryStart());
+            await _RegistersAsync(0);
+
+            await TicksAsync((int)TalentArena.SearchTime.TotalSeconds + 1);
+
+            var updates = _first.LastPackets.OfType<BSInfoPacket>().Where(p => p.Mode == BsInfoMode.Update).ToList();
+            PacketAssert.AreEqual(new BSInfoPacket
+            {
+                Mode = BsInfoMode.Update,
+                Title = BscPacketType.TalentArena,
+                Time = null,
+                Text = BsInfoText.NoTeammatesFound,
+            }, updates[0]);
+            PacketAssert.AreEqual(new BSInfoPacket
+            {
+                Mode = BsInfoMode.Update,
+                Title = BscPacketType.TalentArena,
+                Time = 300,
+                Text = BsInfoText.SearchTeammates,
+            }, updates[1]);
+        }
+
+        [TestMethod]
+        public async Task ATeammateWhoWalksOutOfTheArenaLeavesTheTeam()
+        {
+            _otherTimers = World.Clock.ArmedTimers;
+            Assert.IsTrue(_service.TryStart());
+            await _RegistersAsync(0);
+            await _RegistersAsync(1);
+            await TheyAreTeamedUpAsync();
+            await TicksAsync(2);
+            var searchesBefore = SearchesAgain(_first);
+            _StandsOnABaseMap(1);
+
+            await TicksAsync(2);
+
+            Assert.AreEqual(searchesBefore + 1, SearchesAgain(_first), "the departure restarts the search");
+            Assert.AreEqual(BsInfoText.SearchTeammatesAgain, _first.LastPackets.OfType<BSInfoPacket>().Last().Text);
+        }
+
+        [TestMethod]
+        public async Task ClosingTheArenaEndsEverySearch()
+        {
+            _otherTimers = World.Clock.ArmedTimers;
+            Assert.IsTrue(_service.TryStart());
+            await _RegistersAsync(0);
+            await World.Clock.WhenArmedAsync(_otherTimers);
+
+            World.Clock.Advance(NodaTime.Duration.FromTimeSpan(TalentArena.OpenLength));
+            for (var i = 0; i < 100 && _first.LastPackets.OfType<BSInfoPacket>().Last().Mode != BsInfoMode.Close; i++)
+            {
+                await Task.Delay(20);
+            }
+
+            _ShouldSeeTheSearchWindow_(0, new BSInfoPacket
+            {
+                Mode = BsInfoMode.Close,
+                Title = BscPacketType.TalentArena,
+                Time = 0,
+                Text = BsInfoText.WaitForEntry,
+            });
+        }
+
+        private static int SearchesAgain(ClientSession session) =>
+            session.LastPackets.OfType<BSInfoPacket>().Count(p => p.Text == BsInfoText.SearchTeammatesAgain);
+
+        // The arena's loop waits one second between rounds; each second is only moved once it waits.
+        private async Task TicksAsync(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                await World.Clock.WhenArmedAsync(_otherTimers);
+                World.Clock.AdvanceSeconds(1);
+            }
+
+            await World.Clock.WhenArmedAsync(_otherTimers);
         }
 
         private ClientSession Player(int index) => new[] { _first, _second, _third }[index];

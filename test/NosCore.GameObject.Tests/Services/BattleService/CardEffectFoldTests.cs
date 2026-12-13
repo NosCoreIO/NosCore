@@ -1,0 +1,432 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.GameObject.Services.EquipmentService;
+
+namespace NosCore.GameObject.Tests.Services.BattleService
+{
+    // Every flat, percentage and factor card a buff can carry, one at a time, on a fire monster
+    // whose stats are round numbers. A card wired to the wrong field or with the wrong sign
+    // moves a number nothing else looks at, so each pair is pinned here.
+    [TestClass]
+    public class CardEffectFoldTests
+    {
+        private const int Attack = 100;
+        private const int Defence = 100;
+        private const int Concentrate = 50;
+        private const int Dodge = 50;
+        private const int ElementRate = 20;
+
+        private static CombatStats StatsWith(params BCardDto[] bCards)
+        {
+            var monster = new NpcMonsterDto
+            {
+                DamageMinimum = Attack,
+                DamageMaximum = Attack * 2,
+                Concentrate = Concentrate,
+                CriticalChance = 10,
+                CriticalRate = 50,
+                CloseDefence = Defence,
+                DistanceDefence = Defence,
+                MagicDefence = Defence,
+                DefenceDodge = Dodge,
+                DistanceDefenceDodge = Dodge,
+                Element = 1,
+                ElementRate = ElementRate,
+            };
+
+            var entity = new Mock<INonPlayableEntity>();
+            entity.SetupGet(e => e.NpcMonster).Returns(monster);
+            entity.SetupGet(e => e.Level).Returns((byte)1);
+            entity.SetupGet(e => e.HeroLevel).Returns((byte)0);
+
+            var buffs = new Mock<IBuffService>();
+            buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>
+            {
+                new(CardId: 1, BuffType: BuffType.Good, Caster: null,
+                    StartedAt: Instant.MinValue, ExpiresAt: Instant.MaxValue, BCards: bCards)
+            });
+
+            var equipment = new Mock<IEquipmentStatsService>();
+            equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+
+            return BattleStats.Provider(buffs.Object, equipment.Object).GetStats(entity.Object);
+        }
+
+        private static BCardDto Card(BCardEffect effect, int value = 10) =>
+            new() { Type = effect.Type(), SubType = effect.SubType(), FirstData = value };
+
+        private static object? Read(CombatStats stats, string property) =>
+            typeof(CombatStats).GetProperty(property)?.GetValue(stats);
+
+        [TestMethod]
+        [DataRow(BCardEffect.AttackPowerAllAttacksIncreased, nameof(CombatStats.MinHit), 110)]
+        [DataRow(BCardEffect.AttackPowerAllAttacksIncreased, nameof(CombatStats.MinDistance), 110)]
+        [DataRow(BCardEffect.AttackPowerAllAttacksIncreased, nameof(CombatStats.MinMagic), 110)]
+        [DataRow(BCardEffect.AttackPowerAllAttacksDecreased, nameof(CombatStats.MinHit), 90)]
+        [DataRow(BCardEffect.AttackPowerAllAttacksDecreased, nameof(CombatStats.MaxDistance), 190)]
+        [DataRow(BCardEffect.AttackPowerMeleeAttacksIncreased, nameof(CombatStats.MinHit), 110)]
+        [DataRow(BCardEffect.AttackPowerMeleeAttacksIncreased, nameof(CombatStats.MinDistance), 100)]
+        [DataRow(BCardEffect.AttackPowerMeleeAttacksDecreased, nameof(CombatStats.MaxHit), 190)]
+        [DataRow(BCardEffect.AttackPowerRangedAttacksIncreased, nameof(CombatStats.MinDistance), 110)]
+        [DataRow(BCardEffect.AttackPowerRangedAttacksIncreased, nameof(CombatStats.MinHit), 100)]
+        [DataRow(BCardEffect.AttackPowerRangedAttacksDecreased, nameof(CombatStats.MinDistance), 90)]
+        [DataRow(BCardEffect.AttackPowerMagicalAttacksIncreased, nameof(CombatStats.MinMagic), 110)]
+        [DataRow(BCardEffect.AttackPowerMagicalAttacksIncreased, nameof(CombatStats.MinHit), 100)]
+        [DataRow(BCardEffect.AttackPowerMagicalAttacksDecreased, nameof(CombatStats.MaxMagic), 190)]
+        public void FlatAttackCardsMoveTheirOwnRange(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.DamageDamageIncreased, nameof(CombatStats.MaxHit), 220)]
+        [DataRow(BCardEffect.DamageDamageIncreased, nameof(CombatStats.MaxMagic), 220)]
+        [DataRow(BCardEffect.DamageDamageDecreased, nameof(CombatStats.MaxDistance), 180)]
+        [DataRow(BCardEffect.DamageMeleeIncreased, nameof(CombatStats.MinHit), 110)]
+        [DataRow(BCardEffect.DamageMeleeDecreased, nameof(CombatStats.MinHit), 90)]
+        [DataRow(BCardEffect.DamageMeleeDecreased, nameof(CombatStats.MinDistance), 100)]
+        [DataRow(BCardEffect.DamageRangedIncreased, nameof(CombatStats.MinDistance), 110)]
+        [DataRow(BCardEffect.DamageRangedDecreased, nameof(CombatStats.MinDistance), 90)]
+        [DataRow(BCardEffect.DamageMagicalIncreased, nameof(CombatStats.MinMagic), 110)]
+        [DataRow(BCardEffect.DamageMagicalDecreased, nameof(CombatStats.MinMagic), 90)]
+        [DataRow(BCardEffect.IncreaseAllAttack, nameof(CombatStats.MinHit), 110)]
+        [DataRow(BCardEffect.DecreaseAllAttack, nameof(CombatStats.MinDistance), 90)]
+        [DataRow(BCardEffect.ItemAttackIncreased, nameof(CombatStats.MinMagic), 110)]
+        [DataRow(BCardEffect.IncreaseMeleeAttack, nameof(CombatStats.MinHit), 110)]
+        [DataRow(BCardEffect.DecreaseMeleeAttack, nameof(CombatStats.MinHit), 90)]
+        [DataRow(BCardEffect.IncreaseRangedAttack, nameof(CombatStats.MinDistance), 110)]
+        [DataRow(BCardEffect.DecreaseRangedAttack, nameof(CombatStats.MinDistance), 90)]
+        [DataRow(BCardEffect.IncreaseMagicAttack, nameof(CombatStats.MinMagic), 110)]
+        [DataRow(BCardEffect.DecreaseMagicAttack, nameof(CombatStats.MinMagic), 90)]
+        public void PercentageAttackCardsScaleTheirOwnRange(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.MultAttackAllAttackIncreased, nameof(CombatStats.MinHit), 200)]
+        [DataRow(BCardEffect.MultAttackAllAttackDecreased, nameof(CombatStats.MinMagic), 50)]
+        [DataRow(BCardEffect.MultAttackMeleeAttackIncreased, nameof(CombatStats.MinHit), 200)]
+        [DataRow(BCardEffect.MultAttackMeleeAttackDecreased, nameof(CombatStats.MinHit), 50)]
+        [DataRow(BCardEffect.MultAttackMeleeAttackDecreased, nameof(CombatStats.MinDistance), 100)]
+        [DataRow(BCardEffect.MultAttackRangedAttackIncreased, nameof(CombatStats.MinDistance), 200)]
+        [DataRow(BCardEffect.MultAttackRangedAttackDecreased, nameof(CombatStats.MinDistance), 50)]
+        [DataRow(BCardEffect.MultAttackMagicalAttackIncreased, nameof(CombatStats.MinMagic), 200)]
+        [DataRow(BCardEffect.MultAttackMagicalAttackDecreased, nameof(CombatStats.MinMagic), 50)]
+        [DataRow(BCardEffect.MultDefenceAllDefenceIncreased, nameof(CombatStats.MagicDefence), 200)]
+        [DataRow(BCardEffect.MultDefenceAllDefenceDecreased, nameof(CombatStats.Defence), 50)]
+        [DataRow(BCardEffect.MultDefenceMeleeDefenceIncreased, nameof(CombatStats.Defence), 200)]
+        [DataRow(BCardEffect.MultDefenceMeleeDefenceDecreased, nameof(CombatStats.Defence), 50)]
+        [DataRow(BCardEffect.MultDefenceMeleeDefenceDecreased, nameof(CombatStats.DistanceDefence), 100)]
+        [DataRow(BCardEffect.MultDefenceRangedDefenceIncreased, nameof(CombatStats.DistanceDefence), 200)]
+        [DataRow(BCardEffect.MultDefenceRangedDefenceDecreased, nameof(CombatStats.DistanceDefence), 50)]
+        [DataRow(BCardEffect.MultDefenceMagicalDefenceIncreased, nameof(CombatStats.MagicDefence), 200)]
+        [DataRow(BCardEffect.MultDefenceMagicalDefenceDecreased, nameof(CombatStats.MagicDefence), 50)]
+        public void FactorCardsMultiplyOrDivide(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect, 2)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.DefenceAllIncreased, nameof(CombatStats.Defence), 110)]
+        [DataRow(BCardEffect.DefenceAllIncreased, nameof(CombatStats.MagicDefence), 110)]
+        [DataRow(BCardEffect.DefenceAllDecreased, nameof(CombatStats.DistanceDefence), 90)]
+        [DataRow(BCardEffect.DefenceMeleeIncreased, nameof(CombatStats.Defence), 110)]
+        [DataRow(BCardEffect.DefenceMeleeDecreased, nameof(CombatStats.Defence), 90)]
+        [DataRow(BCardEffect.DefenceMeleeDecreased, nameof(CombatStats.MagicDefence), 100)]
+        [DataRow(BCardEffect.DefenceRangedIncreased, nameof(CombatStats.DistanceDefence), 110)]
+        [DataRow(BCardEffect.DefenceRangedDecreased, nameof(CombatStats.DistanceDefence), 90)]
+        [DataRow(BCardEffect.DefenceMagicalIncreased, nameof(CombatStats.MagicDefence), 110)]
+        [DataRow(BCardEffect.DefenceMagicalDecreased, nameof(CombatStats.MagicDefence), 90)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDefenceIncreased, nameof(CombatStats.Defence), 110)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDefenceReduced, nameof(CombatStats.MagicDefence), 90)]
+        [DataRow(BCardEffect.ItemDefenceIncreased, nameof(CombatStats.DistanceDefence), 110)]
+        [DataRow(BCardEffect.CalculatingLevelMeleeDefenceIncreased, nameof(CombatStats.Defence), 110)]
+        [DataRow(BCardEffect.CalculatingLevelMeleeDefenceReduced, nameof(CombatStats.Defence), 90)]
+        [DataRow(BCardEffect.CalculatingLevelMeleeDefenceReduced, nameof(CombatStats.DistanceDefence), 100)]
+        [DataRow(BCardEffect.CalculatingLevelRangedDefenceIncreased, nameof(CombatStats.DistanceDefence), 110)]
+        [DataRow(BCardEffect.CalculatingLevelRangedDefenceReduced, nameof(CombatStats.DistanceDefence), 90)]
+        [DataRow(BCardEffect.CalculatingLevelMagicDefenceIncreased, nameof(CombatStats.MagicDefence), 110)]
+        [DataRow(BCardEffect.CalculatingLevelMagicDefenceReduced, nameof(CombatStats.MagicDefence), 90)]
+        public void DefenceCardsMoveTheirOwnDefence(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.TargetAllHitRateIncreased, nameof(CombatStats.HitRate), 60)]
+        [DataRow(BCardEffect.TargetAllHitRateIncreased, nameof(CombatStats.DistanceRate), 60)]
+        [DataRow(BCardEffect.TargetAllHitRateDecreased, nameof(CombatStats.HitRate), 40)]
+        [DataRow(BCardEffect.TargetMeleeHitRateIncreased, nameof(CombatStats.HitRate), 60)]
+        [DataRow(BCardEffect.TargetMeleeHitRateDecreased, nameof(CombatStats.HitRate), 40)]
+        [DataRow(BCardEffect.TargetMeleeHitRateDecreased, nameof(CombatStats.DistanceRate), 50)]
+        [DataRow(BCardEffect.TargetRangedHitRateIncreased, nameof(CombatStats.DistanceRate), 60)]
+        [DataRow(BCardEffect.TargetRangedHitRateDecreased, nameof(CombatStats.DistanceRate), 40)]
+        [DataRow(BCardEffect.IncreaseHitRate, nameof(CombatStats.HitRate), 55)]
+        [DataRow(BCardEffect.HitRateIncreasedPercent, nameof(CombatStats.DistanceRate), 55)]
+        [DataRow(BCardEffect.IncreaseConcentration, nameof(CombatStats.HitRate), 55)]
+        [DataRow(BCardEffect.DecreaseHitRate, nameof(CombatStats.HitRate), 45)]
+        [DataRow(BCardEffect.DecreaseConcentration, nameof(CombatStats.DistanceRate), 45)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgeIncreased, nameof(CombatStats.DefenceDodge), 60)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgeDecreased, nameof(CombatStats.DistanceDefenceDodge), 40)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgingMeleeIncreased, nameof(CombatStats.DefenceDodge), 60)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgingMeleeDecreased, nameof(CombatStats.DefenceDodge), 40)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgingMeleeDecreased, nameof(CombatStats.DistanceDefenceDodge), 50)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgingRangedIncreased, nameof(CombatStats.DistanceDefenceDodge), 60)]
+        [DataRow(BCardEffect.DodgeAndDefencePercentDodgingRangedDecreased, nameof(CombatStats.DistanceDefenceDodge), 40)]
+        [DataRow(BCardEffect.IncreaseDodge, nameof(CombatStats.DefenceDodge), 55)]
+        [DataRow(BCardEffect.DodgeIncreasedPercent, nameof(CombatStats.DistanceDefenceDodge), 55)]
+        [DataRow(BCardEffect.DecreaseDodge, nameof(CombatStats.DefenceDodge), 45)]
+        public void HitRateAndDodgeCards(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.CriticalInflictingIncreased, nameof(CombatStats.CriticalChance), 20)]
+        [DataRow(BCardEffect.CriticalInflictingIncreased, nameof(CombatStats.DistanceCriticalChance), 20)]
+        [DataRow(BCardEffect.CriticalInflictingReduced, nameof(CombatStats.CriticalChance), 0)]
+        [DataRow(BCardEffect.CriticalDamageIncreased, nameof(CombatStats.CriticalRate), 60)]
+        [DataRow(BCardEffect.CriticalDamageIncreasedInflictingReduced, nameof(CombatStats.DistanceCriticalRate), 40)]
+        [DataRow(BCardEffect.CriticalReceivingIncreased, nameof(CombatStats.CriticalReceivedChance), 10)]
+        [DataRow(BCardEffect.CriticalReceivingDecreased, nameof(CombatStats.CriticalReceivedChance), -10)]
+        [DataRow(BCardEffect.CriticalDamageFromCriticalIncreased, nameof(CombatStats.CriticalDamageReceived), 10)]
+        [DataRow(BCardEffect.CriticalDamageFromCriticalDecreased, nameof(CombatStats.CriticalDamageReceived), -10)]
+        [DataRow(BCardEffect.CountFinalCriticalDamageIncreased, nameof(CombatStats.FinalCriticalDamagePercent), 10)]
+        [DataRow(BCardEffect.CountCriticalDamageReduced, nameof(CombatStats.FinalCriticalDamagePercent), -10)]
+        [DataRow(BCardEffect.CountCriticalDamageTakenIncreased, nameof(CombatStats.FinalCriticalDamageTakenPercent), 10)]
+        [DataRow(BCardEffect.CountCriticalDamageTakenReduced, nameof(CombatStats.FinalCriticalDamageTakenPercent), -10)]
+        public void CriticalCards(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.SpecialCriticalAlwaysInflict, nameof(CombatStats.CriticalChanceOverride), 100)]
+        [DataRow(BCardEffect.SpecialCriticalNeverInflict, nameof(CombatStats.CriticalChanceOverride), 0)]
+        [DataRow(BCardEffect.SpecialCriticalInflictingChancePercent, nameof(CombatStats.CriticalChanceOverride), 10)]
+        [DataRow(BCardEffect.SpecialCriticalAlwaysReceives, nameof(CombatStats.CriticalReceivedChanceOverride), 100)]
+        [DataRow(BCardEffect.SpecialCriticalNeverReceives, nameof(CombatStats.CriticalReceivedChanceOverride), 0)]
+        [DataRow(BCardEffect.SpecialCriticalReceivingChancePercent, nameof(CombatStats.CriticalReceivedChanceOverride), 10)]
+        public void CriticalOverrides(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        public void ANeverCriticalOutlastsAnAlwaysOnTheSameEntity()
+        {
+            var stats = StatsWith(Card(BCardEffect.SpecialCriticalNeverInflict), Card(BCardEffect.SpecialCriticalAlwaysInflict));
+
+            Assert.AreEqual(0, stats.CriticalChanceOverride);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.LeonaPassiveSkillAttackIncreasedInPvp, nameof(CombatStats.PvpAttackPercent), 10)]
+        [DataRow(BCardEffect.LeonaPassiveSkillAttackDecreasedInPvp, nameof(CombatStats.PvpAttackPercent), -10)]
+        [DataRow(BCardEffect.LeonaPassiveSkillDefenceIncreasedInPvp, nameof(CombatStats.PvpDefencePercent), 10)]
+        [DataRow(BCardEffect.LeonaPassiveSkillDefenceDecreasedInPvp, nameof(CombatStats.PvpDefencePercent), -10)]
+        [DataRow(BCardEffect.PvpDodgeIncreased, nameof(CombatStats.PvpDodgePercent), 10)]
+        [DataRow(BCardEffect.PvpDodgeReduced, nameof(CombatStats.PvpDodgePercent), -10)]
+        [DataRow(BCardEffect.IncreaseDamageVsAngelPlayers, nameof(CombatStats.AngelDamagePercent), 10)]
+        [DataRow(BCardEffect.IncreaseDamageVsDemonPlayers, nameof(CombatStats.DemonDamagePercent), 10)]
+        [DataRow(BCardEffect.TargetDamageToMonstersIncreased, nameof(CombatStats.MonsterDamagePercent), 10)]
+        [DataRow(BCardEffect.IncreaseDamageToMonsters, nameof(CombatStats.MonsterDamagePercent), 10)]
+        [DataRow(BCardEffect.DecreaseDamageToMonsters, nameof(CombatStats.MonsterDamagePercent), -10)]
+        [DataRow(BCardEffect.IncreaseDamageVsHidden, nameof(CombatStats.HiddenTargetDamage), 10)]
+        [DataRow(BCardEffect.IncreaseDamageFromHidden, nameof(CombatStats.HiddenAttackerDamageTakenPercent), 10)]
+        [DataRow(BCardEffect.DecreaseDamageFromHidden, nameof(CombatStats.HiddenAttackerDamageTakenPercent), -10)]
+        [DataRow(BCardEffect.LightAndShadowAdditionalDamageWhenHidden, nameof(CombatStats.AmbushDamage), 10)]
+        [DataRow(BCardEffect.HideBarrelSkillDamageByDistanceIncreased, nameof(CombatStats.DamagePerCellPercent), 10)]
+        [DataRow(BCardEffect.RecoveryAndDamagePercentDecreaseSelfHp, nameof(CombatStats.MaxHpPercentPerHit), 10)]
+        [DataRow(BCardEffect.StealBuffChanceSummonOnyxDragon, nameof(CombatStats.OnyxDragonChance), 10)]
+        [DataRow(BCardEffect.AbsorbedSpiritResistForcedMovement, nameof(CombatStats.ForcedMovementResistance), 10)]
+        [DataRow(BCardEffect.GuarantedDodgeRangedAttackAttackHitChance, nameof(CombatStats.GuaranteedHitChance), 10)]
+        [DataRow(BCardEffect.GuarantedDodgeRangedAttackAttackHitChanceNegated, nameof(CombatStats.GuaranteedHitChance), 10)]
+        [DataRow(BCardEffect.GuarantedDodgeRangedAttackAlwaysDodgePropability, nameof(CombatStats.GuaranteedDodgeChance), 10)]
+        [DataRow(BCardEffect.GuarantedDodgeRangedAttackAlwaysDodgePropabilityNegated, nameof(CombatStats.GuaranteedDodgeChance), 10)]
+        [DataRow(BCardEffect.AttackPowerAttackLevelIncreased, nameof(CombatStats.MeleeUpgrade), 10)]
+        [DataRow(BCardEffect.AttackPowerAttackLevelDecreased, nameof(CombatStats.RangedUpgrade), -10)]
+        [DataRow(BCardEffect.DefenceDefenceLevelIncreased, nameof(CombatStats.DefenceUpgrade), 10)]
+        [DataRow(BCardEffect.DefenceDefenceLevelDecreased, nameof(CombatStats.DefenceUpgrade), -10)]
+        [DataRow(BCardEffect.MoraleMoraleIncreased, nameof(CombatStats.Morale), 11)]
+        [DataRow(BCardEffect.MoraleMoraleDecreased, nameof(CombatStats.Morale), -9)]
+        public void OneFieldCards(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.EnemyElementResistanceAllIncreased, nameof(CombatStats.EnemyDarkResistance), 10)]
+        [DataRow(BCardEffect.EnemyElementResistanceAllDecreased, nameof(CombatStats.EnemyFireResistance), -10)]
+        [DataRow(BCardEffect.EnemyElementResistanceFireIncreased, nameof(CombatStats.EnemyFireResistance), 10)]
+        [DataRow(BCardEffect.EnemyElementResistanceFireDecreased, nameof(CombatStats.EnemyFireResistance), -10)]
+        [DataRow(BCardEffect.EnemyElementResistanceWaterIncreased, nameof(CombatStats.EnemyWaterResistance), 10)]
+        [DataRow(BCardEffect.EnemyElementResistanceWaterDecreased, nameof(CombatStats.EnemyWaterResistance), -10)]
+        [DataRow(BCardEffect.EnemyElementResistanceLightIncreased, nameof(CombatStats.EnemyLightResistance), 10)]
+        [DataRow(BCardEffect.EnemyElementResistanceLightDecreased, nameof(CombatStats.EnemyLightResistance), -10)]
+        [DataRow(BCardEffect.EnemyElementResistanceDarkIncreased, nameof(CombatStats.EnemyDarkResistance), 10)]
+        [DataRow(BCardEffect.EnemyElementResistanceDarkDecreased, nameof(CombatStats.EnemyDarkResistance), -10)]
+        [DataRow(BCardEffect.ElementResistanceAllDecreased, nameof(CombatStats.LightResistance), -10)]
+        [DataRow(BCardEffect.ElementResistanceWaterDecreased, nameof(CombatStats.WaterResistance), -10)]
+        [DataRow(BCardEffect.ElementResistanceLightIncreased, nameof(CombatStats.LightResistance), 10)]
+        [DataRow(BCardEffect.ElementResistanceLightDecreased, nameof(CombatStats.LightResistance), -10)]
+        [DataRow(BCardEffect.ElementResistanceDarkIncreased, nameof(CombatStats.DarkResistance), 10)]
+        [DataRow(BCardEffect.ElementResistanceDarkDecreased, nameof(CombatStats.DarkResistance), -10)]
+        [DataRow(BCardEffect.ElementResistancePercentageIncreaseAllElementsRes, nameof(CombatStats.WaterResistance), 10)]
+        [DataRow(BCardEffect.ElementResistancePercentageDecreaseAllElementsRes, nameof(CombatStats.DarkResistance), -10)]
+        [DataRow(BCardEffect.ElementResistancePercentageIncreaseFireRes, nameof(CombatStats.FireResistance), 10)]
+        [DataRow(BCardEffect.ElementResistancePercentageDecreaseFireRes, nameof(CombatStats.FireResistance), -10)]
+        [DataRow(BCardEffect.ElementResistancePercentageIncreaseWaterRes, nameof(CombatStats.WaterResistance), 10)]
+        [DataRow(BCardEffect.ElementResistancePercentageDecreaseWaterRes, nameof(CombatStats.WaterResistance), -10)]
+        [DataRow(BCardEffect.ElementResistancePercentageIncreaseLightRes, nameof(CombatStats.LightResistance), 10)]
+        [DataRow(BCardEffect.ElementResistancePercentageDecreaseLightRes, nameof(CombatStats.LightResistance), -10)]
+        [DataRow(BCardEffect.ElementResistancePercentageIncreaseDarkRes, nameof(CombatStats.DarkResistance), 10)]
+        [DataRow(BCardEffect.ElementResistancePercentageDecreaseDarkRes, nameof(CombatStats.DarkResistance), -10)]
+        public void ResistanceCards(BCardEffect effect, string property, int expected)
+        {
+            Assert.AreEqual(expected, Read(StatsWith(Card(effect)), property));
+        }
+
+        // The monster is fire: an element card for any other element leaves its rate alone.
+        [TestMethod]
+        [DataRow(BCardEffect.ElementAllIncreased, ElementRate + 10)]
+        [DataRow(BCardEffect.ElementAllDecreased, ElementRate - 10)]
+        [DataRow(BCardEffect.ElementFireIncreased, ElementRate + 10)]
+        [DataRow(BCardEffect.ElementFireDecreased, ElementRate - 10)]
+        [DataRow(BCardEffect.IncreaseDamageFireIncreased, ElementRate + 10)]
+        [DataRow(BCardEffect.IncreaseDamageFireDecreased, ElementRate - 10)]
+        [DataRow(BCardEffect.ElementWaterIncreased, ElementRate)]
+        [DataRow(BCardEffect.ElementWaterDecreased, ElementRate)]
+        [DataRow(BCardEffect.ElementLightIncreased, ElementRate)]
+        [DataRow(BCardEffect.ElementLightDecreased, ElementRate)]
+        [DataRow(BCardEffect.ElementDarkIncreased, ElementRate)]
+        [DataRow(BCardEffect.ElementDarkDecreased, ElementRate)]
+        [DataRow(BCardEffect.IncreaseDamageWaterIncreased, ElementRate)]
+        [DataRow(BCardEffect.IncreaseDamageLightDecreased, ElementRate)]
+        [DataRow(BCardEffect.IncreaseDamageDarkIncreased, ElementRate)]
+        public void ElementCardsOnlyCountForTheBearersElement(BCardEffect effect, int expected)
+        {
+            Assert.AreEqual(expected, StatsWith(Card(effect)).ElementRate);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.ElementPercentageIncreaseAllElements, 10)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseAllElements, -10)]
+        [DataRow(BCardEffect.ElementPercentageIncreaseFireElement, 10)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseFireElement, -10)]
+        [DataRow(BCardEffect.ElementPercentageIncreaseWaterElement, 0)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseWaterElement, 0)]
+        [DataRow(BCardEffect.ElementPercentageIncreaseLightElement, 0)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseLightElement, 0)]
+        [DataRow(BCardEffect.ElementPercentageIncreaseShadowElement, 0)]
+        [DataRow(BCardEffect.ElementPercentageDecreaseShadowElement, 0)]
+        public void ElementPercentageCardsOnlyCountForTheBearersElement(BCardEffect effect, int expected)
+        {
+            Assert.AreEqual(expected, StatsWith(Card(effect)).ElementPercent);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.SpecialDefenceAllDefenceNullified, 0, 0, 0)]
+        [DataRow(BCardEffect.SpecialDefenceMeleeDefenceNullified, 0, Defence, Defence)]
+        [DataRow(BCardEffect.SpecialDefenceRangedDefenceNullified, Defence, 0, Defence)]
+        [DataRow(BCardEffect.SpecialDefenceMagicDefenceNullified, Defence, Defence, 0)]
+        public void NullifiedDefenceDropsToZero(BCardEffect effect, int melee, int ranged, int magic)
+        {
+            var stats = StatsWith(Card(effect));
+
+            Assert.AreEqual(melee, stats.Defence);
+            Assert.AreEqual(ranged, stats.DistanceDefence);
+            Assert.AreEqual(magic, stats.MagicDefence);
+        }
+
+        [TestMethod]
+        [DataRow(BCardEffect.SpecialActionsHide, nameof(CombatStats.IsHidden))]
+        [DataRow(BCardEffect.FalconSkillHide, nameof(CombatStats.IsHidden))]
+        [DataRow(BCardEffect.SpecialDefenceNoDefence, nameof(CombatStats.CannotDodge))]
+        [DataRow(BCardEffect.GuarantedDodgeRangedAttackNoPenalty, nameof(CombatStats.NoCloseRangePenalty))]
+        [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoDeath, nameof(CombatStats.CannotDie))]
+        [DataRow(BCardEffect.NoDefeatAndNoDamageDecreaseHpNoKill, nameof(CombatStats.CannotKill))]
+        [DataRow(BCardEffect.MoraleIgnoreEnemyMorale, nameof(CombatStats.IgnoresEnemyMorale))]
+        public void SwitchCardsTurnTheirFlagOn(BCardEffect effect, string property)
+        {
+            Assert.AreEqual(true, Read(StatsWith(Card(effect)), property));
+        }
+
+        [TestMethod]
+        public void TheNegatedHalfCancelsTheNoPenaltyCard()
+        {
+            var stats = StatsWith(Card(BCardEffect.GuarantedDodgeRangedAttackNoPenalty),
+                Card(BCardEffect.GuarantedDodgeRangedAttackNoPenaltyNegated));
+
+            Assert.IsFalse(stats.NoCloseRangePenalty);
+        }
+
+        [TestMethod]
+        public void TheNegatedHalfCancelsIgnoringEnemyMorale()
+        {
+            var stats = StatsWith(Card(BCardEffect.MoraleIgnoreEnemyMorale), Card(BCardEffect.MoraleIgnoreEnemyMoraleNegated));
+
+            Assert.IsFalse(stats.IgnoresEnemyMorale);
+        }
+
+        [TestMethod]
+        public void ALockedMoraleIgnoresMoraleCards()
+        {
+            var stats = StatsWith(Card(BCardEffect.MoraleLockMorale), Card(BCardEffect.MoraleMoraleIncreased));
+
+            Assert.AreEqual(1, stats.Morale);
+        }
+
+        [TestMethod]
+        public void UnlockingMoraleLetsMoraleCardsCountAgain()
+        {
+            var stats = StatsWith(Card(BCardEffect.MoraleLockMorale), Card(BCardEffect.MoraleLockMoraleNegated),
+                Card(BCardEffect.MoraleMoraleIncreased));
+
+            Assert.AreEqual(11, stats.Morale);
+        }
+
+        [TestMethod]
+        public void AttackFromMagicDefenceAddsAShareOfIt()
+        {
+            var stats = StatsWith(Card(BCardEffect.IncreaseAttackByMagicRes));
+
+            Assert.AreEqual(Attack + Defence / 10, stats.MinHit);
+            Assert.AreEqual(Attack + Defence / 10, stats.MinDistance);
+        }
+
+        [TestMethod]
+        public void SurroundingDamageAddsTheChanceAndKeepsTheWidestRadius()
+        {
+            var stats = StatsWith(
+                new BCardDto { Type = BCardEffect.SpecialDamageAndExplosionsSurroundingDamage.Type(), SubType = BCardEffect.SpecialDamageAndExplosionsSurroundingDamage.SubType(), FirstData = 10, SecondData = 2 },
+                new BCardDto { Type = BCardEffect.SpecialDamageAndExplosionsSurroundingDamage.Type(), SubType = BCardEffect.SpecialDamageAndExplosionsSurroundingDamage.SubType(), FirstData = 5, SecondData = 4 });
+
+            Assert.AreEqual(15, stats.SurroundingDamageChance);
+            Assert.AreEqual(4, stats.SurroundingDamageRadius);
+        }
+
+        [TestMethod]
+        public void ALevelScaledCardMultipliesByTheBearersLevel()
+        {
+            var card = Card(BCardEffect.AttackPowerAllAttacksIncreased, 3);
+            card.IsLevelScaled = true;
+
+            Assert.AreEqual(Attack + 3, StatsWith(card).MinHit, "the monster is level 1");
+        }
+    }
+}
