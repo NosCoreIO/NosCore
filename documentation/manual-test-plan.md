@@ -4897,6 +4897,9 @@ windows"); the table shows the stored arguments:
       type 8 with `<head>`, `2`, `4`, `1`
 - [ ] Levelling a family member from 29 to 30 writes type 6 with `<name>`, `30`; 30 to 31
       writes nothing, and every level past 80 writes one row
+- [ ] Upgrading a weapon or armour from +4 to +5 at the upgrade NPC writes type 7 with `<name>`,
+      `<item vnum>`, `5`, and the history tab shows "<name> has successfully upgraded the item
+      <item>+5"; a +3 to +4 success, a fixed roll and a failed roll write nothing
 
 ### Family experience
 

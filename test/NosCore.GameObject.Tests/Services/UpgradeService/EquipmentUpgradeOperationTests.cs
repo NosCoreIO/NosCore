@@ -13,11 +13,13 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Algorithm.EquipmentUpgradeService;
 using NosCore.Data.Enumerations;
+using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -45,6 +47,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
         private Mock<IUpgradeAnnouncementService> _announcements;
+        private Mock<IFamilyLogService> _familyLog;
+        private readonly List<object[]> _familyEntries = new();
         private UpgradeItemOperation _unprotected;
         private UpgradeItemProtectedOperation _protected;
         private InventoryItemInstance _wearable;
@@ -57,10 +61,15 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
             _announcements = new Mock<IUpgradeAnnouncementService>();
+            _familyLog = new Mock<IFamilyLogService>();
+            _familyLog.Setup(l => l.AddAsync(It.IsAny<long>(), It.IsAny<FamilyLogType>(), It.IsAny<object[]>()))
+                .Callback((long familyId, FamilyLogType type, object[] arguments) =>
+                    _familyEntries.Add(new object[] { familyId, type }.Concat(arguments).ToArray()))
+                .Returns(Task.CompletedTask);
             _unprotected = new UpgradeItemOperation(_random.Object,
-                new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
+                new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
             _protected = new UpgradeItemProtectedOperation(_random.Object,
-                new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
+                new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
         }
 
         [TestMethod]
@@ -106,6 +115,51 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .WhenAsync(UnprotectedUpgradeIsExecuted)
                 .Then(WearableUpgradeShouldBe_, (byte)9)
                 .And(NothingShouldBeAnnounced)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemReachingFiveIsWrittenToTheFamilyHistory()
+        {
+            await new Spec("An item upgraded to +5 by a family member is written to the family history")
+                .Given(WearableAtUpgrade_, (byte)4)
+                .And(CharacterIsInFamily_, 7L)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 10_000_000L)
+                .And(NextRollWillBe_, 0.99999)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)5)
+                .And(FamilyHistoryShouldRecordTheItemAt_, (byte)5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemBelowFiveIsNotWrittenToTheFamilyHistory()
+        {
+            await new Spec("An item upgraded to +4 leaves the family history alone")
+                .Given(WearableAtUpgrade_, (byte)3)
+                .And(CharacterIsInFamily_, 7L)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 10_000_000L)
+                .And(NextRollWillBe_, 0.99999)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableUpgradeShouldBe_, (byte)4)
+                .And(FamilyHistoryShouldBeUntouched)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFixedRollIsNotWrittenToTheFamilyHistory()
+        {
+            await new Spec("A fixed roll at +5 leaves the family history alone")
+                .Given(WearableAtUpgrade_, (byte)5)
+                .And(CharacterIsInFamily_, 7L)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 10_000_000L)
+                .And(NextRollWillBe_, 0.10)
+                .WhenAsync(UnprotectedUpgradeIsExecuted)
+                .Then(WearableShouldBeFixed)
+                .And(FamilyHistoryShouldBeUntouched)
                 .ExecuteAsync();
         }
 
@@ -588,6 +642,15 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _announcements.Verify(a => a.AnnounceAsync(_session, _wearable.ItemInstance, upgrade), Times.Once);
 
         private void NothingShouldBeAnnounced() => _announcements.VerifyNoOtherCalls();
+
+        private void CharacterIsInFamily_(long familyId) =>
+            _session.Character.Family = new Family { FamilyId = familyId, Name = "Upgraders" };
+
+        private void FamilyHistoryShouldRecordTheItemAt_(byte upgrade) =>
+            CollectionAssert.AreEqual(new object[] { 7L, FamilyLogType.ItemUpgraded, _session.Character.Name, ArmorVNum, upgrade },
+                _familyEntries.Single());
+
+        private void FamilyHistoryShouldBeUntouched() => Assert.AreEqual(0, _familyEntries.Count);
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 
