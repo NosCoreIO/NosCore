@@ -184,10 +184,19 @@ namespace NosCore.Parser.Parsers
                     objectset = true;
                 }
 
-                // add "act6.1a" and "act6.1d" when ids found
                 if (objectset)
                 {
                     Add(i, mapTypeId);
+                }
+
+                // Heaven's Gate and Hell's Gate are Act 6.1 maps whose monsters also drop their side's loot.
+                if (i is > 228 and < 233)
+                {
+                    Add(i, MapTypeType.Act61A);
+                }
+                else if (i is > 232 and < 237)
+                {
+                    Add(i, MapTypeType.Act61D);
                 }
 
                 // The citadels are Act 4 maps that also belong to one faction.
