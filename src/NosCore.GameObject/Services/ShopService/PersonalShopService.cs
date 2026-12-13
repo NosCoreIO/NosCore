@@ -8,6 +8,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.ClientPackets.Shops;
@@ -23,7 +24,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.ShopService
 {
-    public class PersonalShopService(IHeuristic distanceCalculator) : IPersonalShopService
+    public class PersonalShopService(IHeuristic distanceCalculator, IMinilandService minilandService) : IPersonalShopService
     {
         private const int PortalClearance = 6;
 
@@ -81,7 +82,8 @@ namespace NosCore.GameObject.Services.ShopService
                 }
 
                 if (inv.ItemInstance.Amount < item.Amount || item.Amount <= 0 || item.Price < 0
-                    || !usedSlots.Add(((NoscorePocketType)item.Type, item.Slot)))
+                    || !usedSlots.Add(((NoscorePocketType)item.Type, item.Slot))
+                    || minilandService.IsInstalled(character.CharacterId, inv))
                 {
                     await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
                     return;

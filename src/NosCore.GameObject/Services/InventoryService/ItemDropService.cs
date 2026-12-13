@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -21,7 +22,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.InventoryService
 {
     public class ItemDropService(IOptions<WorldConfiguration> worldConfiguration,
-            IGameLanguageLocalizer gameLanguageLocalizer)
+            IGameLanguageLocalizer gameLanguageLocalizer, IMinilandService minilandService)
         : IItemDropService
     {
         public async Task PutAsync(ClientSession clientSession, PocketType pocketType, byte slot, short amount)
@@ -30,7 +31,8 @@ namespace NosCore.GameObject.Services.InventoryService
                 clientSession.Character.InventoryService.LoadBySlotAndType(slot,
                     (NoscorePocketType)pocketType);
             if ((invitem?.ItemInstance?.Item?.IsDroppable ?? false) && clientSession.Character.Shop == null
-                && !clientSession.Character.InExchangeOrShop)
+                && !clientSession.Character.InExchangeOrShop
+                && !minilandService.IsInstalled(clientSession.Character.CharacterId, invitem))
             {
                 if ((amount > 0) && (amount <= worldConfiguration.Value.MaxItemAmount))
                 {

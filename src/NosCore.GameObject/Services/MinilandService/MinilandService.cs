@@ -274,6 +274,11 @@ namespace NosCore.GameObject.Services.MinilandService
             miniland.MapDesignObjects.TryAdd(minilandobject.Id, mapObject);
         }
 
+        public bool IsInstalled(long characterId, InventoryItemInstance item) =>
+            item.Type == NoscorePocketType.Miniland
+            && minilandRegistry.GetByCharacterId(characterId) is { } miniland
+            && mapInstanceAccessorService.GetMapInstance(miniland.MapInstanceId)?.MapDesignObjects.ContainsKey(item.Id) == true;
+
         public async Task<MapDesignObject?> RemoveMinilandObjectAsync(long characterId, InventoryItemInstance minilandobject)
         {
             if (minilandRegistry.GetByCharacterId(characterId) is not { } minilandInfo
