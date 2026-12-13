@@ -20,6 +20,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
@@ -52,6 +53,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _giftVNum = World.ItemList.First(i => i.Type == NoscorePocketType.Main).VNum;
             var gateMap = World.MapInstanceGeneratorService.CreateMapInstance(
                 new GameObject.Map.Map
