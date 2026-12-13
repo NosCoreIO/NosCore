@@ -427,6 +427,16 @@ quick bar.
 - [ ] It casts the skill even while you stand out of its melee reach
 - [ ] A monster's damaging skills still strike you as before
 
+### Splash, team buffs and misses decided by the skill
+
+- [ ] Let a monster whose skill splashes around its target (for example Laser Beams, 473, or Mole
+      Attack, 507) attack you with your pet beside you: when the splash lands, the pet takes a hit too
+- [ ] A partner with Loving Heart (1604) or a pet with Magic Cake (790) casts it: the card's icon
+      shows on your buff bar as well as on the NosMate
+- [ ] Cast Battle Cry (206) with a pet out: the pet gets the card too, a friendly player beside you does not
+- [ ] As a magician, attack a high-dodge monster with Magic Shot (261) or a gunner specialist's shots
+      many times: some of them show Miss. Energy Bolt (260) never misses
+
 ### Combo chains
 
 - [ ] With a class whose basic attack chains (skill 220 is the Swordsman's), attack the

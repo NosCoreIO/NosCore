@@ -311,6 +311,45 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ATeamBuffReachesTheCastersNosMatesWhereverTheyStand()
+        {
+            await new Spec("A skill for the caster's NosMate team buffs the caster and its pets, not the ally or the ally's pet")
+                .Given(TheSkillTargets_WithHitType_, (byte)1, TargetHitType.ZoneHit)
+                .AndAsync(TheCasterAndTheAllyHaveAPetOutAt_, (short)30)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(TheCardsShouldReach_, new[] { "caster", "caster's pet" })
+                .And(TheSkillShouldBeShownLandingOn_, new[] { "caster's pet" })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APetsTeamBuffAlsoReachesItsOwner()
+        {
+            await new Spec("A NosMate's team skill buffs the NosMate and the player it belongs to")
+                .GivenAsync(ThePetOfTheCasterHasATeamSkill)
+                .WhenAsync(ThePetCastsItOnItself)
+                .Then(TheCardsShouldReach_, new[] { "caster's pet", "caster" })
+                .ExecuteAsync();
+        }
+
+        private async Task ThePetOfTheCasterHasATeamSkill()
+        {
+            var pet = TestMates.Pet(_caster.Character.CharacterId);
+            _caster.Character.Mates[pet.MateTransportId] = pet;
+            await pet.SpawnAsync(_caster.Character, _map, 30, 10, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            _pet = pet.Entity ?? throw new InvalidOperationException();
+            _pets["caster's pet"] = pet.MateTransportId;
+            IAliveEntity caster = _pet;
+            _skillResolver.Setup(r => r.Resolve(caster, It.IsAny<long>())).Returns(new SkillInfo(
+                SkillVnum: 1604, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.ZoneHit, Range: 0, TargetRange: 5, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: Cards));
+            _map.LastPackets.Clear();
+        }
+
+        private async Task ThePetCastsItOnItself() => _accepted = await _service.Hit(_pet, _pet, new HitArguments { SkillId = 1 });
+
         private MateComponentBundle _pet;
         private readonly Dictionary<string, long> _pets = new();
 
