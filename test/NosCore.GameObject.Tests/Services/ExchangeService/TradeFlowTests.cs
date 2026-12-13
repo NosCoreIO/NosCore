@@ -35,6 +35,7 @@ using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -185,6 +186,28 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             Assert.AreEqual(Requester.Character.Gold, requesterBank.Gold);
             Assert.AreEqual(0L, targetBank.BankGold);
             Assert.AreEqual(Target.Character.Gold, targetBank.Gold);
+        }
+
+        [TestMethod]
+        public async Task AGoldOnlyOfferListsNoItem()
+        {
+            await new Spec("An offer of gold alone shows the partner the gold and no item entry")
+                .GivenAsync(ExchangeIsOpened)
+                .And(RequesterGoldIs_, 500L)
+                .WhenAsync(RequesterOffersGold_, 500L)
+                .Then(TargetSeesGold_WithNoItem, 500L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnOfferedEquipmentEntryCarriesItsTwoTrailingFields()
+        {
+            await new Spec("An offered piece of equipment is shown with the two trailing fields of an equipment entry")
+                .GivenAsync(ExchangeIsOpened)
+                .And(RequesterHoldsArmor)
+                .WhenAsync(RequesterOffersArmor)
+                .Then(TargetSeesTheArmorEntry)
+                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -590,6 +613,40 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 InventoryItemInstance.Create(ItemProvider.Create(1012, 10), 0), NoscorePocketType.Main, 0);
 
         private Task RequesterOffersAmount_(short amount) => Offers.OfferAsync(Requester, 0, 0, new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Main, Amount = amount } });
+
+        private void TargetSeesGold_WithNoItem(long gold) =>
+            PacketAssert.AreEqual(new ServerExcListPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = Requester.Character.VisualId,
+                Gold = gold,
+                BankGold = 0,
+                SubPackets = []
+            }, Target.LastPackets.OfType<ServerExcListPacket>().Last());
+
+        private void RequesterHoldsArmor() =>
+            Requester.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(ItemProvider.Create(1), 0), NoscorePocketType.Equipment, 0);
+
+        private Task RequesterOffersArmor() => Offers.OfferAsync(Requester, 0, 0,
+            new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Equipment, Amount = 1 } });
+
+        private void TargetSeesTheArmorEntry() =>
+            PacketAssert.AreEqual(new ServerExcListPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = Requester.Character.VisualId,
+                Gold = 0,
+                BankGold = 0,
+                SubPackets =
+                [
+                    new ServerExcListSubPacket
+                    {
+                        ExchangeSlot = 0, PocketType = PocketType.Equipment, ItemVnum = 1, AmountOrRare = 0, Upgrade = 0,
+                        Unknown = 0, Unknown2 = 0
+                    }
+                ]
+            }, Target.LastPackets.OfType<ServerExcListPacket>().Last());
 
         private void RequesterWearsArmor() =>
             Assert.IsNotNull(Requester.Character.InventoryService.AddItemToPocket(

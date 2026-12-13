@@ -72,6 +72,16 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task TheRemainingMemberSeesItsSoloPanelBeforeTheDisbandingLine()
+        {
+            await new Spec("The member left behind gets its solo party panel before the disbanding line")
+                .Given(Players_AreGroupedAs_, 2, GroupType.Group)
+                .WhenAsync(Player_LeavesAsync, 1)
+                .Then(Player_ShouldGetItsSoloPinitBeforeTheDisbandingLine, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheCoupleBuffIsRefreshedForEveryFormerMember()
         {
             await new Spec("The couple buff is refreshed for every former member")
@@ -153,6 +163,13 @@ namespace NosCore.GameObject.Tests.Services.GroupService
 
         private IEnumerable<MsgiPacket> DisbandNotices(int index) => Players[index].LastPackets.OfType<MsgiPacket>()
             .Where(p => p.Message == Game18NConstString.PartyDisbanded);
+
+        private void Player_ShouldGetItsSoloPinitBeforeTheDisbandingLine(int index)
+        {
+            var packets = Players[index].LastPackets.ToList();
+            var disbanding = packets.FindIndex(p => p is MsgiPacket { Message: Game18NConstString.PartyDisbanded });
+            Assert.IsTrue(disbanding > packets.FindLastIndex(p => p is PinitPacket { GroupSize: 0 }), "solo pinit first");
+        }
 
         private void Player_ShouldHearOfTheDisbanding(int index) => Assert.AreEqual(1, DisbandNotices(index).Count());
 
