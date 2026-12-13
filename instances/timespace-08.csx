@@ -93,7 +93,7 @@ public class TimeSpace8 : TimeSpaceScript
             Monster(72).At(15, 14).OnDeath(r => r.Spawn(
                 Monster(130).At(17, 18).OnDeath(r => r.Spawn(Monster(63).At(20, 9))))));
         guardRoom.ClearedAfter(1, SmallImp);
-        guardRoom.Spawn(Npc(320).At(15, 7));
+        guardRoom.Spawn(Npc(320).At(15, 7).Protected());
         guardRoom.OnEnter(r => r.Objective(LanguageKey.TIMESPACE_GOAL_PROTECT_GUARD_SOLDIER))
             .OnCleared(r => r
                 .Dismiss(ImpGuards)

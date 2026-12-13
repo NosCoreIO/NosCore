@@ -273,6 +273,28 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        [DataRow("timespace-08", (short)320)]
+        [DataRow("timespace-10", (short)317)]
+        [DataRow("timespace-12", (short)337)]
+        [DataRow("timespace-13", (short)317)]
+        [DataRow("timespace-14", (short)332)]
+        public async Task ATimeSpaceThatProtectsAnNpcNamesTheOneTheMonstersGoFor(string name, short vnum)
+        {
+            var script = await LoadAsync(name);
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+            foreach (var room in script.Definition.Rooms)
+            {
+                script.OnRoomEntered(run, room.Key);
+            }
+
+            Assert.IsTrue(script.Definition.ProtectsNpc);
+            Assert.AreEqual(vnum, run.SummonedNpcs.Where(n => n.IsProtected).Select(n => n.VNum).Distinct().Single());
+            Assert.AreEqual(1, run.SummonedNpcs.Count(n => n.IsProtected));
+        }
+
+        [TestMethod]
         public async Task AFallenKovoltBringsAKenkoRaider()
         {
             var script = await LoadAsync("timespace-36");
