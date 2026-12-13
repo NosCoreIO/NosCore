@@ -50,6 +50,10 @@ public sealed class SpecialistHolderService(IItemGenerationService itemProvider)
         holder.SlDefence = card.SlDefence;
         holder.SlElement = card.SlElement;
         holder.SlHp = card.SlHp;
+        holder.Agility = card.Agility;
+        holder.FirstPartnerSkillRank = card.FirstPartnerSkillRank;
+        holder.SecondPartnerSkillRank = card.SecondPartnerSkillRank;
+        holder.ThirdPartnerSkillRank = card.ThirdPartnerSkillRank;
     }
 
     public SpecialistStoreResult StoreFromEquipment(PlayerComponentBundle character, short cardSlot, short holderSlot)
@@ -98,6 +102,10 @@ public sealed class SpecialistHolderService(IItemGenerationService itemProvider)
         card.SlDefence = holder.SlDefence;
         card.SlElement = holder.SlElement;
         card.SlHp = holder.SlHp;
+        card.Agility = holder.Agility;
+        card.FirstPartnerSkillRank = holder.FirstPartnerSkillRank;
+        card.SecondPartnerSkillRank = holder.SecondPartnerSkillRank;
+        card.ThirdPartnerSkillRank = holder.ThirdPartnerSkillRank;
         return card;
     }
 }

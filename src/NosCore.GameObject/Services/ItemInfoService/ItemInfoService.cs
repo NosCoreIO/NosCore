@@ -59,6 +59,7 @@ public sealed class ItemInfoService(
             SpecialistInstance { Item.ItemSubType: PartnerSpecialistSubType } partnerCard => GeneratePartnerSpecialistInfo(partnerCard),
             SpecialistInstance specialist => GenerateSpecialistInfo(specialist),
             BoxInstance holder when specialistHolderService.IsSpecialistHolder(holder) => GenerateHolderInfo(holder),
+            BoxInstance holder when specialistHolderService.IsPartnerSpecialistHolder(holder) => GeneratePartnerHolderInfo(holder),
             BoxInstance bead when fairyBeadService.IsFairyBead(bead) => GenerateFairyBeadInfo(bead),
             BoxInstance { Item: { ItemType: ItemType.Box, ItemSubType: PetBeadSubType or PartnerBeadSubType } } bead
                 when (BoxItemEffectType)bead.Item.Effect == BoxItemEffectType.NosMateHolder => GenerateNosMateBeadInfo(bead),
@@ -272,6 +273,39 @@ public sealed class ItemInfoService(
             WaterPoints = card.SpWaterResistance,
             LightPoints = card.SpLightResistance,
             DarkPoints = card.SpDarkResistance,
+        };
+    }
+
+    private EInfoPartnerSpecialistHolderPacket GeneratePartnerHolderInfo(BoxInstance holder)
+    {
+        if ((holder.HoldingVNum ?? 0) == 0)
+        {
+            return new EInfoPartnerSpecialistHolderPacket { ItemVNum = holder.ItemVNum, IsLimited = holder.IsLimited };
+        }
+
+        var card = GeneratePartnerSpecialistInfo(specialistHolderService.TakeOut(holder));
+        return new EInfoPartnerSpecialistHolderPacket
+        {
+            ItemVNum = holder.ItemVNum,
+            IsLimited = holder.IsLimited,
+            IsFull = true,
+            HoldingVNum = card.ItemVNum,
+            Element = card.Element,
+            Skill1VNum = (short?)card.Skill1?.SkillId,
+            Skill1Rank = (byte?)card.Skill1?.Rank,
+            Skill2VNum = (short?)card.Skill2?.SkillId,
+            Skill2Rank = (byte?)card.Skill2?.Rank,
+            Skill3VNum = (short?)card.Skill3?.SkillId,
+            Skill3Rank = (byte?)card.Skill3?.Rank,
+            Upgrade = card.Upgrade,
+            AttackPoints = card.AttackPoints,
+            DefencePoints = card.DefencePoints,
+            CriticalDamageReductionPoints = card.CriticalDamageReductionPoints,
+            HpMpPoints = card.HpMpPoints,
+            FirePoints = card.FirePoints,
+            WaterPoints = card.WaterPoints,
+            LightPoints = card.LightPoints,
+            DarkPoints = card.DarkPoints,
         };
     }
 

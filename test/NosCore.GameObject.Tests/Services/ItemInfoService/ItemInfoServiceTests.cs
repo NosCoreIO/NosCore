@@ -448,6 +448,44 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void AnEmptyPartnerHolderOnlySaysItIsEmpty()
+        {
+            var holder = new BoxInstance(new Item { VNum = 4801, ItemType = ItemType.Box, ItemSubType = 6 });
+            _holders.Setup(h => h.IsPartnerSpecialistHolder(holder)).Returns(true);
+
+            PacketAssert.AreEqual(new EInfoPartnerSpecialistHolderPacket { ItemVNum = 4801 },
+                Info<EInfoPartnerSpecialistHolderPacket>(holder));
+        }
+
+        [TestMethod]
+        public void AFullPartnerHolderShowsTheCardsSkillRanks()
+        {
+            var holder = new BoxInstance(new Item { VNum = 4801, ItemType = ItemType.Box, ItemSubType = 6 }) { HoldingVNum = 4324 };
+            _holders.Setup(h => h.IsPartnerSpecialistHolder(holder)).Returns(true);
+            var card = new SpecialistInstance(new Item
+            {
+                VNum = 4324, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp, ItemSubType = 4, Element = ElementType.Fire
+            })
+            {
+                Upgrade = 2, SpDamage = 3, SpDark = 1,
+                FirstPartnerSkillRank = SpPartnerRank.B, SecondPartnerSkillRank = SpPartnerRank.S,
+            };
+            _holders.Setup(h => h.TakeOut(holder)).Returns(card);
+            _partnerCards.Setup(p => p.CardSkills(card))
+                .Returns([new SkillDto { SkillVNum = 1235 }, new SkillDto { SkillVNum = 1236 }, new SkillDto { SkillVNum = 1237 }]);
+
+            PacketAssert.AreEqual(new EInfoPartnerSpecialistHolderPacket
+            {
+                ItemVNum = 4801, IsFull = true, HoldingVNum = 4324, Element = ElementType.Fire,
+                Skill1VNum = 1235, Skill1Rank = (byte)SpPartnerRank.B,
+                Skill2VNum = 1236, Skill2Rank = (byte)SpPartnerRank.S,
+                Skill3VNum = 1237, Skill3Rank = (byte)SpPartnerRank.NotIdentifiedYet,
+                Upgrade = 2, AttackPoints = 3, DefencePoints = 0, CriticalDamageReductionPoints = 0, HpMpPoints = 0,
+                FirePoints = 0, WaterPoints = 0, LightPoints = 0, DarkPoints = 1,
+            }, Info<EInfoPartnerSpecialistHolderPacket>(holder));
+        }
+
+        [TestMethod]
         public void APartnerCardListsItsSkillsAndPoints()
         {
             var card = new SpecialistInstance(new Item

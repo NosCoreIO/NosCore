@@ -2333,6 +2333,17 @@ The holders are the box items with effect 69 and effect value 1 or 2, such as 28
 - [ ] With every other bag slot full, double-click a filled holder: the not-enough-space
       message appears and the card stays inside
 
+### Partner specialist card holder
+
+The partner holders are the box items of subtype 6 with effect 0, such as 4801.
+
+- [ ] Put a partner card with two learned skills (one at rank A, one at rank D) and some agility on a
+      partner, select the partner and use 4801 on it, then confirm: the card leaves the partner
+- [ ] Hover the filled holder in the bag: its tooltip names the card, its three skills with their
+      ranks (A, D, and the unlearned one) and the card's upgrade and points
+- [ ] Double-click the filled holder: the card is back in the bag; put it on the partner and open its
+      page in the character window: the same ranks and agility as before
+
 ### Fairy Bead
 
 The Fairy Bead is 4194 (box, effect 69, effect value 3). The client only lets some fairies onto
