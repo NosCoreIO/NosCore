@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.Services.MovementService;
 using NodaTime;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking;
@@ -34,7 +35,6 @@ namespace NosCore.PacketHandlers.Tests.Movement
         private ClientSession Session;
         private ClientSession OtherSession;
         private Mate Pet;
-        private readonly ILogger<SitPacketHandler> Logger = new Mock<ILogger<SitPacketHandler>>().Object;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -42,6 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Movement
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             OtherSession = await World.CreateSessionAsync();
+            World.UseReal<ISitService, SitService>();
             Handler = World.Create<SitPacketHandler>();
         }
 

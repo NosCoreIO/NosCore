@@ -40,6 +40,7 @@ namespace NosCore.PacketHandlers.Tests.Movement
             Session = await World.CreateSessionAsync();
             MovementService = World.Freeze<Mock<IMovementService>>();
             ScriptedInstances = World.Freeze<Mock<IScriptedInstanceService>>();
+            World.UseReal<IPortalRequestService, PortalRequestService>();
             Handler = World.Create<PreqPacketHandler>();
         }
 
