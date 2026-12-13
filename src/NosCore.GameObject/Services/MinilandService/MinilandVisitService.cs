@@ -1,0 +1,167 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using NodaTime;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.Packets.ClientPackets.Miniland;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.MinilandService;
+
+public class MinilandVisitService(ISessionRegistry sessionRegistry, IMinilandService minilandService,
+        IBlacklistHub blacklistHub, IFriendHub friendHub, IMapChangeService mapChangeService, IClock clock)
+    : IMinilandVisitService
+{
+    private const short ArrivalX = 5;
+    private const short ArrivalY = 8;
+
+    public async Task InviteAsync(ClientSession owner, string characterName)
+    {
+        if (string.IsNullOrWhiteSpace(characterName))
+        {
+            return;
+        }
+
+        var character = owner.Character;
+        var miniland = minilandService.GetMiniland(character.CharacterId);
+        if (character.MapInstanceId != miniland.MapInstanceId)
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.InvitationOnlyPossibleInMiniland));
+            return;
+        }
+
+        if (miniland.State == MinilandState.Lock)
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotInviteInLockedMiniland));
+            return;
+        }
+
+        if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerIsNotLoggedIn));
+            return;
+        }
+
+        if (target.CharacterId == character.CharacterId || target.MinilandInviteBlocked)
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerCanNotBeInvited));
+            return;
+        }
+
+        if (await blacklistHub.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
+        {
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
+            return;
+        }
+
+        if (!await character.TryStartInviteAsync(InviteType.Miniland, target.CharacterId, clock))
+        {
+            return;
+        }
+
+        var question = new Dlgi2Packet
+        {
+            YesPacket = new MJoinPacket { Type = VisualType.Player, VisualId = character.CharacterId },
+            NoPacket = new MJoinPacket { Type = VisualType.Npc, VisualId = character.CharacterId },
+            Question = Game18NConstString.HasInvitedToMiniland,
+            ArgumentType = 1,
+            Game18NArguments = { character.Name }
+        };
+        if (!character.MinilandInviteCharacterIds.TryAdd(target.CharacterId, target.CharacterId))
+        {
+            await target.SendPacketAsync(question);
+            return;
+        }
+
+        var seed = character.InventoryService.Values
+            .Where(s => s.ItemInstance.Item.Material == MaterialType.SeedOfPower)
+            .OrderBy(s => s.Type).ThenBy(s => s.Slot)
+            .FirstOrDefault();
+        if (seed == null)
+        {
+            character.MinilandInviteCharacterIds.TryRemove(target.CharacterId, out _);
+            await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSeedToInvite));
+            return;
+        }
+
+        await character.UseUpOneAsync(seed);
+        await target.SendPacketAsync(question);
+    }
+
+    public async Task JoinAsync(ClientSession visitor, VisualType answer, long ownerId)
+    {
+        var character = visitor.Character;
+        var ownerOnline = sessionRegistry.TryGetCharacter(s => s.VisualId == ownerId, out var owner);
+        var invitations = ownerOnline ? owner.MinilandInviteCharacterIds : null;
+
+        // A miniland invitation's Cancel answers with a non-player type: it only drops the invitation.
+        if (answer != VisualType.Player)
+        {
+            invitations?.TryRemove(character.CharacterId, out _);
+            return;
+        }
+
+        // Only from the open world or another miniland: an instance has its own way out.
+        if (character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
+            && minilandService.GetMinilandFromMapInstanceId(character.MapInstance.MapInstanceId) == null)
+        {
+            await visitor.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));
+            return;
+        }
+
+        if (invitations?.ContainsKey(character.CharacterId) == true)
+        {
+            var invitedTo = minilandService.GetMiniland(ownerId);
+            if (invitedTo.State == MinilandState.Lock)
+            {
+                await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
+                return;
+            }
+
+            if (invitations.TryRemove(character.CharacterId, out _))
+            {
+                await mapChangeService.ChangeMapInstanceAsync(visitor, invitedTo.MapInstanceId, ArrivalX, ArrivalY);
+            }
+
+            return;
+        }
+
+        if (!ownerOnline)
+        {
+            return;
+        }
+
+        var friendList = await friendHub.GetFriendsAsync(character.CharacterId);
+        if (!friendList.Any(s => s.CharacterId == ownerId))
+        {
+            return;
+        }
+
+        var miniland = minilandService.GetMiniland(ownerId);
+        var mayEnter = miniland.State == MinilandState.Open
+            || (miniland.State == MinilandState.Private
+                && friendList.Any(f => f.RelationType != CharacterRelationType.Blocked && f.CharacterId == owner.VisualId));
+        if (mayEnter)
+        {
+            await mapChangeService.ChangeMapInstanceAsync(visitor, miniland.MapInstanceId, ArrivalX, ArrivalY);
+            return;
+        }
+
+        await visitor.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandLocked));
+    }
+}
