@@ -33,7 +33,7 @@ public interface ISummonService
     // Spawns, within a few cells of the source, every monster its summon cards call for.
     Task SummonAsync(IAliveEntity source, IEnumerable<BCardDto> cards);
 
-    // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out once its MP runs out.
+    // Type 38 subtypes 1 and 2 on a monster's own cards: its monsters come out on its cell once its MP runs out.
     Task SummonOutOfMpAsync(MonsterComponentBundle monster);
 
     /// <summary>Rolls a monster's 104/31 and 104/32 cards when it is hit: one or two monsters of their second value appear.</summary>
@@ -88,7 +88,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             BCardEffect.CountSummon => card.FirstData,
             BCardEffect.CountSummonChance => random.RollsPercent(card.FirstData) ? 1 : 0,
             _ => 0,
-        });
+        }, spread: 0);
 
     public Task SummonOnDefenceAsync(MonsterComponentBundle monster) => monster.NpcMonster is not { } kind
         ? Task.CompletedTask
@@ -99,7 +99,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             _ => 0,
         });
 
-    private Task SpawnAsync(IAliveEntity source, IEnumerable<BCardDto> cards, Func<BCardDto, int> countOf)
+    private Task SpawnAsync(IAliveEntity source, IEnumerable<BCardDto> cards, Func<BCardDto, int> countOf, int spread = Spread)
     {
         var summons = new List<NpcMonsterDto>();
         foreach (var card in cards)
@@ -123,7 +123,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             var map = source.MapInstance;
             foreach (var npcMonster in summons)
             {
-                var (x, y) = CellNear(map.Map, source.PositionX, source.PositionY, Spread);
+                var (x, y) = CellNear(map.Map, source.PositionX, source.PositionY, spread);
                 var monster = map.SpawnMonster(npcMonster, x, y, true);
                 await map.SendPacketAsync(monster.GenerateIn());
             }
