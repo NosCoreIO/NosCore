@@ -320,6 +320,8 @@ same damage means only one of the two is being read.
 - [ ] Let a Mandra (19) or a Fire Vampie (58), which attack with magic, hit you instead: the casts
       always go off
 - [ ] A melee or ranged skill with a cast time is never broken by a blow
+- [ ] Wearing a weapon whose shell has "Undisturbed When Casting Spells", the Fox's blows never end
+      the cast; take the weapon off and they do again
 
 ### Dying on a normal map
 

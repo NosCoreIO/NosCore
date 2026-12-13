@@ -71,6 +71,8 @@ public readonly record struct EquipmentStats(
     int RestingMpRecovery = 0,
     // Percentage added to what food and snacks heal.
     int FoodRecoveryPercent = 0,
+    // A monster's blow never breaks a magic wind-up.
+    bool UninterruptedCasting = false,
     IReadOnlyList<BattleService.Model.DebuffFamilyResistance>? DebuffFamilyResistances = null)
 {
     public static EquipmentStats None => new() { BCards = System.Array.Empty<BCardDto>() };

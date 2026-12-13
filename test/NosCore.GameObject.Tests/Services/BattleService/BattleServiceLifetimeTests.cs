@@ -82,6 +82,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Mock<IOnyxDragonService>().Object,
                 new Mock<ISavedLocationService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
+                new Mock<NosCore.GameObject.Services.EquipmentService.IEquipmentStatsService>().Object,
                 new Mock<IRandomProvider>().Object,
                 NullLogger<GameObject.Services.BattleService.BattleService>.Instance, TestLocalizers.Log);
 

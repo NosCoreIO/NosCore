@@ -619,6 +619,15 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornWeaponsUndisturbedCastingShellOptionIsKept()
+        {
+            var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
+            AddOption(weapon, WeaponShellOptionType.UndisturbedWhenCasting, 0);
+
+            Assert.IsTrue(_service.Resolve(_session.Character).UninterruptedCasting);
+        }
+
+        [TestMethod]
         public void AWornArmoursDignityShellOptionIsKept()
         {
             var armour = Wear(EquipmentType.Armor, ArmourVnum);

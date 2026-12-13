@@ -159,6 +159,8 @@ public sealed class EquipmentStatsService(
                         + options.Where(o => o.WeaponShell() == WeaponShellOptionType.IncreasedDamageToMapBosses).Sum(o => o.Value),
                     PvpShell = AddPvpShell(stats.PvpShell, options),
                     KillRecovery = AddKillRecovery(stats.KillRecovery, options),
+                    UninterruptedCasting = stats.UninterruptedCasting
+                        || options.Any(o => o.WeaponShell() == WeaponShellOptionType.UndisturbedWhenCasting),
                 };
             }
             else if (piece.Item.EquipmentSlot is EquipmentType.Armor)
