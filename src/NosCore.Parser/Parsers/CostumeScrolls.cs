@@ -9,14 +9,15 @@ namespace NosCore.Parser.Parsers
 {
     // The monsters each costume scroll can turn its user into, by monster.dat vnum. The Halloween
     // lists come from the scrolls' English descriptions; monster.dat has no Whitewitch, so the Strong
-    // Whitewitch stands in. The Ice Costume Scroll's text only says "a Glacernon monster", so its list
+    // Whitewitch stands in, and traced Halloween transformations show the plain Catrisha look, never
+    // Princess Catrisha's. The Ice Costume Scroll's text only says "a Glacernon monster", so its list
     // holds only the looks packet traces show; it may give more.
     public static class CostumeScrolls
     {
         private static readonly short[] BookOfHalloween =
         [
             446, // Yak Warrior
-            324, // Princess Catrisha
+            454, // Catrisha
             404, // Pinching Torturer
             405, // Wheel Torturer
             406, // Iron Torturer
