@@ -22,7 +22,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.PacketHandlers.Miniland.MinilandObjects;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
@@ -41,13 +40,13 @@ using System.Threading.Tasks;
 using UseObjPacket = NosCore.Packets.ClientPackets.Miniland.UseObjPacket;
 using NosCore.GameObject.Services.BattleService;
 
-namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
+namespace NosCore.GameObject.Tests.Services.MinilandService
 {
     [TestClass]
-    public class UseobjPacketHandlerTests
+    public class UseMinilandObjectTests
     {
         private TestWorld World;
-        private UseobjPacketHandler _useobjPacketHandler;
+        private MinilandObjectService _minilandObjects;
         private ClientSession _session;
         private IMinilandService _minilandProvider;
         private InventoryItemInstance _minilandObject;
@@ -79,9 +78,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 OwnerId = _session.Character.CharacterId,
             }).OrThrowAsync();
             await World.SeedMinilandEntrancesAsync();
-            _minilandProvider = new MinilandService(World.MapInstanceAccessorService,
+            _minilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
                 World.FriendHub.Object,
-                new List<MapDto> {new Map
+                new List<MapDto> {new NosCore.GameObject.Map.Map
                 {
                     MapId = 20001,
                     NameI18NKey = "miniland",
@@ -96,10 +95,10 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             _warehouseHubMock = new Mock<IWarehouseHub>();
             _itemInstanceDaoMock = new Mock<IDao<IItemInstanceDto?, Guid>>();
             _itemProvider = World.CreateItemGenerator(MinilandItems);
-            _useobjPacketHandler = new UseobjPacketHandler(_minilandProvider,
+            _minilandObjects = new MinilandObjectService(_minilandProvider,
                 new PersonalWarehouseService(new WarehouseTransferService(_warehouseHubMock.Object, _itemInstanceDaoMock.Object,
                     new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _itemProvider, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
-                    World.Create<ItemDeliveryService>(), World.Create<ShellOptionService>(),
+                    World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                 NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer)),
                 MinigameRewards);
         }
@@ -267,7 +266,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             {
                 Slot = 99
             };
-            await _useobjPacketHandler.ExecuteAsync(useobjPacket, _session);
+            await _minilandObjects.UseAsync(_session, useobjPacket.Slot);
         }
 
         private async Task UsingMinigameObject()
@@ -276,7 +275,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             {
                 Slot = 0
             };
-            await _useobjPacketHandler.ExecuteAsync(useobjPacket, _session);
+            await _minilandObjects.UseAsync(_session, useobjPacket.Slot);
         }
 
         private async Task UsingWarehouseObject()
@@ -285,7 +284,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             {
                 Slot = 0
             };
-            await _useobjPacketHandler.ExecuteAsync(useobjPacket, _session);
+            await _minilandObjects.UseAsync(_session, useobjPacket.Slot);
         }
 
         private void NothingShouldHappen()

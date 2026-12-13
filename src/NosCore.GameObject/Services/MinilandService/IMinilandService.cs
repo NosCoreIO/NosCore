@@ -8,6 +8,8 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
@@ -17,6 +19,9 @@ namespace NosCore.GameObject.Services.MinilandService
 {
     public interface IMinilandService
     {
+        // Changes the welcome text or the open, private or locked state.
+        Task EditAsync(ClientSession session, MLEditPacket packet);
+
         Miniland GetMiniland(long character);
         Task<Guid?> DeleteMinilandAsync(long characterId);
         Task<Miniland> InitializeAsync(PlayerComponentBundle player, IMapInstanceGeneratorService generatorService);

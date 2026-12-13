@@ -17,7 +17,12 @@ using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.Networking;
+using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Miniland;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -31,6 +36,43 @@ namespace NosCore.GameObject.Services.MinilandService
             IDao<PortalDto, int> portalDao, IMinilandRegistry minilandRegistry)
         : IMinilandService
     {
+        public async Task EditAsync(ClientSession session, MLEditPacket packet)
+        {
+            var miniland = GetMiniland(session.Character.CharacterId);
+            switch (packet.Type)
+            {
+                case MinilandEditType.Intro:
+                    await session.SendPacketAsync(new MlintroPacket { Intro = packet.Introduction });
+                    miniland.MinilandMessage = packet.Introduction;
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MinilandChanged));
+                    break;
+
+                case MinilandEditType.State:
+                    switch (packet.State)
+                    {
+                        case MinilandState.Private:
+                            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MinilandPrivate));
+                            await SetStateAsync(session.Character.CharacterId, MinilandState.Private);
+                            break;
+
+                        case MinilandState.Lock:
+                            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MinilandLocked));
+                            await SetStateAsync(session.Character.CharacterId, MinilandState.Lock);
+                            break;
+
+                        case MinilandState.Open:
+                            await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MinilandPublic));
+                            await SetStateAsync(session.Character.CharacterId, MinilandState.Open);
+                            break;
+
+                        default:
+                            return;
+                    }
+
+                    break;
+            }
+        }
+
         private readonly Lazy<List<PortalDto>> _entrances = new(() =>
             portalDao.Where(s => s.Type == PortalType.Miniland)?.ToList() ?? []);
 

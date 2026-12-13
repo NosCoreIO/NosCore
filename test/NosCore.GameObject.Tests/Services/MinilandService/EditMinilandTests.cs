@@ -13,7 +13,6 @@ using NosCore.Data.WebApi;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.PacketHandlers.Miniland;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
@@ -26,14 +25,12 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Miniland
+namespace NosCore.GameObject.Tests.Services.MinilandService
 {
     [TestClass]
-    public class MlEditPacketHandlerTests
+    public class EditMinilandTests
     {
         private TestWorld World;
-        private static readonly ILogger<MlEditPacketHandlerTests> Logger = new Mock<ILogger<MlEditPacketHandlerTests>>().Object;
-        private MlEditPacketHandler MlEditPacketHandler;
         private ClientSession Session;
         private IMinilandService MinilandProvider;
         private ClientSession Session2;
@@ -63,9 +60,9 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 OwnerId = Session.Character.CharacterId,
             }).OrThrowAsync();
             await World.SeedMinilandEntrancesAsync();
-            MinilandProvider = new MinilandService(World.MapInstanceAccessorService,
+            MinilandProvider = new NosCore.GameObject.Services.MinilandService.MinilandService(World.MapInstanceAccessorService,
                 World.FriendHub.Object,
-                new List<MapDto> {new Map
+                new List<MapDto> {new NosCore.GameObject.Map.Map
                 {
                     MapId = 20001,
                     NameI18NKey = "miniland",
@@ -78,7 +75,6 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             await World.MapChangeService.ChangeMapInstanceAsync(Session, miniland.MapInstanceId);
             await World.MapChangeService.ChangeMapInstanceAsync(Session2, miniland.MapInstanceId);
             await World.MapChangeService.ChangeMapInstanceAsync(session3, miniland.MapInstanceId);
-            MlEditPacketHandler = new MlEditPacketHandler(MinilandProvider);
         }
 
         [TestMethod]
@@ -153,7 +149,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 Value = "test",
                 Type = MinilandEditType.Intro
             };
-            await MlEditPacketHandler.ExecuteAsync(mleditPacket, Session);
+            await MinilandProvider.EditAsync(Session, mleditPacket);
         }
 
         private async Task ChangingMinilandMessageWithSpaceAsync()
@@ -163,7 +159,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 Value = "Test Test",
                 Type = MinilandEditType.Intro
             };
-            await MlEditPacketHandler.ExecuteAsync(mleditPacket, Session);
+            await MinilandProvider.EditAsync(Session, mleditPacket);
         }
 
         private async Task LockingMinilandAsync()
@@ -173,7 +169,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 Value = ((byte)MinilandState.Lock).ToString(),
                 Type = MinilandEditType.State
             };
-            await MlEditPacketHandler.ExecuteAsync(mleditPacket, Session);
+            await MinilandProvider.EditAsync(Session, mleditPacket);
         }
 
         private async Task OpeningMinilandAsync()
@@ -183,7 +179,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 Value = ((byte)MinilandState.Open).ToString(),
                 Type = MinilandEditType.State
             };
-            await MlEditPacketHandler.ExecuteAsync(mleditPacket, Session);
+            await MinilandProvider.EditAsync(Session, mleditPacket);
         }
 
         private async Task SettingMinilandPrivateAsync()
@@ -193,7 +189,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
                 Value = ((byte)MinilandState.Private).ToString(),
                 Type = MinilandEditType.State
             };
-            await MlEditPacketHandler.ExecuteAsync(mleditPacket, Session);
+            await MinilandProvider.EditAsync(Session, mleditPacket);
         }
 
         private void MinilandMessageShouldBeChanged()
