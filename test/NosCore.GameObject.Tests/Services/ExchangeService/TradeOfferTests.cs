@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.PacketHandlers.Exchange;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -29,13 +28,13 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Exchange
+namespace NosCore.GameObject.Tests.Services.ExchangeService
 {
     [TestClass]
-    public class ExcListPacketHandlerTests
+    public class TradeOfferTests
     {
         private TestWorld World;
-        private ExcListPacketHandler Handler;
+        private TradeService Trade;
         private ClientSession Session;
         private ClientSession TargetSession;
         private Mock<IExchangeService> ExchangeService;
@@ -58,7 +57,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             };
             ItemProvider = World.CreateItemGenerator(items);
 
-            Handler = World.UseReal<ITradeService, TradeService>().Create<ExcListPacketHandler>();
+            Trade = World.Create<TradeService>();
         }
 
         [TestMethod]
@@ -188,15 +187,10 @@ namespace NosCore.PacketHandlers.Tests.Exchange
 
         private async Task AddingTheEquipmentToExchange()
         {
-            await Handler.ExecuteAsync(new ExcListPacket
-            {
-                Gold = 0,
-                BankGold = 0,
-                SubPackets = new List<ExcListSubPacket?>
+            await Trade.OfferAsync(Session, 0, 0, new List<ExcListSubPacket?>
                 {
                     new() { Slot = 0, PocketType = PocketType.Equipment, Amount = 1 }
-                }
-            }, Session);
+                });
         }
 
         private void OneItemShouldBeOffered()
@@ -220,48 +214,28 @@ namespace NosCore.PacketHandlers.Tests.Exchange
 
         private async Task SettingGoldInExchange()
         {
-            await Handler.ExecuteAsync(new ExcListPacket
-            {
-                Gold = 5000,
-                BankGold = 0,
-                SubPackets = new List<ExcListSubPacket?>()
-            }, Session);
+            await Trade.OfferAsync(Session, 5000, 0, new List<ExcListSubPacket?>());
         }
 
         private async Task AddingNonTradableItemToExchange()
         {
-            await Handler.ExecuteAsync(new ExcListPacket
-            {
-                Gold = 0,
-                BankGold = 0,
-                SubPackets = new List<ExcListSubPacket?>
+            await Trade.OfferAsync(Session, 0, 0, new List<ExcListSubPacket?>
                 {
                     new() { Slot = 0, PocketType = PocketType.Main, Amount = 1 }
-                }
-            }, Session);
+                });
         }
 
         private async Task AddingTradableItemToExchange()
         {
-            await Handler.ExecuteAsync(new ExcListPacket
-            {
-                Gold = 0,
-                BankGold = 0,
-                SubPackets = new List<ExcListSubPacket?>
+            await Trade.OfferAsync(Session, 0, 0, new List<ExcListSubPacket?>
                 {
                     new() { Slot = 0, PocketType = PocketType.Main, Amount = 5 }
-                }
-            }, Session);
+                });
         }
 
         private async Task OfferingOnlyGold()
         {
-            await Handler.ExecuteAsync(new ExcListPacket
-            {
-                Gold = 5000,
-                BankGold = 0,
-                SubPackets = null
-            }, Session);
+            await Trade.OfferAsync(Session, 5000, 0, null);
         }
 
         private void ExchangeGoldShouldNotBeSet()

@@ -30,7 +30,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.TransferService;
-using NosCore.PacketHandlers.Exchange;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -47,18 +46,18 @@ using DbEquipmentOption = NosCore.Database.Entities.EquipmentOption;
 using DbInventoryItemInstance = NosCore.Database.Entities.InventoryItemInstance;
 using DbItemInstance = NosCore.Database.Entities.ItemInstance;
 
-namespace NosCore.PacketHandlers.Tests.Exchange
+namespace NosCore.GameObject.Tests.Services.ExchangeService
 {
     [TestClass]
-    public class ExchangeTradeFlowTests
+    public class TradeFlowTests
     {
         private TestWorld World;
         private ClientSession Requester;
         private ClientSession Target;
         private readonly List<ISessionDisconnectHandler> TargetDisconnectHandlers = new();
-        private ExchangeService Exchange;
-        private ExchangeRequestPackettHandler RequestHandler;
-        private ExcListPacketHandler ListHandler;
+        private NosCore.GameObject.Services.ExchangeService.ExchangeService Exchange;
+        private TradeService Requests;
+        private TradeService Offers;
         private Mock<IBlacklistHub> Blacklist;
         private FakeClock Clock;
         private ItemGenerationService ItemProvider;
@@ -79,7 +78,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             Blacklist.Setup(x => x.GetBlacklistedAsync(It.IsAny<long>()))
                 .Returns(Task.FromResult(new List<CharacterRelationStatus>()));
 
-            Exchange = new ExchangeService(
+            Exchange = new NosCore.GameObject.Services.ExchangeService.ExchangeService(
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
@@ -89,11 +88,11 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                     MaxGoldAmount = 1_000_000_000,
                     MaxBankGoldAmount = 100_000_000_000
                 }),
-                NullLogger<ExchangeService>.Instance,
+                NullLogger<NosCore.GameObject.Services.ExchangeService.ExchangeService>.Instance,
                 World.LogLanguageLocalizer, World.SessionRegistry, Clock);
 
-            RequestHandler = RequestHandlerWith(CreateTransferService());
-            ListHandler = new ExcListPacketHandler(TradeWith(CreateTransferService()));
+            Requests = TradeWith(CreateTransferService());
+            Offers = TradeWith(CreateTransferService());
 
             ItemProvider = World.CreateItemGenerator(new List<ItemDto>
             {
@@ -110,13 +109,11 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             new(Exchange, NullLogger<TradeService>.Instance, Blacklist.Object, World.LogLanguageLocalizer,
                 World.SessionRegistry, transfer, Clock, World.Create<IBankService>());
 
-        private ExchangeRequestPackettHandler RequestHandlerWith(ITransferService transfer) =>
-            new(TradeWith(transfer), NullLogger<ExchangeRequestPackettHandler>.Instance, World.LogLanguageLocalizer, World.SessionRegistry);
 
-        private TransferService CreateTransferService()
+        private NosCore.GameObject.Services.TransferService.TransferService CreateTransferService()
         {
             var context = World.DbContextBuilder;
-            return new TransferService(
+            return new NosCore.GameObject.Services.TransferService.TransferService(
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
@@ -126,7 +123,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                     MaxGoldAmount = 1_000_000_000,
                     MaxBankGoldAmount = 100_000_000_000
                 }),
-                NullLogger<TransferService>.Instance, World.LogLanguageLocalizer,
+                NullLogger<NosCore.GameObject.Services.TransferService.TransferService>.Instance, World.LogLanguageLocalizer,
                 new DaoTransactionScope(context), World.CharacterDao, World.AccountDao,
                 new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context, EntityMapper.Instance),
                 new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context, EntityMapper.Instance),
@@ -450,32 +447,17 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 .ExecuteAsync();
         }
 
-        private Task RequesterAsksForATrade() => RequestHandler.ExecuteAsync(new ExchangeRequestPacket
-        {
-            RequestType = RequestExchangeType.Requested,
-            VisualId = Target.Character.VisualId
-        }, Requester);
+        private Task RequesterAsksForATrade() => Requests.RequestAsync(Requester, Target.Character.VisualId);
 
-        private Task TargetAccepts() => RequestHandler.ExecuteAsync(new ExchangeRequestPacket
-        {
-            RequestType = RequestExchangeType.List,
-            VisualId = Requester.Character.VisualId
-        }, Target);
+        private Task TargetAccepts() => Requests.AcceptAsync(Target, Requester.Character.VisualId);
 
-        private Task TargetDeclines() => RequestHandler.ExecuteAsync(new ExchangeRequestPacket
-        {
-            RequestType = RequestExchangeType.Declined,
-            VisualId = Requester.Character.VisualId
-        }, Target);
+        private Task TargetDeclines() => Requests.DeclineAsync(Target, Requester.Character.VisualId);
 
         private Task RequesterConfirms() => Confirm(Requester);
 
         private Task TargetConfirms() => Confirm(Target);
 
-        private Task Confirm(ClientSession session) => RequestHandler.ExecuteAsync(new ExchangeRequestPacket
-        {
-            RequestType = RequestExchangeType.Confirmed
-        }, session);
+        private Task Confirm(ClientSession session) => Requests.ConfirmAsync(session);
 
         private async Task BothConfirm()
         {
@@ -493,7 +475,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         private async Task ExchangeWasOpenedAndCancelled()
         {
             await ExchangeIsOpened();
-            await RequestHandler.ExecuteAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Cancelled }, Requester);
+            await Requests.CancelAsync(Requester);
         }
 
         private void SecondsPass_(int seconds) => Clock.AdvanceSeconds(seconds);
@@ -507,7 +489,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         private Task _disconnect;
         private Task _settlement;
         private readonly TaskCompletionSource<List<KeyValuePair<long, IvnPacket>>?> _heldTransfer = new();
-        private ExchangeRequestPackettHandler _heldHandler;
+        private TradeService _heldTrade;
 
         private void TargetSessionEnds()
         {
@@ -521,12 +503,12 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             transfer.Setup(t => t.TransferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>(),
                     It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
                 .Returns(_heldTransfer.Task);
-            _heldHandler = RequestHandlerWith(transfer.Object);
+            _heldTrade = TradeWith(transfer.Object);
         }
 
         private void RequesterConfirmsWhileTheTransferIsHeld()
         {
-            _settlement = _heldHandler.ExecuteAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Confirmed }, Requester);
+            _settlement = _heldTrade.ConfirmAsync(Requester);
             Assert.IsFalse(_settlement.IsCompleted);
         }
 
@@ -566,7 +548,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             transfer.Setup(t => t.TransferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>(),
                     It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
                 .ThrowsAsync(new InvalidOperationException());
-            RequestHandler = RequestHandlerWith(transfer.Object);
+            Requests = TradeWith(transfer.Object);
         }
 
         private async Task BothConfirmAndTheBugSurfaces()
@@ -582,14 +564,9 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             Assert.IsTrue(Requester.LastPackets.OfType<ExcClosePacket>().Any(p => p.Type == ExchangeResultType.Failure));
 
         private Task TargetCancels() =>
-            RequestHandler.ExecuteAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Cancelled }, Target);
+            Requests.CancelAsync(Target);
 
-        private Task TargetOffersAnEmptySlot() => ListHandler.ExecuteAsync(new ExcListPacket
-        {
-            Gold = 0,
-            BankGold = 0,
-            SubPackets = new List<ExcListSubPacket?> { new() { Slot = 5, PocketType = PocketType.Main, Amount = 1 } }
-        }, Target);
+        private Task TargetOffersAnEmptySlot() => Offers.OfferAsync(Target, 0, 0, new List<ExcListSubPacket?> { new() { Slot = 5, PocketType = PocketType.Main, Amount = 1 } });
 
         private void TargetBlacklistedRequester()
         {
@@ -603,44 +580,24 @@ namespace NosCore.PacketHandlers.Tests.Exchange
 
         private void RequesterGoldIs_(long gold) => Requester.Character.Gold = gold;
 
-        private Task RequesterOffersBankUnits_(long units) => ListHandler.ExecuteAsync(new ExcListPacket
-        {
-            Gold = 0,
-            BankGold = units,
-            SubPackets = null
-        }, Requester);
+        private Task RequesterOffersBankUnits_(long units) => Offers.OfferAsync(Requester, 0, units, null);
 
-        private Task RequesterOffersGold_(long gold) => ListHandler.ExecuteAsync(new ExcListPacket
-        {
-            Gold = gold,
-            BankGold = 0,
-            SubPackets = null
-        }, Requester);
+        private Task RequesterOffersGold_(long gold) => Offers.OfferAsync(Requester, gold, 0, null);
 
         private void RequesterHoldsItemsInSlotZero() =>
             Requester.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(ItemProvider.Create(1012, 10), 0), NoscorePocketType.Main, 0);
 
-        private Task RequesterOffersAmount_(short amount) => ListHandler.ExecuteAsync(new ExcListPacket
-        {
-            Gold = 0,
-            BankGold = 0,
-            SubPackets = new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Main, Amount = amount } }
-        }, Requester);
+        private Task RequesterOffersAmount_(short amount) => Offers.OfferAsync(Requester, 0, 0, new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Main, Amount = amount } });
 
         private void RequesterWearsArmor() =>
             Assert.IsNotNull(Requester.Character.InventoryService.AddItemToPocket(
                 InventoryItemInstance.Create(ItemProvider.Create(1), 0), NoscorePocketType.Wear)?.FirstOrDefault());
 
-        private Task RequesterOffersWornArmor() => ListHandler.ExecuteAsync(new ExcListPacket
-        {
-            Gold = 0,
-            BankGold = 0,
-            SubPackets = new List<ExcListSubPacket?>
+        private Task RequesterOffersWornArmor() => Offers.OfferAsync(Requester, 0, 0, new List<ExcListSubPacket?>
             {
                 new() { Slot = (short)EquipmentType.Armor, PocketType = (PocketType)NoscorePocketType.Wear, Amount = 1 }
-            }
-        }, Requester);
+            });
 
         private readonly List<(long RequesterGold, long TargetGold)> _concurrentResults = new();
 
