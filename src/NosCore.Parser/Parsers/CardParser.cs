@@ -28,7 +28,7 @@ namespace NosCore.Parser.Parsers
         //  NAME    Name
         //
         //  GROUP	Level	0
-        //  STYLE	Kind	BuffType	0	HasLastingEffect	0
+        //  STYLE	Kind	BuffType	0	HasLastingEffect	PartnerSkillRank
         //  EFFECT	0	0
         //  TIME	Duration	Delay
         //  1ST	Type	SubType	Chance	ThirdData	FirstData	SecondData	(x3)
@@ -50,6 +50,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.BuffType, "STYLE", 0, 3, s => (BuffType)Convert.ToByte(s), "Good, neutral or bad")
                 .Field(x => x.HasLastingEffect, "STYLE", 0, 5, "The EFFECT stays on the bearer until the card ends")
                 .Field(x => x.Kind, "STYLE", 0, 2, s => (CardKind)Convert.ToByte(s), "0 general, 1 magic (freeze, sleep, haste), 2 poison, 3 bleeding, burns and diseases")
+                .Doc("STYLE", 4, "unused", "4 on card 90 only; the client never reads it.")
+                .Doc("STYLE", 6, "partnerSkillRank", "1-6 (E to S) on the early partner skill card families, 0 elsewhere; the client never reads it. A partner skill names the F card of a family and its rank picks the card: card + rank - 1 for cards 2000-3999.")
                 .Field(x => x.GroupId, "GROUP", 0, 2, "Buff family: a new buff replaces an active one of the same family, except in family 0")
                 .Field(x => x.Duration, "TIME", 0, 2, "Duration in deciseconds")
                 .Field(x => x.Delay, "TIME", 0, 3, "Activation delay")

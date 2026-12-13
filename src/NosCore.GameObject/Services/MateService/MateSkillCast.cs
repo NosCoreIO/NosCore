@@ -24,7 +24,8 @@ namespace NosCore.GameObject.Services.MateService
         private const int MinimumCooldownMs = 200;
 
         public static async Task<bool> CastAsync(PlayerComponentBundle owner, Mate mate, SkillDto skill, IAliveEntity target,
-            IBattleService battleService, IHeuristic distanceCalculator, Instant now)
+            IBattleService battleService, IHeuristic distanceCalculator, Instant now,
+            SpPartnerRank rank = SpPartnerRank.NotIdentifiedYet)
         {
             if (!mate.IsTeamMember
                 || mate.Entity is not { } entity
@@ -48,7 +49,7 @@ namespace NosCore.GameObject.Services.MateService
                 (target.PositionX, target.PositionY));
             var targetArea = target is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
             if (!SkillReach.IsInReach(skill.TargetType, skill.Range, skill.TargetRange, distance, targetArea)
-                || !await battleService.Hit(entity, target, new HitArguments { SkillId = skill.CastId, Skill = skill }))
+                || !await battleService.Hit(entity, target, new HitArguments { SkillId = skill.CastId, Skill = skill, PartnerSkillRank = rank }))
             {
                 return false;
             }

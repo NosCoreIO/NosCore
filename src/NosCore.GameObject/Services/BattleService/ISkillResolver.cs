@@ -7,6 +7,7 @@
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;
 
@@ -19,5 +20,6 @@ public interface ISkillResolver
 
     SkillInfo? ResolveBasic(IAliveEntity caster);
 
-    SkillInfo Describe(SkillDto skill);
+    // A partner skill's rank picks which card of a ranked family its buffs cause; NotIdentifiedYet for any other caster.
+    SkillInfo Describe(SkillDto skill, SpPartnerRank rank);
 }

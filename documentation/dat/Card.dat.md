@@ -5,7 +5,7 @@
 	GROUP	{GroupId}	{Level}
 	LAST	{TimeoutBuff}	{TimeoutBuffChance}
 	NAME	{NameI18NKey}
-	STYLE	{Kind}	{BuffType}	0	{HasLastingEffect}
+	STYLE	{Kind}	{BuffType}	{unused}	{HasLastingEffect}	{partnerSkillRank}
 	TIME	{Duration}	{Delay}
 	VNUM	{CardId}
 ```
@@ -42,8 +42,9 @@
 |---:|---|---|---|---|
 | 2 | Parsed | Kind | CardKind | 0 general, 1 magic (freeze, sleep, haste), 2 poison, 3 bleeding, burns and diseases |
 | 3 | Parsed | BuffType | BuffType | Good, neutral or bad |
-| 4 | Unknown |  |  |  |
+| 4 | NonParsed | unused |  | 4 on card 90 only; the client never reads it. |
 | 5 | Parsed | HasLastingEffect | Boolean | The EFFECT stays on the bearer until the card ends |
+| 6 | NonParsed | partnerSkillRank |  | 1-6 (E to S) on the early partner skill card families, 0 elsewhere; the client never reads it. A partner skill names the F card of a family and its rank picks the card: card + rank - 1 for cards 2000-3999. |
 
 ## TIME
 
