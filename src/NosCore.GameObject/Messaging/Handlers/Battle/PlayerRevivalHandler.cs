@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             }
             else
             {
-                await player.LoseDignityAsync(dignityService, player.DignityPenalty(dignityService, equipmentStatsService));
+                await player.LoseDignityAsync(dignityService, player.DeathDignityPenalty(dignityService, equipmentStatsService));
             }
 
             if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)
