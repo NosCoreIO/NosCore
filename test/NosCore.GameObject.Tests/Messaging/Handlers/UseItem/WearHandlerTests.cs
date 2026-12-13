@@ -167,6 +167,34 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnAmuletThatDoesNotBindStaysUnbound()
+        {
+            await new Spec("An amulet that Item.dat does not mark as binding on wear can still change hands after it was worn")
+                .Given(ItemInInventoryOfType_, ItemType.Jewelery)
+                .And(ItemGoesInSlot_, EquipmentType.Amulet)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldBeUnbound)
+                .And(NoCanNotWearPacketSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAmuletThatBindsIsBoundOnceConfirmed()
+        {
+            await new Spec("An amulet that Item.dat marks as binding on wear is bound to its wearer once the question is answered")
+                .Given(ItemInInventoryOfType_, ItemType.Jewelery)
+                .And(ItemGoesInSlot_, EquipmentType.Amulet)
+                .And(ItemRequiresBinding)
+                .And(CharacterIsLevel_, (byte)50)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldBeBoundToCharacter)
+                .ExecuteAsync();
+        }
+
+        private void ItemGoesInSlot_(EquipmentType slot) => _item.ItemInstance.Item.EquipmentSlot = slot;
+
         private void ItemIsOwnedBy_(long ownerId) => _item.ItemInstance.BoundCharacterId = ownerId;
 
         private void ItemShouldBeOwnedBy_(long ownerId) => Assert.AreEqual(ownerId, _item.ItemInstance.BoundCharacterId);

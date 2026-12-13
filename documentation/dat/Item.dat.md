@@ -16,9 +16,9 @@
 | 2 | NonParsed | Unused |  | 0 on every item; the client reads it as a number, not a flag. |
 | 3 | NonParsed | Unused |  | 0 on every item. |
 | 4 | NonParsed | NotAvailable |  | The shop tooltip adds "Not available"; set on 3 items only (333, 334, 1225). |
-| 5 | Parsed | IsSoldable | Boolean | Inverted: dat=0 -> soldable |
-| 6 | Parsed | IsDroppable | Boolean | Inverted: dat=0 -> droppable |
-| 7 | Parsed | IsTradable | Boolean | Inverted: dat=0 -> tradable |
+| 5 | Parsed | IsSoldable | Boolean | Inverted: 1 = no sale. Gates selling to an NPC, private shops and the NosBazaar; the client never reads it |
+| 6 | Parsed | IsDroppable | Boolean | Inverted: 1 = cannot be put down on the ground |
+| 7 | Parsed | IsTradable | Boolean | Inverted: 1 = no trading. Gates the trade window, private shops and the family warehouse; the client itself refuses such an item in the trade and private shop windows |
 | 8 | Parsed | IsMinilandActionable | Boolean | Miniland-actionable object |
 | 9 | Parsed | IsWarehouse | Boolean | Miniland object that works as a warehouse |
 | 10 | Parsed | Flag9 | Boolean | FLAG bit 9 (appears on beads, medals, raid seals) |
@@ -26,7 +26,7 @@
 | 12 | Parsed | Flag2 | Boolean | FLAG bit 11 (set on mounts + raid items + partner equipment) |
 | 13 | Parsed | Flag3 | Boolean | On a miniland object the tooltip shows "In use" or "Not used"; set on 1418 items, most of them mall goods |
 | 14 | Parsed | Flag4 | Boolean | Used on another item: double-clicking it picks a target item instead of sending u_i |
-| 15 | Parsed | RequireBinding | Boolean | Binds to character on use/equip |
+| 15 | Parsed | RequireBinding | Boolean | Binds to its wearer, after the client's question |
 | 16 | Parsed | IsColored | Boolean | Uses design slot for color |
 | 17 | NonParsed | FemaleOnly |  | Set together with FLAG[18]=0 to mark a female-only item; rolled up into Sex. |
 | 18 | NonParsed | MaleOnly |  | Set together with FLAG[17]=0 to mark a male-only item; rolled up into Sex. |
