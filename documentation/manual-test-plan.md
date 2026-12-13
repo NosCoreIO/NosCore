@@ -5189,6 +5189,9 @@ Run `timespace-sample`, the sample shipped in `instances/`. Its monsters are 58,
 dropping their `MaxHp` makes the run quick.
 
 - [ ] On entry no clock is drawn in the first room until a player confirms the start
+- [ ] Time-space 20, room with the sculpture at (17,15): move it, then click it again. The
+      second click shows "That won't move any more!" and no bar; a pulled lever clicked again
+      shows nothing
 - [ ] Enter the Time-Space Tutorial (time-space 0): the chat line "This is the lobby." shows
       as you arrive, before the waiting clock, and the mission window and the time-space window
       open before the "mission starts on entering the first room" message and the first talk
