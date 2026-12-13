@@ -36,11 +36,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            var services = new NpcServiceCatalog(
+            World.Inject<INpcServiceCatalog>(new NpcServiceCatalog(
             [
                 new ShopTypeServiceDto { ShopTypeServiceId = 1, ShopType = JewellerShopType, Service = NpcService.AccessoryOption },
-            ]);
-            Handler = new CellonItemHandler(World.NpcDialogService, services);
+            ]));
+            Handler = World.Create<CellonItemHandler>();
         }
 
         private Task TalkToAsync(byte shopType)

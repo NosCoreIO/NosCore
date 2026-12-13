@@ -295,10 +295,13 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             await _RegistersAsync(0);
             await _RegistersAsync(1);
             await TheyAreTeamedUpAsync();
+            await TicksAsync(2);
+            var searchesBefore = SearchesAgain(_first);
             _StandsOnABaseMap(1);
 
             await TicksAsync(2);
 
+            Assert.AreEqual(searchesBefore + 1, SearchesAgain(_first), "the departure restarts the search");
             Assert.AreEqual(BsInfoText.SearchTeammatesAgain, _first.LastPackets.OfType<BSInfoPacket>().Last().Text);
         }
 
@@ -324,6 +327,9 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                 Text = BsInfoText.WaitForEntry,
             });
         }
+
+        private static int SearchesAgain(ClientSession session) =>
+            session.LastPackets.OfType<BSInfoPacket>().Count(p => p.Text == BsInfoText.SearchTeammatesAgain);
 
         // The arena's loop waits one second between rounds; each second is only moved once it waits.
         private async Task TicksAsync(int count)
