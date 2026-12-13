@@ -40,6 +40,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private Mock<ICardCatalog> _cards;
         private FoodHandler _handler;
         private InventoryItemInstance _food;
+        private Mock<IEquipmentStatsService> _equipment;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -52,8 +53,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.Mp = 1000;
             _cards = World.Freeze<Mock<ICardCatalog>>();
             _cards.Setup(c => c.GetItemBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
-            World.Freeze<Mock<IEquipmentStatsService>>()
-                .Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
+            _equipment.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             World.UseReal<IRecoveryBonusService, RecoveryBonusService>();
             _handler = World.Create<FoodHandler>();
         }
@@ -106,6 +107,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(EatingIt)
                 .Then(ItemCountShouldBe_, 0)
                 .And(NoFullMessageShouldBeSaid)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnArmourShellMakesFoodHealMore()
+        {
+            await new Spec("An armour shell that makes food heal 20% more raises each tick by 20%")
+                .Given(A_Restoring_Hp_Mp, ItemType.Food, 700, 700)
+                .And(TheWornArmourMakesFoodHeal_PercentMore, 20)
+                .WhenAsync(EatingIt)
+                .Then(TheFoodScheduleShouldNextHeal_, 168)
                 .ExecuteAsync();
         }
 
@@ -178,6 +190,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 _session.Character.Digestion.Food.Add(perTick, perTick);
             }
         }
+
+        private void TheWornArmourMakesFoodHeal_PercentMore(int percent) =>
+            _equipment.Setup(g => g.Resolve(It.IsAny<IAliveEntity>()))
+                .Returns(EquipmentStats.None with { FoodRecoveryPercent = percent });
 
         private void TheCharacterIsStanding() => _session.Character.IsSitting = false;
 

@@ -178,6 +178,8 @@ public sealed class EquipmentStatsService(
                         + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedHpRecoveryWhileResting).Sum(o => o.Value),
                     RestingMpRecovery = stats.RestingMpRecovery
                         + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedMpRecoveryWhileResting).Sum(o => o.Value),
+                    FoodRecoveryPercent = stats.FoodRecoveryPercent
+                        + options.Where(o => o.ArmorShell() == ArmorShellOptionType.IncreasedItemRecovery).Sum(o => o.Value),
                 };
             }
 

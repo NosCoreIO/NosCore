@@ -25,15 +25,17 @@ public sealed class RecoveryBonusService(IBuffService buffService, IEquipmentSta
             return amount;
         }
 
+        var equipment = equipmentStatsService.Resolve(user);
         var percent = buffService.GetActiveBuffs(user).SelectMany(b => b.BCards)
-            .Concat(equipmentStatsService.Resolve(user).BCards ?? [])
+            .Concat(equipment.BCards ?? [])
             .Sum(c => c.Effect() switch
             {
                 BCardEffect.LeonaPassiveSkillIncreaseRecoveryItems => BattleStatsProvider.ScaleByLevel(c, user.Level),
                 BCardEffect.LeonaPassiveSkillDecreaseRecoveryItems => -BattleStatsProvider.ScaleByLevel(c, user.Level),
                 _ => 0,
             })
-            + (user is PlayerComponentBundle player ? player.FamilyRecoveryPercent(itemType) : 0);
+            + (user is PlayerComponentBundle player ? player.FamilyRecoveryPercent(itemType) : 0)
+            + (itemType is ItemType.Food or ItemType.Snack ? equipment.FoodRecoveryPercent : 0);
         return (int)((long)amount * Math.Max(0, 100 + percent) / 100);
     }
 }

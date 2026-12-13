@@ -3453,6 +3453,9 @@ Lose some HP first, otherwise there is nothing to watch.
 - [ ] With an injured pet in the team, eat a Roasted Herring: the pet floats no number and its HP bar
       does not move
 - [ ] At full HP, food and snacks are still used up
+- [ ] Wearing armour whose shell has "Increased item recovery: 20%", a Roasted Herring's ticks heal
+      168 instead of 140 and Fried Chicken's grow the same way; a health potion heals what it did
+      without the shell
 
 ### NosMate beads
 
