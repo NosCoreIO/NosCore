@@ -30,6 +30,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Warehouse;
 using NosCore.Tests.Shared;
+using NodaTime;
+using NosCore.Packets.ServerPackets.Chats;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -187,7 +189,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             return new FamilyWarehouseService(new WarehouseTransferService(hub.Object, instances.Object,
                 new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _items, _saves.Object,
                 World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer), _log.Object, World.Clock);
+                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock), _log.Object, World.Clock);
         }
 
         private void Store(short vnum, short amount, short slot)
@@ -212,6 +214,20 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var stash = _session.LastPackets.OfType<FStashAllPacket>().Single();
             Assert.AreEqual(21, stash.WarehouseSize);
             Assert.AreEqual(3, stash.Items.NotNull().Single().Slot);
+        }
+
+        [TestMethod]
+        public async Task OpeningTakesOutATimedItemWhoseTimeRanOut()
+        {
+            Store(2, 1, 4);
+            At(4).ItemDeleteTime = World.Clock.GetCurrentInstant().Minus(Duration.FromMinutes(1));
+            Store(1012, 5, 3);
+
+            await Service().OpenAsync(_session);
+
+            Assert.AreEqual(3, _session.LastPackets.OfType<FStashAllPacket>().Single().Items.NotNull().Single().Slot);
+            Assert.IsFalse(_stored.Any(s => s.Slot == 4));
+            Assert.AreEqual(Game18NConstString.ItemDisappeared, _session.LastPackets.OfType<SayiPacket>().Single().Message);
         }
 
         [TestMethod]

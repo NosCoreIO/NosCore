@@ -2008,6 +2008,11 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] A timed item never worn (no delete time yet) stays in the bag
 - [ ] Wear a timed costume, note its remaining time in the tooltip, take it off and wear it
       again: the remaining time keeps counting down instead of starting over
+- [ ] Put a worn timed costume in the miniland warehouse (or the family warehouse) and let its time
+      pass: opening the warehouse no longer lists it and the chat says "Item <name> has expired and
+      disappeared."
+- [ ] With the warehouse already open when the time passes, taking the costume out empties its slot
+      with the same message and nothing reaches the bag
 
 ### Class change
 
