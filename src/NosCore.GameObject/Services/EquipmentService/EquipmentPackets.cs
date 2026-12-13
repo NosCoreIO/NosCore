@@ -74,7 +74,7 @@ public static class EquipmentPackets
                 Rare = eq.ItemInstance.Rare,
                 Upgrade = (eq.ItemInstance.Item.IsColored ? eq.ItemInstance?.Design
                     : eq.ItemInstance.Upgrade) ?? 0,
-                Unknown = 0
+                Unknown = eq.ItemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (byte)0
             };
         }
 

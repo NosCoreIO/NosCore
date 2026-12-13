@@ -116,7 +116,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             PacketAssert.AreEqual(new InvPacket
             {
                 Type = PocketType.Main,
-                IvnSubPackets = [new IvnSubPacket { Slot = 0, VNum = 1012, RareAmount = 7, UpgradeDesign = 0, SecondUpgrade = null, Unknown5 = null, Unknown6 = null }]
+                IvnSubPackets = [new IvnSubPacket { Slot = 0, VNum = 1012, RareAmount = 7, UpgradeDesign = null, SecondUpgrade = null, Unknown5 = null, Unknown6 = null }]
             }, Session.LastPackets.OfType<InvPacket>().Single());
 
         private void TheQuicklistShouldBeSent() =>
