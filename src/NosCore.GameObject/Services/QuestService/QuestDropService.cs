@@ -37,7 +37,7 @@ public sealed class QuestDropService(INpcCombatCatalog catalog, IRandomProvider 
                     // A raid collect item counts for every member of the party that picks it up, so it falls once per party.
                     if (objective.ItemVNum(type) is not { } vNum
                         || ownDrops.Contains(vNum)
-                        || Held(character, quest, objective, vNum) >= objective.RequiredAmount(type)
+                        || Held(character, quest, objective, vNum) >= quest.RequiredAmount(objective)
                         || (type == QuestType.CollectInRaid && !rolledForParty.Add((character.Group, vNum)))
                         || !Rolls(type, objective, dropRate))
                     {

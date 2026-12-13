@@ -32,7 +32,7 @@ public sealed class BringsQuestHandler : HandInQuestHandlerBase
         {
             var vNum = objective.ItemVNum(QuestType).GetValueOrDefault();
             var current = quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId);
-            var given = Math.Min(objective.RequiredAmount(QuestType) - current, character.InventoryService.CountItem(vNum));
+            var given = Math.Min(quest.RequiredAmount(objective) - current, character.InventoryService.CountItem(vNum));
             if (given <= 0)
             {
                 continue;

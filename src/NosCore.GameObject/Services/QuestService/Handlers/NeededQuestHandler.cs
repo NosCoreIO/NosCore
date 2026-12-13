@@ -28,7 +28,7 @@ public sealed class NeededQuestHandler : ItemQuestHandlerBase
         }
 
         var carried = objectives.All(o => o.ItemVNum(QuestType) is { } item
-            && character.InventoryService.CountItem(item) >= System.Math.Max(1, o.RequiredAmount(QuestType)));
+            && character.InventoryService.CountItem(item) >= System.Math.Max(1, quest.RequiredAmount(o)));
         return Task.FromResult(carried ? ItemQuestProgress.Completed : ItemQuestProgress.None);
     }
 }

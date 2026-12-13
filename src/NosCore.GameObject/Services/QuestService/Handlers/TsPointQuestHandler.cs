@@ -34,7 +34,7 @@ public sealed class TsPointQuestHandler : IQuestTypeHandler
         var raised = false;
         foreach (var objective in quest.Quest.QuestObjectives.Where(o => o.FirstData == instanceId))
         {
-            var best = Math.Min(points, objective.RequiredAmount(QuestType));
+            var best = Math.Min(points, quest.RequiredAmount(objective));
             if (best > quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId))
             {
                 quest.ObjectiveProgress[objective.QuestObjectiveId] = best;
@@ -47,7 +47,7 @@ public sealed class TsPointQuestHandler : IQuestTypeHandler
             return false;
         }
 
-        if (NpcObjectiveProgress.AllReached(quest, o => o.RequiredAmount(QuestType)))
+        if (NpcObjectiveProgress.AllReached(quest, o => quest.RequiredAmount(o)))
         {
             return true;
         }

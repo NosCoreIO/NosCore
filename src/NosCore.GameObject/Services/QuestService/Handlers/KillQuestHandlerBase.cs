@@ -36,7 +36,7 @@ public abstract class KillQuestHandlerBase : IQuestTypeHandler
             {
                 continue;
             }
-            var required = objective.RequiredAmount(QuestType);
+            var required = quest.RequiredAmount(objective);
             var previous = quest.ObjectiveProgress.TryGetValue(objective.QuestObjectiveId, out var p) ? p : 0;
             if (required > 0 && previous >= required)
             {

@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218140743_AddInstantCombatPrizeRequirement";
+    public override string LastMigrationId => "20261218231003_QuestRolledAmountsAndClassLinks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -710,6 +710,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<Guid>("QuestObjectiveId")
                     .HasColumnType("uuid");
+
+                b.Property<int?>("RolledAmount")
+                    .HasColumnType("integer");
 
                 b.HasKey("Id");
 
@@ -3060,6 +3063,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<short>("QuestId")
                     .HasColumnType("smallint");
 
+                b.Property<short?>("ArcherNextQuestId")
+                    .HasColumnType("smallint");
+
                 b.Property<bool>("AutoFinish")
                     .HasColumnType("boolean");
 
@@ -3089,6 +3095,12 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("LevelMin")
                     .HasColumnType("smallint");
 
+                b.Property<short?>("MageNextQuestId")
+                    .HasColumnType("smallint");
+
+                b.Property<short?>("MartialArtistNextQuestId")
+                    .HasColumnType("smallint");
+
                 b.Property<short?>("NextQuestId")
                     .HasColumnType("smallint");
 
@@ -3112,6 +3124,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
 
                 b.Property<int?>("StartDialogId")
                     .HasColumnType("integer");
+
+                b.Property<short?>("SwordsmanNextQuestId")
+                    .HasColumnType("smallint");
 
                 b.Property<short?>("TargetMap")
                     .HasColumnType("smallint");

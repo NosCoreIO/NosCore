@@ -62,7 +62,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 handlers,
                 new Mock<IGameEventDispatcher>().Object,
                 new Mock<IQuestRewardService>().Object,
-                World.Clock);
+                World.Clock,
+                new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             Handler = new OnScriptedInstanceSucceededHandler(questService, handlers);
         }
 
