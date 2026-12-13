@@ -1579,6 +1579,22 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
 - [ ] If the client greys the skill out or never sends the cast while the bag holds none, note it:
       the refusal then only shows in the unit tests and the end-to-end scenario
 
+### Specialist card and skill shop refusals
+
+- [ ] Transform into a specialist, untransform, then drag the card off its slot while the side
+      effect runs: "Cannot remove Specialist Card during transformation side effects: N seconds"
+      shows and the card stays worn. Once "Transformation side effects are gone" shows, it comes off.
+- [ ] Take the card off while transformed: the transformation ends and the card comes off.
+- [ ] Start a skill with a cast time (the Warrior specialist's skills, or Archer's Rain of Arrows)
+      and press the specialist button during the wind-up: "Cannot transform while using skill"
+      (or "Cannot cancel transformation while using skill" when transformed), and nothing changes.
+- [ ] Cast a skill, open a skill teacher and buy a skill while it cools down: "To learn a new skill,
+      all cooldowns must have reset", nothing learned or paid. Buying again once it is ready works.
+- [ ] At champion level 9, try to learn a passive that needs champion level 10: "Your champion
+      level is too low to learn this skill".
+- [ ] Drop the reputation below a worn card's minimum (`$SetReputation`) and transform: "Cannot
+      transform. Reputation level is insufficient."
+
 ### Sacrifice — BCard type 68 subtype 5
 
 Sacrifice (1095) is the Battle Monk's skill at specialist level 4. Its target takes the magic

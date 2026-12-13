@@ -50,7 +50,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
                 Skills, new NosCore.GameObject.Services.SkillService.SkillCatalog(Skills),
                 new Mock<IVitalityService>().Object,
                 new Mock<IBattleStatsProvider>().Object,
-                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService());
+                World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), new NosCore.Algorithm.SkillPointService.SkillPointService(),
+                World.Create<SkillCastService>());
         }
 
         [TestMethod]

@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Services.SkillService
 {
     public class SkillService(IDao<CharacterSkillDto, Guid> characterSkillDao, List<SkillDto> skills, ISkillCatalog skillCatalog,
         IVitalityService vitalityService, IBattleStatsProvider battleStatsProvider,
-        ILevelService levelService, ISkillPointService skillPointService) : ISkillService
+        ILevelService levelService, ISkillPointService skillPointService, ISkillCastService skillCastService) : ISkillService
     {
         public async Task LoadSkill(PlayerComponentBundle character)
         {
@@ -234,7 +234,7 @@ namespace NosCore.GameObject.Services.SkillService
 
         private async Task<bool> TeachAsync(PlayerComponentBundle character, SkillDto skill, int price, bool fromShop)
         {
-            var refusal = LearningRefusal(character, skill, price);
+            var refusal = LearningRefusal(character, skill, price, fromShop);
             if (refusal != null)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, refusal.Value));
@@ -267,7 +267,7 @@ namespace NosCore.GameObject.Services.SkillService
             character.Skills[skill.SkillVNum] = entry;
             await character.SpendGoldAsync(price);
 
-            await SendSkillListAsync(character, useSpecialist: false);
+            await SendSkillListAsync(character, useSpecialist: character.UseSp);
             if (fromShop)
             {
                 await character.SendPacketsAsync(character.GenerateQuicklist());
@@ -299,8 +299,18 @@ namespace NosCore.GameObject.Services.SkillService
             return true;
         }
 
-        private Game18NConstString? LearningRefusal(PlayerComponentBundle character, SkillDto skill, int price)
+        private Game18NConstString? LearningRefusal(PlayerComponentBundle character, SkillDto skill, int price, bool fromShop)
         {
+            if (fromShop && skillCastService.IsCasting(character))
+            {
+                return Game18NConstString.CanNotLearnSkillWhileCasting;
+            }
+
+            if (fromShop && skillCastService.IsAnySkillCoolingDown(character))
+            {
+                return Game18NConstString.CanNotLearnSkillOnCooldown;
+            }
+
             if (character.Skills.ContainsKey(skill.SkillVNum))
             {
                 return Game18NConstString.YouAlreadyKnowThisSkill;
@@ -309,10 +319,16 @@ namespace NosCore.GameObject.Services.SkillService
             if (skill.IsPassive())
             {
                 var level = PassiveLevel(skill, character.Class);
-                var characterLevel = skill.MinimumLevelIsChampionLevel ? character.HeroLevel : character.Level;
-                if (level == 0 || characterLevel < level)
+                if (level == 0)
                 {
                     return Game18NConstString.YouCanNotLearnThat;
+                }
+
+                if (skill.MinimumLevelIsChampionLevel ? character.HeroLevel < level : character.Level < level)
+                {
+                    return skill.MinimumLevelIsChampionLevel
+                        ? Game18NConstString.HerolevelTooLowToLearnSkill
+                        : Game18NConstString.YouCanNotLearnThat;
                 }
 
                 if (character.Skills.Values.Any(s => s.Skill.IsPassive() && s.Skill.CastId == skill.CastId

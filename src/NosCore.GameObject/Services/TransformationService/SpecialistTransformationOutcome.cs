@@ -13,5 +13,7 @@ public enum SpecialistTransformationOutcome
     InVehicle,
     NoPoints,
     SkillsCoolingDown,
+    TransformWhileCasting,
+    CancelWhileCasting,
     Handled,
 }

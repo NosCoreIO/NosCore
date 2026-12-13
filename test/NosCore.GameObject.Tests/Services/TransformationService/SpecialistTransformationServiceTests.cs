@@ -15,6 +15,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.TransformationService;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SpecialistCardService;
 using NosCore.Algorithm.SpecialistPointService;
@@ -508,6 +509,77 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         [TestMethod]
+        public async Task TransformingWhileACastWindsUpIsRefused()
+        {
+            await new Spec("Transforming while a cast winds up is refused")
+                .Given(CharacterHasSpPoints)
+                .And(CharacterHasSpEquipped)
+                .And(ACastWindsUp)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldEndWith_, SpecialistTransformationOutcome.TransformWhileCasting)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UntransformingWhileACastWindsUpIsRefused()
+        {
+            await new Spec("Untransforming while a cast winds up is refused")
+                .Given(CharacterHasSpEquipped)
+                .And(CharacterIsTransformed)
+                .And(ACastWindsUp)
+                .WhenAsync(AttemptingToTransform)
+                .Then(ShouldEndWith_, SpecialistTransformationOutcome.CancelWhileCasting)
+                .And(CharacterShouldBeTransformed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheCardStaysOnDuringTheSideEffect()
+        {
+            await new Spec("The card stays on during the side effect")
+                .Given(CharacterHasSpEquipped)
+                .And(CharacterHasSpCooldown)
+                .WhenAsync(TakingTheCardOff)
+                .Then(TheCardShouldBeLockedFor_Seconds, 30)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheCardComesOffOnceTheSideEffectIsGone()
+        {
+            await new Spec("The card comes off once the side effect is gone")
+                .Given(CharacterHasSpEquipped)
+                .And(CharacterHasSpCooldown)
+                .And(ThirtySecondsPass)
+                .WhenAsync(TakingTheCardOff)
+                .Then(ShouldEndWith_, SpecialistTransformationOutcome.Handled)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TakingATransformedCardOffEndsTheTransformation()
+        {
+            await new Spec("Taking a transformed card off ends the transformation")
+                .Given(CharacterHasSpEquipped)
+                .And(CharacterIsTransformed)
+                .WhenAsync(TakingTheCardOff)
+                .Then(CharacterShouldNotBeTransformed)
+                .ExecuteAsync();
+        }
+
+        private void ACastWindsUp() =>
+            Session.Character.CastEndsAt = World.Clock.GetCurrentInstant().Plus(NodaTime.Duration.FromSeconds(2));
+
+        private void ThirtySecondsPass() => World.Clock.AdvanceSeconds(30);
+
+        private async Task TakingTheCardOff() => Toggle = await Service.TakeOffCardAsync(Session);
+
+        private void ShouldEndWith_(SpecialistTransformationOutcome outcome) => Assert.AreEqual(outcome, Toggle.Value);
+
+        private void TheCardShouldBeLockedFor_Seconds(int seconds) =>
+            Assert.AreEqual((short)seconds, (Toggle.Value as SpecialistCardLocked)?.SecondsLeft);
+
+        [TestMethod]
         public async Task TransformingWithoutSpPointsIsRefused()
         {
             await new Spec("Transforming without sp points is refused")
@@ -640,11 +712,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void ShouldReceiveLowReputationMessage()
         {
-            var packet = (SayiPacket?)Session.LastPackets.FirstOrDefault(s => s is SayiPacket);
-            Assert.IsTrue(packet?.VisualType == VisualType.Player &&
-                packet?.VisualId == Session.Character.CharacterId &&
-                packet?.Type == SayColorType.Yellow &&
-                packet?.Message == Game18NConstString.CanNotBeWornReputationLow);
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotTransformReputation),
+                Session.LastPackets.OfType<MsgiPacket>().Single());
         }
 
         private void ShouldBeOnCooldown()
