@@ -13,7 +13,6 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.TransferService;
-using NosCore.PacketHandlers.Exchange;
 using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -27,18 +26,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Exchange
+namespace NosCore.GameObject.Tests.Services.ExchangeService
 {
     [TestClass]
-    public class ExchangeRequestPacketHandlerTests
+    public class TradeRequestTests
     {
         private TestWorld World;
-        private ExchangeRequestPackettHandler Handler;
+        private TradeService Trade;
         private ClientSession Session;
         private ClientSession TargetSession;
         private Mock<IExchangeService> ExchangeService;
         private Mock<IBlacklistHub> BlacklistHub;
-        private readonly ILogger<ExchangeRequestPackettHandler> Logger = new Mock<ILogger<ExchangeRequestPackettHandler>>().Object;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,7 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             BlacklistHub.Setup(x => x.GetBlacklistedAsync(It.IsAny<long>()))
                 .Returns(Task.FromResult(new List<CharacterRelationStatus>()));
 
-            Handler = World.UseReal<ITradeService, TradeService>().Create<ExchangeRequestPackettHandler>();
+            Trade = World.Create<TradeService>();
         }
 
         [TestMethod]
@@ -172,20 +170,10 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         [TestMethod]
         public async Task ConfirmingWithoutAnOpenTradeConfirmsNothing()
         {
-            await SendAsync(RequestExchangeType.Confirmed, 0);
+            await Trade.ConfirmAsync(Session);
 
             ExchangeService.Verify(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
             Assert.AreEqual(0, Session.LastPackets.Count);
-        }
-
-        [TestMethod]
-        public async Task ConfirmingNamingSomeoneOnTheMapIsIgnored()
-        {
-            ExchangeIsOpen();
-
-            await SendAsync(RequestExchangeType.Confirmed, TargetSession.Character.VisualId);
-
-            ExchangeService.Verify(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
         }
 
         [TestMethod]
@@ -194,7 +182,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             ExchangeIsOpen();
             TargetSession.Character.MapInstance = World.GetBaseMap(0);
 
-            await SendAsync(RequestExchangeType.Confirmed, 0);
+            await Trade.ConfirmAsync(Session);
 
             ExchangeService.Verify(x => x.ConfirmExchange(It.IsAny<PlayerComponentBundle>()), Times.Never);
         }
@@ -204,7 +192,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
         {
             ExchangeIsOpen();
 
-            await SendAsync(RequestExchangeType.Confirmed, 0);
+            await Trade.ConfirmAsync(Session);
 
             ShouldBeTold_(Game18NConstString.TradeWaitingConfirm);
             ExchangeService.Verify(x => x.CloseExchange(It.IsAny<PlayerComponentBundle>(), It.IsAny<ExchangeResultType>()), Times.Never);
@@ -226,7 +214,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                         [TargetSession.Character.CharacterId] = partnerReason
                     }));
 
-            await SendAsync(RequestExchangeType.Confirmed, 0);
+            await Trade.ConfirmAsync(Session);
 
             Assert.IsTrue(Session.LastPackets.Contains(ownReason));
             Assert.IsTrue(TargetSession.LastPackets.Contains(partnerReason));
@@ -245,7 +233,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                     It.IsAny<ExchangeData>(), It.IsAny<ExchangeData>()))
                 .Returns(new Tuple<ExchangeResultType, Dictionary<long, NosCore.Packets.Interfaces.IPacket>?>(ExchangeResultType.Success, null));
 
-            await SendAsync(RequestExchangeType.Confirmed, 0);
+            await Trade.ConfirmAsync(Session);
 
             ExchangeService.Verify(x => x.CloseExchange(It.IsAny<PlayerComponentBundle>(), ExchangeResultType.Failure), Times.Once);
         }
@@ -277,7 +265,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
             ExchangeService.Setup(x => x.OpenExchange(It.IsAny<PlayerComponentBundle>(), It.IsAny<PlayerComponentBundle>())).Returns(false);
 
-            await SendAsync(RequestExchangeType.List, TargetSession.Character.VisualId);
+            await Trade.AcceptAsync(Session, TargetSession.Character.VisualId);
 
             Assert.IsFalse(Session.LastPackets.OfType<ServerExcListPacket>().Any());
             Assert.IsFalse(TargetSession.LastPackets.OfType<ServerExcListPacket>().Any());
@@ -289,7 +277,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             TargetIsBlacklisted();
             ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
 
-            await SendAsync(RequestExchangeType.List, TargetSession.Character.VisualId);
+            await Trade.AcceptAsync(Session, TargetSession.Character.VisualId);
 
             NoExchangeShouldBeOpened();
         }
@@ -301,7 +289,7 @@ namespace NosCore.PacketHandlers.Tests.Exchange
             Session.Character.ExchangeBlocked = true;
             ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
 
-            await SendAsync(RequestExchangeType.List, TargetSession.Character.VisualId);
+            await Trade.AcceptAsync(Session, TargetSession.Character.VisualId);
 
             NoExchangeShouldBeOpened();
         }
@@ -316,8 +304,6 @@ namespace NosCore.PacketHandlers.Tests.Exchange
                 .Returns(new ExcClosePacket { Type = ExchangeResultType.Failure });
         }
 
-        private Task SendAsync(RequestExchangeType type, long visualId) =>
-            Handler.ExecuteAsync(new ExchangeRequestPacket { RequestType = type, VisualId = visualId }, Session);
 
         private void CharacterIsInShop()
         {
@@ -390,29 +376,17 @@ namespace NosCore.PacketHandlers.Tests.Exchange
 
         private async Task RequestingExchange()
         {
-            await Handler.ExecuteAsync(new ExchangeRequestPacket
-            {
-                RequestType = RequestExchangeType.Requested,
-                VisualId = TargetSession.Character.VisualId
-            }, Session);
+            await Trade.RequestAsync(Session, TargetSession.Character.VisualId);
         }
 
         private async Task RequestingExchangeWithSelf()
         {
-            await Handler.ExecuteAsync(new ExchangeRequestPacket
-            {
-                RequestType = RequestExchangeType.Requested,
-                VisualId = Session.Character.VisualId
-            }, Session);
+            await Trade.RequestAsync(Session, Session.Character.VisualId);
         }
 
         private async Task CancellingExchange()
         {
-            await Handler.ExecuteAsync(new ExchangeRequestPacket
-            {
-                RequestType = RequestExchangeType.Cancelled,
-                VisualId = 0
-            }, Session);
+            await Trade.CancelAsync(Session);
         }
 
         private void NoExchangeShouldBeOpened()
