@@ -169,6 +169,17 @@ namespace NosCore.PacketHandlers.Tests.Family
         }
 
         [TestMethod]
+        public async Task AMemberOfTheSameFamilyCannotBeInvitedAgain()
+        {
+            _other.Character.Family = _head.Character.Family;
+
+            await InviteAsync(_head, _other.Character.Name);
+
+            Assert.AreEqual(Game18NConstString.PlayerAlreadyInFamily, LastInfo(_head));
+            Assert.AreEqual(0, _other.LastPackets.OfType<Dlgi2Packet>().Count());
+        }
+
+        [TestMethod]
         public async Task APlayerBlockingFamilyRequestsCannotBeInvited()
         {
             _other.Character.FamilyRequestBlocked = true;

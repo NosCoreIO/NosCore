@@ -313,6 +313,7 @@ namespace NosCore.Data.Enumerations.I18N
         FRIEND_ADDED,
         FRIEND_REJECTED,
         CANT_BLOCK_FRIEND,
+        CANT_BLOCK_FAMILY_MEMBER,
         NOT_IN_BLACKLIST,
         BLACKLIST_ADDED,
         BLACKLIST_BLOCKED,

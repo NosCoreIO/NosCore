@@ -4,7 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.Extensions.Logging.Abstractions;
 using NosCore.Dao;
+using NosCore.Dao.Interfaces;
+using NosCore.Database.Mapping;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
@@ -22,6 +25,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
+using FamilyEntity = NosCore.Database.Entities.Family;
 
 namespace NosCore.GameObject.Tests.Services.BlacklistService
 {
@@ -34,6 +39,8 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
         private Mock<IChannelHub> ChannelHub;
         private long CharacterId;
         private long TargetCharacterId;
+        private IDao<FamilyDto, long> FamilyDao;
+        private IDao<FamilyCharacterDto, long> FamilyCharacterDao;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -50,6 +57,13 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
 
             CharacterId = 1;
             TargetCharacterId = 2;
+
+            FamilyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance,
+                World.DbContextBuilder, EntityMapper.Instance);
+            FamilyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, World.DbContextBuilder,
+                EntityMapper.Instance);
+            World.Inject(FamilyCharacterDao);
 
             Service = World.Create<GameObject.Services.BlackListService.BlacklistService>();
         }
@@ -115,6 +129,55 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .Then(ResultShouldBeCantBlockFriend)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task BlacklistingAFamilyMemberIsRefused()
+        {
+            await new Spec("Blacklisting a family member is refused")
+                .GivenAsync(BothPlayersAreOnline)
+                .AndAsync(BothAreIn_, true)
+                .WhenAsync(BlacklistingTarget)
+                .Then(ResultShouldBe_, LanguageKey.CANT_BLOCK_FAMILY_MEMBER)
+                .And(NoBlockShouldBeStored)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BlacklistingAMemberOfAnotherFamilySucceeds()
+        {
+            await new Spec("Blacklisting a member of another family succeeds")
+                .GivenAsync(BothPlayersAreOnline)
+                .AndAsync(BothAreIn_, false)
+                .WhenAsync(BlacklistingTarget)
+                .ThenAsync(BlacklistRelationShouldExist)
+                .ExecuteAsync();
+        }
+
+        private async Task BothAreIn_(bool sameFamily)
+        {
+            var first = await FamilyAsync("First");
+            var second = sameFamily ? first : await FamilyAsync("Second");
+            await FamilyCharacterDao.TryInsertOrUpdateAsync(new FamilyCharacterDto
+            {
+                FamilyId = first, CharacterId = CharacterId, Authority = FamilyAuthority.Head, DailyMessage = string.Empty
+            }).OrThrowAsync();
+            await FamilyCharacterDao.TryInsertOrUpdateAsync(new FamilyCharacterDto
+            {
+                FamilyId = second, CharacterId = TargetCharacterId,
+                Authority = sameFamily ? FamilyAuthority.Member : FamilyAuthority.Head, DailyMessage = string.Empty
+            }).OrThrowAsync();
+        }
+
+        private async Task<long> FamilyAsync(string name) =>
+            (await FamilyDao.TryInsertOrUpdateAsync(new FamilyDto
+            {
+                Name = name, FamilyLevel = 1, MaxSize = 50, FamilyMessage = string.Empty
+            })).NotNull().FamilyId;
+
+        private void NoBlockShouldBeStored() =>
+            Assert.IsFalse(World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId)?.Any() ?? false);
+
+        private void ResultShouldBe_(LanguageKey expected) => Assert.AreEqual(expected, BlacklistResult);
 
         [TestMethod]
         public async Task GetBlacklistedListShouldReturnBlockedRelations()

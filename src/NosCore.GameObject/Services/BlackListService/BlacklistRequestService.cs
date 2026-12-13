@@ -73,6 +73,9 @@ namespace NosCore.GameObject.Services.BlackListService
                 case LanguageKey.CANT_BLOCK_FRIEND:
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotBlackListFriend));
                     break;
+                case LanguageKey.CANT_BLOCK_FAMILY_MEMBER:
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotBlackListFamily));
+                    break;
                 case LanguageKey.ALREADY_BLACKLISTED:
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                     break;

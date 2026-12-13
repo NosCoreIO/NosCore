@@ -68,7 +68,9 @@ namespace NosCore.PacketHandlers.Family
 
             if (target.Family != null)
             {
-                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.PlayerAlreadyInAnotherFamily));
+                await session.SendPacketAsync(I18NPackets.Infoi(target.Family.FamilyId == session.Character.Family?.FamilyId
+                    ? Game18NConstString.PlayerAlreadyInFamily
+                    : Game18NConstString.PlayerAlreadyInAnotherFamily));
                 return;
             }
 

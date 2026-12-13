@@ -22,7 +22,8 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.BlackListService
 {
     public class BlacklistService(IPubSubHub pubSubHub, IChannelHub channelHub,
-            IDao<CharacterRelationDto, Guid> characterRelationDao, IDao<CharacterDto, long> characterDao)
+            IDao<CharacterRelationDto, Guid> characterRelationDao, IDao<CharacterDto, long> characterDao,
+            IDao<FamilyCharacterDto, long> familyCharacterDao)
         : IBlacklistService
     {
         public async Task<LanguageKey> BlacklistPlayerAsync(long characterId, long secondCharacterId)
@@ -42,6 +43,11 @@ namespace NosCore.GameObject.Services.BlackListService
                 return LanguageKey.CANT_BLOCK_FRIEND;
             }
 
+            if (SameFamily(characterId, secondCharacterId))
+            {
+                return LanguageKey.CANT_BLOCK_FAMILY_MEMBER;
+            }
+
             if (relations.Any(s =>
                 (s.RelatedCharacterId == secondCharacterId) &&
                 (s.RelationType == CharacterRelationType.Blocked)))
@@ -59,6 +65,13 @@ namespace NosCore.GameObject.Services.BlackListService
             await characterRelationDao.TryInsertOrUpdateAsync(data).OrThrowAsync();
             return LanguageKey.BLACKLIST_ADDED;
 
+        }
+
+        private bool SameFamily(long characterId, long secondCharacterId)
+        {
+            var families = familyCharacterDao.Where(s => s.CharacterId == characterId || s.CharacterId == secondCharacterId)?
+                .Select(s => s.FamilyId).ToList() ?? [];
+            return families.Count == 2 && families[0] == families[1];
         }
 
         public async Task<List<CharacterRelationStatus>> GetBlacklistedListAsync(long id)
