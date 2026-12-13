@@ -7,6 +7,8 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.MinilandService;
+using Moq;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -81,6 +83,30 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(Slot1ShouldHave300Items)
                 .And(Slot0ShouldBeEmpty)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnInstalledObjectStaysInItsSlot()
+        {
+            await new Spec("An object installed in the miniland stays in its bag slot")
+                .Given(CharacterHasDifferentItemsInSlot0And1)
+                .And(TheItemsAreInstalled)
+                .WhenAsync(MovingItemFromSlot0ToSlot1)
+                .Then(NothingMoved)
+                .ExecuteAsync();
+        }
+
+        private void TheItemsAreInstalled()
+        {
+            World.Freeze<Mock<IMinilandService>>()
+                .Setup(s => s.IsInstalled(It.IsAny<long>(), It.IsAny<InventoryItemInstance>())).Returns(true);
+            MviPacketHandler = World.Create<MviPacketHandler>();
+        }
+
+        private void NothingMoved()
+        {
+            Assert.AreEqual((short?)1012, Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
+            Assert.AreEqual((short?)1013, Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
         }
 
         private void CharacterHasStackOf999ItemsInSlot0()
