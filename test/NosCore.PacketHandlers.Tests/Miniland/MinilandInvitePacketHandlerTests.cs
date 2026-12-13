@@ -55,6 +55,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             _minilandService = World.Freeze<Mock<IMinilandService>>();
             _minilandService.Setup(s => s.GetMiniland(It.IsAny<long>())).Returns(_miniland);
             _mapChangeService = World.Freeze<Mock<IMapChangeService>>();
+            World.UseReal<IMinilandVisitService, MinilandVisitService>();
             GiveSeeds(1);
         }
 

@@ -50,9 +50,10 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             TargetSession = await World.CreateSessionAsync();
-            MinilandProvider = new Mock<IMinilandService>();
-            MapChangeService = new Mock<IMapChangeService>();
-            MjoinPacketHandler = new MJoinPacketHandler(FriendHttpClient.Object, MinilandProvider.Object, MapChangeService.Object, World.SessionRegistry);
+            MinilandProvider = World.Freeze<Mock<IMinilandService>>();
+            MapChangeService = World.Freeze<Mock<IMapChangeService>>();
+            World.UseReal<IMinilandVisitService, MinilandVisitService>();
+            MjoinPacketHandler = World.Create<MJoinPacketHandler>();
         }
 
         [TestMethod]
