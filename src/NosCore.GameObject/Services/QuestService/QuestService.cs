@@ -420,6 +420,8 @@ namespace NosCore.GameObject.Services.QuestService
             if (quest.QuestType != QuestType.WinRaid && !IsStoryQuest(questId)
                 && !CharacterQuest.HasFreeSlot(character.Quests.Values, quest.IsSecondary))
             {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.TooManyQuests));
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TooManyQuests));
                 return false;
             }
 
