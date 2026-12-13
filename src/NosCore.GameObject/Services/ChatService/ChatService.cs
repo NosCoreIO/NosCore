@@ -29,7 +29,6 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System.Linq;
-using System.Text;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ChatService
@@ -78,31 +77,23 @@ namespace NosCore.GameObject.Services.ChatService
                 return;
             }
 
-            var messageBuilder = new StringBuilder();
-
-            //Todo: review this
             var messageData = whisper.Split(' ');
-            var receiverName = messageData[whisper.StartsWith("GM ") ? 1 : 0];
-
-            for (var i = messageData[0] == "GM" ? 2 : 1; i < messageData.Length; i++)
-            {
-                messageBuilder.Append(messageData[i]).Append(" ");
-            }
-
-            var message = new StringBuilder(messageBuilder.ToString().Length > 60
-                ? messageBuilder.ToString().Substring(0, 60) : messageBuilder.ToString());
+            var isGameMaster = messageData.Length > 1 && messageData[0] == "GM";
+            var receiverName = messageData[isGameMaster ? 1 : 0];
+            var body = string.Join(' ', messageData.Skip(isGameMaster ? 2 : 1));
+            var message = body.Length > 60 ? body[..60] : body;
 
             await session.SendPacketAsync(session.Character.GenerateSpk(new SpeakPacket
             {
                 SpeakType = SpeakType.Player,
-                Message = message.ToString()
+                Message = message
             }));
 
             var speakPacket = session.Character.GenerateSpk(new SpeakPacket
             {
                 SpeakType = session.Account.Authority >= AuthorityType.GameMaster ? SpeakType.GameMaster
                     : SpeakType.Player,
-                Message = message.ToString()
+                Message = message
             });
 
             var receiver = await subscriberCache.FindAsync(x => x.ConnectedCharacter?.Name == receiverName);

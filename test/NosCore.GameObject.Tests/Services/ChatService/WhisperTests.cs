@@ -162,6 +162,17 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         }
 
         [TestMethod]
+        public async Task TheWhisperIsDeliveredWithoutATrailingSpace()
+        {
+            await new Spec("The whisper is delivered without a trailing space")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnline)
+                .WhenAsync(WhisperingToTarget)
+                .Then(TheWhisperShouldBe_, "Hello there!")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WhisperMessageShouldBeTruncatedIfTooLong()
         {
             await new Spec("Whisper message should be truncated if too long")
@@ -274,6 +285,11 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         {
             Assert.IsNotNull(Delivered);
             Assert.IsTrue(Delivered.EndsWith(suffix), Delivered);
+        }
+
+        private void TheWhisperShouldBe_(string expected)
+        {
+            Assert.AreEqual(expected, Delivered);
         }
 
         private void TheSenderIsOnline()
