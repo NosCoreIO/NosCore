@@ -78,6 +78,12 @@ namespace NosCore.GameObject.Services.BattleService
             if (origin is PlayerComponentBundle or MateComponentBundle && CanCast(origin) && !IsStunned(origin)
                 && Resolve(origin, arguments) is { SkillVnum: not 0, TargetType: not SkillReach.TargetedSkill and not SkillReach.GroundSkill } supportSkill)
             {
+                if (IsLimitedToBasicAttacks(origin, supportSkill))
+                {
+                    await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelCast);
+                    return false;
+                }
+
                 return await CastOnSelfOrAllyAsync(origin, target, supportSkill, arguments.SkillId);
             }
 
@@ -981,11 +987,14 @@ namespace NosCore.GameObject.Services.BattleService
                 _ => buffService.HasEffect(origin, BCardEffect.SpecialAttackMagicDisabled),
             };
 
-        // Type 82 subtype 41 leaves monsters alone; subtype 42 holds for anyone.
+        // Type 82 subtype 41 leaves monsters alone; subtype 42 holds for anyone. Type 18 subtype 4
+        // makes every skill cast fail, magic included, whichever its sign.
         private bool IsLimitedToBasicAttacks(IAliveEntity origin, SkillInfo skill) =>
             skill.CastId != 0
             && ((origin is not MonsterComponentBundle && buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacks))
-                || buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacksNegated));
+                || buffService.HasEffect(origin, BCardEffect.AngerSkillOnlyNormalAttacksNegated)
+                || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailed)
+                || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailedNegated));
 
         // A side's base camp stands in Glacernon for its enemies to tear down, not for its own players.
         private static bool IsOwnSidesBuilding(IAliveEntity origin, IAliveEntity target) =>

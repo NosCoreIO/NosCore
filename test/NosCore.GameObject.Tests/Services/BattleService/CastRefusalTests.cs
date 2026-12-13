@@ -136,6 +136,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.CastingCastingSkillFailed)]
+        [DataRow(BCardEffect.CastingCastingSkillFailedNegated)]
+        public async Task ASkillUnderCastingFailedIsRefused(BCardEffect effect)
+        {
+            await new Spec("A skill cast under a card that makes skill casting fail is refused")
+                .Given(TheCasterCannotUse_, effect)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ABasicAttackUnderCastingFailedGoesAhead()
+        {
+            await new Spec("A basic attack under a card that makes skill casting fail goes ahead")
+                .Given(TheCasterCannotUse_, BCardEffect.CastingCastingSkillFailed)
+                .And(TheSkillIsTheBasicAttack)
+                .WhenAsync(TheCasterCasts)
+                .Then(NoAutoAttackCancelShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASelfBuffUnderCastingFailedOnlyEndsTheCast()
+        {
+            await new Spec("A self buff cast under a card that makes skill casting fail is refused with a cast cancel")
+                .Given(TheCasterCannotUse_, BCardEffect.CastingCastingSkillFailed)
+                .And(TheSkillIsASelfBuff)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACasterThatCannotAttackOnlyEndsTheCast()
         {
             await new Spec("A cast by a caster under a card that forbids attacking is refused with a cast cancel")
@@ -209,6 +244,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheSkillIsTheBasicAttack() =>
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { CastId = 0 });
+
+        private void TheSkillIsASelfBuff() =>
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { TargetType = SkillReach.SelfSkill });
 
         private void TheTargetIsTheCaster() => _target = _caster.Character;
 
