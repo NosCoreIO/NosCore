@@ -20,6 +20,8 @@ using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.BDD.Steps;
 using Microsoft.Extensions.Logging;
 using NosCore.Data.StaticEntities;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.SkillService;
 using SpecLight;
 using System;
@@ -39,9 +41,11 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private TestWorld World;
         private BuyPacketHandler Handler;
         private const int ShopNpcId = 100;
+        private const byte FamilyManagerShopType = 48;
         private ClientSession Session;
         private ClientSession Seller;
         private readonly Mock<ISkillService> SkillService = new();
+        private readonly Mock<IFamilyShopService> FamilyShop = new();
         private readonly ILogger<BuyPacketHandler> Logger = new Mock<ILogger<BuyPacketHandler>>().Object;
 
         [TestInitialize]
@@ -55,7 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 World.SessionRegistry,
                 World.NpcDialogService,
                 World.Create<NosCore.GameObject.Services.ShopService.ShopPurchaseService>(),
-                new Mock<IFamilyShopService>().Object,
+                FamilyShop.Object,
                 SkillService.Object,
                 World.NpcServiceCatalog);
         }
@@ -99,6 +103,18 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .And(TheShopWindowWasOpenedAtTheNpc)
                 .WhenAsync(BuyingFromTheNpc)
                 .Then(GoldShouldBe_, 900L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BuyingAtTheFamilyManagerGoesToTheFamilyShop()
+        {
+            await new Spec("Buying at the family manager hands the slot to the family shop")
+                .Given(AShopNpcStandsAt_, (short)2, (short)2)
+                .And(TheNpcIsTheFamilyManager)
+                .And(TheShopWindowWasOpenedAtTheNpc)
+                .WhenAsync(BuyingFromTheNpc)
+                .Then(TheFamilyShopSellsSlot_, (short)0)
                 .ExecuteAsync();
         }
 
@@ -246,6 +262,15 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         private void CharacterHasGold_(long gold) => Session.Character.Gold = gold;
+
+        private void TheNpcIsTheFamilyManager()
+        {
+            World.ShopTypeServices.Add(new ShopTypeServiceDto { ShopTypeServiceId = 1, ShopType = FamilyManagerShopType, Service = NpcService.FamilyManager });
+            Session.Character.MapInstance.GetNpcById(ShopNpcId).NotNull().Shop.NotNull().ShopType = FamilyManagerShopType;
+        }
+
+        private void TheFamilyShopSellsSlot_(short slot) =>
+            FamilyShop.Verify(s => s.BuyAsync(It.IsAny<ClientSession>(), It.IsAny<NosCore.GameObject.Ecs.Interfaces.IAliveEntity>(), slot), Times.Once);
 
         private void CharacterWalksTo_(short x, short y) => Session.WalkTo(x, y);
 

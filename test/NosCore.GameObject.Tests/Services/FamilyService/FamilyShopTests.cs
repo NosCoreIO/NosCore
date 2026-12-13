@@ -28,8 +28,6 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.NpcDialogService;
-using NosCore.PacketHandlers.Shops;
-using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
 using NosCore.Packets.ServerPackets.Shop;
@@ -46,7 +44,7 @@ using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyEntity = NosCore.Database.Entities.Family;
 using NosCore.GameObject.Services.ItemGenerationService;
 
-namespace NosCore.PacketHandlers.Tests.Family
+namespace NosCore.GameObject.Tests.Services.FamilyService
 {
     [TestClass]
     public class FamilyShopTests
@@ -80,9 +78,9 @@ namespace NosCore.PacketHandlers.Tests.Family
         private ClientSession _member;
         private IDao<FamilyDto, long> _familyDao;
         private IDao<FamilyCharacterDto, long> _familyCharacterDao;
-        private FamilyService _familyService;
-        private ShoppingPacketHandler _shopping;
-        private BuyPacketHandler _buy;
+        private NosCore.GameObject.Services.FamilyService.FamilyService _familyService;
+        private FamilyShopService _shop;
+        private NosCore.GameObject.Ecs.Interfaces.IAliveEntity _manager;
         private FamilyChangedDataMessageChannelCommunicationMessageHandler _familyChanged;
         private readonly List<FamilyChangedData> _published = new();
         private long _familyId;
@@ -118,7 +116,7 @@ namespace NosCore.PacketHandlers.Tests.Family
 
             var master = new FamilyExtensionService(_familyDao, _familyCharacterDao, familyUpgradeDao, new FamilyUpgradeService());
             var familyHub = new Mock<IFamilyHub>();
-            _familyService = new FamilyService(_familyDao, _familyCharacterDao, World.CharacterDao,
+            _familyService = new NosCore.GameObject.Services.FamilyService.FamilyService(_familyDao, _familyCharacterDao, World.CharacterDao,
                 new Mock<IDao<FamilyQuestProgressDto, long>>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object,
                 Upgrades.ToList());
             familyHub.Setup(s => s.PurchaseExtensionAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<short>()))
@@ -137,15 +135,7 @@ namespace NosCore.PacketHandlers.Tests.Family
 
             var shop = new FamilyShopService(Upgrades, new ItemCatalog(Items), new FamilyUpgradeService(), familyHub.Object, pubSubHub.Object, _familyService,
                 World.Create<BattleStatsProvider>());
-            var dignity = new Mock<IDignityService>();
-            dignity.Setup(s => s.GetLevelFromDignity(It.IsAny<short>())).Returns(DignityType.Default);
-            _shopping = new ShoppingPacketHandler(new NosCore.GameObject.Services.ShopService.ShopOpeningService(
-                NullLogger<NosCore.GameObject.Services.ShopService.ShopOpeningService>.Instance, dignity.Object,
-                World.LogLanguageLocalizer, World.SessionRegistry, World.NpcDialogService, shop, World.NpcServiceCatalog));
-            _buy = new BuyPacketHandler(NullLogger<BuyPacketHandler>.Instance, World.LogLanguageLocalizer,
-                World.SessionRegistry, World.NpcDialogService,
-                World.Create<NosCore.GameObject.Services.ShopService.ShopPurchaseService>(), shop,
-                new Mock<NosCore.GameObject.Services.SkillService.ISkillService>().Object, World.NpcServiceCatalog);
+            _shop = shop;
 
             var sessions = new[] { _head, _member };
             var registry = new Mock<ISessionRegistry>();
@@ -164,9 +154,9 @@ namespace NosCore.PacketHandlers.Tests.Family
                 },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1 } }));
             var manager = _head.Character.MapInstance.GetNpcById(ManagerId).NotNull();
+            _manager = manager;
             World.ShopTypeServices.Add(new ShopTypeServiceDto { ShopTypeServiceId = 1, ShopType = FamilyManagerShopType, Service = NpcService.FamilyManager });
             manager.Shop = new NosCore.GameObject.Services.ShopService.Shop { ShopType = FamilyManagerShopType };
-            _head.WithWindowOpenedAt(ManagerId, NpcDialogWindow.Shop);
         }
 
         [TestMethod]
@@ -397,24 +387,12 @@ namespace NosCore.PacketHandlers.Tests.Family
 
         private void TheHeadHasGold_(long gold) => _head.Character.Gold = gold;
 
-        private Task TheHeadOpensTheFamilyShop() => _shopping.ExecuteAsync(new ShoppingPacket
-        {
-            VisualType = VisualType.Npc,
-            VisualId = ManagerId
-        }, _head);
+        private Task TheHeadOpensTheFamilyShop() => _shop.OpenAsync(_head, _manager);
 
-        private Task TheHeadBuysSlot_(short slot) => _buy.ExecuteAsync(Buy(slot), _head);
+        private Task TheHeadBuysSlot_(short slot) => _shop.BuyAsync(_head, _manager, slot);
 
         private Task TheHeadBuysSlotTwiceAtOnce_(short slot) =>
-            Task.WhenAll(Task.Run(() => _buy.ExecuteAsync(Buy(slot), _head)), Task.Run(() => _buy.ExecuteAsync(Buy(slot), _head)));
-
-        private static BuyPacket Buy(short slot) => new()
-        {
-            VisualType = VisualType.Npc,
-            VisualId = ManagerId,
-            Slot = slot,
-            Amount = 1
-        };
+            Task.WhenAll(Task.Run(() => _shop.BuyAsync(_head, _manager, slot)), Task.Run(() => _shop.BuyAsync(_head, _manager, slot)));
 
         private async Task ThePublishedFamilyChangeArrives()
         {
