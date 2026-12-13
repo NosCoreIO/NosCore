@@ -41,6 +41,8 @@ public static class QuestObjectiveLayout
         // A time-space without a count is cleared once.
         QuestType.TimesSpace => objective.SecondData ?? 1,
         QuestType.FlowerQuest => objective.FirstData,
+        // A hunt without a low end asks for exactly its high end.
+        QuestType.Hunt => objective.SecondData ?? objective.ThirdData ?? 0,
         _ => objective.SecondData ?? 0
     };
 }
