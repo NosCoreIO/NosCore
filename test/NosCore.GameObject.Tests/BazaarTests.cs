@@ -237,6 +237,29 @@ namespace NosCore.GameObject.Tests
         }
 
         [TestMethod]
+        public async Task AListedItemWhoseTimeRanOutCannotBeBought()
+        {
+            await new Spec("A listed timed item whose usage time ran out cannot be bought")
+                .GivenAsync(ATimedItemListedThatRunsOutIn_Hours, 2)
+                .And(_HoursPass, 3)
+                .WhenAsync(TheBuyerBuys_, (short)1)
+                .Then(TheBuyShouldBeRefused)
+                .And(TheListingShouldHold_, (short)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AListedTimedItemCanBeBoughtBeforeItsTimeRunsOut()
+        {
+            await new Spec("A listed timed item can be bought while it still has usage time")
+                .GivenAsync(ATimedItemListedThatRunsOutIn_Hours, 2)
+                .And(_HoursPass, 1)
+                .WhenAsync(TheBuyerBuys_, (short)1)
+                .Then(TheBuyShouldBeAccepted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnExpiredListingWaitsAWeekForItsSeller()
         {
             await new Spec("An expired listing waits a week for its seller")
@@ -325,6 +348,17 @@ namespace NosCore.GameObject.Tests
         private async Task AListingOf_(short amount)
         {
             var instance = new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1012, Amount = amount };
+            InstanceId = instance.Id;
+            ListingId = await Master.ListAsync(instance, Seller, "seller", 50);
+        }
+
+        private async Task ATimedItemListedThatRunsOutIn_Hours(int hours)
+        {
+            var instance = new ItemInstanceDto
+            {
+                Id = Guid.NewGuid(), ItemVNum = 1012, Amount = 1,
+                ItemDeleteTime = World.Clock.GetCurrentInstant().Plus(Duration.FromHours(hours))
+            };
             InstanceId = instance.Id;
             ListingId = await Master.ListAsync(instance, Seller, "seller", 50);
         }

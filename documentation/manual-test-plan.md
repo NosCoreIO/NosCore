@@ -3831,6 +3831,9 @@ IconVNum = slot puts an inventory slot on it.
       minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
       sees "The offer has been updated" and nothing is charged
+- [ ] Wear a timed amulet (Amulet of Attack Level, 180), take it off and list it; once its usage
+      time has run out, buy it from another character: "The offer has been updated", nothing is
+      charged
 - [ ] Log out and back in on both characters: the bought item, the returned rest and the gold are kept
 - [ ] Buy from the NosBazaar, then stop the world server without logging out: after a restart the
       buyer has the item and was charged, and the seller can collect the sale
