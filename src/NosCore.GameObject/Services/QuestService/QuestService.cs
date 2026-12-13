@@ -15,6 +15,7 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.ClientPackets.Quest;
 using NosCore.Packets.Enumerations;
@@ -38,7 +39,7 @@ namespace NosCore.GameObject.Services.QuestService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IEnumerable<IQuestTypeHandler> questTypeHandlers,
             IGameEventDispatcher gameEvents,
-            IQuestRewardService questRewardService, TimeProvider time)
+            IQuestRewardService questRewardService, TimeProvider time, IRandomProvider random)
         : IQuestService
     {
         public Task RunScriptAsync(PlayerComponentBundle character) => RunScriptAsync(character, null);
@@ -212,7 +213,7 @@ namespace NosCore.GameObject.Services.QuestService
             }
 
             var type = quest.Quest.QuestType;
-            var required = objective.RequiredAmount(type);
+            var required = quest.RequiredAmount(objective);
             var count = Math.Min(required, quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId) + Math.Max((short)1, amount));
             quest.ObjectiveProgress[objective.QuestObjectiveId] = count;
             await character.SendPacketAsync(character.GenerateSayi2(SayColorType.Red, QuestItemSources.ProgressMessage(type), QuestItemArgument,
@@ -238,7 +239,7 @@ namespace NosCore.GameObject.Services.QuestService
                 .SelectMany(q => q.Quest.QuestObjectives
                     .Where(o => o.ItemVNum(q.Quest.QuestType) == vNum
                         && (fromVNum is null || o.FirstData == fromVNum)
-                        && q.ObjectiveProgress.GetValueOrDefault(o.QuestObjectiveId) < o.RequiredAmount(q.Quest.QuestType))
+                        && q.ObjectiveProgress.GetValueOrDefault(o.QuestObjectiveId) < q.RequiredAmount(o))
                     .Select(o => (q, o)));
 
         public async Task GiveUpQuestAsync(PlayerComponentBundle character, int slot)
@@ -450,9 +451,10 @@ namespace NosCore.GameObject.Services.QuestService
                 Slot = IsStoryQuest(quest.QuestId)
                     ? CharacterQuest.StorySlot
                     : CharacterQuest.FreeSlot(character.Quests.Values, quest.IsSecondary,
-                        character.Quests.Values.Where(q => q.CompletedOn != null && q.Quest.NextQuestId == quest.QuestId)
+                        character.Quests.Values.Where(q => q.CompletedOn != null && q.Quest.NextQuestFor(character.Class) == quest.QuestId)
                             .OrderByDescending(q => q.CompletedOn).FirstOrDefault()?.Slot)
             };
+            added.RollAmounts(random);
             character.Quests.TryAdd(added.Id, added);
             if (questTypeHandlers.FirstOrDefault(h => h.QuestType == quest.QuestType)?.CompletesWhenTaken(quest) == true)
             {

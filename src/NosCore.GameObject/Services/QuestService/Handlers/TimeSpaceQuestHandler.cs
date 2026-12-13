@@ -29,10 +29,10 @@ public sealed class TimeSpaceQuestHandler : IQuestTypeHandler
             return false;
         }
 
-        return await NpcObjectiveProgress.RecordAsync(character, quest, instanceId, o => o.RequiredAmount(QuestType),
+        return await NpcObjectiveProgress.RecordAsync(character, quest, instanceId, o => quest.RequiredAmount(o),
             objective =>
             {
-                var progress = $"{quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)}/{objective.RequiredAmount(QuestType)}";
+                var progress = $"{quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)}/{quest.RequiredAmount(objective)}";
                 return character.SendPacketAsync(objective.FourthData is > 0 and var stone
                     ? character.GenerateSayi2(SayColorType.Red, Game18NConstString.TimeSpaceCompleted, StoneArgument, stone, progress)
                     : character.GenerateSayi2(SayColorType.Red, Game18NConstString.TimeSpaceStoneCompleted, ProgressArgument, progress));

@@ -20,14 +20,14 @@ public abstract class HandInQuestHandlerBase : ItemQuestHandlerBase
     {
         var due = quest.Quest.QuestObjectives
             .Where(o => o.NpcVNum(QuestType) == npcVNum && o.ItemVNum(QuestType) != null
-                && !(quest.ObjectiveProgress.TryGetValue(o.QuestObjectiveId, out var c) && c >= o.RequiredAmount(QuestType)))
+                && !(quest.ObjectiveProgress.TryGetValue(o.QuestObjectiveId, out var c) && c >= quest.RequiredAmount(o)))
             .ToList();
         if (due.Count == 0)
         {
             return ItemQuestProgress.None;
         }
 
-        if (due.Any(o => character.InventoryService.CountItem(o.ItemVNum(QuestType).GetValueOrDefault()) < o.RequiredAmount(QuestType)))
+        if (due.Any(o => character.InventoryService.CountItem(o.ItemVNum(QuestType).GetValueOrDefault()) < quest.RequiredAmount(o)))
         {
             await OnItemsMissingAsync(character);
             return ItemQuestProgress.None;
@@ -35,7 +35,7 @@ public abstract class HandInQuestHandlerBase : ItemQuestHandlerBase
 
         foreach (var objective in due)
         {
-            var amount = objective.RequiredAmount(QuestType);
+            var amount = quest.RequiredAmount(objective);
             var packets = character.InventoryService.RemoveItemAmountByVNum(objective.ItemVNum(QuestType).GetValueOrDefault(), amount);
             quest.ObjectiveProgress[objective.QuestObjectiveId] = amount;
             await character.SendPacketsAsync(packets);

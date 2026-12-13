@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
         {
             await evt.Character.SendPacketAsync(evt.Character.GenerateCompletedQuests(SqstPacket.BlockOf(evt.Quest.QuestId), clock.GetCurrentInstant()));
             await evt.Character.SendPacketAsync(evt.Character.GenerateQuestPacket());
-            if (evt.Quest.Quest.NextQuestId is { } next)
+            if (evt.Quest.Quest.NextQuestFor(evt.Character.Class) is { } next)
             {
                 await questService.AddQuestAsync(evt.Character, QuestActionType.Achieve, next);
             }

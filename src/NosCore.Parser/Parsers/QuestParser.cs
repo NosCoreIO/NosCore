@@ -70,7 +70,11 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.EndDialogId, chunk => chunk["TALK"][0][2] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][2]))
                 .Field(x => x.InterimNpcVNum, chunk => Convert.ToInt16(chunk["TALK"][0][3]) is > 0 and var npc ? npc : null)
                 .Field(x => x.InterimDialogId, chunk => Convert.ToInt32(chunk["TALK"][0][4]) is > 0 and var dialog ? dialog : null)
-                .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] == "-1" ? (short?)null : Convert.ToInt16(chunk["LINK"][0][1]))
+                .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] is "-1" or ByClassLink ? null : Convert.ToInt16(chunk["LINK"][0][1]))
+                .Field(x => x.SwordsmanNextQuestId, chunk => ClassLink(chunk, 2))
+                .Field(x => x.ArcherNextQuestId, chunk => ClassLink(chunk, 3))
+                .Field(x => x.MageNextQuestId, chunk => ClassLink(chunk, 4))
+                .Field(x => x.MartialArtistNextQuestId, chunk => ClassLink(chunk, 5))
                 .Field(x => x.QuestQuestReward, chunk => ImportQuestQuestRewards(chunk))
                 .Field(x => x.QuestCardReward, chunk => ImportQuestCardRewards(chunk),
                     source: "QuestCardRewards", description: "Cards the quest ends with, one picked at random")
@@ -102,6 +106,14 @@ namespace NosCore.Parser.Parsers
                 quest.RequiredQuestId = null;
             }
         }
+
+        // LINK 9999 is followed by one quest per class, Swordsman to Martial Artist.
+        private const string ByClassLink = "9999";
+
+        private static short? ClassLink(Dictionary<string, string[][]> chunk, int column) =>
+            chunk["LINK"][0] is [_, ByClassLink, ..] link && link.Length > column && link[column] != "-1"
+                ? Convert.ToInt16(link[column])
+                : null;
 
         // There is no map 0: "0 0 0" is the other way the file writes "no target".
         private static bool HasTarget(Dictionary<string, string[][]> chunk) => Convert.ToInt16(chunk["TARGET"][0][3]) > 0;

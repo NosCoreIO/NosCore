@@ -50,7 +50,7 @@ public abstract class ItemQuestHandlerBase : IItemQuestTypeHandler
 
     protected static bool RaiseProgress(CharacterQuest quest, QuestObjectiveDto objective, int value)
     {
-        var required = objective.RequiredAmount(quest.Quest.QuestType);
+        var required = quest.RequiredAmount(objective);
         var capped = required > 0 ? Math.Min(value, required) : value;
         var previous = quest.ObjectiveProgress.TryGetValue(objective.QuestObjectiveId, out var p) ? p : 0;
         if (capped <= previous)
@@ -96,7 +96,7 @@ public abstract class ItemQuestHandlerBase : IItemQuestTypeHandler
     protected Sayi2Packet ProgressLine(PlayerComponentBundle character, Game18NConstString message, CharacterQuest quest,
         QuestObjectiveDto objective) =>
         character.GenerateSayi2(SayColorType.Red, message, ItemArgument, objective.ItemVNum(QuestType).GetValueOrDefault(),
-            $"{quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)}/{objective.RequiredAmount(QuestType)}");
+            $"{quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)}/{quest.RequiredAmount(objective)}");
 
     protected static ItemQuestProgress Outcome(CharacterQuest quest, bool progressed) =>
         !progressed ? ItemQuestProgress.None

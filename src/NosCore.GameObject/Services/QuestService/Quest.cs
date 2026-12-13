@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.Dto;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ServerPackets.Quest;
 using System.Collections.Concurrent;
@@ -18,6 +19,24 @@ namespace NosCore.GameObject.Services.QuestService
         public required Quest Quest { get; set; }
 
         public ConcurrentDictionary<System.Guid, int> ObjectiveProgress { get; } = new();
+
+        // The count each objective with a range asked for when the quest was taken.
+        public ConcurrentDictionary<System.Guid, int> RolledAmounts { get; } = new();
+
+        public int RequiredAmount(QuestObjectiveDto objective) =>
+            RolledAmounts.TryGetValue(objective.QuestObjectiveId, out var rolled) ? rolled : objective.RequiredAmount(Quest.QuestType);
+
+        public void RollAmounts(IRandomProvider random)
+        {
+            foreach (var objective in Quest.QuestObjectives)
+            {
+                var minimum = objective.RequiredAmount(Quest.QuestType);
+                if (objective.MaximumAmount(Quest.QuestType) is { } maximum && maximum > minimum)
+                {
+                    RolledAmounts[objective.QuestObjectiveId] = random.Next(minimum, maximum + 1);
+                }
+            }
+        }
 
         private int _completionClaimed;
 
@@ -66,7 +85,7 @@ namespace NosCore.GameObject.Services.QuestService
             }
             return Quest.QuestObjectives.All(o =>
             {
-                var required = o.RequiredAmount(Quest.QuestType);
+                var required = RequiredAmount(o);
                 if (required <= 0) return true;
                 return ObjectiveProgress.TryGetValue(o.QuestObjectiveId, out var c) && c >= required;
             });
@@ -79,7 +98,7 @@ namespace NosCore.GameObject.Services.QuestService
             for (var i = 0; i < Quest.QuestObjectives.Count && i < 5; i++)
             {
                 var objective = Quest.QuestObjectives[i];
-                var required = countable ? (short)objective.RequiredAmount(Quest.QuestType) : (short)0;
+                var required = countable ? (short)RequiredAmount(objective) : (short)0;
                 var current = countable
                     && ObjectiveProgress.TryGetValue(objective.QuestObjectiveId, out var c)
                     ? (short)c
