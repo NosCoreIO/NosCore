@@ -159,9 +159,10 @@ namespace NosCore.GameObject.Map
             return IsWalkable(this[mapX, mapY]);
         }
 
-        private static bool IsWalkable(byte value)
-        {
-            return (value == 0) || (value == 2) || ((value >= 16) && (value <= 19));
-        }
+        // The client blocks players and monsters on cells with the obstacle bit; the other bits
+        // (line of sight, arena areas, flying obstacles) do not stop a walker.
+        private const byte ObstacleFlag = 1;
+
+        private static bool IsWalkable(byte value) => (value & ObstacleFlag) == 0;
     }
 }
