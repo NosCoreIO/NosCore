@@ -26,7 +26,6 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PacketHandlerService;
-using NosCore.PacketHandlers.Shops;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
@@ -39,13 +38,13 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using NosCore.Tests.Shared.BDD.Steps;
 
-namespace NosCore.PacketHandlers.Tests.Shops
+namespace NosCore.GameObject.Tests.Services.NpcDialogService
 {
     [TestClass]
-    public class RequestNpcPacketHandlerTests
+    public class NpcRequestTests
     {
         private TestWorld World;
-        private RequestNpcPacketHandler _requestNpcPacketHandler;
+        private NosCore.GameObject.Services.NpcDialogService.NpcRequestService _requests;
         private ClientSession _session;
         private readonly Mock<IGameEventDispatcher> GameEvents = new();
         private readonly MinilandRegistry _minilands = new();
@@ -56,11 +55,11 @@ namespace NosCore.PacketHandlers.Tests.Shops
             World = await TestWorld.CreateAsync();
             World.Inject<IMinilandRegistry>(_minilands);
             _session = await World.CreateSessionAsync();
-            _requestNpcPacketHandler = NewHandler(World.Create<NosCore.GameObject.Services.ShopService.ShopOpeningService>());
+            _requests = NewService(World.Create<NosCore.GameObject.Services.ShopService.ShopOpeningService>());
         }
 
-        private RequestNpcPacketHandler NewHandler(NosCore.GameObject.Services.ShopService.IShopOpeningService shopOpening) =>
-            new(NullLogger<RequestNpcPacketHandler>.Instance,
+        private NosCore.GameObject.Services.NpcDialogService.NpcRequestService NewService(NosCore.GameObject.Services.ShopService.IShopOpeningService shopOpening) =>
+            new(NullLogger<NosCore.GameObject.Services.NpcDialogService.NpcRequestService>.Instance,
                 World.LogLanguageLocalizer,
                 World.SessionRegistry,
                 GameEvents.Object, World.NpcDialogService, new Mock<IRainbowBattleService>().Object,
@@ -97,7 +96,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         private Task TheCharacterTalksToTheSignpost() =>
-            _requestNpcPacketHandler.ExecuteAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = _signpostId }, _session);
+            _requests.RequestAsync(_session, new RequestNpcPacket { Type = VisualType.Npc, TargetId = _signpostId });
 
         private void TheCharacterShouldBeInTheMiniland() => Assert.AreEqual(World.MinilandId, _session.Character.MapInstanceId);
 
@@ -272,11 +271,11 @@ namespace NosCore.PacketHandlers.Tests.Shops
             _heldSession = await World.CreateSessionAsync();
             var held = new Mock<NosCore.GameObject.Services.ShopService.IShopOpeningService>();
             held.Setup(s => s.OpenAsync(It.IsAny<ClientSession>(), It.IsAny<ShoppingPacket>())).Returns(_shopList.Task);
-            _requestNpcPacketHandler = NewHandler(held.Object);
+            _requests = NewService(held.Object);
         }
 
         private void TheHeldCharacterStartsTalkingToTheNpc() =>
-            _request = _requestNpcPacketHandler.ExecuteAsync(new RequestNpcPacket { Type = VisualType.Npc, TargetId = 100 }, _heldSession);
+            _request = _requests.RequestAsync(_heldSession, new RequestNpcPacket { Type = VisualType.Npc, TargetId = 100 });
 
         private void TheRequestShouldStillBeRunning() => Assert.IsFalse(_request.IsCompleted);
 
@@ -315,7 +314,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 2 } }));
 
         private async Task TheCharacterTalksToTheMonster() =>
-            await _requestNpcPacketHandler.ExecuteAsync(new RequestNpcPacket { Type = VisualType.Monster, TargetId = 200 }, _session);
+            await _requests.RequestAsync(_session, new RequestNpcPacket { Type = VisualType.Monster, TargetId = 200 });
 
         private void TheMonsterAnswersWithNoDialog() => TheMonsterAnswersWithTalk_(0);
 
@@ -457,7 +456,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 Type = VisualType.Npc,
                 TargetId = 100
             };
-            await _requestNpcPacketHandler.ExecuteAsync(packet, _session);
+            await _requests.RequestAsync(_session, packet);
         }
 
         private async Task ExecutingRequestNpcPacketWithNonExistentNpc()
@@ -467,7 +466,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 Type = VisualType.Npc,
                 TargetId = 99999
             };
-            await _requestNpcPacketHandler.ExecuteAsync(packet, _session);
+            await _requests.RequestAsync(_session, packet);
         }
 
         private async Task ExecutingRequestNpcPacketWithUnknownType()
@@ -477,7 +476,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 Type = VisualType.Monster,
                 TargetId = 1
             };
-            await _requestNpcPacketHandler.ExecuteAsync(packet, _session);
+            await _requests.RequestAsync(_session, packet);
         }
 
         private void SessionShouldRemainValid()

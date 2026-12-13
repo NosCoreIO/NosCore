@@ -46,6 +46,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 new() { NpcTalkButtonId = Guid.NewGuid(), DialogId = 467, Runner = NrunRunnerType.GetQuestTheMerlingsCurse, Argument = 6807 },
             });
             World.UseReal<INpcTalkButtonCatalog, NpcTalkButtonCatalog>();
+            World.UseReal<INpcRequestService, NpcRequestService>();
             Session.WithNpcs(new NosCore.Data.Dto.MapNpcDto { MapNpcId = 2001, MapX = 1, MapY = 1, Dialog = 467 });
         }
 

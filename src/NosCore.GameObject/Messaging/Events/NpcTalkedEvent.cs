@@ -10,7 +10,7 @@ using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.GameObject.Messaging.Events
 {
-    // Fired by RequestNpcPacketHandler when a character opens an NPC or map object.
+    // Fired by NpcRequestService when a character opens an NPC or map object.
     public sealed record NpcTalkedEvent(PlayerComponentBundle Character, INonPlayableEntity Npc) : IGameEvent, IPlayerEvent
     {
         public IAliveEntity? Subject => Character;
