@@ -188,6 +188,14 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] A watching second client sees the mates leave the old map and appear beside you on the new one
 - [ ] In your Miniland, the mates outside the team stay there when you leave
 
+### Arriving on a map
+
+- [ ] Walk left or right through a portal: on the new map the character and its mates face the
+      screen, and a second client sees them facing the screen too
+- [ ] Arrive on a map full of monsters: they are simply standing there, none plays the summon
+      animation; a monster that respawns while you watch still does
+- [ ] Drop an item, leave the map and come back: it still lies there and can be picked up
+
 ---
 
 ## Combat
