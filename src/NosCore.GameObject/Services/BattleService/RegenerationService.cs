@@ -23,7 +23,7 @@ public sealed class RegenerationService(
     SkillService.IPassiveSkillService passiveSkillService,
     IRecoveryRateService recoveryRates) : IRegenerationService, ISingletonService
 {
-    // Mana only comes back while sitting, and on every second tick.
+    // Mana comes back on every second tick, HP on every tick.
     private static readonly Duration MpInterval = Duration.FromSeconds(4);
 
     // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
@@ -73,18 +73,17 @@ public sealed class RegenerationService(
 
         var hpRate = recoveryRates.GetRestingHpRate(character.Class);
         var mpRate = 0;
+        var now = clock.GetCurrentInstant();
+        if (now - character.LastMpRegen >= MpInterval)
+        {
+            character.LastMpRegen = now;
+            mpRate = recoveryRates.GetRestingMpRate(character.Class);
+        }
+
         if (!character.IsSitting)
         {
             hpRate = recoveryRates.GetStandingRate(hpRate, character.Level);
-        }
-        else
-        {
-            var now = clock.GetCurrentInstant();
-            if (now - character.LastMpRegen >= MpInterval)
-            {
-                character.LastMpRegen = now;
-                mpRate = recoveryRates.GetRestingMpRate(character.Class);
-            }
+            mpRate = recoveryRates.GetStandingRate(mpRate, character.Level);
         }
 
         var (hpBonus, hpPercent, mpBonus, mpPercent) = RecoveryBonus(character);

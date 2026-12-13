@@ -243,8 +243,8 @@ same damage means only one of the two is being read.
 
 ### Natural regeneration
 
-- [ ] Below max HP and MP, standing out of combat: HP rises every 2 seconds, MP does not rise at all
-- [ ] Sitting (rest): HP rises every 2 seconds, MP every 4 seconds
+- [ ] Below max HP and MP, standing out of combat: HP rises every 2 seconds, MP every 4 seconds
+- [ ] Sitting (rest): HP rises every 2 seconds, MP every 4 seconds, both by more than standing
 - [ ] A hit stops standing HP regeneration for 4 seconds
 
 ### A player's hit on a monster

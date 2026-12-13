@@ -122,23 +122,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task AStandingPlayerRegainsNoMana()
-        {
-            Session.Character.Mp = 1;
-            await TickAsync();
-            await TickAfterAsync(2);
-            await TickAfterAsync(2);
-
-            Assert.IsTrue(Session.Character.Hp > 1);
-            Assert.AreEqual(1, Session.Character.Mp);
-        }
-
-        [TestMethod]
-        public async Task ASittingPlayerRegainsManaOnEverySecondTick()
+        [DataRow(true)]
+        [DataRow(false)]
+        public async Task ManaComesBackOnEverySecondTick(bool sitting)
         {
             Session.Character.MaxMp = 100_000;
             Session.Character.Mp = 1;
-            Session.Character.IsSitting = true;
+            Session.Character.IsSitting = sitting;
             await TickAsync();
             await TickAfterAsync(2);
             var afterFirst = Session.Character.Mp;
@@ -178,7 +168,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             });
             Session.Character.MaxMp = 100_000;
             Session.Character.Mp = 1;
-            Session.Character.IsSitting = true;
             World.Clock.Advance(Duration.FromSeconds(4));
             await Session.Character.MapInstance.Executor.RunAsync(() => Regeneration.RegenerateAsync(Session.Character));
             return Session.Character.Mp;
