@@ -96,6 +96,40 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task APortalToItsOwnMapIsNotStored()
+        {
+            var packets = new List<IPacket>
+            {
+                Captured.Arrival(3),
+                Captured.Portal(87, 6, 3, PortalType.MapPortal),
+                Captured.Portal(104, 87, 3, PortalType.MapPortal),
+            };
+
+            var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);
+            await parser.InsertPortalsAsync(packets);
+
+            Assert.IsFalse(_savedPortals.Any(p => p.SourceMapId == 3));
+        }
+
+        [TestMethod]
+        public async Task AStoredPortalToItsOwnMapIsDeleted()
+        {
+            List<int> deleted = [];
+            _portalDaoMock.Setup(x => x.LoadAll()).Returns(new List<PortalDto>
+            {
+                new() { PortalId = 41, SourceMapId = 3, SourceX = 87, SourceY = 6, DestinationMapId = 3, DestinationX = 104, DestinationY = 87 },
+            });
+            _portalDaoMock.Setup(x => x.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
+                .Callback<IEnumerable<int>>(ids => deleted.AddRange(ids))
+                .ReturnsAsync(new List<PortalDto>());
+
+            var parser = new PortalParser(_loggerMock.Object, _mapDaoMock.Object, _portalDaoMock.Object, _logLanguageMock.Object);
+            await parser.InsertPortalsAsync(new List<IPacket>());
+
+            CollectionAssert.AreEqual(new List<int> { 41 }, deleted);
+        }
+
+        [TestMethod]
         public async Task PortalParser_CreatesHardcodedPortals()
         {
             var packets = new List<IPacket>();
