@@ -149,6 +149,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ASkillPenaltyCardLowersItsSkill()
+        {
+            var stats = StatsWith(1000, Card(BCardEffect.AbsorptionAndPowerSkillDamageDecreasedSkill, 30, 1236),
+                Card(BCardEffect.AbsorptionAndPowerSkillCriticalDecreasedSkill, 10, 1236));
+
+            CollectionAssert.AreEqual(new[] { new SkillBonus(1236, -30, 0), new SkillBonus(1236, 0, -10) }, stats.SkillBonuses?.ToArray());
+        }
+
+        [TestMethod]
         public void OnlyTheNamedSkillGainsTheBonus()
         {
             var stats = Attacker with { CriticalChance = 5, SkillBonuses = [new SkillBonus(1236, 45, 20)] };
