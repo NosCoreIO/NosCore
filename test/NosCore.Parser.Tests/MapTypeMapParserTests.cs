@@ -52,7 +52,6 @@ namespace NosCore.Parser.Tests
         [DataRow((short)153, MapTypeType.Act42)]
         [DataRow((short)170, MapTypeType.Act51)]
         [DataRow((short)205, MapTypeType.Act52)]
-        [DataRow((short)229, MapTypeType.Act61)]
         [DataRow((short)240, MapTypeType.Act62)]
         [DataRow((short)260, MapTypeType.Act32)]
         [DataRow((short)261, MapTypeType.Oasis)]
@@ -74,6 +73,20 @@ namespace NosCore.Parser.Tests
 
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act4, MapTypeType.CitadelAngel }, TypesOf(130));
             CollectionAssert.AreEquivalent(new[] { MapTypeType.Act4, MapTypeType.CitadelDemon }, TypesOf(131));
+        }
+
+        [TestMethod]
+        public async Task HeavensGateAndHellsGateAreAct61MapsOfTheirSide()
+        {
+            GivenMaps(229, 232, 233, 236, 237);
+
+            await _parser.InsertMapTypeMapsAsync();
+
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(229));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61A }, TypesOf(232));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(233));
+            CollectionAssert.AreEquivalent(new[] { MapTypeType.Act61, MapTypeType.Act61D }, TypesOf(236));
+            CollectionAssert.AreEqual(new[] { MapTypeType.Act61 }, TypesOf(237));
         }
 
         [TestMethod]
