@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 return new IvnSubPacket
                 {
                     Slot = slot
-                }.ShapedFor(type);
+                };
             }
 
             return new IvnSubPacket
@@ -38,43 +38,12 @@ namespace NosCore.GameObject.Ecs.Extensions
                     : itemInstance.Amount,
                 UpgradeDesign = type == PocketType.Costume ? itemInstance.CostumeHours() : itemInstance.Upgrade,
                 SecondUpgrade = itemInstance is SpecialistInstance specialist ? specialist.SpStoneUpgrade : (byte)0
-            }.ShapedFor(type);
+            };
         }
 
         // A time-limited costume shows its whole validity until it is first worn, and 0 from then on.
         public static short CostumeHours(this IItemInstance item) =>
             item.ItemDeleteTime == null && item.Item.ItemValidTime > 0 ? (short)(item.Item.ItemValidTime / 3600) : (short)0;
-
-        // The client reads a different number of item fields per pocket: equipment all seven, specialist cards
-        // and costumes five, the other pockets four in a one-slot ivn and three in a whole-pocket inv.
-        public static IvnSubPacket ShapedFor(this IvnSubPacket packet, PocketType type)
-        {
-            if (type == PocketType.Equipment)
-            {
-                return packet;
-            }
-
-            packet.Unknown5 = null;
-            packet.Unknown6 = null;
-            if (type is PocketType.Specialist or PocketType.Costume)
-            {
-                return packet;
-            }
-
-            packet.SecondUpgrade = null;
-            return packet;
-        }
-
-        public static IvnSubPacket ShapedForInv(this IvnSubPacket packet, PocketType type)
-        {
-            packet.ShapedFor(type);
-            if (type is not (PocketType.Equipment or PocketType.Specialist or PocketType.Costume))
-            {
-                packet.UpgradeDesign = null;
-            }
-
-            return packet;
-        }
 
         public static WarehouseSubPacket GenerateWarehouseSubPacket(this IItemInstance? itemInstance, short slot)
         {
