@@ -15,6 +15,9 @@ using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.I18N;
+using NosCore.Core.I18N;
+using NosCore.Packets.ServerPackets.UI;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BlackListService
@@ -24,13 +27,33 @@ namespace NosCore.GameObject.Services.BlackListService
         Task BlacklistAsync(ClientSession session, string characterName);
 
         Task BlacklistAsync(ClientSession session, BlInsPacket request);
+
+        Task UnblacklistAsync(ClientSession session, long characterId);
     }
 
     public class BlacklistRequestService(IBlacklistHub blacklistHttpClient, IBlacklistCacheService blacklistCache,
             ISessionRegistry sessionRegistry, ILogger<BlacklistRequestService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguageLocalizer)
         : IBlacklistRequestService
     {
+        public async Task UnblacklistAsync(ClientSession session, long characterId)
+        {
+            var list = await blacklistHttpClient.GetBlacklistedAsync(session.Character.VisualId);
+            var relation = list.FirstOrDefault(s => s.CharacterId == characterId);
+            if (relation == null)
+            {
+                await session.SendPacketAsync(new InfoPacket
+                {
+                    Message = gameLanguageLocalizer[LanguageKey.NOT_IN_BLACKLIST, session.Account.Language]
+                });
+                return;
+            }
+
+            await blacklistHttpClient.DeleteAsync(relation.CharacterRelationId);
+            blacklistCache.Invalidate(session.Character.VisualId);
+            await session.SendPacketAsync(await session.Character.GenerateBlinitAsync(blacklistHttpClient));
+        }
+
         public Task BlacklistAsync(ClientSession session, string characterName)
         {
             if (!sessionRegistry.TryGetCharacter(s => s.Name == characterName, out var target))

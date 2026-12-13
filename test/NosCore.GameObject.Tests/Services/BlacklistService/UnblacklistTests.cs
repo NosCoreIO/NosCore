@@ -20,7 +20,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
-using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -33,16 +32,15 @@ using System.Linq;
 using System.Linq.Expressions;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Friend
+namespace NosCore.GameObject.Tests.Services.BlacklistService
 {
     [TestClass]
-    public class BlDelPacketHandlerTests
+    public class UnblacklistTests
     {
         private TestWorld World;
-        private static readonly ILogger<BlDelPacketHandlerTests> Logger = new Mock<ILogger<BlDelPacketHandlerTests>>().Object;
-        private BlacklistService BlackListController;
+        private NosCore.GameObject.Services.BlackListService.BlacklistService BlackListController;
         private Mock<IBlacklistHub> BlackListHttpClient;
-        private BlDelPacketHandler BlDelPacketHandler;
+        private NosCore.GameObject.Services.BlackListService.BlacklistRequestService BlacklistRequests;
         private Mock<IDao<CharacterDto, long>> CharacterDao;
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
         private Mock<IPubSubHub> ConnectedAccountHttpClient;
@@ -69,9 +67,9 @@ namespace NosCore.PacketHandlers.Tests.Friend
                 });
             BlackListHttpClient = World.BlacklistHub;
             BlacklistCache = World.Freeze<Mock<IBlacklistCacheService>>();
-            BlDelPacketHandler = World.Create<BlDelPacketHandler>();
+            BlacklistRequests = World.Create<NosCore.GameObject.Services.BlackListService.BlacklistRequestService>();
             CharacterDao = World.Freeze<Mock<IDao<CharacterDto, long>>>();
-            BlackListController = World.Create<BlacklistService>();
+            BlackListController = World.Create<NosCore.GameObject.Services.BlackListService.BlacklistService>();
             BlackListHttpClient.Setup(s => s.GetBlacklistedAsync(It.IsAny<long>()))
                 .Returns((long id) => BlackListController.GetBlacklistedListAsync(id));
             BlackListHttpClient.Setup(s => s.DeleteAsync(It.IsAny<Guid>()))
@@ -176,12 +174,12 @@ namespace NosCore.PacketHandlers.Tests.Friend
 
         private async Task DeletingFromBlacklist()
         {
-            await BlDelPacketHandler.ExecuteAsync(new BlDelPacket { CharacterId = 2 }, Session);
+            await BlacklistRequests.UnblacklistAsync(Session, 2);
         }
 
         private async Task DeletingTargetFromBlacklist()
         {
-            await BlDelPacketHandler.ExecuteAsync(new BlDelPacket { CharacterId = TargetCharacterId }, Session);
+            await BlacklistRequests.UnblacklistAsync(Session, TargetCharacterId);
         }
 
         private void BlacklistShouldBeEmpty()

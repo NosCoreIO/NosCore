@@ -8,31 +8,33 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
 using NosCore.Dao.Interfaces;
-using NosCore.Data.CommandPackets;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.FriendService;
-using NosCore.PacketHandlers.Friend;
+using NosCore.GameObject.Services.BlackListService;
+using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 using SpecLight;
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Shared.I18N;
 
-namespace NosCore.PacketHandlers.Tests.Friend
+namespace NosCore.GameObject.Tests.Services.BlacklistService
 {
     [TestClass]
-    public class FlPacketHandlerTests
+    public class BlacklistByNameTests
     {
         private TestWorld World;
+        private static readonly ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry> Logger = new Mock<ILogger<NosCore.GameObject.Services.BroadcastService.SessionRegistry>>().Object;
+        private NosCore.GameObject.Services.BlackListService.BlacklistRequestService BlacklistRequests;
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
-        private FlCommandPacketHandler FlPacketHandler;
         private ClientSession Session;
 
         [TestInitialize]
@@ -40,6 +42,8 @@ namespace NosCore.PacketHandlers.Tests.Friend
         {
             World = await TestWorld.CreateAsync();
             CharacterRelationDao = World.CharacterRelationDao;
+            Session = await World.CreateSessionAsync();
+
             World.ChannelHub.Setup(s => s.GetCommunicationChannels())
                 .ReturnsAsync(new List<ChannelInfo>(){
                     new ChannelInfo
@@ -49,28 +53,31 @@ namespace NosCore.PacketHandlers.Tests.Friend
                         Id = 1
                     }
                 });
-            Session = await World.CreateSessionAsync();
-            FlPacketHandler = new FlCommandPacketHandler(World.Create<NosCore.GameObject.Services.FriendService.FriendRequestService>());
+            World.PubSubHub.Setup(s => s.GetSubscribersAsync())
+                .ReturnsAsync(new List<Subscriber>(){
+                    new Subscriber
+                    {
+                        ChannelId = 1, ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
+                    }
+                });
+            BlacklistRequests = World.Create<NosCore.GameObject.Services.BlackListService.BlacklistRequestService>();
         }
 
         [TestMethod]
-        public async Task AddingDistantFriendShouldCreateRelation()
+        public async Task BlacklistingDistantPlayerByNameShouldSucceed()
         {
-            await new Spec("Adding distant friend should create relation")
-                .GivenAsync(TargetPlayerIsOnlineAndFriendRequestExists)
-                .WhenAsync(AddingFriendByName)
-                .ThenAsync(FriendRelationShouldExist)
+            await new Spec("Blacklisting distant player by name should succeed")
+                .GivenAsync(TargetPlayerIsOnline)
+                .WhenAsync(BlacklistingTargetByName)
+                .ThenAsync(BlockedRelationShouldExist)
                 .ExecuteAsync();
         }
 
         private ClientSession TargetSession;
 
-        private async Task TargetPlayerIsOnlineAndFriendRequestExists()
+        private async Task TargetPlayerIsOnline()
         {
             TargetSession = await World.CreateSessionAsync();
-            var friendRequestHolder = World.Create<FriendRequestRegistry>();
-            friendRequestHolder.RegisterRequest(Guid.NewGuid(),
-                TargetSession.Character.CharacterId, Session.Character.CharacterId);
             World.PubSubHub.Setup(s => s.GetSubscribersAsync())
                 .ReturnsAsync(new List<Subscriber>(){
                     new Subscriber
@@ -82,27 +89,25 @@ namespace NosCore.PacketHandlers.Tests.Friend
                         ChannelId = 1, ConnectedCharacter = new Character { Id = Session.Character.CharacterId }
                     }
                 });
-            var friend = new FriendService(NullLogger<FriendService>.Instance, CharacterRelationDao, World.CharacterDao,
-                friendRequestHolder, World.PubSubHub.Object, World.ChannelHub.Object, World.LogLanguageLocalizer);
-            World.FriendHub.Setup(s => s.AddFriendAsync(It.IsAny<FriendShipRequest>()))
-                .Returns(friend.AddFriendAsync(Session.Character.CharacterId,
-                    TargetSession.Character.VisualId,
-                    FinsPacketType.Accepted));
+            var blacklist = new NosCore.GameObject.Services.BlackListService.BlacklistService(World.PubSubHub.Object, World.ChannelHub.Object,
+                CharacterRelationDao, World.CharacterDao);
+            World.BlacklistHub.Setup(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>()))
+                .Returns(blacklist.BlacklistPlayerAsync(Session.Character.CharacterId, TargetSession.Character.VisualId));
         }
 
-        private async Task AddingFriendByName()
+        private async Task BlacklistingTargetByName()
         {
-            await FlPacketHandler.ExecuteAsync(new FlCommandPacket { CharacterName = TargetSession.Character.Name }, Session);
+            await BlacklistRequests.BlacklistAsync(Session, TargetSession.Character.Name);
         }
 
-        private async Task FriendRelationShouldExist()
+        private async Task BlockedRelationShouldExist()
         {
             var characterId = Session.Character.CharacterId;
             var targetCharacterId = TargetSession.Character.CharacterId;
             var result = await CharacterRelationDao.FirstOrDefaultAsync(s =>
                 s.CharacterId == characterId &&
                 s.RelatedCharacterId == targetCharacterId &&
-                s.RelationType == CharacterRelationType.Friend);
+                s.RelationType == CharacterRelationType.Blocked);
             Assert.IsNotNull(result);
         }
     }

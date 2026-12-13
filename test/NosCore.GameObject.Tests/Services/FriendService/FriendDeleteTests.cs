@@ -20,7 +20,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FriendService;
-using NosCore.PacketHandlers.Friend;
 using NosCore.Packets.ClientPackets.Relations;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -34,10 +33,10 @@ using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Character = NosCore.Data.WebApi.Character;
 
-namespace NosCore.PacketHandlers.Tests.Friend
+namespace NosCore.GameObject.Tests.Services.FriendService
 {
     [TestClass]
-    public class FDelPacketHandlerTests
+    public class FriendDeleteTests
     {
         private TestWorld World;
         private Mock<IChannelHub> ChannelHttpClient;
@@ -45,8 +44,8 @@ namespace NosCore.PacketHandlers.Tests.Friend
         private IDao<CharacterRelationDto, Guid> CharacterRelationDao;
         private Mock<IPubSubHub> ConnectedAccountHttpClient;
         private Mock<IChannelHub> ChannelHub;
-        private FdelPacketHandler FDelPacketHandler;
-        private FriendService FriendController;
+        private NosCore.GameObject.Services.FriendService.FriendRequestService FriendRequests;
+        private NosCore.GameObject.Services.FriendService.FriendService FriendController;
         private Mock<IFriendHub> FriendHttpClient;
         private ClientSession Session;
 
@@ -69,10 +68,11 @@ namespace NosCore.PacketHandlers.Tests.Friend
                     }
                 });
             FriendHttpClient = World.FriendHub;
-            FDelPacketHandler = new FdelPacketHandler(FriendHttpClient.Object, ChannelHttpClient.Object,
-                World.PubSubHub.Object, World.GameLanguageLocalizer, World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>());
+            FriendRequests = new NosCore.GameObject.Services.FriendService.FriendRequestService(FriendHttpClient.Object, ChannelHttpClient.Object,
+                World.PubSubHub.Object, World.Create<NosCore.GameObject.Services.BroadcastService.SessionRegistry>(), World.Clock,
+                World.GameLanguageLocalizer);
             CharacterDao = new Mock<IDao<CharacterDto, long>>();
-            FriendController = new FriendService(NullLogger<FriendService>.Instance, CharacterRelationDao, CharacterDao.Object,
+            FriendController = new NosCore.GameObject.Services.FriendService.FriendService(NullLogger<NosCore.GameObject.Services.FriendService.FriendService>.Instance, CharacterRelationDao, CharacterDao.Object,
                 World.Create<FriendRequestRegistry>(), ConnectedAccountHttpClient.Object, ChannelHub.Object, World.LogLanguageLocalizer);
             FriendHttpClient.Setup(s => s.GetFriendsAsync(It.IsAny<long>()))
                 .Returns((long id) => FriendController.GetFriendsAsync(id));
@@ -190,12 +190,12 @@ namespace NosCore.PacketHandlers.Tests.Friend
 
         private async Task DeletingFriend()
         {
-            await FDelPacketHandler.ExecuteAsync(new FdelPacket { CharacterId = 2 }, Session);
+            await FriendRequests.DeleteAsync(Session, 2);
         }
 
         private async Task DeletingTargetFriend()
         {
-            await FDelPacketHandler.ExecuteAsync(new FdelPacket { CharacterId = TargetCharacterId }, Session);
+            await FriendRequests.DeleteAsync(Session, TargetCharacterId);
         }
 
         private void NoRelationsShouldExist()
