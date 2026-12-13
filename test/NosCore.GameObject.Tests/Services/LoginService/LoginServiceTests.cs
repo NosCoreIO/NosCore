@@ -145,6 +145,19 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         }
 
         [TestMethod]
+        public async Task AServerWithoutCharactersIsLeftOutOfTheCounts()
+        {
+            await new Spec("A server without characters is left out of the counts")
+                .Given(AWorldChannel_On_, 1, (byte)1)
+                .And(AWorldChannel_On_, 2, (byte)2)
+                .AndAsync(TheAccountHasCharactersOnlyOnServer2Async)
+                .WhenAsync(LoggingInAsync)
+                .Then(Server_ShouldCount_Characters, (byte)2, (byte)1)
+                .And(Server_ShouldNotBeCounted, (byte)1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheChosenLanguageIsStoredOnTheAccount()
         {
             await new Spec("The chosen language is stored on the account")
@@ -292,7 +305,12 @@ namespace NosCore.GameObject.Tests.Services.LoginService
         }
 
         private void Server_ShouldCount_Characters(byte serverId, byte count) =>
-            Assert.AreEqual(count, TheServerList().ServerCharacters[serverId].CharacterCount);
+            Assert.AreEqual(count, TheServerList().ServerCharacters.Single(s => s.WorldId == serverId).CharacterCount);
+
+        private void Server_ShouldNotBeCounted(byte serverId) =>
+            Assert.IsFalse(TheServerList().ServerCharacters.Any(s => s.WorldId == serverId));
+
+        private async Task TheAccountHasCharactersOnlyOnServer2Async() => await AddCharacterAsync(104, 2, CharacterState.Active);
 
         private async Task TheStoredLanguageShouldBe_Async(RegionType language)
         {

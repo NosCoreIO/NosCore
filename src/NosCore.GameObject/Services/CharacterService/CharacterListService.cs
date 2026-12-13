@@ -80,13 +80,15 @@ namespace NosCore.GameObject.Services.CharacterService
                     {
                         equipment.GetValueOrDefault(EquipmentType.Hat)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Armor)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.WeaponSkin)?.LookVNum() ??
                         equipment.GetValueOrDefault(EquipmentType.MainWeapon)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.SecondaryWeapon)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Mask)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.Fairy)?.LookVNum(),
                         equipment.GetValueOrDefault(EquipmentType.CostumeSuit)?.LookVNum(),
-                        equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum()
+                        equipment.GetValueOrDefault(EquipmentType.CostumeHat)?.LookVNum(),
+                        equipment.GetValueOrDefault(EquipmentType.WeaponSkin)?.LookVNum(),
+                        equipment.GetValueOrDefault(EquipmentType.WingSkin)?.LookVNum(),
+                        equipment.GetValueOrDefault(EquipmentType.MiniPet)?.LookVNum()
                     },
                     JobLevel = character.JobLevel,
                     QuestCompletion = 1,

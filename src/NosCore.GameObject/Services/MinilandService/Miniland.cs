@@ -36,8 +36,6 @@ namespace NosCore.GameObject.Services.MinilandService
                 WelcomeMusicInfo = WelcomeMusicInfo,
                 DailyVisitCount = DailyVisitCount,
                 VisitCount = VisitCount,
-                Unknown2 = 0,
-                Unknown3 = 0,
                 MinilandPoint = MinilandPoint,
                 MinilandState = State,
                 MinilandWelcomeMessage = MinilandMessage ?? "", //todo this has a default value in number in the new mlinfo
