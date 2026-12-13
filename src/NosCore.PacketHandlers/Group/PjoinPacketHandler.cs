@@ -4,31 +4,22 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.Group;
+using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
-using NosCore.Networking;
-using NosCore.Packets.Enumerations;
-using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
-using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
-using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Group
 {
     public class PjoinPacketHandler(ILogger<PjoinPacketHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry, IGroupInviteService groupInviteService,
-            IReturnPointShareService returnPointShareService, ICoupleBuffService coupleBuffService,
-            IGroupLootService groupLootService)
+            IReturnPointShareService returnPointShareService)
         : PacketHandler<PjoinPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PjoinPacket pjoinPacket, ClientSession clientSession)
@@ -36,7 +27,7 @@ namespace NosCore.PacketHandlers.Group
             var character = clientSession.Character;
             if (pjoinPacket.RequestType == GroupRequestType.Sharing)
             {
-                await ShareAsync(character);
+                await returnPointShareService.ShareAsync(character);
                 return;
             }
 
@@ -53,114 +44,21 @@ namespace NosCore.PacketHandlers.Group
                     await groupInviteService.InviteAsync(character, target);
                     break;
                 case GroupRequestType.Accepted:
-                    await AcceptAsync(character, target);
+                    await groupInviteService.AcceptAsync(character, target);
                     break;
                 case GroupRequestType.Declined:
-                    if (groupInviteService.TakeInvite(target, character.CharacterId))
-                    {
-                        await target.SendPacketAsync(target.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, character.Name ?? ""));
-                    }
-
+                    await groupInviteService.DeclineAsync(character, target);
                     break;
                 case GroupRequestType.AcceptedShare:
-                    await AcceptShareAsync(character, target);
+                    await returnPointShareService.AcceptAsync(character, target);
                     break;
                 case GroupRequestType.DeclinedShare:
-                    if (!returnPointShareService.TakeOffer(target, character.CharacterId))
-                    {
-                        return;
-                    }
-
-                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RefusedSharePointOfReturn));
-                    await target.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.SomeoneRefusedToSharePointOfReturn,
-                        1, character.Name ?? ""));
+                    await returnPointShareService.DeclineAsync(character, target);
                     break;
                 default:
                     logger.LogError(logLanguage[LogLanguageKey.GROUPREQUESTTYPE_UNKNOWN]);
                     break;
             }
-        }
-
-        private async Task AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
-        {
-            var result = await groupInviteService.AcceptAsync(invited, inviter);
-            switch (result.Outcome)
-            {
-                case GroupAcceptOutcome.GroupFull:
-                    await invited.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
-                    await inviter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
-                    return;
-                case GroupAcceptOutcome.Ignored:
-                    return;
-            }
-
-            if (result.Joiner is { } joiner)
-            {
-                await groupLootService.WelcomeAsync(joiner, result.Outcome == GroupAcceptOutcome.Formed, inviter);
-            }
-
-            var group = invited.Group;
-            foreach (var member in group.Values.Select(s => s.Item2))
-            {
-                if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var session))
-                {
-                    await session.SendPacketAsync(session.GeneratePinit());
-                    await session.SendPacketsAsync(group.GeneratePst().Where(p => p.VisualId != session.VisualId));
-                }
-            }
-
-            await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
-            await coupleBuffService.RefreshAsync(group.Values.Select(s => s.Item2));
-        }
-
-        private async Task ShareAsync(PlayerComponentBundle sharer)
-        {
-            if (sharer.Group.Count == 1)
-            {
-                return;
-            }
-
-            if (!returnPointShareService.HasReturnPoint(sharer))
-            {
-                await sharer.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CantSharePoint));
-                return;
-            }
-
-            await sharer.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.RequestedSharePointOfReturn));
-            await Task.WhenAll(returnPointShareService.Offer(sharer).Select(member => member.SendPacketAsync(new Dlgi2Packet
-            {
-                Question = Game18NConstString.ConfirmSetPointOfReturn,
-                ArgumentType = 1,
-                Game18NArguments = { sharer.Name ?? "" },
-                YesPacket = new PjoinPacket
-                {
-                    CharacterId = sharer.CharacterId,
-                    RequestType = GroupRequestType.AcceptedShare
-                },
-                NoPacket = new PjoinPacket
-                {
-                    CharacterId = sharer.CharacterId,
-                    RequestType = GroupRequestType.DeclinedShare
-                }
-            })));
-        }
-
-        private async Task AcceptShareAsync(PlayerComponentBundle member, PlayerComponentBundle sharer)
-        {
-            if (member.Group.Count == 1 || !returnPointShareService.TakeOffer(sharer, member.CharacterId))
-            {
-                return;
-            }
-
-            if (!returnPointShareService.Accept(member, sharer))
-            {
-                await member.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CantSharePoint));
-                return;
-            }
-
-            await member.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ChangedSamePointOfReturn));
-            await sharer.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.SomeoneChangedPointOfReturn,
-                1, member.Name ?? ""));
         }
     }
 }

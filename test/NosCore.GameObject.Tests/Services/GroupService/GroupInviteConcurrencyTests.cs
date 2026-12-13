@@ -17,7 +17,6 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking.SessionGroup;
-using NosCore.PacketHandlers.Group;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.ServerPackets.Groups;
@@ -25,16 +24,16 @@ using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using GroupOfPlayers = NosCore.GameObject.Services.GroupService.Group;
 
-namespace NosCore.PacketHandlers.Tests.Group
+namespace NosCore.GameObject.Tests.Services.GroupService
 {
     [TestClass]
-    public class PJoinConcurrencyTests
+    public class GroupInviteConcurrencyTests
     {
         private TestWorld World;
         private const int Contenders = 6;
 
         private readonly List<ClientSession> _sessions = new();
-        private PjoinPacketHandler _handler;
+        private GroupInviteService _invites;
         private ISessionGroupFactory _groups;
 
         [TestInitialize]
@@ -49,7 +48,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             var groups = new Mock<ISessionGroupFactory>();
             groups.Setup(g => g.Create()).Returns(() => new Mock<ISessionGroup>().Object);
             _groups = groups.Object;
-            _handler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
+            _invites = World.UseReal<IGroupLootService, GroupLootService>().Create<GroupInviteService>();
         }
 
         private void EveryoneAlone()
@@ -66,11 +65,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             inviter.Character.GroupRequestCharacterIds.TryAdd(invited.Character.CharacterId, World.Clock.GetCurrentInstant());
 
         private Task AcceptsAsync(ClientSession invited, ClientSession inviter) =>
-            _handler.ExecuteAsync(new PjoinPacket
-            {
-                RequestType = GroupRequestType.Accepted,
-                CharacterId = inviter.Character.CharacterId,
-            }, invited);
+            _invites.AcceptAsync(invited.Character, inviter.Character);
 
         private async Task EveryoneAcceptsAtOnceAsync(ClientSession inviter, IEnumerable<ClientSession> invited)
         {

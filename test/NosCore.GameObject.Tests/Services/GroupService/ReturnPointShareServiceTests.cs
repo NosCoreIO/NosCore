@@ -4,17 +4,16 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core.Services.IdService;
 using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup;
-using NosCore.PacketHandlers.Group;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
@@ -25,14 +24,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Group
+namespace NosCore.GameObject.Tests.Services.GroupService
 {
     [TestClass]
-    public class PJoinEdgeCaseTests
+    public class ReturnPointShareServiceTests
     {
         private TestWorld World;
         private readonly List<ClientSession> _sessions = new();
-        private PjoinPacketHandler _handler;
+        private ReturnPointShareService _shares;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,25 +50,13 @@ namespace NosCore.PacketHandlers.Tests.Group
                 _sessions.Add(session);
             }
 
-            _handler = World.UseReal<IRespawnService, RespawnService>().UseReal<IGroupLootService, GroupLootService>().UseReal<IGroupInviteService, GroupInviteService>().UseReal<IReturnPointShareService, ReturnPointShareService>().Create<PjoinPacketHandler>();
+            _shares = World.UseReal<IRespawnService, RespawnService>().Create<ReturnPointShareService>();
         }
 
         private static RespawnService Respawns() => new(new(), new(), new(), new RandomProvider());
 
-        private Task SendAsync(int from, GroupRequestType type, long characterId) =>
-            _handler.ExecuteAsync(new PjoinPacket { RequestType = type, CharacterId = characterId }, _sessions[from]);
-
-        private Task SendAsync(int from, GroupRequestType type, int to) => SendAsync(from, type, _sessions[to].Character.CharacterId);
-
-        private async Task PartyAsync(int leader, int member)
-        {
-            _sessions[leader].Character.GroupRequestCharacterIds.TryAdd(_sessions[member].Character.CharacterId, World.Clock.GetCurrentInstant());
-            await SendAsync(member, GroupRequestType.Accepted, leader);
-            foreach (var session in _sessions)
-            {
-                session.LastPackets.Clear();
-            }
-        }
+        private void Party(int leader, int member) =>
+            _sessions[member].Character.JoinGroup(_sessions[leader].Character.Group);
 
         private void SharerOffered(int sharer, int member) =>
             _sessions[sharer].Character.ReturnPointShareCharacterIds.TryAdd(_sessions[member].Character.CharacterId, _sessions[member].Character.CharacterId);
@@ -77,44 +64,51 @@ namespace NosCore.PacketHandlers.Tests.Group
         private Game18NConstString? LastInfo(int session) => _sessions[session].LastPackets.OfType<InfoiPacket>().LastOrDefault()?.Message;
 
         [TestMethod]
-        public async Task InvitingSomeoneWhoIsNotOnlineDoesNothing()
+        public async Task AcceptingASharedPointOfReturnTakesTheSharersOne()
         {
-            await SendAsync(0, GroupRequestType.Invited, 999_999L);
+            Party(0, 1);
+            Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
 
-            Assert.IsFalse(_sessions[0].LastPackets.Any());
+            await _shares.ShareAsync(_sessions[0].Character);
+            await _shares.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
+
+            Assert.AreEqual(((short)1, (short)80, (short)116), Respawns().GetReturnPoint(_sessions[1].Character, 1));
+        }
+
+        [TestMethod]
+        public async Task TheOneWhoTakesASharedPointReadsItAcrossTheScreen()
+        {
+            Party(0, 1);
+            Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
+
+            await _shares.ShareAsync(_sessions[0].Character);
+            await _shares.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.ChangedSamePointOfReturn },
+                _sessions[1].LastPackets.OfType<MsgiPacket>().Last());
+        }
+
+        [TestMethod]
+        public async Task SharingAPointOfReturnInvitesNobodyIntoTheParty()
+        {
+            Party(0, 1);
+            Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
+
+            await _shares.ShareAsync(_sessions[0].Character);
+
             Assert.IsTrue(_sessions[0].Character.GroupRequestCharacterIds.IsEmpty);
+            Assert.AreEqual(Game18NConstString.ConfirmSetPointOfReturn, _sessions[1].LastPackets.OfType<Dlgi2Packet>().Single().Question);
         }
 
         [TestMethod]
-        public async Task InvitingYourselfDoesNothing()
+        public async Task SharingWithoutAPointOfReturnAsksNobody()
         {
-            await SendAsync(0, GroupRequestType.Invited, 0);
+            Party(0, 1);
 
-            Assert.IsFalse(_sessions[0].LastPackets.Any());
-            Assert.IsTrue(_sessions[0].Character.GroupRequestCharacterIds.IsEmpty);
-        }
+            await _shares.ShareAsync(_sessions[0].Character);
 
-        [TestMethod]
-        public async Task InvitingAMemberOfAFullPartyIsRefused()
-        {
-            await PartyAsync(0, 1);
-            await PartyAsync(0, 2);
-
-            await SendAsync(3, GroupRequestType.Invited, 0);
-
-            Assert.AreEqual(Game18NConstString.GroupIsFull, LastInfo(3));
-        }
-
-        [TestMethod]
-        public async Task TwoPartiesCannotInviteEachOther()
-        {
-            await PartyAsync(0, 1);
-            await PartyAsync(2, 3);
-
-            await SendAsync(0, GroupRequestType.Invited, 2);
-
-            Assert.AreEqual(Game18NConstString.AlreadyInAnotherGroup, LastInfo(0));
-            Assert.IsFalse(_sessions[2].LastPackets.OfType<Dlgi2Packet>().Any());
+            Assert.AreEqual(Game18NConstString.CantSharePoint, LastInfo(0));
+            Assert.IsFalse(_sessions[1].LastPackets.OfType<Dlgi2Packet>().Any());
         }
 
         [TestMethod]
@@ -122,7 +116,7 @@ namespace NosCore.PacketHandlers.Tests.Group
         {
             Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
 
-            await SendAsync(0, GroupRequestType.Sharing, 0L);
+            await _shares.ShareAsync(_sessions[0].Character);
 
             Assert.IsFalse(_sessions[0].LastPackets.Any());
         }
@@ -130,10 +124,10 @@ namespace NosCore.PacketHandlers.Tests.Group
         [TestMethod]
         public async Task TakingAPointThatWasNotOfferedDoesNothing()
         {
-            await PartyAsync(0, 1);
+            Party(0, 1);
             Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
 
-            await SendAsync(1, GroupRequestType.AcceptedShare, 0);
+            await _shares.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
 
             Assert.IsNull(Respawns().GetReturnPoint(_sessions[1].Character, 1));
             Assert.IsFalse(_sessions[1].LastPackets.Any());
@@ -145,7 +139,7 @@ namespace NosCore.PacketHandlers.Tests.Group
             Respawns().SetReturnPoint(_sessions[0].Character, 1, 80, 116);
             SharerOffered(0, 1);
 
-            await SendAsync(1, GroupRequestType.AcceptedShare, 0);
+            await _shares.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
 
             Assert.IsNull(Respawns().GetReturnPoint(_sessions[1].Character, 1));
             Assert.IsFalse(_sessions[1].LastPackets.Any());
@@ -154,10 +148,10 @@ namespace NosCore.PacketHandlers.Tests.Group
         [TestMethod]
         public async Task TakingAnOfferedPointTheSharerNoLongerHasIsRefused()
         {
-            await PartyAsync(0, 1);
+            Party(0, 1);
             SharerOffered(0, 1);
 
-            await SendAsync(1, GroupRequestType.AcceptedShare, 0);
+            await _shares.AcceptAsync(_sessions[1].Character, _sessions[0].Character);
 
             Assert.AreEqual(Game18NConstString.CantSharePoint, LastInfo(1));
         }
@@ -165,10 +159,10 @@ namespace NosCore.PacketHandlers.Tests.Group
         [TestMethod]
         public async Task RefusingASharedPointTellsBothSides()
         {
-            await PartyAsync(0, 1);
+            Party(0, 1);
             SharerOffered(0, 1);
 
-            await SendAsync(1, GroupRequestType.DeclinedShare, 0);
+            await _shares.DeclineAsync(_sessions[1].Character, _sessions[0].Character);
 
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.RefusedSharePointOfReturn },
                 _sessions[1].LastPackets.OfType<MsgiPacket>().Single());
@@ -185,9 +179,9 @@ namespace NosCore.PacketHandlers.Tests.Group
         [TestMethod]
         public async Task RefusingAPointThatWasNotOfferedDoesNothing()
         {
-            await PartyAsync(0, 1);
+            Party(0, 1);
 
-            await SendAsync(1, GroupRequestType.DeclinedShare, 0);
+            await _shares.DeclineAsync(_sessions[1].Character, _sessions[0].Character);
 
             Assert.IsFalse(_sessions[0].LastPackets.Any());
             Assert.IsFalse(_sessions[1].LastPackets.Any());

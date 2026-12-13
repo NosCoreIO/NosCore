@@ -5,6 +5,7 @@
 //
 
 using System;
+using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Core.Services.IdService;
@@ -13,7 +14,9 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -21,7 +24,8 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService;
 
-public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub, IIdService<Group> groupIdService)
+public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub, IIdService<Group> groupIdService,
+        ISessionRegistry sessionRegistry, IGroupLootService groupLootService, ICoupleBuffService coupleBuffService)
     : IGroupInviteService, ISingletonService
 {
     public static readonly Duration InviteLifetime = Duration.FromSeconds(30);
@@ -130,11 +134,52 @@ public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub,
         inviter.LastGroupRequest = now;
     }
 
-    public bool TakeInvite(PlayerComponentBundle inviter, long invitedId) =>
+    private bool TakeInvite(PlayerComponentBundle inviter, long invitedId) =>
         inviter.GroupRequestCharacterIds.TryRemove(invitedId, out var invitedAt)
         && clock.GetCurrentInstant() - invitedAt <= InviteLifetime;
 
     public async Task<GroupAcceptResult> AcceptAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
+    {
+        var result = await JoinAsync(invited, inviter);
+        switch (result.Outcome)
+        {
+            case GroupAcceptOutcome.GroupFull:
+                await invited.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
+                await inviter.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.GroupIsFull));
+                return result;
+            case GroupAcceptOutcome.Ignored:
+                return result;
+        }
+
+        if (result.Joiner is { } joiner)
+        {
+            await groupLootService.WelcomeAsync(joiner, result.Outcome == GroupAcceptOutcome.Formed, inviter);
+        }
+
+        var group = invited.Group;
+        foreach (var member in group.Values.Select(s => s.Item2))
+        {
+            if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var session))
+            {
+                await session.SendPacketAsync(session.GeneratePinit());
+                await session.SendPacketsAsync(group.GeneratePst().Where(p => p.VisualId != session.VisualId));
+            }
+        }
+
+        await invited.MapInstance.SendPacketAsync(group.GeneratePidx(invited));
+        await coupleBuffService.RefreshAsync(group.Values.Select(s => s.Item2));
+        return result;
+    }
+
+    public async Task DeclineAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
+    {
+        if (TakeInvite(inviter, invited.CharacterId))
+        {
+            await inviter.SendPacketAsync(inviter.GenerateSayi2(SayColorType.Yellow, Game18NConstString.GroupInviteRejected, 1, invited.Name ?? ""));
+        }
+    }
+
+    private async Task<GroupAcceptResult> JoinAsync(PlayerComponentBundle invited, PlayerComponentBundle inviter)
     {
         // Accepts are taken one at a time across the server: the checks below read two groups and
         // the joins write them, so two accepts at once could both take the last place, or both
