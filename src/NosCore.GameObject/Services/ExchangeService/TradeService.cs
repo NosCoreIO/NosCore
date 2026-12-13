@@ -314,17 +314,15 @@ namespace NosCore.GameObject.Services.ExchangeService
                         PocketType = value.PocketType,
                         ItemVnum = item.ItemInstance.ItemVNum,
                         Upgrade = item.ItemInstance.Upgrade,
-                        AmountOrRare = value.PocketType == PocketType.Equipment ? item.ItemInstance.Rare : value.Amount
+                        AmountOrRare = value.PocketType == PocketType.Equipment ? item.ItemInstance.Rare : value.Amount,
+                        Unknown = value.PocketType == PocketType.Equipment ? (byte)0 : null,
+                        Unknown2 = value.PocketType == PocketType.Equipment ? (byte)0 : null
                     };
 
 
                     subPacketList.Add(subPacket);
                     i++;
                 }
-            }
-            else
-            {
-                subPacketList.Add(new ServerExcListSubPacket { ExchangeSlot = null });
             }
 
             if (!exchangeService.SetOffer(character, gold, bankGold * BankUnits.GoldPerUnit, offer))
