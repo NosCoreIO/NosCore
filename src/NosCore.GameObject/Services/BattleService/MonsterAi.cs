@@ -259,7 +259,8 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         return await StepAlongPathAsync(entity, entity.FirstX, entity.FirstY, cellsToLeave: 0);
     }
 
-    // The basic cooldown counts fifths of a second, unlike a skill's cooldown.
+    // A monster's cooldowns, basic and skill alike, count fifths of a second where a player's skill
+    // cooldown counts tenths: no monster casts a skill again sooner than twice its Skill.dat cooldown.
     private const int BasicCooldownStepMs = 200;
 
     // Paced by the monster's basic cooldown whether it strikes with a skill or a plain blow.
@@ -499,7 +500,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
                 SkillVnum: dto.SkillVNum,
                 CastId: dto.CastId,
                 SkillRange: Reach(dto),
-                CooldownMs: Math.Max(200, dto.Cooldown * 100),
+                CooldownMs: Math.Max(BasicCooldownStepMs, dto.Cooldown * BasicCooldownStepMs),
                 CastTimeMs: dto.CastTime * 100,
                 Skill: dto,
                 MpCost: dto.MpCost);
