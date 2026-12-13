@@ -83,7 +83,8 @@ imports the data. It takes about a minute. Run it again after pulling: the serve
 migrate, and each of them stops with "The database is N migrations behind this build" when it
 meets an older schema. A change to what the parser imports needs the same run and has no
 such message. Running it again on a database it already filled is safe: it updates the game
-data in place.
+data in place. The current client data has no Russian language files, so the parser warns that each
+`_code_ru_*.txt` is missing and leaves those texts untranslated; that is expected.
 
 It also creates two accounts, both with the password `test`:
 
