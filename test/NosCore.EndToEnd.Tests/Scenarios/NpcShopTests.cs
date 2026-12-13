@@ -70,7 +70,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             new() { VisualType = VisualType.Npc, VisualId = WorldData.Grocer, Slot = slot, Amount = amount };
 
         private static SellPacket Sell(PocketType pocket, byte slot, short amount) =>
-            new() { Unknown1 = 0, Unknown2 = 0, Data = (short)pocket, Slot = slot, Amount = amount };
+            new() { VisualType = VisualType.Npc, VisualId = WorldData.Grocer, Data = (short)pocket, Slot = slot, Amount = amount, Unknown = 0 };
 
         private static readonly ShoppingPacket SecondShelf = new() { ShopType = 1, Unknown = 0, VisualType = VisualType.Npc, VisualId = WorldData.Grocer };
 
@@ -506,7 +506,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
                 await alice.SendAsync(Sell(PocketType.Etc, 0, 1));
 
-                await alice.ExpectSinceAsync(refused, Announced(Game18NConstString.MaxGoldReached), "the refusal");
+                await alice.ExpectSinceAsync(refused, Announced(Game18NConstString.CantSoldMaxGold), "the refusal");
                 Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(refused, Moves, TimeSpan.FromSeconds(1)), "nothing moves");
             }
 

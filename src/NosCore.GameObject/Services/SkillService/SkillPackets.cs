@@ -12,6 +12,13 @@ namespace NosCore.GameObject.Services.SkillService;
 
 public static class SkillPackets
 {
+    /// <summary>The class's two basic attacks, which every character of the class holds.</summary>
+    public static (short Primary, short Secondary) BasicSkills(this PlayerComponentBundle character)
+    {
+        var classByte = (byte)character.Class;
+        return ((short)(200 + 20 * classByte), (short)(201 + 20 * classByte));
+    }
+
     public static SkiPacket GenerateSki(this PlayerComponentBundle characterEntity, bool useSpecialist)
     {
         // The client takes the first listed skill for the basic attack, so passives go last.
@@ -21,12 +28,12 @@ public static class SkillPackets
             .ThenBy(s => s.Skill.CastId)
             .ToList();
 
-        var classByte = (byte)characterEntity.Class;
         var cardAttack = ordered.Count > 0 ? ordered[0].SkillVNum : (short)0;
+        var (primary, secondary) = characterEntity.BasicSkills();
         return new SkiPacket
         {
-            PrimarySkillVnum = useSpecialist ? cardAttack : (short)(200 + 20 * classByte),
-            SecondarySkillVnum = useSpecialist ? cardAttack : (short)(201 + 20 * classByte),
+            PrimarySkillVnum = useSpecialist ? cardAttack : primary,
+            SecondarySkillVnum = useSpecialist ? cardAttack : secondary,
             Skills = ordered.Select(s => (SkiSubPacket?)new SkiSubPacket
             {
                 SkillVnum = s.SkillVNum,

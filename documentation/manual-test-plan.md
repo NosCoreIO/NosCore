@@ -1613,6 +1613,14 @@ Dagger (250) and Poisoned Arrowhead (256), both Poisonous Plant 2086.
       want to overwrite it?" appears. No keeps 311 and the gold. Yes forgets 311, learns 312, takes its
       price, and the skill window shows only 312 next to Basic Slash. The CP shown goes back up by 311's cost.
 - [ ] Learn an upgrade of another kind of the same skill (a different upgrade type): no question, both stay.
+- [ ] At a skill teacher, pick a learned skill in the Skill Info window's Skill tab and press Skill
+      refund, then Yes: after the 5 second bar the skill leaves the window, the remaining CP rises by
+      its cost and the gold does not change.
+- [ ] Do the same on a skill that still has a plus skill learned on it: "Cannot be deleted if it is
+      linked to a plus skill." and the skill stays. On the class's basic attack: "The skill cannot be
+      deleted." While any skill is cooling down: "To delete the skill, all skill cooldowns must have reset".
+- [ ] Sell 10 Small Health Potions to an NPC shop: the gold rises by their price and the slot empties.
+      With the gold at the cap: "Could not be sold because you have too much Gold." and nothing moves.
 
 ### Sacrifice — BCard type 68 subtype 5
 

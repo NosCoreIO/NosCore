@@ -222,6 +222,47 @@ namespace NosCore.GameObject.Services.SkillService
             character.Skills.TryRemove(tattoo.SkillVNum, out _);
         }
 
+        public async Task DeleteAsync(PlayerComponentBundle character, short skillVNum)
+        {
+            if (!character.Skills.TryGetValue(skillVNum, out var known) || known.Skill is not { } skill
+                || skill.IsPassive() || skill.IsTattoo() || skill.IsSpecialist()
+                || !Learnable(character).Any(s => s.SkillVNum == skillVNum))
+            {
+                return;
+            }
+
+            var refusal = DeletionRefusal(character, skill);
+            if (refusal != null)
+            {
+                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, refusal.Value));
+                return;
+            }
+
+            // A skill learnt since the last save has no row yet, which the DAO reports like a failure.
+            _ = await characterSkillDao.TryDeleteAsync(known.Id);
+            character.Skills.TryRemove(skillVNum, out _);
+
+            await SendSkillListAsync(character, useSpecialist: character.UseSp);
+            await character.SendPacketsAsync(character.GenerateQuicklist());
+            await character.SendPacketAsync(levelService.GenerateLev(character));
+        }
+
+        private Game18NConstString? DeletionRefusal(PlayerComponentBundle character, SkillDto skill)
+        {
+            var (primary, secondary) = character.BasicSkills();
+            if (skill.SkillVNum == primary || skill.SkillVNum == secondary)
+            {
+                return Game18NConstString.SkillCanNotBeDelleted;
+            }
+
+            if (character.Skills.Values.Any(s => s.Skill.IsUpgrade() && s.Skill.UpgradeSkill == skill.SkillVNum))
+            {
+                return Game18NConstString.CannotDeleteIfLinkedToSkill;
+            }
+
+            return skillCastService.IsAnySkillCoolingDown(character) ? Game18NConstString.SkillResetToDelete : null;
+        }
+
         public async Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum)
         {
             var skill = skillCatalog.GetSkill(skillVNum);
