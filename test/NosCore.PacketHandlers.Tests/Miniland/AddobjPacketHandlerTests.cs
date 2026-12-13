@@ -97,6 +97,23 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         }
 
         [TestMethod]
+        public async Task APlacedObjectIsKnownAsPlaced()
+        {
+            await new Spec("Once placed, the object counts as placed for its owner and the bag's other items do not")
+                .Given(MinilandObjectExists)
+                .And(MinilandIsLocked)
+                .WhenAsync(AddingMinilandObject)
+                .Then(TheObjectIsPlaced)
+                .ExecuteAsync();
+        }
+
+        private void TheObjectIsPlaced()
+        {
+            Assert.IsTrue(_minilandProvider.IsPlaced(_session.Character.CharacterId, _minilandObject.Id));
+            Assert.IsFalse(_minilandProvider.IsPlaced(_session.Character.CharacterId, System.Guid.NewGuid()));
+        }
+
+        [TestMethod]
         public async Task AddObjectWhenLockedShouldSucceed()
         {
             await new Spec("Add object when locked should succeed")

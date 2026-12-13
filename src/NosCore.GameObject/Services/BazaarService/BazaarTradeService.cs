@@ -36,6 +36,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
@@ -55,7 +56,7 @@ namespace NosCore.GameObject.Services.BazaarService
             ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
             IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer,
-            IBazaarListService bazaarList)
+            IBazaarListService bazaarList, IMinilandService minilandService)
         : IBazaarTradeService
     {
         private enum TradeState
@@ -116,7 +117,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var pocket = listing.Inventory == 4 ? NoscorePocketType.Equipment : (NoscorePocketType)listing.Inventory;
             var bazar = session.Character.InventoryService.LoadBySlotAndType(listing.Slot, pocket);
             if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() ||
-                (listing.Amount > bazar.ItemInstance.Amount))
+                (listing.Amount > bazar.ItemInstance.Amount) || minilandService.IsPlaced(session.Character.CharacterId, bazar.Id))
             {
                 return;
             }

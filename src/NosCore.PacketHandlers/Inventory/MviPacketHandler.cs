@@ -10,13 +10,24 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ClientPackets.Inventory;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MinilandService;
+using System.Linq;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class MviPacketHandler : PacketHandler<MviPacket>, IWorldPacketHandler
+    public class MviPacketHandler(IMinilandService minilandService) : PacketHandler<MviPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(MviPacket mviPacket, ClientSession clientSession)
         {
+            // A placed miniland object is found by its slot, so it stays where it is until it is picked up.
+            var inventory = clientSession.Character.InventoryService;
+            var pocket = (NoscorePocketType)mviPacket.InventoryType;
+            if (new[] { mviPacket.Slot, mviPacket.DestinationSlot }.Any(slot => inventory.LoadBySlotAndType(slot, pocket) is { } held
+                    && minilandService.IsPlaced(clientSession.Character.CharacterId, held.Id)))
+            {
+                return;
+            }
+
             // actually move the item from source to destination
             clientSession.Character.InventoryService.TryMoveItem((NoscorePocketType)mviPacket.InventoryType, mviPacket.Slot,
                 mviPacket.Amount,

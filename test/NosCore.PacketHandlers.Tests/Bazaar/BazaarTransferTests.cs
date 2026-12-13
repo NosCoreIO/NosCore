@@ -341,7 +341,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             new(World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
                 NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
                 World.GenerateItemProvider(), World.PubSubHub.Object,
-                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()));
+                new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
 
         private CBuyPacketHandler NewCBuy() => new(World.NpcDialogService, NewTrade(_failingOptions ?? _options));
 

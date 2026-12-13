@@ -5,6 +5,8 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.PacketHandlers.Inventory;
@@ -40,6 +42,28 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .And(Slot0ShouldBeEmpty)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APlacedMinilandObjectStaysInItsSlot()
+        {
+            await new Spec("An object standing in the miniland is not moved to another slot")
+                .Given(CharacterHasStackOf999ItemsInSlot0)
+                .And(TheItemIsPlacedInTheMiniland)
+                .WhenAsync(MovingFullStackFromSlot0ToSlot1)
+                .Then(Slot1ShouldBeEmpty)
+                .ExecuteAsync();
+        }
+
+        private void TheItemIsPlacedInTheMiniland()
+        {
+            var owner = Session.Character.CharacterId;
+            var miniland = World.Freeze<Mock<IMinilandService>>();
+            miniland.Setup(m => m.IsPlaced(owner, It.IsAny<System.Guid>())).Returns(true);
+            MviPacketHandler = World.Create<MviPacketHandler>();
+        }
+
+        private void Slot1ShouldBeEmpty() =>
+            Assert.IsNull(Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main));
 
         [TestMethod]
         public async Task MovingPartialStackShouldSplitItems()

@@ -6,6 +6,8 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -50,6 +52,25 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(InventoryShouldBeEmpty)
                 .And(SlotShouldBeCleared)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlacedMinilandObjectIsNotDestroyed()
+        {
+            await new Spec("An object standing in the miniland is not destroyed from the bag")
+                .Given(AnItemWith999QuantityInSlot0)
+                .And(TheItemIsPlacedInTheMiniland)
+                .WhenAsync(ConfirmingDeletionFromMainSlot_, 0)
+                .Then(TheItemIsStillThere)
+                .ExecuteAsync();
+        }
+
+        private void TheItemIsPlacedInTheMiniland()
+        {
+            var owner = Session.Character.CharacterId;
+            var miniland = World.Freeze<Mock<IMinilandService>>();
+            miniland.Setup(m => m.IsPlaced(owner, It.IsAny<System.Guid>())).Returns(true);
+            BiPacketHandler = World.Create<BiPacketHandler>();
         }
 
         [TestMethod]

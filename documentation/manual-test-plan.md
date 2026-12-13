@@ -4221,6 +4221,10 @@ Two accounts on the same channel. The owner holds a Miniland Bell and a Seed of 
       the theme, intro, visitors and Make Point are already filled in
 - [ ] Place or remove an object in the locked miniland: Make Point keeps showing the production
       points left for the day, not the object's own points
+- [ ] With an object standing in the miniland, drag it from the Miniland bag to the bin, onto the
+      ground and onto another slot, and try to sell it to an NPC: it stays where it is each time.
+      Log out and back in: the character's progress since login is saved and the object is still
+      placed. Pick it up in the locked miniland: it can be moved and dropped again
 
 ### Personal warehouse, pet basket and partner backpack
 

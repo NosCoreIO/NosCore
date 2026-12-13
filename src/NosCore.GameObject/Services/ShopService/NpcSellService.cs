@@ -15,10 +15,12 @@ using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Shop;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
-    public class NpcSellService(IOptions<WorldConfiguration> worldConfiguration, INpcDialogService npcDialogService)
+    public class NpcSellService(IOptions<WorldConfiguration> worldConfiguration, INpcDialogService npcDialogService,
+        IMinilandService minilandService)
         : INpcSellService
     {
         public async Task SellAsync(ClientSession session, NoscorePocketType pocket, short slot, short amount)
@@ -34,7 +36,8 @@ namespace NosCore.GameObject.Services.ShopService
             }
 
             var inv = session.Character.InventoryService.LoadBySlotAndType(slot, pocket);
-            if ((inv == null) || (amount > inv.ItemInstance.Amount))
+            if ((inv == null) || (amount > inv.ItemInstance.Amount)
+                || minilandService.IsPlaced(session.Character.CharacterId, inv.Id))
             {
                 return;
             }

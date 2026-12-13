@@ -19,11 +19,12 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.PacketHandlers.Inventory
 {
     public class PutPacketHandler(IOptions<WorldConfiguration> worldConfiguration,
-            IGameLanguageLocalizer gameLanguageLocalizer)
+            IGameLanguageLocalizer gameLanguageLocalizer, IMinilandService minilandService)
         : PacketHandler<PutPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(PutPacket putPacket, ClientSession clientSession)
@@ -32,7 +33,8 @@ namespace NosCore.PacketHandlers.Inventory
                 clientSession.Character.InventoryService.LoadBySlotAndType(putPacket.Slot,
                     (NoscorePocketType)putPacket.PocketType);
             if ((invitem?.ItemInstance?.Item?.IsDroppable ?? false) && clientSession.Character.Shop == null
-                && !clientSession.Character.InExchangeOrShop)
+                && !clientSession.Character.InExchangeOrShop
+                && !minilandService.IsPlaced(clientSession.Character.CharacterId, invitem.Id))
             {
                 if ((putPacket.Amount > 0) && (putPacket.Amount <= worldConfiguration.Value.MaxItemAmount))
                 {

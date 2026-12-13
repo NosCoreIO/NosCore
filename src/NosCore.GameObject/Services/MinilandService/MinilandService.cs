@@ -232,6 +232,11 @@ namespace NosCore.GameObject.Services.MinilandService
             miniland.MapDesignObjects.TryAdd(minilandobject.Id, mapObject);
         }
 
+        public bool IsPlaced(long characterId, Guid inventoryItemInstanceId) =>
+            minilandRegistry.GetByCharacterId(characterId) is { } minilandInfo
+            && mapInstanceAccessorService.GetMapInstance(minilandInfo.MapInstanceId) is { } miniland
+            && miniland.MapDesignObjects.ContainsKey(inventoryItemInstanceId);
+
         public async Task<MapDesignObject?> RemoveMinilandObjectAsync(long characterId, InventoryItemInstance minilandobject)
         {
             if (minilandRegistry.GetByCharacterId(characterId) is not { } minilandInfo

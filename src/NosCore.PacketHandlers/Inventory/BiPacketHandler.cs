@@ -12,10 +12,11 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class BiPacketHandler
+    public class BiPacketHandler(IMinilandService minilandService)
         : PacketHandler<BiPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(BiPacket bIPacket, ClientSession clientSession)
@@ -63,6 +64,12 @@ namespace NosCore.PacketHandlers.Inventory
                     break;
 
                 case RequestDeletionType.Confirmed:
+                    if (clientSession.Character.InventoryService.LoadBySlotAndType(bIPacket.Slot, (NoscorePocketType)bIPacket.PocketType) is { } placed
+                        && minilandService.IsPlaced(clientSession.Character.CharacterId, placed.Id))
+                    {
+                        return;
+                    }
+
                     var item = clientSession.Character.InventoryService.DeleteFromTypeAndSlot(
                         (NoscorePocketType)bIPacket.PocketType, bIPacket.Slot);
                     await clientSession.SendPacketAsync(item.GeneratePocketChange(bIPacket.PocketType, bIPacket.Slot));

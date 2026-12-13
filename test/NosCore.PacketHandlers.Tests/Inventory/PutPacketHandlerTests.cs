@@ -5,6 +5,8 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using Moq;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -58,6 +60,26 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Then(ShouldReceiveCantDropMessage)
                 .And(InventoryShouldNotBeEmpty)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlacedMinilandObjectCannotBeDropped()
+        {
+            await new Spec("An object standing in the miniland cannot be dropped")
+                .Given(CharacterHasDroppableItem)
+                .And(TheItemIsPlacedInTheMiniland)
+                .WhenAsync(DroppingOneItem)
+                .Then(ShouldReceiveCantDropMessage)
+                .And(InventoryShouldNotBeEmpty)
+                .ExecuteAsync();
+        }
+
+        private void TheItemIsPlacedInTheMiniland()
+        {
+            var owner = Session.Character.CharacterId;
+            var miniland = World.Freeze<Mock<IMinilandService>>();
+            miniland.Setup(m => m.IsPlaced(owner, It.IsAny<System.Guid>())).Returns(true);
+            PutPacketHandler = World.Create<PutPacketHandler>();
         }
 
         [TestMethod]

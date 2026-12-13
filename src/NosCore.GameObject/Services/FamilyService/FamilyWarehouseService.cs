@@ -27,10 +27,12 @@ using System.Linq;
 using System.Threading.Tasks;
 using FamilyAuthority = NosCore.Data.Enumerations.Family.FamilyAuthority;
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
-    public class FamilyWarehouseService(IWarehouseTransferService transfer, IFamilyLogService familyLogService, IClock clock)
+    public class FamilyWarehouseService(IWarehouseTransferService transfer, IFamilyLogService familyLogService, IClock clock,
+            IMinilandService minilandService)
         : IFamilyWarehouseService
     {
         public async Task OpenAsync(ClientSession session)
@@ -84,8 +86,10 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var refusal = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance switch
+            var held = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
+            var refusal = held?.ItemInstance switch
             {
+                _ when held != null && minilandService.IsPlaced(session.Character.CharacterId, held.Id) => Game18NConstString.CannotPutInWarehouse,
                 { Item.ItemType: ItemType.Quest1 or ItemType.Quest2 } => Game18NConstString.CannotStoreInWarehouse,
                 { } item when !item.CanChangeHands() => Game18NConstString.CannotPutInWarehouse,
                 _ => (Game18NConstString?)null

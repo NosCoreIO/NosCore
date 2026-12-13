@@ -25,5 +25,6 @@ namespace NosCore.GameObject.Services.MinilandService
         void AddMinilandObject(MapDesignObject mapObject, long characterId, InventoryItemInstance minilandobject);
         Task<MapDesignObject?> RemoveMinilandObjectAsync(long characterId, InventoryItemInstance minilandobject);
         Task SetStateAsync(long characterId, MinilandState state);
+        bool IsPlaced(long characterId, Guid inventoryItemInstanceId);
     }
 }

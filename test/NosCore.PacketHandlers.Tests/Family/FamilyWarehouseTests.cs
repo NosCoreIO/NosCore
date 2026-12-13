@@ -188,7 +188,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             return new FamilyWarehouseService(new WarehouseTransferService(hub.Object, instances.Object,
                 new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _items, _saves.Object,
                 World.Create<ItemDeliveryService>(), World.Create<ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer), _log.Object, World.Clock);
+                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer), _log.Object, World.Clock, new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
         }
 
         private void Store(short vnum, short amount, short slot)

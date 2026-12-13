@@ -20,10 +20,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MinilandService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
-    public class PersonalShopService(IHeuristic distanceCalculator) : IPersonalShopService
+    public class PersonalShopService(IHeuristic distanceCalculator, IMinilandService minilandService) : IPersonalShopService
     {
         private const int PortalClearance = 6;
 
@@ -87,7 +88,7 @@ namespace NosCore.GameObject.Services.ShopService
                     return;
                 }
 
-                if (!inv.ItemInstance.CanChangeHands())
+                if (!inv.ItemInstance.CanChangeHands() || minilandService.IsPlaced(character.CharacterId, inv.Id))
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.SomeItemsCannotBeTraded));
                     await session.SendPacketAsync(new ShopEndPacket { Type = ShopEndPacketType.PersonalShop });
