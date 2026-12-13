@@ -26,6 +26,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Linq;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Shop;
 using System.Threading.Tasks;
@@ -121,6 +122,29 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .And(TheShopWindowWasOpenedAtTheNpc)
                 .WhenAsync(BuyingSkill_, (short)20)
                 .Then(SkillShouldBeTaught_, (short)20)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BuyingASecondPlusSkillAsksToReplaceTheFirst()
+        {
+            await new Spec("Buying an upgrade of a kind already known asks to replace it")
+                .Given(ASkillTeacherStandsNearby)
+                .And(TheShopWindowWasOpenedAtTheNpc)
+                .And(TheTeacherAsksToReplaceAPlusSkill)
+                .WhenAsync(BuyingSkill_, (short)20)
+                .Then(ThePlayerIsAskedToReplaceIt)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AgreeingToTheQuestionReplacesThePlusSkill()
+        {
+            await new Spec("Agreeing to the question buys the skill as a replacement")
+                .Given(ASkillTeacherStandsNearby)
+                .And(TheShopWindowWasOpenedAtTheNpc)
+                .WhenAsync(AgreeingToReplaceSkill_, (short)20)
+                .Then(SkillShouldReplaceTheKnownOne_, (short)20)
                 .ExecuteAsync();
         }
 
@@ -267,11 +291,38 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private void SkillShouldBeTaught_(short skillVNum)
         {
             var character = Session.Character;
-            SkillService.Verify(s => s.BuyAsync(character, It.Is<SkillDto>(k => k.SkillVNum == skillVNum)), Times.Once);
+            SkillService.Verify(s => s.BuyAsync(character, It.Is<SkillDto>(k => k.SkillVNum == skillVNum), false), Times.Once);
         }
 
         private void NoSkillShouldBeTaught() =>
-            SkillService.Verify(s => s.BuyAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), It.IsAny<SkillDto>()), Times.Never);
+            SkillService.Verify(s => s.BuyAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), It.IsAny<SkillDto>(), It.IsAny<bool>()), Times.Never);
+
+        private void TheTeacherAsksToReplaceAPlusSkill()
+        {
+            var character = Session.Character;
+            SkillService.Setup(s => s.BuyAsync(character, It.IsAny<SkillDto>(), false)).ReturnsAsync(SkillPurchase.AsksToReplace);
+        }
+
+        private void ThePlayerIsAskedToReplaceIt() =>
+            PacketAssert.AreEqual(new QnaiPacket
+            {
+                YesPacket = new BuyPacket { VisualType = VisualType.Npc, VisualId = ShopNpcId, Slot = 20, Amount = 1 },
+                Question = Game18NConstString.AlreadyHavePlusSkill
+            }, Session.LastPackets.OfType<QnaiPacket>().Single());
+
+        private Task AgreeingToReplaceSkill_(short skillVNum) => Handler.ExecuteAsync(new BuyPacket
+        {
+            VisualType = VisualType.Npc,
+            VisualId = ShopNpcId,
+            Slot = skillVNum,
+            Amount = 1
+        }, Session);
+
+        private void SkillShouldReplaceTheKnownOne_(short skillVNum)
+        {
+            var character = Session.Character;
+            SkillService.Verify(s => s.BuyAsync(character, It.Is<SkillDto>(k => k.SkillVNum == skillVNum), true), Times.Once);
+        }
 
         private void ThePurchaseShouldBeShownInOrder()
         {

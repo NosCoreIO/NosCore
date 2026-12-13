@@ -192,7 +192,8 @@ namespace NosCore.GameObject.Services.SkillService
             return true;
         }
 
-        public Task BuyAsync(PlayerComponentBundle character, SkillDto skill) => TeachAsync(character, skill, skill.Price, fromShop: true);
+        public Task<SkillPurchase> BuyAsync(PlayerComponentBundle character, SkillDto skill, bool replace = false) =>
+            TeachAsync(character, skill, skill.Price, fromShop: true, replace);
 
         public async Task LearnTattooAsync(PlayerComponentBundle character, SkillDto tattoo)
         {
@@ -229,16 +230,23 @@ namespace NosCore.GameObject.Services.SkillService
                 return false;
             }
 
-            return await TeachAsync(character, skill, 0, fromShop: false);
+            return await TeachAsync(character, skill, 0, fromShop: false, replace: false) == SkillPurchase.Learned;
         }
 
-        private async Task<bool> TeachAsync(PlayerComponentBundle character, SkillDto skill, int price, bool fromShop)
+        private async Task<SkillPurchase> TeachAsync(PlayerComponentBundle character, SkillDto skill, int price, bool fromShop,
+            bool replace)
         {
-            var refusal = LearningRefusal(character, skill, price, fromShop);
+            var replaced = SameKindUpgrade(character, skill);
+            var refusal = LearningRefusal(character, skill, price, fromShop, replaced);
             if (refusal != null)
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, refusal.Value));
-                return false;
+                return SkillPurchase.Refused;
+            }
+
+            if (replaced != null && !replace)
+            {
+                return SkillPurchase.AsksToReplace;
             }
 
             var entry = new CharacterSkill
@@ -250,7 +258,13 @@ namespace NosCore.GameObject.Services.SkillService
             };
             if (await characterSkillDao.TryInsertOrUpdateAsync(GameObjectMapper.ToCharacterSkillDto(entry)) == null)
             {
-                return false;
+                return SkillPurchase.Refused;
+            }
+
+            if (replaced != null)
+            {
+                _ = await characterSkillDao.TryDeleteAsync(replaced.Id);
+                character.Skills.TryRemove(replaced.SkillVNum, out _);
             }
 
             if (skill.IsPassive())
@@ -296,10 +310,18 @@ namespace NosCore.GameObject.Services.SkillService
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SkillLearned));
             }
 
-            return true;
+            return SkillPurchase.Learned;
         }
 
-        private Game18NConstString? LearningRefusal(PlayerComponentBundle character, SkillDto skill, int price, bool fromShop)
+        // An upgrade's kind is its base skill and its upgrade type; a character holds one of each.
+        private static CharacterSkill? SameKindUpgrade(PlayerComponentBundle character, SkillDto skill) =>
+            skill.IsUpgrade() && skill.UpgradeSkill != 0
+                ? character.Skills.Values.FirstOrDefault(s => s.SkillVNum != skill.SkillVNum && s.Skill.IsUpgrade()
+                    && s.Skill.UpgradeSkill == skill.UpgradeSkill && s.Skill.UpgradeType == skill.UpgradeType)
+                : null;
+
+        private Game18NConstString? LearningRefusal(PlayerComponentBundle character, SkillDto skill, int price, bool fromShop,
+            CharacterSkill? replaced)
         {
             if (fromShop && skillCastService.IsCasting(character))
             {
@@ -356,7 +378,8 @@ namespace NosCore.GameObject.Services.SkillService
                 return Game18NConstString.NotEnoughGold;
             }
 
-            return !skill.IsPassive() && skill.CpCost > character.RemainingSkillPoints(skillPointService)
+            return !skill.IsPassive()
+                   && skill.CpCost > character.RemainingSkillPoints(skillPointService) + (replaced?.Skill.CpCost ?? 0)
                 ? Game18NConstString.NotEnoughCp
                 : null;
         }

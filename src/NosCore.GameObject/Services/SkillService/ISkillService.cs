@@ -32,8 +32,12 @@ namespace NosCore.GameObject.Services.SkillService
         /// </remarks>
         Task ForgetUnlearnableSkillsAsync(PlayerComponentBundle character);
 
-        /// <summary>Teaches a skill bought from a skill shop, charging its price.</summary>
-        Task BuyAsync(PlayerComponentBundle character, SkillDto skill);
+        /// <summary>
+        /// Teaches a skill bought from a skill shop, charging its price. An upgrade of the same kind
+        /// as one already known waits for the player to agree to replace it, unless
+        /// <paramref name="replace"/> says they already did.
+        /// </summary>
+        Task<SkillPurchase> BuyAsync(PlayerComponentBundle character, SkillDto skill, bool replace = false);
 
         /// <summary>Stores a tattoo the character was just inked with; the caller sends the skill list.</summary>
         Task LearnTattooAsync(PlayerComponentBundle character, SkillDto tattoo);

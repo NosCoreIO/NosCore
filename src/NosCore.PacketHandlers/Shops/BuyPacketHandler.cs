@@ -17,6 +17,9 @@ using NosCore.Core.I18N;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.ClientPackets.Shops;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Data.StaticEntities;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -72,12 +75,19 @@ namespace NosCore.PacketHandlers.Shops
                     return Task.CompletedTask;
                 }
 
-                if (buyPacket.Amount is not { } amount)
-                {
-                    var skill = buyPacket.VisualType == VisualType.Npc
+                var skill = buyPacket.VisualType == VisualType.Npc
+                    && (buyPacket.Amount == null
+                        || (buyPacket.Amount == ReplaceConfirmed && shop.ShopItems.Values.All(i => i.Slot != buyPacket.Slot)))
                         ? shop.ShopSkills.FirstOrDefault(s => s.SkillVNum == buyPacket.Slot)?.Skill
                         : null;
-                    return skill == null ? Task.CompletedTask : skillService.BuyAsync(clientSession.Character, skill);
+                if (skill != null)
+                {
+                    return BuySkillAsync(clientSession, buyPacket, skill);
+                }
+
+                if (buyPacket.Amount is not { } amount)
+                {
+                    return Task.CompletedTask;
                 }
 
                 return buyPacket.VisualType == VisualType.Npc && npcServices.Offers(aliveEntity, NpcService.FamilyManager)
@@ -88,6 +98,31 @@ namespace NosCore.PacketHandlers.Shops
             logger.LogError(logLanguage[LogLanguageKey.VISUALENTITY_DOES_NOT_EXIST], buyPacket.VisualId);
             return Task.CompletedTask;
 
+        }
+
+        // The client buys a skill with no amount; the replace question answers with the same purchase
+        // carrying an amount of one.
+        private const short ReplaceConfirmed = 1;
+
+        private async Task BuySkillAsync(ClientSession clientSession, BuyPacket buyPacket, SkillDto skill)
+        {
+            var purchase = await skillService.BuyAsync(clientSession.Character, skill, buyPacket.Amount == ReplaceConfirmed);
+            if (purchase != SkillPurchase.AsksToReplace)
+            {
+                return;
+            }
+
+            await clientSession.SendPacketAsync(new QnaiPacket
+            {
+                YesPacket = new BuyPacket
+                {
+                    VisualType = buyPacket.VisualType,
+                    VisualId = buyPacket.VisualId,
+                    Slot = buyPacket.Slot,
+                    Amount = ReplaceConfirmed
+                },
+                Question = Game18NConstString.AlreadyHavePlusSkill
+            });
         }
     }
 }
