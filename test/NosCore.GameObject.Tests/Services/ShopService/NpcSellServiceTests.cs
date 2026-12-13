@@ -5,6 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -64,6 +65,19 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             await new Spec("User cannot sell non soldable item")
                 .Given(CharacterHasNonSoldableItems)
+                .WhenAsync(SellingItem)
+                .Then(ShouldReceiveCannotSellError)
+                .And(GoldShouldNotIncrease)
+                .And(ItemShouldStillExist)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task UserCannotSellATimedItemWhoseTimeHasStarted()
+        {
+            await new Spec("User cannot sell a timed item whose usage time has started")
+                .Given(CharacterHasSoldableItems)
+                .And(TheFirstItemsTimeHasStarted)
                 .WhenAsync(SellingItem)
                 .Then(ShouldReceiveCannotSellError)
                 .And(GoldShouldNotIncrease)
@@ -302,6 +316,13 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
                 NoscorePocketType.Etc, 2);
 
+        }
+
+        private void TheFirstItemsTimeHasStarted()
+        {
+            var held = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Etc);
+            Assert.IsNotNull(held);
+            held.ItemInstance.ItemDeleteTime = Instant.FromUtc(2030, 1, 1, 0, 0);
         }
 
         private async Task SellingItem()

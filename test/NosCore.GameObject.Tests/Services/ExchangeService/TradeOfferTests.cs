@@ -7,6 +7,7 @@
 using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -86,6 +87,17 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             await new Spec("A costume bound to its wearer cannot be offered in a trade")
                 .Given(CharacterHasEquipment_Of_, (short)1014, 99L)
+                .And(ExchangeIsOpenWithTarget)
+                .WhenAsync(AddingTheEquipmentToExchange)
+                .Then(ExchangeShouldBeClosed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AddingATimedItemWhoseTimeHasStartedShouldCloseExchange()
+        {
+            await new Spec("A timed costume whose usage time has started cannot be offered in a trade")
+                .Given(CharacterHasAnActivatedEquipment_, (short)1014)
                 .And(ExchangeIsOpenWithTarget)
                 .WhenAsync(AddingTheEquipmentToExchange)
                 .Then(ExchangeShouldBeClosed)
@@ -180,6 +192,15 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             var item = ItemProvider.Create(vnum, 1);
             item.BoundCharacterId = ownerId;
+            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0),
+                NoscorePocketType.Equipment, 0);
+            Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private void CharacterHasAnActivatedEquipment_(short vnum)
+        {
+            var item = ItemProvider.Create(vnum, 1);
+            item.ItemDeleteTime = Instant.FromUtc(2030, 1, 1, 0, 0);
             Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0),
                 NoscorePocketType.Equipment, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);

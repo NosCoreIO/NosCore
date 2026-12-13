@@ -6,6 +6,8 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
+using NosCore.Data.Enumerations;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
@@ -150,6 +152,19 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
+        public async Task RegisteringATimedItemWhoseTimeHasStartedShouldBeIgnored()
+        {
+            await new Spec("A timed item whose usage time has started cannot be listed")
+                .Given(CharacterHasGold_, 5000000L)
+                .And(CharacterHasItem_, (short)1012)
+                .And(TheItemsTimeHasStarted)
+                .WhenAsync(AttemptingToRegisterAnItem)
+                .Then(NoPacketShouldBeSent)
+                .And(TheItemShouldStillBeHeld)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RegisteringFullStackShouldSucceed()
         {
             await new Spec("Registering full stack should succeed")
@@ -268,6 +283,15 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await Trade.ListAsync(Session, CreateCRegPacket(price: 1, durability: (BazaarListingDuration)7));
         }
+
+        private void TheItemsTimeHasStarted()
+        {
+            var held = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main);
+            Assert.IsNotNull(held);
+            held.ItemInstance.ItemDeleteTime = Instant.FromUtc(2030, 1, 1, 0, 0);
+        }
+
+        private void TheItemShouldStillBeHeld() => InventoryShouldContainItem(1012, 1);
 
         private void CharacterHasManyItems()
         {
