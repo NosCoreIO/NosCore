@@ -26,6 +26,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapInstanceAccessService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
@@ -469,7 +470,8 @@ namespace NosCore.GameObject.Services.MapChangeService
                     {
                         MapInstanceId = to.MapInstanceId,
                         PositionX = mapX != null ? (short)mapX : position.PositionX,
-                        PositionY = mapY != null ? (short)mapY : position.PositionY
+                        PositionY = mapY != null ? (short)mapY : position.PositionY,
+                        Direction = Facing.South
                     };
                     ref var visual = ref world.Get<VisualComponent>(playerEntity);
                     visual = visual with { IsSitting = false };
@@ -508,7 +510,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             var location = to.EcsWorld.Exclusive(world =>
             {
                 ref var position = ref world.Get<PositionComponent>(mateEntity);
-                position = position with { MapInstanceId = to.MapInstanceId, PositionX = x, PositionY = y };
+                position = position with { MapInstanceId = to.MapInstanceId, PositionX = x, PositionY = y, Direction = Facing.South };
                 ref var state = ref world.Get<NpcStateComponent>(mateEntity);
                 state = state with { MapInstance = to };
                 return world.Get<EntityLocationComponent>(mateEntity).Location;

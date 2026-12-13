@@ -49,12 +49,12 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
-        public void AnItemNobodyOwnsIsListedForOwnerZero()
+        public void AnItemNobodyOwnsIsListedWithNoOwner()
         {
             World.MapItemProvider.NotNull().Create(_session.Character.MapInstance,
                 World.GenerateItemProvider().Create(1012, 1), 3, 4);
 
-            Assert.AreEqual(0, ListedItem().InItemSubPacket.NotNull().Owner);
+            Assert.AreEqual(-1, ListedItem().InItemSubPacket.NotNull().Owner);
         }
     }
 }

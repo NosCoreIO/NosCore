@@ -28,6 +28,7 @@ using NosCore.Algorithm.JobExperienceService;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MovementService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ServerPackets.Groups;
@@ -407,6 +408,18 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var sent = Session.LastPackets.ToList();
             Assert.AreEqual((short)0, sent.OfType<AtPacket>().Single().MapId);
             Assert.AreEqual((short)1, sent.OfType<CMapPacket>().Single(p => p.IsEntering).Id);
+        }
+
+        [TestMethod]
+        public async Task ThePlayerArrivesFacingSouth()
+        {
+            Session.Character.Direction = 5;
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            Assert.AreEqual(Facing.South, Session.LastPackets.OfType<AtPacket>().Single().Direction);
+            Assert.AreEqual(Facing.South, Session.Character.Direction);
         }
 
         [TestMethod]
