@@ -29,18 +29,6 @@ namespace NosCore.GameObject.Services.FamilyService
                 ? bought >= upgrade.UpgradeLevel
                 : family.Capacity(upgrade.UpgradeType) >= capacities.Capacity(upgrade.UpgradeType, upgrade.UpgradeLevel));
 
-        public static FamilyUpgradeState StateOf(this FamilyDto family, FamilyUpgradeDto upgrade, IFamilyUpgradeService capacities)
-        {
-            if (family.IsOwned(upgrade, capacities))
-            {
-                return FamilyUpgradeState.Purchased;
-            }
-
-            return family.FamilyLevel >= upgrade.FamilyLevelMinimum && family.HasPrevious(upgrade, capacities)
-                ? FamilyUpgradeState.Purchasable
-                : FamilyUpgradeState.Unavailable;
-        }
-
         public static void Apply(this FamilyDto family, FamilyUpgradeDto upgrade, IFamilyUpgradeService capacities)
         {
             switch (upgrade.UpgradeType)

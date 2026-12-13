@@ -28,36 +28,34 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             new() { Name = "Testers", FamilyLevel = level, WarehouseSize = warehouseSize, MaxSize = maxSize, FamilyMessage = string.Empty };
 
         [TestMethod]
-        public void TheFirstWarehouseIsPurchasableOnceTheFamilyReachesItsLevel()
+        public void TheFirstUpgradeOfALineNeedsNoUpgradeBeforeIt()
         {
-            Assert.AreEqual(FamilyUpgradeState.Purchasable, Family(2).StateOf(Warehouse(0, 2), _capacities));
-        }
+            var family = Family(2);
 
-        [TestMethod]
-        public void AnUpgradeAboveTheFamilyLevelIsUnavailable()
-        {
-            Assert.AreEqual(FamilyUpgradeState.Unavailable, Family(1).StateOf(Warehouse(0, 2), _capacities));
+            Assert.IsTrue(family.HasPrevious(Warehouse(0, 2), _capacities));
+            Assert.IsFalse(family.IsOwned(Warehouse(0, 2), _capacities));
         }
 
         [TestMethod]
         public void AnExpansionNeedsTheUpgradeBeforeIt()
         {
-            Assert.AreEqual(FamilyUpgradeState.Unavailable, Family(10).StateOf(Warehouse(1, 7), _capacities));
+            Assert.IsFalse(Family(10).HasPrevious(Warehouse(1, 7), _capacities));
         }
 
         [TestMethod]
-        public void AnExpansionIsPurchasableOnceTheUpgradeBeforeItIsOwned()
+        public void AnExpansionIsReachableOnceTheUpgradeBeforeItIsOwned()
         {
             var family = Family(10, _capacities.GetWarehouseSize(1));
 
-            Assert.AreEqual(FamilyUpgradeState.Purchased, family.StateOf(Warehouse(0, 2), _capacities));
-            Assert.AreEqual(FamilyUpgradeState.Purchasable, family.StateOf(Warehouse(1, 7), _capacities));
+            Assert.IsTrue(family.IsOwned(Warehouse(0, 2), _capacities));
+            Assert.IsTrue(family.HasPrevious(Warehouse(1, 7), _capacities));
+            Assert.IsFalse(family.IsOwned(Warehouse(1, 7), _capacities));
         }
 
         [TestMethod]
-        public void AnOwnedUpgradeStaysPurchasedEvenAboveTheFamilyLevel()
+        public void AnUpgradeIsOwnedWhateverTheFamilyLevel()
         {
-            Assert.AreEqual(FamilyUpgradeState.Purchased, Family(1, _capacities.GetWarehouseSize(2)).StateOf(Warehouse(1, 7), _capacities));
+            Assert.IsTrue(Family(1, _capacities.GetWarehouseSize(2)).IsOwned(Warehouse(1, 7), _capacities));
         }
 
         [TestMethod]
@@ -65,9 +63,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             var family = Family(10, maxSize: _capacities.GetMemberLimit(1));
 
-            Assert.AreEqual(FamilyUpgradeState.Purchased, family.StateOf(Members(0, 5), _capacities));
-            Assert.AreEqual(FamilyUpgradeState.Purchasable, family.StateOf(Members(1, 9), _capacities));
-            Assert.AreEqual(FamilyUpgradeState.Purchasable, family.StateOf(Warehouse(0, 2), _capacities));
+            Assert.IsTrue(family.IsOwned(Members(0, 5), _capacities));
+            Assert.IsTrue(family.HasPrevious(Members(1, 9), _capacities));
+            Assert.IsFalse(family.IsOwned(Members(1, 9), _capacities));
+            Assert.IsFalse(family.IsOwned(Warehouse(0, 2), _capacities));
         }
 
         [TestMethod]
@@ -101,9 +100,10 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var family = Family(10);
             family.AttackAndDefenceBoost = 1;
 
-            Assert.AreEqual(FamilyUpgradeState.Purchased, family.StateOf(Boost(0, 3), _capacities));
-            Assert.AreEqual(FamilyUpgradeState.Purchasable, family.StateOf(Boost(1, 6), _capacities));
-            Assert.AreEqual(FamilyUpgradeState.Unavailable, family.StateOf(Boost(2, 10), _capacities));
+            Assert.IsTrue(family.IsOwned(Boost(0, 3), _capacities));
+            Assert.IsFalse(family.IsOwned(Boost(1, 6), _capacities));
+            Assert.IsTrue(family.HasPrevious(Boost(1, 6), _capacities));
+            Assert.IsFalse(family.HasPrevious(Boost(2, 10), _capacities));
         }
 
         [TestMethod]
