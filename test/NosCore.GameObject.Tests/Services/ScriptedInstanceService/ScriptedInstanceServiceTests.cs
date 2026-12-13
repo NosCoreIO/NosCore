@@ -23,6 +23,10 @@ using System.Linq;
 using ServiceUnderTest = NosCore.GameObject.Services.ScriptedInstanceService.ScriptedInstanceService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using NosCore.GameObject.Map;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.Packets.ServerPackets.Portals;
 
 namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 {
@@ -30,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
     public class ScriptedInstanceServiceTests
     {
         private TestWorld World;
+        private readonly Mock<IMapChangeService> MapChange = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.Inject(maps);
             World.Inject(npcMonsters ?? new List<NpcMonsterDto>());
             World.Inject(new System.Lazy<IMapInstanceGeneratorService>(generator.Object));
-            World.Inject(new System.Lazy<IMapChangeService>(new Mock<IMapChangeService>().Object));
+            World.Inject(new System.Lazy<IMapChangeService>(MapChange.Object));
             World.Inject(loader.Object);
             return World.Create<ServiceUnderTest>();
         }
@@ -178,6 +183,94 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             Assert.AreEqual(2, service.GetByMap(2500).Count);
             Assert.AreEqual(1, service.GenerateWp(2500, BelowEveryLevel, NoneCleared).Single().ScriptedInstanceId);
+        }
+
+        [TestMethod]
+        public void OnlyARaidWithAScriptGetsAGate()
+        {
+            var service = Build(
+                Scripted(1, 1, 10, 20, "raid", ScriptedInstanceType.Raid),
+                Scripted(2, 1, 30, 40, null, ScriptedInstanceType.Raid),
+                Scripted(3, 1, 50, 60, " ", ScriptedInstanceType.Raid),
+                Scripted(4, 1, 70, 80, TwoRooms),
+                Scripted(5, 2, 10, 20, "raid", ScriptedInstanceType.Raid));
+
+            PacketAssert.AreEqual(new GpPacket
+            {
+                SourceX = 10,
+                SourceY = 20,
+                MapId = 1,
+                PortalType = PortalType.Raid,
+                PortalId = 1,
+            }, service.GenerateRaidGates(1).Single());
+        }
+
+        [TestMethod]
+        public async Task AnExitOutsideAnyRunDoesNothingAsync()
+        {
+            var service = Build();
+            var session = await World.CreateSessionAsync();
+
+            Assert.IsFalse(await service.UseExitAsync(session));
+        }
+
+        [TestMethod]
+        public async Task StandingNextToTheWayOutLeavesTheTimeSpaceAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            room.Portals.Add(new Portal { Type = PortalType.TsNormal, DestinationMapId = ScriptedInstanceRun.WayOutMapId, SourceX = 12, SourceY = 12 });
+
+            Assert.IsTrue(await service.UseExitAsync(session));
+            MapChange.Verify(m => m.ChangeMapAsync(session, (short?)1, (short?)5, (short?)6), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AnExitTwoSquaresAwayIsInReachAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            room.Portals.Add(new Portal { Type = PortalType.TsEnd, SourceX = 12, SourceY = 8 });
+
+            Assert.IsTrue(await service.UseExitAsync(session));
+        }
+
+        [TestMethod]
+        public async Task AnExitThreeSquaresAwayIsOutOfReachAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            room.Portals.Add(new Portal { Type = PortalType.TsEnd, SourceX = 13, SourceY = 10 });
+            room.Portals.Add(new Portal { Type = PortalType.TsNormal, DestinationMapId = ScriptedInstanceRun.WayOutMapId, SourceX = 7, SourceY = 7 });
+
+            Assert.IsFalse(await service.UseExitAsync(session));
+            MapChange.Verify(m => m.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task APortalToAnotherRoomIsNotAWayOutAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            room.Portals.Add(new Portal
+            {
+                Type = PortalType.TsNormal, DestinationMapId = ScriptedInstanceRun.WayOutMapId, DestinationMapInstanceId = Guid.NewGuid(),
+                SourceX = 10, SourceY = 10,
+            });
+
+            Assert.IsFalse(await service.UseExitAsync(session));
+        }
+
+        // A player at (10, 10) in the first room of a two-room time-space entered from map 1 at (5, 6).
+        private async Task<(ServiceUnderTest Service, ClientSession Session, GameObject.Services.MapInstanceGenerationService.MapInstance Room)> InARoomAsync()
+        {
+            var (service, generator, _) = BuildWithMaps(Scripted(1, 1, 5, 6, TwoRooms), 2004, 2005);
+            var built = new List<GameObject.Services.MapInstanceGenerationService.MapInstance>();
+            generator.Setup(s => s.AddMapInstanceAsync(It.IsAny<GameObject.Services.MapInstanceGenerationService.MapInstance>(), It.IsAny<bool>()))
+                .Callback<GameObject.Services.MapInstanceGenerationService.MapInstance, bool>((map, _) => built.Add(map)).Returns(Task.CompletedTask);
+            var session = await World.CreateSessionAsync();
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+            var room = built.Single(m => m.MapInstanceId == run.Rooms[1]);
+            session.Character.MapInstance = room;
+            session.Character.PositionX = 10;
+            session.Character.PositionY = 10;
+            return (service, session, room);
         }
 
         private ScriptedInstanceDto Scripted(short id, short mapId, short x, short y, string? script,

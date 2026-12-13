@@ -315,6 +315,104 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.AreEqual(Game18NConstString.NoBattleCurrently, spectator.LastPackets.OfType<MsgiPacket>().Last().Message);
         }
 
+        [TestMethod]
+        public async Task ABoutThatRunsOutOfTimeBenchesBothFightersWithoutAWin()
+        {
+            await TheBoutIsOpenAsync();
+            var zenas = FirstOf(ArenaTeamType.Zenas);
+            var erenia = FirstOf(ArenaTeamType.Erenia);
+
+            Host.EndBout(_run.NotNull(), _arena);
+            await FlushAsync();
+            await TheMatchEndsAsync();
+
+            Assert.IsFalse(zenas.Character.InTalentArenaRing);
+            Assert.IsFalse(erenia.Character.InTalentArenaRing);
+            var result = zenas.LastPackets.OfType<TaFPacket>().Single();
+            Assert.AreEqual(0, result.Won, "a bout nobody lost gives nobody the win");
+            Assert.AreEqual(0, result.OpponentWon);
+            Assert.AreEqual(2, result.LivesLeft);
+            Assert.AreEqual(2, result.OpponentLivesLeft);
+            Assert.IsFalse(Broadcast().OfType<Msgi2Packet>().Any(p => p.Message == Game18NConstString.PlayerHasDefeteadPlayerX));
+        }
+
+        [TestMethod]
+        public async Task ASpectatorArrivingDuringABoutIsShownTheTimeLeft()
+        {
+            await TheBoutIsOpenAsync();
+            await Host.CountdownAsync(_run.NotNull(), _arena, TimeSpan.FromSeconds(60));
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, (string?)null);
+            await FlushAsync();
+
+            Assert.AreEqual(60, spectator.LastPackets.OfType<TaMPacket>().Single(p => p.Type == TaWindowMode.Clock).TimeRemaining);
+        }
+
+        [TestMethod]
+        public async Task ASpectatorIsToldWhenAFighterIsBenched()
+        {
+            await TheBoutIsOpenAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+            await _service.WatchAsync(spectator, (string?)null);
+            await FlushAsync();
+            World.SessionRegistry.UpdateCharacter(spectator.ConnectedChannel.Id, spectator.Character.CharacterId, _arena.MapInstanceId);
+            var loser = FirstOf(ArenaTeamType.Zenas);
+
+            await TheFirstOf_IsKnockedOutAsync(ArenaTeamType.Zenas);
+
+            Assert.AreEqual(loser.Character.CharacterId, spectator.LastPackets.OfType<TawDPacket>().Single().CharacterId);
+            Assert.IsFalse(loser.LastPackets.OfType<TawDPacket>().Any(), "only spectators are sent the spectator list");
+        }
+
+        [TestMethod]
+        public async Task ASpectatorLeavingGoesBackToTheirSpotInTheStands()
+        {
+            await TheBoutIsOpenAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+            spectator.Character.PositionX = 17;
+            spectator.Character.PositionY = 23;
+            await _service.WatchAsync(spectator, (string?)null);
+            await FlushAsync();
+
+            await Host.ReturnAsync(spectator);
+
+            Assert.IsTrue(spectator.LastPackets.OfType<TawSvPacket>().Last().IsHidden);
+            Assert.IsTrue(spectator.LastPackets.OfType<TeamArenaClosePacket>().Any());
+            Assert.AreEqual(TaWindowMode.Close, spectator.LastPackets.OfType<TaMPacket>().Last().Type);
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(spectator, _arena.MapInstanceId, 17, 23), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AFighterSentBackWhileDownIsRevived()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            fighter.Character.Hp = 0;
+            fighter.Character.IsAlive = false;
+
+            await Host.ReturnAsync(fighter);
+
+            Assert.IsTrue(fighter.Character.IsAlive);
+            Assert.AreEqual(fighter.Character.MaxHp, fighter.Character.Hp);
+            Assert.IsNull(fighter.Character.TalentArenaTeam);
+        }
+
+        [TestMethod]
+        public async Task SomeoneOutsideTheMatchIsSentBackToTheirOwnMap()
+        {
+            await TheMatchIsMadeAsync();
+            var stranger = await ASpectatorInTheArenaAsync();
+            stranger.Character.MapId = 1;
+            stranger.Character.MapX = 30;
+            stranger.Character.MapY = 40;
+
+            await Host.ReturnAsync(stranger);
+
+            _mapChange.Verify(m => m.ChangeMapAsync(stranger, (short?)1, (short?)30, (short?)40), Times.Once);
+            Assert.IsFalse(stranger.LastPackets.OfType<TeamArenaClosePacket>().Any());
+        }
+
         private async Task TheBoutIsOpenAsync()
         {
             await TheMatchIsMadeAsync();
