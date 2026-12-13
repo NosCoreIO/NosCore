@@ -5,6 +5,7 @@
 //
 
 using NodaTime;
+using System;
 using NosCore.Data.Dto;
 
 namespace NosCore.GameObject.Services.MinilandService
@@ -13,7 +14,7 @@ namespace NosCore.GameObject.Services.MinilandService
     {
         public const long DailyMinilandPoints = 2000;
 
-        public const long MinigameRewardCost = 100;
+        public const long BaseMinigameRewardCost = 100;
 
         public const int ReputationPerVisit = 2;
 
@@ -40,9 +41,7 @@ namespace NosCore.GameObject.Services.MinilandService
             return earned;
         }
 
-        public static bool CanPayMinigameReward(this MinilandDto miniland)
-        {
-            return miniland.MinilandPoint >= MinigameRewardCost;
-        }
+        public static long MinigameRewardCost(int reductionPercent) =>
+            BaseMinigameRewardCost * Math.Max(0, 100 - reductionPercent) / 100;
     }
 }

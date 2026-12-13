@@ -646,6 +646,17 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         }
 
         [TestMethod]
+        public void AWornArmoursProductionPointOptionBecomesItsEffect()
+        {
+            var armour = Wear(EquipmentType.Armor, ArmourVnum);
+            AddOption(armour, ArmorShellOptionType.ReducedProductionPointConsumption, 20);
+
+            var effects = _service.Resolve(_session.Character).BCards.ToDictionary(b => b.Effect(), b => b.FirstData);
+
+            Assert.AreEqual(20, effects[BCardEffect.DecreaseProductionPointConsume]);
+        }
+
+        [TestMethod]
         public void AWornArmoursPvpShellOptionsAreKeptForPlayerHits()
         {
             var armour = Wear(EquipmentType.Armor, ArmourVnum);

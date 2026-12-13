@@ -8,6 +8,7 @@ using NosCore.Dao;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
@@ -41,6 +42,9 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Ecs.Interfaces;
 
 namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
 {
@@ -55,6 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         private ItemGenerationService _itemProvider;
         private MapDesignObject _mapObject;
         private readonly Mock<IMailHub> _mailHub = new();
+        private readonly Mock<IEquipmentStatsService> _equipment = new();
 
         private List<ItemDto> MinilandItems => new()
         {
@@ -103,8 +108,10 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
             _session.Character.MapInstance = mapInstance;
             _itemProvider = World.CreateItemGenerator(MinilandItems);
             World.Inject(_mailHub.Object);
+            _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _mgPacketHandler = new MgPacketHandler(_minilandProvider, new MinigameService(_itemProvider, MinigameRewards,
-                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>()));
+                World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), World.Create<BuffService>(),
+                _equipment.Object, World.Create<ICardCatalog>(), World.Create<IPassiveSkillService>()));
         }
 
         [TestMethod]
@@ -463,6 +470,34 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
         }
 
         [TestMethod]
+        public async Task ReducedProductionPointConsumptionLowersARewardsCost()
+        {
+            await new Spec("Reduced production point consumption lowers a reward's cost")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints)
+                .And(WornEquipmentReducesProductionPointConsumptionBy_, 20)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .AndAsync(Scoring_, 5000)
+                .WhenAsync(SelectingGift_, 1)
+                .Then(RewardsShouldBeGranted_, 1)
+                .And(MinilandPointsShouldBe_, 1920L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AReducedCostIsEnoughToPlayWithoutConfirmation()
+        {
+            await new Spec("A reduced cost is enough to play without confirmation")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints_, 90L)
+                .And(WornEquipmentReducesProductionPointConsumptionBy_, 20)
+                .WhenAsync(PlayingMinigame)
+                .Then(NoConfirmationQuestionShouldBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ClaimingARewardShowsThePointsLeft()
         {
             await new Spec("Claiming a reward shows the points left")
@@ -585,6 +620,15 @@ namespace NosCore.PacketHandlers.Tests.Miniland.MinilandObjects
                 .And(MinilandPointsShouldBe_, 1900L)
                 .ExecuteAsync();
         }
+
+        private void WornEquipmentReducesProductionPointConsumptionBy_(int percent) =>
+            _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
+            {
+                BCards = [new BCardDto { Type = BCardType.CardType.DamageToRaceAndProduction, SubType = 51, FirstData = percent }],
+            });
+
+        private void NoConfirmationQuestionShouldBeAsked() =>
+            Assert.IsFalse(_session.LastPackets.OfType<QnaiPacket>().Any());
 
         private void MinilandHasPoints_(long points) =>
             _minilandProvider.GetMiniland(_session.Character.CharacterId).MinilandPoint = points;

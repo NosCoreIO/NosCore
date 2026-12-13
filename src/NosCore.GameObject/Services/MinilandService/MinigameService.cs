@@ -5,15 +5,20 @@
 //
 
 using NodaTime;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Miniland;
+using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Miniland;
 using NosCore.Packets.Enumerations;
@@ -58,9 +63,34 @@ namespace NosCore.GameObject.Services.MinilandService
     }
 
     public class MinigameService(IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
-        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery) : IMinigameService
+        IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IBuffService buffService,
+        IEquipmentStatsService equipmentStatsService, ICardCatalog cardCatalog,
+        IPassiveSkillService passiveSkillService) : IMinigameService
     {
         private const int GiftSlots = 9;
+
+        private long RewardCost(PlayerComponentBundle player)
+        {
+            var reduction = 0;
+            var cards = buffService.GetActiveBuffs(player).SelectMany(b => b.BCards)
+                .Concat(equipmentStatsService.Resolve(player).BCards ?? [])
+                .Concat(player.MedalBCards(itemCatalog, cardCatalog))
+                .Concat(passiveSkillService.GetBCards(player));
+            foreach (var bCard in cards)
+            {
+                switch (bCard.Effect())
+                {
+                    case BCardEffect.DecreaseProductionPointConsume:
+                        reduction += BattleStatsProvider.ScaleByLevel(bCard, player.Level);
+                        break;
+                    case BCardEffect.IncreaseProductionPointConsume:
+                        reduction -= BattleStatsProvider.ScaleByLevel(bCard, player.Level);
+                        break;
+                }
+            }
+
+            return MinilandPointExtensions.MinigameRewardCost(reduction);
+        }
 
         public async Task UseCouponAsync(MinigameTable table)
         {
@@ -179,7 +209,8 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public async Task SelectGiftAsync(MinigameTable table)
         {
-            if (!table.Miniland.CanPayMinigameReward())
+            var cost = RewardCost(table.Session.Character);
+            if (table.Miniland.MinilandPoint < cost)
             {
                 await table.Session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughProductionPoints));
                 return;
@@ -199,7 +230,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
             table.Instance.DurabilityPoint = Math.Max(0, table.Instance.DurabilityPoint - MinilandPointExtensions.MinigameDurabilityCost(tier));
             await table.Session.SendPacketAsync(new MloRwPacket { Amount = reward.Amount, VNum = reward.ItemVNum });
-            table.Miniland.MinilandPoint -= MinilandPointExtensions.MinigameRewardCost;
+            table.Miniland.MinilandPoint -= cost;
             await table.Session.SendPacketAsync(new MinilandPointPacket { MinilandPoint = table.Miniland.MinilandPoint, Unknown = 100 });
             await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(reward.ItemVNum, reward.Amount));
 
@@ -239,7 +270,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             // The client's own Start Game sends no point; the confirmation below sends 1.
-            if (!table.Miniland.CanPayMinigameReward() && table.Packet.Point is null)
+            if (table.Miniland.MinilandPoint < RewardCost(table.Session.Character) && table.Packet.Point is null)
             {
                 await table.Session.SendPacketAsync(new QnaiPacket
                 {
