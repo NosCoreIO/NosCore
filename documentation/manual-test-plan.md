@@ -2500,8 +2500,18 @@ on its Tattoo tab first, then drag the tattoo from it into the window.
       cooldown."; nothing is spent
 - [ ] Tattoo Removal with a Tattoo Remover (5799) in the Main pocket: "Removed the ... tattoo.", the
       skill window shows the slot empty and one remover is used up
-- [ ] Not verifiable yet: the Tattoo Safeguard Scroll, protected upgrades and tattoo effects by level
-      are not wired
+
+Re-run the parser first: the Tattoo Safeguard Scroll (5815, 9466) gets its effect from it.
+
+- [ ] Double-click a Tattoo Safeguard Scroll: the protected upgrade window (`wopen 85`) opens; drag a
+      tattoo into it from the skill window's Tattoo tab
+- [ ] Upgrade there: the gold and materials go down as in the tattooist's window and one scroll is
+      used up on every attempt
+- [ ] A major failure there shows "Major failure! However the Tattoo Safeguard Scroll prevented the
+      level from dropping." and the "+N" stays
+- [ ] With the window open and the last scroll gone (dropped), upgrading shows "You don't have any
+      Tattoo Safeguard Scrolls." and nothing is spent
+- [ ] Not verifiable yet: tattoo effects by level are not wired
 
 ### Medals of Honour
 

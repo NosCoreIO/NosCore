@@ -50,11 +50,14 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private static readonly Item FernonMagicCrystal = Material(2474, MaterialType.FernonMagicCrystal);
         private static readonly Item SpiritKingFragment = Material(2412, MaterialType.SpiritKingFragment);
         private static readonly Item TattooRemover = Material(5799, MaterialType.TattooRemover);
+        private static readonly Item SafeguardScroll =
+            new() { VNum = 5815, Type = NoscorePocketType.Main, Effect = ItemEffectType.TattooSafeguardScroll };
 
         private static readonly Item[] Materials =
             [LoaRunicPowder, MoritiusObsidian, OccultBonePowder, Jade, FernonMagicCrystal, SpiritKingFragment];
 
         private TattooUpgradeOperation _operation;
+        private TattooSafeguardOperation _safeguard;
         private Mock<IRandomProvider> _random;
         private IReadOnlyList<IPacket> _result = Array.Empty<IPacket>();
         private int _nextSlot;
@@ -64,11 +67,12 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         {
             await base.SetupAsync();
             World.Inject(new List<SkillDto> { BearStamina });
-            World.Inject<IItemCatalog>(new ItemCatalog(new List<ItemDto>([.. Materials, TattooRemover])));
+            World.Inject<IItemCatalog>(new ItemCatalog(new List<ItemDto>([.. Materials, TattooRemover, SafeguardScroll])));
             World.Inject<ITattooUpgradeService>(new TattooUpgradeService());
             World.UseReal<ISkillService, NosCore.GameObject.Services.SkillService.SkillService>();
             _random = World.Freeze<Mock<IRandomProvider>>();
             _operation = World.Create<TattooUpgradeOperation>();
+            _safeguard = World.Create<TattooSafeguardOperation>();
         }
 
         [TestMethod]
@@ -244,6 +248,71 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task ASafeguardScrollKeepsTheLevelOnAMajorFailure()
+        {
+            await new Spec("At +3 a major failure in the protected window keeps the tattoo at +3 and spends one scroll with the cost")
+                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
+                .And(TheCharacterHas_Gold, 230_000L)
+                .And(TheCharacterHasPlentyOfMaterials)
+                .And(TheCharacterHas_SafeguardScrolls, (short)2)
+                .And(TheRollIs_, 59)
+                .WhenAsync(UpgradingWithASafeguard)
+                .Then(TheTattooLevelShouldBe_, (byte)3)
+                .AndAsync(TheStoredLevelShouldBe_, (byte)3)
+                .And(TheMessageShouldBe_, Game18NConstString.TheTattooProtectionScrollProtectedLevel)
+                .And(SafeguardScrollsLeftShouldBe_, 1)
+                .And(GoldLeftShouldBe_, 0L)
+                .And(MaterialsLeftShouldBe_, new int[] { Plenty - 25, Plenty - 16, Plenty - 9, Plenty - 15, Plenty, Plenty })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASafeguardScrollIsSpentOnASuccessToo()
+        {
+            await new Spec("A successful roll in the protected window raises the tattoo and still spends the scroll")
+                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .And(TheCharacterHas_Gold, 30_000L)
+                .And(TheCharacterHasPlentyOfMaterials)
+                .And(TheCharacterHas_SafeguardScrolls, (short)1)
+                .And(TheRollIs_, 0)
+                .WhenAsync(UpgradingWithASafeguard)
+                .Then(TheTattooLevelShouldBe_, (byte)1)
+                .And(TheUpgradedMessageShouldName_AndLevel_, BearStamina.SkillVNum, 1)
+                .And(SafeguardScrollsLeftShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheProtectedWindowNeedsAScroll()
+        {
+            await new Spec("Without a Tattoo Safeguard Scroll the protected window rolls and spends nothing")
+                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)3)
+                .And(TheCharacterHas_Gold, 230_000L)
+                .And(TheCharacterHasPlentyOfMaterials)
+                .And(TheRollIs_, 0)
+                .WhenAsync(UpgradingWithASafeguard)
+                .Then(TheMessageShouldBe_, Game18NConstString.NoTattooSafeScroll)
+                .And(TheTattooLevelShouldBe_, (byte)3)
+                .And(GoldLeftShouldBe_, 230_000L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheProtectedWindowWaitsForEverySkillToBeReady()
+        {
+            await new Spec("A character whose skill is cooling down keeps the scroll")
+                .GivenAsync(TheCharacterWears_AtLevel_, BearStamina, (byte)0)
+                .And(TheCharacterHas_Gold, 30_000L)
+                .And(TheCharacterHasPlentyOfMaterials)
+                .And(TheCharacterHas_SafeguardScrolls, (short)1)
+                .And(ASkillIsReadyIn_Seconds, 5)
+                .WhenAsync(UpgradingWithASafeguard)
+                .Then(TheMessageShouldBe_, Game18NConstString.CantUpTattooWhileUseSkill)
+                .And(SafeguardScrollsLeftShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
         private static Item Material(short vnum, MaterialType material) =>
             new() { VNum = vnum, Type = NoscorePocketType.Etc, Material = material };
 
@@ -266,6 +335,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void TheCharacterHas_Removers(short amount) => Place(TattooRemover, amount);
 
+        private void TheCharacterHas_SafeguardScrolls(short amount) => Place(SafeguardScroll, amount);
+
         private void Place(Item item, short amount)
         {
             var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount }, Session.Character.CharacterId);
@@ -282,6 +353,14 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private Task Upgrading() => Send(Upgrade);
 
         private Task Removing() => Send(Removal);
+
+        private async Task UpgradingWithASafeguard() =>
+            _result = await _safeguard.ExecuteAsync(Session, new UpgradePacket
+            {
+                UpgradeType = UpgradePacketType.UpgradeTattooProtected,
+                InventoryType = (PocketType)3,
+                Slot = BearStamina.SkillVNum,
+            });
 
         private async Task Send(byte mode) =>
             _result = await _operation.ExecuteAsync(Session, new UpgradePacket
@@ -343,6 +422,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void RemoversLeftShouldBe_(int amount) =>
             Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(TattooRemover.VNum));
+
+        private void SafeguardScrollsLeftShouldBe_(int amount) =>
+            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(SafeguardScroll.VNum));
 
         private void NothingShouldBeSent() => Assert.AreEqual(0, _result.Count);
     }

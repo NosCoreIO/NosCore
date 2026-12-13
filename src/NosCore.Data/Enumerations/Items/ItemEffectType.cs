@@ -182,6 +182,9 @@ namespace NosCore.Data.Enumerations.Items
         PartnerSkillTicketAll = 1031,
         PartnerSlotExpansion = 1032,
 
+        // Opens the protected tattoo upgrade window, where a major failure keeps the tattoo's level.
+        TattooSafeguardScroll = 1033,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }
