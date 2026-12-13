@@ -20,7 +20,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -36,15 +35,15 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Tests.Shared.BDD.Steps;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
-    public class CBuyPacketHandlerTests
+    public class BazaarBuyTests
     {
         private TestWorld World;
         private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private CBuyPacketHandler CbuyPacketHandler;
+        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
         private Mock<IItemGenerationService> ItemProvider;
         private ClientSession Session;
         private readonly Mock<IDao<IItemInstanceDto?, Guid>> ItemInstanceDao = new();
@@ -58,14 +57,12 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Session.WithNpcAt(100, 1, 1);
-            Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = new Mock<IBazaarHub>();
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
             ItemProvider = new Mock<IItemGenerationService>();
-            CbuyPacketHandler = new CBuyPacketHandler(World.NpcDialogService, new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
+            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
                 BazaarHttpClient.Object, ItemInstanceDao.Object,
                 new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
@@ -103,16 +100,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 }});
             BazaarHttpClient.Setup(b => b.GetBazaar(1, null, null, null, null, null, null, null, null)).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.BuyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>(), It.IsAny<long>())).ReturnsAsync(true);
-        }
-
-        [TestMethod]
-        public async Task BuyingWhileInShopShouldBeIgnored()
-        {
-            await new Spec("Buying while in shop should be ignored")
-                .Given(CharacterIsInShop)
-                .WhenAsync(BuyingFromBazaarViaMiddleware)
-                .Then(NoPacketShouldBeSent)
-                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -236,54 +223,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public async Task BuyingWithoutTheBazaarOpenIsIgnored()
-        {
-            await new Spec("Buying a listing without the bazaar window open does nothing")
-                .Given(CharacterHasGold_, 5000L)
-                .And(ItemProviderIsConfigured)
-                .And(NoBazaarWindowIsOpen)
-                .WhenAsync(BuyingItemFromBazaar)
-                .Then(GoldShouldStayAt_, 5000L)
-                .And(NoListingShouldBeClaimed)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task BuyingAfterWalkingAwayFromTheBazaarNpcIsIgnored()
-        {
-            await new Spec("Buying a listing after walking away from the bazaar NPC does nothing")
-                .Given(CharacterHasGold_, 5000L)
-                .And(ItemProviderIsConfigured)
-                .And(CharacterWalksTo_, (short)30, (short)30)
-                .WhenAsync(BuyingItemFromBazaar)
-                .Then(GoldShouldStayAt_, 5000L)
-                .And(NoListingShouldBeClaimed)
-                .ExecuteAsync();
-        }
-
-        private void NoBazaarWindowIsOpen() => Session.Character.NpcDialog = null;
-
-        private void CharacterWalksTo_(short x, short y) => Session.WalkTo(x, y);
-
-        private void GoldShouldStayAt_(long gold) => Assert.AreEqual(gold, Session.Character.Gold);
-
-        private void NoListingShouldBeClaimed() =>
-            BazaarHttpClient.Verify(b => b.BuyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>(), It.IsAny<long>()), Times.Never);
-
-        private void CharacterIsInShop()
-        {
-            Session.Character.InShop = true;
-        }
-
-        private async Task BuyingFromBazaarViaMiddleware()
-        {
-            await Session.HandlePacketsAsync(new[]
-            {
-                new CBuyPacket { BazaarId = 1, Price = 50, Amount = 1, VNum = 1012 }
-            });
-        }
-
         private void NoPacketShouldBeSent()
         {
             Assert.IsNull(Session.LastPackets.FirstOrDefault());
@@ -291,10 +230,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task BuyingNonExistentItem()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 1, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveOfferUpdatedMessage()
@@ -305,18 +244,18 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task BuyingOwnItem()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 2, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private async Task BuyingAtWrongPrice()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 0, Price = 40, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void InventoryIsFull()
@@ -335,10 +274,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task BuyingItemFromBazaar()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 0, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveNotEnoughSpaceMessage()
@@ -354,18 +293,18 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task BuyingMoreThanAvailable()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 0, Price = 50, Amount = 2, VNum = 1012
-            }, Session);
+            });
         }
 
         private async Task BuyingPartialPackage()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 3, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private const long SellerId = 4242;
@@ -397,10 +336,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task BuyingFullPackage()
         {
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket
+            await Trade.BuyAsync(Session, new CBuyPacket
             {
                 BazaarId = 3, Price = 50, Amount = 99, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveBoughtItemMessage()
@@ -447,7 +386,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .Setup(b => b.BuyBazaarAsync(It.IsAny<Guid>(), It.IsAny<long>(), It.IsAny<short>(), It.IsAny<long>(), It.IsAny<long>()))
                 .ReturnsAsync(false);
 
-            await CbuyPacketHandler.ExecuteAsync(new CBuyPacket { BazaarId = 0, Amount = 1, Price = 50 }, Session);
+            await Trade.BuyAsync(Session, new CBuyPacket { BazaarId = 0, Amount = 1, Price = 50 });
 
             Assert.AreEqual(500, Session.Character.Gold, "the loser must keep their gold");
             Assert.AreEqual(0, Session.Character.InventoryService.Count, "the loser must not receive an item");

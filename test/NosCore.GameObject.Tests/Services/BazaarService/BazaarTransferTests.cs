@@ -17,7 +17,6 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.BazaarHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.SaveService;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
@@ -38,7 +37,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
     public class BazaarTransferTests
@@ -50,7 +49,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         private InterceptingHub _hub;
         private Mock<ISaveService> _saveService;
         private IDao<EquipmentOptionDto, Guid> _optionDao;
-        private ShellOptionService _options;
+        private NosCore.GameObject.Services.ShellOptionService.ShellOptionService _options;
         private ClientSession _seller;
         private ClientSession _buyer;
         private ClientSession _third;
@@ -73,7 +72,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             _saveService = new Mock<ISaveService>();
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
                 NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder, EntityMapper.Instance);
-            _options = new ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
+            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
         }
 
         [TestMethod]
@@ -343,10 +342,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 World.GenerateItemProvider(), World.PubSubHub.Object,
                 new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()));
 
-        private CBuyPacketHandler NewCBuy() => new(World.NpcDialogService, NewTrade(_failingOptions ?? _options));
-
-        private CScalcPacketHandler NewCScalc() => new(World.NpcDialogService, NewTrade(_options));
-
         private async Task AListingOf_At_(short amount, long price) =>
             _listingId = await _master.ListAsync(_seller.Character.CharacterId, _seller.Character.Name, ItemVNum,
                 amount, price);
@@ -396,12 +391,11 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         }
 
         private Task TheSellerListsTheWeapon() =>
-            new CRegPacketHandler(World.NpcDialogService, NewTrade(_options))
-                .ExecuteAsync(new CRegPacket
+            NewTrade(_options).ListAsync(_seller, new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Equipment, Slot = 0, Amount = 1, Price = 10,
                     Durability = BazaarListingDuration.OneDay, IsPackage = false, Taxe = 0
-                }, _seller);
+                });
 
         private void TheListedWeaponShouldHaveAnOptionOfValue_(int value)
         {
@@ -449,34 +443,30 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             BuyAsync(_buyer, amount, _master.Registry.GetById(_listingId).NotNull().BazaarItem.Price);
 
         private Task BuyAsync(ClientSession session, short amount, long price) =>
-            NewCBuy().ExecuteAsync(new CBuyPacket
+            NewTrade(_failingOptions ?? _options).BuyAsync(session, new CBuyPacket
             {
                 BazaarId = _listingId, Amount = amount, Price = price, VNum = ItemVNum
-            }, session);
+            });
 
         private Task TheBuyerBuysOneAtTheReadPrice() => BuyAsync(_buyer, 1, 50);
 
         private Task TheSellerBuysOwnListing() => BuyAsync(_seller, 1, 50);
 
         private Task TheSellerCollects() =>
-            NewCScalc().ExecuteAsync(new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum }, _seller);
+            NewTrade(_options).ClaimAsync(_seller, new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum });
 
         private Task TheBuyerCollects() =>
-            NewCScalc().ExecuteAsync(new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum }, _buyer);
+            NewTrade(_options).ClaimAsync(_buyer, new CScalcPacket { BazaarId = _listingId, VNum = ItemVNum });
 
         private Task TheBuyerChangesThePriceTo_(long price) =>
-            new CModPacketHandler(_hub, NullLogger<CModPacketHandler>.Instance, World.LogLanguageLocalizer,
-                    World.NpcDialogService, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()))
-                .ExecuteAsync(new CModPacket { BazaarId = _listingId, Amount = 10, NewPrice = price, VNum = ItemVNum },
-                    _buyer);
+            NewTrade(_options).ChangePriceAsync(_buyer, new CModPacket { BazaarId = _listingId, Amount = 10, NewPrice = price, VNum = ItemVNum });
 
         private Task TheSellerLists_(short amount) =>
-            new CRegPacketHandler(World.NpcDialogService, NewTrade(_options))
-                .ExecuteAsync(new CRegPacket
+            NewTrade(_options).ListAsync(_seller, new CRegPacket
                 {
                     Type = 0, Inventory = (byte)PocketType.Main, Slot = 0, Amount = amount, Price = 10,
                     Durability = BazaarListingDuration.OneDay, IsPackage = false, Taxe = 0
-                }, _seller);
+                });
 
         private void TheFirstBuyAnswerIsLostAfterTheMasterAppliedIt()
         {

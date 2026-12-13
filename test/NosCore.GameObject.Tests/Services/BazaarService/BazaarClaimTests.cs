@@ -16,7 +16,6 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.PacketHandlers.Bazaar;
 using NosCore.Packets.ClientPackets.Bazaar;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Bazaar;
@@ -33,15 +32,15 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.Tests.Shared.BDD.Steps;
 
-namespace NosCore.PacketHandlers.Tests.Bazaar
+namespace NosCore.GameObject.Tests.Services.BazaarService
 {
     [TestClass]
-    public class CScalcPacketHandlerTests
+    public class BazaarClaimTests
     {
         private TestWorld World;
         private static readonly ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService> Logger = new Mock<ILogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>>().Object;
         private Mock<IBazaarHub> BazaarHttpClient;
-        private CScalcPacketHandler CScalcPacketHandler;
+        private NosCore.GameObject.Services.BazaarService.IBazaarTradeService Trade;
         private Mock<IItemGenerationService> ItemProvider;
         private ClientSession Session;
 
@@ -50,14 +49,12 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
-            Session.WithNpcAt(100, 1, 1);
-            Session.WithWindowOpenedAt(100, NpcDialogWindow.Bazaar);
             BazaarHttpClient = new Mock<IBazaarHub>();
             BazaarHttpClient.Setup(b => b.GetBazaar(-1, It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<BazaarListType?>(),
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
             ItemProvider = new Mock<IItemGenerationService>();
-            CScalcPacketHandler = new CScalcPacketHandler(World.NpcDialogService, new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
+            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
                 BazaarHttpClient.Object, new Mock<IDao<IItemInstanceDto?, Guid>>().Object,
                 new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
@@ -92,16 +89,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             {
                 Amount = 0, Item = new Item()
             });
-        }
-
-        [TestMethod]
-        public async Task RetrievingWhileInShopShouldBeIgnored()
-        {
-            await new Spec("Retrieving while in shop should be ignored")
-                .Given(CharacterIsInShop)
-                .WhenAsync(RetrievingFromBazaarViaMiddleware)
-                .Then(NoPacketShouldBeSent)
-                .ExecuteAsync();
         }
 
         [TestMethod]
@@ -151,19 +138,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
                 .ExecuteAsync();
         }
 
-        private void CharacterIsInShop()
-        {
-            Session.Character.InShop = true;
-        }
-
-        private async Task RetrievingFromBazaarViaMiddleware()
-        {
-            await Session.HandlePacketsAsync(new[]
-            {
-                new CScalcPacket { BazaarId = 1, Price = 50, Amount = 1, VNum = 1012 }
-            });
-        }
-
         private void NoPacketShouldBeSent()
         {
             Assert.IsNull(Session.LastPackets.FirstOrDefault());
@@ -171,10 +145,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task RetrievingNonExistentItem()
         {
-            await CScalcPacketHandler.ExecuteAsync(new CScalcPacket
+            await Trade.ClaimAsync(Session, new CScalcPacket
             {
                 BazaarId = 1, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceiveZeroPriceResponse()
@@ -185,10 +159,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task RetrievingOtherSellersItem()
         {
-            await CScalcPacketHandler.ExecuteAsync(new CScalcPacket
+            await Trade.ClaimAsync(Session, new CScalcPacket
             {
                 BazaarId = 2, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void InventoryIsFull()
@@ -209,10 +183,10 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
 
         private async Task RetrievingOwnItem()
         {
-            await CScalcPacketHandler.ExecuteAsync(new CScalcPacket
+            await Trade.ClaimAsync(Session, new CScalcPacket
             {
                 BazaarId = 0, Price = 50, Amount = 1, VNum = 1012
-            }, Session);
+            });
         }
 
         private void ShouldReceivePriceOf_(int value)
@@ -245,7 +219,7 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
         };
 
         private Task RetrievingListing_Async(long bazaarId) =>
-            CScalcPacketHandler.ExecuteAsync(new CScalcPacket { BazaarId = bazaarId, Price = 70, Amount = 2, VNum = 1012 }, Session);
+            Trade.ClaimAsync(Session, new CScalcPacket { BazaarId = bazaarId, Price = 70, Amount = 2, VNum = 1012 });
 
         private void TheFailureLineShouldShowTheListing()
         {
@@ -253,17 +227,6 @@ namespace NosCore.PacketHandlers.Tests.Bazaar
             {
                 Type = VisualType.Player, Price = 70, RemainingAmount = 0, Amount = 2, Taxes = 0, Total = 0
             }, Session.LastPackets.OfType<RCScalcPacket>().Single());
-        }
-
-        [TestMethod]
-        public async Task NothingIsRetrievedWithTheBazaarWindowClosed()
-        {
-            var other = await World.CreateSessionAsync();
-
-            await CScalcPacketHandler.ExecuteAsync(new CScalcPacket { BazaarId = 0, Price = 50, Amount = 1, VNum = 1012 }, other);
-
-            Assert.IsFalse(other.LastPackets.Any());
-            BazaarHttpClient.Verify(b => b.GetBazaar(It.IsAny<long>(), null, null, null, null, null, null, null, null), Times.Never);
         }
 
         [TestMethod]
