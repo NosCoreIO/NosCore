@@ -136,6 +136,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CollectionAssert.AreEqual(new[] { (int)HeavyBleedingF, Blackout }, skill.BCards.Take(2).Select(b => b.SecondData).ToArray());
         }
 
+        private const short BloodSucking = 1880;
+        private const short BloodSuckingF = 3063;
+        private const short SummonedMonster = 2558;
+
+        private SkillResolver ResolverWithBloodSucking() => new(
+            new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = BloodSucking, CastId = 0, SkillType = 5 }]),
+            new NpcCombatCatalog(new(), new(), [
+                new BCardDto { SkillVNum = BloodSucking, Type = BCardType.CardType.OwnerTriggersAndRaidRewards, SubType = 11, FirstData = 100, SecondData = BloodSuckingF },
+                new BCardDto { SkillVNum = BloodSucking, Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = SummonedMonster },
+            ], []),
+            _cards.Object, new PartnerSkillMultiplierService());
+
+        [TestMethod]
+        public void APartnerSkillAtRankSPicksTheRankedCardOfEveryCardValuedEffect()
+        {
+            var skill = ResolverWithBloodSucking().Describe(new SkillDto { SkillVNum = BloodSucking, SkillType = 5 }, SpPartnerRank.S);
+
+            Assert.AreEqual(BloodSuckingF + 6, skill.BCards[0].SecondData);
+        }
+
+        [TestMethod]
+        public void APartnerSkillsRankDoesNotShiftAMonsterItSummons()
+        {
+            var skill = ResolverWithBloodSucking().Describe(new SkillDto { SkillVNum = BloodSucking, SkillType = 5 }, SpPartnerRank.S);
+
+            Assert.AreEqual(SummonedMonster, skill.BCards[1].SecondData);
+        }
+
         [TestMethod]
         [DataRow(SpPartnerRank.F, 22)]
         [DataRow(SpPartnerRank.E, 37)]
