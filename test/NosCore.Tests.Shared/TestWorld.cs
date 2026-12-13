@@ -163,6 +163,8 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.QuestService.IQuestCatalog, GameObject.Services.QuestService.QuestCatalog>();
             Fixture.UseReal<GameObject.Services.SkillService.ISkillCatalog, GameObject.Services.SkillService.SkillCatalog>();
             Fixture.Inject(new List<MountMapSpeedDto>());
+            Fixture.Inject(new List<ActPartDto>());
+            Fixture.UseReal<GameObject.Services.ActProgressService.IActProgressService, GameObject.Services.ActProgressService.ActProgressService>();
             Fixture.Inject(new List<HairStyleDyeDto>());
             Fixture.Inject(new List<ItemSummonDto>());
             Fixture.Inject(new List<SkillSummonDto>());

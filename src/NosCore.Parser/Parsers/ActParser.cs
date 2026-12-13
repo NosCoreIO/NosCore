@@ -73,12 +73,19 @@ namespace NosCore.Parser.Parsers
                             });
                             continue;
                         case 5 when splitted[0] == "Data":
+                            var actId = Convert.ToByte(splitted[2]);
+                            var chapter = Convert.ToByte(splitted[3]);
+                            var timeSpaces = ActTimeSpaces.All.TryGetValue((actId, chapter), out var known)
+                                ? known
+                                : ((short First, byte Count)?)null;
                             actParts.Add(new ActPartDto
                             {
                                 ActPartId = Convert.ToByte(splitted[1]),
-                                ActPartNumber = Convert.ToByte(splitted[3]),
-                                ActId = Convert.ToByte(splitted[2]),
+                                ActPartNumber = chapter,
+                                ActId = actId,
                                 MaxTs = Convert.ToByte(splitted[4]),
+                                FirstTimeSpaceId = timeSpaces?.First,
+                                TimeSpaceCount = timeSpaces?.Count,
                             });
                             continue;
                     }

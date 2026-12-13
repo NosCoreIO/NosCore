@@ -11,6 +11,7 @@ using NosCore.Algorithm.TimeSpacePenaltyService;
 using NosCore.Algorithm.TimeSpaceScoreService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.ActProgressService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
@@ -29,6 +30,7 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
+using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -39,7 +41,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         ITimeSpaceExperienceService timeSpaceExperienceService, ITimeSpaceScoreService timeSpaceScoreService,
         ILowLevelBoostService lowLevelBoostService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
-        ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService,
+        IActProgressService actProgressService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IInstanceRunHost
     {
         // Every time-space revival in the packet traces names 568 for a level 14-19 character and 569 for a
@@ -132,7 +135,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var points = TimeSpaceClearPoints.AfterPenalty(total, penalty);
             await character.SendPacketsAsync([
                 Score(run, character, points, experience, jobExperience),
-                character.GenerateRsfi(),
+                actProgressService.GenerateRsfi(Cleared(character)),
                 run.GenerateRoomMapWindow(RsfmPacketType.Cleared)
             ]);
             if (entrance.Definition is { } definition
@@ -151,6 +154,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             run.RoomsVisited >= run.Rooms.Count,
             run.NpcsSummoned > 0 && run.NpcsLost == 0
         ];
+
+        // The progress shown with the score already counts this clear, which is recorded after it.
+        private IReadOnlySet<short>? Cleared(PlayerComponentBundle character) =>
+            entrance.Definition is { } definition
+                ? (character.CompletedTimeSpaces ?? ImmutableHashSet<short>.Empty).Add(definition.Id)
+                : character.CompletedTimeSpaces;
 
         private Task TakeStoneAsync(PlayerComponentBundle character) =>
             entrance.Definition != null && entrance.StoneVNum is { } stone

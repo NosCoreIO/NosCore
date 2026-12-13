@@ -29,6 +29,11 @@ namespace NosCore.Database.Entities
 
         public byte MaxTs { get; set; }
 
+        // The chapter's time-spaces are consecutive ids from this one, the last of them closing the chapter.
+        public short? FirstTimeSpaceId { get; set; }
+
+        public byte? TimeSpaceCount { get; set; }
+
         public virtual HashSet<CharacterActPart> CharacterActParts { get; set; }
     }
 }

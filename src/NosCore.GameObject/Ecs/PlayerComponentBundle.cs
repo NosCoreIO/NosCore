@@ -149,16 +149,6 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public bool HasClassChangeLevels =>
         Level >= ClassChangeMinimumLevel && JobLevel >= AdventurerMaxJobLevel;
 
-    public RsfiPacket GenerateRsfi() => new()
-    {
-        Act = 1,
-        ActPart = 1,
-        Unknown1 = 0,
-        Unknown2 = 9,
-        Ts = 0,
-        TsMax = 9
-    };
-
     public ClPacket GenerateInvisible() => new()
     {
         VisualId = VisualId,
