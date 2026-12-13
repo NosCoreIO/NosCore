@@ -32,6 +32,9 @@ namespace NosCore.GameObject.Services.ExperienceService
         ISkillPointService skillPointService, ISessionRegistry sessionRegistry, IGameLanguageLocalizer localizer)
         : ILevelService
     {
+        // Packet traces show 1 in the hero experience bar's size until the first hero level.
+        private const long NoHeroXpLoad = 1;
+
         public LevPacket GenerateLev(PlayerComponentBundle player)
         {
             // While transformed the job slots carry the worn specialist card's level instead.
@@ -52,7 +55,7 @@ namespace NosCore.GameObject.Services.ExperienceService
                 SkillCp = player.RemainingSkillPoints(skillPointService),
                 HeroXp = player.HeroLevelXp,
                 HeroLevel = player.HeroLevel,
-                HeroXpLoad = player.HeroLevel == 0 ? 0 : heroExperienceService.GetHeroExperience(player.HeroLevel)
+                HeroXpLoad = player.HeroLevel == 0 ? NoHeroXpLoad : heroExperienceService.GetHeroExperience(player.HeroLevel)
             };
         }
 
