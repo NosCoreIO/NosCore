@@ -12,6 +12,7 @@ using Moq;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
@@ -121,15 +122,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         }
 
         [TestMethod]
-        public async Task WithoutAChampionLevelTheTowerDoesNotAnswer()
+        public async Task WithoutAChampionLevelTheTowerCannotBeUsed()
         {
-            await new Spec("A player without champion level gets no answer")
+            await new Spec("A player without champion level is told the tower cannot be used")
                 .Given(ChampionLevelIs_, (byte)0)
                 .And(CharacterGoldIs_, 50_000L)
                 .WhenAsync(Option_IsPickedAtNpc_, Dragonveil, TowerNpcId)
                 .Then(NoMapChangeShouldHaveBeenInvoked)
                 .And(CharacterGoldShouldBe_, 50_000L)
-                .And(NothingShouldBeSent)
+                .And(PlayerShouldBeToldItCannotBeUsed)
                 .ExecuteAsync();
         }
 
@@ -346,7 +347,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             _mapChangeService.Verify(s => s.ChangeMapAsync(
                 It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
 
-        private void NothingShouldBeSent() => Assert.AreEqual(0, _session.LastPackets.Count);
+        private void PlayerShouldBeToldItCannotBeUsed() =>
+            PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CantBeUsed),
+                _session.LastPackets.OfType<SayiPacket>().Single());
 
         private void PlayerShouldBeToldNotEnoughGold() =>
             Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.NotEnoughGold));
