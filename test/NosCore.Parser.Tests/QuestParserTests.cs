@@ -355,6 +355,45 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task QuestParser_TheLineColumnNamesTheLineEvenWhenNoLinkLeadsThere()
+        {
+            CreateTestFile(CreateQuestData(questId: 6848, questLineId: 6848) + "\n#=======\n" +
+                           CreateQuestData(questId: 6850, questLineId: 6848, requiredQuestId: 6848));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.IsTrue(_savedQuests.All(q => q.QuestLineId == 6848));
+        }
+
+        [TestMethod]
+        public async Task QuestParser_TheStoryMarkerInTheLineColumnIsNotALine()
+        {
+            CreateTestFile(CreateQuestData(questId: 1, questLineId: 1, nextQuestId: 2) + "\n#=======\n" +
+                           CreateQuestData(questId: 2, questLineId: 1) + "\n#=======\n" +
+                           CreateQuestData(questId: 1500, questLineId: 1));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new short[] { 1, 1, 1500 },
+                _savedQuests.OrderBy(q => q.QuestId).Select(q => q.QuestLineId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task QuestParser_ATargetOnMapZeroIsNoTarget()
+        {
+            CreateTestFile(CreateQuestData(questId: 1500, targetX: 0, targetY: 0, targetMap: 0));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.IsNull(_savedQuests[0].TargetMap);
+            Assert.IsNull(_savedQuests[0].TargetX);
+            Assert.IsNull(_savedQuests[0].TargetY);
+        }
+
+        [TestMethod]
         public async Task QuestParser_HandlesEmptyFile()
         {
             CreateTestFile("");

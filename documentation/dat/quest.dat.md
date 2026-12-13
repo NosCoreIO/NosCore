@@ -21,6 +21,7 @@
 | OfferOption | Nullable`1 |  |  |
 | QuestCardReward | ICollection`1 | QuestCardRewards | Cards the quest ends with, one picked at random |
 | QuestId | Int16 |  |  |
+| QuestLineId | Int16 |  |  |
 | QuestObjective | ICollection`1 |  |  |
 | QuestQuestReward | ICollection`1 |  |  |
 | QuestType | QuestType |  |  |
