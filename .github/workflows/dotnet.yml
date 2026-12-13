@@ -60,6 +60,18 @@ jobs:
     steps:
     - uses: actions/checkout@v7
 
+    # Every server process keeps two Npgsql pools (EF Core and Wolverine's queues), so the
+    # E2E_WORKERS stacks of a shard hold 80-85 connections between them and peak past the default
+    # limit of 100. A service container takes no server arguments, hence the restart.
+    - name: Raise the PostgreSQL connection limit
+      env:
+        POSTGRES: ${{ job.services.postgres.id }}
+      run: |
+        docker exec "$POSTGRES" psql -U postgres -c "ALTER SYSTEM SET max_connections = 300"
+        docker restart "$POSTGRES"
+        until docker exec "$POSTGRES" pg_isready -U postgres; do sleep 1; done
+        docker exec "$POSTGRES" psql -U postgres -tAc "SHOW max_connections"
+
     - name: Every unit test project has a shard
       run: |
         missing=$(ls -d test/*/ | xargs -n1 basename | grep -vxe NosCore.EndToEnd.Tests -e NosCore.Tests.Shared | grep -vxFf <(awk '{ print $2 }' <<< "$UNIT_TESTS") || true)
