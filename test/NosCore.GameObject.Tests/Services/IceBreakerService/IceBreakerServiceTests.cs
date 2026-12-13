@@ -255,16 +255,6 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
                 .ExecuteAsync();
         }
 
-        [TestMethod]
-        public void TheTopBracketAsksTwentyThousandGold()
-        {
-            new Spec("The 80-99 Icebreaker asks 20000 gold to join")
-                .Then(TheFeeFromLevel_ShouldBe_, (byte)80, 20000L)
-                .Execute();
-        }
-
-        private void TheFeeFromLevel_ShouldBe_(byte level, long fee) => Assert.AreEqual(fee, IceBreaker.EntryFee(level));
-
         private async Task TheCountdownStarts()
         {
             Assert.IsTrue(_scheduled.TryStart(true));

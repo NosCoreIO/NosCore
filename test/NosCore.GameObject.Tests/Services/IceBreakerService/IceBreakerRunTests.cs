@@ -103,7 +103,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         {
             await new Spec("The sign-up asks players of the bracket's levels to join for the entry fee, and nobody else")
                 .WhenAsync(TheSignUpOpensAsync)
-                .Then(TheWinnerShouldBeAskedToPay_, IceBreaker.EntryFee(1))
+                .Then(TheWinnerShouldBeAskedToPay_, _rewards.GetEntryFee(0))
                 .And(TheVeteranShouldNotBeAsked)
                 .ExecuteAsync();
         }
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
                 .Given(TheWinnerHas_Gold, 1000L)
                 .AndAsync(TheSignUpOpensAsync)
                 .WhenAsync(TheWinnerJoinsAsync)
-                .Then(TheWinnerShouldHave_Gold, 1000L - IceBreaker.EntryFee(1))
+                .Then(TheWinnerShouldHave_Gold, 1000L - _rewards.GetEntryFee(0))
                 .And(TheWinnerShouldHaveEnteredTheIcebreaker_Times, 1)
                 .ExecuteAsync();
         }
@@ -124,10 +124,10 @@ namespace NosCore.GameObject.Tests.Services.IceBreakerService
         public async Task APlayerShortOfTheFeeStaysOut()
         {
             await new Spec("A player who cannot pay the entry fee is told so and stays out")
-                .Given(TheWinnerHas_Gold, IceBreaker.EntryFee(1) - 1)
+                .Given(TheWinnerHas_Gold, _rewards.GetEntryFee(0) - 1)
                 .AndAsync(TheSignUpOpensAsync)
                 .WhenAsync(TheWinnerJoinsAsync)
-                .Then(TheWinnerShouldHave_Gold, IceBreaker.EntryFee(1) - 1)
+                .Then(TheWinnerShouldHave_Gold, _rewards.GetEntryFee(0) - 1)
                 .And(TheWinnerShouldBeTold_, Game18NConstString.NotEnoughGold)
                 .And(TheWinnerShouldHaveEnteredTheIcebreaker_Times, 0)
                 .ExecuteAsync();

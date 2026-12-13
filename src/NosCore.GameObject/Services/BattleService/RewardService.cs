@@ -37,6 +37,8 @@ using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.MonsterGoldService;
 using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
+using NosCore.Algorithm.ReputationService;
+using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Options;
@@ -71,6 +73,8 @@ public sealed class RewardService(
     IItemDeliveryService itemDeliveryService,
     IGameEventDispatcher gameEvents,
     IPenaltyService penaltyService,
+    ISpExperienceService spExperienceService,
+    IReputationService reputationService,
     IOptions<WorldConfiguration> worldConfiguration,
     ILogger<RewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random) : IRewardService
 {
@@ -205,12 +209,8 @@ public sealed class RewardService(
                 ?.ItemInstance as SpecialistInstance;
             if (spInstance != null)
             {
-                var multiplier = spInstance.SpLevel < 10 ? 10 : spInstance.SpLevel < 19 ? 5 : 1;
-                spXp = (long)(mob.JobXp * jobShare * multiplier);
-                if (spInstance.SpLevel > 19)
-                {
-                    jobXp /= 2;
-                }
+                spXp = (long)(mob.JobXp * jobShare * spExperienceService.GetKillMultiplier(spInstance.SpLevel));
+                jobXp /= spExperienceService.GetJobExperienceDivisor(spInstance.SpLevel);
             }
         }
 
@@ -307,12 +307,13 @@ public sealed class RewardService(
 
     private async Task AwardReputationAsync(PlayerComponentBundle player, NpcMonsterDto mob, ExperienceBonus bonus)
     {
-        if (player.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance || mob.Level < 3
+        var reputation = reputationService.GetMonsterKillReputation(mob.Level);
+        if (player.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance || reputation == 0
             || !await player.MayGainReputationAsync(penaltyService))
         {
             return;
         }
-        player.Reputation += bonus.ApplyToReputation(mob.Level / 3);
+        player.Reputation += bonus.ApplyToReputation(reputation);
         await player.SendPacketAsync(player.GenerateFd());
     }
 
