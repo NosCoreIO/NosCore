@@ -5320,6 +5320,11 @@ dropping their `MaxHp` makes the run quick.
       you stand in as found, with your marker on it. Walking into a new room fills it in and moves
       the marker; walking back only moves the marker
 - [ ] A party member who enters after you sees the rooms you already found
+- [ ] Walk into a room whose script sets a mission text (time-space 2, room 4): the text shows in a
+      bar across the screen with the "WARNING!!!" banner, and under "Current Mission" in the window
+- [ ] On Mission Clear the window's mission target and high score lines empty at once, while the
+      score shows
+- [ ] Leaving a run by any way out closes the mission window before the open world loads
 - [ ] Back on the open world, the minimap shows the ordinary map again
 - [ ] Three hostile monsters appear in the first room and are drawn as soon as the room is, and a padlocked portal stands at its
       east edge; walking onto the padlock does nothing

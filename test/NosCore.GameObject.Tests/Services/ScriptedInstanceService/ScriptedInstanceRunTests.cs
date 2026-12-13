@@ -271,6 +271,24 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ARoomObjectiveMarksTheRoomsMissionStartedAfterItsTextAsync()
+        {
+            var inside = await PlayerInFirstRoomAsync();
+            var elsewhere = await PlayerInRoomAsync(_second);
+            ObjectiveText("Élimine tous les ennemis !");
+            var run = Run(new Script(3) { Enter = r => r.Objective(1, LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES) });
+
+            await run.StartAsync();
+
+            var packets = inside.LastPackets.ToList();
+            var started = packets.FindIndex(p => p is RsfmPacket);
+            Assert.IsTrue(started > packets.FindIndex(p => p is SinfoPacket));
+            PacketAssert.AreEqual(new RsfmPacket { TimeSpaceId = 3, Type = RsfmPacketType.RoomMissionStarted, Width = 0, Height = 0 },
+                (RsfmPacket?)packets[started]);
+            Assert.IsFalse(elsewhere.LastPackets.OfType<RsfmPacket>().Any());
+        }
+
+        [TestMethod]
         public async Task ClearingTheRoomEmptiesTheObjectivePanelAsync()
         {
             var session = await PlayerInFirstRoomAsync();

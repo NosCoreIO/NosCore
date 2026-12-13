@@ -31,6 +31,7 @@ using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
@@ -292,6 +293,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     ClearType = TimeSpaceClearType.FirstClear,
                     Unknown = 1
                 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AClearClosesTheRunsWindowsBeforeTheScoreAndShowsTheClearedMapAfterIt()
+        {
+            await new Spec("A clear closes the clock and the mission window, then shows the score, the act progress and the cleared room map")
+                .GivenAsync(ATimeSpaceThatSucceeds)
+                .WhenAsync(TheExitIsReached)
+                .Then(TheEndShouldGoWindowsClosedScoreActProgressClearedMap)
                 .ExecuteAsync();
         }
 
@@ -675,6 +686,19 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     _outside.MapInstanceId);
             });
             await exit.WaitAsync(TimeSpan.FromSeconds(5));
+        }
+
+        private void TheEndShouldGoWindowsClosedScoreActProgressClearedMap()
+        {
+            var packets = _session.LastPackets.ToList();
+            var closed = packets.FindIndex(p => p is EventPacket { Type: EventPacketType.ClearTimeSpaceUI });
+            var score = packets.FindIndex(p => p is ScorePacket);
+            var progress = packets.FindIndex(p => p is RsfiPacket);
+            var map = packets.FindIndex(p => p is RsfmPacket { Type: RsfmPacketType.Cleared });
+            Assert.IsTrue(closed >= 0 && closed < score && score < progress && progress < map,
+                $"closed {closed}, score {score}, progress {progress}, map {map}");
+            PacketAssert.AreEqual(new RsfmPacket { TimeSpaceId = TimeSpaceId, Type = RsfmPacketType.Cleared, Width = 0, Height = 0 },
+                (RsfmPacket?)packets[map]);
         }
 
         private void TheScoreShouldBe(ScorePacket expected) =>
