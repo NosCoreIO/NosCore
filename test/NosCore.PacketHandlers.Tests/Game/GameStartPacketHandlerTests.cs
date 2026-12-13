@@ -184,7 +184,9 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(NowTimePacket),
             };
             var received = Session.LastPackets.Select(p => p?.GetType()).ToList();
-            CollectionAssert.AreEqual(expected.TakeLast(received.Count).ToList(), received);
+            var kept = Math.Min(50, expected.Length);
+            Assert.AreEqual(kept, received.Count);
+            CollectionAssert.AreEqual(expected.TakeLast(kept).ToList(), received);
         }
 
         private async Task EverythingTheWorldEntryCanShowIsSetAsync()
