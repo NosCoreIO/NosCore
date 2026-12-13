@@ -9,6 +9,8 @@ using NosCore.Core.Encryption;
 using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.CharacterService;
+using NosCore.Shared.Authentication;
 using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Tests.Shared;
@@ -29,9 +31,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
-            CharacterDeletePacketHandler =
-                new CharacterDeletePacketHandler(World.CharacterDao, World.AccountDao, new Sha512Hasher(), World.WorldConfiguration,
-                    World.Create<NosCore.GameObject.Services.CharacterService.CharacterListService>());
+            World.Inject<IHasher>(new Sha512Hasher());
+            World.UseReal<ICharacterDeletionService, CharacterDeletionService>();
+            CharacterDeletePacketHandler = World.Create<CharacterDeletePacketHandler>();
             Session = await World.CreateSessionAsync(new List<IPacketHandler>
             {
                 CharacterDeletePacketHandler

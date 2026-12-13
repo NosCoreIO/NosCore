@@ -131,6 +131,41 @@ namespace NosCore.GameObject.Services.CharacterService
             }
         }
 
+        public async Task CreateFromJobAsync(ClientSession clientSession, CharacterCreationRequest request)
+        {
+            if (clientSession.HasSelectedCharacter)
+            {
+                return;
+            }
+
+            if (request.Class == CharacterClassType.MartialArtist)
+            {
+                var accountId = clientSession.Account.AccountId;
+                var alreadyMartialArtist = await characterDao.FirstOrDefaultAsync(s =>
+                    (s.AccountId == accountId) &&
+                    (s.Class == CharacterClassType.MartialArtist) && (s.State == CharacterState.Active));
+                if (alreadyMartialArtist != null)
+                {
+                    return;
+                }
+
+                if (!_worldConfiguration.AllClassAvailableOnCreate)
+                {
+                    var serverId = _worldConfiguration.ServerId;
+                    var hasLevel80 = await characterDao.FirstOrDefaultAsync(s =>
+                        (s.Level >= 80) && (s.AccountId == accountId) && (s.ServerId == serverId) &&
+                        (s.State == CharacterState.Active));
+                    if (hasLevel80 == null)
+                    {
+                        return;
+                    }
+                    //todo add cooldown for recreate 30days
+                }
+            }
+
+            await CreateAsync(clientSession, request);
+        }
+
         public async Task CreateAsync(ClientSession clientSession, CharacterCreationRequest packet)
         {
             if (clientSession.HasSelectedCharacter)

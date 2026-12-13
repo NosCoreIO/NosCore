@@ -40,7 +40,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
     public class EntryPointPacketHandlerTests
     {
         private TestWorld World;
-        private Mock<ILogger<EntryPointPacketHandler>> Logger;
+        private Mock<ILogger<WorldEntryService>> Logger;
         private EntryPointPacketHandler EntryPointPacketHandler;
         private Mock<IPenaltyService> Penalties;
         private ClientSession Session;
@@ -59,13 +59,14 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Session.Character)).OrThrowAsync();
             Session.ClearPlayerEntity();
             Session.Account = null;
-            Logger = World.Freeze<Mock<ILogger<EntryPointPacketHandler>>>();
+            Logger = World.Freeze<Mock<ILogger<WorldEntryService>>>();
             AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
             PubSubHub = World.PubSubHub;
             PubSubHub.Setup(o => o.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             PubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             World.Inject<ISessionRefHolder>(new SessionRefHolder());
             Penalties = World.Freeze<Mock<IPenaltyService>>();
+            World.UseReal<IWorldEntryService, WorldEntryService>();
             EntryPointPacketHandler = World.Create<EntryPointPacketHandler>();
         }
 

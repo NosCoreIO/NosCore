@@ -32,7 +32,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
     public class DacPacketHandlerTests
     {
         private TestWorld World;
-        private readonly Mock<ILogger<DacPacketHandler>> Logger = new();
+        private Mock<ILogger<WorldEntryService>> Logger;
         private DacPacketHandler DacPacketHandler;
         private ClientSession Session;
         private Mock<IAuthHub> AuthHttpClient;
@@ -49,15 +49,18 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Session.Character)).OrThrowAsync();
             Session.ClearPlayerEntity();
             Session.Account = null;
-            AuthHttpClient = new Mock<IAuthHub>();
+            Logger = World.Freeze<Mock<ILogger<WorldEntryService>>>();
+            AuthHttpClient = World.Freeze<Mock<IAuthHub>>();
             PubSubHub = World.PubSubHub;
             ChannelHub = World.ChannelHub;
             ChannelHub.Setup(o => o.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo>());
             PubSubHub.Setup(o => o.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             PubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
-            DacPacketHandler =
-                new DacPacketHandler(World.AccountDao, Logger.Object, AuthHttpClient.Object, ChannelHub.Object, new Mock<IPenaltyService>().Object, new SessionRefHolder(), World.LogLanguageLocalizer,
-                    new Mock<NosCore.GameObject.Services.CharacterService.ICharacterSelectionService>().Object);
+            World.Freeze<Mock<IPenaltyService>>();
+            World.Freeze<Mock<NosCore.GameObject.Services.CharacterService.ICharacterSelectionService>>();
+            World.Inject<ISessionRefHolder>(new SessionRefHolder());
+            World.UseReal<IWorldEntryService, WorldEntryService>();
+            DacPacketHandler = World.Create<DacPacketHandler>();
         }
 
         [TestMethod]

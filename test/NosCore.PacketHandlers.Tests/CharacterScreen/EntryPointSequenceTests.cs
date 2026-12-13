@@ -49,6 +49,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             pubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             World.Inject(AuthHub);
             World.Inject<ISessionRefHolder>(sessionRefHolder);
+            World.UseReal<IWorldEntryService, WorldEntryService>();
             Session = await World.CreateSessionAsync(new List<IPacketHandler>
             {
                 World.Create<EntryPointPacketHandler>()
