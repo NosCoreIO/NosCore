@@ -2681,6 +2681,21 @@ Re-run the parser first: the Tattoo Safeguard Scroll (5815, 9466) gets its effec
       Tattoo Safeguard Scrolls." and nothing is spent
 - [ ] Not verifiable yet: tattoo effects by level are not wired
 
+The loa switch items (9578-9580, 9583-9585) get their effects from the parser too.
+
+- [ ] With a +N bear tattoo, use a Loa Switch Crystal (9578), pick the tattoo, choose the lion loa
+      and confirm: "Switched to the ... tattoo." names a lion tattoo, the skill window lists it at
+      +N in place of the bear one, and the crystal is used up
+- [ ] A Tattoo Switch Scroll (9579) offers the eight tattoos of the same loa; picking one swaps to
+      it at the same level
+- [ ] A Random Tattoo Switch Scroll (9580) swaps straight away to another tattoo of the same loa,
+      never the one worn
+- [ ] The crystal is refused with "You already have a tattoo of this type." when the chosen loa is
+      already worn in the other slot
+- [ ] While transformed, the items are refused with the client's transformation line; with a skill
+      still cooling down, "Your skills need to be off cooldown before you can switch your loa or
+      tattoo." shows and nothing is used
+
 ### Medals of Honour
 
 - [ ] `$CreateItem 5899` and use it, confirming the client's "Use the item." box: a green

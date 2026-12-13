@@ -88,7 +88,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.ExpectSinceAsync<GoldPacket>(bought, p => p.Gold == 1000 - 3 * WorldData.SeedPrice, "gold after buying three");
 
             var sold = alice.Mark();
-            await alice.SendAsync(new SellPacket { Data = EtcPocket, Slot = 0, Amount = 1 });
+            await alice.SendAsync(new SellPacket { VisualType = VisualType.Npc, VisualId = WorldData.Shopkeeper, Data = EtcPocket, Slot = 0, Amount = 1 });
             await alice.ExpectSinceAsync(sold, Bag(0, 2), "two left in the bag");
             // A shop pays a twentieth of the price.
             await alice.ExpectSinceAsync<GoldPacket>(sold, p => p.Gold == 1000 - 3 * WorldData.SeedPrice + WorldData.SeedPrice / 20,
