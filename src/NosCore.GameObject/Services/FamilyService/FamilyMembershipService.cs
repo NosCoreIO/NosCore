@@ -132,12 +132,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (addition == FamilyMemberAddition.NotAdded)
             {
-                // The master refused what the inviter's copy of the family allowed: the copy is behind.
-                await pubSubHub.SendMessageAsync(new FamilyChangedData
-                {
-                    FamilyId = family.FamilyId,
-                    CharacterIds = { inviter.CharacterId }
-                });
+                await ReloadAsync(family, inviter.CharacterId);
             }
 
             if (addition != FamilyMemberAddition.Added)
@@ -186,22 +181,13 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (!await familyService.RemoveMemberAsync(family.FamilyId, session.Character.CharacterId, target.CharacterId))
             {
-                // The master refused what this session's copy of the family allowed: the copy is behind.
-                await pubSubHub.SendMessageAsync(new FamilyChangedData
-                {
-                    FamilyId = family.FamilyId,
-                    CharacterIds = { session.Character.CharacterId }
-                });
+                await ReloadAsync(family, session.Character.CharacterId);
                 return;
             }
 
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, target.Name);
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.Dismissed2));
-            await pubSubHub.SendMessageAsync(new FamilyChangedData
-            {
-                FamilyId = family.FamilyId,
-                CharacterIds = { target.CharacterId }
-            });
+            await ReloadAsync(family, target.CharacterId);
         }
 
         public async Task LeaveAsync(ClientSession session)
@@ -220,22 +206,13 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (!await familyService.RemoveMemberAsync(family.FamilyId, session.Character.CharacterId, session.Character.CharacterId))
             {
-                // The master refused what this session's copy of the family allowed: the copy is behind.
-                await pubSubHub.SendMessageAsync(new FamilyChangedData
-                {
-                    FamilyId = family.FamilyId,
-                    CharacterIds = { session.Character.CharacterId }
-                });
+                await ReloadAsync(family, session.Character.CharacterId);
                 return;
             }
 
             await familyLogService.AddAsync(family.FamilyId, FamilyLogType.FamilyManaged, session.Character.Name);
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.LeftFamily));
-            await pubSubHub.SendMessageAsync(new FamilyChangedData
-            {
-                FamilyId = family.FamilyId,
-                CharacterIds = { session.Character.CharacterId }
-            });
+            await ReloadAsync(family, session.Character.CharacterId);
         }
 
         public async Task ChangeRightAsync(ClientSession session, Packets.Enumerations.FamilyAuthority memberType, byte authorityId, byte value)
@@ -265,12 +242,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             if (!await familyService.UpdateAsync(family.FamilyId, session.Character.CharacterId, change, []))
             {
-                // The master refused what this session's copy of the family allowed: the copy is behind.
-                await pubSubHub.SendMessageAsync(new FamilyChangedData
-                {
-                    FamilyId = family.FamilyId,
-                    CharacterIds = { session.Character.CharacterId }
-                });
+                await ReloadAsync(family, session.Character.CharacterId);
                 return;
             }
 
@@ -306,5 +278,9 @@ namespace NosCore.GameObject.Services.FamilyService
                 Message = message.Trim()
             });
         }
+
+        // Also sent when the master refuses what a session's copy of the family allowed: the copy is behind.
+        private Task ReloadAsync(Family family, long characterId) =>
+            pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId, CharacterIds = { characterId } });
     }
 }
