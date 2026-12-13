@@ -76,7 +76,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Sex, chunk => chunk["FLAG"][0][18] == "1" ? (byte)1 : chunk["FLAG"][0][17] == "1" ? (byte)2 : (byte)0,
                     source: "FLAG[16] + FLAG[17]", description: "Genders allowed, one bit per GenderType: 1=male only, 2=female only, 0=any")
                 .Field(x => x.IsColored, "FLAG", 0, 16, "Uses design slot for color")
-                .Field(x => x.RequireBinding, "FLAG", 0, 15, "Binds to character on use/equip")
+                .Field(x => x.RequireBinding, "FLAG", 0, 15, "Binds to its wearer, after the client's question")
                 .Field(x => x.Flag4, "FLAG", 0, 14, "Used on another item: double-clicking it picks a target item instead of sending u_i")
                 .Field(x => x.Flag3, "FLAG", 0, 13, "On a miniland object the tooltip shows \"In use\" or \"Not used\"; set on 1418 items, most of them mall goods")
                 .Field(x => x.Flag2, "FLAG", 0, 12, "FLAG bit 11 (set on mounts + raid items + partner equipment)")
@@ -84,9 +84,9 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Flag9, "FLAG", 0, 10, "FLAG bit 9 (appears on beads, medals, raid seals)")
                 .Field(x => x.IsWarehouse, "FLAG", 0, 9, "Miniland object that works as a warehouse")
                 .Field(x => x.IsMinilandActionable, "FLAG", 0, 8, "Miniland-actionable object")
-                .Field(x => x.IsTradable, "FLAG", 0, 7, s => s == "0", "Inverted: dat=0 -> tradable")
-                .Field(x => x.IsDroppable, "FLAG", 0, 6, s => s == "0", "Inverted: dat=0 -> droppable")
-                .Field(x => x.IsSoldable, "FLAG", 0, 5, s => s == "0", "Inverted: dat=0 -> soldable")
+                .Field(x => x.IsTradable, "FLAG", 0, 7, s => s == "0", "Inverted: 1 = no trading. Gates the trade window, private shops and the family warehouse; the client itself refuses such an item in the trade and private shop windows")
+                .Field(x => x.IsDroppable, "FLAG", 0, 6, s => s == "0", "Inverted: 1 = cannot be put down on the ground")
+                .Field(x => x.IsSoldable, "FLAG", 0, 5, s => s == "0", "Inverted: 1 = no sale. Gates selling to an NPC, private shops and the NosBazaar; the client never reads it")
                 .Field(x => x.LevelMinimum, chunk => ImportLevelMinimum(chunk),
                     source: "DATA[varies]", description: "Minimum level to equip/use, per-ItemType")
                 .Field(x => x.BCards, chunk => ImportBCards(chunk),

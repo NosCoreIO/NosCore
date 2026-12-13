@@ -172,7 +172,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             // Only an item that binds on wear is kept from changing hands. A weapon or an armour records its
             // first wearer as the owner of its shell options, which a later wearer takes over only with a perfume.
             var worn = itemInstance.ItemInstance.Item;
-            if (worn.RequireBinding || worn.EquipmentSlot == EquipmentType.Amulet || worn.ItemType is ItemType.Weapon or ItemType.Armor)
+            if (worn.RequireBinding || worn.ItemType is ItemType.Weapon or ItemType.Armor)
             {
                 itemInstance.ItemInstance.BoundCharacterId ??= session.Character.CharacterId;
             }
