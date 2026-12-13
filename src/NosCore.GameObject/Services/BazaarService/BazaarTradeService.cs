@@ -485,6 +485,20 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
+            if (packet.NewPrice < 0 || packet.Amount <= 0 || packet.NewPrice > long.MaxValue / packet.Amount)
+            {
+                return;
+            }
+
+            var maxPrice = session.Character.BazaarMedal == null
+                ? bazaarFeeService.GetMaxPriceWithoutMedal()
+                : configuration.Value.MaxGoldAmount;
+            if (packet.NewPrice * packet.Amount > maxPrice)
+            {
+                await session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.NotExceedMaxPrice, 4, maxPrice));
+                return;
+            }
+
             if (bz.BazaarItem?.Amount == packet.Amount)
             {
                 BazaarLink? bzMod;
