@@ -36,6 +36,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const short SendBackBar = 3000;
         private const short NoSkill = -1;
         private const short NoTeam = -2;
+        private const int MaulerOrders = 5;
+
+        // The channel whose clock the hit back scenario moves past the pet's cooldown.
+        private const int OwnClock = 1;
 
         // The owner stands a cell from the monster, which puts the pet that came in at her side on it.
         private static async Task<TestClient> EnterWithAPetAsync(string name)
@@ -160,12 +164,27 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             // The pet comes in a cell down and right of her, beside the mauler.
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 88, 58);
             await Harness.GivePetAsync(player);
-            await using var alice = Harness.Client(player);
+            await using var alice = Harness.Client(player, channel: OwnClock);
             await alice.EnterWorldAsync(player.Slot);
             var pet = await PetOfAsync(alice);
             var sent = alice.Mark();
 
-            await alice.SendAsync(new SuCtlPacket { MapId = WorldData.Meadow, Amount = 1, Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Monster, TargetId = WorldData.Mauler }] });
+            // A dodged blow deals nothing and draws no aggro, so the pet is sent again until one lands.
+            for (var order = 1; ; order++)
+            {
+                var ordered = alice.Mark();
+                await alice.SendAsync(new SuCtlPacket { MapId = WorldData.Meadow, Amount = 1, Mates = [new SuCtlSubPacket { MateTransportId = pet, TargetType = VisualType.Monster, TargetId = WorldData.Mauler }] });
+                var hit = await alice.ExpectSinceAsync<SuPacket>(ordered,
+                    p => p.VisualType == VisualType.Npc && p.VisualId == pet
+                        && p.TargetVisualType == VisualType.Monster && p.TargetId == WorldData.Mauler, "the pet's blow");
+                if (hit.Damage != 0)
+                {
+                    break;
+                }
+
+                Assert.IsTrue(order < MaulerOrders, "the mauler dodged every blow of the pet");
+                await Harness.Stack.AdvanceClockAsync(OwnClock, TimeSpan.FromMilliseconds(WorldData.PetBasicCooldown * 100));
+            }
 
             var blow = await alice.ExpectSinceAsync<SuPacket>(sent,
                 p => p.VisualType == VisualType.Monster && p.VisualId == WorldData.Mauler
