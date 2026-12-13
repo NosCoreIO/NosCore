@@ -550,6 +550,19 @@ namespace NosCore.GameObject.Tests.Services.ItemInfoService
         }
 
         [TestMethod]
+        public void ASpecialistCardShowsTheLevelsTheViewersGearAdds()
+        {
+            var card = new SpecialistInstance(new Item { VNum = 900, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp, Morph = 1 })
+            {
+                SpLevel = 1,
+            };
+
+            var info = _service.GenerateInfo(card, new SpecialistLevelBoost(2, 8, 13, 5)) as SlInfoPacket;
+
+            Assert.AreEqual((2, 8, 13, 5), (info?.ShellHit, info?.ShellDefense, info?.ShellElement, info?.ShellHpMp));
+        }
+
+        [TestMethod]
         public void ASpecialistCardWithoutSkillsSendsNone()
         {
             var card = new SpecialistInstance(new Item { VNum = 900, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp, Morph = 1 })

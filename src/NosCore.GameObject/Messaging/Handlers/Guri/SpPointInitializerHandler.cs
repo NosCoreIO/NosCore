@@ -7,6 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
@@ -29,7 +30,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         ISpecialistCardService specialistCardService,
         IItemInfoService itemInfoService,
         IBattleStatsProvider battleStatsProvider,
-        IVitalityService vitalityService)
+        IVitalityService vitalityService,
+        IEquipmentStatsService equipmentStats)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -65,7 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             await character.UseUpOneAsync(potion);
             await vitalityService.RefreshAndNotifyAsync(character);
-            await session.SendPacketAsync(itemInfoService.GenerateInfo(specialist));
+            await session.SendPacketAsync(itemInfoService.GenerateInfo(specialist, equipmentStats.SpecialistLevelBoost(character)));
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PointsRestored));
         }

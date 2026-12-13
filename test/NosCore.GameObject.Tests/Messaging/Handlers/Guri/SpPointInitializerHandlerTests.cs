@@ -11,6 +11,7 @@ using Moq;
 using NosCore.Algorithm.SpecialistPointService;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
@@ -43,9 +44,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             var itemInfo = new Mock<IItemInfoService>();
-            itemInfo.Setup(i => i.GenerateInfo(It.IsAny<IItemInstance>())).Returns(new SlInfoPacket());
+            itemInfo.Setup(i => i.GenerateInfo(It.IsAny<IItemInstance>(), It.IsAny<SpecialistLevelBoost>())).Returns(new SlInfoPacket());
             _handler = new SpPointInitializerHandler(new SpecialistCardService(new SpecialistPointService()),
-                itemInfo.Object, new Mock<IBattleStatsProvider>().Object, new Mock<IVitalityService>().Object);
+                itemInfo.Object, new Mock<IBattleStatsProvider>().Object, new Mock<IVitalityService>().Object,
+                new Mock<IEquipmentStatsService>().Object);
         }
 
         [TestMethod]

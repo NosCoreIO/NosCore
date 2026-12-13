@@ -7,6 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations;
+using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BroadcastService;
@@ -25,12 +26,17 @@ namespace NosCore.PacketHandlers.Inventory
 {
     public class EquipmentInfoPacketHandler(IItemInfoService itemInfoService, IItemCatalog itemCatalog,
             IItemGenerationService itemProvider, ISessionRegistry sessionRegistry,
-            IPersonalWarehouseService personalWarehouse, IFamilyWarehouseService familyWarehouse)
+            IPersonalWarehouseService personalWarehouse, IFamilyWarehouseService familyWarehouse,
+            IEquipmentStatsService equipmentStats)
         : PacketHandler<EquipmentInfoPacket>, IWorldPacketHandler
     {
         public override async Task ExecuteAsync(EquipmentInfoPacket packet, ClientSession clientSession)
         {
-            if (await FindAsync(packet, clientSession) is { } item && itemInfoService.GenerateInfo(item) is { } info)
+            // A card in the viewer's own bag or worn shows the levels their weapon shells and worn effects add.
+            var boost = packet.Type is EquipmentInfoType.Worn or EquipmentInfoType.Equipment or EquipmentInfoType.Specialist
+                ? equipmentStats.SpecialistLevelBoost(clientSession.Character)
+                : default;
+            if (await FindAsync(packet, clientSession) is { } item && itemInfoService.GenerateInfo(item, boost) is { } info)
             {
                 await clientSession.SendPacketAsync(info);
             }
