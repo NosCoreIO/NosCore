@@ -221,6 +221,12 @@ confirms it. The server log line `walk dropped` names every refused packet.
       other classes
 - [ ] Wear a Blessing Amulet (282) and gamble a weapon's rarity three times: the amulet is gone
       after the third use; a Double Use amulet (498) after the second
+- [ ] With an Amulet of Betting Protection (Weapon) (257) in the bag and no amulet worn, gamble a
+      sword until a gamble fails: the sword stays, "Item survived" is shown, and the amulet is gone
+      after its third failed gamble. The Equipment one (258) does the same for armour only
+- [ ] Wear an Amulet for Improving Fixed-Level Weapons (260) and upgrade a fixed weapon: it is
+      upgraded, and a fixed armour is still refused; the Amulet of Reinforced Equipment (261) is the
+      other way round
 
 Both the item model and the instance count. A +0 and a +10 of the same vnum giving the
 same damage means only one of the two is being read.

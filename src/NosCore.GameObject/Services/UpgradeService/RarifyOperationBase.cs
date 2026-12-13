@@ -51,6 +51,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // one does not re-roll the shell options yet: nothing says which options champion gear rolls. An
 // event amulet only takes an item bound to the gambler.
 //
+// An Amulet of Betting Protection carried in the bag, the weapon one for a weapon and the equipment
+// one for armour, takes the loss of an unprotected gamble when no amulet is worn: the item survives and
+// the amulet spends one of its uses.
+//
 // An Amulet for Increasing Rarity carried in the bag replaces the roll: the item gains one rarity
 // level, cannot fail, and the amulet is used up. The champion one only works on champion gear,
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
@@ -159,7 +163,10 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             MaterialCosts: costMaterials.Where(s => s.UpgradeCostId == cost.UpgradeCostId)
                 .Select(s => new MaterialCost(s.ItemVNum, s.Amount)).ToList(),
             ExtraData: new RarifyRollState((sbyte)wearable.Rare, WornBettingAmulet(session),
-                CarriedRisingAmulet(session, wearable)));
+                CarriedRisingAmulet(session, wearable))
+            {
+                Guard = IsProtected || WornBettingAmulet(session) is not null ? null : CarriedBettingGuard(session, wearable),
+            });
     }
 
     // Walk the bands descending from rare 7. First band the roll falls into whose
@@ -196,7 +203,9 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             return UpgradeOutcome.Success;
         }
 
-        return IsProtected || state.Amulet is not null ? UpgradeOutcome.ProtectedSave : UpgradeOutcome.Failure;
+        return IsProtected || state.Amulet is not null || state.Guard is not null
+            ? UpgradeOutcome.ProtectedSave
+            : UpgradeOutcome.Failure;
     }
 
     protected override void ConsumeFixedSlots(ClientSession session, UpgradeContext ctx)
@@ -212,6 +221,16 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         }
     }
 
+    protected override void ApplyProtectedSave(ClientSession session, UpgradeContext ctx)
+    {
+        var state = ctx.Data<RarifyRollState>();
+        if (state.Guard is { } guard)
+        {
+            state.GuardSpent = true;
+            state.GuardExpired = SpendAmuletUse(session, guard);
+        }
+    }
+
     protected override async Task EmitOutcomeEffectsAsync(ClientSession session, UpgradeContext ctx,
         UpgradeOutcome outcome, List<IPacket> playerPackets)
     {
@@ -223,7 +242,17 @@ public abstract class RarifyOperationBase(IRandomProvider random,
     }
 
     private bool SavedByAmulet(UpgradeContext ctx, UpgradeOutcome outcome) =>
-        outcome == UpgradeOutcome.ProtectedSave && !IsProtected && ctx.Data<RarifyRollState>().Amulet is not null;
+        outcome == UpgradeOutcome.ProtectedSave && !IsProtected
+        && (ctx.Data<RarifyRollState>().Amulet is not null || ctx.Data<RarifyRollState>().Guard is not null);
+
+    private static InventoryItemInstance? CarriedBettingGuard(ClientSession session, WearableInstance wearable)
+    {
+        var effect = wearable.Item.EquipmentSlot == EquipmentType.Armor
+            ? ItemEffectType.ArmorBettingProtectionAmulet
+            : ItemEffectType.WeaponBettingProtectionAmulet;
+        return session.Character.InventoryService.GetAll()
+            .FirstOrDefault(i => i.Type != NoscorePocketType.Wear && i.ItemInstance.Item.Effect == effect);
+    }
 
     private static InventoryItemInstance? WornBettingAmulet(ClientSession session) =>
         WornAmulet(session, ItemEffectType.RedAmulet, ItemEffectType.BlueAmulet, ItemEffectType.Heroic,
@@ -264,6 +293,11 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         if (ctx.Data<RarifyRollState>().RisingAmulet is { } rising)
         {
             yield return ((InventoryItemInstance?)null).GeneratePocketChange(rising.Type.ToPocketType(), rising.Slot);
+        }
+
+        if (ctx.Data<RarifyRollState>() is { GuardSpent: true, Guard: { } guard } state)
+        {
+            yield return (state.GuardExpired ? null : guard).GeneratePocketChange(guard.Type.ToPocketType(), guard.Slot);
         }
     }
 
@@ -337,6 +371,12 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         public InventoryItemInstance? RisingAmulet { get; }
 
         public bool AmuletExpired { get; set; }
+
+        public InventoryItemInstance? Guard { get; init; }
+
+        public bool GuardSpent { get; set; }
+
+        public bool GuardExpired { get; set; }
 
         public sbyte NewRare { get; set; }
     }
