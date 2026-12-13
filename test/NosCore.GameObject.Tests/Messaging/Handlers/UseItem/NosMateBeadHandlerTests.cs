@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World.Inject(monsters);
             World.Inject<IMateService>(new MateService(World.MateDao, new NpcMonsterCatalog(monsters), new IdService<Mate>(1),
                 World.Create<MateStatsService>(), NullLogger<MateService>.Instance,
-                TestLocalizers.Log));
+                TestLocalizers.Log, World.Create<PartnerSkillCatalog>()));
             _handler = World.Create<NosMateBeadHandler>();
         }
 

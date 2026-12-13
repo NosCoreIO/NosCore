@@ -95,7 +95,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             var random = new Mock<IRandomProvider>();
             random.Setup(r => r.Next(0, 100)).Returns(0);
             var mateService = new MateServiceImpl(World.MateDao, new NpcMonsterCatalog(Creatures.Values.ToList()),
-                new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log);
+                new IdService<Mate>(2000000), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
+                new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
             Captures = new CaptureService(World.MateDao, mateService, GameEvents.Object,
                 World.Clock, random.Object, World.DistanceCalculator,
                 World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
