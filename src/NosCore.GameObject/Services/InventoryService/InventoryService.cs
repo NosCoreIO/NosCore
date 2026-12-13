@@ -526,16 +526,6 @@ namespace NosCore.GameObject.Services.InventoryService
                     return false;
                 }
 
-                // check if the item is a palced MinilandObject
-                if (sourcetype == NoscorePocketType.Miniland)
-                {
-                    //todo test this (looks weird)
-                    if (sourcePocket?.ItemInstance is MinilandObjectDto || destinationPocket?.ItemInstance is MinilandObjectDto)
-                    {
-                        return false;
-                    }
-                }
-
                 if ((sourcePocket != null) && (amount <= sourcePocket.ItemInstance?.Amount))
                 {
                     switch (destinationPocket)
