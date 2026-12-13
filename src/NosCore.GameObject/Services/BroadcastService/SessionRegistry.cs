@@ -145,6 +145,15 @@ namespace NosCore.GameObject.Services.BroadcastService
             return null;
         }
 
+        public ClientSession? GetClientSessionOnMap(Guid mapInstanceId, long characterId) =>
+            _channelIdByCharacterId.TryGetValue(characterId, out var channelId)
+            && _sessionsByMapInstanceId.TryGetValue(mapInstanceId, out var onMap)
+            && onMap.TryGetValue(channelId, out var session)
+            && session.MapInstanceId == mapInstanceId
+            && session.Sender is ClientSession { HasPlayerEntity: true } client
+                ? client
+                : null;
+
         public ClientSession? GetSession(Func<ClientSession, bool> predicate)
         {
             return AllSessions
@@ -170,10 +179,18 @@ namespace NosCore.GameObject.Services.BroadcastService
 
         public IEnumerable<ClientSession> GetClientSessionsByMapInstance(Guid mapInstanceId)
         {
-            return OnMap(mapInstanceId)
-                .Select(s => s.Sender as ClientSession)
-                .Where(s => s?.HasPlayerEntity == true)
-                .Cast<ClientSession>();
+            if (!_sessionsByMapInstanceId.TryGetValue(mapInstanceId, out var onMap))
+            {
+                yield break;
+            }
+
+            foreach (var (_, session) in onMap)
+            {
+                if (session.MapInstanceId == mapInstanceId && session.Sender is ClientSession { HasPlayerEntity: true } client)
+                {
+                    yield return client;
+                }
+            }
         }
 
         public PlayerComponentBundle GetCharacter(Func<PlayerComponentBundle, bool> predicate)
