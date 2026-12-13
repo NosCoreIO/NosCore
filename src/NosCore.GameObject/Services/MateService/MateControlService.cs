@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!entity.IsAlive
                 || entity.NoMove
-                || !owner.MapInstance.Map.IsWalkable(x, y))
+                || !owner.MapInstance.Map.IsWalkableForMate(x, y))
             {
                 return false;
             }
@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Services.MateService
                 || owner.MapInstance.GetNpcById((int)npcId) is not { IsAlive: true } escort
                 || escort.LeaderId != owner.CharacterId
                 || escort.NoMove
-                || !owner.MapInstance.Map.IsWalkable(x, y))
+                || !owner.MapInstance.Map.IsWalkableForMate(x, y))
             {
                 return false;
             }

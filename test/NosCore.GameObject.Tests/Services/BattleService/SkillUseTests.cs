@@ -261,6 +261,51 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACellThatBlocksSightBetweenTheCasterAndItsTargetCancelsTheCast()
+        {
+            await new Spec("A sight-blocking cell on the line to a target in range gets a cancel, no Hit, and no mana spent")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)15, (short)1)
+                .And(SkillHasRange_, (byte)5)
+                .And(CharacterHasMp_, 50)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
+                .And(TargetIsAt_, (short)4)
+                .And(TheCellAt_BlocksSight, (short)2)
+                .WhenAsync(UsingSkillOnExistingPlayer)
+                .Then(TheAutoAttackShouldBeStopped)
+                .And(BattleServiceShouldNotBeCalled)
+                .And(CharacterMpShouldBe_, 50)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASightBlockingCellOffTheLineLeavesTheCastAlone()
+        {
+            await new Spec("A sight-blocking cell beside the line to the target does not stop the cast")
+                .Given(CharacterIsOnMap)
+                .And(TargetIsOnSameMap)
+                .And(CharacterHasLearnedSkillWithCastId_MpCost_Cooldown_, (short)1, (short)0, (short)1)
+                .And(SkillHasRange_, (byte)5)
+                .And(CharacterIsAt_WithSpeed_, (short)0, (byte)10)
+                .And(TargetIsAt_, (short)4)
+                .And(TheCellAt_OnTheNextRowBlocksSight, (short)2)
+                .WhenAsync(UsingSkillOnExistingPlayer)
+                .Then(BattleServiceShouldBeCalled)
+                .ExecuteAsync();
+        }
+
+        private void TheCellAt_BlocksSight(short x) => BlockSight(x, 0);
+
+        private void TheCellAt_OnTheNextRowBlocksSight(short x) => BlockSight(x, 1);
+
+        private void BlockSight(short x, short y)
+        {
+            var map = Session.Character.MapInstance.Map;
+            map.Data[4 + y * map.Width + x] = 2;
+        }
+
+        [TestMethod]
         public async Task ACardThatLengthensTheAttackRangeBringsAFurtherTargetIntoReach()
         {
             await new Spec("A card adding 4 cells to the attack range lets a range 1 skill hit a target 6 cells away")
