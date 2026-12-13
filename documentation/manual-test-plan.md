@@ -4771,6 +4771,11 @@ same map.
 - [ ] A plain member's invite, a manager's while the family forbids it, an invite to
       someone in another family or blocking family requests, and an invite into a full
       family each give their own message and send nothing
+- [ ] `%Familyinvite <name>` to someone already in the inviter's own family gives "Player is
+      already a member of this family." and sends nothing
+- [ ] Blacklisting a member of your own family, from the friends window or from their
+      character menu, gives "You cannot blacklist family members." and adds nobody; a player
+      from another family is blacklisted as usual
 - [ ] `%Familyinvite <name>` from the head in Glacernon (the angel citadel, map 130) gives "You cannot
       invite new family members while you are in Glacernon." and sends nothing
 - [ ] `%Familyleave` from the member says they left and the tag disappears on both

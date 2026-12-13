@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                     }
                 });
             var blacklist = new NosCore.GameObject.Services.BlackListService.BlacklistService(World.PubSubHub.Object, World.ChannelHub.Object,
-                CharacterRelationDao, World.CharacterDao);
+                CharacterRelationDao, World.CharacterDao, new Mock<IDao<FamilyCharacterDto, long>>().Object);
             World.BlacklistHub.Setup(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>()))
                 .Returns(blacklist.BlacklistPlayerAsync(Session.Character.CharacterId, TargetSession.Character.VisualId));
         }

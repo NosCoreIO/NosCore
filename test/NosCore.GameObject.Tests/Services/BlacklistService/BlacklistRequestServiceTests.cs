@@ -91,6 +91,17 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
         }
 
         [TestMethod]
+        public async Task BlacklistingAFamilyMemberIsRefused()
+        {
+            await new Spec("Blacklisting a family member is refused")
+                .Given(TheBlacklistAnswers_, LanguageKey.CANT_BLOCK_FAMILY_MEMBER)
+                .WhenAsync(BlacklistingDisconnectedCharacter)
+                .Then(TheCharacterIsTold_, Game18NConstString.CannotBlackListFamily)
+                .And(TheCachedBlacklistShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task BlacklistingTwiceIsRefused()
         {
             await new Spec("Blacklisting twice is refused")
