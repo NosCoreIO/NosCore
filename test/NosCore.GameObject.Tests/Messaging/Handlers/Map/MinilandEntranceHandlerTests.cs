@@ -128,6 +128,36 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Map
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task MlinfoCarriesTheFixedFieldsTheClientExpects()
+        {
+            await new Spec("mlinfo sends 100 and 10 in its fixed fields")
+                .Given(MinilandIsRegisteredWithOwner_, true)
+                .WhenAsync(HandlingEnterEvent)
+                .Then(MlinfoFixedFieldsShouldBe_, (byte)100, (byte)10)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task MlinfobrCarriesTheFixedFieldTheClientExpects()
+        {
+            await new Spec("mlinfobr sends 10 in its fixed field")
+                .Given(MinilandIsRegisteredWithOwner_, false)
+                .WhenAsync(HandlingEnterEvent)
+                .Then(MlinfobrFixedFieldShouldBe_, (byte)10)
+                .ExecuteAsync();
+        }
+
+        private void MlinfoFixedFieldsShouldBe_(byte unknown2, byte unknown3)
+        {
+            var mlinfo = _session.LastPackets.OfType<MlinfoPacket>().Single();
+            Assert.AreEqual(unknown2, mlinfo.Unknown2);
+            Assert.AreEqual(unknown3, mlinfo.Unknown3);
+        }
+
+        private void MlinfobrFixedFieldShouldBe_(byte unknown2) =>
+            Assert.AreEqual(unknown2, _session.LastPackets.OfType<MlInfoBrPacket>().Single().Unknown2);
+
         private void MlinfobrShouldCarryTheMessage_(string message) =>
             Assert.AreEqual(message, _session.LastPackets.OfType<MlInfoBrPacket>().Single().MinilandMessage);
 
