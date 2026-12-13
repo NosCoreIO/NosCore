@@ -9,6 +9,7 @@ using NodaTime;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Map;
+using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -29,8 +30,18 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return false;
             }
 
-            if ((button.IsOn && !button.Toggles) || !InReach(character, button))
+            if (!InReach(character, button))
             {
+                return true;
+            }
+
+            if (button.IsOn && !button.Toggles)
+            {
+                if (button.Kind == ButtonKind.Sculpture)
+                {
+                    await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ThatWontMoveAnymore));
+                }
+
                 return true;
             }
 

@@ -245,6 +245,31 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task TouchingAMovedSculptureSaysItWontMoveAnymore()
+        {
+            await new Spec("Touching a sculpture that has already been moved says it won't move any more and starts no bar")
+                .GivenAsync(ARunWithA_, ButtonKind.Sculpture)
+                .AndAsync(TheButtonIsPulled)
+                .WhenAsync(ThePlayerPressesTheButtonAgain)
+                .Then(ThePlayerShouldBeTold_, Game18NConstString.ThatWontMoveAnymore)
+                .And(NoBarShouldBeSent)
+                .And(TheScriptShouldHaveSeen_Pulls, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TouchingAPulledLeverSaysNothing()
+        {
+            await new Spec("Touching a lever that has already been pulled starts no bar and says nothing")
+                .GivenAsync(ARunWithA_Button, false)
+                .AndAsync(TheButtonIsPulled)
+                .WhenAsync(ThePlayerPressesTheButtonAgain)
+                .Then(ThePlayerShouldNotBeTold_, Game18NConstString.ThatWontMoveAnymore)
+                .And(NoBarShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TakingAKeyPicksItUp()
         {
             await new Spec("A key is picked up by the player who takes it and leaves the map")
