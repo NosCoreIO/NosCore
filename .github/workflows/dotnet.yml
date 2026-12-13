@@ -85,6 +85,18 @@ jobs:
         echo "unit=$unit" >> "$GITHUB_OUTPUT"
         echo "End-to-end: $e2e, unit tests: $unit"
 
+    # Each end-to-end worker keeps about 45 connections open (every server holds an EF pool and
+    # its Wolverine listeners), so two workers come within a few of the default limit of 100.
+    - name: Raise the PostgreSQL connection limit
+      if: steps.lanes.outputs.e2e == 'true'
+      env:
+        POSTGRES: ${{ job.services.postgres.id }}
+      run: |
+        docker exec "$POSTGRES" psql -U postgres -c 'ALTER SYSTEM SET max_connections = 300'
+        docker restart "$POSTGRES"
+        until docker exec "$POSTGRES" pg_isready -U postgres; do sleep 1; done
+        docker exec "$POSTGRES" psql -U postgres -tAc 'SHOW max_connections'
+
     - name: Setup .NET
       if: steps.lanes.outputs.e2e == 'true' || steps.lanes.outputs.unit == 'true'
       uses: actions/setup-dotnet@v6
