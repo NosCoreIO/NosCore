@@ -6,7 +6,7 @@
 
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.SpecialistHolderService;
 using NosCore.Packets.ClientPackets.Specialists;

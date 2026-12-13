@@ -10,7 +10,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.ItemGenerationService
 {

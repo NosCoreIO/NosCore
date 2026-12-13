@@ -6,7 +6,7 @@
 
 using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;

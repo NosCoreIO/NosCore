@@ -6,7 +6,7 @@
 
 using System.Linq;
 using System.Threading.Tasks;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ClientPackets.Battle;
 

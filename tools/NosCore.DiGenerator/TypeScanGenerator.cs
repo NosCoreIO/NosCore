@@ -21,7 +21,7 @@ namespace NosCore.DiGenerator;
 [Generator]
 public class TypeScanGenerator : IIncrementalGenerator
 {
-    private const string Anchor = "NosCore.GameObject.Infastructure.ISingletonService";
+    private const string Anchor = "NosCore.GameObject.Infrastructure.ISingletonService";
     private const string SessionDisconnectHandler = "NosCore.GameObject.Networking.ClientSession.ISessionDisconnectHandler";
     private const string ChannelMessageHandler = "NosCore.GameObject.Services.ChannelCommunicationService.Handlers.IChannelCommunicationMessageHandler`1";
     private const string Message = "NosCore.GameObject.InterChannelCommunication.Messages.IMessage";

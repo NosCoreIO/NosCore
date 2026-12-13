@@ -9,7 +9,7 @@ using Moq;
 using NosCore.Core;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking.ClientSession;

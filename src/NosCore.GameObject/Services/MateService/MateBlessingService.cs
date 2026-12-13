@@ -7,7 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Map;

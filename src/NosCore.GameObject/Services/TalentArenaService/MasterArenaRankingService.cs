@@ -11,7 +11,7 @@ using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Character;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;

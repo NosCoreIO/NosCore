@@ -12,7 +12,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.BattleService;

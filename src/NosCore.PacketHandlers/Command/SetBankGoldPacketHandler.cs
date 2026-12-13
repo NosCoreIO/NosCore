@@ -6,7 +6,7 @@
 
 using System.Threading.Tasks;
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 
 namespace NosCore.PacketHandlers.Command

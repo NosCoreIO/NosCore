@@ -9,7 +9,7 @@ using NosCore.Packets.Interfaces;
 using System;
 using System.Threading.Tasks;
 
-namespace NosCore.GameObject.Infastructure
+namespace NosCore.GameObject.Infrastructure
 {
     public interface IPacketHandler
     {

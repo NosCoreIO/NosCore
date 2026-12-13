@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.MapSpotService
 {

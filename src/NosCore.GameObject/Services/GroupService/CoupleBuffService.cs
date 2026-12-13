@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using NosCore.Core.Concurrency;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;

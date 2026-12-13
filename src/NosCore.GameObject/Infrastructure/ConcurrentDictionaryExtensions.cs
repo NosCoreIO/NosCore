@@ -7,7 +7,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 
-namespace NosCore.GameObject.Infastructure;
+namespace NosCore.GameObject.Infrastructure;
 
 public static class ConcurrentDictionaryExtensions
 {

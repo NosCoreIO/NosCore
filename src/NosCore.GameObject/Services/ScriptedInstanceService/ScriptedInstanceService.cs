@@ -11,7 +11,7 @@ using NosCore.Core.Configuration;
 using NosCore.Core.I18N;
 using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.Interaction;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;

@@ -6,7 +6,7 @@
 
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;

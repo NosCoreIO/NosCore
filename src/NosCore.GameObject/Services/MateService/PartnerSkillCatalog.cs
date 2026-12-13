@@ -7,7 +7,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.SkillService;
 

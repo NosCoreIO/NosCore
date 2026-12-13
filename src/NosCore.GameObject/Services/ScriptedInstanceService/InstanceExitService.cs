@@ -8,7 +8,7 @@ using System;
 using System.Threading.Tasks;
 using NosCore.Algorithm.DignityService;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.RaidService;
 using NosCore.Packets.Enumerations;

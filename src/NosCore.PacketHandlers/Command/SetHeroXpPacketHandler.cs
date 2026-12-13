@@ -7,7 +7,7 @@
 using System.Threading.Tasks;
 using NosCore.Data.CommandPackets;
 using NosCore.GameObject.Services.ExperienceService;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 

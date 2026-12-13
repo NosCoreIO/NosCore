@@ -15,7 +15,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;

@@ -5,7 +5,7 @@
 //
 
 using System.Collections.Concurrent;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.PathFinder.Interfaces;
 using NosCore.PathFinder.Pathfinder;
 

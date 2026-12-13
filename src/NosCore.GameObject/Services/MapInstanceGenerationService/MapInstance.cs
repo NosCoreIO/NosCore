@@ -13,7 +13,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.GameObject.Ecs.Ticks;

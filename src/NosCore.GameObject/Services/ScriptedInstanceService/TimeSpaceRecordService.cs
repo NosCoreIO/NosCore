@@ -6,7 +6,7 @@
 
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.ServerPackets.Event;
 using System;
 using System.Threading;

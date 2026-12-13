@@ -18,9 +18,9 @@ namespace NosCore.DiGenerator;
 [Generator]
 public class PacketHandlerGenerator : IIncrementalGenerator
 {
-    private const string PacketHandlerBase = "NosCore.GameObject.Infastructure.PacketHandler`1";
-    private const string WorldMarker = "NosCore.GameObject.Infastructure.IWorldPacketHandler";
-    private const string LoginMarker = "NosCore.GameObject.Infastructure.ILoginPacketHandler";
+    private const string PacketHandlerBase = "NosCore.GameObject.Infrastructure.PacketHandler`1";
+    private const string WorldMarker = "NosCore.GameObject.Infrastructure.IWorldPacketHandler";
+    private const string LoginMarker = "NosCore.GameObject.Infrastructure.ILoginPacketHandler";
     private const string MetadataCatalog = "NosCore.GameObject.Services.PacketHandlerService.IPacketMetadataCatalog";
     private const string PacketHeaderAttribute = "NosCore.Packets.Attributes.PacketHeaderAttribute";
     private const string RefusedWhileAttribute = "NosCore.Packets.Attributes.RefusedWhileAttribute";

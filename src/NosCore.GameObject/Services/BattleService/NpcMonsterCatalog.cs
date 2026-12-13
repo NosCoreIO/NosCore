@@ -9,7 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.BattleService;
 

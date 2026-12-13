@@ -6,7 +6,7 @@
 
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Map;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
