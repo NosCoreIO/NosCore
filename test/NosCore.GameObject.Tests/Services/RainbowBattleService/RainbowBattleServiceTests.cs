@@ -351,8 +351,10 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private async Task TheSignUpOpens()
         {
+            var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_scheduled.TryStart(false));
             await UntilAsync(() => _blue.LastPackets.OfType<QnamliPacket>().Any());
+            await World.Clock.WhenArmedAsync(armed);
         }
 
         private static MsgiPacket TheBattleIsStartingInFiveMinutes(MessageType type) => new()
