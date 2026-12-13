@@ -193,7 +193,7 @@ namespace NosCore.GameObject.Services.RaidService
             team.Invited.TryAdd(characterId, 0);
             await target.SendPacketAsync(new Qnai2Packet
             {
-                YesPacket = new RdPacket { Type = (short)RdRequest.Join, CharacterId = leader.Character.CharacterId, Parameter = 1 },
+                YesPacket = new RdPacket { Type = RdPacketType.Join, CharacterId = leader.Character.CharacterId, Parameter = 1 },
                 Question = Game18NConstString.AskJoinToTeam,
                 ArgumentType = 1,
                 Game18NArguments = { leader.Character.Name }

@@ -244,7 +244,7 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
         var titles = GenerateTitInfo();
         return new FishPacket
         {
-            Type = (byte)FishPacketType.Login,
+            Type = FishPacketType.Login,
             Rows = Enumerable.Range(0, FishLogRows).Select(index => new FishLogRowSubPacket { Index = (short)index }).ToList(),
             TitleEntryType = FishTitleEntryType,
             Title = new FishTitleSubPacket { ShownTitleVNum = titles.VisibleTitle, EffectiveTitleVNum = titles.EffectiveTitle }

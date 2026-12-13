@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         private void TheFishLogShouldEndWithTitles_And_(short shown, short inEffect) =>
             PacketAssert.AreEqual(new FishPacket
             {
-                Type = (byte)FishPacketType.Login,
+                Type = FishPacketType.Login,
                 Rows = Enumerable.Range(0, 100).Select(index => new FishLogRowSubPacket { Index = (short)index }).ToList(),
                 TitleEntryType = 2,
                 Title = new FishTitleSubPacket { ShownTitleVNum = shown, EffectiveTitleVNum = inEffect }

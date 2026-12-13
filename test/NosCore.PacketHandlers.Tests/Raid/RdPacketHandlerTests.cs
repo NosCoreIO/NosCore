@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.RaidService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.PacketHandlers.Raid;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System.Threading.Tasks;
@@ -41,7 +42,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         {
             await new Spec("A team leader's raid invitation invites the named player")
                 .Given(TheSessionLeadsARaidTeam)
-                .WhenAsync(TheSessionSends_, new RdPacket { Type = 1, CharacterId = Other })
+                .WhenAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.Join, CharacterId = Other })
                 .Then(TheRaidServiceWasAskedTo_, "invite")
                 .ExecuteAsync();
         }
@@ -50,7 +51,7 @@ namespace NosCore.PacketHandlers.Tests.Raid
         public async Task AnsweringAnInvitationJoins()
         {
             await new Spec("A player outside any team answering a raid invitation joins the leader")
-                .WhenAsync(TheSessionSends_, new RdPacket { Type = 1, CharacterId = Other, Parameter = 1 })
+                .WhenAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.Join, CharacterId = Other, Parameter = 1 })
                 .Then(TheRaidServiceWasAskedTo_, "join")
                 .ExecuteAsync();
         }
@@ -59,9 +60,9 @@ namespace NosCore.PacketHandlers.Tests.Raid
         public async Task LeaveKickAndDisbandReachTheirRules()
         {
             await new Spec("The raid list leaves, kicks and disbands")
-                .WhenAsync(TheSessionSends_, new RdPacket { Type = 2, CharacterId = Other })
-                .AndAsync(TheSessionSends_, new RdPacket { Type = 3, CharacterId = Other })
-                .AndAsync(TheSessionSends_, new RdPacket { Type = 4, CharacterId = Other })
+                .WhenAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.Leave, CharacterId = Other })
+                .AndAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.Kick, CharacterId = Other })
+                .AndAsync(TheSessionSends_, new RdPacket { Type = RdPacketType.Disband, CharacterId = Other })
                 .Then(TheRaidServiceWasAskedTo_, "leave")
                 .And(TheRaidServiceWasAskedTo_, "kick")
                 .And(TheRaidServiceWasAskedTo_, "disband")
