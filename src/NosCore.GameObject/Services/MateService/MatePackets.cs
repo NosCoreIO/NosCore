@@ -17,6 +17,6 @@ public static class MatePackets
     public static IEnumerable<IPacket> GenerateMateRoster(this PlayerComponentBundle player,
         IPartnerSkillCatalog partnerSkills) =>
         new IPacket[] { new PclearPacket() }
-            .Concat(MateService.GenerateScPackets(player.Mates.Values, player.AccountLanguage, player.InventoryService,
+            .Concat(MateService.GenerateScPackets(player.Mates.Values, player.InventoryService,
                 partnerSkills));
 }

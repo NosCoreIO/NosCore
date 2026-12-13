@@ -27,8 +27,11 @@ namespace NosCore.GameObject.Services.MateService
 
         Task UntransformAsync(PlayerComponentBundle owner, Mate partner);
 
-        /// <summary>The skills of the card a transformed partner wears, in skill bar order; none when it is not transformed.</summary>
-        IReadOnlyList<SkillDto> Skills(PlayerComponentBundle owner, Mate partner);
+        /// <summary>
+        /// The skills of the card a transformed partner wears, in skill bar order, null for one not learned yet; none
+        /// when it is not transformed.
+        /// </summary>
+        IReadOnlyList<SkillDto?> Skills(PlayerComponentBundle owner, Mate partner);
 
         /// <summary>Gives the skill in a slot of a partner's card a rank, once the card's agility is full.</summary>
         Task LearnSkillAsync(PlayerComponentBundle owner, byte petSlot, byte skillSlot);

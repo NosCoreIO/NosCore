@@ -191,7 +191,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task TheWindowShowsTheCardsSkillsWithoutTransforming()
         {
-            await new Spec("sc_n lists the card's skills with their ranks and the agility while the partner is not transformed")
+            await new Spec("sc_n lists the card's learned skills with their ranks, an empty slot for one not learned yet, and the agility while the partner is not transformed")
                 .GivenAsync(APartnerWearsTheCard)
                 .And(TheCardsAgilityIs_, (byte)40)
                 .And(Skill_IsRanked_, 0, SpPartnerRank.A)
@@ -267,7 +267,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var scn = _session.LastPackets.OfType<ScnPacket>().Last();
             var skill = slot switch { 0 => scn.Skill1Details, 1 => scn.Skill2Details, _ => scn.Skill3Details };
-            PacketAssert.AreEqual(new ScnPacket.ScSkillDetails { SkillId = (short)(1315 + slot), Rank = rank }, skill.NotNull());
+            var shown = rank == SpPartnerRank.NotIdentifiedYet ? 0 : (short)(1315 + slot);
+            PacketAssert.AreEqual(new ScnPacket.ScSkillDetails { SkillId = shown, Rank = rank }, skill.NotNull());
         }
 
         private void ScnShouldShowAgility_(byte agility) =>

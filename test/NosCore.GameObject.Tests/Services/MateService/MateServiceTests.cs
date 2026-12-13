@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
 
             var packets = MateServiceImpl
-                .GenerateScPackets(await service.LoadAsync(CharacterId), RegionType.EN, new Mock<IInventoryService>().Object,
+                .GenerateScPackets(await service.LoadAsync(CharacterId), new Mock<IInventoryService>().Object,
                     CardWithoutSkills()).ToList();
 
             Assert.AreEqual(1, packets.OfType<ScpPacket>().Count());
@@ -163,16 +163,42 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
-        public async Task TheCreatureNameIsUsedWhenTheMateWasNeverRenamedAsync()
+        public async Task AMateNeverRenamedLeavesItsNameToTheClientAsync()
         {
             var service = Build(new[]
             {
-                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet }
-            }, Creature(ChickenVNum, "Joyeux Mouton", 157, 10));
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true },
+                new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
+            }, Creature(ChickenVNum, "Joyeux Mouton", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
 
-            var packet = (await service.LoadAsync(CharacterId))[0].GenerateScp(RegionType.EN);
+            var mates = await service.LoadAsync(CharacterId);
+            var pet = mates.Single(s => s.MateType == MateType.Pet);
+            var partner = mates.Single(s => s.MateType == MateType.Partner);
 
-            Assert.AreEqual("Joyeux Mouton", packet.Name);
+            Assert.AreEqual("@", pet.GenerateScp().Name);
+            Assert.AreEqual("@", partner.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
+            Assert.AreEqual("@", pet.GenerateSubPinit().Name);
+            Assert.AreEqual("@", (await OutAsync(pet)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
+        }
+
+        [TestMethod]
+        public async Task APartnerSpawnsWithItsSlotAndAPetWithoutOneAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
+                new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner },
+                new MateDto { MateId = 3, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
+            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+
+            var mates = await service.LoadAsync(CharacterId);
+            var secondPartner = mates.Last(s => s.MateType == MateType.Partner);
+
+            Assert.IsNull((await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
+                .GenerateIn().InNonPlayerSubPacket.NotNull().Unknow2);
+            Assert.AreEqual((short)secondPartner.PetSlot, (await OutAsync(secondPartner))
+                .GenerateIn().InNonPlayerSubPacket.NotNull().Unknow2);
+            Assert.AreEqual(1, secondPartner.PetSlot);
         }
 
         [TestMethod]
@@ -183,7 +209,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Name = "Poule" }
             }, Creature(ChickenVNum, "Chicken", 157, 10));
 
-            Assert.AreEqual("Poule", (await service.LoadAsync(CharacterId))[0].GenerateScp(RegionType.EN).Name);
+            Assert.AreEqual("Poule", (await service.LoadAsync(CharacterId))[0].GenerateScp().Name);
         }
 
         [TestMethod]
@@ -194,7 +220,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Level = 3 }
             }, Creature(ChickenVNum, "Chicken", 157, 10));
 
-            var packet = (await service.LoadAsync(CharacterId))[0].GenerateScp(RegionType.EN);
+            var packet = (await service.LoadAsync(CharacterId))[0].GenerateScp();
 
             Assert.AreEqual(90L, packet.XpLoad);
         }
@@ -209,7 +235,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = (await service.LoadAsync(CharacterId))[0];
             mate.Hp = mate.MaxHp / 2;
-            var packet = (await OutAsync(mate, 26, 26)).GenerateIn(RegionType.EN);
+            var packet = (await OutAsync(mate, 26, 26)).GenerateIn();
 
             Assert.AreEqual(VisualType.Npc, packet.VisualType);
             Assert.AreEqual(CharacterId, packet.InNonPlayerSubPacket.NotNull().Owner);
@@ -233,9 +259,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var mates = await service.LoadAsync(CharacterId);
 
             Assert.AreEqual(MateVisualType.Pet, (await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
-                .GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().MateType);
+                .GenerateIn().InNonPlayerSubPacket.NotNull().MateType);
             Assert.AreEqual(MateVisualType.Partner, (await OutAsync(mates.Single(s => s.MateType == MateType.Partner)))
-                .GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().MateType);
+                .GenerateIn().InNonPlayerSubPacket.NotNull().MateType);
         }
 
         [TestMethod]
@@ -349,9 +375,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             var mate = (await service.LoadAsync(CharacterId))[0];
 
-            Assert.AreEqual("Joyeux Mouton", (await OutAsync(mate)).GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().Name);
-            Assert.AreEqual("Joyeux Mouton", mate.GenerateScp(RegionType.EN).Name);
-            Assert.AreEqual("Joyeux Mouton", mate.GenerateScn(RegionType.EN, new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
+            Assert.AreEqual("Joyeux Mouton", (await OutAsync(mate)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
+            Assert.AreEqual("Joyeux Mouton", mate.GenerateScp().Name);
+            Assert.AreEqual("Joyeux Mouton", mate.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
         }
 
         [TestMethod]
@@ -367,8 +393,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
             wearing.Setup(s => s.LoadBySlotAndType((short)EquipmentType.Sp, NoscorePocketType.FirstPartnerInventory))
                 .Returns(InventoryItemInstance.Create(card, CharacterId));
 
-            var withCard = partner.GenerateScn(RegionType.EN, wearing.Object, CardWithoutSkills());
-            var withoutCard = partner.GenerateScn(RegionType.EN, new Mock<IInventoryService>().Object, CardWithoutSkills());
+            var withCard = partner.GenerateScn(wearing.Object, CardWithoutSkills());
+            var withoutCard = partner.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills());
 
             PacketAssert.AreEqual(new ScnPacket.ScSpDetails { ItemId = 4324 }, withCard.SpDetails.NotNull());
             Assert.AreEqual((byte)0, withCard.Unknown6);

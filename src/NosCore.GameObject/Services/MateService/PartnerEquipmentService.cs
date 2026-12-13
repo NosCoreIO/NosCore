@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Services.MateService
 
             var swapped = character.InventoryService.LoadBySlotAndType(slot, from);
             await character.SendPacketAsync(swapped.GeneratePocketChange((PocketType)from, slot));
-            await character.SendPacketAsync(mate.GenerateScn(character.AccountLanguage, character.InventoryService, partnerSkillCatalog));
+            await character.SendPacketAsync(mate.GenerateScn(character.InventoryService, partnerSkillCatalog));
         }
 
         public async Task RemoveAsync(PlayerComponentBundle character, EquipmentType slot, byte partnerSlot)
@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await character.SendPacketAsync(removed.GeneratePocketChange(PocketType.Equipment, removed.Slot));
-            await character.SendPacketAsync(mate.GenerateScn(character.AccountLanguage, character.InventoryService, partnerSkillCatalog));
+            await character.SendPacketAsync(mate.GenerateScn(character.InventoryService, partnerSkillCatalog));
         }
 
         private static Mate? FindPartner(PlayerComponentBundle character, byte partnerSlot) =>

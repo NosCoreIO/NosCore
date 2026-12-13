@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             specialistHolderService.Store(card, holder);
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
-            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
             await SendAsync(evt, Game18NConstString.SpecialistInTheHolder);
         }
 

@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             card.Agility = (byte)Math.Min(card.Agility + gain, partnerAgilityService.MaxAgility);
-            await owner.SendPacketAsync(partner.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
             if (card.Agility == partnerAgilityService.MaxAgility)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartnersAgilityMax));
@@ -92,8 +92,8 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             await owner.SendPacketAsync(mate.MateType == MateType.Pet
-                ? mate.GenerateScp(owner.AccountLanguage)
-                : mate.GenerateScn(owner.AccountLanguage, owner.InventoryService, partnerSkillCatalog));
+                ? mate.GenerateScp()
+                : mate.GenerateScn(owner.InventoryService, partnerSkillCatalog));
         }
     }
 }

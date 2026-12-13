@@ -112,16 +112,16 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private async Task LoadingAsync() => _loaded = await Service.LoadAsync(CharacterId);
 
         private void ItsTrainingDivisorIsOne() =>
-            Assert.AreEqual(1, _loaded.Single().GenerateScp(RegionType.EN).Unknow8);
+            Assert.AreEqual(1, _loaded.Single().GenerateScp().Unknow8);
 
         private void ItsRatingIs_(byte rating)
         {
             var mate = _loaded.Single();
             Assert.AreEqual(rating, mate.StarRating);
-            Assert.AreEqual(rating, (byte)mate.GenerateScp(RegionType.EN).Unknow3);
+            Assert.AreEqual(rating, (byte)mate.GenerateScp().Unknow3);
             var map = World.GetBaseMap(TestWorld.TestMapId);
             var entity = new MateComponentBundle(map.EcsWorld.CreateMate((int)mate.MateTransportId, mate, map, 0, 0, 2), map.EcsWorld);
-            Assert.AreEqual(rating, entity.GenerateIn(RegionType.EN).InNonPlayerSubPacket.NotNull().Unknow7);
+            Assert.AreEqual(rating, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Unknow7);
         }
     }
 }

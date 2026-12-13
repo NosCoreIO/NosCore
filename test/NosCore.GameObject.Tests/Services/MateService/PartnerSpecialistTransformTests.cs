@@ -35,6 +35,7 @@ using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
 using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
 
 namespace NosCore.GameObject.Tests.Services.MateService
@@ -194,6 +195,21 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task ASkillNotLearnedYetStaysOffTheSkillBar()
+        {
+            await new Spec("A skill of the card the partner has not learned yet is left off its skill bar and shown empty to everyone")
+                .GivenAsync(APartnerIsOut)
+                .AndAsync(TheOwnerDrops_OnThePartner, PartnerSpecialist)
+                .And(TheSkillInSlot_IsNotLearned, 2)
+                .AndAsync(TheOwnerCallsUpTheSpecialist)
+                .And(_MillisecondsPass, 5000)
+                .WhenAsync(TheBarHasRun)
+                .Then(TheSkillBarShouldHoldOnly_AndTheWindowAnEmptyThirdSlot, new short[] { 1315, 1316 })
+                .And(TheOnlookersShouldSeeTheSkills_, new short[] { 1315, 1316, 0 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ATransformedPartnerComesBackWithItsSkills()
         {
             await new Spec("A transformed partner that leaves the map and comes back, as after its owner's revival, shows its skills again")
@@ -331,10 +347,31 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
         private Task TheOwnerDrops_OnThePartner(short vnum)
         {
+            var item = _items.Create(vnum, 1);
+            if (item is SpecialistInstance card)
+            {
+                foreach (var slot in Enumerable.Range(0, 3))
+                {
+                    card.SetPartnerSkillRank(slot, SpPartnerRank.F);
+                }
+            }
+
             _session.Character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(_items.Create(vnum, 1), _session.Character.CharacterId),
+                InventoryItemInstance.Create(item, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
             return _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+        }
+
+        private void TheSkillInSlot_IsNotLearned(int slot) =>
+            _partner.Specialist(_session.Character.InventoryService).NotNull().SetPartnerSkillRank(slot, SpPartnerRank.NotIdentifiedYet);
+
+        private void TheSkillBarShouldHoldOnly_AndTheWindowAnEmptyThirdSlot(short[] skills)
+        {
+            var bar = _session.LastPackets.OfType<PSkiPacket>().Single();
+            CollectionAssert.AreEqual(skills, new[] { (short)bar.FirstSkill, (short)bar.SecondSkill });
+            Assert.IsNull(bar.ThirdSkill);
+            var third = _session.LastPackets.OfType<ScnPacket>().Last().Skill3Details.NotNull();
+            Assert.AreEqual((0L, SpPartnerRank.NotIdentifiedYet), (third.SkillId, third.Rank));
         }
 
         private Task TheOwnerTakesTheCardOff() => _equipment.RemoveAsync(_session.Character, EquipmentType.Sp, 1);

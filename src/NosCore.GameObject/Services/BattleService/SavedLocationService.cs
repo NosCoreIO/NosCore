@@ -102,7 +102,7 @@ public sealed class SavedLocationService(IBuffService buffService,
                 await mapInstance.SendPacketAsync(entity.GenerateOut());
                 entity.PositionX = x;
                 entity.PositionY = y;
-                await mapInstance.SendPacketAsync(entity.GenerateIn(member.AccountLanguage,
+                await mapInstance.SendPacketAsync(entity.GenerateIn(
                     mate.SpecialistSkills(member.InventoryService, partnerSkillCatalog)));
                 await mapInstance.SendPacketAsync(entity.GenerateEff(ArrivalEffect));
             }

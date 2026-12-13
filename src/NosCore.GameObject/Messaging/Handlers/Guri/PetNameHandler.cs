@@ -56,10 +56,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             if (mate.Entity is { } entity)
             {
                 await owner.MapInstance.SendPacketAsync(entity.GenerateOut());
-                await owner.MapInstance.SendPacketAsync(entity.GenerateIn(owner.AccountLanguage));
+                await owner.MapInstance.SendPacketAsync(entity.GenerateIn());
             }
 
-            await owner.SendPacketAsync(mate.GenerateScp(owner.AccountLanguage));
+            await owner.SendPacketAsync(mate.GenerateScp());
             await owner.SendPacketAsync(owner.GeneratePinit());
             await owner.SendPacketsAsync(owner.Mates.Values.Where(s => s.IsTeamMember).Select(s => s.GeneratePst()));
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NewNameAssignedToCompanion));

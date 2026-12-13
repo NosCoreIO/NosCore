@@ -339,7 +339,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                         {
                             if (mate.Entity is { } entity)
                             {
-                                yield return entity.GenerateIn(accountLanguage,
+                                yield return entity.GenerateIn(
                                     mate.SpecialistSkills(otherCharacter.InventoryService, partnerSkillCatalog));
                             }
                         }

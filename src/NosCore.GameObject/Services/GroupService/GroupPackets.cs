@@ -24,7 +24,7 @@ public static class GroupPackets
             : new List<PinitSubPacket?>();
         entries.AddRange(character.Mates.Values
             .Where(s => s.IsTeamMember)
-            .Select(s => (PinitSubPacket?)s.GenerateSubPinit(character.AccountLanguage)));
+            .Select(s => (PinitSubPacket?)s.GenerateSubPinit()));
 
         return new PinitPacket { GroupSize = entries.Count, PinitSubPackets = entries };
     }
