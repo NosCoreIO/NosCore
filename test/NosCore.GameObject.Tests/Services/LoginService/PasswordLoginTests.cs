@@ -20,7 +20,6 @@ using NosCore.GameObject.Services.LoginService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
 using NosCore.Networking.SessionRef;
-using NosCore.PacketHandlers.Login;
 using NosCore.Packets.ClientPackets.Login;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Login;
@@ -32,18 +31,17 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Login
+namespace NosCore.GameObject.Tests.Services.LoginService
 {
     [TestClass]
-    public class NoS0575PacketHandlerSpecs
+    public class PasswordLoginTests
     {
         private TestWorld World;
-        private static readonly ILogger<NoS0575PacketHandler> Logger = new Mock<ILogger<NoS0575PacketHandler>>().Object;
         private string Password;
         private Mock<IAuthHub> AuthHttpClient;
         private Mock<IPubSubHub> PubSubHub;
         private IOptions<LoginConfiguration> LoginConfiguration;
-        private NoS0575PacketHandler NoS0575PacketHandler;
+        private NosCore.GameObject.Services.LoginService.LoginService Login;
         private ClientSession Session;
         private Mock<IChannelHub> ChannelHub;
         private SessionRefHolder SessionRefHolder;
@@ -60,11 +58,10 @@ namespace NosCore.PacketHandlers.Tests.Login
             SessionRefHolder = new SessionRefHolder();
             ChannelHub = new Mock<IChannelHub>();
             SessionRefHolder[Session.Channel.NotNull().Id] = new RegionTypeMapping(Session.SessionId, RegionType.EN);
-            NoS0575PacketHandler = new NoS0575PacketHandler(new LoginService(LoginConfiguration,
+            Login = new NosCore.GameObject.Services.LoginService.LoginService(LoginConfiguration,
                     World.AccountDao,
                     AuthHttpClient.Object, PubSubHub.Object, ChannelHub.Object, World.CharacterDao, SessionRefHolder,
-                    World.Create<PenaltyService>(), World.Clock),
-                LoginConfiguration, Logger, World.LogLanguageLocalizer);
+                    World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Clock);
         }
 
         [TestMethod]
@@ -74,16 +71,6 @@ namespace NosCore.PacketHandlers.Tests.Login
                 .Given(ClientVersionIsSet)
                 .WhenAsync(LoggingInWithUppercaseNameAsync)
                 .Then(ShouldReceiveOldClientError)
-                .ExecuteAsync();
-        }
-
-        [TestMethod]
-        public async Task LoginWithOldAuthWhenNewEnforcedShouldFail()
-        {
-            await new Spec("Login with old auth when new enforced should fail")
-                .Given(NewAuthIsEnforced)
-                .WhenAsync(LoggingInWithUppercaseNameAsync)
-                .Then(NoPacketsShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -249,11 +236,6 @@ namespace NosCore.PacketHandlers.Tests.Login
             LoginConfiguration.Value.ClientVersion = new ClientVersionSubPacket { Major = 1 };
         }
 
-        private void NewAuthIsEnforced()
-        {
-            LoginConfiguration.Value.EnforceNewAuth = true;
-        }
-
         private void ServerIsAvailable()
         {
             ChannelHub.Setup(s => s.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo> { new() { Host = "127.0.0.1", Type = ServerType.WorldServer } });
@@ -338,11 +320,7 @@ namespace NosCore.PacketHandlers.Tests.Login
 
         private async Task LoggingInWithUppercaseNameAsync()
         {
-            await NoS0575PacketHandler.ExecuteAsync(new NoS0575Packet
-            {
-                Password = Password,
-                Username = Session.Account.Name.ToUpperInvariant()
-            }, Session);
+            await Login.LoginAsync(Session.Account.Name.ToUpperInvariant(), null, null, Session, Password, false, default);
         }
 
         private async Task LoggingInWhileTimePassesAsync()
@@ -369,30 +347,18 @@ namespace NosCore.PacketHandlers.Tests.Login
 
         private async Task LoggingInWithFakeAccountAsync()
         {
-            await NoS0575PacketHandler.ExecuteAsync(new NoS0575Packet
-            {
-                Password = Password,
-                Username = "noaccount"
-            }, Session);
+            await Login.LoginAsync("noaccount", null, null, Session, Password, false, default);
         }
 
         private async Task LoggingInWithWrongPasswordAsync()
         {
             var encryption = new Sha512Hasher();
-            await NoS0575PacketHandler.ExecuteAsync(new NoS0575Packet
-            {
-                Password = encryption.Hash("test1").ToUpperInvariant(),
-                Username = Session.Account.Name
-            }, Session);
+            await Login.LoginAsync(Session.Account.Name, null, null, Session, encryption.Hash("test1").ToUpperInvariant(), false, default);
         }
 
         private async Task LoggingInCorrectlyAsync()
         {
-            await NoS0575PacketHandler.ExecuteAsync(new NoS0575Packet
-            {
-                Password = Password,
-                Username = Session.Account.Name
-            }, Session);
+            await Login.LoginAsync(Session.Account.Name, null, null, Session, Password, false, default);
         }
 
         private Task TheAccountIsBannedFor_Days(int days)

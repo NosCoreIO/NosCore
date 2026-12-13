@@ -6,6 +6,7 @@
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.Core;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
@@ -17,7 +18,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.SubscriberCacheService;
-using NosCore.PacketHandlers.Chat;
+using NosCore.GameObject.Services.ChatService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -32,13 +33,13 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 
-namespace NosCore.PacketHandlers.Tests.Chat
+namespace NosCore.GameObject.Tests.Services.ChatService
 {
     [TestClass]
-    public class WhisperPacketHandlerTests
+    public class WhisperTests
     {
         private TestWorld World;
-        private WhisperPacketHandler Handler;
+        private NosCore.GameObject.Services.ChatService.ChatService Chat;
         private ClientSession Session;
         private ClientSession TargetSession;
         private Mock<IBlacklistHub> BlacklistHub;
@@ -75,12 +76,15 @@ namespace NosCore.PacketHandlers.Tests.Chat
                 .Callback<IEnumerable<IPacket>>(p => Delivered = (p.Single() as SpeakPacket)?.Message)
                 .Returns("serialized");
 
-            Handler = new WhisperPacketHandler(
+            Chat = new NosCore.GameObject.Services.ChatService.ChatService(
+                new Mock<ILogger<NosCore.GameObject.Services.ChatService.ChatService>>().Object,
+                World.LogLanguageLocalizer,
                 Serializer.Object,
-                World.Create<BlacklistCacheService>(),
-                World.Create<SubscriberCacheService>(),
+                new Mock<IFriendHub>().Object,
                 PubSubHub.Object,
                 ChannelHub.Object,
+                World.Create<NosCore.GameObject.Services.SubscriberCacheService.SubscriberCacheService>(),
+                World.Create<BlacklistCacheService>(),
                 Channel,
                 World.GameLanguageLocalizer,
                 World.SessionRegistry,
@@ -263,7 +267,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
         private async Task WhisperingToTheFarawayTarget()
         {
-            await Handler.ExecuteAsync(new WhisperPacket { Message = "Faraway Hello there!" }, Session);
+            await Chat.WhisperAsync(Session, "Faraway Hello there!");
         }
 
         private void TheWhisperShouldEndWith_(string suffix)
@@ -290,10 +294,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
         private async Task WhisperingToYourself()
         {
-            await Handler.ExecuteAsync(new WhisperPacket
-            {
-                Message = $"{Session.Character.Name} Hello there!"
-            }, Session);
+            await Chat.WhisperAsync(Session, $"{Session.Character.Name} Hello there!");
         }
 
         private void NobodyIsOnline()
@@ -392,27 +393,18 @@ namespace NosCore.PacketHandlers.Tests.Chat
 
         private async Task WhisperingToNonExistentPlayer()
         {
-            await Handler.ExecuteAsync(new WhisperPacket
-            {
-                Message = "NonExistentPlayer Hello there!"
-            }, Session);
+            await Chat.WhisperAsync(Session, "NonExistentPlayer Hello there!");
         }
 
         private async Task WhisperingToTarget()
         {
-            await Handler.ExecuteAsync(new WhisperPacket
-            {
-                Message = $"{TargetSession.Character.Name} Hello there!"
-            }, Session);
+            await Chat.WhisperAsync(Session, $"{TargetSession.Character.Name} Hello there!");
         }
 
         private async Task WhisperingLongMessageToTarget()
         {
             var longMessage = new string('a', 100);
-            await Handler.ExecuteAsync(new WhisperPacket
-            {
-                Message = $"{TargetSession.Character.Name} {longMessage}"
-            }, Session);
+            await Chat.WhisperAsync(Session, $"{TargetSession.Character.Name} {longMessage}");
         }
 
         private void ShouldReceiveNotPlayingMessage()

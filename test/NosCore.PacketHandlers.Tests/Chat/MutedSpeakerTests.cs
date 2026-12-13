@@ -40,6 +40,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<NosCore.GameObject.Services.ChatService.IChatService, NosCore.GameObject.Services.ChatService.ChatService>();
             World.PubSubHub
                 .Setup(s => s.SendMessageAsync(It.IsAny<IMessage>()))
                 .Callback<IMessage>(_relayed.Add)

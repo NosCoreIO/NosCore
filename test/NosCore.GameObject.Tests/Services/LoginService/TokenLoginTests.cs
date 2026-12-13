@@ -21,7 +21,6 @@ using NosCore.GameObject.Services.LoginService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Networking;
 using NosCore.Networking.SessionRef;
-using NosCore.PacketHandlers.Login;
 using NosCore.Packets.ClientPackets.Login;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Login;
@@ -35,10 +34,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 
-namespace NosCore.PacketHandlers.Tests.Login
+namespace NosCore.GameObject.Tests.Services.LoginService
 {
     [TestClass]
-    public class NoS0577PacketHandlerSpecs
+    public class TokenLoginTests
     {
         private TestWorld World;
         private readonly string TokenGuid = Guid.NewGuid().ToString();
@@ -51,7 +50,7 @@ namespace NosCore.PacketHandlers.Tests.Login
             MasterCommunication = new WebApiConfiguration()
         });
 
-        private NoS0577PacketHandler NoS0577PacketHandler;
+        private NosCore.GameObject.Services.LoginService.LoginService Login;
         private ClientSession Session;
         private Mock<IChannelHub> ChannelHub;
         private SessionRefHolder SessionRefHolder;
@@ -72,10 +71,10 @@ namespace NosCore.PacketHandlers.Tests.Login
             AuthHttpClient.Setup(s => s.GetAwaitingConnectionAsync(It.IsAny<string>(), It.IsAny<string>(),
                 It.IsAny<int>())).ReturnsAsync((string a, string b, int c) =>
                 (string?)((new OkObjectResult(Session.Account.Name)).Value));
-            NoS0577PacketHandler = new NoS0577PacketHandler(new LoginService(LoginConfiguration,
+            Login = new NosCore.GameObject.Services.LoginService.LoginService(LoginConfiguration,
                 World.AccountDao,
                 AuthHttpClient.Object, PubSubHub.Object, ChannelHub.Object, World.CharacterDao, SessionRefHolder,
-                World.Create<PenaltyService>(), World.Clock));
+                World.Create<NosCore.GameObject.Services.PenaltyService.PenaltyService>(), World.Clock);
         }
 
         [TestMethod]
@@ -244,10 +243,7 @@ namespace NosCore.PacketHandlers.Tests.Login
 
         private async Task LoggingInWithToken()
         {
-            await NoS0577PacketHandler.ExecuteAsync(new NoS0577Packet
-            {
-                AuthToken = GuidToToken(TokenGuid),
-            }, Session);
+            await Login.LoginAsync(null, null, null, Session, GuidToToken(TokenGuid), true, default);
         }
 
         private async Task LoggingInWithTokenWhileTimePassesAsync()
@@ -264,10 +260,7 @@ namespace NosCore.PacketHandlers.Tests.Login
 
         private async Task LoggingInWithWrongToken()
         {
-            await NoS0577PacketHandler.ExecuteAsync(new NoS0577Packet
-            {
-                AuthToken = GuidToToken(Guid.NewGuid().ToString()),
-            }, Session);
+            await Login.LoginAsync(null, null, null, Session, GuidToToken(Guid.NewGuid().ToString()), true, default);
         }
 
         private void ShouldReceiveNsTestPacket()
