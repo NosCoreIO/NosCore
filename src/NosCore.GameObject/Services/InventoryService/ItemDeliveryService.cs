@@ -21,6 +21,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MailService;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 
@@ -30,16 +31,26 @@ namespace NosCore.GameObject.Services.InventoryService
         IDao<EquipmentOptionDto, Guid> equipmentOptionDao, IParcelRecoveryService parcelRecovery,
         ILogger<ItemDeliveryService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IItemDeliveryService
     {
-        public async Task<bool> DeliverAsync(PlayerComponentBundle player, IItemInstance item)
+        public Task<bool> DeliverAsync(PlayerComponentBundle player, IItemInstance item) =>
+            DeliverAsync(player, item, ItemOverflow.Parcel);
+
+        public async Task<bool> DeliverAsync(PlayerComponentBundle player, IItemInstance item, ItemOverflow overflow,
+            IPacket? received = null)
         {
             var amount = item.Amount;
             var slots = player.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, player.CharacterId));
             if (slots is { Count: > 0 })
             {
                 await player.SendPacketsAsync(slots.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
-                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                    2, item.ItemVNum.ToString(), amount));
+                await player.SendPacketAsync(received ?? player.GenerateSayi(SayColorType.Green,
+                    Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), amount));
                 return true;
+            }
+
+            if (overflow == ItemOverflow.Refuse)
+            {
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
+                return false;
             }
 
             await SendToParcelBoxAsync(player, item, amount);

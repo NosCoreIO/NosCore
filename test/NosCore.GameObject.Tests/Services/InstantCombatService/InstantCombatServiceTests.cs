@@ -16,6 +16,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InstantCombatService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
@@ -40,6 +41,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
         }
 
         [TestMethod]

@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
         ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock,
-        IOptions<WorldConfiguration> worldConfiguration) : ITalentArenaService, ISingletonService
+        IOptions<WorldConfiguration> worldConfiguration, IItemDeliveryService itemDelivery) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
 
@@ -576,21 +576,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
 
         private async Task RewardAsync(PlayerComponentBundle player, short vnum, short amount)
         {
-            var item = itemGenerationService.Create(vnum, amount);
-            var added = player.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, player.CharacterId));
-            if (added is not { Count: > 0 })
-            {
-                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return;
-            }
-
-            foreach (var slot in added)
-            {
-                await player.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
-            }
-
-            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Green, Game18NConstString.RewardFromArenaTalents,
-                2, vnum.ToString(), amount));
+            await itemDelivery.DeliverAsync(player, itemGenerationService.Create(vnum, amount), ItemOverflow.Refuse,
+                player.GenerateSayi(SayColorType.Green, Game18NConstString.RewardFromArenaTalents, 2, vnum.ToString(), amount));
         }
 
         private IMapChangeService MapChange => mapChangeService;

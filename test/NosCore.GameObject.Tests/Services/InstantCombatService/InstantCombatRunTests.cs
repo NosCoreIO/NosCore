@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _map = World.GetBaseMap(0);
             _script = new OneArena();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();

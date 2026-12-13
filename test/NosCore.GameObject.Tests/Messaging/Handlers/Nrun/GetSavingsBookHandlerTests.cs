@@ -14,6 +14,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Npcs;
@@ -43,7 +44,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 new Item { VNum = SavingsBookVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.CuarryBankSavingsBook },
             };
             _handler = new GetSavingsBookHandler(World.CreateItemGenerator(items),
-                new ItemCatalog(items));
+                new ItemCatalog(items), World.Create<ItemDeliveryService>());
         }
 
         [TestMethod]

@@ -841,22 +841,12 @@ namespace NosCore.GameObject.Services.RaidService
             var character = member.Character;
             foreach (var gift in raid.Definition?.GiftItems ?? [])
             {
-                var item = itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design);
-                var added = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, character.CharacterId));
-                if (added is not { Count: > 0 })
+                if (!await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
+                        ItemOverflow.Refuse, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived)))
                 {
                     logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
                         raid.ScriptedInstanceId, gift.VNum, character.CharacterId);
-                    await member.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                    continue;
                 }
-
-                foreach (var slot in added)
-                {
-                    await member.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
-                }
-
-                await member.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
             }
         }
 

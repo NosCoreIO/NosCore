@@ -27,7 +27,8 @@ using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 namespace NosCore.GameObject.Services.CollectService;
 
 public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
-    IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random) : ICollectService
+    IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery)
+    : ICollectService
 {
     public const int CollectDelay = 4000;
 
@@ -72,18 +73,12 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         if (drop != null && !forQuest)
         {
             var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
-            var item = itemProvider.Create(drop.VNum, amount);
-            var added = character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(item, character.CharacterId));
-            if (added is not { Count: > 0 })
+            if (!await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
+                    character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount)))
             {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return false;
             }
 
-            await character.SendPacketAsync(added.GeneratePocketChange());
-            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem,
-                2, drop.VNum.ToString(), amount));
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
                 2, drop.VNum.ToString(), amount));
         }

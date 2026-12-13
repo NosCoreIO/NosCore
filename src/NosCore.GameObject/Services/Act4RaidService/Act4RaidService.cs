@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
         IMapSpotCatalog mapSpots,
         Wolverine.IMessageBus messageBus,
         ILogger<Act4RaidService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-        IPenaltyService penaltyService) : IAct4RaidService, ISingletonService
+        IPenaltyService penaltyService, IItemDeliveryService itemDelivery) : IAct4RaidService, ISingletonService
     {
         public const int Reputation = 10000;
         private const int GateReach = 2;
@@ -182,21 +182,12 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 foreach (var gift in definition.GiftItems)
                 {
                     var rare = gift.RandomRare ? (sbyte)random.Next(LowestRare, HighestRare + 1) : (sbyte)0;
-                    var item = itemProvider.Create(gift.VNum, gift.Amount, rare, 0, gift.Design);
-                    if (character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, character.CharacterId)) is { Count: > 0 } added)
+                    if (!await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, rare, 0, gift.Design),
+                            ItemOverflow.Refuse))
                     {
-                        foreach (var slot in added)
-                        {
-                            await session.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
-                        }
-
-                        await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                            2, gift.VNum.ToString(), gift.Amount));
-                        continue;
+                        logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM], (int)definition.Id, gift.VNum,
+                            character.CharacterId);
                     }
-
-                    logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM], (int)definition.Id, gift.VNum, character.CharacterId);
-                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 }
             }
         }

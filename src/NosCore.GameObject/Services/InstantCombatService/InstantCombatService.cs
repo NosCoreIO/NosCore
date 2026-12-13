@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         IFamilyContributionService familyContributionService,
         IOptions<WorldConfiguration> worldConfiguration,
         ILogger<InstantCombatService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time,
-        IPenaltyService penaltyService) : IInstantCombatService, ISingletonService
+        IPenaltyService penaltyService, IItemDeliveryService itemDelivery) : IInstantCombatService, ISingletonService
     {
         public const int PlayersPerRoom = 50;
         public const string Script = "instant-combat";
@@ -206,20 +206,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
                 foreach (var line in prize)
                 {
-                    var item = itemGenerationService.Create(line.ItemVNum, line.Amount);
-                    if (character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, character.CharacterId)) is not { Count: > 0 } added)
-                    {
-                        await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                        continue;
-                    }
-
-                    foreach (var slot in added)
-                    {
-                        await session.SendPacketAsync(slot.GeneratePocketChange(slot.Type.ToPocketType(), slot.Slot));
-                    }
-
-                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                        2, line.ItemVNum.ToString(), line.Amount));
+                    await itemDelivery.DeliverAsync(character, itemGenerationService.Create(line.ItemVNum, line.Amount),
+                        ItemOverflow.Refuse);
                 }
             }
         }

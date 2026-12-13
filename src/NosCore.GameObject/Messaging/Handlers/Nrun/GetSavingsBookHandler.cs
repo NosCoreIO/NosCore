@@ -22,7 +22,8 @@ using NosCore.GameObject.Ecs;
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
-    public sealed class GetSavingsBookHandler(IItemGenerationService itemProvider, IItemCatalog itemCatalog) : INrunEventHandler
+    public sealed class GetSavingsBookHandler(IItemGenerationService itemProvider, IItemCatalog itemCatalog,
+        IItemDeliveryService itemDelivery) : INrunEventHandler
     {
         public NrunRunnerType Runner => NrunRunnerType.GetSavingsBook;
 
@@ -38,18 +39,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            var book = itemProvider.Create(savingsBook.VNum, 1);
-            var added = character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(book, character.CharacterId))?.FirstOrDefault();
-            if (added == null)
-            {
-                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return;
-            }
-
-            await session.SendPacketAsync(added.GeneratePocketChange(added.Type.ToPocketType(), added.Slot));
-            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
-                2, savingsBook.VNum.ToString(), 1));
+            await itemDelivery.DeliverAsync(character, itemProvider.Create(savingsBook.VNum, 1), ItemOverflow.Refuse);
         }
     }
 }
