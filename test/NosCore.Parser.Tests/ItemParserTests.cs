@@ -934,10 +934,40 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(ItemEffectType.SpeedBooster, _savedItems[0].Effect);
         }
 
+        private static string Amulet(short vnum, int uses) =>
+            CreateItemData(vnum: vnum, indexSubType: 3, indexItemType: 4, equipmentSlot: 11,
+                data: $"1\t{uses}\t100\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0");
+
+        [TestMethod]
+        [DataRow((short)282, 3)]
+        [DataRow((short)498, 2)]
+        [DataRow((short)4574, 1)]
+        public async Task ItemParser_AnUpgradeAmuletLastsTheUsesItsDataGives(short vnum, int uses)
+        {
+            CreateTestFile(Amulet(vnum, uses));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual(uses, _savedItems.Single().EffectValue);
+        }
+
+        [TestMethod]
+        public async Task ItemParser_AFairyKeepsTheClassMaskOfItsData()
+        {
+            CreateTestFile(CreateItemData(vnum: 800, indexSubType: 3, indexItemType: 3, equipmentSlot: 10, typeClass: 0,
+                data: "1\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0\t0"));
+
+            var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ParseAsync(_tempFolder);
+
+            Assert.AreEqual((byte)0, _savedItems.Single().Class);
+        }
+
         [TestMethod]
         public async Task ItemParser_AmuletVNumsOverrideEffectAndEffectValue()
         {
-            var content = CreateItemData(vnum: 282) + "\n#========================================================\n" +
+            var content = Amulet(282, 3) + "\n#========================================================\n" +
                           CreateItemData(vnum: 180) + "\n#========================================================\n" +
                           CreateItemData(vnum: 181);
             CreateTestFile(content);
@@ -959,8 +989,7 @@ namespace NosCore.Parser.Tests
         public async Task ItemParser_EventAmuletsBetLikeTheirOrdinaryCounterparts()
         {
             var content = string.Join("\n#========================================================\n",
-                CreateItemData(vnum: 8541), CreateItemData(vnum: 8542), CreateItemData(vnum: 8543),
-                CreateItemData(vnum: 8544));
+                Amulet(8541, 3), Amulet(8542, 3), Amulet(8543, 3), Amulet(8544, 3));
             CreateTestFile(content);
 
             var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
@@ -976,7 +1005,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task ItemParser_WeakenedFernonsCursedAmuletProtectsChampionGearOnce()
         {
-            CreateTestFile(CreateItemData(vnum: 4574));
+            CreateTestFile(Amulet(4574, 1));
 
             var parser = new ItemParser(_itemDaoMock.Object, _bCardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
             await parser.ParseAsync(_tempFolder);
