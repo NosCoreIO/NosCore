@@ -14,7 +14,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MinilandService;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.Data.WebApi;
 using Moq;

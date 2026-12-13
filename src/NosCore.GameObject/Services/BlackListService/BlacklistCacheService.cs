@@ -6,7 +6,7 @@
 
 using NodaTime;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using System.Collections.Concurrent;
 using System.Collections.Generic;

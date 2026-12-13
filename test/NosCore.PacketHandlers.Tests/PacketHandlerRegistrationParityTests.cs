@@ -5,7 +5,7 @@
 //
 
 using Microsoft.VisualStudio.TestTools.UnitTesting;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.PacketHandlers.Generated;
 using NosCore.PacketHandlers.Login;
 using NosCore.Packets.Attributes;

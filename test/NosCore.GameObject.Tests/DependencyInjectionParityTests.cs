@@ -9,7 +9,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.ExperienceService;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Generated;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Messaging.Handlers.Nrun;
 using NosCore.GameObject.Services.QuestService;

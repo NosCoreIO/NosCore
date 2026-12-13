@@ -12,7 +12,7 @@ using NodaTime;
 using NosCore.Algorithm.RecoveryRateService;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.BattleService;
 

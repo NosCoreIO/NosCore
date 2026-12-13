@@ -11,7 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;

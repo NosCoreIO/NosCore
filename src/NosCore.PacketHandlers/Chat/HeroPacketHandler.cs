@@ -6,7 +6,7 @@
 
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Interaction;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;

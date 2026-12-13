@@ -5,7 +5,7 @@
 //
 
 using NosCore.Data.StaticEntities;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;

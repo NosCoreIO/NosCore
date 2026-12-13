@@ -8,7 +8,7 @@ using NosCore.GameObject.Services.ExchangeService;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Core.Observability;
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.ClientPackets.Bank;
 using NosCore.Packets.ClientPackets.Battle;

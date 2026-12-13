@@ -36,7 +36,7 @@ using NosCore.Database.Hosting;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Hosting.Modules;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;

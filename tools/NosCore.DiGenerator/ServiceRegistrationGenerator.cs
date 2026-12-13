@@ -16,7 +16,7 @@ namespace NosCore.DiGenerator;
 [Generator]
 public class ServiceRegistrationGenerator : IIncrementalGenerator
 {
-    private const string SingletonMarker = "NosCore.GameObject.Infastructure.ISingletonService";
+    private const string SingletonMarker = "NosCore.GameObject.Infrastructure.ISingletonService";
     private const string NrunEventHandler = "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler";
     private const string QuestTypeHandler = "NosCore.GameObject.Services.QuestService.IQuestTypeHandler";
     private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";

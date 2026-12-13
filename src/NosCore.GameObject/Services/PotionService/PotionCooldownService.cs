@@ -10,7 +10,7 @@ using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.PotionService
 {

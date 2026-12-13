@@ -7,7 +7,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BattleService;
 

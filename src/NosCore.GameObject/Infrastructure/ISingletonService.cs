@@ -4,7 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-namespace NosCore.GameObject.Infastructure;
+namespace NosCore.GameObject.Infrastructure;
 
 // Marker interface: classes that implement this are registered as Singleton by the
 // name-convention scan in WolverineDependencyRegistrar. Everything else picked up

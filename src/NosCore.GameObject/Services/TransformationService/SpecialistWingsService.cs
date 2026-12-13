@@ -8,7 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.BattleService;
 
 namespace NosCore.GameObject.Services.TransformationService;

@@ -5,7 +5,7 @@
 //
 
 using NosCore.Data.CommandPackets;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using System.Threading.Tasks;

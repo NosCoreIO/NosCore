@@ -8,7 +8,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.NpcDialogService

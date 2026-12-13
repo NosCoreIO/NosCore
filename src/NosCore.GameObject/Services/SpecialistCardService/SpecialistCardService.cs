@@ -6,7 +6,7 @@
 
 using System;
 using NosCore.Algorithm.SpecialistPointService;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.SpecialistCardService;

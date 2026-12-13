@@ -7,7 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 
 namespace NosCore.GameObject.Services.BattleService;

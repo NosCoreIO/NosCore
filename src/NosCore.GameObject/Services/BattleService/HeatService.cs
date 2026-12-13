@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.BattleService;
 

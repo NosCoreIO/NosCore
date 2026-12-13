@@ -10,7 +10,7 @@ using NosCore.Algorithm.MateMpService;
 using NosCore.Algorithm.MateStatService;
 using NosCore.Algorithm.MonsterStatService;
 using NosCore.Data.Enumerations.Character;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.MateService;
 

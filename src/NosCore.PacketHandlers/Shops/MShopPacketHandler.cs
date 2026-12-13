@@ -5,7 +5,7 @@
 //
 
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ShopService;
 using NosCore.Packets.ClientPackets.Shops;

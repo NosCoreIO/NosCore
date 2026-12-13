@@ -5,7 +5,7 @@
 //
 
 using NosCore.Data.Enumerations.Miniland;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.WarehouseService;

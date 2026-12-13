@@ -7,7 +7,7 @@
 using System;
 using System.Threading.Tasks;
 using NodaTime;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 
 namespace NosCore.GameObject.Services.BattleService;
 

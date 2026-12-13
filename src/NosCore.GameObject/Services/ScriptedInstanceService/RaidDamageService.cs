@@ -7,7 +7,7 @@
 using System;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
-using NosCore.GameObject.Infastructure;
+using NosCore.GameObject.Infrastructure;
 using NosCore.Data.Enumerations.Map;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
