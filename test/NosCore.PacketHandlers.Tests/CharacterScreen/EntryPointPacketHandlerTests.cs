@@ -42,6 +42,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private TestWorld World;
         private Mock<ILogger<EntryPointPacketHandler>> Logger;
         private EntryPointPacketHandler EntryPointPacketHandler;
+        private Mock<IPenaltyService> Penalties;
         private ClientSession Session;
         private Mock<IAuthHub> AuthHttpClient;
         private Mock<IPubSubHub> PubSubHub;
@@ -64,6 +65,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             PubSubHub.Setup(o => o.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             PubSubHub.Setup(o => o.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
             World.Inject<ISessionRefHolder>(new SessionRefHolder());
+            Penalties = World.Freeze<Mock<IPenaltyService>>();
             EntryPointPacketHandler = World.Create<EntryPointPacketHandler>();
         }
 
@@ -334,8 +336,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         private async Task TheAccountIsBanned()
         {
             var account = (await World.AccountDao.FirstOrDefaultAsync(a => a.Name == AccountName)).NotNull();
-            await World.Create<IPenaltyService>().GiveAsync(account.AccountId, PenaltyType.Banned,
-                World.Clock.GetCurrentInstant().Plus(Duration.FromDays(1)), "test", "admin");
+            Penalties.Setup(p => p.IsBannedAsync(account.AccountId)).ReturnsAsync(true);
         }
 
         private async Task AccountHasMfaEnabled()
