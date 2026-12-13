@@ -179,7 +179,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
             {
-                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, ItemType = itemType }
+                new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsTradable = true, IsSoldable = true, ItemType = itemType }
             });
             var item = itemBuilder.Create(1, 1);
             item.BoundCharacterId = Session.Character.CharacterId;
