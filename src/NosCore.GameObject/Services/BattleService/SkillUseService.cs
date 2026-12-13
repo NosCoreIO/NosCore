@@ -177,6 +177,15 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 return false;
             }
+
+            // The client walks closer instead of casting while the line to its target is blocked.
+            var onSelf = target.VisualType == VisualType.Player && target.VisualId == character.VisualId;
+            if (!onSelf && !character.MapInstance.Map.HasLineOfSight(character.PositionX, character.PositionY,
+                    target.PositionX, target.PositionY))
+            {
+                return false;
+            }
+
             refusal = skillCastService.Check(character, skill, out var mpCost);
             if (refusal != SkillCastRefusal.None)
             {

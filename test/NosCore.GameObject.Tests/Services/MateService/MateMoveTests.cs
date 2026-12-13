@@ -82,13 +82,26 @@ namespace NosCore.GameObject.Tests.Services.MateService
         [TestMethod]
         public async Task AnUnwalkableCellIsRefused()
         {
-            await new Spec("A pet ordered onto a blocked cell stays put")
+            await new Spec("A pet ordered onto a tall obstacle stays put")
                 .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .And(TheCellAt_Holds_, (short)2, (short)2, (byte)9)
                 .WhenAsync(OrderingTo_, (short)2, (short)2)
                 .Then(ThePetShouldStandAt_, (short)5, (short)5)
                 .And(NothingShouldBeBroadcast)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APetCrossesALowObstacle()
+        {
+            await new Spec("A pet may stand on an obstacle a player cannot, as long as it is not a tall one")
+                .GivenAsync(APetOutAt_, (short)5, (short)5)
+                .WhenAsync(OrderingTo_, (short)2, (short)2)
+                .Then(ThePetShouldStandAt_, (short)2, (short)2)
+                .ExecuteAsync();
+        }
+
+        private void TheCellAt_Holds_(short x, short y, byte cell) => _map.Map.Data[4 + y * _map.Map.Width + x] = cell;
 
         [TestMethod]
         public async Task ACellOutOfReachIsRefused()

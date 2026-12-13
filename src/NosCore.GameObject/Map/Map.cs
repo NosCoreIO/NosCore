@@ -149,20 +149,69 @@ namespace NosCore.GameObject.Map
             return cells.Count == 0 ? null : cells[random.Next(0, cells.Count)];
         }
 
-        public bool IsWalkable(short mapX, short mapY)
-        {
-            if ((mapX >= Width) || (mapX < 0) || (mapY >= Height) || (mapY < 0))
-            {
-                return false;
-            }
+        public bool IsWalkable(short mapX, short mapY) => Contains(mapX, mapY) && (this[mapX, mapY] & ObstacleFlag) == 0;
 
-            return IsWalkable(this[mapX, mapY]);
+        // The client walks a mate across an obstacle unless it is also a tall one.
+        public bool IsWalkableForMate(short mapX, short mapY)
+        {
+            const byte tall = ObstacleFlag | TallObstacleFlag;
+            return Contains(mapX, mapY) && (this[mapX, mapY] & tall) != tall;
         }
 
-        // The client blocks players and monsters on cells with the obstacle bit; the other bits
-        // (line of sight, arena areas, flying obstacles) do not stop a walker.
-        private const byte ObstacleFlag = 1;
+        // The client's line of sight: every cell of the line from one end to the other, both
+        // included, stepped the way it steps it, must be in the grid and clear of the sight bit.
+        public bool HasLineOfSight(short fromX, short fromY, short toX, short toY)
+        {
+            var dx = Math.Abs(toX - fromX);
+            var dy = Math.Abs(toY - fromY);
+            var stepX = Math.Sign(toX - fromX);
+            var stepY = Math.Sign(toY - fromY);
+            var xMajor = dx >= dy;
+            var error = xMajor ? 2 * dy - dx : 2 * dx - dy;
+            var (x, y) = (fromX, fromY);
+            while (true)
+            {
+                if (!Contains(x, y) || (this[x, y] & SightBlockFlag) != 0)
+                {
+                    return false;
+                }
 
-        private static bool IsWalkable(byte value) => (value & ObstacleFlag) == 0;
+                if (x == toX && y == toY)
+                {
+                    return true;
+                }
+
+                if (xMajor)
+                {
+                    x += (short)stepX;
+                    if (error >= 0)
+                    {
+                        error -= 2 * dx;
+                        y += (short)stepY;
+                    }
+
+                    error += 2 * dy;
+                }
+                else
+                {
+                    y += (short)stepY;
+                    if (error >= 0)
+                    {
+                        error -= 2 * dy;
+                        x += (short)stepX;
+                    }
+
+                    error += 2 * dx;
+                }
+            }
+        }
+
+        private bool Contains(short mapX, short mapY) => mapX >= 0 && mapX < Width && mapY >= 0 && mapY < Height;
+
+        // Grid cell bits as the client reads them: players and monsters stop at an obstacle,
+        // mates only at a tall one, and attacks need a line clear of the sight bit.
+        private const byte ObstacleFlag = 1;
+        private const byte SightBlockFlag = 2;
+        private const byte TallObstacleFlag = 8;
     }
 }

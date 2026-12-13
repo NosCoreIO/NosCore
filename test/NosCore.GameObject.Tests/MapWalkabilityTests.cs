@@ -72,6 +72,63 @@ namespace NosCore.GameObject.Tests
         }
 
         [TestMethod]
+        [DataRow((byte)0, true)]
+        [DataRow((byte)1, true)]
+        [DataRow((byte)3, true)]
+        [DataRow((byte)7, true)]
+        [DataRow((byte)8, true)]
+        [DataRow((byte)9, false)]
+        [DataRow((byte)11, false)]
+        [DataRow((byte)13, false)]
+        [DataRow((byte)15, false)]
+        [DataRow((byte)31, false)]
+        public void AMateIsStoppedOnlyByATallObstacle(byte cell, bool walkable)
+        {
+            var map = OpenMap(1, 1);
+            map.Data[4] = cell;
+
+            Assert.AreEqual(walkable, map.IsWalkableForMate(0, 0));
+        }
+
+        [TestMethod]
+        public void ALineOverOpenGroundIsInSight()
+        {
+            var map = OpenMap(8, 8);
+
+            Assert.IsTrue(map.HasLineOfSight(1, 1, 6, 4));
+            Assert.IsTrue(map.HasLineOfSight(3, 3, 3, 3));
+        }
+
+        [TestMethod]
+        [DataRow((short)3, (short)2)]
+        [DataRow((short)1, (short)1)]
+        [DataRow((short)6, (short)4)]
+        public void ASightBitOnTheLineBlocksIt(short x, short y)
+        {
+            var map = OpenMap(8, 8);
+            map.Data[4 + y * 8 + x] = 2;
+
+            Assert.IsFalse(map.HasLineOfSight(1, 1, 6, 4));
+        }
+
+        [TestMethod]
+        public void AnObstacleWithoutTheSightBitLeavesTheLineOpen()
+        {
+            var map = OpenMap(8, 8);
+            map.Data[4 + 2 * 8 + 3] = 9;
+
+            Assert.IsTrue(map.HasLineOfSight(1, 1, 6, 4));
+        }
+
+        [TestMethod]
+        public void ALineOffTheGridIsNotInSight()
+        {
+            var map = OpenMap(4, 4);
+
+            Assert.IsFalse(map.HasLineOfSight(0, 0, 5, 0));
+        }
+
+        [TestMethod]
         public void ThePathfinderStaysOnAMapWhoseEdgeIsOpen()
         {
             var map = OpenMap(8, 8);
