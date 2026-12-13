@@ -79,6 +79,31 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task GourmetFoodAlsoRaisesThePetsLoyaltyAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 25));
+            pet.Loyalty = 1000;
+            Holding(TeacherItemEffectType.PetLevelUp);
+
+            await UseOnAsync(pet);
+
+            Assert.AreEqual(1100, pet.Loyalty);
+        }
+
+        [TestMethod]
+        public async Task PartnerMedicineLeavesLoyaltyAsItWasAsync()
+        {
+            var partner = Owned(TestMates.Partner(_session.Character.CharacterId, level: 10));
+            partner.Loyalty = 1000;
+            Holding(TeacherItemEffectType.PartnerLevelUp);
+
+            await UseOnAsync(partner);
+
+            Assert.AreEqual(11, partner.Level);
+            Assert.AreEqual(1000, partner.Loyalty);
+        }
+
+        [TestMethod]
         public async Task StrangeFoodLowersAPetByOneLevelAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 25));
@@ -238,11 +263,14 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task PickUpTrainingIsTaughtOnceAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId));
+            await pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5,
+                World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             Holding(TeacherItemEffectType.PetPickUpTraining, amount: 2);
 
             await UseOnAsync(pet);
             Assert.IsTrue(pet.CanPickUp);
             Assert.AreEqual(Game18NConstString.PetCollectItems, LastMessage());
+            Assert.AreEqual(MateExtensions.PickUpAuraEffect, pet.Entity.NotNull().Effect, "a pet out on the map starts showing it picks up");
 
             await UseOnAsync(pet);
             Assert.AreEqual(1, Remaining(), "a pet that already picks up must not eat a second lesson");

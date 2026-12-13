@@ -12,6 +12,7 @@ using Arch.Core;
 using NodaTime;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -432,7 +433,7 @@ public class MapWorld : IDisposable
             new VisualComponent(0, 0, 0, 0, false, false, false),
             new NpcDataComponent(mate.VNum, mate.NpcMonster.Race, mate.Level, 0, mate.NpcMonster.Speed, 10),
             new SpawnComponent(positionX, positionY, false, false),
-            new EffectComponent(0, 0),
+            mate.AmbientEffect(),
             new TimingComponent(now, now, Instant.MinValue, Instant.MinValue, Instant.MinValue),
             new NpcStateComponent(mate.NpcMonster, mapInstance, null, false),
             new NpcShopComponent(null),

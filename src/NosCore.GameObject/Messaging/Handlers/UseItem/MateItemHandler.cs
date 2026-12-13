@@ -64,8 +64,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 : (TeacherItemEffectType)item.Effect switch
                 {
                     TeacherItemEffectType.PetFood when mate.MateType == MateType.Pet => await FeedAsync(owner, mate, item.EffectValue),
-                    TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet => await LevelUpAsync(owner, mate),
-                    TeacherItemEffectType.PartnerLevelUp when mate.MateType == MateType.Partner => await LevelUpAsync(owner, mate),
+                    TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet => await LevelUpAsync(owner, mate, FoodLoyalty),
+                    TeacherItemEffectType.PartnerLevelUp when mate.MateType == MateType.Partner => await LevelUpAsync(owner, mate, 0),
                     TeacherItemEffectType.PetLevelDown when mate.MateType == MateType.Pet => await LevelDownAsync(owner, mate),
                     TeacherItemEffectType.PartnerLevelDown when mate.MateType == MateType.Partner => await LevelDownAsync(owner, mate),
                     TeacherItemEffectType.PetNameTag when mate.MateType == MateType.Pet => await AskNameAsync(owner, mate),
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await owner.UseUpOneAsync(evt.InventoryItem);
         }
 
-        private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate)
+        private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate, short loyalty)
         {
             if (mate.Level + LevelUpGap > owner.Level)
             {
@@ -94,6 +94,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             mate.Level++;
+            mate.Loyalty = (short)Math.Min(mate.Loyalty + loyalty, MaxLoyalty);
             mateStatsService.ApplyLevel(mate);
             if (mate.RefillAfterLevelUp() is { } entity)
             {
@@ -165,6 +166,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             mate.CanPickUp = true;
             if (mate.Entity is { } entity)
             {
+                entity.RefreshAmbientEffect(mate);
                 await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpEffect));
                 await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpAura));
             }

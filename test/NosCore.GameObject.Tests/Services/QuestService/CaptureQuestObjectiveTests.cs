@@ -64,8 +64,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private CharacterQuest TrackedQuest;
         private readonly Dictionary<short, NpcMonsterDto> Creatures = new()
         {
-            [ChickenVNum] = new NpcMonsterDto { NpcMonsterVNum = ChickenVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Chicken") },
-            [DanderVNum] = new NpcMonsterDto { NpcMonsterVNum = DanderVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Baby Dander") },
+            [ChickenVNum] = new NpcMonsterDto { NpcMonsterVNum = ChickenVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Chicken"), CanCatch = true },
+            [DanderVNum] = new NpcMonsterDto { NpcMonsterVNum = DanderVNum, Level = 1, MaxHp = 100, MaxMp = 10, Name = Named("Baby Dander"), CanCatch = true },
         };
         private int _nextMonsterId = 9001;
 
@@ -74,6 +74,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         {
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
+            Session.Character.Level = 10;
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
 
             var questService = new GameObject.Services.QuestService.QuestService(
