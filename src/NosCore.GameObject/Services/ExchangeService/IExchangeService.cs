@@ -35,8 +35,10 @@ namespace NosCore.GameObject.Services.ExchangeService
         // pair, which then owns the settlement; every other call gets null.
         ClaimedExchange? ConfirmExchange(PlayerComponentBundle player);
 
-        // Closes the exchange as failed unless it has already been claimed for settlement.
-        ExcClosePacket? CancelExchange(PlayerComponentBundle player);
+        // Closes the exchange as failed unless it has already been claimed for settlement, and tells both
+        // sides. The partner's close is queued under their packet lock, so a trade they open next cannot
+        // reach them before it.
+        Task<bool> CancelExchangeAsync(ClientSession session);
 
         // Closes the exchange of a player who is leaving. A trade already settling is waited for
         // until the settlement closes it, so the leaving player's save and cleanup only run once it

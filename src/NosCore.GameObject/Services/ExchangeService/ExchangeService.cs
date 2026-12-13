@@ -22,6 +22,7 @@ using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 
@@ -200,26 +201,57 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
         }
 
-        public ExcClosePacket? CancelExchange(PlayerComponentBundle player)
+        public async Task<bool> CancelExchangeAsync(ClientSession session)
         {
-            var settlement = player.Exchange?.Settlement;
-            if (settlement == null)
+            var data = session.Character.Exchange;
+            if (data == null)
             {
                 logger.LogError(logLanguage[LogLanguageKey.USER_NOT_IN_EXCHANGE]);
-                return null;
+                return false;
             }
 
-            lock (settlement)
+            lock (data.Settlement)
             {
-                if (settlement.IsClaimed)
+                if (data.Settlement.IsClaimed)
                 {
-                    return null;
+                    return false;
                 }
 
-                settlement.IsClaimed = true;
+                data.Settlement.IsClaimed = true;
             }
 
-            return CloseExchange(player, ExchangeResultType.Failure);
+            // Only the side that claimed the trade waits for the partner's packet lock, so two cancels
+            // cannot wait on each other; a partner who cannot be locked in time is told anyway.
+            var partnerLock = default(ClientSession.PacketLockScope);
+            if (sessionRegistry.GetSessionByCharacterId(data.PartnerId) is { } partnerSession)
+            {
+                using var timeout = new CancellationTokenSource(PartnerLockWait);
+                try
+                {
+                    partnerLock = await partnerSession.AcquirePacketLockAsync(timeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    logger.LogError(logLanguage[LogLanguageKey.INVALID_EXCHANGE]);
+                }
+            }
+
+            using (partnerLock)
+            {
+                var close = CloseExchange(session.Character, ExchangeResultType.Failure);
+                if (close == null)
+                {
+                    return false;
+                }
+
+                await session.SendPacketAsync(close);
+                if (sessionRegistry.TryGetCharacter(c => c.VisualId == data.PartnerId, out var partner))
+                {
+                    await partner.SendPacketAsync(close);
+                }
+            }
+
+            return true;
         }
 
         public async Task<ExcClosePacket?> LeaveExchangeAsync(PlayerComponentBundle player)

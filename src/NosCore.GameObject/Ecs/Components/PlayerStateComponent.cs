@@ -42,5 +42,7 @@ public record struct PlayerStateComponent(
     Instant CastEndsAt = default,
     // A magic wind-up can be broken by a blow; the flag says one did.
     bool MagicWindUp = false,
-    bool WindUpInterrupted = false
+    bool WindUpInterrupted = false,
+    // From an answer to the revive question (or its timeout) until the player stands again.
+    bool IsReviving = false
 );
