@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Networking.SessionGroup;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -61,6 +62,15 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             await new Spec("Selecting valid slot should select character")
                 .WhenAsync(SelectingCharacterInSlot_, 1)
                 .Then(CharacterShouldBeSelected)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SelectingACharacterAnswersOnlyOk()
+        {
+            await new Spec("Selecting a character answers only OK; the inventory comes with the game start")
+                .WhenAsync(SelectingCharacterInSlot_, 1)
+                .Then(OnlyOkShouldBeSent)
                 .ExecuteAsync();
         }
 
@@ -215,6 +225,9 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
         {
             Assert.IsTrue(Session.HasSelectedCharacter);
         }
+
+        private void OnlyOkShouldBeSent() =>
+            Assert.IsTrue(Session.LastPackets.Count == 1 && Session.LastPackets.Single() is OkPacket);
 
         private void CharacterShouldNotBeSelected()
         {

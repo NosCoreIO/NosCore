@@ -260,6 +260,18 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AWeaponSkinHasItsOwnSlotOnTheCharacterList()
+        {
+            await new Spec("A weapon skin has its own slot on the character list, after the costume hat")
+                .GivenAsync(AccountIsAlreadyInitialized)
+                .AndAsync(TheCharacterWears_In_, (short)1, EquipmentType.WeaponSkin)
+                .WhenAsync(ConnectingWithValidPassword)
+                .Then(TheListedWeaponShouldBe_, (short?)null)
+                .And(TheListedWeaponSkinShouldBe_, (short?)1)
+                .ExecuteAsync();
+        }
+
         private Task TheCharacterWears_In_(short vnum, EquipmentType slot) =>
             TheCharacterHas_In_At_(vnum, NoscorePocketType.Wear, (short)slot);
 
@@ -278,6 +290,13 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
         private void TheListedWeaponShouldBe_(short? vnum) =>
             Assert.AreEqual(vnum, Session.LastPackets.OfType<ClistPacket>().Single().Equipments?[2]);
+
+        private void TheListedWeaponSkinShouldBe_(short? vnum)
+        {
+            var equipments = Session.LastPackets.OfType<ClistPacket>().Single().Equipments;
+            Assert.AreEqual(11, equipments?.Count);
+            Assert.AreEqual(vnum, equipments?[8]);
+        }
 
         private async Task TheCharacterOwnsAMateOf_(short vnum) =>
             await World.MateDao.TryInsertOrUpdateAsync(new MateDto

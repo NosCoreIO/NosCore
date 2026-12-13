@@ -14,8 +14,6 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.InventoryService;
-using NosCore.GameObject.Services.MinilandService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Shared.I18N;
@@ -61,11 +59,6 @@ namespace NosCore.GameObject.Services.CharacterService
             });
 
             var character = await characterLoadService.LoadAsync(session, characterDto);
-
-#pragma warning disable CS0618
-            await session.SendPacketsAsync(character.GenerateInv(logger, logLanguage));
-#pragma warning restore CS0618
-            await session.SendPacketAsync(character.GenerateMlobjlst());
 
             await characterInitializationService.InitializeAsync(character);
 

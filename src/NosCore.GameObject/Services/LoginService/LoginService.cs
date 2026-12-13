@@ -143,7 +143,6 @@ namespace NosCore.GameObject.Services.LoginService
                         }
 
                         var subpacket = new List<NsTeStSubPacket?>();
-                        var i = 1;
                         var nstest = new NsTestPacket
                         {
                             AccountName = username,
@@ -152,37 +151,36 @@ namespace NosCore.GameObject.Services.LoginService
                             Unknown = useApiAuth ? 2 : (int?)null,
                             RegionType = language
                         };
-                        var serverId = 0;
-                        foreach (var server in servers)
+                        foreach (var world in servers.GroupBy(s => s.ServerId))
                         {
-                            if (serverId != server.ServerId)
+                            var channelId = 1;
+                            foreach (var server in world)
                             {
-                                i = 1;
-                                serverId = server.ServerId;
+                                subpacket.Add(new NsTeStSubPacket
+                                {
+                                    Host = server.DisplayHost ?? server.Host,
+                                    Port = server.DisplayPort ?? server.Port,
+                                    Color = connectedAccount.Count(x => x.ChannelId == server.Id) * 20 / (server.ConnectedAccountLimit + 1),
+                                    WorldCount = world.Key,
+                                    WorldId = channelId++,
+                                    Name = server.Name,
+                                });
                             }
-
-                            var channelcolor =
-                                (int)Math.Round((double)connectedAccount.Count(x => x.ChannelId == server.Id) / (server.ConnectedAccountLimit + 1) * 20D)
-                                + 1;
-                            subpacket.Add(new NsTeStSubPacket
-                            {
-                                Host = server.DisplayHost ?? server.Host,
-                                Port = server.DisplayPort ?? server.Port,
-                                Color = channelcolor,
-                                WorldCount = serverId,
-                                WorldId = i,
-                                Name = server.Name,
-                            });
-
-                            nstest.ServerCharacters[serverId].WorldId = i;
-                            nstest.ServerCharacters[serverId].CharacterCount = (byte)(characterDao.Where(o =>
-                                o.AccountId == acc.AccountId && o.State == CharacterState.Active &&
-                                o.ServerId == serverId)?.Count() ?? 0);
-
-                            i++;
                         }
 
-                        nstest.EndOfServerListCode = useApiAuth ? 4 : 1;
+                        var characterCounts = (characterDao.Where(o => o.AccountId == acc.AccountId && o.State == CharacterState.Active) ?? [])
+                            .GroupBy(o => o.ServerId)
+                            .ToDictionary(g => g.Key, g => g.Count());
+                        var listed = servers.Select(s => s.ServerId).Distinct()
+                            .Where(characterCounts.ContainsKey)
+                            .Take(nstest.ServerCharacters.Count)
+                            .Select((serverId, index) => (serverId, index));
+                        foreach (var (serverId, index) in listed)
+                        {
+                            nstest.ServerCharacters[index].WorldId = serverId;
+                            nstest.ServerCharacters[index].CharacterCount = (byte)characterCounts[serverId];
+                        }
+
                         await clientSession.SendPacketAsync(nstest);
                         return;
                 }
