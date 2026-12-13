@@ -7,7 +7,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
+using Microsoft.Extensions.Localization;
+using NosCore.Core.I18N;
 using NosCore.Data.CommandPackets;
+using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Networking.ClientSession;
@@ -62,12 +65,12 @@ namespace NosCore.PacketHandlers.Tests.Command
             var end = World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(30));
 
             await World.Create<BlockExpPacketHandler>().ExecuteAsync(new BlockExpPacket { Name = TargetName, Minutes = 30 }, _moderator);
+            ShouldHaveGivenOnly(PenaltyType.BlockExp, end);
             await World.Create<BlockFExpPacketHandler>().ExecuteAsync(new BlockFExpPacket { Name = TargetName, Minutes = 30 }, _moderator);
+            ShouldHaveGivenOnly(PenaltyType.BlockFExp, end);
             await World.Create<BlockRepPacketHandler>().ExecuteAsync(new BlockRepPacket { Name = TargetName, Minutes = 30 }, _moderator);
+            ShouldHaveGivenOnly(PenaltyType.BlockRep, end);
 
-            ShouldHaveGiven(PenaltyType.BlockExp, end, string.Empty);
-            ShouldHaveGiven(PenaltyType.BlockFExp, end, string.Empty);
-            ShouldHaveGiven(PenaltyType.BlockRep, end, string.Empty);
             Assert.AreEqual(3, _moderator.LastPackets.OfType<Msgi2Packet>().Count(p => p.Message == Game18NConstString.HasBeenPunished));
         }
 
@@ -92,11 +95,16 @@ namespace NosCore.PacketHandlers.Tests.Command
         public async Task WarningGivesAWarningAndTellsTheModeratorTheCount()
         {
             _penalties.Setup(s => s.Count(_target.AccountId, PenaltyType.Warning)).Returns(2);
+            var localizer = World.Freeze<Mock<IGameLanguageLocalizer>>();
+            localizer.Setup(l => l[LanguageKey.WARNING_GIVEN, It.IsAny<RegionType>(), It.IsAny<object[]>()])
+                .Returns((LanguageKey key, RegionType _, object[] arguments) => new LocalizedString(key.ToString(), string.Join("|", arguments)));
 
             await World.Create<WarnPacketHandler>().ExecuteAsync(new WarnPacket { Name = TargetName, Reason = "spam" }, _moderator);
 
             ShouldHaveGiven(PenaltyType.Warning, World.Clock.GetCurrentInstant(), "spam");
-            Assert.AreEqual(SayColorType.Yellow, _moderator.LastPackets.OfType<SayPacket>().Single().Type);
+            var told = _moderator.LastPackets.OfType<SayPacket>().Single();
+            Assert.AreEqual(SayColorType.Yellow, told.Type);
+            Assert.AreEqual($"{TargetName}|2", told.Message);
         }
 
         [TestMethod]
@@ -138,6 +146,14 @@ namespace NosCore.PacketHandlers.Tests.Command
         {
             var admin = _moderator.Character.Name;
             _penalties.Verify(s => s.GiveAsync(_target.AccountId, penalty, end, reason, admin), Times.Once);
+        }
+
+        private void ShouldHaveGivenOnly(PenaltyType penalty, Instant end)
+        {
+            ShouldHaveGiven(penalty, end, string.Empty);
+            _penalties.Verify(s => s.GiveAsync(It.IsAny<long>(), It.IsAny<PenaltyType>(), It.IsAny<Instant>(), It.IsAny<string>(),
+                It.IsAny<string>()), Times.Once);
+            _penalties.Invocations.Clear();
         }
 
         private void NothingShouldBeWritten()
