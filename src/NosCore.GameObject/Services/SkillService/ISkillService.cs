@@ -48,6 +48,12 @@ namespace NosCore.GameObject.Services.SkillService
         /// <summary>Removes a worn tattoo from memory and from the database; the caller sends the skill list.</summary>
         Task RemoveTattooAsync(PlayerComponentBundle character, CharacterSkill tattoo);
 
+        /// <summary>
+        /// Deletes a class skill at a skill teacher, refusing the class's basic attacks, a skill a plus
+        /// skill is still learned on, and any deletion while a skill is cooling down.
+        /// </summary>
+        Task DeleteAsync(PlayerComponentBundle character, short skillVNum);
+
         /// <summary>Teaches the passive a skill book holds, for free; false when it is refused.</summary>
         Task<bool> LearnFromBookAsync(PlayerComponentBundle character, short skillVNum);
     }

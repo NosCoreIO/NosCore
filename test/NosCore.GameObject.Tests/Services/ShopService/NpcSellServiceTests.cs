@@ -117,11 +117,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         [TestMethod]
         public async Task SellingRejectsWhenSaleWouldBreachMaxGold()
         {
-            await new Spec("Selling rejects with MaxGoldReached when the payout would exceed MaxGoldAmount")
+            await new Spec("Selling rejects with CantSoldMaxGold when the payout would exceed MaxGoldAmount")
                 .Given(CharacterHasSoldableItems)
                 .And(CharacterIsAtMaxGold)
                 .WhenAsync(SellingItem)
-                .Then(ShouldReceiveMaxGoldReachedMessage)
+                .Then(ShouldReceiveCantSoldMaxGoldMessage)
                 .And(ItemShouldStillExist)
                 .ExecuteAsync();
         }
@@ -241,10 +241,10 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             Session.Character.Gold = World.WorldConfiguration.Value.MaxGoldAmount;
         }
 
-        private void ShouldReceiveMaxGoldReachedMessage()
+        private void ShouldReceiveCantSoldMaxGoldMessage()
         {
             var packet = Session.LastPackets.OfType<NosCore.Packets.ServerPackets.UI.MsgiPacket>()
-                .FirstOrDefault(m => m.Message == Game18NConstString.MaxGoldReached);
+                .FirstOrDefault(m => m.Message == Game18NConstString.CantSoldMaxGold);
             Assert.IsNotNull(packet);
         }
 
