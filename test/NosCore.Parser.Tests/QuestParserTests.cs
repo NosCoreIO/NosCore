@@ -407,6 +407,28 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task QuestParser_ALineColumnOutOfRangeDoesNotDropTheQuest()
+        {
+            CreateTestFile(CreateQuestData(questId: 6568, questLineId: 4321).Replace("\t4321\t", "\t65000\t"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual((short)6568, _savedQuests.Single().QuestLineId);
+        }
+
+        [TestMethod]
+        public async Task QuestParser_ANegativeMinimumLevelDoesNotDropTheQuest()
+        {
+            CreateTestFile(CreateQuestData(questId: 4838).Replace("LEVEL\t1\t99", "LEVEL\t-90\t99\t2"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual((byte)90, _savedQuests.Single().LevelMin);
+        }
+
+        [TestMethod]
         public async Task QuestParser_ATargetOnMapZeroIsNoTarget()
         {
             CreateTestFile(CreateQuestData(questId: 1500, targetX: 0, targetY: 0, targetMap: 0));

@@ -58,8 +58,9 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.OfferOption, chunk => DialogQuestOffers.OfferOption(Convert.ToInt16(chunk["VNUM"][0][1])))
                 .Field(x => x.RequiredQuestId, chunk => chunk["VNUM"][0][5] != "-1" ? short.Parse(chunk["VNUM"][0][5]) : (short?)null)
                 .Field(x => x.IsSecondary, chunk => chunk["VNUM"][0][6] != "-1")
-                .Field(x => x.QuestLineId, chunk => Convert.ToInt16(chunk["VNUM"][0][4]))
-                .Field(x => x.LevelMin, chunk => Convert.ToByte(chunk["LEVEL"][0][1]))
+                .Field(x => x.QuestLineId, chunk => short.TryParse(chunk["VNUM"][0][4], out var line) ? line : (short)-1)
+                // Three Act 5 quests write their minimum as -90, beside siblings at 90.
+                .Field(x => x.LevelMin, chunk => (byte)Math.Abs(Convert.ToInt32(chunk["LEVEL"][0][1])))
                 .Field(x => x.LevelMax, chunk => Convert.ToByte(chunk["LEVEL"][0][2]))
                 .Field(x => x.TitleI18NKey, chunk => chunk["TITLE"][0][1])
                 .Field(x => x.DescI18NKey, chunk => chunk["DESC"][0][1])
