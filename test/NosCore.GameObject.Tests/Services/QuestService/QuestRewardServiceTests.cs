@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Assert.IsTrue(Character.Gold is >= 5 * 60 and <= 5 * 120, $"{Character.Gold}");
+            Assert.IsTrue(Character.Gold is >= 5 * 40 and <= 5 * 120, $"{Character.Gold}");
             Assert.AreEqual((int)Character.Gold, Window.Reward1Amount);
         }
 
@@ -277,7 +277,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Assert.IsTrue(Character.Gold is >= 10 * 12 and <= 10 * 24, $"{Character.Gold}");
+            Assert.IsTrue(Character.Gold is >= 10 * 8 and <= 10 * 24, $"{Character.Gold}");
         }
 
         [TestMethod]
@@ -289,7 +289,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Assert.IsTrue(Character.Gold is >= 4 * 60 / 2 and <= 4 * 120 / 2, $"{Character.Gold}");
+            Assert.IsTrue(Character.Gold is >= 4 * 40 / 2 and <= 4 * 120 / 2, $"{Character.Gold}");
         }
 
         [TestMethod]

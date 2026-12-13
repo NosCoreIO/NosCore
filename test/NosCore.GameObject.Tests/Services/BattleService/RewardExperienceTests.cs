@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task ALevelTenCharacterKillingALevelOneMonsterLosesPartToTheGapAndKeepsTheBoosts()
+        public async Task ALevelTenCharacterKillingALevelOneMonsterLosesPartOfBothExperiencesToTheGapAndKeepsTheBoosts()
         {
             var map = _session.Character.MapInstance;
             var creature = new NpcMonsterDto
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual((36L, 315L), _awarded[_session.Character.CharacterId]);
+            Assert.AreEqual((36L, 94L), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]
@@ -225,24 +225,46 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task TwoGroupMembersEachEarnThreeQuartersOfTheKill()
+        public async Task TheJobExperienceLosesTheSameShareToTheLevelGap()
         {
-            var other = await World.CreateSessionAsync();
-            JoinGroup(_session, other);
-            foreach (var member in new[] { _session, other })
-            {
-                member.Character.Level = 30;
-                member.Character.JobLevel = 30;
-            }
+            _session.Character.Level = 40;
+            _session.Character.JobLevel = 40;
 
-            await KillAsync((_session, 60), (other, 40));
+            await KillAsync((_session, 100));
 
-            Assert.AreEqual((750L, 75L), _awarded[_session.Character.CharacterId]);
-            Assert.AreEqual((750L, 75L), _awarded[other.Character.CharacterId]);
+            Assert.AreEqual((100L, 10L), _awarded[_session.Character.CharacterId]);
         }
 
         [TestMethod]
-        public async Task ThreeGroupMembersEachEarnSeventyPercentOfTheKill()
+        public async Task AHeroLevelCharacterKeepsTheWholeJobExperience()
+        {
+            _session.Character.Level = 40;
+            _session.Character.JobLevel = 40;
+            _session.Character.HeroLevel = 1;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual((100L, 100L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task GroupMembersSplitTheKillByLevel()
+        {
+            var other = await World.CreateSessionAsync();
+            JoinGroup(_session, other);
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            other.Character.Level = 33;
+            other.Character.JobLevel = 33;
+
+            await KillAsync((_session, 60), (other, 40));
+
+            Assert.AreEqual((476L, 47L), _awarded[_session.Character.CharacterId]);
+            Assert.AreEqual((523L, 52L), _awarded[other.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task EqualLevelsSplitTheKillEvenly()
         {
             var second = await World.CreateSessionAsync();
             var third = await World.CreateSessionAsync();
@@ -255,7 +277,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             await KillAsync((_session, 100));
 
-            Assert.AreEqual((700L, 70L), _awarded[third.Character.CharacterId]);
+            Assert.AreEqual((333L, 33L), _awarded[third.Character.CharacterId]);
         }
 
         private void JoinGroup(params ClientSession[] members)
