@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.ShopService;
-using NosCore.PacketHandlers.Shops;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
@@ -40,7 +39,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
 
-namespace NosCore.PacketHandlers.Tests.Shops
+namespace NosCore.GameObject.Tests.Services.ShopService
 {
     [TestClass]
     public class PrivateShopTransferTests
@@ -55,12 +54,12 @@ namespace NosCore.PacketHandlers.Tests.Shops
         private ClientSession _secondBuyer;
         private ClientSession _visitor;
         private ItemGenerationService _items;
-        private MShopPacketHandler _mShop;
+        private IPersonalShopService _shops;
         private readonly Dictionary<short, Guid> _ownerInstances = new();
         private Exception _buyFailure;
         private IDao<EquipmentOptionDto, Guid> _optionDao;
         private IDao<IItemInstanceDto?, Guid> _itemInstanceDao;
-        private ShellOptionService _options;
+        private NosCore.GameObject.Services.ShellOptionService.ShellOptionService _options;
         private Guid _weaponId;
 
         [TestInitialize]
@@ -75,7 +74,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 new Item { Type = NoscorePocketType.Etc, VNum = ItemVNum, IsTradable = true },
                 new Item { Type = NoscorePocketType.Equipment, VNum = WeaponVNum, ItemType = ItemType.Weapon, IsTradable = true }
             });
-            _mShop = World.UseReal<IPersonalShopService, PersonalShopService>().Create<MShopPacketHandler>();
+            _shops = World.Create<PersonalShopService>();
 
             _owner.Character.MapInstance = World.GetBaseMap(1);
             _owner.Character.PositionX = 7;
@@ -94,7 +93,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
             _itemInstanceDao = new Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(
                 NullLogger<Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance,
                 World.DbContextBuilder, EntityMapper.Instance);
-            _options = new ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
+            _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
 
             _buyer.Character.Gold = 10_000;
             _secondBuyer.Character.Gold = 10_000;
@@ -278,6 +277,8 @@ namespace NosCore.PacketHandlers.Tests.Shops
                 .ExecuteAsync();
         }
 
+        private Task Open(MShopPacket packet) => _shops.OpenAsync(_owner, packet.Name, packet.ItemList ?? []);
+
         private MShopPacket ShopPacket(params (short Slot, short Amount)[] items) => new()
         {
             Type = CreateShopPacketType.Open,
@@ -299,7 +300,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
             {
                 Id = Guid.NewGuid(), WearableInstanceId = weapon.Id, Level = 1, Type = 1, Value = value
             }).OrThrowAsync();
-            await _mShop.ExecuteAsync(new MShopPacket
+            await Open(new MShopPacket
             {
                 Type = CreateShopPacketType.Open,
                 ItemList = new List<MShopItemSubPacket?>
@@ -307,7 +308,7 @@ namespace NosCore.PacketHandlers.Tests.Shops
                     new() { Type = PocketType.Equipment, Slot = 0, Amount = 1, Price = UnitPrice }
                 },
                 Name = "shop"
-            }, _owner);
+            });
         }
 
         private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.WorldConfiguration, _items,
@@ -347,13 +348,13 @@ namespace NosCore.PacketHandlers.Tests.Shops
         }
 
         private Task TheOwnerOpensTheShop() =>
-            _mShop.ExecuteAsync(ShopPacket((0, 1), (1, 3)), _owner);
+            Open(ShopPacket((0, 1), (1, 3)));
 
         private Task TheOwnerOpensAShopListingSlot_Twice(short slot) =>
-            _mShop.ExecuteAsync(ShopPacket((slot, 1), (slot, 2)), _owner);
+            Open(ShopPacket((slot, 1), (slot, 2)));
 
         private Task TheOwnerClosesTheShop() =>
-            _mShop.ExecuteAsync(new MShopPacket { Type = CreateShopPacketType.Close }, _owner);
+            _owner.Character.CloseShopAsync();
 
         private async Task TheBuyerBuys_FromShopSlot_(short amount, short slot)
         {
