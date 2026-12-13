@@ -89,7 +89,8 @@ public sealed record BuffInstance(
     }
 
     public static bool IsAura(BCardDto bCard) =>
-        bCard.Effect() is BCardEffect.AreaDamageEachSecond or BCardEffect.AreaBuffEachSecond;
+        bCard.Effect() is BCardEffect.AreaDamageEachSecond or BCardEffect.AreaBuffEachSecond
+            or BCardEffect.AreaBuffOnAlliesEachSecond;
 
     public bool AuraDue(Instant now) =>
         (now - StartedAt).BclCompatibleTicks / AuraStep.BclCompatibleTicks
