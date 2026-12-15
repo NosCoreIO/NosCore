@@ -1520,6 +1520,25 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task ASecondFafnirRunStartsAfreshThoughTheScriptIsShared()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var first = new RecordingRun();
+            script.OnFirstEnter(first);
+            script.OnRoomEntered(first, 2);
+            first.Scheduled.Single().Step(first);
+
+            var second = new RecordingRun();
+            script.OnFirstEnter(second);
+            script.OnRoomEntered(second, 2);
+
+            var (at, step) = second.Scheduled.Single();
+            Assert.AreEqual(TimeSpan.FromSeconds(30), at);
+            step(second);
+            CollectionAssert.Contains(second.Calls, "teleport(2,88,66,146->10,16)");
+        }
+
+        [TestMethod]
         public async Task PullingTheFafnirLeverOpensHisLair()
         {
             var script = await LoadAsync("raid-fafnir");

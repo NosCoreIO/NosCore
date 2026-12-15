@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Runtime.CompilerServices;
 
 // The rooms, the start point, the lever, the portal, Fafnir's spot, the mouth and its five teeth follow packet traces
 // of the raid. The mouth is a walled pocket of Fafnir's own map: devour (at 80, 60, 40 and 20% and every few minutes)
@@ -26,10 +27,18 @@ public class FafnirRaid : InstanceScript
 
     private readonly int _corridor;
     private readonly int _lair;
-    private bool _lairEntered;
-    private bool _inMouth;
-    private int _devours;
-    private int _broken;
+    // One script serves every run, so what a run has done is kept per run.
+    private readonly ConditionalWeakTable<IInstanceRun, RunState> _runs = new();
+
+    private sealed class RunState
+    {
+        public bool LairEntered;
+        public bool InMouth;
+        public int Devours;
+        public int Broken;
+    }
+
+    private RunState Of(IInstanceRun run) => _runs.GetValue(run, _ => new RunState());
 
     public FafnirRaid()
     {
@@ -63,12 +72,13 @@ public class FafnirRaid : InstanceScript
 
     public override void OnRoomEntered(IInstanceRun run, int room)
     {
-        if (room != _lair || _lairEntered)
+        var state = Of(run);
+        if (room != _lair || state.LairEntered)
         {
             return;
         }
 
-        _lairEntered = true;
+        state.LairEntered = true;
         DevourLater(run, TimeSpan.FromSeconds(30));
     }
 
@@ -80,7 +90,8 @@ public class FafnirRaid : InstanceScript
             return;
         }
 
-        if (_inMouth && Teeth.Any(t => t.VNum == vNum) && ++_broken >= TeethToBreak)
+        var state = Of(run);
+        if (state.InMouth && Teeth.Any(t => t.VNum == vNum) && ++state.Broken >= TeethToBreak)
         {
             Spit(run);
         }
@@ -96,20 +107,21 @@ public class FafnirRaid : InstanceScript
 
     private void Devour(IInstanceRun run)
     {
-        if (_inMouth)
+        var state = Of(run);
+        if (state.InMouth)
         {
             return;
         }
 
-        _inMouth = true;
-        _broken = 0;
-        var devour = ++_devours;
+        state.InMouth = true;
+        state.Broken = 0;
+        var devour = ++state.Devours;
         run.Teleport(_lair, Lair, 146, Mouth);
         run.Summon(_lair, Teeth);
         run.StartRoomClock(_lair, MouthTime);
         run.At(run.Elapsed + MouthTime, r =>
         {
-            if (_inMouth && _devours == devour)
+            if (state.InMouth && state.Devours == devour)
             {
                 Spit(r);
             }
@@ -118,7 +130,7 @@ public class FafnirRaid : InstanceScript
 
     private void Spit(IInstanceRun run)
     {
-        _inMouth = false;
+        Of(run).InMouth = false;
         run.StopRoomClock(_lair);
         foreach (var vNum in Teeth.Select(t => t.VNum).Distinct())
         {
