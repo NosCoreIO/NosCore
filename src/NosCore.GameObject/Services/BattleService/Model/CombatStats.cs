@@ -125,6 +125,10 @@ public readonly record struct CombatStats(
     // Type 37 subtype 32: every hit that lands takes this percentage of the entity's maximum HP,
     // whatever its damage.
     int MaxHpPercentPerHit = 0,
+    // monster.dat MODE column 33, when positive: the number of hits that kill the monster, each taking an equal
+    // share of its maximum HP whatever its damage (the Fafnir and Yertirand raids' monsters: Fafnir 3000, his
+    // teeth 40 to 70).
+    int HitsToKill = 0,
     // Type 17 subtype 51: this entity's hits weigh the target's level only, not its morale bonuses.
     bool IgnoresEnemyMorale = false,
     // Type 2 subtype 5: every melee or ranged hit on this entity lands.

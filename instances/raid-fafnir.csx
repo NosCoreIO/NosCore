@@ -13,14 +13,14 @@ public class FafnirRaid : InstanceScript
     private static readonly Spot Lair = new(88, 66);
     private static readonly Spot Mouth = new(10, 16);
     private static readonly Spot Back = new(92, 80);
-    // Each hit takes a share of a tooth's HP whatever its damage, the easiest teeth the biggest share.
+    // Each tooth dies to a set number of hits whatever their damage: monster.dat gives 40 to the small broken tooth up to 70 to a fang.
     private static readonly MonsterSpawn[] Teeth =
     [
-        new(2627, new Spot(16, 6), IsHostile: false, PercentPerHit: 10),
-        new(2626, new Spot(14, 22), IsHostile: false, PercentPerHit: 8),
-        new(2625, new Spot(4, 11), IsHostile: false, PercentPerHit: 5),
-        new(2624, new Spot(16, 13), IsHostile: false, PercentPerHit: 4),
-        new(2624, new Spot(6, 20), IsHostile: false, PercentPerHit: 4),
+        new(2627, new Spot(16, 6), IsHostile: false),
+        new(2626, new Spot(14, 22), IsHostile: false),
+        new(2625, new Spot(4, 11), IsHostile: false),
+        new(2624, new Spot(16, 13), IsHostile: false),
+        new(2624, new Spot(6, 20), IsHostile: false),
     ];
     private static readonly TimeSpan MouthTime = TimeSpan.FromSeconds(60);
     private static readonly TimeSpan DevourEvery = TimeSpan.FromMinutes(3);

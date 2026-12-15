@@ -124,7 +124,6 @@ public sealed class BattleStatsProvider(
         MonsterComponentBundle monster => FromMonster(monster.NpcMonster, entity.Level, entity.HeroLevel) with
         {
             IsSealedVesselMonster = monster.World.HasComponent<SealedVesselComponent>(monster.Entity),
-            MaxHpPercentPerHit = monster.PercentPerHit,
         },
         INonPlayableEntity npc => FromMonster(npc.NpcMonster, entity.Level, entity.HeroLevel),
         PlayerComponentBundle character => FromCharacter(character),
@@ -159,6 +158,7 @@ public sealed class BattleStatsProvider(
         DefenceDodge: mob.DefenceDodge,
         DistanceDefenceDodge: mob.DistanceDefenceDodge,
         DefenceUpgrade: mob.DefenceUpgrade,
+        HitsToKill: Math.Max(0, mob.Midgard),
         FireResistance: mob.FireResistance,
         WaterResistance: mob.WaterResistance,
         LightResistance: mob.LightResistance,

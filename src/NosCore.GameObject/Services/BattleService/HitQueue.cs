@@ -189,6 +189,10 @@ public sealed class HitQueue(
             {
                 damage = damage with { Damage = Math.Max(1, target.MaxHp * defenderStats.MaxHpPercentPerHit / 100), OnyxDragon = false };
             }
+            else if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss && defenderStats.HitsToKill > 0)
+            {
+                damage = damage with { Damage = Math.Max(1, (target.MaxHp + defenderStats.HitsToKill - 1) / defenderStats.HitsToKill), OnyxDragon = false };
+            }
 
             if (damage.HitMode == SuPacketHitMode.CriticalAttack
                 && limitedUseChance.SpendCriticalDamageCap(target, damage.Damage) is { } cap)

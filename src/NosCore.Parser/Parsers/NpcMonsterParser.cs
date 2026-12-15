@@ -145,7 +145,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.RangeThreshold, "MODE", 0, 30, "Range threshold for mode swap")
                 .Field(x => x.CModeVNum, "MODE", 0, 31, "c_mode vnum (transform target)")
                 .Field(x => x.CellMinRange, "MODE", 0, 32, "Minimum cells before the mode engages")
-                .Field(x => x.Midgard, "MODE", 0, 33, "Midgard-specific data")
+                .Field(x => x.Midgard, "MODE", 0, 33, "Positive on the Fafnir and Yertirand raids' monsters: the hits that kill it, each an equal share of its HP")
                 .Field(x => x.OwnerBlessingCardId, "MODE", 0, 33, s => Convert.ToInt32(s) < 0 ? (short)-Convert.ToInt32(s) : (short)0, "Negative on a pet: the card it grants its owner")
                 .Field(x => x.Level, chunk => Level(chunk),
                     reads: new[] { ("LEVEL", 0, 2) },

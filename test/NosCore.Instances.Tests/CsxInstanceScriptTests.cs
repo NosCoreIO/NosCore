@@ -1556,18 +1556,6 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task EachHitTakesAShareOfAFafnirTooth()
-        {
-            var script = await LoadAsync("raid-fafnir");
-            var run = new RecordingRun();
-            script.OnFirstEnter(run);
-            run.Summoned.Single(m => m.VNum == 2619).OnHpBelow![0].Step(run);
-
-            CollectionAssert.AreEqual(new byte[] { 10, 8, 5, 4, 4 },
-                run.Summoned.Where(m => m.VNum != 2619).Select(m => m.PercentPerHit).ToArray());
-        }
-
-        [TestMethod]
         public async Task PullingTheFafnirLeverOpensHisLair()
         {
             var script = await LoadAsync("raid-fafnir");

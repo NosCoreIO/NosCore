@@ -353,6 +353,21 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterThatDiesToASetNumberOfHitsLosesAnEqualShareToEachHit()
+        {
+            var target = Fighter(2251, maxHp: 2251);
+            var attacker = Fighter();
+            var stats = new Mock<IBattleStatsProvider>();
+            stats.Setup(s => s.GetStats(target)).Returns(new CombatStats { HitsToKill = 40 });
+            var queue = QueueDealing(7, statsProvider: stats.Object);
+
+            var outcome = await queue.EnqueueAsync(Request(attacker, target));
+
+            Assert.AreEqual(57, outcome.Damage);
+            Assert.AreEqual(2194, target.Hp);
+        }
+
+        [TestMethod]
         public async Task ADebuffOnlySkillLandsItsCardsWithoutDamage()
         {
             var target = Fighter(600, maxHp: 1000);
