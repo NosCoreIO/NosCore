@@ -841,6 +841,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
                     monster.DeathStep = spawn.OnDeath;
                     monster.IsTarget = spawn.IsTarget;
+                    monster.PercentPerHit = spawn.PercentPerHit;
                     if (spawn.Dialog != 0)
                     {
                         monster.Dialog = spawn.Dialog;

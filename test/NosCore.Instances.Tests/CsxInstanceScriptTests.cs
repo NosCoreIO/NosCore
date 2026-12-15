@@ -1475,10 +1475,12 @@ namespace NosCore.Instances.Tests
             run.Summoned.Single(m => m.VNum == 2619).OnHpBelow![0].Step(run);
             run.Calls.Clear();
 
-            script.OnMonsterKilled(run, 2, 2627);
-            script.OnMonsterKilled(run, 2, 2626);
+            var teeth = run.Summoned.Where(m => m.VNum != 2619).ToList();
+            teeth[0].OnDeath!(run);
+            teeth[1].OnDeath!(run);
             Assert.AreEqual(0, run.Calls.Count);
-            script.OnMonsterKilled(run, 2, 2625);
+            teeth[2].OnDeath!(run);
+            teeth[3].OnDeath!(run);
 
             CollectionAssert.AreEqual(new[]
             {
@@ -1511,7 +1513,6 @@ namespace NosCore.Instances.Tests
             script.OnFirstEnter(run);
 
             script.OnRoomEntered(run, 2);
-            script.OnRoomEntered(run, 2);
 
             var (at, step) = run.Scheduled.Single();
             Assert.AreEqual(TimeSpan.FromSeconds(30), at);
@@ -1520,22 +1521,50 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task ASecondFafnirRunStartsAfreshThoughTheScriptIsShared()
+        public async Task FafnirDoesNotDevourTheTeamAgainWhileItIsInHisMouth()
         {
             var script = await LoadAsync("raid-fafnir");
-            var first = new RecordingRun();
-            script.OnFirstEnter(first);
-            script.OnRoomEntered(first, 2);
-            first.Scheduled.Single().Step(first);
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var fafnir = run.Summoned.Single(m => m.VNum == 2619);
+            fafnir.OnHpBelow![0].Step(run);
+            run.Calls.Clear();
 
-            var second = new RecordingRun();
-            script.OnFirstEnter(second);
-            script.OnRoomEntered(second, 2);
+            fafnir.OnHpBelow![1].Step(run);
 
-            var (at, step) = second.Scheduled.Single();
-            Assert.AreEqual(TimeSpan.FromSeconds(30), at);
-            step(second);
-            CollectionAssert.Contains(second.Calls, "teleport(2,88,66,146->10,16)");
+            Assert.AreEqual(0, run.Calls.Count);
+        }
+
+        [TestMethod]
+        public async Task TeethLeftFromAnEarlierDevourDoNotCountForTheNextOne()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var fafnir = run.Summoned.Single(m => m.VNum == 2619);
+            fafnir.OnHpBelow![0].Step(run);
+            var first = run.Summoned.Where(m => m.VNum != 2619).ToList();
+            first[0].OnDeath!(run);
+            first[1].OnDeath!(run);
+            run.Scheduled.Single().Step(run);
+            fafnir.OnHpBelow![1].Step(run);
+            run.Calls.Clear();
+
+            first[2].OnDeath!(run);
+
+            Assert.AreEqual(0, run.Calls.Count);
+        }
+
+        [TestMethod]
+        public async Task EachHitTakesAShareOfAFafnirTooth()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.Summoned.Single(m => m.VNum == 2619).OnHpBelow![0].Step(run);
+
+            CollectionAssert.AreEqual(new byte[] { 10, 8, 5, 4, 4 },
+                run.Summoned.Where(m => m.VNum != 2619).Select(m => m.PercentPerHit).ToArray());
         }
 
         [TestMethod]
