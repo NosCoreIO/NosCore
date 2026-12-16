@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213114039_AddActChapterTimeSpaces";
+    public override string LastMigrationId => "20261216121935_AddRaidEntry";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -3259,6 +3259,31 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.ToTable("QuicklistEntry");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.RaidEntry", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid");
+
+                b.Property<long>("CharacterId")
+                    .HasColumnType("bigint");
+
+                b.Property<short>("RaidId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Used")
+                    .HasColumnType("smallint");
+
+                b.Property<Instant>("UsedAt")
+                    .HasColumnType("timestamp with time zone");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CharacterId", "RaidId")
+                    .IsUnique();
+
+                b.ToTable("RaidEntry");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.RaidHelp", b =>
             {
                 b.Property<Guid>("Id")
@@ -5062,6 +5087,17 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Character");
             });
 
+        modelBuilder.Entity("NosCore.Database.Entities.RaidEntry", b =>
+            {
+                b.HasOne("NosCore.Database.Entities.Character", "Character")
+                    .WithMany("RaidEntry")
+                    .HasForeignKey("CharacterId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.Navigation("Character");
+            });
+
         modelBuilder.Entity("NosCore.Database.Entities.RaidHelp", b =>
             {
                 b.HasOne("NosCore.Database.Entities.Character", "Character")
@@ -5466,6 +5502,8 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Navigation("Miniland");
 
                 b.Navigation("QuicklistEntry");
+
+                b.Navigation("RaidEntry");
 
                 b.Navigation("RaidHelp");
 

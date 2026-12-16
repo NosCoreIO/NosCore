@@ -110,6 +110,9 @@ namespace NosCore.Instances.Abstractions
         // The monster a raid team's call for members names the raid by.
         public short? BossVNum { get; init; }
 
+        // How many times a day a character may clear this raid; 0 leaves it unlimited. Only a clear uses an entry.
+        public byte EntriesPerDay { get; init; }
+
         // An Act 6 raid (Zenas, Erenia) closes its members' team window before moving them in, where the other
         // raids close it once they have arrived.
         public bool IsAct6 { get; init; }

@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Services.RaidService
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
             ICardCatalog cardCatalog, IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
             IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistHub blacklistHub,
-            IEquipmentStatsService equipmentStatsService)
+            IEquipmentStatsService equipmentStatsService, IRaidEntryService raidEntryService)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -75,6 +75,8 @@ namespace NosCore.GameObject.Services.RaidService
         private const byte RaidCall = 11;
         private const byte HardcoreRaidCall = 13;
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
+        // The i18n argument type whose first argument names a monster, here the raid's boss.
+        private const byte MonsterNameArgument = 8;
 
         public async Task OpenAsync(ClientSession leader, InventoryItemInstance seal)
         {
@@ -90,6 +92,12 @@ namespace NosCore.GameObject.Services.RaidService
             if (raid == null)
             {
                 await MessageAsync(leader, Game18NConstString.RaidDoesNotExist);
+                return;
+            }
+
+            if (EntriesLeft(character, raid) == 0)
+            {
+                await NoEntryLeftAsync(leader, raid);
                 return;
             }
 
@@ -139,6 +147,7 @@ namespace NosCore.GameObject.Services.RaidService
                 });
             }
 
+            await TellEntriesLeftAsync(leader, raid);
             await WarnAboveLevelAsync(leader, raid);
         }
 
@@ -228,6 +237,12 @@ namespace NosCore.GameObject.Services.RaidService
         {
             var character = joiner.Character;
             var leaderId = leader.Character.CharacterId;
+            if (leader.Character.Group.Raid is { } wanted && EntriesLeft(character, wanted) == 0)
+            {
+                await NoEntryLeftAsync(joiner, wanted);
+                return;
+            }
+
             Group team;
             Game18NConstString? refusal;
             using (await Group.MembershipLock.AcquireAsync())
@@ -258,6 +273,7 @@ namespace NosCore.GameObject.Services.RaidService
             await RefreshAsync(team);
             if (team.Raid is { } raid)
             {
+                await TellEntriesLeftAsync(joiner, raid);
                 await WarnAboveLevelAsync(joiner, raid);
             }
         }
@@ -268,6 +284,24 @@ namespace NosCore.GameObject.Services.RaidService
                 ? member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
                     Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox))
                 : Task.CompletedTask;
+
+        // Null for a raid without a daily limit.
+        private int? EntriesLeft(PlayerComponentBundle character, ScriptedInstance raid) =>
+            raid.Definition is { EntriesPerDay: > 0 } definition
+                ? raidEntryService.Remaining(character.CharacterId, definition.Id, definition.EntriesPerDay)
+                : null;
+
+        private Task TellEntriesLeftAsync(ClientSession member, ScriptedInstance raid) =>
+            EntriesLeft(member.Character, raid) is { } left && raid.Definition?.BossVNum is { } boss
+                ? member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Red,
+                    Game18NConstString.DailyEntriesLimitInfo, MonsterNameArgument, boss, left))
+                : Task.CompletedTask;
+
+        // Sent as a msgi like the raid's other refusals.
+        private static Task NoEntryLeftAsync(ClientSession session, ScriptedInstance raid) =>
+            session.SendPacketAsync(raid.Definition?.BossVNum is { } boss
+                ? I18NPackets.Msgi(MessageType.Default, Game18NConstString.RaidEntriesLimitReached, MonsterNameArgument, boss)
+                : I18NPackets.Msgi(MessageType.Default, Game18NConstString.RaidEntriesLimitReached));
 
         public async Task LeaveAsync(ClientSession member)
         {
@@ -515,6 +549,11 @@ namespace NosCore.GameObject.Services.RaidService
                     }
 
                     await RewardAsync(member, raid);
+                    if (raid.Definition is { EntriesPerDay: > 0 } limited)
+                    {
+                        await raidEntryService.UseAsync(member.Character.CharacterId, limited.Id);
+                    }
+
                     if (raid.Definition is { } definition)
                     {
                         await gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(member.Character, raid.Type, definition.Id));

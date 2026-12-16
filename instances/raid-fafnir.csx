@@ -118,6 +118,7 @@ public class FafnirRaid : InstanceScript
             .WithBoss(Fafnir)
             .ForLevels(85, 99)
             .ForTeams(4, 15)
+            .LimitedTo(5)
             .Requiring(5857, 1)
             .StartingAt(65, 78)
             .WithRoom(2611, out _corridor, 0, 1)

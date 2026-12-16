@@ -42,6 +42,7 @@ namespace NosCore.Instances.Abstractions
         private bool _protectsNpc;
         private byte _raidHudValue;
         private short? _bossVNum;
+        private byte _entriesPerDay;
         private bool _isAct6;
         private bool _announcesProtectedNpcFall;
         private bool _usesRaidfPackets;
@@ -167,6 +168,13 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // A raid each character may clear only this many times a day.
+        public InstanceDefinitionBuilder LimitedTo(byte entriesPerDay)
+        {
+            _entriesPerDay = entriesPerDay;
+            return this;
+        }
+
         public InstanceDefinitionBuilder WithRaidHudValue(byte value)
         {
             _raidHudValue = value;
@@ -277,6 +285,7 @@ namespace NosCore.Instances.Abstractions
                 Lives = _lives,
                 RaidHudValue = _raidHudValue,
                 BossVNum = _bossVNum,
+                EntriesPerDay = _entriesPerDay,
                 IsAct6 = _isAct6,
                 UsesRaidfPackets = _usesRaidfPackets,
                 Sides = [.. _sides],

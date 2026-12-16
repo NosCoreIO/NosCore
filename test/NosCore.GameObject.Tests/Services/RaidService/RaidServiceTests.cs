@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             private readonly int _room;
 
-            public Raid(bool inAct6 = false, bool raidfPackets = true)
+            public Raid(bool inAct6 = false, bool raidfPackets = true, byte entriesPerDay = 0)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -91,7 +91,8 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .WithHelperReward(Certificate, 1)
                     .WithReputation(ReputationWon)
                     .WithRaidHudValue(HudValue)
-                    .WithBoss(Boss);
+                    .WithBoss(Boss)
+                    .LimitedTo(entriesPerDay);
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
             }
 
@@ -167,6 +168,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             World.UseReal<IPassiveSkillService, PassiveSkillService>();
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             World.UseReal<IRaidHelpService, RaidHelpService>();
+            World.UseReal<IRaidEntryService, RaidEntryService>();
             _random = World.Freeze<Mock<IRandomProvider>>();
             _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns((int min, int max) => min);
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
@@ -215,6 +217,106 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(TheLeaderInvites_Async, 1)
                 .Then(Player_IsNotAskedToJoin, 1)
                 .And(TheLeaderIsToldOfTheBlacklist)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheLeaderOfALimitedRaidIsToldItsEntriesLeft()
+        {
+            await new Spec("Opening a team for a raid limited per day tells the leader how many times they can take part today")
+                .Given(TheRaidAllows_EntriesADay, (byte)5)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_WasToldTheyHave_EntriesLeft, 0, 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AJoinerOfALimitedRaidIsToldItsEntriesLeft()
+        {
+            await new Spec("Joining a team for a raid limited per day tells the joiner how many times they can take part today")
+                .Given(TheRaidAllows_EntriesADay, (byte)5)
+                .AndAsync(Player_HasClearedTheRaid_Times, 1, 2)
+                .AndAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderInvites_Async, 1)
+                .WhenAsync(Player_AnswersTheLeaderAsync, 1)
+                .Then(Player_IsInTheTeam, 1)
+                .And(Player_WasToldTheyHave_EntriesLeft, 1, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnUnlimitedRaidTellsNoEntries()
+        {
+            await new Spec("A raid without a daily limit says nothing of entries")
+                .WhenAsync(ATeamOf_Async, 2)
+                .Then(Player_WasNotToldOfEntries, 0)
+                .And(Player_WasNotToldOfEntries, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AClearUsesAnEntryOfEveryWinner()
+        {
+            await new Spec("Clearing a raid limited per day uses one of each winner's entries")
+                .Given(TheRaidAllows_EntriesADay, (byte)5)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_Has_EntriesLeft, 0, 4)
+                .And(Player_Has_EntriesLeft, 1, 4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedRaidUsesNoEntry()
+        {
+            await new Spec("A raid that fails uses no entry")
+                .Given(TheRaidAllows_EntriesADay, (byte)5)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(FortyMinutesPassAsync)
+                .Then(TheRaidEnded_, EndStateType.Fail)
+                .And(Player_Has_EntriesLeft, 0, 5)
+                .And(Player_Has_EntriesLeft, 1, 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASealCannotOpenARaidWithNoEntryLeft()
+        {
+            await new Spec("A player who used every entry of the day cannot open a team with the seal, which they keep")
+                .Given(TheRaidAllows_EntriesADay, (byte)1)
+                .AndAsync(Player_HasClearedTheRaid_Times, 0, 1)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_WasToldTheyHaveNoEntryLeft, 0)
+                .And(Player_IsInNoTeam, 0)
+                .And(TheLeaderStillHasTheSeal)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWithNoEntryLeftCannotJoin()
+        {
+            await new Spec("A player who used every entry of the day cannot join a team for that raid")
+                .Given(TheRaidAllows_EntriesADay, (byte)1)
+                .AndAsync(Player_HasClearedTheRaid_Times, 1, 1)
+                .AndAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderInvites_Async, 1)
+                .WhenAsync(Player_AnswersTheLeaderAsync, 1)
+                .Then(Player_IsNotInTheTeam, 1)
+                .And(Player_WasToldTheyHaveNoEntryLeft, 1)
+                .And(TheTeamHas_Members, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EntriesComeBackTheNextDay()
+        {
+            await new Spec("The entries used come back at the next daily reset")
+                .Given(TheRaidAllows_EntriesADay, (byte)1)
+                .AndAsync(Player_HasClearedTheRaid_Times, 0, 1)
+                .And(ADayPasses)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_LeadsTheTeam, 0)
+                .And(Player_WasToldTheyHave_EntriesLeft, 0, 1)
                 .ExecuteAsync();
         }
 
@@ -968,6 +1070,50 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 World.GenerateItemProvider().Create(HardcoreSeal, 1), character.CharacterId)).NotNull().First();
             await _raids.OpenAsync(_players[player], seal);
         }
+
+        private void TheRaidAllows_EntriesADay(byte entries) => _raid = new Raid(entriesPerDay: entries);
+
+        private async Task Player_HasClearedTheRaid_Times(int player, int times)
+        {
+            var entries = World.Create<RaidEntryService>();
+            for (var i = 0; i < times; i++)
+            {
+                await entries.UseAsync(_players[player].Character.CharacterId, 0);
+            }
+        }
+
+        private void ADayPasses() => World.Clock.AdvanceDays(1);
+
+        private void Player_Has_EntriesLeft(int player, int left) =>
+            Assert.AreEqual(left, World.Create<RaidEntryService>().Remaining(_players[player].Character.CharacterId, 0, _raid.Definition.EntriesPerDay));
+
+        private void Player_WasToldTheyHave_EntriesLeft(int player, int left) =>
+            PacketAssert.AreEqual(new SayiPacket
+            {
+                VisualType = VisualType.Player,
+                VisualId = _players[player].Character.CharacterId,
+                Type = SayColorType.Red,
+                Message = Game18NConstString.DailyEntriesLimitInfo,
+                ArgumentType = 8,
+                Game18NArguments = { Boss, left },
+            }, _players[player].LastPackets.OfType<SayiPacket>().Last(p => p.Message == Game18NConstString.DailyEntriesLimitInfo));
+
+        private void Player_WasNotToldOfEntries(int player) =>
+            Assert.IsFalse(_players[player].LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.DailyEntriesLimitInfo));
+
+        private void Player_WasToldTheyHaveNoEntryLeft(int player) =>
+            PacketAssert.AreEqual(new MsgiPacket
+            {
+                Type = MessageType.Default,
+                Message = Game18NConstString.RaidEntriesLimitReached,
+                ArgumentType = 8,
+                Game18NArguments = { Boss },
+            }, _players[player].LastPackets.OfType<MsgiPacket>().Last());
+
+        private void Player_IsInNoTeam(int player) => Assert.IsNull(_players[player].Character.Group.Raid);
+
+        private void TheLeaderStillHasTheSeal() =>
+            Assert.AreEqual(1, Leader.Character.InventoryService.CountItem(Seal));
 
         private void TheTeamIsHardcore() => Assert.IsTrue(Team.IsHardcore);
 
