@@ -187,6 +187,10 @@ namespace NosCore.Instances.Abstractions
         // Brings every living monster of that kind in the room back to its full HP.
         void Heal(int room, short vNum);
 
+        // Moves every player of one room, with their pets and partners, onto a cell of another room of the run,
+        // as a raid team follows the first of them through a portal.
+        void BringEveryone(int fromRoom, int toRoom, Spot to);
+
         // Sends the players standing within radius of the spot out of the instance, as if they had left it.
         void SendOut(int room, Spot from, short radius);
 

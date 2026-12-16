@@ -287,7 +287,9 @@ public static class PlayerBundleExtensions
                     Mp = player.MaxMp > 0 ? (int)(player.Mp / (float)player.MaxMp * 100) : 100
                 },
                 IsSitting = player.IsSitting,
-                GroupId = player.Group.Count == 1 ? null : player.Group.GroupId,
+                // A raid team is no party: officially its members come in with no group (-1), and
+                // a group id here labels each of them "In party".
+                GroupId = player.Group.Count == 1 || player.Group.Type != GroupType.Group ? null : player.Group.GroupId,
                 Fairy = (byte)(fairy == null ? 0 : 4),
                 FairyElement = (byte)(fairy?.Item.Element ?? 0),
                 FairyBooster = false,

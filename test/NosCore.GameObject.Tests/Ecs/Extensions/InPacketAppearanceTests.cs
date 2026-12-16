@@ -1,3 +1,5 @@
+using NosCore.GameObject.Services.GroupService;
+using NosCore.Data.Enumerations.Group;
 //  __  _  __    __   ___ __  ___ ___
 // |  \| |/__\ /' _/ / _//__\| _ \ __|
 // | | ' | \/ |`._`.| \_| \/ | v / _|
@@ -31,6 +33,22 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         {
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
+        }
+
+        // Officially a raid member comes in with no group (-1): a group id labels them "In party".
+        [TestMethod]
+        [DataRow(GroupType.Group, true)]
+        [DataRow(GroupType.Team, false)]
+        public async Task OnlyAPartyAndNotARaidTeamShowsItsGroupInTheMapEntry(GroupType type, bool shown)
+        {
+            var other = await World.CreateSessionAsync();
+            var group = new Group(type, World.SessionGroupFactory);
+            _session.Character.JoinGroup(group);
+            other.Character.JoinGroup(group);
+
+            var entry = _session.Character.GenerateIn(string.Empty);
+
+            Assert.AreEqual(shown ? group.GroupId : null, entry.InCharacterSubPacket.NotNull().GroupId);
         }
 
         [TestMethod]

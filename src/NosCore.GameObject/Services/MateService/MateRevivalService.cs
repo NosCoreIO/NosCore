@@ -25,6 +25,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 
+using NosCore.Data.Enumerations.Map;
+
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class MateRevivalService(
@@ -40,11 +42,24 @@ namespace NosCore.GameObject.Services.MateService
         public const short SeedsRequired = 5;
         public static readonly Duration ReviveDelay = Duration.FromMinutes(3);
 
+        // Officially a NosMate knocked out in a raid is back beside its owner 1.0 to 1.3 s later with
+        // half its HP, still in the team: no seed spent, no word, no trip home (Fafnir, 2026-12-15/16).
+        public static readonly Duration RaidReviveDelay = Duration.FromMilliseconds(1200);
+
         public async Task KnockOutAsync(PlayerComponentBundle owner, Mate mate)
         {
             if (mate.Entity is { MapInstance: { } mapInstance })
             {
                 await mate.DespawnAsync(mapInstance);
+            }
+
+            if (owner.MapInstance?.MapInstanceType == MapInstanceType.RaidInstance)
+            {
+                mate.Hp = 0;
+                mate.RevivesAtHalf = true;
+                mate.RevivesAt = clock.GetCurrentInstant().Plus(RaidReviveDelay);
+                await petSkillBarService.RefreshAsync(owner);
+                return;
             }
 
             await partnerSpecialistService.UntransformAsync(owner, mate);
@@ -119,6 +134,11 @@ namespace NosCore.GameObject.Services.MateService
         {
             mate.RevivesAt = null;
             mate.Refill();
+            if (mate.RevivesAtHalf)
+            {
+                mate.RevivesAtHalf = false;
+                mate.Hp = mate.MaxHp / 2;
+            }
             if (!mate.IsTeamMember || mate.Entity != null || owner.IsVehicled)
             {
                 return;

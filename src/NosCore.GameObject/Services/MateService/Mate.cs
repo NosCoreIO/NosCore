@@ -49,6 +49,9 @@ namespace NosCore.GameObject.Services.MateService
         /// <summary>Set while the mate is dead and waiting to come back to its owner.</summary>
         public Instant? RevivesAt { get; set; }
 
+        /// <summary>Set while it comes back with half its HP, as a NosMate knocked out in a raid does.</summary>
+        public bool RevivesAtHalf { get; set; }
+
         public Instant NextLoyaltyGainAt { get; set; }
 
         /// <summary>Set on load and on level-up, like <see cref="MaxMp"/> and <see cref="XpLoad"/>.</summary>

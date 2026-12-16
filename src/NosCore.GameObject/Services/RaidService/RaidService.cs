@@ -252,7 +252,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            await MessageAsync(joiner, Game18NConstString.JoinedToTeam);
+            await joiner.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.JoinedToTeam, 1, leader.Character.Name));
             await joiner.SendPacketsAsync(TeamPackets(team.Raid, team.Leader?.VisualId ?? leaderId));
             await ChatTeamAsync(team, character.CharacterId, Game18NConstString.PlayerJoinedToTeam, character.Name);
             await RefreshAsync(team);
@@ -300,7 +300,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (await RemoveAsync(target, team, Game18NConstString.PlayerKickedFromTeam, true))
             {
-                await MessageAsync(target, Game18NConstString.YouKickedFromTeam);
+                await target.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.YouKickedFromTeam, 1, leader.Character.Name));
             }
         }
 
@@ -785,6 +785,9 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
+        private Task MoveIntoAsync(ClientSession session, MapInstance room, short x, short y) =>
+            mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
+
         private async Task ReturnAsync(ClientSession session)
         {
             var player = session.Character;
@@ -1191,6 +1194,9 @@ namespace NosCore.GameObject.Services.RaidService
                 service.EndedAsync(run, team, raid, state);
 
             public Task ReturnAsync(ClientSession session) => service.SendBackAsync(this, session);
+
+            public Task MoveAsync(ClientSession session, MapInstance room, short x, short y) =>
+                service.MoveIntoAsync(session, room, x, y);
 
             public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
 

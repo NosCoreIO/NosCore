@@ -182,6 +182,20 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
 
+        // One that cannot walk does not wait for a target out of its reach while another stands
+        // in it: Fafnir keeps striking the lair while those he swallowed are in his mouth, a spot
+        // of the same map 78 cells away.
+        if (distance > skill.SkillRange && !entity.NpcMonster.CanWalk && !ReachesAroundItself(skill)
+            && DetectNearbyEnemy(entity) is { } nearer && !ReferenceEquals(nearer, target)
+            && (int)distanceCalculator.GetDistance((entity.PositionX, entity.PositionY), (nearer.PositionX, nearer.PositionY)) is var nearerDistance
+            && nearerDistance <= skill.SkillRange)
+        {
+            aggroService.Clear(entity);
+            aggroService.AddThreat(entity, nearer, 1);
+            target = nearer;
+            distance = nearerDistance;
+        }
+
         if (distance <= skill.SkillRange || ReachesAroundItself(skill))
         {
             await AttackAsync(entity, target, skill, basic);

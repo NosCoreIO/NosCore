@@ -77,7 +77,9 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
             }
 
             var thresholds = monster.HpThresholds;
-            var crossed = thresholds.Where(t => (long)evt.HpLeft * 100 < (long)t.Percent * monster.MaxHp).ToList();
+            // A miss carries no HP left (0): read as such it would cross every threshold at once.
+            var crossed = evt.Damage <= 0 ? []
+                : thresholds.Where(t => (long)evt.HpLeft * 100 < (long)t.Percent * monster.MaxHp).ToList();
             if (crossed.Count > 0)
             {
                 monster.HpThresholds = thresholds.Except(crossed).ToList();

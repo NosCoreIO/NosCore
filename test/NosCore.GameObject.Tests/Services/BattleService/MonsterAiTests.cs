@@ -549,6 +549,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(_session.Character.VisualId, _aggro.Current(monster).TargetVisualId);
         }
 
+        // Fafnir does not stare at those he swallowed, in his mouth across the map, while others
+        // stand in his reach.
+        [TestMethod]
+        [DataRow(false, true)]
+        [DataRow(true, false)]
+        public async Task AMonsterThatCannotWalkTurnsFromATargetOutOfReachToOneInIt(bool canWalk, bool turns)
+        {
+            var monster = SpawnMonster(4, 1, m => m.CanWalk = canWalk);
+            PlacePlayer(4, 2);
+            var swallowed = await World.CreateSessionAsync();
+            swallowed.Character.MapInstance = _map;
+            swallowed.Character.PositionX = 4;
+            swallowed.Character.PositionY = 5;
+            Hurt(monster, swallowed.Character, 50);
+
+            Assert.IsTrue(await _ai.TickAsync(monster));
+
+            SwingsAtThePlayer(turns ? Times.Once() : Times.Never());
+            Assert.AreEqual(turns ? _session.Character.VisualId : swallowed.Character.VisualId,
+                _aggro.Current(monster).TargetVisualId);
+        }
+
         [TestMethod]
         public async Task AMonsterWhoseTargetLeavesForgetsSomeoneWhoHasNotHurtIt()
         {

@@ -234,6 +234,8 @@ namespace NosCore.Instances.Tests
 
         public void Heal(int room, short vNum) => Calls.Add($"heal({room},{vNum})");
 
+        public void BringEveryone(int fromRoom, int toRoom, Spot to) => Calls.Add($"bringEveryone({fromRoom},{toRoom},{to.X},{to.Y})");
+
         public void SendOut(int room, Spot from, short radius) => Calls.Add($"sendOut({room},{from.X},{from.Y},{radius})");
 
         public void AddLives(short lives) => Calls.Add($"lives({lives})");
@@ -1672,6 +1674,17 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(TimeSpan.FromSeconds(60), at);
             step(run);
             CollectionAssert.Contains(run.Calls, $"cast(2,2619,1477,{circle})");
+        }
+
+        [TestMethod]
+        public async Task TheWholeTeamFollowsTheFirstPlayerIntoFafnirsLair()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+
+            script.OnRoomEntered(run, 2);
+
+            CollectionAssert.Contains(run.Calls, "bringEveryone(1,2,101,83)");
         }
 
         [TestMethod]

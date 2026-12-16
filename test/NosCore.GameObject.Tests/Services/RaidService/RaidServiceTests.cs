@@ -446,6 +446,25 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AJoinerIsToldWhoseTeamTheyJoined()
+        {
+            await new Spec("A joiner reads whose team they joined, the leader named in the line")
+                .GivenAsync(ATeamOf_Async, 1)
+                .WhenAsync(ATeamGrowsBy_Async, 1)
+                .Then(Player_LastReadInTheMiddle_, 1, new Msgi2Packet
+                {
+                    Type = MessageType.Default,
+                    Message = Game18NConstString.JoinedToTeam,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[0].Character.Name }
+                })
+                .ExecuteAsync();
+        }
+
+        private void Player_LastReadInTheMiddle_(int player, Msgi2Packet expected) =>
+            PacketAssert.AreEqual(expected, _players[player].LastPackets.OfType<Msgi2Packet>().Last(p => p.Message == expected.Message));
+
+        [TestMethod]
         public async Task ListingTheTeamIsConfirmed()
         {
             await new Spec("The leader who lists the team is told it is on the board")

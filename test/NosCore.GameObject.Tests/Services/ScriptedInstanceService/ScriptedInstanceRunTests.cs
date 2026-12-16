@@ -1738,6 +1738,44 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             CollectionAssert.AreEqual(new[] { player.Character.CharacterId }, host.Returned);
         }
 
+        private sealed class MovingHost : IInstanceRunHost
+        {
+            public List<(long Id, Guid Room, short X, short Y)> Moved { get; } = [];
+
+            public string Name => "moving";
+
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
+
+            public Task ReturnAsync(ClientSession session) => Task.CompletedTask;
+
+            public Task MoveAsync(ClientSession session, MapInstance room, short x, short y)
+            {
+                Moved.Add((session.Character.CharacterId, room.MapInstanceId, x, y));
+                return Task.CompletedTask;
+            }
+        }
+
+        [TestMethod]
+        public async Task BringingEveryoneMovesEachPlayerOfTheRoomIntoTheOtherAsync()
+        {
+            var host = new MovingHost();
+            _host = host;
+            var run = Run(new Script());
+            var first = await PlayerInFirstRoomAsync();
+            var second = await PlayerInFirstRoomAsync();
+            var already = await PlayerInRoomAsync(_second);
+
+            run.BringEveryone(1, 2, new Spot(5, 6));
+            await run.TickAsync();
+
+            CollectionAssert.AreEquivalent(new[]
+            {
+                (first.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6),
+                (second.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6),
+            }, host.Moved);
+            Assert.IsFalse(host.Moved.Any(m => m.Id == already.Character.CharacterId));
+        }
+
         [TestMethod]
         public async Task ATeleportMovesOnlyThePlayersWithinReachOfTheSpotAsync()
         {
@@ -2365,6 +2403,31 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             await HitAsync(run, monster, 3);
 
             CollectionAssert.AreEqual(new byte[] { 75, 50 }, crossed);
+        }
+
+        // A miss reports no HP left; read as 0 % it gave Fafnir's first breath at full HP and spent
+        // all the others with it.
+        [TestMethod]
+        public async Task AMissCrossesNoThresholdAsync()
+        {
+            var crossed = new List<byte>();
+            var run = Run(new Script
+            {
+                Enter = r => r.Summon(1, new MonsterSpawn(Grunt, new Spot(1, 1), OnHpBelow:
+                [
+                    new HpThreshold(75, _ => crossed.Add(75))
+                ]))
+            });
+            await run.StartAsync();
+            var monster = _first.EnumerateMonsters().Single();
+            await HitAsync(run, monster, 9);
+
+            await World.Create<TimeSpaceProgressHandler>()
+                .Handle(new EntityDamagedEvent((await World.CreateSessionAsync()).Character, monster, 0, false, 0, 0));
+            Assert.AreEqual(0, crossed.Count);
+
+            await HitAsync(run, monster, 7);
+            CollectionAssert.AreEqual(new byte[] { 75 }, crossed);
         }
 
         [TestMethod]

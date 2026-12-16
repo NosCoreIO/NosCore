@@ -1572,6 +1572,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
+        public void BringEveryone(int fromRoom, int toRoom, Spot to)
+        {
+            var (left, arrival) = (_rooms[fromRoom], _rooms[toRoom]);
+            _pending.Add(async () =>
+            {
+                foreach (var session in _sessionRegistry.GetClientSessionsByMapInstance(left.MapInstanceId)
+                    .Where(s => s.HasPlayerEntity).ToList())
+                {
+                    await _host.MoveAsync(session, arrival, to.X, to.Y);
+                }
+            });
+        }
+
         public void SendOut(int room, Spot from, short radius)
         {
             var mapInstance = _rooms[room];

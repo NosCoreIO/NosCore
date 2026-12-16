@@ -120,11 +120,12 @@ public class FafnirRaid : InstanceScript
 
     public override void OnButtonUsed(IInstanceRun run, int room, int button) => run.UnlockPortal(_corridor, _lair);
 
-    // The lair comes alive the first time anyone walks in.
+    // The lair comes alive the first time anyone walks in, and the whole team follows the first one through the portal.
     public override void OnRoomEntered(IInstanceRun run, int room)
     {
         if (room == _lair)
         {
+            run.BringEveryone(_corridor, _lair, new Spot(101, 83));
             MeteorsLater(run, 0);
             ThrowLater(run, 0);
             ThrowLater(run, 1);

@@ -93,7 +93,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the invitation");
             var joined = member.Mark();
             await member.SendAsync(invitation.YesPacket ?? throw new AssertFailedException("the invitation carries no answer"));
-            await member.ExpectSinceAsync(joined, Told(Game18NConstString.JoinedToTeam), "the member told they joined");
+            await member.ExpectSinceAsync<Msgi2Packet>(joined, p => p.Message == Game18NConstString.JoinedToTeam, "the member told they joined");
         }
 
 
@@ -304,8 +304,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var told = member.Mark();
             await leader.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = member.CharacterId });
 
-            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.YouKickedFromTeam },
-                await member.ExpectSinceAsync(told, Told(Game18NConstString.YouKickedFromTeam), "the member told they were kicked"));
+            PacketAssert.AreEqual(TeamLine(Game18NConstString.YouKickedFromTeam, "Kicker"),
+                await member.ExpectSinceAsync<Msgi2Packet>(told, p => p.Message == Game18NConstString.YouKickedFromTeam,
+                    "the member told whose team they were kicked from"));
             PacketAssert.AreEqual(TeamLine(Game18NConstString.PlayerKickedFromTeam, memberPlayer.Name),
                 await leader.ExpectSinceAsync<Msgi2Packet>(kicked, p => p.Message == Game18NConstString.PlayerKickedFromTeam,
                     "the leader reads who was kicked"));
@@ -321,7 +322,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var tried = leader.Mark();
             await member.SendAsync(new RdPacket { Type = RdPacketType.Kick, CharacterId = leader.CharacterId });
 
-            Assert.IsTrue(await leader.NoneSinceAsync<MsgiPacket>(tried, Told(Game18NConstString.YouKickedFromTeam),
+            Assert.IsTrue(await leader.NoneSinceAsync<Msgi2Packet>(tried, p => p.Message == Game18NConstString.YouKickedFromTeam,
                 TimeSpan.FromSeconds(1)), "a member cannot kick the leader");
         }
 

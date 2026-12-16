@@ -1,3 +1,4 @@
+using NosCore.Data.Enumerations.Map;
 //  __  _  __    __   ___ __  ___ ___
 // |  \| |/__\ /' _/ / _//__\| _ \ __|
 // | | ' | \/ |`._`.| \_| \/ | v / _|
@@ -172,6 +173,36 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerWasTold_, Game18NConstString.NosMateDeadMiniland)
                 .And(TheNosMateIsNoLongerInTheTeam)
                 .ExecuteAsync();
+        }
+
+        // Officially a NosMate knocked out in Fafnir's raid is back beside its owner 1.0 to 1.3 s
+        // later at 49 to 50 % HP: no seed spent, no word, no trip home.
+        [TestMethod]
+        public async Task InARaidTheNosMateIsBackBesideItsOwnerASecondLaterWithHalfItsHp()
+        {
+            await new Spec("In a raid the NosMate is back beside its owner a second later with half its HP")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .And(TheOwnerIsInARaid)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .And(TheOwnerHas_SeedsLeft, 5)
+                .And(TheNosMateIsStillInTheTeam)
+                .WhenAsync(TheMapTicksAfter_Seconds, 1)
+                .Then(TheNosMateIsStillAway)
+                .WhenAsync(TheMapTicksAfter_Seconds, 1)
+                .Then(TheNosMateIsBackWithHalfItsHp)
+                .ExecuteAsync();
+        }
+
+        private void TheOwnerIsInARaid() => _session.Character.MapInstance.MapInstanceType = MapInstanceType.RaidInstance;
+
+        private void TheNosMateIsStillAway() => Assert.IsNull(_pet.Entity);
+
+        private void TheNosMateIsBackWithHalfItsHp()
+        {
+            var entity = _pet.Entity.NotNull();
+            Assert.AreEqual(entity.MaxHp / 2, entity.Hp);
+            Assert.IsTrue(_pet.IsTeamMember);
         }
 
         private void TheOwnerTurnedPetRevivalOff() => _session.Character.PetAutoRelive = false;
