@@ -108,6 +108,11 @@ public class FafnirRaid : InstanceScript
         public TimeSpan ClosedAt;
     }
 
+    // His wind and his Dragon Dread come further apart than their cooldowns (16 and 23 s) say (official, 2026-12-15 to
+    // 12-17, 66 winds 32 to 55 s apart but for a few longer, 47 Dragon Dreads 46 to 79 s apart).
+    private static readonly (int From, int To) WindRestSeconds = (32, 55);
+    private static readonly (int From, int To) DreadRestSeconds = (46, 79);
+
     // He swallows again no sooner than this after his mouth has closed (official, 2026-12-08 and 12-14: 59 to 80 s
     // after it closed, 111 to 127 s between two devours, though the skill itself cools down in 55 s).
     private static readonly TimeSpan SwallowsAgainAfter = TimeSpan.FromSeconds(55);
@@ -186,8 +191,10 @@ public class FafnirRaid : InstanceScript
         {
             case WindPressure:
                 run.Summon(_lair, FireWall.Select(cell => new MonsterSpawn(FireTrap, cell)).ToArray());
+                Rest(run, WindPressure, WindRestSeconds);
                 break;
             case DragonDread:
+                Rest(run, DragonDread, DreadRestSeconds);
                 for (var wave = 0; wave < StormWaves.Length; wave++)
                 {
                     var meteors = StormWaves[wave];
@@ -200,6 +207,9 @@ public class FafnirRaid : InstanceScript
                 break;
         }
     }
+
+    private void Rest(IInstanceRun run, short skill, (int From, int To) seconds) =>
+        run.RestSkill(_lair, Fafnir, skill, TimeSpan.FromSeconds(Random.Shared.Next(seconds.From, seconds.To + 1)));
 
     private void DropMeteors(IInstanceRun run, int count)
     {

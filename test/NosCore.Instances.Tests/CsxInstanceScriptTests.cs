@@ -242,6 +242,10 @@ namespace NosCore.Instances.Tests
 
         public void ForbidSkill(int room, short skillVNum) => Calls.Add($"forbid({room},{skillVNum})");
 
+        public List<(int Room, short VNum, short Skill, TimeSpan For)> Rested { get; } = new();
+
+        public void RestSkill(int room, short vNum, short skill, TimeSpan rest) => Rested.Add((room, vNum, skill, rest));
+
         public void BringEveryone(int fromRoom, int toRoom, Spot to) => Calls.Add($"bringEveryone({fromRoom},{toRoom},{to.X},{to.Y})");
 
         public void SendOut(int room, Spot from, short radius) => Calls.Add($"sendOut({room},{from.X},{from.Y},{radius})");
@@ -1652,6 +1656,28 @@ namespace NosCore.Instances.Tests
             Assert.IsTrue(run.Summoned.All(m => m.VNum == 2633));
         }
 
+        // Official, 2026-12-15 to 12-17: his winds 32 to 55 s apart, his Dragon Dreads 46 to 79 s, though their cooldowns
+        // are 16 and 23 s.
+        [TestMethod]
+        public async Task HisWindAndDragonDreadRestLongerThanTheirCooldowns()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+
+            for (var i = 0; i < 50; i++)
+            {
+                script.OnMonsterCast(run, 2, 2619, 1480);
+                script.OnMonsterCast(run, 2, 2619, 1478);
+            }
+
+            var wind = run.Rested.Where(r => r.Skill == 1480).ToList();
+            var dread = run.Rested.Where(r => r.Skill == 1478).ToList();
+            Assert.AreEqual(50, wind.Count);
+            Assert.IsTrue(wind.All(r => r.Room == 2 && r.VNum == 2619 && r.For >= TimeSpan.FromSeconds(32) && r.For <= TimeSpan.FromSeconds(55)));
+            Assert.IsTrue(dread.All(r => r.For >= TimeSpan.FromSeconds(46) && r.For <= TimeSpan.FromSeconds(79)));
+        }
+
         [TestMethod]
         public async Task DragonDreadBringsAStormOfShrinkingWaves()
         {
@@ -1685,7 +1711,7 @@ namespace NosCore.Instances.Tests
             script.OnMonsterCast(run, 2, 2637, 1485);
             script.OnMonsterCast(run, 1, 2619, 1480);
 
-            Assert.AreEqual(0, run.Calls.Count + run.Summoned.Count + run.Scheduled.Count);
+            Assert.AreEqual(0, run.Calls.Count + run.Summoned.Count + run.Scheduled.Count + run.Rested.Count);
         }
 
         [TestMethod]

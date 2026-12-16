@@ -204,6 +204,10 @@ namespace NosCore.Instances.Abstractions
         // A skill no player can cast in the room: the cast is refused with "You cannot use this skill here".
         void ForbidSkill(int room, short skillVNum);
 
+        // That kind of monster in the room casts that skill again no sooner than this from now, whatever its cooldown:
+        // a boss whose skills come further apart than their data says.
+        void RestSkill(int room, short vNum, short skill, TimeSpan rest);
+
         // Moves every player of one room, with their pets and partners, onto a cell of another room of the run,
         // as a raid team follows the first of them through a portal.
         void BringEveryone(int fromRoom, int toRoom, Spot to);

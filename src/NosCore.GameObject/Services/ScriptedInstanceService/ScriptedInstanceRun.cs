@@ -1592,6 +1592,24 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void ForbidSkill(int room, short skillVNum) => _rooms[room].ForbiddenSkills[skillVNum] = 0;
 
+        public void RestSkill(int room, short vNum, short skill, TimeSpan rest)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, () =>
+            {
+                var until = _clock.GetCurrentInstant().Plus(Duration.FromTimeSpan(rest));
+                foreach (var monster in mapInstance.EnumerateMonsters().Where(m => m.VNum == vNum && m.IsAlive).ToList())
+                {
+                    if (mapInstance.EcsWorld.TryGetComponent<SkillCooldownComponent>(monster.Entity) is { } cooldowns)
+                    {
+                        cooldowns.NextUsableAt.AddOrUpdate(skill, until, (_, at) => at > until ? at : until);
+                    }
+                }
+
+                return Task.CompletedTask;
+            }));
+        }
+
         public void BringEveryone(int fromRoom, int toRoom, Spot to)
         {
             var (left, arrival) = (_rooms[fromRoom], _rooms[toRoom]);
