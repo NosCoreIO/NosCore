@@ -1601,6 +1601,23 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task FafnirSwallowsAgainOnlyFiftyFiveSecondsAfterHisMouthClosed()
+        {
+            var (script, run, _) = await SwallowedAsync();
+            run.Scheduled.Single().Step(run);
+            run.Scheduled.Clear();
+            run.Calls.Clear();
+
+            run.Elapsed += TimeSpan.FromSeconds(54);
+            script.OnMonsterCast(run, 2, 2619, 1479);
+            Assert.IsFalse(run.Calls.Any(c => c.StartsWith("devour(")));
+
+            run.Elapsed += TimeSpan.FromSeconds(1);
+            script.OnMonsterCast(run, 2, 2619, 1479);
+            Assert.IsTrue(run.Calls.Any(c => c.StartsWith("devour(")));
+        }
+
+        [TestMethod]
         public async Task TeethLeftFromAnEarlierDevourDoNotCountForTheNextOne()
         {
             var (script, run, first) = await SwallowedAsync();
@@ -1608,6 +1625,7 @@ namespace NosCore.Instances.Tests
             first[1].OnDeath!(run);
             run.Scheduled.Single().Step(run);
             run.Scheduled.Clear();
+            run.Elapsed += TimeSpan.FromSeconds(55);
             script.OnMonsterCast(run, 2, 2619, 1479);
             run.Scheduled.Single().Step(run);
             run.Calls.Clear();

@@ -105,7 +105,12 @@ public class FafnirRaid : InstanceScript
     {
         public bool Open = true;
         public int Broken;
+        public TimeSpan ClosedAt;
     }
+
+    // He swallows again no sooner than this after his mouth has closed (official, 2026-12-08 and 12-14: 59 to 80 s
+    // after it closed, 111 to 127 s between two devours, though the skill itself cools down in 55 s).
+    private static readonly TimeSpan SwallowsAgainAfter = TimeSpan.FromSeconds(55);
 
     public FafnirRaid()
     {
@@ -220,7 +225,8 @@ public class FafnirRaid : InstanceScript
 
     private void Swallow(IInstanceRun run)
     {
-        if (run.State.TryGetValue(MouthKey, out var last) && ((Jaws)last).Open)
+        if (run.State.TryGetValue(MouthKey, out var last) && last is Jaws previous
+            && (previous.Open || run.Elapsed - previous.ClosedAt < SwallowsAgainAfter))
         {
             return;
         }
@@ -256,6 +262,7 @@ public class FafnirRaid : InstanceScript
     private void Close(IInstanceRun run, Jaws jaws)
     {
         jaws.Open = false;
+        jaws.ClosedAt = run.Elapsed;
         run.StopRoomClock(_lair);
         foreach (var vNum in Teeth.Select(t => t.VNum).Distinct())
         {
