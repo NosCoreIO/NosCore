@@ -23,8 +23,10 @@ namespace NosCore.GameObject.Networking
             .Where(p => p.GetCustomAttribute<PacketHeaderAttribute>() is not { } header || (header.Scopes & Scope.OnLoginScreen) != 0)
             .ToList();
 
+        // The library's hidn is a client packet the client never sends; the server's own (SafeCircleHintPacket) takes its header.
         public static List<Type> World() => ConcretePackets(typeof(IPacket).Assembly)
             .Where(p => p.GetCustomAttribute<PacketHeaderAttribute>() is not { } header || (header.Scopes & Scope.OnLoginScreen) == 0)
+            .Where(p => p != typeof(NosCore.Packets.ClientPackets.Instance.HidnPacket))
             .Concat(ConcretePackets(typeof(HelpPacket).Assembly))
             .ToList();
 

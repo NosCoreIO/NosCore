@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Data.ServerPackets;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -54,14 +55,16 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnGuri(DowsingRodHandler.Dowsed)]
     public sealed class DowsingRodGuriHandler(IScriptedInstanceService scriptedInstanceService, IClock clock)
     {
-        // The rod's search, then a question mark: nothing here, move and search again.
+        // The rod's search, then what it found to its user.
         private const int SearchEffect = 820;
+        private const int FoundEffect = 6008;
         private const int NothingHereEffect = 6009;
         private const SayColorType RodLine = (SayColorType)10;
         private const SayColorType FoundLine = (SayColorType)0;
 
-        // How far from the hidden cell a rod still finds it, as far as the breath that cell spares.
-        private const int FindsWithin = 1;
+        // How far from the hidden cell a rod still finds it, straight-line cells (official, 2026-12-17: found from 6.4
+        // and 6.7 cells, missed from 7.2 and more).
+        private const double FindsWithin = 7;
 
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -79,15 +82,21 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            // As on the official servers (2026-12-16): found, the finder reads it (sayi 0 2290) and the whole map sees the
-            // circle on the floor (eff_g 821 9996 x y 0); otherwise "can't find anything" (sayi 10 2268) and the question
-            // mark over the character (eff 6009), whether a circle is hidden elsewhere or not.
+            // As on the official servers (2026-12-17), the map sees the search (eff 820). Found: the map reads who found it
+            // (sayi 0 2290) and sees the circle on the floor (eff_g 821 9996 x y 0), the finder a flash (eff 6008).
+            // Not found: the rod's user alone gets the way to it (hidn 0 <angle> x y). With nothing hidden (never seen
+            // on official yet), "can't find anything" and the question mark.
             var hidden = scriptedInstanceService.GetRun(character.MapInstance.MapInstanceId)?.SafeCircleIn(character.MapInstance.MapInstanceId);
             await character.MapInstance.SendPacketAsync(character.GenerateEff(SearchEffect));
-            if (hidden is { } cell && Math.Max(Math.Abs(character.PositionX - cell.X), Math.Abs(character.PositionY - cell.Y)) <= FindsWithin)
+            if (hidden is { } cell && Math.Sqrt(Math.Pow(character.PositionX - cell.X, 2) + Math.Pow(character.PositionY - cell.Y, 2)) <= FindsWithin)
             {
-                await character.SendPacketAsync(character.GenerateSayi(FoundLine, Game18NConstString.TheresASafeCircleHere));
+                await character.MapInstance.SendPacketAsync(character.GenerateSayi(FoundLine, Game18NConstString.TheresASafeCircleHere));
+                await character.SendPacketAsync(character.GenerateEff(FoundEffect));
                 await character.MapInstance.SendPacketAsync(SafeCircle.Shown(SafeCircle.Found, cell.X, cell.Y));
+            }
+            else if (hidden is { } far)
+            {
+                await character.SendPacketAsync(SafeCircleHintPacket.Towards(character.PositionX, character.PositionY, far.X, far.Y));
             }
             else
             {
