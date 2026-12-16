@@ -251,8 +251,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                     await scriptedInstanceService.DisposeIfEmptyAsync(abandonedRun);
                 }
 
-                character.Group.LeaveGroup(character);
-                character.Group.JoinGroup(character);
+                character.Group.Rejoin(character);
 
                 var fairy = character.InventoryService.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
                 var group = character.Group;

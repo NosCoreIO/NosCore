@@ -116,6 +116,30 @@ namespace NosCore.GameObject.Services.GroupService
                 new Tuple<int, PlayerComponentBundle>(Interlocked.Increment(ref _lastId), player));
         }
 
+        // A member who changes map is told again under its new bundle, but keeps the place of its joining:
+        // the leader who walks through a portal stays the leader.
+        public void Rejoin(PlayerComponentBundle player)
+        {
+            var key = new Tuple<VisualType, long>(player.VisualType, player.VisualId);
+            if (!TryGetValue(key, out var held))
+            {
+                JoinGroup(player);
+                return;
+            }
+
+            if (held.Item2.Channel != null)
+            {
+                Sessions.Remove(held.Item2.Channel);
+            }
+
+            if (player.Channel != null)
+            {
+                Sessions.Add(player.Channel);
+            }
+
+            this[key] = new Tuple<int, PlayerComponentBundle>(held.Item1, player);
+        }
+
         public void LeaveGroup(PlayerComponentBundle player)
         {
             if (player.Channel != null)

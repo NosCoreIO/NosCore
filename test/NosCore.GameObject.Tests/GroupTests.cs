@@ -105,6 +105,29 @@ namespace NosCore.GameObject.Tests
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TheLeaderWhoChangesMapStaysTheLeader()
+        {
+            await new Spec("The leader who changes map keeps the place of its joining and stays the leader")
+                .GivenAsync(AFullGroupWithALeader)
+                .When(TheLeaderChangesMap)
+                .Then(TheFirstToJoinShouldStillLead)
+                .ExecuteAsync();
+        }
+
+        private void TheLeaderChangesMap()
+        {
+            Group.Rejoin(Sessions[0].Character);
+        }
+
+        private void TheFirstToJoinShouldStillLead()
+        {
+            Assert.AreEqual(Sessions.Count, Group.Count);
+            Assert.IsTrue(Group.IsGroupLeader(Sessions[0].Character.VisualId));
+            CollectionAssert.AreEqual(Sessions.Select(s => s.Character.VisualId).ToList(),
+                Group.MembersInJoiningOrder.Select(m => m.VisualId).ToList());
+        }
+
         private async Task ASinglePlayerJoins()
         {
             var session = await CreateCharacterAsync();
