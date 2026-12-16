@@ -518,7 +518,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Skill = MakeSkill() with { BCards = new[] { PercentOfHp(50) } }
             });
 
-            leech.Verify(l => l.ApplyAsync(attacker, 510), Times.Once);
+            leech.Verify(l => l.ApplyAsync(attacker, 500), Times.Once);
         }
 
         [TestMethod]
@@ -574,8 +574,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ThePercentageComesOffTheMaximumAndNotTheCurrentHp()
         {
-            // Half of the maximum is 500. Off the current 600 it would be 300, and the target
-            // would end at 290 instead of 90.
+            // Half of the maximum is 500, and it is the whole blow: the 10 rolled do not land on
+            // top. Off the current 600 it would be 300, and the target would end at 300.
             var target = Fighter(600, maxHp: 1000);
             var attacker = Fighter();
 
@@ -584,7 +584,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 Skill = MakeSkill() with { BCards = new[] { PercentOfHp(50) } }
             });
 
-            Assert.AreEqual(90, target.Hp);
+            Assert.AreEqual(100, target.Hp);
         }
 
         [TestMethod]
@@ -605,14 +605,13 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var target = Fighter(1000, maxHp: 1000);
             var attacker = Fighter();
 
-            // One point of ordinary damage, not zero: a blow that rolls zero is already a miss
-            // by the guard above, and the percentage rides along with a blow that landed.
+            // One point of ordinary damage, which the two shares replace.
             await QueueDealing(1).EnqueueAsync(Request(attacker, target) with
             {
                 Skill = MakeSkill() with { BCards = new[] { PercentOfHp(20), PercentOfHp(30) } }
             });
 
-            Assert.AreEqual(499, target.Hp);
+            Assert.AreEqual(500, target.Hp);
         }
 
         // It goes through the ordinary death rather than being floored short of it.
@@ -664,7 +663,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         };
 
         [TestMethod]
-        [DataRow((short)8, 299)]
+        [DataRow((short)8, 300)]
         [DataRow((short)7, 999)]
         public async Task TheFarStrikeTakesItsShareOnlyBeyondItsDistance(short distance, int hpLeft)
         {
@@ -680,7 +679,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        [DataRow((short)4, 299)]
+        [DataRow((short)4, 300)]
         [DataRow((short)5, 999)]
         public async Task TheCloseStrikeTakesItsShareOnlyWithinItsDistance(short distance, int hpLeft)
         {

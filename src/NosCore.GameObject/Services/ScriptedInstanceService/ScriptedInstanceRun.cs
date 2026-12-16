@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Map;
 using NosCore.GameObject.Networking.ClientSession;
@@ -454,6 +455,19 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return room.SendPacketAsync(new RnscPacket { Score = 0 });
         }
 
+        public Task MonsterCastAsync(Guid mapInstanceId, short vNum, short skill)
+        {
+            return RunAsync(async () =>
+            {
+                if (RoomOf(mapInstanceId) is not { } room || EndState != null || _abandoned)
+                {
+                    return;
+                }
+
+                await CallScriptAsync(run => _script.OnMonsterCast(run, room, vNum, skill));
+            });
+        }
+
         public Task ItemCollectedAsync(Guid mapInstanceId, short vNum, short amount)
         {
             return RunAsync(async () =>
@@ -841,6 +855,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
                     monster.DeathStep = spawn.OnDeath;
                     monster.IsTarget = spawn.IsTarget;
+                    monster.NeverStrikes = npcMonster.BasicHitChance == 0;
                     if (spawn.Dialog != 0)
                     {
                         monster.Dialog = spawn.Dialog;
@@ -1483,19 +1498,98 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     .Where(p => Math.Max(Math.Abs(p.PositionX - from.X), Math.Abs(p.PositionY - from.Y)) <= radius).ToList())
                 {
                     await player.TeleportAsync(to.X, to.Y);
-                    var mates = player.Mates.Values.Where(m => m.IsTeamMember && m.Entity is { } entity && entity.MapInstance == mapInstance);
-                    foreach (var (mate, mateX, mateY) in MatePlacement.Arrange(to.X, to.Y, mapInstance.Map, mates.ToList()))
+                    await BringMatesAsync(player, mapInstance, to);
+                }
+            }));
+        }
+
+        private static async Task BringMatesAsync(PlayerComponentBundle player, MapInstance mapInstance, Spot to)
+        {
+            var mates = player.Mates.Values.Where(m => m.IsTeamMember && m.Entity is { } entity && entity.MapInstance == mapInstance);
+            foreach (var (mate, mateX, mateY) in MatePlacement.Arrange(to.X, to.Y, mapInstance.Map, mates.ToList()))
+            {
+                if (mate.Entity is { } entity)
+                {
+                    await entity.TeleportAsync(mateX, mateY);
+                }
+            }
+        }
+
+        public void Cast(int room, short vNum, short skill, Spot? spared = null)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, () =>
+            {
+                var order = new OrderedCastComponent(skill, spared is { } cell ? (cell.X, cell.Y) : null, true);
+                foreach (var monster in mapInstance.EnumerateMonsters().Where(m => m.VNum == vNum && m.IsAlive).ToList())
+                {
+                    if (monster.World.HasComponent<OrderedCastComponent>(monster.Entity))
                     {
-                        if (mate.Entity is { } entity)
-                        {
-                            await entity.TeleportAsync(mateX, mateY);
-                        }
+                        monster.World.SetComponent(monster.Entity, order);
+                    }
+                    else
+                    {
+                        monster.World.AddComponent(monster.Entity, order);
+                    }
+                }
+
+                return Task.CompletedTask;
+            }));
+        }
+
+        private readonly ConcurrentDictionary<Guid, Spot> _safeCircles = new();
+
+        public IDictionary<string, object> State { get; } = new ConcurrentDictionary<string, object>();
+
+        public void HideSafeCircle(int room, Spot at) => _safeCircles[_rooms[room].MapInstanceId] = at;
+
+        public void ClearSafeCircle(int room) => _safeCircles.TryRemove(_rooms[room].MapInstanceId, out _);
+
+        // The cell a dowsing rod finds on that map of the run, if one is hidden there.
+        public Spot? SafeCircleIn(Guid mapInstanceId) => _safeCircles.TryGetValue(mapInstanceId, out var at) ? at : null;
+
+        public void Heal(int room, short vNum)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, async () =>
+            {
+                foreach (var monster in mapInstance.EnumerateMonsters().Where(m => m.VNum == vNum && m.IsAlive).ToList())
+                {
+                    var healed = monster.MaxHp - monster.Hp;
+                    monster.Hp = monster.MaxHp;
+                    await mapInstance.SendPacketAsync(new RcPacket
+                    {
+                        VisualType = monster.VisualType,
+                        VisualId = monster.VisualId,
+                        HealAmount = healed,
+                        Unknown = 0
+                    });
+                    if (_bosses.ContainsKey((mapInstance, (int)monster.VisualId)))
+                    {
+                        await mapInstance.SendPacketAsync(monster.GenerateRboss());
                     }
                 }
             }));
         }
 
-        public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null)
+        public void SendOut(int room, Spot from, short radius)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(async () =>
+            {
+                foreach (var session in _sessionRegistry.GetClientSessionsByMapInstance(mapInstance.MapInstanceId)
+                    .Where(s => s.HasPlayerEntity
+                        && Math.Max(Math.Abs(s.Character.PositionX - from.X), Math.Abs(s.Character.PositionY - from.Y)) <= radius)
+                    .ToList())
+                {
+                    await _host.ReturnAsync(session);
+                }
+            });
+        }
+
+        public void AddLives(short lives) => _pending.Add(() => _host.LivesAddedAsync(this, lives));
+
+        public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null, bool withMates = false)
         {
             var mapInstance = _rooms[room];
             _pending.Add(() => OnRoom(mapInstance, async () =>
@@ -1506,6 +1600,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     var player = standing[_random.Next(0, standing.Count)];
                     standing.Remove(player);
                     await player.TeleportAsync(to.X, to.Y);
+                    if (withMates)
+                    {
+                        await BringMatesAsync(player, mapInstance, to);
+                    }
+
                     if (says is { } line)
                     {
                         await mapInstance.SendPacketAsync(player.GenerateSayi(SayColorType.Default, line));

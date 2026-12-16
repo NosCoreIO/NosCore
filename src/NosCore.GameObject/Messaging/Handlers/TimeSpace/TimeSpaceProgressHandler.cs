@@ -87,6 +87,18 @@ namespace NosCore.GameObject.Messaging.Handlers.TimeSpace
         }
 
         [UsedImplicitly]
+        public Task Handle(MonsterCastEvent evt)
+        {
+            if (evt.Caster.MapInstance is not { } mapInstance)
+            {
+                return Task.CompletedTask;
+            }
+
+            return scriptedInstanceService.GetRun(mapInstance.MapInstanceId)?.MonsterCastAsync(mapInstance.MapInstanceId,
+                evt.Caster.VNum, evt.SkillVnum) ?? Task.CompletedTask;
+        }
+
+        [UsedImplicitly]
         public Task Handle(ItemsReceivedEvent evt)
         {
             if (evt.PlayerHasLeft || evt.Character.MapInstance is not { } mapInstance)

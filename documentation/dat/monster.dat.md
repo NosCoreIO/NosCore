@@ -321,7 +321,7 @@
 | 30 | Parsed | RangeThreshold | Int16 | Range threshold for mode swap |
 | 31 | Parsed | CModeVNum | Int16 | c_mode vnum (transform target) |
 | 32 | Parsed | CellMinRange | Int16 | Minimum cells before the mode engages |
-| 33 | Parsed | Midgard | Int32 | Midgard-specific data |
+| 33 | Parsed | Midgard | Int32 | Positive on the Fafnir and Yertirand raids' monsters: the hits that kill it, each an equal share of its HP |
 | 33 | Parsed | OwnerBlessingCardId | Int16 | Negative on a pet: the card it grants its owner |
 
 ## NAME

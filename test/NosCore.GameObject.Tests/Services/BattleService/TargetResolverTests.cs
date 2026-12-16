@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
@@ -183,6 +184,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(1, targets.Count);
             Assert.AreEqual(weakest.VisualId, targets[0].VisualId);
+        }
+
+        [TestMethod]
+        public async Task AMonstersAreaStrikeAlsoLandsOnThePlayersPetsStandingInIt()
+        {
+            var monsters = SpawnMonsters((5, 6), (4, 6));
+            var monster = monsters[0];
+            var near = TestMates.Pet(_bystander.Character.CharacterId, vnum: 300);
+            _bystander.Character.Mates[near.MateTransportId] = near;
+            await near.SpawnAsync(_bystander.Character, _map, 6, 6, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            var far = TestMates.Pet(_caster.Character.CharacterId, vnum: 301);
+            _caster.Character.Mates[far.MateTransportId] = far;
+            await far.SpawnAsync(_caster.Character, _map, 15, 15, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+
+            var targets = _resolver.ResolveArea(monster, _map, 5, 6, AreaSkill());
+
+            CollectionAssert.AreEquivalent(new[] { _bystander.Character.VisualId, near.Entity.NotNull().VisualId },
+                targets.Select(t => t.VisualId).ToArray());
         }
 
         [TestMethod]

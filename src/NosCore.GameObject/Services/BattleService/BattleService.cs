@@ -139,6 +139,19 @@ namespace NosCore.GameObject.Services.BattleService
             await RevealAsync(origin);
             await summonService.SummonAlliesAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
+            if (StrikesAroundItself(origin, skill) && origin.MapInstance is { } around)
+            {
+                await StrikeAroundAsync(origin, around, skill);
+                return true;
+            }
+
+            if (skill.BCards.FirstOrDefault(b => b.Effect() == BCardEffect.AngerSkillAttackInRangeNotLocation) is { } sparing
+                && origin.MapInstance is { } swept)
+            {
+                await StrikeAllButAsync(origin, swept, skill, arguments.SparedCell, sparing.FirstData);
+                return true;
+            }
+
             var targets = targetResolver.Resolve(origin, target, skill);
             var explosion = PrepareExplosion(origin, skill);
             if (skill.HitsSeveral && arguments.ListedTargets is { Count: > 0 } listed)
@@ -331,6 +344,35 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
+            await StrikeAroundAsync(origin, mapInstance, skill);
+            return true;
+        }
+
+        // A monster's or NPC's own skill that strikes around it, such as a boss's sweep or a falling meteor:
+        // its cast is aimed at a target, but the blow lands on everyone within the skill's area around the
+        // caster, the aimed target only if it stands there too.
+        private static bool StrikesAroundItself(IAliveEntity origin, SkillInfo skill) =>
+            origin is MonsterComponentBundle or NpcComponentBundle
+            && skill.TargetType == SkillReach.SelfSkill && skill.HitsSeveral && !skill.SupportsItsSide;
+
+        // Type 82 subtype 1: everyone within the skill's range takes the blow, which costs them all their HP, but
+        // those standing within the first value of the spared cell.
+        private async Task StrikeAllButAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill,
+            (short X, short Y)? spared, int sparedRadius)
+        {
+            var targets = targetResolver.ResolveAround(origin, mapInstance, skill.Range)
+                .Where(t => spared is not { } cell || Math.Max(Math.Abs(t.PositionX - cell.X), Math.Abs(t.PositionY - cell.Y)) > sparedRadius)
+                .ToList();
+            await StrikeAsync(origin, mapInstance, skill, targets);
+        }
+
+        // The caster marks itself, then every enemy within the skill's area around it takes the blow.
+        private Task StrikeAroundAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill) =>
+            StrikeAsync(origin, mapInstance, skill,
+                targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill));
+
+        private async Task StrikeAsync(IAliveEntity origin, MapInstance mapInstance, SkillInfo skill, IReadOnlyList<IAliveEntity> targets)
+        {
             await mapInstance.SendPacketAsync(new SuPacket
             {
                 VisualType = origin.VisualType,
@@ -348,14 +390,14 @@ namespace NosCore.GameObject.Services.BattleService
                 TargetCurrentHp = origin.Hp,
                 TargetMaxHp = origin.MaxHp,
             });
-            var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
+            var explosion = PrepareExplosion(origin, skill);
             for (var i = 0; i < targets.Count; i++)
             {
                 await TryProcessHitAsync(origin, targets[i], skill, i == 0, HitPresentation.Area);
             }
 
+            await ExplodeAsync(origin, explosion);
             await FinishCastAsync(origin, skill);
-            return true;
         }
 
         // A skill aimed at the caster or a friendly player: a buff for them, a buff for everyone
@@ -861,6 +903,11 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             ScheduleCooldownReset(origin, skill);
+            if (origin is MonsterComponentBundle monster && skill.SkillVnum != 0)
+            {
+                await gameEvents.RaiseAsync(new MonsterCastEvent(monster, skill.SkillVnum));
+            }
+
             await DisappearAfterHittingAsync(origin);
         }
 

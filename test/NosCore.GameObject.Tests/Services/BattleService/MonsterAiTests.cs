@@ -861,6 +861,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             CastsSkill(503, Times.Exactly(2));
         }
 
+        // Officially Fafnir's next basic comes his 2.2 s cooldown after the last one landed, so
+        // 2.6 s after it was begun with its 0.4 s cast.
+        [TestMethod]
+        public async Task ABasicAttackWithACastWaitsItsCooldownFromTheBlowNotFromTheCast()
+        {
+            var skill = new SkillDto { SkillVNum = 503, CastId = 0, Range = 3, Cooldown = 10, CastTime = 4 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 503, IsBasicAttack = true }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 10);
+            PlacePlayer(4, 3);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(2000));
+            await ai.TickAsync(monster);
+            CastsSkill(503, Times.Once());
+
+            World.Clock.Advance(Duration.FromMilliseconds(400));
+            await ai.TickAsync(monster);
+            CastsSkill(503, Times.Exactly(2));
+        }
+
         [TestMethod]
         public async Task AMonsterThatCastASkillWaitsOutItsBasicCooldownBeforeAttackingAgain()
         {

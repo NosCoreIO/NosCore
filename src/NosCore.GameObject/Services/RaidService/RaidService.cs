@@ -727,6 +727,18 @@ namespace NosCore.GameObject.Services.RaidService
             }
         }
 
+        private static async Task LivesAddedAsync(RaidHost host, ScriptedInstanceRun run, short lives)
+        {
+            host.Lives += lives;
+            foreach (var session in run.Players().Where(s => s.HasPlayerEntity))
+            {
+                if (RoomOf(run, session) is { } room)
+                {
+                    await session.SendPacketAsync(Counters(host, run, room));
+                }
+            }
+        }
+
         private async Task GoalCountedAsync(ScriptedInstanceRun run, int room)
         {
             foreach (var session in run.Players().Where(s => s.HasPlayerEntity && RoomOf(run, s) == room))
@@ -1196,6 +1208,8 @@ namespace NosCore.GameObject.Services.RaidService
                 service.LockerChangedAsync(this, run, room);
 
             public Task GoalCountedAsync(ScriptedInstanceRun run, int room) => service.GoalCountedAsync(run, room);
+
+            public Task LivesAddedAsync(ScriptedInstanceRun run, short lives) => RaidService.LivesAddedAsync(this, run, lives);
 
             public bool AnnouncesLeverPulls => false;
         }

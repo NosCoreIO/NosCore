@@ -222,10 +222,25 @@ namespace NosCore.Instances.Tests
         public void Teleport(int room, Spot from, short radius, Spot to) =>
             Calls.Add($"teleport({room},{from.X},{from.Y},{radius}->{to.X},{to.Y})");
 
-        public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null) =>
-            Calls.Add(says is { } line
+        public void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null, bool withMates = false) =>
+            Calls.Add((says is { } line
                 ? $"teleportRandom({room},{count}->{to.X},{to.Y},{line})"
-                : $"teleportRandom({room},{count}->{to.X},{to.Y})");
+                : $"teleportRandom({room},{count}->{to.X},{to.Y})") + (withMates ? "+mates" : ""));
+
+        public IDictionary<string, object> State { get; } = new Dictionary<string, object>();
+
+        public void Cast(int room, short vNum, short skill, Spot? spared = null) =>
+            Calls.Add(spared is { } cell ? $"cast({room},{vNum},{skill},{cell.X},{cell.Y})" : $"cast({room},{vNum},{skill})");
+
+        public void Heal(int room, short vNum) => Calls.Add($"heal({room},{vNum})");
+
+        public void SendOut(int room, Spot from, short radius) => Calls.Add($"sendOut({room},{from.X},{from.Y},{radius})");
+
+        public void AddLives(short lives) => Calls.Add($"lives({lives})");
+
+        public void HideSafeCircle(int room, Spot at) => Calls.Add($"hideCircle({room},{at.X},{at.Y})");
+
+        public void ClearSafeCircle(int room) => Calls.Add($"clearCircle({room})");
 
         public void Say(int room, short vNum, Game18NConstString line) => Calls.Add($"say({room},{vNum},{line})");
 
@@ -1448,89 +1463,103 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[] { "unlock(1->2)", "succeed" }, run.Calls);
         }
 
-        [TestMethod]
-        public async Task FafnirDevoursTheRoomIntoHisMouthAtEachQuarterOfHisHp()
+        // A run whose Fafnir has just devoured: the teeth come a little later, so their step is run here.
+        private static async Task<(IInstanceScript Script, RecordingRun Run, List<MonsterSpawn> Teeth)> SwallowedAsync(int players = 4)
         {
             var script = await LoadAsync("raid-fafnir");
-            var run = new RecordingRun();
+            var run = new RecordingRun { Players = players };
             script.OnFirstEnter(run);
-            var fafnir = run.Summoned.Single(m => m.VNum == 2619);
+            script.OnMonsterCast(run, 2, 2619, 1479);
+            run.Scheduled.Single().Step(run);
+            run.Scheduled.RemoveAt(0);
+            var teeth = run.Summoned.Where(m => m.VNum is >= 2624 and <= 2627).ToList();
             run.Calls.Clear();
-
-            CollectionAssert.AreEqual(new byte[] { 80, 60, 40, 20 }, fafnir.OnHpBelow!.Select(t => t.Percent).ToArray());
-            fafnir.OnHpBelow![0].Step(run);
-
-            CollectionAssert.AreEqual(new[]
-            {
-                "teleport(2,88,66,146->10,16)", "summon(2,2627,2626,2625,2624,2624)", "roomClock(2,60s)"
-            }, run.Calls);
+            return (script, run, teeth);
         }
 
         [TestMethod]
-        public async Task BreakingThreeTeethSpitsTheTeamOutOfFafnirsMouth()
+        public async Task FafnirSwallowsAllButOnePlayerWithTheirPetsWhenHeDevours()
         {
             var script = await LoadAsync("raid-fafnir");
-            var run = new RecordingRun();
+            var run = new RecordingRun { Players = 4 };
             script.OnFirstEnter(run);
-            run.Summoned.Single(m => m.VNum == 2619).OnHpBelow![0].Step(run);
             run.Calls.Clear();
 
-            var teeth = run.Summoned.Where(m => m.VNum != 2619).ToList();
-            teeth[0].OnDeath!(run);
-            teeth[1].OnDeath!(run);
-            Assert.AreEqual(0, run.Calls.Count);
-            teeth[2].OnDeath!(run);
-            teeth[3].OnDeath!(run);
+            script.OnMonsterCast(run, 2, 2619, 1479);
+
+            CollectionAssert.AreEqual(new[] { "teleportRandom(2,3->10,16)+mates" }, run.Calls);
+            Assert.AreEqual(TimeSpan.FromSeconds(2.2), run.Scheduled.Single().At);
+        }
+
+        [TestMethod]
+        public async Task TheTeethComeWithTheMouthsMinute()
+        {
+            var (_, run, teeth) = await SwallowedAsync();
+
+            CollectionAssert.AreEqual(new short[] { 2627, 2626, 2625, 2624, 2624 }, teeth.Select(t => t.VNum).ToArray());
+            Assert.IsTrue(teeth.All(t => !t.IsHostile));
+            Assert.AreEqual(TimeSpan.FromSeconds(60), run.Scheduled.Single().At);
+        }
+
+        [TestMethod]
+        public async Task AllFiveTeethGiveTheTeamFiveLivesAndSendThemBack()
+        {
+            var (_, run, teeth) = await SwallowedAsync();
+
+            foreach (var tooth in teeth)
+            {
+                tooth.OnDeath!(run);
+            }
 
             CollectionAssert.AreEqual(new[]
             {
                 "stopRoomClock(2)", "dismiss(2,2627)", "dismiss(2,2626)", "dismiss(2,2625)", "dismiss(2,2624)",
-                "teleport(2,10,16,20->92,80)"
+                "lives(5)", "teleport(2,10,16,20->92,80)"
             }, run.Calls);
         }
 
         [TestMethod]
-        public async Task FafnirLetsTheTeamOutOfHisMouthAfterAMinuteWhateverTheTeeth()
+        public async Task ThreeTeethByTheEndOfTheMinuteSendTheTeamBackWithoutLives()
         {
-            var script = await LoadAsync("raid-fafnir");
-            var run = new RecordingRun();
-            script.OnFirstEnter(run);
-            run.Summoned.Single(m => m.VNum == 2619).OnHpBelow![0].Step(run);
-            run.Calls.Clear();
+            var (_, run, teeth) = await SwallowedAsync();
+            teeth[0].OnDeath!(run);
+            teeth[1].OnDeath!(run);
+            teeth[2].OnDeath!(run);
+            Assert.AreEqual(0, run.Calls.Count);
 
-            var (at, step) = run.Scheduled.Single();
-            step(run);
+            run.Scheduled.Single().Step(run);
 
-            Assert.AreEqual(TimeSpan.FromSeconds(60), at);
             CollectionAssert.Contains(run.Calls, "teleport(2,10,16,20->92,80)");
+            CollectionAssert.DoesNotContain(run.Calls, "lives(5)");
+            CollectionAssert.DoesNotContain(run.Calls, "heal(2,2619)");
         }
 
         [TestMethod]
-        public async Task FafnirAlsoDevoursHalfAMinuteAfterTheTeamWalksIn()
+        public async Task FewerThanThreeTeethHealFafnirAndHeKeepsThoseHeSwallowed()
         {
-            var script = await LoadAsync("raid-fafnir");
-            var run = new RecordingRun();
-            script.OnFirstEnter(run);
+            var (_, run, teeth) = await SwallowedAsync();
+            teeth[0].OnDeath!(run);
+            teeth[1].OnDeath!(run);
 
-            script.OnRoomEntered(run, 2);
+            run.Scheduled.Single().Step(run);
 
-            var (at, step) = run.Scheduled.Single();
-            Assert.AreEqual(TimeSpan.FromSeconds(30), at);
+            CollectionAssert.AreEqual(new[]
+            {
+                "stopRoomClock(2)", "dismiss(2,2627)", "dismiss(2,2626)", "dismiss(2,2625)", "dismiss(2,2624)",
+                "heal(2,2619)", "message(2,ItsSoDelicious)"
+            }, run.Calls);
+            var (at, step) = run.Scheduled.Last();
+            Assert.AreEqual(TimeSpan.FromSeconds(5), at);
             step(run);
-            CollectionAssert.Contains(run.Calls, "teleport(2,88,66,146->10,16)");
+            CollectionAssert.Contains(run.Calls, "sendOut(2,10,16,20)");
         }
 
         [TestMethod]
-        public async Task FafnirDoesNotDevourTheTeamAgainWhileItIsInHisMouth()
+        public async Task FafnirDoesNotDevourAgainWhileHisMouthIsFull()
         {
-            var script = await LoadAsync("raid-fafnir");
-            var run = new RecordingRun();
-            script.OnFirstEnter(run);
-            var fafnir = run.Summoned.Single(m => m.VNum == 2619);
-            fafnir.OnHpBelow![0].Step(run);
-            run.Calls.Clear();
+            var (script, run, _) = await SwallowedAsync();
 
-            fafnir.OnHpBelow![1].Step(run);
+            script.OnMonsterCast(run, 2, 2619, 1479);
 
             Assert.AreEqual(0, run.Calls.Count);
         }
@@ -1538,21 +1567,111 @@ namespace NosCore.Instances.Tests
         [TestMethod]
         public async Task TeethLeftFromAnEarlierDevourDoNotCountForTheNextOne()
         {
+            var (script, run, first) = await SwallowedAsync();
+            first[0].OnDeath!(run);
+            first[1].OnDeath!(run);
+            run.Scheduled.Single().Step(run);
+            run.Scheduled.Clear();
+            script.OnMonsterCast(run, 2, 2619, 1479);
+            run.Scheduled.Single().Step(run);
+            run.Calls.Clear();
+
+            first[2].OnDeath!(run);
+            first[3].OnDeath!(run);
+            first[4].OnDeath!(run);
+
+            Assert.AreEqual(0, run.Calls.Count);
+        }
+
+        [TestMethod]
+        public async Task WindPressureRaisesTheFireWall()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.Summoned.Clear();
+
+            script.OnMonsterCast(run, 2, 2619, 1480);
+
+            CollectionAssert.AreEqual(new[] { "79,90", "80,92", "83,92", "86,92", "89,92", "92,92", "94,90" },
+                run.Summoned.Select(m => $"{m.At.X},{m.At.Y}").ToArray());
+            Assert.IsTrue(run.Summoned.All(m => m.VNum == 2633));
+        }
+
+        [TestMethod]
+        public async Task DragonDreadBringsAStormOfShrinkingWaves()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.Summoned.Clear();
+
+            script.OnMonsterCast(run, 2, 2619, 1478);
+            var waves = new List<int>();
+            foreach (var (_, step) in run.Scheduled.ToList())
+            {
+                var before = run.Summoned.Count;
+                step(run);
+                waves.Add(run.Summoned.Count - before);
+            }
+
+            CollectionAssert.AreEqual(new[] { 17, 13, 9, 6, 4, 2 }, waves);
+            Assert.IsTrue(run.Summoned.All(m => m.VNum is 2637 or 2638));
+        }
+
+        [TestMethod]
+        public async Task OnlyFafnirsOwnCastsInHisLairCount()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.Calls.Clear();
+            run.Summoned.Clear();
+
+            script.OnMonsterCast(run, 2, 2637, 1485);
+            script.OnMonsterCast(run, 1, 2619, 1480);
+
+            Assert.AreEqual(0, run.Calls.Count + run.Summoned.Count + run.Scheduled.Count);
+        }
+
+        [TestMethod]
+        public async Task TheLairRainsMeteorsAndThePawsThrowRodsAndGold()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            run.Summoned.Clear();
+
+            script.OnRoomEntered(run, 2);
+            foreach (var (_, step) in run.Scheduled.ToList())
+            {
+                step(run);
+            }
+
+            Assert.AreEqual(2, run.Summoned.Count(m => m.VNum is 2637 or 2638));
+            Assert.AreEqual(2, run.Calls.Count(c => c == "throw(2,2)"));
+            Assert.AreEqual(3 + 3, run.Scheduled.Count);
+        }
+
+        [TestMethod]
+        public async Task FafnirBreathesAMinuteAfterEachThresholdSparingTheHiddenCircle()
+        {
             var script = await LoadAsync("raid-fafnir");
             var run = new RecordingRun();
             script.OnFirstEnter(run);
             var fafnir = run.Summoned.Single(m => m.VNum == 2619);
-            fafnir.OnHpBelow![0].Step(run);
-            var first = run.Summoned.Where(m => m.VNum != 2619).ToList();
-            first[0].OnDeath!(run);
-            first[1].OnDeath!(run);
-            run.Scheduled.Single().Step(run);
-            fafnir.OnHpBelow![1].Step(run);
             run.Calls.Clear();
 
-            first[2].OnDeath!(run);
+            CollectionAssert.AreEqual(new byte[] { 80, 60, 40, 20, 10 }, fafnir.OnHpBelow!.Select(t => t.Percent).ToArray());
+            fafnir.OnHpBelow![0].Step(run);
+            var circle = run.Calls.Single(c => c.StartsWith("hideCircle(2,"))["hideCircle(2,".Length..^1];
+            CollectionAssert.Contains(run.Calls, "message(2,IWillMeltYouAll)");
+            CollectionAssert.Contains(run.Calls, "roomClock(2,60s)");
 
-            Assert.AreEqual(0, run.Calls.Count);
+            var (at, step) = run.Scheduled.Single();
+            Assert.AreEqual(TimeSpan.FromSeconds(60), at);
+            step(run);
+            CollectionAssert.Contains(run.Calls, $"cast(2,2619,1477,{circle})");
         }
 
         [TestMethod]

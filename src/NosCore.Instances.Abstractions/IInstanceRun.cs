@@ -59,6 +59,10 @@ namespace NosCore.Instances.Abstractions
         // Time since the script started, which is when its first player finished entering.
         TimeSpan Elapsed { get; }
 
+        // What the script keeps about this run between triggers: one script object serves every run, and each trigger
+        // is handed a new view of it.
+        IDictionary<string, object> State { get; }
+
         // Runs the step once the script has been going for that long, unless the run has ended.
         void At(TimeSpan elapsed, Action<IInstanceRun> step);
 
@@ -167,9 +171,27 @@ namespace NosCore.Instances.Abstractions
         void Teleport(int room, Spot from, short radius, Spot to);
 
         // Moves that many of the room's players still on their feet, picked at random, to a cell of the same room,
-        // alone: their pets and partners stay where they are. Fewer move when fewer are standing. Each player moved
-        // says the line, when one is given.
-        void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null);
+        // alone unless withMates brings their pets and partners along. Fewer move when fewer are standing. Each
+        // player moved says the line, when one is given.
+        void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null, bool withMates = false);
+
+        // Has every living monster of that kind in the room cast that skill at its target on its next move, whatever
+        // its own chance of casting it. A skill that strikes everywhere but one location spares that spot.
+        void Cast(int room, short vNum, short skill, Spot? spared = null);
+
+        // A cell a dowsing rod finds in the room, such as the one a boss's breath spares, until it is cleared.
+        void HideSafeCircle(int room, Spot at);
+
+        void ClearSafeCircle(int room);
+
+        // Brings every living monster of that kind in the room back to its full HP.
+        void Heal(int room, short vNum);
+
+        // Sends the players standing within radius of the spot out of the instance, as if they had left it.
+        void SendOut(int room, Spot from, short radius);
+
+        // Gives the team more lives, for a raid that keeps a count of them.
+        void AddLives(short lives);
 
         // Every living monster of that kind in the room speaks the line.
         void Say(int room, short vNum, Game18NConstString line);
@@ -260,6 +282,9 @@ namespace NosCore.Instances.Abstractions
         void OnItemCollected(IInstanceRun run, int room, short vNum);
 
         void OnTimeout(IInstanceRun run);
+
+        // When a monster of the room has cast one of its own skills, after the blow has landed.
+        void OnMonsterCast(IInstanceRun run, int room, short vNum, short skill) { }
     }
 
     // Scripts subclass this so they only override the triggers they use.
@@ -284,5 +309,7 @@ namespace NosCore.Instances.Abstractions
         public virtual void OnItemCollected(IInstanceRun run, int room, short vNum) { }
 
         public virtual void OnTimeout(IInstanceRun run) { }
+
+        public virtual void OnMonsterCast(IInstanceRun run, int room, short vNum, short skill) { }
     }
 }

@@ -124,6 +124,12 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             return true;
         }
 
+        if (entity.MapInstance?.EcsWorld.TryGetComponent<OrderedCastComponent>(entity.Entity) is { Pending: true } order
+            && await CastOrderedAsync(entity, order))
+        {
+            return true;
+        }
+
         var target = CurrentTarget(entity);
         if (target == null && entity.IsHostile)
         {
@@ -167,6 +173,11 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
         var basic = BasicAttack(entity);
         var skill = (IsReady(entity, basic) ? PickSkill(entity) : null) ?? basic;
+        if (ReferenceEquals(skill, basic) && entity is MonsterComponentBundle { NeverStrikes: true })
+        {
+            return true;
+        }
+
         var distance = (int)distanceCalculator.GetDistance(
             (entity.PositionX, entity.PositionY),
             (target.PositionX, target.PositionY));
@@ -273,7 +284,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             return new ChosenSkill(
                 SkillVnum: BasicAttackKey,
                 CastId: dto.CastId,
-                SkillRange: Math.Max(1, (int)dto.Range),
+                SkillRange: Math.Max(Reach(dto), npcMonster.BasicRange),
                 CooldownMs: cooldownMs,
                 CastTimeMs: dto.CastTime * 100,
                 Skill: dto);
@@ -524,10 +535,12 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         if (skill.CastTimeMs > 0)
         {
             // The life loop must not wait out the cast: the monster stands still until the hit
-            // has resolved on its own.
+            // has resolved on its own. The cooldown runs from the blow, not from the start of the
+            // cast: officially Fafnir's next basic comes 2.2 s (his 11 fifths) after the last one
+            // landed, and 2.6 to 3.2 s after it was begun.
             if (cooldowns != null)
             {
-                Stamp(cooldowns.Value, skill, basic, now);
+                Stamp(cooldowns.Value, skill, basic, now.Plus(Duration.FromMilliseconds(skill.CastTimeMs)));
             }
 
             entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
@@ -555,6 +568,46 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     {
         cooldowns.NextUsableAt[skill.SkillVnum] = now.Plus(Duration.FromMilliseconds(skill.CooldownMs));
         cooldowns.NextUsableAt[basic.SkillVnum] = now.Plus(Duration.FromMilliseconds(basic.CooldownMs));
+    }
+
+    // A skill a script ordered is cast at the entity's target, or at whoever it would notice, as soon as there is one.
+    private async Task<bool> CastOrderedAsync(INonPlayableEntity entity, OrderedCastComponent order)
+    {
+        var map = entity.MapInstance;
+        if (map == null) return false;
+
+        var target = CurrentTarget(entity) ?? DetectNearbyEnemy(entity);
+        var dto = skillCatalog.GetSkill(order.SkillVNum);
+        if (target == null && dto != null)
+        {
+            return false;
+        }
+
+        map.EcsWorld.SetComponent(entity.Entity, order with { Pending = false });
+        if (dto == null || target == null)
+        {
+            return false;
+        }
+
+        var skill = new ChosenSkill(
+            SkillVnum: dto.SkillVNum,
+            CastId: dto.CastId,
+            SkillRange: Reach(dto),
+            CooldownMs: Math.Max(200, dto.Cooldown * 100),
+            CastTimeMs: dto.CastTime * 100,
+            Skill: dto,
+            SparedCell: order.SparedCell);
+        if (skill.CastTimeMs > 0)
+        {
+            entity.CastingUntil = Instant.MaxValue;
+            _ = HitAfterCastAsync(entity, target, skill);
+        }
+        else
+        {
+            await battleService.Hit(entity, target, Arguments(skill));
+        }
+
+        return true;
     }
 
     private async Task HitAfterCastAsync(INonPlayableEntity entity, IAliveEntity target, ChosenSkill skill)
@@ -680,7 +733,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         distanceCalculator.GetDistance((x, y), (from.PositionX, from.PositionY));
 
     private static HitArguments Arguments(ChosenSkill skill) =>
-        new() { SkillId = skill.CastId, Skill = skill.Skill, BasicAttack = skill.Skill == null };
+        new() { SkillId = skill.CastId, Skill = skill.Skill, BasicAttack = skill.Skill == null, SparedCell = skill.SparedCell };
 
     // A skill that only hands cards to the caster and its side is cast wherever the target is.
     // A self skill that strikes around the caster reaches as far as its area.
@@ -693,5 +746,6 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType,
             catalog.GetSkillBCards(dto.SkillVNum));
 
-    private sealed record ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);
+    private sealed record ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0,
+        (short X, short Y)? SparedCell = null);
 }

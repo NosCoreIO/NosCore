@@ -1,19 +1,55 @@
 using System.Linq;
 
-// The rooms, the start point, the lever, the portal, Fafnir's spot, the mouth and its five teeth follow packet traces
-// of the raid. The mouth is a walled pocket of Fafnir's own map: devour (at 80, 60, 40 and 20% and every few minutes)
-// sends everyone in the room there with their pets for 60 s, and breaking three teeth sends them back. Fafnir's
-// breaths, traps and meteors are not known well enough to be here, nor his healing when the mouth closes on them.
+// Greedy Fafnir, after packet traces of the official raid and the monsters' and skills' own data. Fafnir's skills, the
+// traps' strikes, their reach and their damage all come from the data: the script only says when the traps come, who
+// he swallows, what the mouth gives and where his breath spares.
+//
+// - Wind Pressure (1480) raises a wall of seven fire traps along the south of the lair.
+// - Dragon Dread (1478) brings a meteor storm, and two meteors fall every few seconds anyway.
+// - His paws keep throwing dowsing rods and gold into the lair.
+// - Devour (1479) swallows all but one of the players standing in the lair, with their pets, into his mouth for 60 s:
+//   five teeth broken give the team five lives, three or four send the players back, fewer heal him and he keeps them.
+// - At 80, 60, 40, 20 and 10% he breathes after a minute's red countdown, killing everyone but on a hidden safe
+//   circle that dowsing rods find.
 public class FafnirRaid : InstanceScript
 {
     private const short Fafnir = 2619;
     private const int Lever = 1;
-    private const int TeethToBreak = 3;
+
+    private const short WindPressure = 1480;
+    private const short DragonDread = 1478;
+    private const short Devour = 1479;
+    private const short Breath = 1477;
+
+    private const short FireTrap = 2633;
+    private const short SmallMeteor = 2637;
+    private const short BigMeteor = 2638;
+    private const short DowsingRod = 2458;
+    private const short Gold = 1046;
 
     private static readonly Spot Lair = new(88, 66);
     private static readonly Spot Mouth = new(10, 16);
     private static readonly Spot Back = new(92, 80);
-    // Each tooth dies to a set number of hits whatever their damage: monster.dat gives 40 to the small broken tooth up to 70 to a fang.
+
+    // Where the meteors fall, the paws throw and a breath may spare: the open floor of the lair, x 72 to 102, y 62 to 92.
+    private static readonly Spot Floor = new(87, 77);
+    private const short FloorRadius = 15;
+
+    // The two markers stand in the lair and the mouth for the whole raid and never act.
+    private static readonly MonsterSpawn[] Markers =
+    [
+        new(2628, new Spot(88, 67), IsHostile: false),
+        new(2629, new Spot(11, 12), IsHostile: false),
+    ];
+
+    // The fire wall stands on the same seven cells each time.
+    private static readonly Spot[] FireWall =
+    [
+        new(79, 90), new(80, 92), new(83, 92), new(86, 92), new(89, 92), new(92, 92), new(94, 90),
+    ];
+
+    // Each tooth dies to a set number of hits whatever their damage: monster.dat gives 40 to the small broken tooth
+    // up to 70 to a fang. Their data gives their basic attack no chance to hit: they never strike.
     private static readonly MonsterSpawn[] Teeth =
     [
         new(2627, new Spot(16, 6), IsHostile: false),
@@ -22,14 +58,36 @@ public class FafnirRaid : InstanceScript
         new(2624, new Spot(16, 13), IsHostile: false),
         new(2624, new Spot(6, 20), IsHostile: false),
     ];
+
+    // The teeth come and the mouth's clock starts a little after the players land in it.
+    private static readonly TimeSpan TeethAfter = TimeSpan.FromSeconds(2.2);
     private static readonly TimeSpan MouthTime = TimeSpan.FromSeconds(60);
-    private static readonly TimeSpan DevourEvery = TimeSpan.FromMinutes(3);
+    // Those he keeps leave the raid a few seconds after he has healed.
+    private static readonly TimeSpan KeptFor = TimeSpan.FromSeconds(5);
+    private const int TeethForLives = 5;
+    private const int TeethToGetOut = 3;
+    private const short LivesForAllTeeth = 5;
+
+    private static readonly TimeSpan BreathCountdown = TimeSpan.FromSeconds(60);
+    private static readonly byte[] BreathAt = [80, 60, 40, 20, 10];
+
+    // Two meteors fall together every two to four seconds, and a storm of shrinking waves follows Dragon Dread.
+    private static readonly TimeSpan[] MeteorGaps = [TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(2), TimeSpan.FromSeconds(4)];
+    private static readonly TimeSpan StormStart = TimeSpan.FromSeconds(1.5);
+    private static readonly TimeSpan StormWaveGap = TimeSpan.FromSeconds(2);
+    private static readonly int[] StormWaves = [17, 13, 9, 6, 4, 2];
+
+    // The paws throw from their two spots every three to six seconds.
+    private static readonly Spot[] Paws = [new(78, 70), new(99, 65)];
+    private const int ThrowSpread = 12;
+
+    private const string MouthKey = "mouth";
+    private const string BreathKey = "breath";
 
     private readonly int _corridor;
     private readonly int _lair;
 
-    // The run a script is handed is a new wrapper at each call, so a run's state cannot be kept against it: the mouth
-    // is open while the lair's clock runs, and what one devour has broken lives with the teeth it summoned.
+    // One devour's mouth: open until it closes, and how many teeth have broken in it.
     private sealed class Jaws
     {
         public bool Open = true;
@@ -55,23 +113,21 @@ public class FafnirRaid : InstanceScript
         run.StartClock(TimeSpan.FromHours(1));
         run.SpawnPortal(_corridor, new Spot(102, 86), _lair, new Spot(101, 83));
         run.PlaceButton(_corridor, Lever, new Spot(101, 91), 1000, 1045);
-        run.Summon(_lair, new MonsterSpawn(Fafnir, Lair, IsBoss: true, OnHpBelow:
-        [
-            new HpThreshold(80, Devour),
-            new HpThreshold(60, Devour),
-            new HpThreshold(40, Devour),
-            new HpThreshold(20, Devour),
-        ]));
+        run.Summon(_lair, Markers);
+        run.Summon(_lair, new MonsterSpawn(Fafnir, Lair, IsBoss: true,
+            OnHpBelow: BreathAt.Select(percent => new HpThreshold(percent, Breathe)).ToArray()));
     }
 
     public override void OnButtonUsed(IInstanceRun run, int room, int button) => run.UnlockPortal(_corridor, _lair);
 
-    // The run calls this once per room, the first time anyone walks in.
+    // The lair comes alive the first time anyone walks in.
     public override void OnRoomEntered(IInstanceRun run, int room)
     {
         if (room == _lair)
         {
-            DevourLater(run, TimeSpan.FromSeconds(30));
+            MeteorsLater(run, 0);
+            ThrowLater(run, 0);
+            ThrowLater(run, 1);
         }
     }
 
@@ -85,42 +141,89 @@ public class FafnirRaid : InstanceScript
 
     public override void OnTimeout(IInstanceRun run) => run.Fail();
 
-    private void DevourLater(IInstanceRun run, TimeSpan after) => run.At(run.Elapsed + after, r =>
+    public override void OnMonsterCast(IInstanceRun run, int room, short vNum, short skill)
     {
-        Devour(r);
-        DevourLater(r, DevourEvery);
+        if (vNum != Fafnir || room != _lair)
+        {
+            return;
+        }
+
+        switch (skill)
+        {
+            case WindPressure:
+                run.Summon(_lair, FireWall.Select(cell => new MonsterSpawn(FireTrap, cell)).ToArray());
+                break;
+            case DragonDread:
+                for (var wave = 0; wave < StormWaves.Length; wave++)
+                {
+                    var meteors = StormWaves[wave];
+                    run.At(run.Elapsed + StormStart + StormWaveGap * wave, r => DropMeteors(r, meteors));
+                }
+
+                break;
+            case Devour:
+                Swallow(run);
+                break;
+        }
+    }
+
+    private void DropMeteors(IInstanceRun run, int count)
+    {
+        for (var i = 0; i < count; i++)
+        {
+            run.Summon(_lair, new MonsterSpawn(i % 2 == 0 ? SmallMeteor : BigMeteor, run.RandomCell(_lair, Floor, FloorRadius)));
+        }
+    }
+
+    private void MeteorsLater(IInstanceRun run, int beat) => run.At(run.Elapsed + MeteorGaps[beat % MeteorGaps.Length], r =>
+    {
+        DropMeteors(r, 2);
+        MeteorsLater(r, Random.Shared.Next(MeteorGaps.Length));
     });
 
-    private void Devour(IInstanceRun run)
+    // Each paw throws one to three rods and one to three heaps of gold at a time.
+    private void ThrowLater(IInstanceRun run, int paw) => run.At(run.Elapsed + TimeSpan.FromSeconds(Random.Shared.Next(3, 7)), r =>
     {
-        if (run.RoomClockOf(_lair) != null)
+        r.Throw(_lair, Paws[paw], ThrowSpread,
+            new ItemPile(DowsingRod, (short)Random.Shared.Next(1, 4), 1),
+            new ItemPile(Gold, (short)Random.Shared.Next(1, 4), Random.Shared.Next(10, 16)));
+        ThrowLater(r, paw);
+    });
+
+    private void Swallow(IInstanceRun run)
+    {
+        if (run.State.TryGetValue(MouthKey, out var last) && ((Jaws)last).Open)
         {
             return;
         }
 
         var jaws = new Jaws();
-        run.Teleport(_lair, Lair, 146, Mouth);
-        run.Summon(_lair, Teeth.Select(t => t with
+        run.State[MouthKey] = jaws;
+        run.TeleportRandomPlayers(_lair, (short)Math.Max(1, run.PlayersIn(_lair) - 1), Mouth, withMates: true);
+        run.At(run.Elapsed + TeethAfter, r =>
         {
-            OnDeath = r =>
+            r.Summon(_lair, Teeth.Select(t => t with
             {
-                if (jaws.Open && ++jaws.Broken >= TeethToBreak)
+                OnDeath = rr =>
                 {
-                    Spit(r, jaws);
+                    if (jaws.Open && ++jaws.Broken >= TeethForLives)
+                    {
+                        Close(rr, jaws);
+                    }
                 }
-            }
-        }).ToArray());
-        run.StartRoomClock(_lair, MouthTime);
-        run.At(run.Elapsed + MouthTime, r =>
-        {
-            if (jaws.Open)
+            }).ToArray());
+            r.StartRoomClock(_lair, MouthTime);
+            r.At(r.Elapsed + MouthTime, rr =>
             {
-                Spit(r, jaws);
-            }
+                if (jaws.Open)
+                {
+                    Close(rr, jaws);
+                }
+            });
         });
     }
 
-    private void Spit(IInstanceRun run, Jaws jaws)
+    private void Close(IInstanceRun run, Jaws jaws)
     {
         jaws.Open = false;
         run.StopRoomClock(_lair);
@@ -129,7 +232,44 @@ public class FafnirRaid : InstanceScript
             run.Dismiss(_lair, vNum);
         }
 
-        run.Teleport(_lair, Mouth, 20, Back);
+        if (jaws.Broken >= TeethForLives)
+        {
+            run.AddLives(LivesForAllTeeth);
+        }
+
+        if (jaws.Broken >= TeethToGetOut)
+        {
+            run.Teleport(_lair, Mouth, 20, Back);
+            return;
+        }
+
+        run.Heal(_lair, Fafnir);
+        run.Message(_lair, Game18NConstString.ItsSoDelicious);
+        run.At(run.Elapsed + KeptFor, r => r.SendOut(_lair, Mouth, 20));
+    }
+
+    // He announces the breath, a rod can find the circle it will spare, and a minute later everyone off it burns.
+    private void Breathe(IInstanceRun run)
+    {
+        if (run.State.ContainsKey(BreathKey))
+        {
+            return;
+        }
+
+        var circle = run.RandomCell(_lair, Floor, FloorRadius);
+        run.State[BreathKey] = circle;
+        run.HideSafeCircle(_lair, circle);
+        run.Message(_lair, Game18NConstString.IWillMeltYouAll);
+        run.StartRoomClock(_lair, BreathCountdown);
+        run.At(run.Elapsed + BreathCountdown, r =>
+        {
+            r.Cast(_lair, Fafnir, Breath, circle);
+            r.At(r.Elapsed + TimeSpan.FromSeconds(3), rr =>
+            {
+                rr.ClearSafeCircle(_lair);
+                rr.State.Remove(BreathKey);
+            });
+        });
     }
 }
 

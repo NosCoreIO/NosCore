@@ -26,4 +26,7 @@ public record HitArguments()
     public SpPartnerRank PartnerSkillRank { get; set; }
 
     public IReadOnlyList<IAliveEntity>? ListedTargets { get; set; }
+
+    // The cell a skill that strikes everywhere but one location leaves alone.
+    public (short X, short Y)? SparedCell { get; set; }
 }

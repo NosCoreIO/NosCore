@@ -73,6 +73,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // The lives shown in the mission window. Null for a host with no window.
         int? MissionLives => null;
 
+        // The script gave the team more lives; a host that counts none ignores it.
+        Task LivesAddedAsync(ScriptedInstanceRun run, short lives) => Task.CompletedTask;
+
         // Whether the players leave the first room only once one of them confirms the start.
         bool AsksToStart => false;
 

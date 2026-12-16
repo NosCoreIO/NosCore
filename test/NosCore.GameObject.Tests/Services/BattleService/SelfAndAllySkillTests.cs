@@ -148,6 +148,41 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AMonstersStrikeAroundItselfMissesTheAimedTargetOutsideItsArea()
+        {
+            AMonsterAt_(10, 12);
+            _monsterSkill = new SkillDto { SkillVNum = 568, TargetType = 1, HitType = (byte)TargetHitType.SingleTargetHitCombo, TargetRange = 3, Range = 50 };
+            _skillResolver.Setup(r => r.Describe(_monsterSkill, It.IsAny<SpPartnerRank>())).Returns(new SkillInfo(
+                SkillVnum: 568, CastId: 0, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHitCombo, Range: 50, TargetRange: 3, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: Array.Empty<BCardDto>()));
+            _targetResolver.Setup(r => r.ResolveArea(_monsters[0], _map, 10, 12, It.IsAny<SkillInfo>()))
+                .Returns(new IAliveEntity[] { _ally.Character });
+
+            Assert.IsTrue(await _service.Hit(_monsters[0], _caster.Character, new HitArguments { Skill = _monsterSkill }));
+
+            CollectionAssert.AreEqual(new IAliveEntity[] { _ally.Character }, _hitEntities);
+        }
+
+        [TestMethod]
+        public async Task ABreathStrikesEveryoneInRangeButThoseOnTheSparedCell()
+        {
+            AMonsterAt_(10, 12);
+            var sweep = new BCardDto { Type = BCardType.CardType.AngerSkill, SubType = 11, FirstData = 1 };
+            _monsterSkill = new SkillDto { SkillVNum = 569, TargetType = 1, HitType = (byte)TargetHitType.SingleTargetHit, Range = 50 };
+            _skillResolver.Setup(r => r.Describe(_monsterSkill, It.IsAny<SpPartnerRank>())).Returns(new SkillInfo(
+                SkillVnum: 569, CastId: 0, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHit, Range: 50, TargetRange: 0, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: new[] { sweep }));
+            _targetResolver.Setup(r => r.ResolveAround(_monsters[0], _map, 50))
+                .Returns(new IAliveEntity[] { _caster.Character, _ally.Character });
+
+            await _service.Hit(_monsters[0], _caster.Character, new HitArguments { Skill = _monsterSkill, SparedCell = (13, 11) });
+
+            CollectionAssert.AreEqual(new IAliveEntity[] { _caster.Character }, _hitEntities);
+        }
+
         private readonly List<MonsterComponentBundle> _monsters = new();
         private readonly List<NosCore.Data.Dto.MapMonsterDto> _spawns = new();
         private SkillDto _monsterSkill;
@@ -173,6 +208,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             IAliveEntity monster = _monsters[0];
             IAliveEntity player = _caster.Character;
             _targetResolver.Setup(r => r.Resolve(monster, player, It.IsAny<SkillInfo>())).Returns(new[] { player });
+            // One that strikes around the monster lands on whoever stands in its area there.
+            _targetResolver.Setup(r => r.ResolveArea(monster, It.IsAny<MapInstance>(), It.IsAny<short>(), It.IsAny<short>(),
+                It.IsAny<SkillInfo>())).Returns(new[] { player });
         }
 
         private async Task TheFirstMonsterCastsItOnTheCasterAsync() =>

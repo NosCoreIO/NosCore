@@ -108,6 +108,9 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         foreach (var monster in mapInstance.EnumerateMonsters())
         {
             if (primaryTarget != null && monster.VisualId == primaryTarget.VisualId && monster.VisualType == primaryTarget.VisualType) continue;
+            // A monster's area spares itself and the monsters on its side.
+            if (monster.VisualType == attacker.VisualType && monster.VisualId == attacker.VisualId) continue;
+            if (attacker.VisualType != VisualType.Player && monster.FightsForPlayers() == attacker.FightsForPlayers()) continue;
             if (!BattleService.CanAttack(attacker, monster)) continue;
             if (IsHit(cells, cx, cy, monster.PositionX, monster.PositionY, range))
             {
@@ -119,12 +122,23 @@ public sealed class TargetResolver(ISessionRegistry sessionRegistry) : ITargetRe
         {
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
-            if (primaryTarget != null && player.VisualId == primaryTarget.VisualId && primaryTarget.VisualType == VisualType.Player) continue;
-            if (player.VisualId == attacker.VisualId && attacker.VisualType == VisualType.Player) continue;
-            if (!BattleService.CanAttack(attacker, player)) continue;
-            if (IsHit(cells, cx, cy, player.PositionX, player.PositionY, range))
+            var isPrimary = primaryTarget != null && player.VisualId == primaryTarget.VisualId && primaryTarget.VisualType == VisualType.Player;
+            var isAttacker = player.VisualId == attacker.VisualId && attacker.VisualType == VisualType.Player;
+            if (!isPrimary && !isAttacker && BattleService.CanAttack(attacker, player)
+                && IsHit(cells, cx, cy, player.PositionX, player.PositionY, range))
             {
                 results.Add(player);
+            }
+
+            // A player's partner and pet stand in the area as the player does.
+            foreach (var mate in player.Mates.Values)
+            {
+                if (mate.Entity is not { IsAlive: true } entity || !ReferenceEquals(entity.MapInstance, mapInstance)) continue;
+                if (primaryTarget != null && entity.VisualId == primaryTarget.VisualId && primaryTarget.VisualType == entity.VisualType) continue;
+                if (BattleService.CanAttack(attacker, entity) && IsHit(cells, cx, cy, entity.PositionX, entity.PositionY, range))
+                {
+                    results.Add(entity);
+                }
             }
         }
     }

@@ -200,6 +200,14 @@ public sealed class HitQueue(
                 damage = damage with { Damage = cap };
             }
 
+            // A share of the HP is the whole blow: Fafnir's 1481 shows the same 1749 on the same
+            // character every time officially, 11 % of its HP and nothing rolled on top.
+            if (!debuffOnly && damage.HitMode != SuPacketHitMode.Miss
+                && PercentageHpLoss(request.Origin, target, request.Skill.BCards) is > 0 and var share)
+            {
+                damage = damage with { Damage = share, OnyxDragon = false };
+            }
+
             if (damage.HitMode == SuPacketHitMode.Miss || (damage.Damage <= 0 && !debuffOnly))
             {
                 if (damage.HitMode == SuPacketHitMode.Miss)
@@ -212,7 +220,6 @@ public sealed class HitQueue(
                 return;
             }
 
-            // Damage proportional to HP rather than to the stats, on top of the blow.
             var hpBefore = target.Hp;
             var absorbed = debuffOnly ? null : damageAbsorptionService.Absorb(target, damage.Damage);
             if (absorbed != null)
@@ -223,7 +230,7 @@ public sealed class HitQueue(
             var onyxDamage = damage.OnyxDragon ? damage.Damage / 2 : 0;
             var hpDamage = absorbed ?? await manaShieldService.AbsorbAsync(target,
                 debuffOnly ? damage.Damage : await magicArmourService.AbsorbAsync(target, damage.Damage));
-            var newHp = target.Hp - hpDamage - onyxDamage - PercentageHpLoss(request.Origin, target, request.Skill.BCards);
+            var newHp = target.Hp - hpDamage - onyxDamage;
             if (hpDamage < 0)
             {
                 newHp = Math.Min(newHp, Math.Max(target.Hp, target.MaxHp));
@@ -345,8 +352,8 @@ public sealed class HitQueue(
     ///
     /// Subtype 32 hits the caster instead and no skill declares it, so it is left out.
     ///
-    /// The loss can kill: it is part of the same subtraction as the blow, so the ordinary death
-    /// path handles it and nothing says the effect must leave its victim standing.
+    /// The loss is the whole blow, not something added to it, and it can kill through the
+    /// ordinary death path.
     /// </remarks>
     private static int PercentageHpLoss(IAliveEntity origin, IAliveEntity target, IReadOnlyList<BCardDto> bCards)
     {
@@ -358,6 +365,7 @@ public sealed class HitQueue(
             var percent = bCard.Effect() switch
             {
                 BCardEffect.RecoveryAndDamagePercentDecreaseEnemyHp => bCard.FirstData,
+                BCardEffect.AngerSkillAttackInRangeNotLocation => 100,
                 BCardEffect.BossMonstersSkillInflictDamageAfter when distance > bCard.FirstData => bCard.SecondData,
                 BCardEffect.FourthGlacernonFamilyRaidAllInFieldReceiveDamage when distance <= bCard.FirstData => bCard.SecondData,
                 _ => 0,
