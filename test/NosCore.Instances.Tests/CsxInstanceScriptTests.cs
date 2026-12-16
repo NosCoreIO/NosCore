@@ -227,6 +227,12 @@ namespace NosCore.Instances.Tests
                 ? $"teleportRandom({room},{count}->{to.X},{to.Y},{line})"
                 : $"teleportRandom({room},{count}->{to.X},{to.Y})") + (withMates ? "+mates" : ""));
 
+        public void Devour(int room, short vNum, short count, Spot to, int dialog, short card) =>
+            Calls.Add($"devour({room},{vNum},{count}->{to.X},{to.Y},{dialog},{card})");
+
+        public void CloseDevour(int room, Spot at, short radius) =>
+            Calls.Add($"closeDevour({room},{at.X},{at.Y},{radius})");
+
         public IDictionary<string, object> State { get; } = new Dictionary<string, object>();
 
         public void Cast(int room, short vNum, short skill, Spot? spared = null) =>
@@ -243,6 +249,10 @@ namespace NosCore.Instances.Tests
         public void AddLives(short lives) => Calls.Add($"lives({lives})");
 
         public void HideSafeCircle(int room, Spot at) => Calls.Add($"hideCircle({room},{at.X},{at.Y})");
+
+        public void OpenSafeCircle(int room) => Calls.Add($"openCircle({room})");
+
+        public void CloseSafeCircle(int room) => Calls.Add($"closeCircle({room})");
 
         public void ClearSafeCircle(int room) => Calls.Add($"clearCircle({room})");
 
@@ -277,6 +287,8 @@ namespace NosCore.Instances.Tests
             Calls.Add($"message({message}{string.Concat(arguments.Select(a => $",{a}"))})");
 
         public void Message(int room, Game18NConstString message) => Calls.Add($"message({room},{message})");
+
+        public void Announce(int room, Game18NConstString message) => Calls.Add($"announce({room},{message})");
 
         public void Message(int room, LanguageKey message, params object[] arguments) =>
             Calls.Add($"message({room},{message}{string.Concat(arguments.Select(a => $",{a}"))})");
@@ -1476,6 +1488,9 @@ namespace NosCore.Instances.Tests
             script.OnMonsterCast(run, 2, 2619, 1479);
             run.Scheduled.Single().Step(run);
             run.Scheduled.RemoveAt(0);
+            var closedAgain = run.Scheduled.Single(s => s.At == TimeSpan.FromSeconds(1.1));
+            run.Scheduled.Remove(closedAgain);
+            closedAgain.Step(run);
             var teeth = run.Summoned.Where(m => m.VNum is >= 2624 and <= 2627).ToList();
             run.Calls.Clear();
             return (script, run, teeth);
@@ -1491,8 +1506,25 @@ namespace NosCore.Instances.Tests
 
             script.OnMonsterCast(run, 2, 2619, 1479);
 
-            CollectionAssert.AreEqual(new[] { "teleportRandom(2,3->10,16)+mates" }, run.Calls);
+            CollectionAssert.AreEqual(new[] { "devour(2,2619,3->10,16,3150,641)" }, run.Calls);
             Assert.AreEqual(TimeSpan.FromSeconds(2.2), run.Scheduled.Single().At);
+        }
+
+        [TestMethod]
+        public async Task FafnirsDialogClosesForTheSwallowedAsTheTeethComeAndOnceMoreASecondLater()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun { Players = 4 };
+            script.OnFirstEnter(run);
+            script.OnMonsterCast(run, 2, 2619, 1479);
+            run.Calls.Clear();
+
+            run.Scheduled.Single().Step(run);
+            var closedAgain = run.Scheduled.Single(s => s.At == TimeSpan.FromSeconds(1.1));
+            closedAgain.Step(run);
+
+            Assert.AreEqual(2, run.Calls.Count(c => c == "closeDevour(2,10,16,20)"));
+            Assert.AreEqual("closeDevour(2,10,16,20)", run.Calls[0]);
         }
 
         [TestMethod]
@@ -1658,24 +1690,36 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task FafnirBreathesAMinuteAfterEachThresholdSparingTheHiddenCircle()
+        public async Task FafnirWarnsAtEachThresholdAndBreathesThreeSecondsLaterSparingTheCircleHiddenSinceTheStart()
         {
             var script = await LoadAsync("raid-fafnir");
             var run = new RecordingRun();
             script.OnFirstEnter(run);
             var fafnir = run.Summoned.Single(m => m.VNum == 2619);
+            // Hidden from the start: a rod can find it long before the first breath.
+            var circle = run.Calls.Single(c => c.StartsWith("hideCircle(2,"))["hideCircle(2,".Length..^1];
             run.Calls.Clear();
 
             CollectionAssert.AreEqual(new byte[] { 80, 60, 40, 20, 10 }, fafnir.OnHpBelow!.Select(t => t.Percent).ToArray());
             fafnir.OnHpBelow![0].Step(run);
-            var circle = run.Calls.Single(c => c.StartsWith("hideCircle(2,"))["hideCircle(2,".Length..^1];
-            CollectionAssert.Contains(run.Calls, "message(2,IWillMeltYouAll)");
-            CollectionAssert.Contains(run.Calls, "roomClock(2,60s)");
+            CollectionAssert.AreEqual(new[] { "announce(2,IWillMeltYouAll)" }, run.Calls);
 
-            var (at, step) = run.Scheduled.Single();
-            Assert.AreEqual(TimeSpan.FromSeconds(60), at);
-            step(run);
-            CollectionAssert.Contains(run.Calls, $"cast(2,2619,1477,{circle})");
+            var (at, breath) = run.Scheduled.Single();
+            Assert.AreEqual(TimeSpan.FromSeconds(3), at);
+            run.Scheduled.Clear();
+            breath(run);
+            CollectionAssert.AreEqual(new[] { "announce(2,IWillMeltYouAll)", $"cast(2,2619,1477,{circle})", "openCircle(2)" }, run.Calls);
+
+            // Another threshold while the breath is under way adds nothing.
+            fafnir.OnHpBelow![1].Step(run);
+            Assert.AreEqual(1, run.Scheduled.Count);
+
+            var (closeAt, close) = run.Scheduled.Single();
+            Assert.AreEqual(TimeSpan.FromSeconds(3), closeAt);
+            run.Calls.Clear();
+            close(run);
+            Assert.AreEqual("closeCircle(2)", run.Calls[0]);
+            Assert.IsTrue(run.Calls[1].StartsWith("hideCircle(2,"));
         }
 
         [TestMethod]

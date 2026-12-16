@@ -57,6 +57,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         Task TickAsync(ScriptedInstanceRun run) => Task.CompletedTask;
 
+        // Puts a card's effect on a player of the run, as a script verb asks; a host without cards gives none.
+        Task AfflictAsync(PlayerComponentBundle player, short cardId) => Task.CompletedTask;
+
         // Every tick from the start, including after the run has ended while its players wait to be sent back.
         Task HudTickAsync(ScriptedInstanceRun run) => Task.CompletedTask;
 

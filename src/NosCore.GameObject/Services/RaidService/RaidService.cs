@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Services.RaidService
             ISessionRegistry sessionRegistry, ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService,
             IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
-            IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
+            ICardCatalog cardCatalog, IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
             IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistHub blacklistHub,
             IEquipmentStatsService equipmentStatsService)
         : IRaidService
@@ -1168,6 +1168,11 @@ namespace NosCore.GameObject.Services.RaidService
         private static Task MessageAsync(ClientSession session, Game18NConstString message) =>
             session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, message));
 
+        private Task AfflictAsync(PlayerComponentBundle player, short cardId) =>
+            cardCatalog.GetCard(cardId) is { } card
+                ? buffService.ApplyAsync(player, card, cardCatalog.GetCardBCards(cardId), null)
+                : Task.CompletedTask;
+
         private sealed class RaidHost(RaidService service, Group team, ScriptedInstance raid) : IInstanceRunHost
         {
             public Group Team => team;
@@ -1204,6 +1209,8 @@ namespace NosCore.GameObject.Services.RaidService
                 service.FellAsync(this, run, player);
 
             public Task TickAsync(ScriptedInstanceRun run) => service.ReviveDueAsync(this, run);
+
+            public Task AfflictAsync(PlayerComponentBundle player, short cardId) => service.AfflictAsync(player, cardId);
 
             public Task HudTickAsync(ScriptedInstanceRun run) => service.ShowMemberStatsAsync(this, run);
 

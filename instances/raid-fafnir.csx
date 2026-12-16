@@ -9,8 +9,9 @@ using System.Linq;
 // - His paws keep throwing dowsing rods and gold into the lair.
 // - Devour (1479) swallows all but one of the players standing in the lair, with their pets, into his mouth for 60 s:
 //   five teeth broken give the team five lives, three or four send the players back, fewer heal him and he keeps them.
-// - At 80, 60, 40, 20 and 10% he breathes after a minute's red countdown, killing everyone but on a hidden safe
-//   circle that dowsing rods find.
+// - A safe circle is hidden in the lair from the start; a dowsing rod used on it shows it to the whole lair. At 80, 60,
+//   40, 20 and 10% he warns ("I will melt you all!") and breathes three seconds later, killing everyone but on that
+//   circle, which opens as he does; three seconds on it closes and another one is hidden.
 public class FafnirRaid : InstanceScript
 {
     private const short Fafnir = 2619;
@@ -61,8 +62,14 @@ public class FafnirRaid : InstanceScript
         new(2624, new Spot(6, 20), IsHostile: false),
     ];
 
-    // The teeth come and the mouth's clock starts a little after the players land in it.
+    // The teeth come and the mouth's clock starts a little after the players land in it, as the dialog Fafnir opens
+    // on those he swallows (3150, the client shutting its windows and dropping its selection for it) closes; it
+    // closes once more a second later. They are slowed (card 641) for the minute in the mouth.
     private static readonly TimeSpan TeethAfter = TimeSpan.FromSeconds(2.2);
+    private static readonly TimeSpan ClosedAgainAfter = TimeSpan.FromSeconds(1.1);
+    private const int SwallowDialog = 3150;
+    private const short Swallowed = 641;
+    private const short MouthRadius = 20;
     private static readonly TimeSpan MouthTime = TimeSpan.FromSeconds(60);
     // Those he keeps leave the raid a few seconds after he has healed.
     private static readonly TimeSpan KeptFor = TimeSpan.FromSeconds(5);
@@ -70,7 +77,10 @@ public class FafnirRaid : InstanceScript
     private const int TeethToGetOut = 3;
     private const short LivesForAllTeeth = 5;
 
-    private static readonly TimeSpan BreathCountdown = TimeSpan.FromSeconds(60);
+    // The warning, the breath and the circle closing again, as the official raid sends them (2026-12-08 and 12-14:
+    // msgi 3 2289, the circle opening with the deaths three seconds later, gone three seconds after).
+    private static readonly TimeSpan BreathAfterWarning = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan CircleOpenFor = TimeSpan.FromSeconds(3);
     private static readonly byte[] BreathAt = [80, 60, 40, 20, 10];
 
     // Two meteors fall together every two to four seconds, and a storm of shrinking waves follows Dragon Dread.
@@ -85,6 +95,7 @@ public class FafnirRaid : InstanceScript
 
     private const string MouthKey = "mouth";
     private const string BreathKey = "breath";
+    private const string CircleKey = "circle";
 
     private readonly int _corridor;
     private readonly int _lair;
@@ -122,6 +133,16 @@ public class FafnirRaid : InstanceScript
         run.Summon(_lair, Markers);
         run.Summon(_lair, new MonsterSpawn(Fafnir, Lair, IsBoss: true,
             OnHpBelow: BreathAt.Select(percent => new HpThreshold(percent, Breathe)).ToArray()));
+        HideCircle(run);
+    }
+
+    // The circle the next breath spares: there from the start, and again after each breath (official, 2026-12-08: a
+    // rod found it at 97 %, the 80 % breath spared that cell, and the next rod found another).
+    private void HideCircle(IInstanceRun run)
+    {
+        var circle = run.RandomCell(_lair, Floor, FloorRadius);
+        run.State[CircleKey] = circle;
+        run.HideSafeCircle(_lair, circle);
     }
 
     public override void OnButtonUsed(IInstanceRun run, int room, int button) => run.UnlockPortal(_corridor, _lair);
@@ -206,9 +227,11 @@ public class FafnirRaid : InstanceScript
 
         var jaws = new Jaws();
         run.State[MouthKey] = jaws;
-        run.TeleportRandomPlayers(_lair, (short)Math.Max(1, run.PlayersIn(_lair) - 1), Mouth, withMates: true);
+        run.Devour(_lair, Fafnir, (short)Math.Max(1, run.PlayersIn(_lair) - 1), Mouth, SwallowDialog, Swallowed);
         run.At(run.Elapsed + TeethAfter, r =>
         {
+            r.CloseDevour(_lair, Mouth, MouthRadius);
+            r.At(r.Elapsed + ClosedAgainAfter, rr => rr.CloseDevour(_lair, Mouth, MouthRadius));
             r.Summon(_lair, Teeth.Select(t => t with
             {
                 OnDeath = rr =>
@@ -255,26 +278,26 @@ public class FafnirRaid : InstanceScript
         run.At(run.Elapsed + KeptFor, r => r.SendOut(_lair, Mouth, 20));
     }
 
-    // He announces the breath, a rod can find the circle it will spare, and a minute later everyone off it burns.
+    // He warns, and three seconds later everyone off the hidden circle burns; the circle shows as he breathes, then
+    // closes and another is hidden.
     private void Breathe(IInstanceRun run)
     {
-        if (run.State.ContainsKey(BreathKey))
+        if (run.State.ContainsKey(BreathKey) || !run.State.TryGetValue(CircleKey, out var hidden) || hidden is not Spot circle)
         {
             return;
         }
 
-        var circle = run.RandomCell(_lair, Floor, FloorRadius);
-        run.State[BreathKey] = circle;
-        run.HideSafeCircle(_lair, circle);
-        run.Message(_lair, Game18NConstString.IWillMeltYouAll);
-        run.StartRoomClock(_lair, BreathCountdown);
-        run.At(run.Elapsed + BreathCountdown, r =>
+        run.State[BreathKey] = true;
+        run.Announce(_lair, Game18NConstString.IWillMeltYouAll);
+        run.At(run.Elapsed + BreathAfterWarning, r =>
         {
             r.Cast(_lair, Fafnir, Breath, circle);
-            r.At(r.Elapsed + TimeSpan.FromSeconds(3), rr =>
+            r.OpenSafeCircle(_lair);
+            r.At(r.Elapsed + CircleOpenFor, rr =>
             {
-                rr.ClearSafeCircle(_lair);
+                rr.CloseSafeCircle(_lair);
                 rr.State.Remove(BreathKey);
+                HideCircle(rr);
             });
         });
     }

@@ -1545,6 +1545,24 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public void ClearSafeCircle(int room) => _safeCircles.TryRemove(_rooms[room].MapInstanceId, out _);
 
+        public void OpenSafeCircle(int room)
+        {
+            var mapInstance = _rooms[room];
+            if (SafeCircleIn(mapInstance.MapInstanceId) is not { } at)
+            {
+                return;
+            }
+
+            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketAsync(SafeCircle.Shown(SafeCircle.Open, at.X, at.Y))));
+        }
+
+        public void CloseSafeCircle(int room)
+        {
+            var mapInstance = _rooms[room];
+            ClearSafeCircle(room);
+            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketAsync(SafeCircle.Gone(SafeCircle.Open))));
+        }
+
         // The cell a dowsing rod finds on that map of the run, if one is hidden there.
         public Spot? SafeCircleIn(Guid mapInstanceId) => _safeCircles.TryGetValue(mapInstanceId, out var at) ? at : null;
 
@@ -1624,6 +1642,72 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     {
                         await mapInstance.SendPacketAsync(player.GenerateSayi(SayColorType.Default, line));
                     }
+                }
+            }));
+        }
+
+        // Before the swallow the client's screen darkens (guri 37 2) and the monster's dialog opens; when it closes
+        // the screen comes back (guri 37 3) after a guri 36 whose number differs from swallow to swallow.
+        private const GuriPacketType DevourScreen = (GuriPacketType)37;
+        private const GuriPacketType DevourView = (GuriPacketType)36;
+        private const uint ScreenDark = 2;
+        private const uint ScreenBack = 3;
+
+        public void Devour(int room, short vNum, short count, Spot to, int dialog, short card)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, async () =>
+            {
+                var monsters = mapInstance.EnumerateMonsters().Where(m => m.VNum == vNum && m.IsAlive).ToList();
+                if (monsters.Count == 0)
+                {
+                    return;
+                }
+
+                var monster = monsters[0];
+
+                var standing = PlayersOf(mapInstance).Where(p => p.IsAlive).ToList();
+                var swallowed = new List<PlayerComponentBundle>();
+                while (swallowed.Count < count && standing.Count > 0)
+                {
+                    var player = standing[_random.Next(0, standing.Count)];
+                    standing.Remove(player);
+                    swallowed.Add(player);
+                }
+
+                foreach (var player in swallowed)
+                {
+                    await player.SendPacketAsync(new GuriPacket { Type = DevourScreen, Argument = ScreenDark });
+                    await player.SendPacketAsync(new NpcReqPacket { Type = VisualType.Monster, TargetId = monster.VisualId, Data = dialog });
+                }
+
+                foreach (var player in swallowed)
+                {
+                    await player.TeleportAsync(to.X, to.Y);
+                    await _host.AfflictAsync(player, card);
+                    foreach (var mate in player.Mates.Values.Where(m => m.IsTeamMember && m.Entity is { } entity && entity.MapInstance == mapInstance).ToList())
+                    {
+                        if (mate.Entity is { } entity)
+                        {
+                            await entity.TeleportAsync(to.X, to.Y);
+                        }
+                    }
+                }
+            }));
+        }
+
+        public void CloseDevour(int room, Spot at, short radius)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, async () =>
+            {
+                var view = (uint)_random.Next(1, short.MaxValue);
+                foreach (var player in PlayersOf(mapInstance)
+                    .Where(p => Math.Max(Math.Abs(p.PositionX - at.X), Math.Abs(p.PositionY - at.Y)) <= radius).ToList())
+                {
+                    await player.SendPacketAsync(new NpcReqPacket { Type = VisualType.Map, TargetId = -1, Data = null });
+                    await player.SendPacketAsync(new GuriPacket { Type = DevourView, Argument = view });
+                    await player.SendPacketAsync(new GuriPacket { Type = DevourScreen, Argument = ScreenBack });
                 }
             }));
         }
@@ -2072,6 +2156,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             _showingObjective.Remove(session.Character.CharacterId);
             return session.SendPacketAsync(new SinfoPacket { Message = string.Empty });
+        }
+
+        public void Announce(int room, Game18NConstString message)
+        {
+            var mapInstance = _rooms[room];
+            _pending.Add(() => OnRoom(mapInstance, () => mapInstance.SendPacketAsync(I18NPackets.Msgi(MessageType.Center, message))));
         }
 
         public void Message(int room, Game18NConstString message)

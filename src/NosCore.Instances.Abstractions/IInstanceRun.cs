@@ -175,6 +175,14 @@ namespace NosCore.Instances.Abstractions
         // player moved says the line, when one is given.
         void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null, bool withMates = false);
 
+        // A monster swallows players, as Fafnir does: its dialog opens on each of them (the client shuts its windows
+        // and drops its selection for it), they land with their pets and partners on that one cell and take the
+        // card's effect. Fewer go when fewer are standing; nothing happens when the monster is not there.
+        void Devour(int room, short vNum, short count, Spot to, int dialog, short card);
+
+        // The swallowing dialog closes again for the players standing around a cell.
+        void CloseDevour(int room, Spot at, short radius);
+
         // Has every living monster of that kind in the room cast that skill at its target on its next move, whatever
         // its own chance of casting it. A skill that strikes everywhere but one location spares that spot.
         void Cast(int room, short vNum, short skill, Spot? spared = null);
@@ -183,6 +191,12 @@ namespace NosCore.Instances.Abstractions
         void HideSafeCircle(int room, Spot at);
 
         void ClearSafeCircle(int room);
+
+        // The hidden circle shown to the room as the breath strikes on it (eff_g 821 9997 x y 0).
+        void OpenSafeCircle(int room);
+
+        // The opened circle taken down (eff_g 821 9997 0 0 1) and forgotten: the next one is still to be hidden.
+        void CloseSafeCircle(int room);
 
         // Brings every living monster of that kind in the room back to its full HP.
         void Heal(int room, short vNum);
@@ -248,6 +262,9 @@ namespace NosCore.Instances.Abstractions
 
         // Lines shown only to the players standing in one room, as a room's own events are.
         void Message(int room, Game18NConstString message);
+
+        // A line in the middle of the screen of the players standing in one room (msgi 3), as a boss's warnings are.
+        void Announce(int room, Game18NConstString message);
 
         void Message(int room, LanguageKey message, params object[] arguments);
 
