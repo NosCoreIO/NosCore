@@ -234,6 +234,8 @@ namespace NosCore.Instances.Tests
 
         public void Heal(int room, short vNum) => Calls.Add($"heal({room},{vNum})");
 
+        public void ForbidSkill(int room, short skillVNum) => Calls.Add($"forbid({room},{skillVNum})");
+
         public void BringEveryone(int fromRoom, int toRoom, Spot to) => Calls.Add($"bringEveryone({fromRoom},{toRoom},{to.X},{to.Y})");
 
         public void SendOut(int room, Spot from, short radius) => Calls.Add($"sendOut({room},{from.X},{from.Y},{radius})");
@@ -1674,6 +1676,17 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(TimeSpan.FromSeconds(60), at);
             step(run);
             CollectionAssert.Contains(run.Calls, $"cast(2,2619,1477,{circle})");
+        }
+
+        [TestMethod]
+        public async Task JajamarusMiniaturesCannotBeSummonedAnywhereInFafnirsRaid()
+        {
+            var script = await LoadAsync("raid-fafnir");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            CollectionAssert.IsSubsetOf(new[] { "forbid(1,887)", "forbid(2,887)" }, run.Calls);
         }
 
         [TestMethod]

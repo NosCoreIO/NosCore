@@ -224,6 +224,9 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public ConcurrentDictionary<int, MapButton> Buttons { get; } = new();
 
+        // Skills no player can cast on this map, such as Jajamaru's miniatures in Fafnir's raid.
+        public ConcurrentDictionary<short, byte> ForbiddenSkills { get; } = new();
+
         public bool ShopAllowed { get; }
 
         public int XpRate { get; set; }

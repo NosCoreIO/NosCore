@@ -91,6 +91,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASkillForbiddenOnTheMapEndsTheCastWithTheClientLine()
+        {
+            await new Spec("A skill the map forbids, such as Jajamaru's miniatures in Fafnir's raid, ends the cast and says it cannot be used here")
+                .Given(TheSkill_IsForbiddenOnTheMap, (short)887)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
+                .And(TheCannotUseSkillHereLineShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMagicAttackUnderAMagicBanEndsTheCastWithTheClientLine()
         {
             await new Spec("A magic skill cast under a card that forbids magic attacks ends the cast and says the skill cannot be used here")
@@ -206,6 +218,12 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheCasterCannotUse_(BCardEffect effect) =>
             _buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), effect)).Returns(true);
+
+        private void TheSkill_IsForbiddenOnTheMap(short vnum)
+        {
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { SkillVnum = vnum });
+            _caster.Character.MapInstance.ForbiddenSkills[vnum] = 0;
+        }
 
         private void TheSkillIsTheBasicAttack() =>
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { CastId = 0 });

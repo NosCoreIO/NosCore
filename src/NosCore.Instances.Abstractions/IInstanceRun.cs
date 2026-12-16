@@ -187,6 +187,9 @@ namespace NosCore.Instances.Abstractions
         // Brings every living monster of that kind in the room back to its full HP.
         void Heal(int room, short vNum);
 
+        // A skill no player can cast in the room: the cast is refused with "You cannot use this skill here".
+        void ForbidSkill(int room, short skillVNum);
+
         // Moves every player of one room, with their pets and partners, onto a cell of another room of the run,
         // as a raid team follows the first of them through a portal.
         void BringEveryone(int fromRoom, int toRoom, Spot to);

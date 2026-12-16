@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            if (IsKindDisabled(origin, skill))
+            if (IsKindDisabled(origin, skill) || IsForbiddenHere(origin, skill))
             {
                 await RefuseDisabledKindAsync(origin, arguments.SkillId);
                 return false;
@@ -282,7 +282,7 @@ namespace NosCore.GameObject.Services.BattleService
 
             var mapInstance = origin.MapInstance;
             var skill = CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
-            if (skill != null && IsKindDisabled(origin, skill))
+            if (skill != null && (IsKindDisabled(origin, skill) || IsForbiddenHere(origin, skill)))
             {
                 await RefuseDisabledKindAsync(origin, arguments.SkillId);
                 return false;
@@ -1022,6 +1022,9 @@ namespace NosCore.GameObject.Services.BattleService
             || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttackNegated);
 
         // Type 1 subtypes 2 to 4 each forbid one kind of attack.
+        private static bool IsForbiddenHere(IAliveEntity origin, SkillInfo skill) =>
+            origin is PlayerComponentBundle && origin.MapInstance?.ForbiddenSkills.ContainsKey(skill.SkillVnum) == true;
+
         private bool IsKindDisabled(IAliveEntity origin, SkillInfo skill) =>
             DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
             {

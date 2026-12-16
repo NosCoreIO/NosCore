@@ -1572,6 +1572,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
+        public void ForbidSkill(int room, short skillVNum) => _rooms[room].ForbiddenSkills[skillVNum] = 0;
+
         public void BringEveryone(int fromRoom, int toRoom, Spot to)
         {
             var (left, arrival) = (_rooms[fromRoom], _rooms[toRoom]);

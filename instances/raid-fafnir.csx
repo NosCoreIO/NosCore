@@ -15,6 +15,8 @@ public class FafnirRaid : InstanceScript
 {
     private const short Fafnir = 2619;
     private const int Lever = 1;
+    // Jajamaru's skill that summons his miniatures (Mini Jajamaru, 416) cannot be cast anywhere in the raid.
+    private const short JajamaruMiniatures = 887;
 
     private const short WindPressure = 1480;
     private const short DragonDread = 1478;
@@ -111,6 +113,10 @@ public class FafnirRaid : InstanceScript
     public override void OnFirstEnter(IInstanceRun run)
     {
         run.StartClock(TimeSpan.FromHours(1));
+        foreach (var room in new[] { _corridor, _lair })
+        {
+            run.ForbidSkill(room, JajamaruMiniatures);
+        }
         run.SpawnPortal(_corridor, new Spot(102, 86), _lair, new Spot(101, 83));
         run.PlaceButton(_corridor, Lever, new Spot(101, 91), 1000, 1045);
         run.Summon(_lair, Markers);
