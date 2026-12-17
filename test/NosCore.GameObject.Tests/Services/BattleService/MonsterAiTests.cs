@@ -919,6 +919,38 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SwingsAtThePlayer(Times.Never());
         }
 
+        // Officially each fire trap of Fafnir's wall goes off 1.0 to 2.6 s after it appears, not on its first moment.
+        [TestMethod]
+        public async Task ATrapThatGoesOffOnceWaitsBeforeItsStrike()
+        {
+            var catalog = new Mock<INpcCombatCatalog>();
+            catalog.Setup(c => c.GetSkills(1)).Returns(new List<NpcMonsterSkillDto>
+            {
+                new() { NpcMonsterVNum = 1, SkillVNum = 1487, IsBasicAttack = true }
+            });
+            catalog.Setup(c => c.GetSkillBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
+            catalog.Setup(c => c.GetNpcBCards(It.IsAny<short>())).Returns(new List<BCardDto>());
+            var random = new Mock<IRandomProvider>();
+            random.Setup(r => r.Next(0, 100)).Returns(50);
+            random.Setup(r => r.Next(600, 2201)).Returns(1400);
+            var ai = new MonsterAi(_battle.Object, _aggro,
+                World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
+                World.DistanceCalculator, catalog.Object, random.Object, _chatter.Object, World.Clock,
+                new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = 1487, Range = 3, Cooldown = 50 }]),
+                _buffs, NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
+            var trap = SpawnMonster(4, 1, m => { m.DisappearAfterHitting = true; m.CanWalk = false; m.BasicCooldown = 50; });
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(trap);
+            World.Clock.Advance(Duration.FromMilliseconds(1200));
+            await ai.TickAsync(trap);
+            CastsSkill(1487, Times.Never());
+
+            World.Clock.Advance(Duration.FromMilliseconds(200));
+            await ai.TickAsync(trap);
+            CastsSkill(1487, Times.Once());
+        }
+
         private MonsterAi AiWithSkill(SkillDto skill) =>
             AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum, Rate = 100 }]);
 

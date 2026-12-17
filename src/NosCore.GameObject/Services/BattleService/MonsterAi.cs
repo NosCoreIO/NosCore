@@ -171,6 +171,11 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             await chatter.ShoutAsync(entity);
         }
 
+        if (WaitsBeforeItsStrike(entity))
+        {
+            return true;
+        }
+
         var basic = BasicAttack(entity);
         var skill = (IsReady(entity, basic) ? PickSkill(entity) : null) ?? basic;
         if (ReferenceEquals(skill, basic) && entity is MonsterComponentBundle { NeverStrikes: true })
@@ -313,6 +318,25 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
     // The cooldown slot the basic attack is stamped under; no skill has vnum 0.
     private const short BasicAttackKey = 0;
+
+    // A trap that goes off once and vanishes (Fafnir's fire wall, 2633) does not strike on its first moment: officially
+    // (2026-12-17 and 12-18, 1055 traps) each of the seven goes off on its own 1.0 to 2.6 s after it appears, its
+    // 0.4 s cast included, never sooner than 0.74 s.
+    private const int TrapWaitFromMs = 600, TrapWaitToMs = 2200;
+
+    private bool WaitsBeforeItsStrike(INonPlayableEntity entity)
+    {
+        if (entity.NpcMonster is not { DisappearAfterHitting: true, CanWalk: false }
+            || entity.MapInstance?.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity) is not { } cooldowns
+            || cooldowns.NextUsableAt.ContainsKey(BasicAttackKey))
+        {
+            return false;
+        }
+
+        cooldowns.NextUsableAt[BasicAttackKey] =
+            clock.GetCurrentInstant().Plus(Duration.FromMilliseconds(random.Next(TrapWaitFromMs, TrapWaitToMs + 1)));
+        return true;
+    }
 
     private bool IsReady(INonPlayableEntity entity, ChosenSkill skill) =>
         entity.MapInstance?.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity) is not { } cooldowns
