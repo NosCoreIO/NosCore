@@ -7,7 +7,8 @@ using System.Linq;
 // - Wind Pressure (1480) raises a wall of seven fire traps along the south of the lair.
 // - Dragon Dread (1478) brings a meteor storm, and two meteors fall every few seconds anyway.
 // - His paws keep throwing dowsing rods and gold into the lair.
-// - Devour (1479) swallows all but one of the players standing in the lair, with their pets, into his mouth for 60 s:
+// - Devour (1479) swallows half to all but one of the players standing in the lair (official 2026-12-18, four players:
+//   two or three, wherever they stood), with their pets, into his mouth for 60 s; they come back out at (86, 88):
 //   five teeth broken give the team five lives, three or four send the players back, fewer heal him and he keeps them.
 // - A safe circle is hidden in the lair from the start; a dowsing rod used on it shows it to the whole lair. At 80, 60,
 //   40, 20 and 10% he warns ("I will melt you all!") and breathes three seconds later, killing everyone but on that
@@ -32,7 +33,7 @@ public class FafnirRaid : InstanceScript
 
     private static readonly Spot Lair = new(88, 66);
     private static readonly Spot Mouth = new(10, 16);
-    private static readonly Spot Back = new(92, 80);
+    private static readonly Spot Back = new(86, 88);
 
     // Where the meteors fall, the paws throw and a breath may spare: the open floor of the lair, x 72 to 102, y 62 to 92.
     private static readonly Spot Floor = new(87, 77);
@@ -244,7 +245,9 @@ public class FafnirRaid : InstanceScript
 
         var jaws = new Jaws();
         run.State[MouthKey] = jaws;
-        run.Devour(_lair, Fafnir, (short)Math.Max(1, run.PlayersIn(_lair) - 1), Mouth, SwallowDialog, Swallowed);
+        var players = run.PlayersIn(_lair);
+        var swallowed = Random.Shared.Next(Math.Max(1, players / 2), Math.Max(1, players - 1) + 1);
+        run.Devour(_lair, Fafnir, (short)swallowed, Mouth, SwallowDialog, Swallowed);
         run.At(run.Elapsed + TeethAfter, r =>
         {
             r.CloseDevour(_lair, Mouth, MouthRadius);

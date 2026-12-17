@@ -1501,7 +1501,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task FafnirSwallowsAllButOnePlayerWithTheirPetsWhenHeDevours()
+        public async Task FafnirSwallowsHalfToAllButOnePlayerWithTheirPetsWhenHeDevours()
         {
             var script = await LoadAsync("raid-fafnir");
             var run = new RecordingRun { Players = 4 };
@@ -1510,7 +1510,8 @@ namespace NosCore.Instances.Tests
 
             script.OnMonsterCast(run, 2, 2619, 1479);
 
-            CollectionAssert.AreEqual(new[] { "devour(2,2619,3->10,16,3150,641)" }, run.Calls);
+            // Official 2026-12-18, four players: two or three swallowed, wherever they stood.
+            CollectionAssert.Contains(new[] { "devour(2,2619,2->10,16,3150,641)", "devour(2,2619,3->10,16,3150,641)" }, run.Calls.Single());
             Assert.AreEqual(TimeSpan.FromSeconds(2.2), run.Scheduled.Single().At);
         }
 
@@ -1554,7 +1555,7 @@ namespace NosCore.Instances.Tests
             CollectionAssert.AreEqual(new[]
             {
                 "stopRoomClock(2)", "dismiss(2,2627)", "dismiss(2,2626)", "dismiss(2,2625)", "dismiss(2,2624)",
-                "lives(5)", "teleport(2,10,16,20->92,80)"
+                "lives(5)", "teleport(2,10,16,20->86,88)"
             }, run.Calls);
         }
 
@@ -1569,7 +1570,7 @@ namespace NosCore.Instances.Tests
 
             run.Scheduled.Single().Step(run);
 
-            CollectionAssert.Contains(run.Calls, "teleport(2,10,16,20->92,80)");
+            CollectionAssert.Contains(run.Calls, "teleport(2,10,16,20->86,88)");
             CollectionAssert.DoesNotContain(run.Calls, "lives(5)");
             CollectionAssert.DoesNotContain(run.Calls, "heal(2,2619)");
         }
