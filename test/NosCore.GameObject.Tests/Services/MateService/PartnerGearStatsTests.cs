@@ -1,0 +1,140 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.MateService;
+using NosCore.Packets.Enumerations;
+using NosCore.Tests.Shared;
+using Item = NosCore.GameObject.Services.ItemGenerationService.Item.Item;
+
+namespace NosCore.GameObject.Tests.Services.MateService
+{
+    [TestClass]
+    public class PartnerGearStatsTests
+    {
+        private const short Weapon = 990;
+        private const short Armour = 995;
+        private const short Gloves = 996;
+        private const short Card = 4818;
+
+        private TestWorld World;
+        private ClientSession _session;
+        private ItemGenerationService _items;
+        private GameObject.Services.MateService.Mate _partner;
+        private MateComponentBundle _entity;
+
+        [TestInitialize]
+        public async Task SetupAsync()
+        {
+            World = await TestWorld.CreateAsync();
+            _session = await World.CreateSessionAsync();
+            _items = World.CreateItemGenerator(new List<ItemDto>
+            {
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = Weapon, ItemType = ItemType.Weapon,
+                    EquipmentSlot = EquipmentType.MainWeapon, DamageMinimum = 40, DamageMaximum = 60, HitRate = 20
+                },
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = Armour, ItemType = ItemType.Armor,
+                    EquipmentSlot = EquipmentType.Armor, CloseDefence = 30, DistanceDefence = 25, MagicDefence = 15
+                },
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = Gloves, ItemType = ItemType.Fashion,
+                    EquipmentSlot = EquipmentType.Gloves, WaterResistance = 84
+                },
+                new Item
+                {
+                    Type = NoscorePocketType.Equipment, VNum = Card, ItemType = ItemType.Specialist,
+                    EquipmentSlot = EquipmentType.Sp, Element = ElementType.Dark, MagicDefence = 5,
+                    FireResistance = 12, WaterResistance = 9, LightResistance = 9, DarkResistance = 12
+                },
+            });
+            _partner = TestMates.Partner(_session.Character.CharacterId);
+            _partner.NpcMonster.Element = (byte)ElementType.Fire;
+            _partner.NpcMonster.FireResistance = 3;
+            _partner.DamageMinimum = 100;
+            _partner.DamageMaximum = 120;
+            _partner.MagicDefence = 50;
+            _session.Character.Mates[_partner.MateTransportId] = _partner;
+            await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5,
+                World.Create<PartnerSkillCatalog>());
+            _entity = _partner.Entity.NotNull();
+        }
+
+        private void Wear(short vnum, EquipmentType slot) =>
+            _session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(_items.Create(vnum, 1), _session.Character.CharacterId),
+                NoscorePocketType.FirstPartnerInventory, (short)slot);
+
+        private Packets.ServerPackets.Mates.ScnPacket Window() =>
+            _partner.GenerateScn(_session.Character.InventoryService, World.Create<PartnerSkillCatalog>());
+
+        [TestMethod]
+        public void APartnersWeaponAndArmourRaiseItsWindowAndItsBlows()
+        {
+            var before = World.Create<BattleStatsProvider>().GetStats(_entity);
+            Wear(Weapon, EquipmentType.MainWeapon);
+            Wear(Armour, EquipmentType.Armor);
+
+            var after = World.Create<BattleStatsProvider>().GetStats(_entity);
+            var window = Window();
+
+            Assert.AreEqual((140, 180, 65), (window.MinimumAttack, window.MaximumAttack, window.MagicDefence));
+            Assert.AreEqual((before.MinHit + 40, before.MaxHit + 60), (after.MinHit, after.MaxHit));
+            Assert.AreEqual((before.MinDistance + 40, before.Defence + 30, before.MagicDefence + 15),
+                (after.MinDistance, after.Defence, after.MagicDefence));
+        }
+
+        [TestMethod]
+        public void APartnersGlovesAddTheirResistance()
+        {
+            Wear(Gloves, EquipmentType.Gloves);
+
+            Assert.AreEqual(84, Window().WaterResistance);
+            Assert.AreEqual(84, World.Create<BattleStatsProvider>().GetStats(_entity).WaterResistance);
+        }
+
+        [TestMethod]
+        public void AWornCardCountsOnlyWhileThePartnerIsTransformed()
+        {
+            Wear(Card, EquipmentType.Sp);
+            var untransformed = Window();
+
+            _partner.SpecialistMorph = 2367;
+            var transformed = Window();
+            var stats = World.Create<BattleStatsProvider>().GetStats(_entity);
+
+            Assert.AreEqual(((byte)ElementType.Fire, 3, 0), (untransformed.Element, untransformed.FireResistance, untransformed.DarkResistance));
+            Assert.AreEqual(((byte)ElementType.Dark, 15, 9, 9, 12, 55),
+                (transformed.Element, transformed.FireResistance, transformed.WaterResistance, transformed.LightResistance,
+                    transformed.DarkResistance, transformed.MagicDefence));
+            Assert.AreEqual(((byte)ElementType.Dark, 15, 12), (stats.Element, stats.FireResistance, stats.DarkResistance));
+        }
+
+        [TestMethod]
+        public void APetKeepsItsOwnStats()
+        {
+            var pet = TestMates.Pet(_session.Character.CharacterId);
+
+            Assert.AreEqual(GameObject.Services.EquipmentService.EquipmentStats.None, pet.GearStats(_session.Character.InventoryService));
+        }
+    }
+}

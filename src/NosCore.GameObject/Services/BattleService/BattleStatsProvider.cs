@@ -21,9 +21,11 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Shared.Enumerations;
+using NosCore.Packets.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.BroadcastService;
@@ -53,12 +55,21 @@ public sealed class BattleStatsProvider(
 {
     public CombatStats GetStats(IAliveEntity entity)
     {
-        var gear = entity is PlayerComponentBundle
-            ? equipmentStatsService.Resolve(entity)
-            : EquipmentService.EquipmentStats.None;
+        var gear = entity switch
+        {
+            PlayerComponentBundle => equipmentStatsService.Resolve(entity),
+            MateComponentBundle { Mate.MateType: MateType.Partner } partner when partner.Owner(sessionRegistry) is { } owner
+                => partner.Mate.GearStats(owner.InventoryService),
+            _ => EquipmentService.EquipmentStats.None,
+        };
 
         // Flat equipment first: a card that raises attack by a percentage has to see the weapon.
         var withGear = ApplyEquipment(ResolveBaseStats(entity), gear);
+        if (entity is MateComponentBundle && gear.Element != ElementType.Neutral)
+        {
+            // A transformed partner attacks with its card's element, not its own.
+            withGear = withGear with { Element = (byte)gear.Element };
+        }
 
         var passives = entity switch
         {
