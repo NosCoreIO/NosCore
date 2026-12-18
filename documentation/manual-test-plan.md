@@ -328,6 +328,15 @@ same damage means only one of the two is being read.
 - [ ] A monster's basic attacks are never closer together than its basic cooldown counted in fifths
       of a second: one with a basic cooldown of 10 hits you at most once every 2 seconds
 
+### Status effects on a player — Blackout, Freeze, Sleep, Knockdown, Blind, casting failed
+
+- [ ] Under Blackout (7), Freeze (27), Sleep (36) or Knockdown (500), `$Buff <card>` on yourself:
+      the character can neither walk nor attack, `cond` reports both, and both come back when the
+      icon goes
+- [ ] Under Blind (37) a ranged skill is refused; melee and magic still go off
+- [ ] Under Internal Injuries (695, casting skill failed) every skill, a self buff included, is
+      refused with a cast cancel, while the basic attack still goes off
+
 ### A blow breaking a magic cast
 
 - [ ] As a Magician, keep casting Fire Bolt (262) while a Fox (1) or a Miner (106) hits you: about
