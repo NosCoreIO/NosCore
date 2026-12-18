@@ -14,11 +14,19 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class MonsterBundleExtensions
 {
+    // A monster whose mode is always on, such as a Ginseng (284), is already in its mode look when it appears.
+    // One whose mode look is its own look shows nothing different.
+    public static short SpawnLook(NpcMonsterDto npcMonster) =>
+        npcMonster is { AlwaysActive: true, CModeVNum: > 0 } && npcMonster.CModeVNum != npcMonster.IconId
+            ? npcMonster.CModeVNum
+            : (short)0;
+
     public static void Respawn(this MonsterComponentBundle monster)
     {
         monster.Hp = monster.MaxHp;
@@ -27,6 +35,7 @@ public static class MonsterBundleExtensions
         monster.PositionY = monster.FirstY;
         monster.HitList.Clear();
         monster.FirstHitCharacterId = null;
+        monster.Morph = SpawnLook(monster.NpcMonster);
         // Last: whoever sees it alive must already find it whole and at its spawn point.
         monster.IsAlive = true;
     }

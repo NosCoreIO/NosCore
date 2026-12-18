@@ -13,12 +13,14 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Battle;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -37,6 +39,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         private const short WigglerVnum = 228;
         private const short WigglerLook = 482;
 
+        // monster.dat: a Ginseng (284) has its mode always on, with look 540 and a Movement impossible card;
+        // a Zombie Guard (296) has its mode always on with its own look 295.
+        private const short BossVnum = 284;
+        private const short BossLook = 540;
+        private const short ZombieGuardVnum = 296;
+        private const short ZombieGuardLook = 295;
+
         private TestWorld World;
         private ClientSession _session;
         private MapInstance _map;
@@ -54,11 +63,15 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 {
                     new() { MapMonsterId = 200, MapId = _map.Map.MapId, MapX = 1, MapY = 1, VNum = MokanWarriorVnum },
                     new() { MapMonsterId = 201, MapId = _map.Map.MapId, MapX = 2, MapY = 2, VNum = WigglerVnum },
+                    new() { MapMonsterId = 202, MapId = _map.Map.MapId, MapX = 3, MapY = 3, VNum = BossVnum },
+                    new() { MapMonsterId = 203, MapId = _map.Map.MapId, MapX = 4, MapY = 4, VNum = ZombieGuardVnum },
                 },
                 new NpcMonsterCatalog(new List<NpcMonsterDto>
                 {
                     new() { NpcMonsterVNum = MokanWarriorVnum, MaxHp = 1000, Level = 30, IsHostile = true, HpThreshold = 40 },
-                    new() { NpcMonsterVNum = WigglerVnum, MaxHp = 1000, Level = 20, IsHostile = true, HpThreshold = 50, CModeVNum = WigglerLook },
+                    new() { NpcMonsterVNum = WigglerVnum, MaxHp = 1000, Level = 20, IsHostile = true, HpThreshold = 50, CModeVNum = WigglerLook, Speed = 3, IconId = 226 },
+                    new() { NpcMonsterVNum = BossVnum, MaxHp = 1000, Level = 50, IsHostile = true, AlwaysActive = true, CModeVNum = BossLook, Speed = 4, IconId = BossVnum },
+                    new() { NpcMonsterVNum = ZombieGuardVnum, MaxHp = 1000, Level = 40, IsHostile = true, AlwaysActive = true, CModeVNum = ZombieGuardLook, Speed = 12, IconId = ZombieGuardLook },
                 }));
             var catalog = World.Freeze<Mock<INpcCombatCatalog>>();
             catalog.Setup(c => c.GetModeBCards(MokanWarriorVnum)).Returns(new[]
@@ -70,7 +83,26 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                     FirstData = 80, SecondData = DefenceCard,
                 },
             });
+            catalog.Setup(c => c.GetModeBCards(WigglerVnum)).Returns(new[]
+            {
+                new BCardDto
+                {
+                    NpcMonsterVNum = WigglerVnum, Slot = BCardSlots.Mode,
+                    Type = BCardEffect.MoveMovementSpeedIncreased.Type(), SubType = BCardEffect.MoveMovementSpeedIncreased.SubType(),
+                    FirstData = 7,
+                },
+            });
+            catalog.Setup(c => c.GetModeBCards(BossVnum)).Returns(new[]
+            {
+                new BCardDto
+                {
+                    NpcMonsterVNum = BossVnum, Slot = BCardSlots.Mode,
+                    Type = BCardEffect.MoveMovementImpossible.Type(), SubType = BCardEffect.MoveMovementImpossible.SubType(),
+                },
+            });
             _buffs = World.Freeze<Mock<IBuffService>>();
+            _buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns([]);
+            World.Inject<ISpeedCalculationService>(World.Create<SpeedCalculationService>());
             _handler = World.Create<MonsterModeHandler>();
         }
 
@@ -131,7 +163,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task AWigglerKilledInItsLookDropsIt()
         {
-            await new Spec("A Wiggler killed from 40% HP drops its look")
+            await new Spec("A Wiggler killed after switching to its look drops it")
+                .GivenAsync(TheWigglerIsHitFrom_To_, 600, 400)
                 .WhenAsync(TheWigglerIsKilledFrom_, 400)
                 .Then(TheMapShouldSeeTheWigglerLook_, -1)
                 .ExecuteAsync();
@@ -145,6 +178,59 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .Then(TheMapShouldSeeNoLookChange)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task APlayerArrivingAfterTheSwitchSeesTheLook()
+        {
+            await new Spec("A Wiggler already in its look is shown in it to whoever arrives")
+                .GivenAsync(TheWigglerIsHitFrom_To_, 600, 400)
+                .Then(TheWigglerShouldBeShownWithLook_, (short?)WigglerLook)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARespawnedWigglerIsShownWithItsOwnLook()
+        {
+            await new Spec("A Wiggler killed in its look comes back in its own")
+                .GivenAsync(TheWigglerIsHitFrom_To_, 600, 400)
+                .AndAsync(TheWigglerIsKilledFrom_, 400)
+                .When(TheWigglerRespawns)
+                .Then(TheWigglerShouldBeShownWithLook_, (short?)null)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWigglerInItsLookRunsFasterUntilItDies()
+        {
+            await new Spec("A Wiggler's mode card adds 7 to its speed of 3 while it is in its look")
+                .GivenAsync(TheWigglerIsHitFrom_To_, 600, 400)
+                .Then(TheWigglerSpeedShouldBe_, 10)
+                .WhenAsync(TheWigglerIsKilledFrom_, 400)
+                .Then(TheWigglerSpeedShouldBe_, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public void AMonsterWhoseModeIsAlwaysOnAppearsInItsLook() =>
+            Assert.AreEqual((short?)BossLook, Boss.GenerateIn().InNonPlayerSubPacket?.Morph);
+
+        [TestMethod]
+        public void AMonsterWhoseModeLookIsItsOwnAppearsAsUsual() =>
+            Assert.IsNull(_map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == ZombieGuardVnum)
+                .GenerateIn().InNonPlayerSubPacket?.Morph);
+
+        [TestMethod]
+        public void AMonsterInALookWithAMovementImpossibleCardStandsStill() =>
+            Assert.AreEqual(0, World.Create<SpeedCalculationService>().CalculateSpeed(Boss));
+
+        private MonsterComponentBundle Boss => _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == BossVnum);
+
+        private void TheWigglerSpeedShouldBe_(int speed) => Assert.AreEqual(speed, (int)Wiggler.Speed);
+
+        private void TheWigglerRespawns() => Wiggler.Respawn();
+
+        private void TheWigglerShouldBeShownWithLook_(short? look) =>
+            Assert.AreEqual(look, Wiggler.GenerateIn().InNonPlayerSubPacket?.Morph);
 
         private MonsterComponentBundle Monster => _map.EnumerateMonsters().Single(m => m.NpcMonster.NpcMonsterVNum == MokanWarriorVnum);
 

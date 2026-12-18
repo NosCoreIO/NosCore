@@ -1484,6 +1484,12 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Walk up to a Holy Totem (2349) at full HP: card 4026 already shows under its bars, before
       anyone hits it. Kill it and wait for the respawn: it comes back with the card again
 - [ ] A Frost Deflector (3224) shows card 974 from the moment it is on screen
+- [ ] Hit an Angry Wiggler (228) below half HP: it curls into a spiky ball and runs off faster than
+      it walked. Have a second character arrive on the map while it is curled: they see the ball too.
+      Kill it: it uncurls as it dies, and comes back as a normal Wiggler
+- [ ] Walk up to a Ginseng (284): it already shows its other look and does not move
+- [ ] Not verifiable yet: how long a Ginseng keeps that look, and why only some Wigglers curl up
+      below half HP
 
 ### Drop chances
 

@@ -9,10 +9,12 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.SpeedCalculationService;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-public sealed class MonsterModeService(INpcCombatCatalog catalog, IBuffService buffService) : IMonsterModeService, ISingletonService
+public sealed class MonsterModeService(INpcCombatCatalog catalog, IBuffService buffService,
+    ISpeedCalculationService speedCalculationService) : IMonsterModeService, ISingletonService
 {
     public async Task TickAsync(MapInstance mapInstance)
     {
@@ -21,6 +23,15 @@ public sealed class MonsterModeService(INpcCombatCatalog catalog, IBuffService b
             if (!monster.IsAlive || monster.NpcMonster is not { AlwaysActive: true } npcMonster)
             {
                 continue;
+            }
+
+            if (monster.Morph != 0)
+            {
+                var speed = speedCalculationService.CalculateSpeed(monster);
+                if (monster.Speed != speed)
+                {
+                    monster.Speed = speed;
+                }
             }
 
             var cards = catalog.GetModeBCards(npcMonster.NpcMonsterVNum)

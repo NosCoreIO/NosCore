@@ -11,6 +11,7 @@ using NosCore.Data.Enumerations.Buff;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.SpeedCalculationService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
@@ -19,25 +20,33 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 {
     // A monster whose HP drops below its mode threshold takes its mode cards, such as a Mokan
     // Warrior's defence at 40% or a Patrol Spy's Run Away! at 20%. One with a c_mode look, such as a
-    // Wiggler, switches to it there and drops it again as it dies.
+    // Wiggler, switches to it there, shows it to players arriving later, and drops it again as it dies.
     [UsedImplicitly]
-    public sealed class MonsterModeHandler(INpcCombatCatalog catalog, IBuffService buffService)
+    public sealed class MonsterModeHandler(INpcCombatCatalog catalog, IBuffService buffService,
+        ISpeedCalculationService speedCalculationService)
     {
         [UsedImplicitly]
         public async Task Handle(EntityDamagedEvent evt)
         {
-            if (evt.Target is not MonsterComponentBundle { NpcMonster: { HpThreshold: > 0 } npcMonster } monster)
+            if (evt.Target is not MonsterComponentBundle { NpcMonster: { } npcMonster } monster)
             {
                 return;
             }
 
             if (evt.Killed)
             {
-                if (npcMonster.CModeVNum > 0 && evt.HpBefore * 100 < npcMonster.HpThreshold * monster.MaxHp)
+                if (monster.Morph != 0)
                 {
+                    monster.Morph = 0;
+                    monster.Speed = speedCalculationService.CalculateSpeed(monster);
                     await monster.MapInstance.SendPacketAsync(LookPacket(monster, -1));
                 }
 
+                return;
+            }
+
+            if (npcMonster.HpThreshold <= 0)
+            {
                 return;
             }
 
@@ -48,6 +57,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             if (npcMonster.CModeVNum > 0)
             {
+                monster.Morph = npcMonster.CModeVNum;
+                monster.Speed = speedCalculationService.CalculateSpeed(monster);
                 await monster.MapInstance.SendPacketAsync(LookPacket(monster, npcMonster.CModeVNum));
             }
 

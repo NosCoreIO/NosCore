@@ -35,9 +35,13 @@ public readonly partial struct MonsterComponentBundle : INonPlayableEntity
     public InPacket GenerateIn(SpawnEffectType spawnEffect = SpawnEffectType.Summon)
     {
         var packet = this.GenerateIn(spawnEffect, Dialog ?? 0);
-        if (IsTarget && packet.InNonPlayerSubPacket is { } nonPlayer)
+        if (packet.InNonPlayerSubPacket is { } nonPlayer)
         {
-            nonPlayer.IsRaidTarget = true;
+            nonPlayer.IsRaidTarget = IsTarget;
+            if (Morph != 0)
+            {
+                nonPlayer.Morph = Morph;
+            }
         }
 
         return packet;
