@@ -103,6 +103,16 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task AGroupLineLongerThanTheChatBoxIsCut()
+        {
+            await new Spec("A group line longer than the chat box is cut")
+                .GivenAsync(TwoSessionsAreGroupedAsync)
+                .WhenAsync(Session0SendsALongMessage)
+                .Then(SpkPacketShouldHoldTheFirstSixtyCharacters)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GroupTalkInFullGroupShouldWork()
         {
             await new Spec("Group talk in full group should work")
@@ -147,6 +157,18 @@ namespace NosCore.PacketHandlers.Tests.Group
                 Message = "Test Message 123"
             };
             await _groupTalkPacketHandler.ExecuteAsync(packet, _sessions[0]);
+        }
+
+        private async Task Session0SendsALongMessage()
+        {
+            await _groupTalkPacketHandler.ExecuteAsync(new GroupTalkPacket { Message = new string('a', 100) }, _sessions[0]);
+        }
+
+        private void SpkPacketShouldHoldTheFirstSixtyCharacters()
+        {
+            var packet = (SpeakPacket?)_sessions[0].Character.Group.LastPackets.FirstOrDefault(s => s is SpeakPacket);
+            Assert.IsNotNull(packet);
+            Assert.AreEqual(new string('a', 60), packet.Message);
         }
 
         private void NoSpkPacketShouldBeSent()

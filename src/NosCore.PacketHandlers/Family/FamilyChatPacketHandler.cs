@@ -3,6 +3,7 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NosCore.GameObject.Services.ChatService;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -30,7 +31,7 @@ namespace NosCore.PacketHandlers.Family
                 SenderId = session.Character.VisualId,
                 SenderName = session.Character.Name,
                 SenderMapInstanceId = session.Character.MapInstanceId,
-                Message = familyChatPacket.Message.Trim()
+                Message = ChatLine.Clip(familyChatPacket.Message).Trim()
             });
         }
     }

@@ -72,6 +72,16 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         }
 
         [TestMethod]
+        public async Task ALineLongerThanTheChatBoxIsCut()
+        {
+            await new Spec("A line longer than the chat box is cut")
+                .Given(CharacterIsOnMap)
+                .WhenAsync(SayingAHundredCharacters)
+                .Then(TheMapHearsTheFirstSixty)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task EmptyMessageShouldBeHandled()
         {
             await new Spec("Empty message should be handled")
@@ -220,6 +230,16 @@ namespace NosCore.GameObject.Tests.Services.ChatService
         private void CharacterIsOnMap()
         {
             Session.Character.MapInstance = World.GetBaseMap(1);
+        }
+
+        private async Task SayingAHundredCharacters()
+        {
+            await Chat.SayAsync(Session, new string('a', 100));
+        }
+
+        private void TheMapHearsTheFirstSixty()
+        {
+            Assert.AreEqual(new string('a', 60), Session.Character.MapInstance.LastPackets.OfType<SayPacket>().Single().Message);
         }
 
         private async Task SendingSayMessage()
