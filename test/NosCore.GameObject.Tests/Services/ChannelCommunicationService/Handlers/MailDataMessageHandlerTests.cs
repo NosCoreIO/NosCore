@@ -137,7 +137,9 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             var characterId = Session.Character.CharacterId;
             MailHub.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
                 Enumerable.Range(0, parcels).Select(_ => new MailData { ItemInstance = new ItemInstanceDto() })
-                    .Append(new MailData()).ToList());
+                    .Append(new MailData())
+                    .Append(new MailData { ItemInstance = new ItemInstanceDto(), MailDto = new MailDto { IsSenderCopy = true } })
+                    .ToList());
         }
 
         private void TheFullBoxLineShouldFollowTheAnnouncementWith_PlacesLeft(long left)

@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
             if (data.ItemInstance != null && !data.MailDto.IsSenderCopy)
             {
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NewParcelArrived2));
-                var parcels = (await mailHub.GetMails(-1, session.Character.CharacterId, false)).Count(m => m.ItemInstance != null);
+                var parcels = (await mailHub.GetMails(-1, session.Character.CharacterId, false)).Count(m => m.IsReceivedParcel);
                 var free = Math.Max(0, worldConfiguration.Value.ParcelBoxSize - parcels);
                 if (free < FreePlacesWarnedBelow)
                 {

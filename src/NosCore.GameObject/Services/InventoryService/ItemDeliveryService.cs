@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Services.InventoryService
                 return DeliveryResult.Refused;
             }
 
-            var parcels = (await mailHub.GetMails(-1, player.CharacterId, false)).Count(m => m.ItemInstance != null);
+            var parcels = (await mailHub.GetMails(-1, player.CharacterId, false)).Count(m => m.IsReceivedParcel);
             if (parcels >= worldConfiguration.Value.ParcelBoxSize)
             {
                 await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));

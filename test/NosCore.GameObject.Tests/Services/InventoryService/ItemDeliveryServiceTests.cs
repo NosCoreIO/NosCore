@@ -348,6 +348,23 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         [TestMethod]
+        public async Task SentParcelsDoNotTakeAPlaceInTheParcelBox()
+        {
+            FillMain();
+            var characterId = _session.Character.CharacterId;
+            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
+                Enumerable.Range(0, World.WorldConfiguration.Value.ParcelBoxSize).Select(_ => new MailData
+                {
+                    ItemInstance = new ItemInstanceDto(),
+                    MailDto = new MailDto { IsSenderCopy = true }
+                }).ToList());
+
+            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+        }
+
+        [TestMethod]
         public async Task AReturnedItemIsNeverRefusedByAFullParcelBox()
         {
             var source = ConsumedFromAFullBag(1012, 1);
