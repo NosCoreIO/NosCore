@@ -202,6 +202,38 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         [TestMethod]
+        public async Task OnlyAPartnerWearingAnotherLookIsFlaggedAsMorphedAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, Skin = 2000 },
+                new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner },
+                new MateDto { MateId = 3, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner, Skin = 2001 }
+            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+
+            var mates = await service.LoadAsync(CharacterId);
+
+            Assert.IsFalse((await OutAsync(mates[0])).GenerateIn().InNonPlayerSubPacket.NotNull().HasMorph);
+            Assert.IsFalse((await OutAsync(mates[1])).GenerateIn().InNonPlayerSubPacket.NotNull().HasMorph);
+            Assert.IsTrue((await OutAsync(mates[2])).GenerateIn().InNonPlayerSubPacket.NotNull().HasMorph);
+        }
+
+        [TestMethod]
+        public async Task ThePartyPanelTellsAPartnerFromAPetAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet },
+                new MateDto { MateId = 2, CharacterId = CharacterId, VNum = PartnerVNum, MateType = MateType.Partner }
+            }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
+
+            var mates = await service.LoadAsync(CharacterId);
+
+            Assert.IsFalse(mates.Single(s => s.MateType == MateType.Pet).GenerateSubPinit().IsPartner);
+            Assert.IsTrue(mates.Single(s => s.MateType == MateType.Partner).GenerateSubPinit().IsPartner);
+        }
+
+        [TestMethod]
         public async Task ARenamedMateKeepsItsOwnNameAsync()
         {
             var service = Build(new[]
