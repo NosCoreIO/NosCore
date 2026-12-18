@@ -64,6 +64,7 @@ namespace NosCore.GameObject.Services.RaidService
         private const byte Leader = 2;
         private const byte HudShown = 4;
         private const byte Inside = 5;
+        private const long NoLeader = -1;
         // raidfhp and raidfmp keep the number of raid 3, which carries the members' HP and MP in other raids.
         private const byte MemberStatsType = 3;
         private static readonly Duration BossRush = Duration.FromMinutes(5);
@@ -550,7 +551,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             await session.SendPacketsAsync(
             [
-                TeamState(host.Raid, Leader, null),
+                TeamState(host.Raid, Leader, NoLeader),
                 new EventPacket { Type = EventPacketType.ClearTimeSpaceUI }
             ]);
             await ReturnAsync(session);
@@ -1114,7 +1115,7 @@ namespace NosCore.GameObject.Services.RaidService
         private static IEnumerable<IPacket> LeftTeamPackets(ScriptedInstance? raid) =>
         [
             TeamState(raid, InTeam, 0),
-            TeamState(raid, Leader, null)
+            TeamState(raid, Leader, NoLeader)
         ];
 
         // Zenas sends raidf where the others send raid.
