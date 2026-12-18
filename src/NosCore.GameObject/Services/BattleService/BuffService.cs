@@ -1053,7 +1053,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             if (bCard.AppliesToCaster != onCaster
                 || effect is not (BCardEffect.BuffChanceCausing or BCardEffect.BuffChanceRemoving or BCardEffect.MeditationSkillSacrifice
                     or BCardEffect.TriggerOnSelfAndOwnerChance or BCardEffect.InflictByCurrentHpChance
-                    or BCardEffect.InflictByMissingHpChance))
+                    or BCardEffect.InflictByMissingHpChance or BCardEffect.TauntSkillTauntWhenKnockdown
+                    or BCardEffect.TauntSkillTauntWhenNormal))
             {
                 continue;
             }
@@ -1332,14 +1333,21 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
     // The HP-scaled ones read the target's share of HP: a skill that marks a foe close to death lands
     // more often the more HP the foe is missing.
-    private static int Chance(BCardDto bCard, BCardEffect effect, IAliveEntity recipient) => effect switch
+    // Type 64 subtypes 41 and 42: a taunt lands one card on a knocked-down target (unable to move or
+    // attack) and another on a target in a normal state.
+    private int Chance(BCardDto bCard, BCardEffect effect, IAliveEntity recipient) => effect switch
     {
+        BCardEffect.TauntSkillTauntWhenKnockdown => IsKnockedDown(recipient) ? bCard.FirstData : 0,
+        BCardEffect.TauntSkillTauntWhenNormal => IsKnockedDown(recipient) ? 0 : bCard.FirstData,
         BCardEffect.InflictByCurrentHpChance when recipient.MaxHp > 0 => (int)((long)bCard.FirstData * recipient.Hp / recipient.MaxHp),
         BCardEffect.InflictByMissingHpChance when recipient.MaxHp > 0 =>
             (int)((long)bCard.FirstData * (recipient.MaxHp - recipient.Hp) / recipient.MaxHp),
         BCardEffect.InflictByCurrentHpChance or BCardEffect.InflictByMissingHpChance => 0,
         _ => bCard.FirstData,
     };
+
+    private bool IsKnockedDown(IAliveEntity target) =>
+        HasEffect(target, BCardEffect.MoveMovementImpossible) && HasEffect(target, BCardEffect.SpecialAttackNoAttack);
 
     private static BuffType ClassifyBuffType(CardDto card) => card.BuffType;
 

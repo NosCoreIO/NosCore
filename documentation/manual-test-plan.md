@@ -548,6 +548,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
       grows by 15 % for each debuff you bear; 61/22 lowers it the same way
 - [ ] A skill with 61/52 (Deathly Curse, skill 1650) deals 1 500 more per debuff above level 1 on its
       target, up to 9 000; a target with no such debuff takes the normal hit. 61/51 counts good cards
+- [ ] Taunt (skill 1061, 64/41-42) puts Shaky Status (card 503) on a target that can move and attack,
+      and Enormously Shaky Status (card 501) on one knocked down (card 500) instead
 
 ### Shields against effects and cards that break on hits — BCard types 61, 82, 86 and 89
 

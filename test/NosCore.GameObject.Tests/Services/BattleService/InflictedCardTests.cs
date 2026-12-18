@@ -322,5 +322,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(0, _service.GetActiveBuffs(_target).Count);
         }
+
+        private async Task KnockDownAsync()
+        {
+            var knockdown = new CardDto { CardId = 9, Duration = 30, BuffType = BuffType.Bad };
+            await _service.ApplyAsync(_target, knockdown,
+            [
+                new BCardDto { CardId = 9, Type = BCardEffect.MoveMovementImpossible.Type(), SubType = BCardEffect.MoveMovementImpossible.SubType() },
+                new BCardDto { CardId = 9, Type = BCardEffect.SpecialAttackNoAttack.Type(), SubType = BCardEffect.SpecialAttackNoAttack.SubType() },
+            ], null);
+        }
+
+        [TestMethod]
+        public async Task ATauntOnAKnockedDownFoeLandsItsKnockdownCard()
+        {
+            RollGives(0);
+            await KnockDownAsync();
+
+            await Inflict(Declares(BCardEffect.TauntSkillTauntWhenKnockdown, 100, StunCardId),
+                Declares(BCardEffect.TauntSkillTauntWhenNormal, 100, BlessingCardId));
+
+            Assert.IsTrue(_service.HasBuff(_target, StunCardId));
+            Assert.IsFalse(_service.HasBuff(_target, BlessingCardId));
+        }
+
+        [TestMethod]
+        public async Task ATauntOnAFoeInANormalStateLandsItsOtherCard()
+        {
+            RollGives(0);
+
+            await Inflict(Declares(BCardEffect.TauntSkillTauntWhenKnockdown, 100, StunCardId),
+                Declares(BCardEffect.TauntSkillTauntWhenNormal, 100, BlessingCardId));
+
+            Assert.IsFalse(_service.HasBuff(_target, StunCardId));
+            Assert.IsTrue(_service.HasBuff(_target, BlessingCardId));
+        }
     }
 }
