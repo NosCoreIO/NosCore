@@ -160,9 +160,9 @@
 | 2 | Parsed | AmountRequired | Byte | Amount of the required item |
 | 2 | Parsed | CanCatch | Boolean | ETC bit 3 -> catchable (mate) |
 | 2 | Parsed | CanCollect | Boolean | Gathering object: race Object, subtype 7 or 8, with ETC bit 1 set |
+| 2 | Parsed | CantBeMoved | Boolean | ETC bit 11 -> never pushed or pulled |
 | 2 | Parsed | CantDebuff | Boolean | ETC bit 2 -> immune to debuffs |
 | 2 | Parsed | CantTargetInfo | Boolean | ETC bit 31 -> hidden from target-info UI |
-| 2 | Parsed | CantVoke | Boolean | ETC bit 11 -> immune to voke |
 | 2 | Parsed | CanWalk | Boolean | ETC bit 0 clear -> can walk |
 | 2 | Parsed | DisappearAfterHitting | Boolean | ETC bit 5 -> despawns after a hit |
 | 2 | Parsed | DisappearAfterSeconds | Boolean | ETC bit 4 -> despawns on a timer |

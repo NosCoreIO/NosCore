@@ -448,6 +448,8 @@ quick bar.
 - [ ] In all three, a wall stops the movement in front of it — nobody ends up inside
       geometry or on the far side
 - [ ] A value of 0 on a pull means "up against you", not "no movement"
+- [ ] A monster that cannot be moved (Nezarun, Hell Knight, a Training Stake) stays on its cell
+      when pushed or pulled, with no slide on screen
 - [ ] In all three the moved character or monster glides to its new cell instead of vanishing and
       reappearing there, and a second player watching sees the same glide. A packet logger shows
       `guri 3 <type> <id> <x> <y> 3 ...` for the move and no `tp`: `3 2 2 -1` after the cell for

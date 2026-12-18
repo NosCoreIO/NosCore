@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261213114039_AddActChapterTimeSpaces";
+    public override string LastMigrationId => "20261218130809_RenameCantVokeToCantBeMoved";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2637,13 +2637,13 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<bool>("CanWalk")
                     .HasColumnType("boolean");
 
+                b.Property<bool>("CantBeMoved")
+                    .HasColumnType("boolean");
+
                 b.Property<bool>("CantDebuff")
                     .HasColumnType("boolean");
 
                 b.Property<bool>("CantTargetInfo")
-                    .HasColumnType("boolean");
-
-                b.Property<bool>("CantVoke")
                     .HasColumnType("boolean");
 
                 b.Property<short>("CellMinRange")

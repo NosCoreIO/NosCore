@@ -410,13 +410,13 @@ public sealed class HitQueue(
             switch (bCard.Effect())
             {
                 // The target slides backwards along the line joining it to whoever struck.
-                case BCardEffect.SpecialActionsPushBack when !Resists(resistance):
+                case BCardEffect.SpecialActionsPushBack when CanBeMoved(target) && !Resists(resistance):
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, fields),
                         away: true, stopAt: 0, ForcedMoveKind.Push);
                     break;
 
                 // The target is drawn in until it is `fields` away from the caster.
-                case BCardEffect.SpecialActionsDrawEnemies when !Resists(resistance):
+                case BCardEffect.SpecialActionsDrawEnemies when CanBeMoved(target) && !Resists(resistance):
                     await SlideAsync(target, origin.PositionX, origin.PositionY, int.MaxValue,
                         away: false, stopAt: fields, ForcedMoveKind.Pull);
                     break;
@@ -431,7 +431,7 @@ public sealed class HitQueue(
 
                 case BCardEffect.JumpBackPushPushBackChance or BCardEffect.JumpBackPushPushBackChanceNegated
                     when (isPvp || bCard.Effect() == BCardEffect.JumpBackPushPushBackChance)
-                        && random.RollsPercent(bCard.FirstData) && !Resists(resistance):
+                        && CanBeMoved(target) && random.RollsPercent(bCard.FirstData) && !Resists(resistance):
                     await SlideAsync(target, origin.PositionX, origin.PositionY, Math.Max(1, (int)bCard.SecondData),
                         away: true, stopAt: 0, ForcedMoveKind.Push);
                     break;
@@ -458,6 +458,10 @@ public sealed class HitQueue(
 
         return false;
     }
+
+    // A caster's own jump back or charge still moves it; only being pushed or pulled is refused.
+    private static bool CanBeMoved(IAliveEntity target) =>
+        target is not INonPlayableEntity { NpcMonster.CantBeMoved: true };
 
     // Type 81 subtype 2: the target's chance of staying where it is.
     private bool Resists(int percent) => random.RollsPercent(percent);
