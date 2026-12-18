@@ -27,7 +27,7 @@ namespace NosCore.Parser.Parsers
     //    NAME {NameI18NKey}
 
     //    LEVEL	{Level}
-    //    RACE	{Race}	{RaceType}
+    //    RACE	{Race}	{RaceType}	{HeroLevel}
     //    ATTRIB	{Element}	{ElementRate}	{FireResistance}	{WaterResistance}	{LightResistance}	{DarkResistance}
     //    HP/MP	{HP}	{MP}
     //    EXP	{XP}	{JXP}
@@ -89,6 +89,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.NameI18NKey, "NAME", 0, 2, "Localization key (zts##e)")
                 .Field(x => x.Race, "RACE", 0, 2, "Race group (plant, animal, monster, dragon, …)")
                 .Field(x => x.RaceType, "RACE", 0, 3, "Subtype within the race group")
+                .Field(x => x.HeroLevel, "RACE", 0, 4, "Champion level, shown after the level as (+N)")
                 .Field(x => x.Element, "ATTRIB", 0, 2, "Primary elemental alignment")
                 .Field(x => x.ElementRate, "ATTRIB", 0, 3, "Element rate %")
                 .Field(x => x.FireResistance, "ATTRIB", 0, 4, "Fire resistance")

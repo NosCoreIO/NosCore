@@ -33,6 +33,18 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         [TestMethod]
+        public void AMonstersStatInfoCarriesItsChampionLevel()
+        {
+            var monster = World.GetBaseMap(TestWorld.TestMapId)
+                .SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1619, Level = 98, HeroLevel = 100, MaxHp = 100 }, 3, 5, false);
+
+            var packet = monster.GenerateStatInfo();
+
+            Assert.AreEqual(98, packet.Level);
+            Assert.AreEqual(100, packet.HeroLvl);
+        }
+
+        [TestMethod]
         public void WithARealMaximumThePercentagesAreTheOrdinaryOnes()
         {
             _session.Character.MaxHp = 1000;
