@@ -245,6 +245,61 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AMonstersSplashSkillAlsoHitsWhatStandsAroundItsTarget()
+        {
+            await new Spec("A monster sends no target list, so its splash skill finds what stands around its target itself")
+                .Given(AMonsterCastsASplashSkill)
+                .And(Monster_StandsBesideTheTarget, 2L)
+                .WhenAsync(TheCasterHitsThePlayer)
+                .Then(TheCastShouldBeAccepted_, true)
+                .And(_HitsShouldBeSent, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayersSplashSkillHitsOnlyWhatItsClientListed()
+        {
+            await new Spec("A player's client lists what its splash reaches, so the server adds nothing around the target")
+                .Given(TheSkillResolvesAsASplash)
+                .And(Monster_StandsBesideTheTarget, 2L)
+                .WhenAsync(CastingOnMonster1Listing_, Array.Empty<IAliveEntity>())
+                .Then(TheTargetsHitShouldBe_, new long[] { 1 })
+                .ExecuteAsync();
+        }
+
+        private static SkillInfo SplashSkill => GroundSkill(2) with
+        {
+            HitType = TargetHitType.SingleTargetHitCombo, TargetType = SkillReach.TargetedSkill,
+        };
+
+        private void TheSkillResolvesAsASplash() =>
+            _skillResolver.Setup(r => r.Resolve(_origin, 1L)).Returns(SplashSkill);
+
+        private void AMonsterCastsASplashSkill()
+        {
+            _origin = World.SpawnMonster(map: _map);
+            _bystander.Character.PositionX = 10;
+            _bystander.Character.PositionY = 10;
+            _origin.PositionX = 11;
+            _origin.PositionY = 10;
+            TheSkillResolvesAsASplash();
+            _targetResolver.Setup(r => r.Resolve(_origin, It.IsAny<IAliveEntity>(), It.IsAny<SkillInfo>()))
+                .Returns<IAliveEntity, IAliveEntity, SkillInfo>((_, target, _) => new List<IAliveEntity> { target });
+        }
+
+        private void Monster_StandsBesideTheTarget(long name)
+        {
+            var beside = Monster(name);
+            _targetResolver.Setup(r => r.ResolveArea(_origin, _map, It.IsAny<short>(), It.IsAny<short>(), It.IsAny<SkillInfo>()))
+                .Returns(new List<IAliveEntity> { beside });
+        }
+
+        private async Task TheCasterHitsThePlayer()
+        {
+            _accepted = await _service.Hit(_origin, _bystander.Character, new HitArguments { SkillId = 1 });
+        }
+
         private void MonstersStandAt_((int X, int Y)[] cells)
         {
             var template = new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 100, MaxMp = 50, Level = 5 };

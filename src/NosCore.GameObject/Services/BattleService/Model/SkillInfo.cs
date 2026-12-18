@@ -66,6 +66,13 @@ public sealed record SkillInfo(
     // since neither column alone is known to mark every one.
     public bool HitsSeveral => IsAoe || TargetRange > 0;
 
+    // A targeted blow that also lands on everything within TargetRange cells of its target.
+    public bool SplashesAroundTarget => TargetType == SkillReach.TargetedSkill
+                                        && HitType == TargetHitType.SingleTargetHitCombo && TargetRange > 0;
+
+    // Self-cast support for the caster's NosMate team: the caster, its owner and the owner's NosMates.
+    public bool SupportsTeam => TargetType == SkillReach.SelfSkill && HitType == TargetHitType.ZoneHit;
+
     public bool SupportsItsSide => IsSupportForItsSide(TargetType, HitType, BCards);
 
     // A monster's or NPC's self skill that only hands out cards or moves the caster: on itself, or on

@@ -148,6 +148,14 @@ namespace NosCore.GameObject.Services.BattleService
                     .DistinctBy(t => (t.VisualType, t.VisualId))
                     .ToList();
             }
+            else if (skill.SplashesAroundTarget && origin is not PlayerComponentBundle && target.MapInstance is { } targetMap)
+            {
+                // Only a player's client sends the list of what its splash reaches.
+                targets = targets
+                    .Concat(targetResolver.ResolveArea(origin, targetMap, target.PositionX, target.PositionY, skill))
+                    .DistinctBy(t => (t.VisualType, t.VisualId))
+                    .ToList();
+            }
 
             // Primary target is always first; we pass IsPrimaryTarget so the queue /
             // packet layer can treat the main hit specially (big animation, SkillEffect).
@@ -431,7 +439,9 @@ namespace NosCore.GameObject.Services.BattleService
             {
                 var recipients = skill.TargetType == SkillReach.SelfSkill && skill.HitType == TargetHitType.SingleAoeTargetHit
                     ? FriendliesAround(origin, mapInstance, skill.TargetRange)
-                    : new[] { recipient };
+                    : skill.SupportsTeam
+                        ? Team(origin, mapInstance)
+                        : new[] { recipient };
                 foreach (var friendly in recipients)
                 {
                     if (!ReferenceEquals(friendly, recipient))
@@ -521,6 +531,33 @@ namespace NosCore.GameObject.Services.BattleService
         private static bool SameFaction(IAliveEntity a, IAliveEntity b) =>
             (a as MonsterComponentBundle?)?.Faction == (b as MonsterComponentBundle?)?.Faction
             && a.FightsForPlayers() == b.FightsForPlayers();
+
+        private IReadOnlyList<IAliveEntity> Team(IAliveEntity origin, MapInstance mapInstance)
+        {
+            var team = new List<IAliveEntity> { origin };
+            var leader = origin switch
+            {
+                PlayerComponentBundle player => player,
+                MateComponentBundle mate => mate.Owner(sessionRegistry),
+                _ => null,
+            };
+            if (leader is not { } owner)
+            {
+                return team;
+            }
+
+            bool Joins(IAliveEntity member) =>
+                member.IsAlive && ReferenceEquals(member.MapInstance, mapInstance)
+                && !(member.VisualType == origin.VisualType && member.VisualId == origin.VisualId);
+
+            if (Joins(owner))
+            {
+                team.Add(owner);
+            }
+
+            team.AddRange(owner.Mates.Values.Select(m => m.Entity).OfType<IAliveEntity>().Where(Joins));
+            return team;
+        }
 
         private IReadOnlyList<IAliveEntity> FriendliesAround(IAliveEntity origin, MapInstance mapInstance, byte range)
         {

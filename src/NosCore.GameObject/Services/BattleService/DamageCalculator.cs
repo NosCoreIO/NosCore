@@ -108,8 +108,8 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
         var morale = attacker.Morale;
         var defenderMorale = attacker.IgnoresEnemyMorale ? defender.Level : defender.Morale;
 
-        // Dodge phase: only melee/ranged skills can miss. Magicians never dodge.
-        if ((skill.Type == 0 || skill.Type == 1) && attacker.Class != CharacterClassType.Mage && !defender.CannotDodge)
+        // Dodge phase: only melee and ranged skills can miss, whoever casts them.
+        if ((skill.Type == 0 || skill.Type == 1) && !defender.CannotDodge)
         {
             // Type 16 overrides this roll from both sides: subtype 11 on the attacker is "there
             // is a %s%% chance that every attack hits", subtype 21 on the defender is "always

@@ -75,6 +75,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AMagiciansRangedSkillCanMiss()
+        {
+            var calc = TestDamageCalculator.With(Rng(doubles: new[] { 0.0 }).Object);
+            var attacker = StatsBuilder.Default() with { HitRate = 0, Class = CharacterClassType.Mage };
+            var defender = StatsBuilder.Default() with { DistanceDefenceDodge = 100 };
+
+            var result = calc.Calculate(attacker, defender, RangedSkill);
+
+            Assert.AreEqual(SuPacketHitMode.Miss, result.HitMode);
+            Assert.AreEqual(0, result.Damage);
+        }
+
+        [TestMethod]
         public void MagicSkillsHitWithTheMagicAttack()
         {
             var attacker = StatsBuilder.Default() with { Class = CharacterClassType.Mage, MinHit = 100, MaxHit = 100, MinMagic = 500, MaxMagic = 500 };
