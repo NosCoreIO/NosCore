@@ -178,6 +178,40 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        [DataRow(BCardEffect.SpecialActionsPushBack, (short)1, (short)0)]
+        [DataRow(BCardEffect.JumpBackPushPushBackChance, (short)100, (short)2)]
+        public async Task AMonsterThatCannotBeMovedStaysWhereItIs(BCardEffect effect, short first, short second)
+        {
+            var monster = World.GetBaseMap(TestWorld.TestMapId)
+                .SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 1000, CantBeMoved = true }, 5, 5, false);
+
+            await HitMonsterWithAsync(monster, Card(effect, first, second));
+
+            Assert.AreEqual(5, monster.PositionX);
+            Assert.IsFalse(monster.MapInstance.LastPackets.OfType<GuriForcedMovePacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatCannotBeMovedIsNotDrawnIn()
+        {
+            var monster = World.GetBaseMap(TestWorld.TestMapId)
+                .SpawnMonster(new NpcMonsterDto { NpcMonsterVNum = 1, MaxHp = 1000, CantBeMoved = true }, 8, 5, false);
+
+            await HitMonsterWithAsync(monster, Card(BCardEffect.SpecialActionsDrawEnemies, 1, 0));
+
+            Assert.AreEqual(8, monster.PositionX);
+        }
+
+        private Task HitMonsterWithAsync(IAliveEntity monster, params BCardDto[] bCards) =>
+            World.Create<HitQueue>().EnqueueAsync(new HitRequest(
+                Origin: Attacker.Character,
+                Target: monster,
+                Skill: new SkillInfo(1, 1, 0, 0, 0, 0, 0, TargetHitType.SingleTargetHit, 0, 0, 0, 0, 0, bCards),
+                IsPrimaryTarget: true,
+                Completion: new TaskCompletionSource<HitOutcome>(TaskCreationOptions.RunContinuationsAsynchronously),
+                Cancellation: CancellationToken.None));
+
+        [TestMethod]
         public async Task ThePvpOnlyPushMovesAPlayer()
         {
             await HitWithAsync(Card(BCardEffect.JumpBackPushPushBackChanceNegated, 100, 1));

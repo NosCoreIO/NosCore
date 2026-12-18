@@ -55,7 +55,7 @@ namespace NosCore.Database.Entities
 
         public bool RegenerateHpOverTime { get; set; }
 
-        public bool CantVoke { get; set; }
+        public bool CantBeMoved { get; set; }
 
         public bool DontDrainHpAfterSeconds { get; set; }
 
