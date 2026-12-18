@@ -843,8 +843,9 @@ namespace NosCore.GameObject.Services.RaidService
             var character = member.Character;
             foreach (var gift in raid.Definition?.GiftItems ?? [])
             {
-                if (!await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
-                        ItemOverflow.Refuse, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived)))
+                if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
+                        ItemOverflow.Refuse, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived))
+                    != DeliveryResult.Inventory)
                 {
                     logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
                         raid.ScriptedInstanceId, gift.VNum, character.CharacterId);

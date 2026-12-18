@@ -64,6 +64,9 @@ namespace NosCore.Core.Configuration
         };
 #pragma warning restore CA2227 // Collection properties should be read only
 
+        // A box was seen full at 20 parcels, but it may already have held one or two when counting began.
+        public byte ParcelBoxSize { get; set; } = 20;
+
         public long MaxGoldAmount { get; set; }
 
         public long MaxBankGoldAmount { get; set; }

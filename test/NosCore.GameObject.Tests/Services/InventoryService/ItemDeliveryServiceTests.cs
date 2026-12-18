@@ -24,6 +24,8 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Inventory;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
@@ -47,6 +49,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             _mail = World.Freeze<Mock<IMailHub>>();
             _mail.Setup(m => m.SendMailAsync(It.IsAny<MailRequest>()))
                 .Callback<MailRequest>(r => _sent = r).ReturnsAsync(true);
+            _mail.Setup(m => m.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             _logger = World.Freeze<Mock<ILogger<ItemDeliveryService>>>();
             _delivery = World.Create<ItemDeliveryService>();
         }
@@ -257,7 +260,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
                 ItemOverflow.Refuse);
 
-            Assert.IsFalse(landed);
+            Assert.AreEqual(DeliveryResult.Refused, landed);
             Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
             _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
             Assert.IsFalse(_session.LastPackets.OfType<IvnPacket>().Any());
@@ -271,7 +274,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
                 ItemOverflow.Refuse);
 
-            Assert.IsTrue(landed);
+            Assert.AreEqual(DeliveryResult.Inventory, landed);
             Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
             Assert.AreEqual((short)1012, _session.LastPackets.OfType<IvnPacket>().Single().IvnSubPackets.NotNull().Single().VNum);
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
@@ -298,9 +301,85 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var landed = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5),
                 ItemOverflow.Parcel, _session.Character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived));
 
-            Assert.IsFalse(landed);
+            Assert.AreEqual(DeliveryResult.ParcelBox, landed);
             Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
             Assert.IsFalse(_session.LastPackets.OfType<SayiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ARewardThatFitsNeitherTheBagNorAFullParcelBoxIsRefused()
+        {
+            FillMain();
+            ParcelBoxHolds(World.WorldConfiguration.Value.ParcelBoxSize);
+            _session.LastPackets.Clear();
+
+            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(DeliveryResult.Refused, result);
+            Assert.AreEqual(0, Kept(1012));
+            _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
+            PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward),
+                _session.LastPackets.OfType<InfoiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ARewardStillReachesAParcelBoxWithOnePlaceLeft()
+        {
+            FillMain();
+            ParcelBoxHolds(World.WorldConfiguration.Value.ParcelBoxSize - 1);
+
+            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+            Assert.AreEqual((short)5, (await ParcelAsync()).Amount);
+        }
+
+        [TestMethod]
+        public async Task NotesDoNotTakeAPlaceInTheParcelBox()
+        {
+            FillMain();
+            var characterId = _session.Character.CharacterId;
+            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
+                Enumerable.Range(0, World.WorldConfiguration.Value.ParcelBoxSize).Select(_ => new MailData()).ToList());
+
+            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+        }
+
+        [TestMethod]
+        public async Task SentParcelsDoNotTakeAPlaceInTheParcelBox()
+        {
+            FillMain();
+            var characterId = _session.Character.CharacterId;
+            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
+                Enumerable.Range(0, World.WorldConfiguration.Value.ParcelBoxSize).Select(_ => new MailData
+                {
+                    ItemInstance = new ItemInstanceDto(),
+                    MailDto = new MailDto { IsSenderCopy = true }
+                }).ToList());
+
+            var result = await _delivery.DeliverAsync(_session.Character, World.GenerateItemProvider().Create(1012, 5));
+
+            Assert.AreEqual(DeliveryResult.ParcelBox, result);
+        }
+
+        [TestMethod]
+        public async Task AReturnedItemIsNeverRefusedByAFullParcelBox()
+        {
+            var source = ConsumedFromAFullBag(1012, 1);
+            ParcelBoxHolds(World.WorldConfiguration.Value.ParcelBoxSize);
+
+            await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
+
+            Assert.AreEqual((short)1012, (await ParcelAsync()).ItemVNum);
+        }
+
+        private void ParcelBoxHolds(int parcels)
+        {
+            var characterId = _session.Character.CharacterId;
+            _mail.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
+                Enumerable.Range(0, parcels).Select(_ => new MailData { ItemInstance = new ItemInstanceDto() }).ToList());
         }
 
         private List<HeldParcel> Held()

@@ -10,8 +10,10 @@ using System.Linq;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using NodaTime;
 using NodaTime.Serialization.SystemTextJson;
+using NosCore.Core.Configuration;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
@@ -29,13 +31,14 @@ namespace NosCore.GameObject.Services.InventoryService
 {
     public class ItemDeliveryService(IMailHub mailHub, IClock clock, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<EquipmentOptionDto, Guid> equipmentOptionDao, IParcelRecoveryService parcelRecovery,
-        ILogger<ItemDeliveryService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IItemDeliveryService
+        ILogger<ItemDeliveryService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+        IOptions<WorldConfiguration> worldConfiguration) : IItemDeliveryService
     {
-        public Task<bool> DeliverAsync(PlayerComponentBundle player, IItemInstance item) =>
+        public Task<DeliveryResult> DeliverAsync(PlayerComponentBundle player, IItemInstance item) =>
             DeliverAsync(player, item, ItemOverflow.Parcel);
 
-        public async Task<bool> DeliverAsync(PlayerComponentBundle player, IItemInstance item, ItemOverflow overflow,
-            IPacket? received = null)
+        public async Task<DeliveryResult> DeliverAsync(PlayerComponentBundle player, IItemInstance item,
+            ItemOverflow overflow, IPacket? received = null)
         {
             var amount = item.Amount;
             var slots = player.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, player.CharacterId));
@@ -44,17 +47,24 @@ namespace NosCore.GameObject.Services.InventoryService
                 await player.SendPacketsAsync(slots.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
                 await player.SendPacketAsync(received ?? player.GenerateSayi(SayColorType.Green,
                     Game18NConstString.ReceivedThisItem, 2, item.ItemVNum.ToString(), amount));
-                return true;
+                return DeliveryResult.Inventory;
             }
 
             if (overflow == ItemOverflow.Refuse)
             {
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
-                return false;
+                return DeliveryResult.Refused;
+            }
+
+            var parcels = (await mailHub.GetMails(-1, player.CharacterId, false)).Count(m => m.IsReceivedParcel);
+            if (parcels >= worldConfiguration.Value.ParcelBoxSize)
+            {
+                await player.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NoSpaceForQuestReward));
+                return DeliveryResult.Refused;
             }
 
             await SendToParcelBoxAsync(player, item, amount);
-            return false;
+            return DeliveryResult.ParcelBox;
         }
 
         public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount)

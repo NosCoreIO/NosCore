@@ -182,8 +182,8 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 foreach (var gift in definition.GiftItems)
                 {
                     var rare = gift.RandomRare ? (sbyte)random.Next(LowestRare, HighestRare + 1) : (sbyte)0;
-                    if (!await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, rare, 0, gift.Design),
-                            ItemOverflow.Refuse))
+                    if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, rare, 0, gift.Design),
+                            ItemOverflow.Refuse) != DeliveryResult.Inventory)
                     {
                         logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM], (int)definition.Id, gift.VNum,
                             character.CharacterId);

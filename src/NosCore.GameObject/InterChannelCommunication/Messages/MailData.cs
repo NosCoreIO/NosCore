@@ -24,6 +24,9 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public ItemInstanceDto? ItemInstance { get; set; }
         public PocketType Pocket { get; set; }
 
+        // A parcel in its receiver's box, the one that takes a place there; the sender's copy does not.
+        public bool IsReceivedParcel => ItemInstance != null && !MailDto.IsSenderCopy;
+
         public MailBoxType BoxOf(string? characterName) =>
             !MailDto.IsSenderCopy && ReceiverName == characterName ? MailBoxType.Received : MailBoxType.Sent;
 

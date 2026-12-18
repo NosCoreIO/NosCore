@@ -35,21 +35,28 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             var drawn = definition.DrawItems.Count == 0
                 ? null
                 : definition.DrawItems[random.Next(0, definition.DrawItems.Count)];
+            var given = new HashSet<InstanceGift>(ReferenceEqualityComparer.Instance);
             foreach (var gift in definition.GiftItems.Concat(definition.SpecialItems).Append(drawn).OfType<InstanceGift>())
             {
-                await itemDeliveryService.DeliverAsync(character, itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design));
+                if (await itemDeliveryService.DeliverAsync(character,
+                        itemGenerationService.Create(gift.VNum, gift.Amount, 0, 0, gift.Design)) != DeliveryResult.Refused)
+                {
+                    given.Add(gift);
+                }
             }
 
+            // The chest lists only what was handed out, so an item refused for a full parcel box leaves its slot empty.
+            InstanceGift? Given(InstanceGift? gift) => gift != null && given.Contains(gift) ? gift : null;
             await session.SendPacketAsync(new RepayPacket
             {
-                BonusRewards = Slots(definition.GiftItems, 3),
-                SpecialRewards = Slots(definition.SpecialItems, 2),
-                DrawnReward = Slot(drawn)
+                BonusRewards = Slots(definition.GiftItems.Select(Given), 3),
+                SpecialRewards = Slots(definition.SpecialItems.Select(Given), 2),
+                DrawnReward = Slot(Given(drawn))
             });
             return true;
         }
 
-        private static List<RepaySubPacketItem> Slots(IReadOnlyList<InstanceGift> gifts, int count) =>
+        private static List<RepaySubPacketItem> Slots(IEnumerable<InstanceGift?> gifts, int count) =>
             [.. gifts.Take(count).Select(Slot)];
 
         private static RepaySubPacketItem Slot(InstanceGift? gift) =>

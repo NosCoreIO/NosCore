@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
             delivery.Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
                 .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
-                .ReturnsAsync(true);
+                .ReturnsAsync(DeliveryResult.Inventory);
         }
 
         [TestMethod]
@@ -129,6 +129,18 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .And(ThePlayerShouldReceiveTheBonusSpecialAndDrawnItems)
                 .And(TheChestShouldShowWhatWasWon)
                 .And(NoRewardShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFullParcelBoxLeavesTheRefusedItemsOutOfTheChest()
+        {
+            await new Spec("When the bag and the parcel box are both full, the chest shows only what was handed out")
+                .Given(TheBagAndTheParcelBoxAreFullForTheSpecialItem)
+                .AndAsync(TheTimeSpaceWasWon)
+                .WhenAsync(ThePlayerOpensTheChest)
+                .Then(TheChestShouldOpen)
+                .And(TheChestShouldShowTheBonusAndDrawnItemsButNotTheSpecialOne)
                 .ExecuteAsync();
         }
 
@@ -257,7 +269,21 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World.Freeze<Mock<IItemDeliveryService>>()
                 .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
                 .Callback((PlayerComponentBundle _, IItemInstance item) => _delivered.Add(item.ItemVNum))
-                .ReturnsAsync(false);
+                .ReturnsAsync(DeliveryResult.ParcelBox);
+
+        private void TheBagAndTheParcelBoxAreFullForTheSpecialItem() =>
+            World.Freeze<Mock<IItemDeliveryService>>()
+                .Setup(d => d.DeliverAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<IItemInstance>()))
+                .ReturnsAsync((PlayerComponentBundle _, IItemInstance item) =>
+                    item.ItemVNum == Special ? DeliveryResult.Refused : DeliveryResult.Inventory);
+
+        private void TheChestShouldShowTheBonusAndDrawnItemsButNotTheSpecialOne()
+        {
+            var repay = _session.LastPackets.OfType<RepayPacket>().Single();
+            Assert.AreEqual(Bonus, repay.BonusRewards.Single().ItemId);
+            Assert.IsNull(repay.SpecialRewards.Single().ItemId);
+            Assert.AreEqual(Drawn, repay.DrawnReward.ItemId);
+        }
 
         private void NoRewardShouldBeRefused() =>
             Assert.IsFalse(_session.LastPackets.OfType<NosCore.Packets.ServerPackets.UI.InfoiPacket>().Any());
