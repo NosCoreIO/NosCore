@@ -869,6 +869,15 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
       once the card's agility is full still learns it, and after transforming again the bar holds three
 - [ ] A second client watching the transformed partner sees the same look and name as on the official server
 
+### Partner gear and card stats
+
+- [ ] Put gloves and boots with resistances on a partner and open Character Info on it: its defences
+      and resistances include theirs
+- [ ] Put Fiona's partner card 4818 on it and transform it: the window shows the Shadow element and the
+      card's 12/9/9/12 resistances on top of the gear's; turn it back and they go again
+- [ ] With the partner transformed, let a fire monster hit it: the blows are smaller than before the
+      card, by its fire resistance
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its
