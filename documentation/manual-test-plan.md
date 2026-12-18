@@ -268,6 +268,13 @@ same damage means only one of the two is being read.
 - [ ] Hit a monster with a class skill, then again once its upgrade is learned: the impact
       changes with the upgrade
 
+### What a monster's data shows
+
+- [ ] Target a champion monster (Nezarun, a Purified hero): its window shows its champion level next
+      to its level
+- [ ] Kill a monster with a death effect (a Neil's Patrol Bomber, a Bomber Mummy): the effect plays
+      where it fell; an ordinary monster plays none
+
 ### A hostile monster noticing a player
 
 - [ ] Walk up to a hostile monster that is not fighting: the moment it turns on you an
@@ -573,8 +580,7 @@ Boss skills declaring 90% should take most of a bar in one hit.
       3 cells; key 1 casts): the monster slides 3 cells away from you on each cast
 - [ ] A "move back" skill slides you away from the target instead
 - [ ] The PvP-only push leaves monsters where they are and moves a player
-- [ ] A target resisting forced movement stays put, while your own jump back still happens
-- [ ] Every push and jump back glides the entity over the cells rather than snapping it there,
+- [ ] A target resisting forced movement stays put, while your own jump back still happens- [ ] Every push and jump back glides the entity over the cells rather than snapping it there,
       on your screen and on a second player's
 
 ### Taunt — BCard type 30 subtype 11
