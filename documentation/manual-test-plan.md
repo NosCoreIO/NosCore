@@ -671,6 +671,14 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Card 641 (23/12, 3%, interval 2) takes 3% of the HP left at each interval, never the last point, and nothing
       when it lands
 
+### HP and MP from a card as it lands — BCard types 22/1-2 and 37/1-2
+
+- [ ] With HP and MP well below their maximum, `$Buff 426` (Energy of Krem): HP and MP each come back
+      by 7 777 at once, capped at their maximum, and do not move again while the card runs
+- [ ] `$Buff 919` (Voodoo doll) on a level 50 character: HP drops by 4 000 and MP by 2 000 at once,
+      leaving at least 1 HP
+- [ ] `$Buff 611` (Energy of Light): 7% of maximum HP comes back at once
+
 ### Afterimages — BCard type 27 subtype 5
 
 - [ ] A Magician wearing Volcano casts Magma Plating (skill 1081, card 525): two afterimages trail the character
