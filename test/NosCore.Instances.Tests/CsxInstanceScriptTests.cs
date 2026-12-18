@@ -201,9 +201,17 @@ namespace NosCore.Instances.Tests
 
         public List<(int Room, int Button)> Buttons { get; } = [];
 
-        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever)
+        public List<(int Room, int Button)> Decoys { get; } = [];
+
+        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever,
+            bool isDecoy = false)
         {
             Buttons.Add((room, button));
+            if (isDecoy)
+            {
+                Decoys.Add((room, button));
+            }
+
             Calls.Add($"button({room},{button},{at.X},{at.Y},{offVNum},{onVNum},{toggles})");
         }
 
@@ -226,6 +234,8 @@ namespace NosCore.Instances.Tests
             Calls.Add(says is { } line
                 ? $"teleportRandom({room},{count}->{to.X},{to.Y},{line})"
                 : $"teleportRandom({room},{count}->{to.X},{to.Y})");
+
+        public void BringEveryone(int fromRoom, int toRoom, Spot to) => Calls.Add($"bringEveryone({fromRoom}->{toRoom},{to.X},{to.Y})");
 
         public void Say(int room, short vNum, Game18NConstString line) => Calls.Add($"say({room},{vNum},{line})");
 
@@ -878,6 +888,7 @@ namespace NosCore.Instances.Tests
         [DataRow("raid-mother-cuby", 0, 1127, 30, 49, 4684)]
         [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685)]
         [DataRow("raid-castra", 2, 1129, 50, 69, 4686)]
+        [DataRow("raid-spider", 3, 1130, 60, 79, 4687)]
         [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689)]
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
@@ -1433,6 +1444,145 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 2, 285);
 
             CollectionAssert.AreEqual(new[] { "throw(2,44)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheSpiderNestWaitsForSevenMarkedKingsAndFourteenOfItsTwentyLevers()
+        {
+            var script = await LoadAsync("raid-spider");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(86, script.Definition.StartX);
+            Assert.AreEqual(177, script.Definition.StartY);
+            CollectionAssert.AreEqual(new short[] { 2531, 2532 }, script.Definition.Rooms.Select(r => r.VNum).ToArray());
+            CollectionAssert.IsSubsetOf(new[] { "clock(120m)", "targetLocker(1,7)", "monsterLocker(2,1,289)", "button(1,1,127,161,1135,1136,False)" },
+                run.Calls);
+            CollectionAssert.AreEqual(new[] { (1, 2, true), (2, 1, true) }, run.Portals);
+            Assert.AreEqual(20, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1135,1136,False)")));
+            Assert.AreEqual(7, run.Decoys.Count);
+            Assert.AreEqual(14, script.Definition.Objectives.Single(o => o.Kind == ObjectiveKind.UseObject).Count);
+            Assert.AreEqual(7, run.Summoned.Count(m => m.IsTarget && m.VNum == 171));
+            Assert.AreEqual(475 + 1 + 22, run.Summoned.Count);
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 289).IsBoss);
+        }
+
+        [TestMethod]
+        public async Task TheSpiderLairOpensOnceTheMarkedKingsAreDownAndTheFourteenLeversPulled()
+        {
+            var script = await LoadAsync("raid-spider");
+            var run = new RecordingRun { LockerLeft = 1 };
+            for (var lever = 1; lever <= 14; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+            }
+
+            script.OnButtonUsed(run, 1, 14);
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a marked king still standing keeps the lair shut");
+
+            run.LockerLeft = 0;
+            script.OnRoomCleared(run, 1);
+
+            CollectionAssert.AreEqual(new[] { "unlock(1->2)", "message(ADoorHasOpened)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheDecoyLeversAreNotNeededButACountedOneIs()
+        {
+            var script = await LoadAsync("raid-spider");
+            var run = new RecordingRun();
+            for (var lever = 1; lever <= 13; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+            }
+
+            for (var decoy = 15; decoy <= 21; decoy++)
+            {
+                run.ButtonsOn.Add(decoy);
+            }
+
+            script.OnRoomCleared(run, 1);
+
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"));
+        }
+
+        [TestMethod]
+        [DataRow(16, "teleport(1,117,90,7->115,171)")]
+        [DataRow(17, "teleport(1,58,77,7->16,83)")]
+        [DataRow(11, "teleport(1,169,35,7->171,107)")]
+        public async Task ATrapLeverThrowsWhoeverPulledItAcrossTheNest(int lever, string teleport)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-spider")).OnButtonUsed(run, 1, lever);
+
+            CollectionAssert.AreEqual(new[] { teleport }, run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow(1, 216, 30)]
+        [DataRow(2, 261, 30)]
+        [DataRow(3, 851, 15)]
+        [DataRow(18, 851, 30)]
+        public async Task SomeLeversScatterMonstersOverTheWholeNest(int lever, int vNum, int count)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-spider")).OnButtonUsed(run, 1, lever);
+
+            Assert.AreEqual(count, run.Summoned.Count(m => m.VNum == vNum));
+            Assert.AreEqual(count, run.RandomCellRooms.Count(r => r == 1));
+        }
+
+        [TestMethod]
+        [DataRow(4, 276, 8)]
+        [DataRow(5, 171, 14)]
+        [DataRow(9, 163, 30)]
+        [DataRow(10, 852, 30)]
+        [DataRow(15, 254, 20)]
+        public async Task SomeLeversCallAPackWhereTheTraceShowsIt(int lever, int vNum, int count)
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-spider")).OnButtonUsed(run, 1, lever);
+
+            Assert.AreEqual(count, run.Summoned.Count(m => m.VNum == vNum && !m.IsTarget));
+            Assert.AreEqual(0, run.RandomCellRooms.Count);
+        }
+
+        [TestMethod]
+        public async Task TheWholeTeamFollowsTheFirstIntoTheSpiderLair()
+        {
+            var script = await LoadAsync("raid-spider");
+            var run = new RecordingRun();
+
+            script.OnRoomEntered(run, 1);
+            script.OnRoomEntered(run, 2);
+
+            CollectionAssert.AreEqual(new[] { "bringEveryone(1->2,33,54)" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheGiantBlackSpiderThrowsItsLootAsTheRaidIsWon()
+        {
+            var script = await LoadAsync("raid-spider");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 1, 171);
+            script.OnMonsterKilled(run, 2, 289);
+
+            CollectionAssert.AreEqual(new[] { "throw(2,42)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheSpiderRaidIsLostWhenItsTwoHoursRunOut()
+        {
+            var run = new RecordingRun();
+
+            (await LoadAsync("raid-spider")).OnTimeout(run);
+
+            CollectionAssert.AreEqual(new[] { "fail" }, run.Calls);
         }
 
         [TestMethod]

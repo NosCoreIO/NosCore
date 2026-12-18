@@ -6104,9 +6104,9 @@ confirms "Do you want to create the raid map?".
       no longer shows it; B trying the same is told only the leader can
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
-- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Chicken King, Glacerus, Grenigas,
-      Zenas and Erenia gates show without touching the `Script` column, even when the packet trace never
-      went past the Castra or Chicken King gate
+- [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Giant Black Spider, Chicken King,
+      Glacerus, Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the
+      packet trace never went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
       waits for; the Piis and hamsters do not
 - [ ] Each Cuby killed and each counted lever pulled shows "New goal" to every member and takes one
@@ -6148,6 +6148,28 @@ first. Dropping `MaxHp` of Dark Castra (285) makes the end quick.
 - [ ] Dark Castra waits at 21,12 with five Invisible Dust Kings and two Morning Stars
 - [ ] Killing Dark Castra wins: its loot and thirty piles of gold scatter around it, every member
       still inside gets a Raid Box of Dark Castra (4686) and 1500 reputation
+
+#### Giant Black Spider
+
+Seal 1130, levels 60 to 79, gate on 2530 at 24,10. Raise A to E to levels 60 to 79 first. Dropping
+`MaxHp` of the Giant Black Spider (289) makes the end quick.
+
+- [ ] A starts at the gate: the team lands in the nest (2531) at 86,177 with a two-hour clock,
+      twenty levers and a Teleport Bone at 19,119, and the portal at 17,6 shut
+- [ ] Seven Black Spider Kings carry the raid-target mark (170,170, 174,166, 165,166, 26,152,
+      174,125, 6,71 and 56,34); the HUD counts them and fourteen levers
+- [ ] The lever at 127,161 scatters thirty Strong Spiders over the nest, the one at 75,165 thirty
+      Angry Lava Golems, and the one at 118,122 fifteen Falling Rocks; each moves the lever count
+- [ ] The levers at 33,100, 117,90, 58,77, 44,66, 133,122 and 126,122 do not move the lever count;
+      the ones at 117,90 and 58,77 throw whoever pulled them to 115,171 and 16,83, and so does the
+      counted one at 169,35, to 171,107
+- [ ] With the seven marked kings down and the fourteen counted levers pulled, "A door has opened"
+      appears; the first member through the portal brings the whole team into the lair (2532) at
+      33,54, and the way back stays shut
+- [ ] The Giant Black Spider waits at 33,36 with twenty-two Soldier Spiders; killing it wins: its
+      loot and thirty piles of gold scatter around it, every member still inside gets a Raid Box of
+      the Giant Black Spider (4687) and 1800 reputation
+- [ ] With the team's lives spent, the next member to fall loses the raid
 
 #### Chicken King
 

@@ -1738,6 +1738,44 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             CollectionAssert.AreEqual(new[] { player.Character.CharacterId }, host.Returned);
         }
 
+        private sealed class MovingHost : IInstanceRunHost
+        {
+            public List<(long Id, Guid Room, short X, short Y)> Moved { get; } = [];
+
+            public string Name => "moving";
+
+            public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => Task.CompletedTask;
+
+            public Task ReturnAsync(ClientSession session) => Task.CompletedTask;
+
+            public Task MoveAsync(ClientSession session, MapInstance room, short x, short y)
+            {
+                Moved.Add((session.Character.CharacterId, room.MapInstanceId, x, y));
+                return Task.CompletedTask;
+            }
+        }
+
+        [TestMethod]
+        public async Task BringingEveryoneMovesEachPlayerOfTheRoomIntoTheOtherAsync()
+        {
+            var host = new MovingHost();
+            _host = host;
+            var run = Run(new Script());
+            var first = await PlayerInFirstRoomAsync();
+            var second = await PlayerInFirstRoomAsync();
+            var already = await PlayerInRoomAsync(_second);
+
+            run.BringEveryone(1, 2, new Spot(5, 6));
+            await run.TickAsync();
+
+            CollectionAssert.AreEquivalent(new[]
+            {
+                (first.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6),
+                (second.Character.CharacterId, _second.MapInstanceId, (short)5, (short)6),
+            }, host.Moved);
+            Assert.IsFalse(host.Moved.Any(m => m.Id == already.Character.CharacterId));
+        }
+
         [TestMethod]
         public async Task ATeleportMovesOnlyThePlayersWithinReachOfTheSpotAsync()
         {
@@ -2684,6 +2722,34 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Assert.IsNull(run.EndState);
 
             await run.UseButtonAsync(_second.MapInstanceId, 1, 1);
+            await run.ExitReachedAsync(_first.MapInstanceId);
+            Assert.AreEqual(EndStateType.Success, run.EndState);
+        }
+
+        [TestMethod]
+        public async Task ADecoyLeverIsPulledButCountsForNoObjectiveAsync()
+        {
+            var run = Run(new Script(0, new InstanceObjective(ObjectiveKind.UseObject, 1135, 1))
+            {
+                Enter = r =>
+                {
+                    r.SpawnExit(1, new Spot(3, 3), locked: false);
+                    r.PlaceButton(1, 1, new Spot(2, 2), 1135, 1136, isDecoy: true);
+                    r.PlaceButton(1, 2, new Spot(2, 4), 1135, 1136);
+                },
+                Exit = (r, _) => r.Succeed()
+            });
+            await run.StartAsync();
+            Assert.AreEqual(((short)1, (short)1), run.LeversOf(1));
+
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            Assert.IsTrue(run.IsButtonOn(1, 1));
+            Assert.AreEqual(((short)1, (short)1), run.LeversOf(1));
+            await run.ExitReachedAsync(_first.MapInstanceId);
+            Assert.IsNull(run.EndState);
+
+            await run.UseButtonAsync(_first.MapInstanceId, 2, 1);
+            Assert.AreEqual(((short)1, (short)0), run.LeversOf(1));
             await run.ExitReachedAsync(_first.MapInstanceId);
             Assert.AreEqual(EndStateType.Success, run.EndState);
         }

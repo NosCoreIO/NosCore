@@ -32,6 +32,9 @@ namespace NosCore.GameObject.Map
 
         public ButtonKind Kind { get; init; }
 
+        // A decoy is pulled like any lever, but no objective counts it.
+        public bool IsDecoy { get; init; }
+
         public bool IsOn { get; set; }
 
         // A key is taken with the bar a box is opened with.

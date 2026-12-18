@@ -610,12 +610,20 @@ namespace NosCore.GameObject.Services.RaidService
             return ranked.Count == 0 ? null : new HcscorePacket { Ranking = ranked };
         }
 
-        // Each member is brought back where they fell twice; a third fall takes them out of the team.
+        // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall once the
+        // team has no life left loses the raid.
         private async Task FellAsync(RaidHost host, ScriptedInstanceRun run, PlayerComponentBundle player)
         {
+            var livesLeft = LivesLeft(host);
             var falls = host.Falls.GetValueOrDefault(player.CharacterId) + 1;
             host.Falls[player.CharacterId] = falls;
             await TellTeamAsync(host.Team, null, Game18NConstString.TeammateDied, player.Name);
+            if (livesLeft <= 0)
+            {
+                run.Fail();
+                return;
+            }
+
             await RefreshAsync(host.Team);
             foreach (var teammate in run.Players().Where(s => s.HasPlayerEntity))
             {
@@ -746,11 +754,13 @@ namespace NosCore.GameObject.Services.RaidService
                 MonstersLeft = left,
                 SecondGoal = levers,
                 SecondGoalLeft = leversLeft,
-                LivesLeft = (short)Math.Max(0, host.Lives - host.Falls.Values.Sum() - host.Departures),
+                LivesLeft = LivesLeft(host),
                 Lives = host.Lives,
                 Unknown = HudValue(host.Raid)
             };
         }
+
+        private static short LivesLeft(RaidHost host) => (short)Math.Max(0, host.Lives - host.Falls.Values.Sum() - host.Departures);
 
         private static byte HudValue(ScriptedInstance raid) => raid.Definition?.RaidHudValue ?? 0;
 
@@ -772,6 +782,9 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             }
         }
+
+        private Task MoveIntoAsync(ClientSession session, MapInstance room, short x, short y) =>
+            mapChangeService.ChangeMapInstanceAsync(session, room.MapInstanceId, x, y);
 
         private async Task ReturnAsync(ClientSession session)
         {
@@ -1179,6 +1192,9 @@ namespace NosCore.GameObject.Services.RaidService
                 service.EndedAsync(run, team, raid, state);
 
             public Task ReturnAsync(ClientSession session) => service.SendBackAsync(this, session);
+
+            public Task MoveAsync(ClientSession session, MapInstance room, short x, short y) =>
+                service.MoveIntoAsync(session, room, x, y);
 
             public TimeSpan ReturnDelay => TimeSpan.FromSeconds(30);
 

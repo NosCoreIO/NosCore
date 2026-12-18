@@ -146,8 +146,9 @@ namespace NosCore.Instances.Abstractions
 
         // A lever or switch drawn with offVNum until it is used, then with onVNum. Button ids run
         // from 1 to 99999 and are unique within their room. A toggling button can be used again
-        // to switch it back; any other button is used once.
-        void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever);
+        // to switch it back; any other button is used once. A decoy looks like the others but no objective counts it.
+        void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever,
+            bool isDecoy = false);
 
         // Takes a placed button off the map, so it can no longer be used.
         void RemoveButton(int room, int button);
@@ -170,6 +171,10 @@ namespace NosCore.Instances.Abstractions
         // alone: their pets and partners stay where they are. Fewer move when fewer are standing. Each player moved
         // says the line, when one is given.
         void TeleportRandomPlayers(int room, short count, Spot to, Game18NConstString? says = null);
+
+        // Moves every player of one room, with their pets and partners, onto a cell of another room of the run,
+        // as a raid team follows the first of them through a portal.
+        void BringEveryone(int fromRoom, int toRoom, Spot to);
 
         // Every living monster of that kind in the room speaks the line.
         void Say(int room, short vNum, Game18NConstString line);

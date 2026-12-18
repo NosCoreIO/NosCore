@@ -1143,6 +1143,19 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task AFallOnceTheTeamHasNoLifeLeftLosesTheRaid()
+        {
+            await new Spec("A member falling once the team has spent all its lives loses the raid for everyone")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .WhenAsync(Player_FallsAsync, 1)
+                .Then(TheRaidEnded_, EndStateType.Fail)
+                .And(Player_HasReputation_, 0, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMemberLeavingARaidUnderWayCostsTheTeamALife()
         {
             await new Spec("A member who leaves the raid while it runs takes one of the team's lives with them")
