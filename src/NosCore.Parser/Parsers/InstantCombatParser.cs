@@ -17,7 +17,8 @@ using NosCore.Shared.I18N;
 namespace NosCore.Parser.Parsers
 {
     public class InstantCombatParser(IDao<InstantCombatMonsterDto, short> monsterDao,
-        IDao<InstantCombatDropDto, short> dropDao, ILogger<InstantCombatParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
+        IDao<InstantCombatDropDto, short> dropDao, IDao<InstantCombatPrizeRequirementDto, short> prizeDao,
+        ILogger<InstantCombatParser> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IImporter
     {
         public Task ImportAsync(ImportInput input) => InsertInstantCombatWavesAsync();
 
@@ -40,12 +41,21 @@ namespace NosCore.Parser.Parsers
                 ItemVNum = d.ItemVNum,
                 Amount = d.Amount,
             }).ToList();
+            var prizes = InstantCombatWaves.PrizeRequirements.Select((p, i) => new InstantCombatPrizeRequirementDto
+            {
+                InstantCombatPrizeRequirementId = (short)(i + 1),
+                LevelMinimum = p.LevelMinimum,
+                Wave = p.Wave,
+                RequiredDamage = p.RequiredDamage,
+            }).ToList();
 
             await monsterDao.TryDeleteAsync(monsterDao.LoadAll().Select(m => m.InstantCombatMonsterId).ToList()).OrThrowAsync();
             await dropDao.TryDeleteAsync(dropDao.LoadAll().Select(d => d.InstantCombatDropId).ToList()).OrThrowAsync();
+            await prizeDao.TryDeleteAsync(prizeDao.LoadAll().Select(p => p.InstantCombatPrizeRequirementId).ToList()).OrThrowAsync();
             await monsterDao.TryInsertOrUpdateAsync(monsters).OrThrowAsync();
             await dropDao.TryInsertOrUpdateAsync(drops).OrThrowAsync();
-            logger.LogInformation(logLanguage[LogLanguageKey.INSTANT_COMBAT_PARSED], monsters.Count, drops.Count);
+            await prizeDao.TryInsertOrUpdateAsync(prizes).OrThrowAsync();
+            logger.LogInformation(logLanguage[LogLanguageKey.INSTANT_COMBAT_PARSED], monsters.Count, drops.Count, prizes.Count);
         }
     }
 }

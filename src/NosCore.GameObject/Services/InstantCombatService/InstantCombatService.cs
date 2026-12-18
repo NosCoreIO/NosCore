@@ -46,6 +46,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
     public class InstantCombatService(
         List<InstantCombatMonsterDto> monsters,
         List<InstantCombatDropDto> drops,
+        List<InstantCombatPrizeRequirementDto> prizeRequirements,
         IMapChangeService mapChangeService,
         IScriptedInstanceService scriptedInstanceService,
         ISessionRegistry sessionRegistry,
@@ -189,16 +190,18 @@ namespace NosCore.GameObject.Services.InstantCombatService
             .Where(m => m.LevelMinimum == levelMinimum && m.Wave == wave)
             .Select(m => new WaveMonster(m.NpcMonsterVNum, m.Amount, m.IsMoving));
 
-        // How many action points a wave's prize needs is not known; a player who never hit one of its monsters is
-        // refused it.
-        public async Task GiveWavePrizeAsync(MapInstance room, byte levelMinimum, byte wave, IReadOnlySet<long> fought)
+        // A player earns a wave's prize by the damage dealt to the room's monsters during that wave. A bracket with no
+        // measured requirement asks only for one blow that hurt.
+        public async Task GiveWavePrizeAsync(MapInstance room, byte levelMinimum, byte wave,
+            IReadOnlyDictionary<long, long> damageDealt)
         {
             var prize = drops.Where(d => d.LevelMinimum == levelMinimum && d.Wave == wave).ToList();
+            var required = prizeRequirements.FirstOrDefault(p => p.LevelMinimum == levelMinimum && p.Wave == wave)?.RequiredDamage ?? 1;
             foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
                          .Where(s => s.HasPlayerEntity).ToList())
             {
                 var character = session.Character;
-                if (!fought.Contains(character.CharacterId))
+                if (damageDealt.GetValueOrDefault(character.CharacterId) < required)
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.NotEnoughActionPoints));
                     continue;
@@ -239,27 +242,28 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         private sealed class RoomHost(InstantCombatService service, byte levelMinimum) : IInstanceRunHost
         {
-            // The players who have hit a monster since the last prize was handed out.
-            private readonly ConcurrentDictionary<long, byte> _fought = new();
+            // The damage each player has dealt to the room's monsters since the last prize was handed out.
+            private readonly ConcurrentDictionary<long, long> _damageDealt = new();
 
             public string Name => $"Instant Combat {levelMinimum}+";
 
             public IEnumerable<WaveMonster> WaveMonsters(byte wave) => service.WaveMonsters(levelMinimum, wave);
 
-            public void PlayerHitMonster(long characterId) => _fought.TryAdd(characterId, 0);
+            public void PlayerHitMonster(long characterId, int damage) =>
+                _damageDealt.AddOrUpdate(characterId, damage, (_, dealt) => dealt + damage);
 
             public Task DropWaveAsync(MapInstance room, byte wave)
             {
-                var fought = new HashSet<long>();
-                foreach (var characterId in _fought.Keys)
+                var damageDealt = new Dictionary<long, long>();
+                foreach (var characterId in _damageDealt.Keys)
                 {
-                    if (_fought.TryRemove(characterId, out _))
+                    if (_damageDealt.TryRemove(characterId, out var dealt))
                     {
-                        fought.Add(characterId);
+                        damageDealt[characterId] = dealt;
                     }
                 }
 
-                return service.GiveWavePrizeAsync(room, levelMinimum, wave, fought);
+                return service.GiveWavePrizeAsync(room, levelMinimum, wave, damageDealt);
             }
 
             public Task EndedAsync(ScriptedInstanceRun run, EndStateType state) => state switch

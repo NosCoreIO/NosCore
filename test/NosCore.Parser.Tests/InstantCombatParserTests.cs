@@ -27,6 +27,9 @@ namespace NosCore.Parser.Tests
         private readonly List<InstantCombatDropDto> _savedDrops = new();
         private readonly List<short> _deletedMonsters = new();
         private readonly List<short> _deletedDrops = new();
+        private readonly List<InstantCombatPrizeRequirementDto> _existingRequirements = new();
+        private readonly List<InstantCombatPrizeRequirementDto> _savedRequirements = new();
+        private readonly List<short> _deletedRequirements = new();
         private InstantCombatParser _parser;
 
         [TestInitialize]
@@ -48,7 +51,15 @@ namespace NosCore.Parser.Tests
             drops.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InstantCombatDropDto>>()))
                 .Callback<IEnumerable<InstantCombatDropDto>>(rows => _savedDrops.AddRange(rows))
                 .ReturnsAsync(true);
-            _parser = new InstantCombatParser(monsters.Object, drops.Object, NullLogger<InstantCombatParser>.Instance,
+            var requirements = new Mock<IDao<InstantCombatPrizeRequirementDto, short>>();
+            requirements.Setup(s => s.LoadAll()).Returns(_existingRequirements);
+            requirements.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
+                .Callback<IEnumerable<short>>(ids => _deletedRequirements.AddRange(ids))
+                .ReturnsAsync(new List<InstantCombatPrizeRequirementDto>());
+            requirements.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InstantCombatPrizeRequirementDto>>()))
+                .Callback<IEnumerable<InstantCombatPrizeRequirementDto>>(rows => _savedRequirements.AddRange(rows))
+                .ReturnsAsync(true);
+            _parser = new InstantCombatParser(monsters.Object, drops.Object, requirements.Object, NullLogger<InstantCombatParser>.Instance,
                 TestLocalizers.Log);
         }
 
@@ -77,6 +88,9 @@ namespace NosCore.Parser.Tests
             var drop = InstantCombatWaves.Drops[0];
             var savedDrop = _savedDrops[0];
             Assert.AreEqual(drop, (savedDrop.LevelMinimum, savedDrop.Wave, savedDrop.ItemVNum, savedDrop.Amount));
+            var requirement = InstantCombatWaves.PrizeRequirements[0];
+            var savedRequirement = _savedRequirements[0];
+            Assert.AreEqual(requirement, (savedRequirement.LevelMinimum, savedRequirement.Wave, savedRequirement.RequiredDamage));
         }
 
         [TestMethod]
@@ -84,11 +98,14 @@ namespace NosCore.Parser.Tests
         {
             _existingMonsters.Add(new InstantCombatMonsterDto { InstantCombatMonsterId = 900 });
             _existingDrops.Add(new InstantCombatDropDto { InstantCombatDropId = 901 });
+            _existingRequirements.Add(new InstantCombatPrizeRequirementDto { InstantCombatPrizeRequirementId = 902 });
 
             await _parser.InsertInstantCombatWavesAsync();
 
             CollectionAssert.AreEqual(new short[] { 900 }, _deletedMonsters);
             CollectionAssert.AreEqual(new short[] { 901 }, _deletedDrops);
+            CollectionAssert.AreEqual(new short[] { 902 }, _deletedRequirements);
+            Assert.AreEqual(InstantCombatWaves.PrizeRequirements.Count, _savedRequirements.Count);
             Assert.AreEqual(InstantCombatWaves.Monsters.Count, _savedMonsters.Count);
         }
     }

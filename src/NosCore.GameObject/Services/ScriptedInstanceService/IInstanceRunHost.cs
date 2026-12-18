@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         Task DropWaveAsync(MapInstance room, byte wave) => Task.CompletedTask;
 
         // A player's own blow that took HP from a monster of the run; a partner's or a pet's is not reported.
-        void PlayerHitMonster(long characterId) { }
+        void PlayerHitMonster(long characterId, int damage) { }
 
         Task EndedAsync(ScriptedInstanceRun run, EndStateType state);
 

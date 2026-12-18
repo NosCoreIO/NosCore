@@ -211,7 +211,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
 
         private Task TheFirstWavesPrizeIsHandedOut() =>
             World.Create<InstantCombat>().GiveWavePrizeAsync(World.GetBaseMap(TestWorld.TestMapId), 1, 0,
-                new HashSet<long> { _joiner.Character.CharacterId, _absent.Character.CharacterId });
+                new Dictionary<long, long> { [_joiner.Character.CharacterId] = 1, [_absent.Character.CharacterId] = 1 });
 
         [TestMethod]
         public async Task APlayerWhoHitNoMonsterOfTheWaveIsRefusedItsPrize()
@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
 
         private Task TheFirstWavesPrizeIsHandedOutToTheFighterOnly() =>
             World.Create<InstantCombat>().GiveWavePrizeAsync(World.GetBaseMap(TestWorld.TestMapId), 1, 0,
-                new HashSet<long> { _joiner.Character.CharacterId });
+                new Dictionary<long, long> { [_joiner.Character.CharacterId] = 1 });
 
         private void TheFighterShouldHold_(int amount) =>
             Assert.AreEqual(amount, _joiner.Character.InventoryService.CountItem(PrizeVNum));

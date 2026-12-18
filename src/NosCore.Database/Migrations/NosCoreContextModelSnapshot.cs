@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261218130809_RenameCantVokeToCantBeMoved";
+    public override string LastMigrationId => "20261218140743_AddInstantCombatPrizeRequirement";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1545,6 +1545,25 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.HasKey("InstantCombatMonsterId");
 
                 b.ToTable("InstantCombatMonster");
+            });
+
+        modelBuilder.Entity("NosCore.Database.Entities.InstantCombatPrizeRequirement", b =>
+            {
+                b.Property<short>("InstantCombatPrizeRequirementId")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("LevelMinimum")
+                    .HasColumnType("smallint");
+
+                b.Property<int>("RequiredDamage")
+                    .HasColumnType("integer");
+
+                b.Property<byte>("Wave")
+                    .HasColumnType("smallint");
+
+                b.HasKey("InstantCombatPrizeRequirementId");
+
+                b.ToTable("InstantCombatPrizeRequirement");
             });
 
         modelBuilder.Entity("NosCore.Database.Entities.InventoryItemInstance", b =>

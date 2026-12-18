@@ -6318,8 +6318,13 @@ countdown starts at :55). Use two characters on a base map.
 - [ ] A character that hits no monster between two prizes gets only the red "You cannot receive
       the reward because you don't have enough action points." line at the next prize, and
       nothing in the bag; one that hits once gets the prize
-- [ ] Not verifiable yet: how many action points a prize really needs; one hit is the lowest the
-      server asks for until a trace settles it
+- [ ] At level 80 and above a prize needs the character's own damage to the wave's monsters since
+      the last prize: about 25 000 for the first wave, 67 000, 110 000 and 165 000 for the next.
+      A level 85 character that lands a few weak hits in the first wave gets the red line; one that
+      deals more than 25 000 gets the prize, and its damage does not carry over to the next wave.
+      Partner and pet damage does not count
+- [ ] Not verifiable yet: what a prize needs below level 80; there one hit that hurts is enough
+      until a trace settles it
 - [ ] "The battle ends in 12 minutes" shows 3 minutes after the first wave, then 10, 5, 4, 3,
       2 and 1, and "Instant Combat will end in 30 seconds" half a minute
       before the end; no timer bar is shown
