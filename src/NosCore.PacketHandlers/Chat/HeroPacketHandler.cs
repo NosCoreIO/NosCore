@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ChatService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Infrastructure;
@@ -45,7 +46,7 @@ namespace NosCore.PacketHandlers.Chat
             var heroMessage = new MsgPacket
             {
                 Type = MessageType.Hero,
-                Message = $"[{character.Name}]:{heroPacket.Message.Trim()}"
+                Message = $"[{character.Name}]:{ChatLine.Clip(heroPacket.Message).Trim()}"
             };
 #pragma warning restore CS0618
 

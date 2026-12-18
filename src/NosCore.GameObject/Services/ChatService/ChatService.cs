@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Services.ChatService
             deaf.Add(session.ConnectedChannel.Id);
             await character.MapInstance.SendPacketAsync(character.GenerateSay(new SayPacket
             {
-                Message = message,
+                Message = ChatLine.Clip(message),
                 Type = SayColorType.Default
             }), new EveryoneExcept(deaf));
         }
@@ -81,7 +81,7 @@ namespace NosCore.GameObject.Services.ChatService
             var isGameMaster = messageData.Length > 1 && messageData[0] == "GM";
             var receiverName = messageData[isGameMaster ? 1 : 0];
             var body = string.Join(' ', messageData.Skip(isGameMaster ? 2 : 1));
-            var message = body.Length > 60 ? body[..60] : body;
+            var message = ChatLine.Clip(body);
 
             await session.SendPacketAsync(session.Character.GenerateSpk(new SpeakPacket
             {
@@ -157,13 +157,7 @@ namespace NosCore.GameObject.Services.ChatService
                 return;
             }
 
-            var message = text ?? "";
-            if (message.Length > 60)
-            {
-                message = message.Substring(0, 60);
-            }
-
-            message = message.Trim();
+            var message = ChatLine.Clip(text).Trim();
             var isHere = sessionRegistry.TryGetCharacter(s => s.VisualId == friendId, out var receiverSession);
             if (isHere && !receiverSession.IsDisconnecting)
             {

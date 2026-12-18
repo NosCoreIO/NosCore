@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.ChatService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -28,7 +29,7 @@ namespace NosCore.PacketHandlers.Group
 
             await clientSession.Character.Group.SendPacketAsync(
                 clientSession.Character.GenerateSpk(new SpeakPacket
-                { Message = groupTalkPacket.Message, SpeakType = SpeakType.Group }));
+                { Message = ChatLine.Clip(groupTalkPacket.Message), SpeakType = SpeakType.Group }));
         }
     }
 }
