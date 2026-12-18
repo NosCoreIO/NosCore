@@ -7,6 +7,7 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -30,7 +31,8 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
     IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery)
     : ICollectService
 {
-    public const int CollectDelay = 4000;
+    // Objects whose harvest time is 0 (raid seals and obelisks, which drop nothing) keep the bar they had before.
+    private const int FallbackHarvestSeconds = 4;
 
     public async Task<bool> StartAsync(PlayerComponentBundle character, NpcComponentBundle npc)
     {
@@ -41,7 +43,7 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
 
         await character.StartDelayAsync(new DelayPacket
         {
-            Delay = CollectDelay,
+            Delay = (short)(HarvestSeconds(npc.NpcMonster) * 1000),
             Type = DelayPacketType.InUse,
             Packet = new ClientGuriPacket
             {
@@ -51,6 +53,10 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         }, npc.VisualId, clock.GetCurrentInstant());
         return true;
     }
+
+    // A harvestable object's harvest time in seconds is PETINFO c4 of monster.dat.
+    private static int HarvestSeconds(NpcMonsterDto mapObject) =>
+        mapObject.PetInfoVal4 > 0 ? mapObject.PetInfoVal4 : FallbackHarvestSeconds;
 
     public async Task<bool> CompleteAsync(PlayerComponentBundle character, int mapNpcId)
     {
