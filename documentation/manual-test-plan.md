@@ -667,7 +667,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 
 - [ ] Under card 457 (34/41, x2) a mage's magic hits on a monster with no defence grow (340 to 516 at level 90);
       melee and ranged attack stay the same in the character window
-- [ ] Under card 416 (20/21, 15%) each hit adds 15% of the damage dealt to the attacker's MP
+- [ ] Under card 416 (20/21, 15%) each hit adds 15% of the damage dealt to the attacker's MP, never more
+      than 10% of the attacker's maximum MP for one hit
 - [ ] Under card 1472 (31/32, 15%) the character window shows melee defence 15% lower, ranged and magic unchanged
 - [ ] A card with 32/31 raises the MP gained per regeneration tick by its percentage
 - [ ] A card with 12/42 weakens only magic attacks from characters below the bearer's level plus its margin
@@ -1209,8 +1210,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
 
 - [ ] Under Spooked (S) ("HP is decreased by 40% of the damage dealt"), each auto-attack on a
       monster costs you 40% of its damage, never more than half your maximum HP in one hit
-- [ ] Under Giantism with HP missing, each landed hit heals you by its share of the damage, up to
-      your maximum HP
+- [ ] Under Giantism with HP missing, each landed hit heals you by its share of the damage, never
+      more than 10% of your maximum HP for one hit, up to your maximum HP
 
 ### Mana Shield-type buffs
 
