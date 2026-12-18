@@ -33,6 +33,10 @@ namespace NosCore.GameObject.Services.FamilyService
     public class FamilyWarehouseService(IWarehouseTransferService transfer, IFamilyLogService familyLogService, IClock clock)
         : IFamilyWarehouseService
     {
+        private const int DailyRemovalsPerMember = 100;
+        private const int DailyRemovalsPerFamily = 200;
+        private static readonly LocalTime DailyReset = new(5, 0);
+
         public async Task OpenAsync(ClientSession session)
         {
             var family = session.Character.Family;
@@ -117,6 +121,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
+            if (DailyLimitReached(session, family) is { } limit)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(limit));
+                return;
+            }
+
             var taken = await transfer.WithdrawAsync(session, Slots(family), warehouseSlot, amount);
             if (taken != null)
             {
@@ -139,6 +149,32 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             await transfer.MoveAsync(session, Slots(family), sourceSlot, amount, destinationSlot);
+        }
+
+        private Game18NConstString? DailyLimitReached(ClientSession session, Family family)
+        {
+            if (family.AuthorityOf(session.Character.CharacterId) == FamilyAuthority.Head)
+            {
+                return null;
+            }
+
+            var removals = familyLogService.GetWarehouseRemovalsSince(family.FamilyId, LastDailyReset());
+            if (removals.Count >= DailyRemovalsPerFamily)
+            {
+                return Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerFamily;
+            }
+
+            return removals.Count(s => s.FirstArgument == session.Character.Name) >= DailyRemovalsPerMember
+                ? Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerPlayer
+                : null;
+        }
+
+        private Instant LastDailyReset()
+        {
+            var zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
+            var local = clock.GetCurrentInstant().InZone(zone).LocalDateTime;
+            var day = local.TimeOfDay >= DailyReset ? local.Date : local.Date.PlusDays(-1);
+            return zone.AtLeniently(day + DailyReset).ToInstant();
         }
 
         private static WarehouseSlots Slots(Family family) =>

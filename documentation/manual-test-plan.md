@@ -4834,6 +4834,12 @@ to 21 (or 49). Members stand next to Salim (vnum 1431, dialog 462).
 - [ ] A member whose rank may not read the history (family settings) gets "Not authorised."
       instead of the window; the head and assistants always see it
 - [ ] The family's own history window (fhis) still leaves warehouse entries out
+- [ ] A member who has taken items out 100 times since 5 AM gets "The daily limit for using the
+      warehouse (100 times per player) has been reached..." and the item stays; another member can
+      still take items out. Seed the removals as `WareHouseRemoved` rows in `FamilyLog`.
+- [ ] Once the family has 200 removals since 5 AM, every member but the head gets "The daily limit
+      for using the warehouse (200 times per family) has been reached..."; the head still takes items
+      out, and anyone can still put items in
 
 ### FXP Booster
 

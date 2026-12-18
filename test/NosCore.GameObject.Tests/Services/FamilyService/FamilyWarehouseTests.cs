@@ -402,6 +402,80 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseRemoved, name, (short)1012, (short)2), Times.Once);
         }
 
+        private void RemovedToday(int byThisMember, int byOthers)
+        {
+            var name = _session.Character.Name;
+            _log.Setup(s => s.GetWarehouseRemovalsSince(FamilyId, It.IsAny<Instant>()))
+                .Returns(Enumerable.Repeat(name, byThisMember).Concat(Enumerable.Repeat("Other", byOthers))
+                    .Select(s => new FamilyLogDto { FamilyId = FamilyId, FamilyLogType = FamilyLogType.WareHouseRemoved, FirstArgument = s })
+                    .ToList());
+        }
+
+        [TestMethod]
+        public async Task AMemberWhoTookOutAHundredItemsTodayIsRefused()
+        {
+            JoinFamily(FamilyAuthority.Member, 21, FamilyAuthorityType.ALL);
+            Store(1012, 5, 3);
+            RemovedToday(100, 0);
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerPlayer, LastInfo(_session));
+            Assert.AreEqual(1, _stored.Count);
+        }
+
+        [TestMethod]
+        public async Task AMemberStillTakesOutWhileOthersMadeTheRemovals()
+        {
+            JoinFamily(FamilyAuthority.Member, 21, FamilyAuthorityType.ALL);
+            Store(1012, 5, 3);
+            RemovedToday(99, 100);
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task AFamilyWithTwoHundredRemovalsTodayRefusesItsMembers()
+        {
+            JoinFamily(FamilyAuthority.Assistant, 21);
+            Store(1012, 5, 3);
+            RemovedToday(0, 200);
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(Game18NConstString.FamilyWarehouseUsageDailyLimitReachedPerFamily, LastInfo(_session));
+            Assert.AreEqual(1, _stored.Count);
+        }
+
+        [TestMethod]
+        public async Task TheHeadTakesOutPastTheDailyLimits()
+        {
+            Store(1012, 5, 3);
+            RemovedToday(100, 200);
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task TheDailyCountStartsAtTheLastFiveAm()
+        {
+            JoinFamily(FamilyAuthority.Member, 21, FamilyAuthorityType.ALL);
+            Store(1012, 5, 3);
+            RemovedToday(0, 0);
+            var now = World.Clock.GetCurrentInstant();
+            var zone = DateTimeZoneProviders.Tzdb.GetSystemDefault();
+
+            await Service().WithdrawAsync(_session, 3, 5);
+
+            _log.Verify(s => s.GetWarehouseRemovalsSince(FamilyId, It.Is<Instant>(since =>
+                since <= now && since > now - Duration.FromDays(1)
+                && since.InZone(zone).TimeOfDay == new LocalTime(5, 0))), Times.Once);
+        }
+
         [TestMethod]
         public async Task WithdrawingAWholeStackFreesTheSlot()
         {

@@ -60,6 +60,12 @@ namespace NosCore.GameObject.Services.FamilyService
                 .Take(WarehouseHistoryLength)
                 .ToList() ?? new List<FamilyLogDto>();
 
+        public IReadOnlyList<FamilyLogDto> GetWarehouseRemovalsSince(long familyId, Instant since) =>
+            familyLogDao.Where(s => s.FamilyId == familyId
+                    && s.FamilyLogType == FamilyLogType.WareHouseRemoved
+                    && s.Timestamp >= since)?
+                .ToList() ?? new List<FamilyLogDto>();
+
         public async Task AddLevelUpsAsync(long familyId, string characterName, byte previousLevel, byte level)
         {
             for (var reached = previousLevel + 1; reached <= level; reached++)
