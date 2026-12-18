@@ -1,13 +1,13 @@
 // The rooms, the start point, the monsters, the levers, the portals and the loot follow a packet trace of the
-// raid. Sixteen of the field's twenty-two levers count; with them pulled and the forty marked monsters down, the
-// way to Slade opens. Some marked monsters call others the first time their HP falls below half. The trace is one
-// fast run: the lever that nobody pulled is a decoy that does nothing here, and the second call of the marked
-// monster at (86, 222) is set at a quarter of its HP.
+// raid. Sixteen of the field's twenty-two levers count; with them pulled and the forty marked Slade Priests down,
+// the way to Massive Slade opens. Some marked priests call others the first time their HP falls below half. The
+// trace is one fast run: the lever that nobody pulled is a decoy that does nothing here, and the second call of the
+// marked priest at (86, 222) is set at a quarter of its HP.
 public class SladeRaid : InstanceScript
 {
     private const int LootSpread = 10;
     private const short Slade = 286;
-    private const short Marked = 165;
+    private const short SladePriest = 165;
     private const short LeverOff = 1135;
     private const short LeverOn = 1136;
     private const short TargetCount = 40;
@@ -60,7 +60,7 @@ public class SladeRaid : InstanceScript
         new(74, 57), new(75, 60), new(83, 223), new(84, 216), new(86, 222), new(87, 217), new(89, 221), new(98, 87)
     ];
 
-    // The marked monsters that call others, by the cell they stand on, with the HP percent each call waits for.
+    // The marked Slade Priests that call others, by the cell they stand on, with the HP percent each call waits for.
     private static readonly (Spot At, (byte Percent, MonsterSpawn[] Called)[] Calls)[] Callers =
     [
         (new(38, 228), [(50, Pack(275, (32, 228), (35, 230), (32, 228), (32, 228), (32, 228), (32, 228), (32, 228), (32, 228), (32, 228), (39, 228), (32, 228), (32, 228), (32, 228), (34, 229), (32, 228)))]),
@@ -107,7 +107,7 @@ public class SladeRaid : InstanceScript
             .StartingAt(21, 229)
             .WithRoom(2541, out _field, 0, 1)
             .WithRoom(2542, out _lair, 0, 0)
-            .WithObjective(ObjectiveKind.KillMonster, Marked, TargetCount)
+            .WithObjective(ObjectiveKind.KillMonster, SladePriest, TargetCount)
             .WithObjective(ObjectiveKind.UseObject, LeverOff, (short)Levers.Length)
             .WithReward(9837, 1)
             .WithReputation(2100)
@@ -134,7 +134,7 @@ public class SladeRaid : InstanceScript
 
         run.Summon(_field, Array.ConvertAll(Targets, Target));
         run.Summon(_field, Pack(164, (125, 141), (126, 142), (126, 143), (127, 142), (128, 143), (128, 144), (137, 128), (138, 127), (139, 127), (140, 127), (141, 126), (142, 125), (143, 125), (161, 185), (161, 187), (161, 188), (162, 181), (162, 183), (162, 184), (162, 186), (162, 187), (162, 188), (162, 190), (162, 191), (163, 183), (163, 185), (163, 187), (191, 102), (191, 105), (191, 99), (192, 100), (192, 101), (192, 102), (192, 103), (192, 104), (192, 105), (192, 106), (192, 107), (192, 97), (192, 98), (192, 99), (193, 102), (193, 105), (193, 99), (64, 119), (66, 115), (66, 117), (68, 116), (71, 115), (71, 117)));
-        run.Summon(_field, Pack(Marked, (199, 156), (200, 160), (202, 157), (202, 159), (204, 159), (41, 146), (52, 145), (59, 148), (66, 147), (69, 145), (75, 145), (79, 148)));
+        run.Summon(_field, Pack(SladePriest, (199, 156), (200, 160), (202, 157), (202, 159), (204, 159), (41, 146), (52, 145), (59, 148), (66, 147), (69, 145), (75, 145), (79, 148)));
         run.Summon(_field, Pack(209, (160, 147), (160, 170), (161, 156), (166, 151), (166, 157), (166, 166), (166, 175), (190, 172), (191, 178), (191, 185), (191, 197), (192, 177), (192, 207), (193, 59), (193, 71), (193, 79), (194, 65), (194, 75), (195, 180), (195, 190), (195, 60), (195, 63), (195, 70), (195, 77), (196, 166), (196, 184), (196, 202), (197, 196), (197, 73)));
         run.Summon(_field, Pack(273, (108, 225), (110, 219), (111, 218), (114, 168), (115, 225), (117, 163), (117, 171), (117, 173), (117, 219), (118, 166), (118, 169), (119, 165), (119, 221), (121, 163), (121, 174), (122, 169), (123, 166), (124, 175), (135, 198), (135, 200), (136, 201), (136, 203), (137, 196), (138, 201), (139, 199), (140, 200), (192, 155), (194, 156), (196, 156), (197, 157), (198, 60), (199, 68), (199, 73), (200, 63), (202, 65), (35, 144), (42, 144), (47, 146), (57, 144), (66, 126), (68, 128), (70, 125), (71, 129), (72, 126), (73, 122), (75, 122), (87, 167), (87, 168), (87, 170), (88, 167), (89, 168), (89, 169)));
         run.Summon(_field, Pack(274, (161, 56), (163, 59), (166, 60), (168, 56), (170, 59)));
@@ -210,12 +210,12 @@ public class SladeRaid : InstanceScript
         {
             if (callerAt == at)
             {
-                return new MonsterSpawn(Marked, at, IsTarget: true,
+                return new MonsterSpawn(SladePriest, at, IsTarget: true,
                     OnHpBelow: Array.ConvertAll(calls, c => new HpThreshold(c.Percent, r => r.Summon(_field, c.Called))));
             }
         }
 
-        return new MonsterSpawn(Marked, at, IsTarget: true);
+        return new MonsterSpawn(SladePriest, at, IsTarget: true);
     }
 
     private static MonsterSpawn[] Pack(short vNum, params (short X, short Y)[] spots) =>

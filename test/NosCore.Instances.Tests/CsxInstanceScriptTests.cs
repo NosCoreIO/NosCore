@@ -1596,7 +1596,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheSladeRaidStartsInTheFieldWithFortyMarkedMonstersAndSixteenLeversToOpenTheLair()
+        public async Task TheSladeRaidStartsInTheFieldWithFortyMarkedSladePriestsAndSixteenLeversToOpenTheLair()
         {
             var script = await LoadAsync("raid-slade");
             var run = new RecordingRun();
@@ -1627,7 +1627,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheSladeLairOpensOnceTheMarkedMonstersAreDownAndTheSixteenLeversPulled()
+        public async Task TheSladeLairOpensOnceTheMarkedSladePriestsAreDownAndTheSixteenLeversPulled()
         {
             var script = await LoadAsync("raid-slade");
             var run = new RecordingRun { LockerLeft = 1 };
@@ -1639,7 +1639,7 @@ namespace NosCore.Instances.Tests
                 script.OnButtonUsed(run, 1, lever);
             }
 
-            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a marked monster still standing keeps the lair shut");
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a marked Slade Priest still standing keeps the lair shut");
             run.LockerLeft = 0;
             run.ButtonsOn.Remove(16);
             script.OnRoomCleared(run, 1);
@@ -1712,7 +1712,7 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task AMarkedSladeMonsterCallsOthersOnceBelowHalfItsHp()
+        public async Task AMarkedSladePriestCallsOthersOnceBelowHalfItsHp()
         {
             var script = await LoadAsync("raid-slade");
             var run = new RecordingRun();
