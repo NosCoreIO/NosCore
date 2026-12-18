@@ -212,7 +212,7 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     {
         var data = Titles.Select(s => new TitleSubPacket
         {
-            TitleId = (short)(s.TitleType - 9300),
+            TitleId = TitlePacketId(s.TitleType),
             TitleStatus = (byte)((s.Visible ? 2 : 0) + (s.Active ? 4 : 0) + 1)
         }).ToList() as List<TitleSubPacket?>;
         return new TitlePacket
@@ -220,6 +220,10 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
             Data = data.Any() ? data : null
         };
     }
+
+    // The client numbers titles 0-199 from item 9300 and 200 onwards from item 13000.
+    public static short TitlePacketId(short titleVNum) =>
+        (short)(titleVNum >= 13000 ? titleVNum - 13000 + 200 : titleVNum - 9300);
 
     public TitPacket GenerateTit() => new()
     {
