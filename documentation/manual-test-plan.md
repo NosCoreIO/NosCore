@@ -6200,6 +6200,27 @@ to 99 first. Dropping `MaxHp` of the Fiery Giant (1925) and of Grenigas (1058) m
 - [ ] Killing Grenigas wins: every member still inside gets a Raid Box of Grenigas (4698) and is
       sent back to Grenigas Square
 
+#### Slade
+
+Seal 1131, levels 70 to 89, gate on map 2540 at 29,6. Raise A to E to levels 70 to 89 first.
+Dropping `MaxHp` of the marked monsters (165) and of Slade (286) makes it quick.
+
+- [ ] A starts at the gate: the team lands at 21,229 of map 2541 with a two-hour clock; the raid
+      counter reads 40 monsters and 16 levers, and 22 levers stand on the field
+- [ ] Pulling the lever at 53,168 calls fifteen monsters around 66,170, takes the lever counter down
+      by one and shows the new-goal line
+- [ ] Pulling the lever at 142,34 sends whoever pulls it to 118,164 and leaves the lever counter as it
+      was; so do the levers at 111,35 (to 31,205), 95,34 (to 172,37), 99,112, 98,131 and 36,73
+- [ ] Hitting the marked monster at 38,228 below half its HP calls fifteen monsters around 32,228;
+      hitting the one at 33,226 calls nobody
+- [ ] The portal at 26,25 stays shut while a counted lever is up or a marked monster lives; with all
+      of them done "A door has opened" shows and it leads to 42,61 of map 2542
+- [ ] There Slade waits at 15,53 with five guards; his HP bar shows and the counter reads 1 monster
+- [ ] Killing Slade drops his loot and gold around 15,53 and every member up to level 89 gets item
+      9837 and 2100 reputation; members above level 89 get only the reputation
+- [ ] Not verifiable yet: the decoy lever at 36,73 was never pulled in the trace, and a
+      daily limit on raid wins is not modelled
+
 #### Zenas
 
 Seal 5883, levels 85 to 99, gate on map 232 at 103,125. Raise A to E to levels 85 to 99 first.

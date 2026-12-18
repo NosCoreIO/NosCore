@@ -146,8 +146,10 @@ namespace NosCore.Instances.Abstractions
 
         // A lever or switch drawn with offVNum until it is used, then with onVNum. Button ids run
         // from 1 to 99999 and are unique within their room. A toggling button can be used again
-        // to switch it back; any other button is used once.
-        void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever);
+        // to switch it back; any other button is used once. A decoy looks like the levers an objective counts but
+        // is left out of it.
+        void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever,
+            bool isDecoy = false);
 
         // Takes a placed button off the map, so it can no longer be used.
         void RemoveButton(int room, int button);

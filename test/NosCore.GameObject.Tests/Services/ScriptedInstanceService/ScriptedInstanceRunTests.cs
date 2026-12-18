@@ -2689,6 +2689,32 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task ADecoyLeverIsLeftOutOfTheObjectiveAsync()
+        {
+            var run = Run(new Script(0, new InstanceObjective(ObjectiveKind.UseObject, 1135, 1))
+            {
+                Enter = r =>
+                {
+                    r.SpawnExit(1, new Spot(3, 3), locked: false);
+                    r.PlaceButton(1, 1, new Spot(2, 2), 1135, 1136);
+                    r.PlaceButton(1, 2, new Spot(4, 4), 1135, 1136, isDecoy: true);
+                },
+                Exit = (r, _) => r.Succeed()
+            });
+            await run.StartAsync();
+            Assert.AreEqual(((short)1, (short)1), run.LeversOf(1));
+
+            await run.UseButtonAsync(_first.MapInstanceId, 2, 1);
+            await run.ExitReachedAsync(_first.MapInstanceId);
+            Assert.IsNull(run.EndState);
+            Assert.AreEqual(((short)1, (short)1), run.LeversOf(1));
+
+            await run.UseButtonAsync(_first.MapInstanceId, 1, 1);
+            await run.ExitReachedAsync(_first.MapInstanceId);
+            Assert.AreEqual(EndStateType.Success, run.EndState);
+        }
+
+        [TestMethod]
         public async Task AddedTimeRaisesTheClockAndItsLimitAsync()
         {
             var extended = Run(new Script

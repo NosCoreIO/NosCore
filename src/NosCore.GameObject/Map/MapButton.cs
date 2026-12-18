@@ -30,6 +30,8 @@ namespace NosCore.GameObject.Map
 
         public bool Toggles { get; init; }
 
+        public bool IsDecoy { get; init; }
+
         public ButtonKind Kind { get; init; }
 
         public bool IsOn { get; set; }

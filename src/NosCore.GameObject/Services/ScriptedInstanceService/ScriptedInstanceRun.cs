@@ -1327,7 +1327,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         private bool CountsTowardsObjective(MapButton button) =>
-            _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
+            !button.IsDecoy && _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
 
         private IEnumerable<IPacket> BossBars(MapInstance room) =>
             _bosses.Keys.Where(b => b.Room == room)
@@ -1416,7 +1416,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public int TimesSwitchedOn(int room, int button) =>
             _rooms[room].Buttons.TryGetValue(button, out var placed) ? placed.TimesSwitchedOn : 0;
 
-        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever)
+        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever,
+            bool isDecoy = false)
         {
             ArgumentOutOfRangeException.ThrowIfLessThan(button, 1);
             ArgumentOutOfRangeException.ThrowIfGreaterThan(button, MapButton.LastId);
@@ -1429,7 +1430,8 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 OffVNum = offVNum,
                 OnVNum = onVNum,
                 Toggles = toggles,
-                Kind = kind
+                Kind = kind,
+                IsDecoy = isDecoy
             };
             _pending.Add(() => OnRoom(mapInstance, () =>
             {
@@ -1623,7 +1625,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (used.IsOn)
                 {
                     used.TimesSwitchedOn++;
-                    Advance(ObjectiveKind.UseObject, used.OffVNum);
+                    if (!used.IsDecoy)
+                    {
+                        Advance(ObjectiveKind.UseObject, used.OffVNum);
+                    }
                 }
 
                 var mapInstance = _rooms[room.Value];

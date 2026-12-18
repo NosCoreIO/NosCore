@@ -201,10 +201,13 @@ namespace NosCore.Instances.Tests
 
         public List<(int Room, int Button)> Buttons { get; } = [];
 
-        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever)
+        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever,
+            bool isDecoy = false)
         {
             Buttons.Add((room, button));
-            Calls.Add($"button({room},{button},{at.X},{at.Y},{offVNum},{onVNum},{toggles})");
+            Calls.Add(isDecoy
+                ? $"decoy({room},{button},{at.X},{at.Y},{offVNum},{onVNum},{toggles})"
+                : $"button({room},{button},{at.X},{at.Y},{offVNum},{onVNum},{toggles})");
         }
 
         public void RemoveButton(int room, int button) => Calls.Add($"removebutton({room},{button})");
@@ -878,6 +881,7 @@ namespace NosCore.Instances.Tests
         [DataRow("raid-mother-cuby", 0, 1127, 30, 49, 4684)]
         [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685)]
         [DataRow("raid-castra", 2, 1129, 50, 69, 4686)]
+        [DataRow("raid-slade", 4, 1131, 70, 89, 9837)]
         [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689)]
         [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
         [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
@@ -1589,6 +1593,161 @@ namespace NosCore.Instances.Tests
             script.OnMonsterKilled(run, 2, 563);
 
             CollectionAssert.AreEqual(new[] { "message(CongratulationsKilledTheBoss)", "throw(2,5)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheSladeRaidStartsInTheFieldWithFortyMarkedMonstersAndSixteenLeversToOpenTheLair()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun();
+
+            script.OnFirstEnter(run);
+
+            Assert.AreEqual(21, script.Definition.StartX);
+            Assert.AreEqual(229, script.Definition.StartY);
+            Assert.AreEqual((short?)286, script.Definition.BossVNum);
+            Assert.AreEqual(2100, script.Definition.Reputation);
+            Assert.AreEqual(25, script.Definition.RaidHudValue);
+            CollectionAssert.AreEqual(new short[] { 2541, 2542 }, script.Definition.Rooms.Select(r => r.VNum).ToArray());
+            CollectionAssert.AreEqual(new[]
+            {
+                new InstanceObjective(ObjectiveKind.KillMonster, 165, 40),
+                new InstanceObjective(ObjectiveKind.UseObject, 1135, 16)
+            }, script.Definition.Objectives.ToArray());
+            CollectionAssert.AreEqual(new[] { "clock(120m)", "portal(1->2,locked)", "portal(2->1,locked)", "targetLocker(1,40)", "monsterLocker(2,1,286)" },
+                run.Calls.Take(5).ToList());
+            Assert.AreEqual(16, run.Calls.Count(c => c.StartsWith("button(1,") && c.EndsWith(",1135,1136,False)")));
+            Assert.AreEqual(6, run.Calls.Count(c => c.StartsWith("decoy(1,") && c.EndsWith(",1135,1136,False)")));
+            Assert.AreEqual(40, run.Summoned.Count(m => m.IsTarget));
+            Assert.IsTrue(run.Summoned.Where(m => m.IsTarget).All(m => m.VNum == 165));
+            Assert.AreEqual(15, run.Summoned.Count(m => m.IsTarget && m.OnHpBelow is { Count: > 0 }));
+            Assert.IsTrue(run.Summoned.Single(m => m.VNum == 286).IsBoss);
+            CollectionAssert.Contains(run.Calls, "summon(2,286)");
+            CollectionAssert.Contains(run.Calls, "summon(2,854,854,854,854,854)");
+        }
+
+        [TestMethod]
+        public async Task TheSladeLairOpensOnceTheMarkedMonstersAreDownAndTheSixteenLeversPulled()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun { LockerLeft = 1 };
+            script.OnFirstEnter(run);
+            run.Calls.Clear();
+            for (var lever = 1; lever <= 16; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+                script.OnButtonUsed(run, 1, lever);
+            }
+
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a marked monster still standing keeps the lair shut");
+            run.LockerLeft = 0;
+            run.ButtonsOn.Remove(16);
+            script.OnRoomCleared(run, 1);
+            Assert.IsFalse(run.Calls.Contains("unlock(1->2)"), "a counted lever still up keeps the lair shut");
+
+            run.ButtonsOn.Add(16);
+            script.OnButtonUsed(run, 1, 16);
+
+            Assert.AreEqual(1, run.Calls.Count(c => c == "unlock(1->2)"));
+            Assert.AreEqual("message(ADoorHasOpened)", run.Calls[^1]);
+        }
+
+        [TestMethod]
+        public async Task TheSladeDecoysAreNotNeededToOpenTheLair()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun { LockerLeft = 0 };
+            for (var lever = 1; lever <= 16; lever++)
+            {
+                run.ButtonsOn.Add(lever);
+            }
+
+            script.OnRoomCleared(run, 1);
+
+            CollectionAssert.AreEqual(new[] { "unlock(1->2)", "message(ADoorHasOpened)" }, run.Calls);
+        }
+
+        [TestMethod]
+        [DataRow(1, 166, 15)]
+        [DataRow(4, 164, 20)]
+        [DataRow(11, 211, 40)]
+        [DataRow(13, 854, 29)]
+        [DataRow(20, 165, 10)]
+        [DataRow(21, 277, 15)]
+        public async Task ASladeLeverCallsItsMonsters(int lever, int vNum, int count)
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun { LockerLeft = 40 };
+
+            script.OnButtonUsed(run, 1, lever);
+
+            Assert.AreEqual(count, run.Summoned.Count(m => m.VNum == vNum));
+        }
+
+        [TestMethod]
+        [DataRow(9, "teleport(1,203,128,4->67,216)")]
+        [DataRow(17, "teleport(1,142,34,4->118,164)")]
+        [DataRow(18, "teleport(1,111,35,4->31,205)")]
+        [DataRow(19, "teleport(1,95,34,4->172,37)")]
+        public async Task ASladeTeleportLeverMovesWhoeverPullsIt(int lever, string teleport)
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun { LockerLeft = 40 };
+
+            script.OnButtonUsed(run, 1, lever);
+
+            CollectionAssert.AreEqual(new[] { teleport }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task ALeverThatDoesNothingLeavesTheField()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun { LockerLeft = 40 };
+
+            script.OnButtonUsed(run, 1, 5);
+            script.OnButtonUsed(run, 1, 22);
+
+            Assert.AreEqual(0, run.Calls.Count);
+        }
+
+        [TestMethod]
+        public async Task AMarkedSladeMonsterCallsOthersOnceBelowHalfItsHp()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun();
+            script.OnFirstEnter(run);
+            var caller = run.Summoned.Single(m => m.IsTarget && m.At == new Spot(38, 228));
+            run.Summoned.Clear();
+
+            Assert.AreEqual(50, caller.OnHpBelow!.Single().Percent);
+            caller.OnHpBelow!.Single().Step(run);
+
+            Assert.AreEqual(15, run.Summoned.Count);
+            Assert.IsTrue(run.Summoned.All(m => m.VNum == 275 && !m.IsTarget));
+        }
+
+        [TestMethod]
+        public async Task KillingSladeThrowsHisLootAndWinsTheRaid()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun();
+
+            script.OnMonsterKilled(run, 1, 165);
+            script.OnMonsterKilled(run, 2, 286);
+
+            CollectionAssert.AreEqual(new[] { "throw(2,38)", "succeed" }, run.Calls);
+        }
+
+        [TestMethod]
+        public async Task TheSladeRaidFailsWhenItsClockRunsOut()
+        {
+            var script = await LoadAsync("raid-slade");
+            var run = new RecordingRun();
+
+            script.OnTimeout(run);
+
+            CollectionAssert.AreEqual(new[] { "fail" }, run.Calls);
         }
     }
 }
