@@ -15,6 +15,15 @@ namespace NosCore.GameObject.Services.BlackListService;
 
 public static class BlacklistCacheServiceExtensions
 {
+    public static async Task<bool> HasBlacklistedAsync(this IBlacklistCacheService blacklistCache, long characterId,
+        long otherCharacterId) =>
+        (await blacklistCache.GetBlacklistedAsync(characterId)).Any(s => s.CharacterId == otherCharacterId);
+
+    public static async Task<bool> IsBlacklistedEitherWayAsync(this IBlacklistCacheService blacklistCache, long characterId,
+        long otherCharacterId) =>
+        await blacklistCache.HasBlacklistedAsync(characterId, otherCharacterId)
+        || await blacklistCache.HasBlacklistedAsync(otherCharacterId, characterId);
+
     public static async Task<HashSet<string>> GetChannelsBlockingAsync(this IBlacklistCacheService blacklistCache,
         ISessionRegistry sessionRegistry, Guid mapInstanceId, long speakerId)
     {

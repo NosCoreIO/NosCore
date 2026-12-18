@@ -59,8 +59,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             });
             World.ItemList.Add(new Item { Type = NoscorePocketType.Etc, VNum = CompleteSoulGem });
             _session = await World.CreateSessionAsync();
-            // The test backpack has two Main slots, which the refiner and the stone take.
-            _session.Character.InventoryService.Expensions[NoscorePocketType.Main] = 2;
+            // Two slots more than the test backpack, which the refiner and the stone take.
+            World.WorldConfiguration.Value.BackpackSize += 2;
 
             var rolls = World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>();
             short id = 1;

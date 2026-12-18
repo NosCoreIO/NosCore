@@ -28,9 +28,9 @@ public static class InventoryPackets
     {
         return new ExtsPacket
         {
-            EquipmentExtension = (byte)(player.InventoryService.Expensions[NoscorePocketType.Equipment] + conf.Value.BackpackSize),
-            MainExtension = (byte)(player.InventoryService.Expensions[NoscorePocketType.Main] + conf.Value.BackpackSize),
-            EtcExtension = (byte)(player.InventoryService.Expensions[NoscorePocketType.Etc] + conf.Value.BackpackSize)
+            EquipmentExtension = (byte)player.InventoryService.GetMaxSlots(NoscorePocketType.Equipment),
+            MainExtension = (byte)player.InventoryService.GetMaxSlots(NoscorePocketType.Main),
+            EtcExtension = (byte)player.InventoryService.GetMaxSlots(NoscorePocketType.Etc)
         };
     }
 

@@ -9,7 +9,7 @@ using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
@@ -24,7 +24,7 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.MinilandService;
 
 public class MinilandVisitService(ISessionRegistry sessionRegistry, IMinilandService minilandService,
-        IBlacklistHub blacklistHub, IFriendHub friendHub, IMapChangeService mapChangeService, IClock clock)
+        IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IClock clock)
     : IMinilandVisitService
 {
     private const short ArrivalX = 5;
@@ -63,7 +63,7 @@ public class MinilandVisitService(ISessionRegistry sessionRegistry, IMinilandSer
             return;
         }
 
-        if (await blacklistHub.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
+        if (await blacklistCache.IsBlacklistedEitherWayAsync(character.CharacterId, target.CharacterId))
         {
             await owner.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
             return;

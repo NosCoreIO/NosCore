@@ -13,7 +13,7 @@ using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Chats;
@@ -24,7 +24,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.GroupService;
 
-public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub, IIdService<Group> groupIdService,
+public sealed class GroupInviteService(IClock clock, IBlacklistCacheService blacklistCache, IIdService<Group> groupIdService,
         ISessionRegistry sessionRegistry, IGroupLootService groupLootService, ICoupleBuffService coupleBuffService)
     : IGroupInviteService, ISingletonService
 {
@@ -54,7 +54,7 @@ public sealed class GroupInviteService(IClock clock, IBlacklistHub blacklistHub,
             return new GroupInviteRefusal(Game18NConstString.AlreadyInAnotherGroup);
         }
 
-        if (await blacklistHub.IsBlacklistedEitherWayAsync(inviter.VisualId, invited.VisualId))
+        if (await blacklistCache.IsBlacklistedEitherWayAsync(inviter.VisualId, invited.VisualId))
         {
             return new GroupInviteRefusal(Game18NConstString.AlreadyBlacklisted);
         }
