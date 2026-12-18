@@ -3,6 +3,8 @@
 Every test gets its own `TestWorld`. It has a fresh in-memory database, a fake clock, a session
 registry and three loaded maps (`TestWorld.TestMapId`, `ShopMapId` and `MinilandMapId`).
 Nothing is shared between tests, so there is no reset to call.
+The worlds a test created are disposed when it ends, through the `TestWorldLifetime` class in each
+test project; a new test project that uses `TestWorld` needs that class too.
 
 ```csharp
 [TestClass]

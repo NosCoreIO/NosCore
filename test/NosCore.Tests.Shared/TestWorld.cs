@@ -72,6 +72,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.CompilerServices;
+using System.Threading;
 using System.Threading.Tasks;
 using Character = NosCore.Database.Entities.Character;
 using InventoryItemInstance = NosCore.Database.Entities.InventoryItemInstance;
@@ -94,7 +95,7 @@ namespace NosCore.Tests.Shared
     /// <c>Create&lt;T&gt;()</c> resolves the world's maps, DAOs, items and shared state as real objects and
     /// mocks everything else. <c>Freeze&lt;Mock&lt;IDep&gt;&gt;()</c> first to set one up.
     /// </remarks>
-    public sealed class TestWorld
+    public sealed class TestWorld : IAsyncDisposable
     {
         public const short TestMapId = 0;
         public const short ShopMapId = 1;
@@ -102,7 +103,13 @@ namespace NosCore.Tests.Shared
 
         private static readonly ConditionalWeakTable<ClientSession, TestWorld> SessionWorlds = new();
 
+        // Every map instance holds an ECS world that its library keeps reachable until it is disposed,
+        // so each test's worlds are disposed when the test ends (see TestWorldLifetime).
+        private static readonly AsyncLocal<ConcurrentBag<TestWorld>?> CreatedInTest = new();
+
         private int _lastId = 100;
+        private bool _ownsDatabase;
+        private readonly ConcurrentBag<ClientSession> _sessions = [];
         private readonly List<MapDto> _maps = new()
         {
             BlankMap(TestMapId, "testMap", false), BlankMap(ShopMapId, "shopMap", true), BlankMap(MinilandMapId, "miniland", true)
@@ -216,10 +223,15 @@ namespace NosCore.Tests.Shared
             Fixture.Inject<IMapInstanceGeneratorService>(MapInstanceGeneratorService);
         }
 
-        public static Task<TestWorld> CreateAsync() => CreateAsync(new DbContextOptionsBuilder<NosCoreContext>()
-            .UseInMemoryDatabase(Guid.NewGuid().ToString())
-            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-            .Options, false);
+        public static async Task<TestWorld> CreateAsync()
+        {
+            var world = await CreateAsync(new DbContextOptionsBuilder<NosCoreContext>()
+                .UseInMemoryDatabase(Guid.NewGuid().ToString())
+                .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+                .Options, false);
+            world._ownsDatabase = true;
+            return world;
+        }
 
         // The world's maps, items and NPC are stored first so that rows pointing at them pass the
         // database's foreign keys.
@@ -228,6 +240,7 @@ namespace NosCore.Tests.Shared
         private static async Task<TestWorld> CreateAsync(DbContextOptions<NosCoreContext> options, bool storesStaticData)
         {
             var world = new TestWorld(options);
+            CreatedInTest.Value?.Add(world);
             if (storesStaticData)
             {
                 await world.StoreStaticDataAsync();
@@ -254,6 +267,38 @@ namespace NosCore.Tests.Shared
                 VNum = i.VNum, Name = "testItem" + i.VNum
             }));
             await context.SaveChangesAsync();
+        }
+
+        public static void BeginTest() => CreatedInTest.Value = [];
+
+        public static async Task EndTestAsync()
+        {
+            var worlds = CreatedInTest.Value;
+            CreatedInTest.Value = null;
+            // Work the test left running can still see this list, so it must not keep the worlds.
+            while (worlds?.TryTake(out var world) == true)
+            {
+                await world.DisposeAsync();
+            }
+        }
+
+        public async ValueTask DisposeAsync()
+        {
+            while (_sessions.TryTake(out var session))
+            {
+                NetworkClientRegistry.Unregister(session);
+            }
+
+            foreach (var mapInstance in MapInstanceRegistry.GetAll().ToList())
+            {
+                await mapInstance.DisposeAsync();
+            }
+
+            if (_ownsDatabase)
+            {
+                await using var context = DbContextBuilder();
+                await context.Database.EnsureDeletedAsync();
+            }
         }
 
         public NosCoreFixture Fixture { get; }
@@ -499,6 +544,7 @@ namespace NosCore.Tests.Shared
             var channel = new Mock<IChannel>();
             channel.Setup(s => s.Id).Returns(Guid.NewGuid().ToString());
             session.RegisterChannel(channel.Object);
+            _sessions.Add(session);
             session.InitializeAccount(account);
 
             var mapInstance = GetBaseMap(TestMapId);
