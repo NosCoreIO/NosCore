@@ -267,7 +267,13 @@ namespace NosCore.GameObject.Services.FamilyService
                 FamilyAuthority.Manager => family.ManagerCanShout,
                 _ => false
             };
-            if (!canShout || await penaltyService.RefuseMutedSpeakerAsync(session))
+            if (!canShout)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotAuthorizedToChangeFamilyShout));
+                return;
+            }
+
+            if (await penaltyService.RefuseMutedSpeakerAsync(session))
             {
                 return;
             }

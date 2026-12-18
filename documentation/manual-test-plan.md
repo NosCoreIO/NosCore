@@ -4911,8 +4911,9 @@ Same seeded family, with a third character outside it.
 - [ ] A member on another map sees the line with the sender's name in it
 - [ ] `%Familyshout hello` from the head or an assistant puts `<Family shout> hello`
       in the middle of every member's screen, in the reader's language
-- [ ] The same shout from a manager works only while the family lets managers shout,
-      and does nothing from a plain member
+- [ ] The same shout from a manager works only while the family lets managers shout; a
+      plain member, or a manager while the family forbids it, gets "You are not authorised to
+      change the family shout." and nobody sees a shout
 
 ### Family invite, leave and dismiss
 
@@ -4947,6 +4948,8 @@ Same seeded family, with a plain member on the same map as the head.
       member's tag becomes `Testers(Familydeputy)`; a third deputy is refused
 - [ ] `%Familykeeper <name>` from the head or a deputy appoints a keeper; a deputy cannot
       change the head or another deputy
+- [ ] `%Familykeeper <name>` from a keeper or a plain member gives "You are not authorised to
+      change the family keeper." and changes nothing
 - [ ] `%Familyhead <name>` from the head to a deputy says the head changed and swaps both
       tags; to a plain member it says only a deputy can become head
 - [ ] The family window's member list shows every member with level, class, rank and who
