@@ -24,6 +24,7 @@ public static class BazaarPackets
                 : medal.StaticBonusType == StaticBonusType.BazaarMedalGold ? (byte)MedalType.Gold : (byte)MedalType.Silver,
             Argument2 = medal == null ? 0
                 : (int)(medal.DateEnd == null ? 720 : (medal.DateEnd.Value - clock.GetCurrentInstant()).TotalHours),
+            Argument3 = null
         };
     }
 }

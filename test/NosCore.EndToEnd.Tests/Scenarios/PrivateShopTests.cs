@@ -31,7 +31,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class PrivateShopTests
     {
         private const long ShopSign = 501;
-        private const long OpenShop = 1;
         private const byte ShopMenu = 3;
         private const short BagSlots = 48;
         private const long MostGold = 1_000_000_000;
@@ -53,16 +52,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static RequestNpcPacket LookAt(TestClient seller) => new() { Type = VisualType.Player, TargetId = seller.CharacterId };
 
         private static Func<IPacket, bool> Sign(TestClient seller, string name) =>
-            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: OpenShop, MenuType: ShopMenu, ShopType: 0 } shop
+            packet => packet is ShopPacket { VisualType: VisualType.Player, IsOpen: true, MenuType: ShopMenu, ShopType: 0 } shop
                 && shop.VisualId == seller.CharacterId && shop.Name == name;
 
         private static Func<IPacket, bool> AnySign(long sellerId) =>
-            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: OpenShop } shop && shop.VisualId == sellerId;
+            packet => packet is ShopPacket { VisualType: VisualType.Player, IsOpen: true } shop && shop.VisualId == sellerId;
 
         private static Func<IPacket, bool> AnySign(TestClient seller) => AnySign(seller.CharacterId);
 
         private static Func<IPacket, bool> NoSign(TestClient seller) =>
-            packet => packet is ShopPacket { VisualType: VisualType.Player, ShopId: 0, MenuType: 0 } shop && shop.VisualId == seller.CharacterId;
+            packet => packet is ShopPacket { VisualType: VisualType.Player, IsOpen: false, MenuType: 0 } shop && shop.VisualId == seller.CharacterId;
 
         private static Func<IPacket, bool> Flag(long sellerId, long sign) =>
             packet => packet is PflagPacket { VisualType: VisualType.Player } flag && flag.VisualId == sellerId && flag.Flag == sign;

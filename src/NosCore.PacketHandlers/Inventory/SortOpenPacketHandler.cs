@@ -35,7 +35,7 @@ namespace NosCore.PacketHandlers.Inventory
                     IvnSubPackets = inventory.Select(s => s.Value)
                         .Where(i => i.Type == pocket)
                         .OrderBy(i => i.Slot)
-                        .Select(item => item.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), item.Slot).ShapedForInv(pocket.ToPocketType()))
+                        .Select(item => item.ItemInstance.GenerateIvnSubPacket(pocket.ToPocketType(), item.Slot))
                         .ToList()
                 });
             }

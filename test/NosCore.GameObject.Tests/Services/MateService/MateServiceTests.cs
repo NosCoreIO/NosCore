@@ -195,9 +195,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var secondPartner = mates.Last(s => s.MateType == MateType.Partner);
 
             Assert.IsNull((await OutAsync(mates.Single(s => s.MateType == MateType.Pet)))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().Unknow2);
+                .GenerateIn().InNonPlayerSubPacket.NotNull().PartnerSlot);
             Assert.AreEqual((short)secondPartner.PetSlot, (await OutAsync(secondPartner))
-                .GenerateIn().InNonPlayerSubPacket.NotNull().Unknow2);
+                .GenerateIn().InNonPlayerSubPacket.NotNull().PartnerSlot);
             Assert.AreEqual(1, secondPartner.PetSlot);
         }
 
@@ -416,9 +416,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             }, magicPet, archer);
             var mates = await service.LoadAsync(CharacterId);
 
-            Assert.AreEqual(2L, mates.Single(s => s.MateType == MateType.Pet).GenerateScp().Unknow1);
-            Assert.AreEqual((short)1, mates.Single(s => s.MateType == MateType.Partner)
-                .GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Unknown3);
+            Assert.AreEqual(AttackType.Magical, mates.Single(s => s.MateType == MateType.Pet).GenerateScp().AttackClass);
+            Assert.AreEqual(AttackType.Ranged, mates.Single(s => s.MateType == MateType.Partner)
+                .GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).AttackClass);
         }
 
         [TestMethod]

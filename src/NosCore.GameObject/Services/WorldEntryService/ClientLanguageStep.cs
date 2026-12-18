@@ -20,7 +20,7 @@ public sealed class ClientLanguageStep(IOptions<WorldConfiguration> worldConfigu
     public Task SendAsync(ClientSession session) => session.SendPacketAsync(new TwkPacket(session.Account.Name, session.Character.Name)
     {
         VisualId = session.Character.VisualId,
-        VisualType = VisualType.Player,
+        ServerId = worldConfiguration.Value.ServerId,
         AccountName = session.Account.Name,
         ClientLanguage = session.Account.Language,
         ServerLanguage = worldConfiguration.Value.Language

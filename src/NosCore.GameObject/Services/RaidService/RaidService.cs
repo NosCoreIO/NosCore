@@ -666,7 +666,9 @@ namespace NosCore.GameObject.Services.RaidService
 
             packets.Add(TeamWindow(host.Team));
             packets.Add(TeamState(raid, Inside, 0));
-            packets.Add(TeamState(raid, HudShown, null));
+            packets.Add(raid.Definition?.UsesRaidfPackets == true
+                ? new RaidfPacket { Type = HudShown }
+                : new RaidPacket { Type = HudShown, Value = null });
             packets.AddRange(MemberStats(host.Team));
             await session.SendPacketsAsync(packets);
         }
