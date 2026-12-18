@@ -9,7 +9,7 @@ using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NodaTime;
 using NosCore.Data.Enumerations.Family;
 using NosCore.GameObject.Ecs.Extensions;
-using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
+using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
@@ -23,7 +23,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
-    public class FamilyMembershipService(ISessionRegistry sessionRegistry, IBlacklistHub blacklistHub, IClock clock,
+    public class FamilyMembershipService(ISessionRegistry sessionRegistry, IBlacklistCacheService blacklistCache, IClock clock,
             IFamilyService familyService, IPubSubHub pubSubHub, IFamilyLogService familyLogService, IPenaltyService penaltyService)
         : IFamilyMembershipService
     {
@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            if (await blacklistHub.IsBlacklistedEitherWayAsync(session.Character.VisualId, target.CharacterId))
+            if (await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, target.CharacterId))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                 return;

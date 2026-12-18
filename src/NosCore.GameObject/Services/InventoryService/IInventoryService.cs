@@ -21,7 +21,8 @@ namespace NosCore.GameObject.Services.InventoryService
         bool TryMoveItem(NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
             out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket);
 
-        Dictionary<NoscorePocketType, byte> Expensions { get; set; }
+        // Extra slots the character's backpacks and medals add to each of the three main pockets.
+        int BonusSlots();
 
         List<InventoryItemInstance>? AddItemToPocket(InventoryItemInstance newItem);
         List<InventoryItemInstance>? AddItemToPocket(InventoryItemInstance newItem, NoscorePocketType? type);

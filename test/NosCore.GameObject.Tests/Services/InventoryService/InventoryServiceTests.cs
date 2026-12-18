@@ -22,6 +22,8 @@ using Microsoft.Extensions.Logging.Abstractions;
 using SpecLight;
 using System;
 using System.Collections.Generic;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Buff;
 using System.Linq;
 
 namespace NosCore.GameObject.Tests.Services.InventoryService
@@ -31,6 +33,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
     {
         private GameObject.Services.ItemGenerationService.ItemGenerationService ItemProvider;
         private IInventoryService Inventory { get; set; }
+        private readonly List<StaticBonusDto> StaticBonuses = new();
 
         [TestInitialize]
         public void Setup()
@@ -47,7 +50,28 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             };
             ItemProvider = new GameObject.Services.ItemGenerationService.ItemGenerationService(new ItemCatalog(items), NullLoggerFactory.Instance, TestLocalizers.Log, new RarityPointService(), new NosCore.GameObject.Services.BattleService.RandomProvider());
             Inventory = new GameObject.Services.InventoryService.InventoryService(new ItemCatalog(items), Options.Create(new WorldConfiguration { Database = new(), MasterCommunication = new(), BackpackSize = 3, MaxItemAmount = 999 }),
-                NullLogger<NosCore.GameObject.Services.InventoryService.InventoryService>.Instance, TestLocalizers.Log);
+                NullLogger<NosCore.GameObject.Services.InventoryService.InventoryService>.Instance, TestLocalizers.Log, () => StaticBonuses);
+        }
+
+        [TestMethod]
+        public void ABackpackBonusWidensTheMainPocketsAsSoonAsItIsHeld()
+        {
+            StaticBonuses.Add(new StaticBonusDto { StaticBonusType = StaticBonusType.BackPack });
+
+            Assert.AreEqual((15, 15, 15), (Inventory.GetMaxSlots(NoscorePocketType.Main),
+                Inventory.GetMaxSlots(NoscorePocketType.Equipment), Inventory.GetMaxSlots(NoscorePocketType.Etc)));
+            Assert.AreEqual(45, Inventory.GetMaxSlots(NoscorePocketType.Specialist));
+        }
+
+        [TestMethod]
+        public void AnExpiredBonusNoLongerWidensThePockets()
+        {
+            StaticBonuses.Add(new StaticBonusDto { StaticBonusType = StaticBonusType.InventoryTicketUpgrade });
+            Assert.AreEqual(63, Inventory.GetMaxSlots(NoscorePocketType.Main));
+
+            StaticBonuses.Clear();
+
+            Assert.AreEqual(3, Inventory.GetMaxSlots(NoscorePocketType.Main));
         }
 
         [TestMethod]

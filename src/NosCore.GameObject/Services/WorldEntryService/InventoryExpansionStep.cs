@@ -17,9 +17,6 @@ public sealed class InventoryExpansionStep(IOptions<WorldConfiguration> worldCon
 {
     public int Order => 700;
 
-    public Task SendAsync(ClientSession session)
-    {
-        session.Character.LoadExpensions();
-        return session.SendPacketAsync(session.Character.GenerateExts(worldConfiguration));
-    }
+    public Task SendAsync(ClientSession session) =>
+        session.SendPacketAsync(session.Character.GenerateExts(worldConfiguration));
 }

@@ -119,9 +119,7 @@ namespace NosCore.GameObject.Services.ChatService
                 return;
             }
 
-            var blacklisteds = await blacklistCache.GetBlacklistedAsync(session.Character.VisualId);
-            if (receiverId != null && (blacklisteds.Any(s => s.CharacterId == receiverId)
-                || (await blacklistCache.GetBlacklistedAsync(receiverId.Value)).Any(s => s.CharacterId == session.Character.VisualId)))
+            if (receiverId != null && await blacklistCache.IsBlacklistedEitherWayAsync(session.Character.VisualId, receiverId.Value))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyBlacklisted));
                 return;
