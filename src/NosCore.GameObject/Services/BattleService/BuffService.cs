@@ -118,7 +118,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         await ApplyOnceAsync(target, buff);
     }
 
-    // Type 23 lines and 37/51 without an interval act once, when the card lands.
+    // Lines without an interval act once, when the card lands: the HP and MP changes of types 22, 23
+    // and 37, and the 37/51 spread.
     private async Task ApplyOnceAsync(IAliveEntity target, BuffInstance buff)
     {
         foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0 && IsSpread(b.Effect())))
@@ -143,10 +144,14 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             var fixedAmount = BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
             switch (bCard.Effect())
             {
-                case BCardEffect.HpmpHpRestored: hpGain += fixedAmount; break;
-                case BCardEffect.HpmpHpReduced: hpLoss += fixedAmount; break;
-                case BCardEffect.HpmpMpRestored: mpGain += fixedAmount; break;
-                case BCardEffect.HpmpMpReduced: mpLoss += fixedAmount; break;
+                case BCardEffect.HpmpHpRestored or BCardEffect.HealingBurningAndCastingRestoreHp: hpGain += fixedAmount; break;
+                case BCardEffect.HpmpHpReduced or BCardEffect.HealingBurningAndCastingDecreaseHp: hpLoss += fixedAmount; break;
+                case BCardEffect.HpmpMpRestored or BCardEffect.HealingBurningAndCastingRestoreMp: mpGain += fixedAmount; break;
+                case BCardEffect.HpmpMpReduced or BCardEffect.HealingBurningAndCastingDecreaseMp: mpLoss += fixedAmount; break;
+                case BCardEffect.RecoveryAndDamagePercentHpRecovered: hpGain += (long)target.MaxHp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentHpReduced: hpLoss += (long)target.MaxHp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentMpRecovered: mpGain += (long)target.MaxMp * amount / 100; break;
+                case BCardEffect.RecoveryAndDamagePercentMpReduced: mpLoss += (long)target.MaxMp * amount / 100; break;
                 case BCardEffect.HpmpRestoreDecreasedHp: hpGain += (long)(target.MaxHp - target.Hp) * amount / 100; break;
                 case BCardEffect.HpmpDecreaseRemainingHp: hpLoss += (long)target.Hp * amount / 100; break;
                 case BCardEffect.HpmpRestoreDecreasedMp: mpGain += (long)(target.MaxMp - target.Mp) * amount / 100; break;

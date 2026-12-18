@@ -18,8 +18,8 @@ using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
-    // BCard type 23: shares of the HP or MP lost or left, and flat amounts, once when the card lands
-    // or at each interval when ThirdData sets one.
+    // BCard types 22, 23 and 37: HP and MP changes, once when the card lands or at each interval when
+    // ThirdData sets one.
     [TestClass]
     public class HpmpCardTests
     {
@@ -65,6 +65,58 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await HoldAsync(BCardEffect.HpmpDecreaseRemainingMp, 50);
 
             Assert.AreEqual(400, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task AFlatHpAndMpRestoreLandsOnce()
+        {
+            Session.Character.Hp = 100;
+            Session.Character.Mp = 100;
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [
+                    new BCardDto { Type = BCardEffect.HealingBurningAndCastingRestoreHp.Type(), SubType = BCardEffect.HealingBurningAndCastingRestoreHp.SubType(), FirstData = 300 },
+                    new BCardDto { Type = BCardEffect.HealingBurningAndCastingRestoreMp.Type(), SubType = BCardEffect.HealingBurningAndCastingRestoreMp.SubType(), FirstData = 200 },
+                ], null);
+
+            Assert.AreEqual(400, Session.Character.Hp);
+            Assert.AreEqual(300, Session.Character.Mp);
+
+            World.Clock.Advance(Duration.FromSeconds(10));
+            await Buffs.TickAsync(Session.Character);
+
+            Assert.AreEqual(400, Session.Character.Hp);
+            Assert.AreEqual(300, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task AFlatHpAndMpLossLandsOnce()
+        {
+            await Buffs.ApplyAsync(Session.Character, new CardDto { CardId = 1, Duration = 600 },
+                [
+                    new BCardDto { Type = BCardEffect.HealingBurningAndCastingDecreaseHp.Type(), SubType = BCardEffect.HealingBurningAndCastingDecreaseHp.SubType(), FirstData = 300 },
+                    new BCardDto { Type = BCardEffect.HealingBurningAndCastingDecreaseMp.Type(), SubType = BCardEffect.HealingBurningAndCastingDecreaseMp.SubType(), FirstData = 200 },
+                ], null);
+
+            Assert.AreEqual(700, Session.Character.Hp);
+            Assert.AreEqual(800, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task AShareOfMaxHpRecoveredLandsOnce()
+        {
+            Session.Character.Hp = 100;
+
+            await HoldAsync(BCardEffect.RecoveryAndDamagePercentHpRecovered, 7);
+
+            Assert.AreEqual(170, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task AShareOfMaxMpReducedLandsOnce()
+        {
+            await HoldAsync(BCardEffect.RecoveryAndDamagePercentMpReduced, 10);
+
+            Assert.AreEqual(900, Session.Character.Mp);
         }
 
         [TestMethod]
