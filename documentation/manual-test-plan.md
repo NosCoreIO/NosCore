@@ -6105,7 +6105,7 @@ confirms "Do you want to create the raid map?".
 - [ ] A registers twice: "Already registered in the raid list." appears
 - [ ] A starts the raid: the team is gone from everyone's board
 - [ ] On a freshly parsed database, the Mother Cuby, Ginseng, Castra, Giant Black Spider, Chicken King,
-      Glacerus, Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the
+      Robber Gang, Glacerus, Grenigas, Zenas and Erenia gates show without touching the `Script` column, even when the
       packet trace never went past the Castra or Chicken King gate
 - [ ] Each Cuby in the field shows the raid-target mark the client draws over monsters the counter
       waits for; the Piis and hamsters do not
@@ -6170,6 +6170,32 @@ Seal 1130, levels 60 to 79, gate on 2530 at 24,10. Raise A to E to levels 60 to 
       loot and thirty piles of gold scatter around it, every member still inside gets a Simple Raid Box
       of the Giant Black Spider (9836) and 1800 reputation
 - [ ] With the team's lives spent, the next member to fall loses the raid
+
+#### Robber Gang
+
+Seal 1892, levels 80 to 99, gate on the Secret Path (2590 at 15,43). Raise A to E to levels 80 to 99
+first. Dropping `MaxHp` of Ibrahim (1028) makes the end quick.
+
+- [ ] A starts at the gate: the team lands in the hideout (2591) at 52,131 with a one-hour clock,
+      eight levers and the door at 35,43 shut
+- [ ] Neil (114,104) and Melki (74,43) carry the raid-target mark; the HUD counts the two of them
+      and four levers
+- [ ] As the hideout's 2nd, 3rd, 6th and 8th monster falls, Assassins appear at 122,111, then in
+      three groups between 47 and 58 west to east and 164 to 174 north to south
+- [ ] The levers at 109,142, 60,200 and 80,56 call Assassins, Bombers and Hunters and each moves the
+      lever count, as does the one at 78,62, which calls nobody; the levers at 69,27, 72,56, 76,56 and
+      49,207 never move the count, and the first two call five Hunters
+- [ ] Each commander calls seven men around itself once its HP drops to half
+- [ ] With both commanders down and the four counted levers pulled, "A door has opened" appears; the
+      first member through brings the whole team into the pass (2592) at 30,117
+- [ ] In the pass, Keru (87,213) and Garton (169,85) and the levers at 23,134, 87,209 and 202,209
+      open the way on to 172,30 and the way back to the hideout
+- [ ] The first member through brings the team into Ibrahim's room (2593) at 63,29; the way back
+      never opens. Ibrahim waits at 63,59 with Shoran, Shay and two Hunters, and every 30 s two each of
+      Elite Samurai, Assassins, Hunters and Bombers join him until he falls
+- [ ] Killing Ibrahim wins: three Raid Seals of Hardcore Ibrahim (13264), materials and thirty piles
+      of about 19 500 gold scatter around 61,39, every member still inside gets Ibrahim's Bag (1877)
+      and 2400 reputation
 
 #### Chicken King
 
