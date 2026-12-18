@@ -201,7 +201,7 @@ namespace NosCore.Instances.Abstractions
         // Brings every living monster of that kind in the room back to its full HP.
         void Heal(int room, short vNum);
 
-        // A skill no player can cast in the room: the cast is refused with "You cannot use this skill here".
+        // A skill no player can cast in the room, whoever it is aimed at: the cast is refused with "Cannot be used here".
         void ForbidSkill(int room, short skillVNum);
 
         // That kind of monster in the room casts that skill again no sooner than this from now, whatever its cooldown:

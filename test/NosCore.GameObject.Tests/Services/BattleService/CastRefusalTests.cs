@@ -93,12 +93,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         [TestMethod]
         public async Task ASkillForbiddenOnTheMapEndsTheCastWithTheClientLine()
         {
-            await new Spec("A skill the map forbids, such as Jajamaru's miniatures in Fafnir's raid, ends the cast and says it cannot be used here")
+            await new Spec("A skill the map forbids, such as Jajamaru's miniatures in Fafnir's raid, ends the cast naming the skill and says it cannot be used here")
                 .Given(TheSkill_IsForbiddenOnTheMap, (short)887)
                 .WhenAsync(TheCasterCasts)
                 .Then(TheCastShouldBeRefused)
-                .And(TheCancelShouldBe_, CancelPacketType.CancelCast)
-                .And(TheCannotUseSkillHereLineShouldBeSent)
+                .And(TheCastOf_ShouldBeCancelledAsUnusableHere, (short)887)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASelfCastSkillForbiddenOnTheMapIsRefusedOnceItsCastTimeIsOver()
+        {
+            await new Spec("A forbidden skill the caster casts on itself is never shown and is refused after its cast time, whoever it is aimed at")
+                .Given(TheSelfCastSkill_IsForbiddenOnTheMap, (short)887)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeRefused)
+                .And(TheRefusalShouldComeAfter_Milliseconds, 800)
+                .And(TheCastOf_ShouldBeCancelledAsUnusableHere, (short)887)
+                .And(NoCastShouldBeShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASelfCastSkillAnotherMapForbidsGoesAhead()
+        {
+            await new Spec("A skill forbidden in a raid room is cast as usual on a map that does not forbid it")
+                .Given(TheSelfCastSkill_IsForbiddenOnAnotherMap, (short)887)
+                .WhenAsync(TheCasterCasts)
+                .Then(TheCastShouldBeAccepted)
                 .ExecuteAsync();
         }
 
@@ -225,6 +247,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _caster.Character.MapInstance.ForbiddenSkills[vnum] = 0;
         }
 
+        private void TheSelfCastSkill_IsForbiddenOnTheMap(short vnum)
+        {
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId))
+                .Returns(Skill(castTime: 8) with { SkillVnum = vnum, TargetType = SkillReach.SelfSkill });
+            _caster.Character.MapInstance.ForbiddenSkills[vnum] = 0;
+        }
+
+        private void TheSelfCastSkill_IsForbiddenOnAnotherMap(short vnum)
+        {
+            _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId))
+                .Returns(Skill(castTime: 8) with { SkillVnum = vnum, TargetType = SkillReach.SelfSkill });
+            World.GetBaseMap(TestWorld.ShopMapId).ForbiddenSkills[vnum] = 0;
+        }
+
         private void TheSkillIsTheBasicAttack() =>
             _skillResolver.Setup(r => r.Resolve(It.IsAny<IAliveEntity>(), CastId)).Returns(Skill(castTime: 0) with { CastId = 0 });
 
@@ -241,6 +277,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Hit(_caster.Character, _target, new HitArguments { SkillId = CastId });
 
         private void TheCastShouldBeRefused() => Assert.IsFalse(_accepted);
+
+        private void TheCastShouldBeAccepted() => Assert.IsTrue(_accepted);
+
+        private void TheRefusalShouldComeAfter_Milliseconds(int milliseconds) =>
+            _castDelay.Verify(d => d.WaitAsync(NodaTime.Duration.FromMilliseconds(milliseconds)), Times.Once);
+
+        private void TheCastOf_ShouldBeCancelledAsUnusableHere(short vnum)
+        {
+            PacketAssert.AreEqual(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = vnum },
+                _caster.LastPackets.OfType<CancelPacket>().Single());
+            PacketAssert.AreEqual(_caster.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere),
+                _caster.LastPackets.OfType<SayiPacket>().Single());
+        }
+
+        private void NoCastShouldBeShown() =>
+            Assert.IsFalse(_caster.LastPackets.Any(p => p is CtPacket or CtNPacket or SuPacket));
 
         private void NoAutoAttackCancelShouldBeSent() =>
             Assert.IsFalse(_caster.LastPackets.OfType<CancelPacket>().Any(p => p.Type == CancelPacketType.CancelAutoAttack));

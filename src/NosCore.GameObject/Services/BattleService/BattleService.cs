@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task<bool> Hit(IAliveEntity origin, IAliveEntity target, HitArguments arguments)
         {
-            if (await RefusesFollowUpAsync(origin, arguments))
+            if (await RefusesFollowUpAsync(origin, arguments) || await RefusesForbiddenSkillAsync(origin, arguments))
             {
                 return false;
             }
@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Services.BattleService
                 return false;
             }
 
-            if (IsKindDisabled(origin, skill) || IsForbiddenHere(origin, skill))
+            if (IsKindDisabled(origin, skill))
             {
                 await RefuseDisabledKindAsync(origin, arguments.SkillId);
                 return false;
@@ -275,14 +275,14 @@ namespace NosCore.GameObject.Services.BattleService
 
         public async Task<bool> HitArea(IAliveEntity origin, short mapX, short mapY, HitArguments arguments)
         {
-            if (await RefusesFollowUpAsync(origin, arguments))
+            if (await RefusesFollowUpAsync(origin, arguments) || await RefusesForbiddenSkillAsync(origin, arguments))
             {
                 return false;
             }
 
             var mapInstance = origin.MapInstance;
             var skill = CanCast(origin) && !IsStunned(origin) && mapInstance != null ? Resolve(origin, arguments) : null;
-            if (skill != null && (IsKindDisabled(origin, skill) || IsForbiddenHere(origin, skill)))
+            if (skill != null && IsKindDisabled(origin, skill))
             {
                 await RefuseDisabledKindAsync(origin, arguments.SkillId);
                 return false;
@@ -1022,9 +1022,6 @@ namespace NosCore.GameObject.Services.BattleService
             || buffService.HasEffect(origin, BCardEffect.AngerSkillCannotAttackNegated);
 
         // Type 1 subtypes 2 to 4 each forbid one kind of attack.
-        private static bool IsForbiddenHere(IAliveEntity origin, SkillInfo skill) =>
-            origin is PlayerComponentBundle && origin.MapInstance?.ForbiddenSkills.ContainsKey(skill.SkillVnum) == true;
-
         private bool IsKindDisabled(IAliveEntity origin, SkillInfo skill) =>
             DamageCalculator.KindOf(skill, origin is PlayerComponentBundle player ? player.Class : CharacterClassType.Adventurer) switch
             {
@@ -1068,6 +1065,25 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await CancelAsync(origin, arguments.SkillId, CancelPacketType.CancelAutoAttack);
+            return true;
+        }
+
+        // The cast is never shown: the refusal comes when its wind-up would have ended and names the skill, not its cast id.
+        private async Task<bool> RefusesForbiddenSkillAsync(IAliveEntity origin, HitArguments arguments)
+        {
+            if (origin is not PlayerComponentBundle character || Resolve(origin, arguments) is not { } skill
+                || character.MapInstance?.ForbiddenSkills.ContainsKey(skill.SkillVnum) != true)
+            {
+                return false;
+            }
+
+            if (skill.CastTime > 0)
+            {
+                await castDelayService.WaitAsync(Duration.FromMilliseconds(skill.CastTime * 100));
+            }
+
+            await character.SendPacketAsync(new CancelPacket { Type = CancelPacketType.CancelCast, TargetId = skill.SkillVnum });
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));
             return true;
         }
 
