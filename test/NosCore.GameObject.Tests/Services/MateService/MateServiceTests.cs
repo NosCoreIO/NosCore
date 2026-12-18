@@ -416,9 +416,9 @@ namespace NosCore.GameObject.Tests.Services.MateService
             }, magicPet, archer);
             var mates = await service.LoadAsync(CharacterId);
 
-            Assert.AreEqual(2L, mates.Single(s => s.MateType == MateType.Pet).GenerateScp().Unknow1);
-            Assert.AreEqual((short)1, mates.Single(s => s.MateType == MateType.Partner)
-                .GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Unknown3);
+            Assert.AreEqual(AttackType.Magical, mates.Single(s => s.MateType == MateType.Pet).GenerateScp().AttackClass);
+            Assert.AreEqual(AttackType.Ranged, mates.Single(s => s.MateType == MateType.Partner)
+                .GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).AttackClass);
         }
 
         [TestMethod]

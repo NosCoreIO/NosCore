@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Level = mate.Level,
                 Loyalty = mate.Loyalty,
                 Experience = mate.Experience,
-                Unknow1 = mate.NpcMonster.AttackClass,
+                AttackClass = (AttackType)mate.NpcMonster.AttackClass,
                 AttackUpgrade = mate.Attack,
                 DamageMinimum = mate.DamageMinimum,
                 DamageMaximum = mate.DamageMaximum,
@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         public static PSkiPacket GeneratePski(this IReadOnlyList<SkillDto?> skills) => new()
         {
             FirstSkill = SkillAt(skills, 0),
-            SecondSkill = SkillAt(skills, 1),
+            SecondSkill = skills.Count > 1 ? SkillAt(skills, 1) : null,
             ThirdSkill = skills.Count > 2 && skills[2] is { } third ? third.SkillVNum : null
         };
 
@@ -175,7 +175,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ArmorInstanceDetails = mate.Gear(inventory, EquipmentType.Armor),
                 GauntletInstanceDetails = mate.Gear(inventory, EquipmentType.Gloves),
                 BootsInstanceDetails = mate.Gear(inventory, EquipmentType.Boots),
-                Unknown3 = mate.NpcMonster.AttackClass,
+                AttackClass = (AttackType)mate.NpcMonster.AttackClass,
                 AttackUpgrade = mate.NpcMonster.AttackUpgrade,
                 MinimumAttack = mate.DamageMinimum,
                 MaximumAttack = mate.DamageMaximum,
@@ -187,8 +187,8 @@ namespace NosCore.GameObject.Ecs.Extensions
                 DefenceDodge = mate.Dodge,
                 DistanceDefence = mate.DistanceDefence,
                 DistanceDodge = mate.Dodge,
-                DodgeRate = mate.MagicDefence,
-                ElementRate = mate.NpcMonster.Element,
+                MagicDefence = mate.MagicDefence,
+                Element = mate.NpcMonster.Element,
                 FireResistance = mate.NpcMonster.FireResistance,
                 WaterResistance = mate.NpcMonster.WaterResistance,
                 LightResistance = mate.NpcMonster.LightResistance,
