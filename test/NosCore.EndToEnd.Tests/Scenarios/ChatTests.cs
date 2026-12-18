@@ -195,7 +195,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 VisualId = alice.CharacterId,
                 SpeakType = SpeakType.Player,
                 EntityName = alicePlayer.Name,
-                Message = "meet me at the gate ",
+                Message = "meet me at the gate",
             }, await alice.ExpectSinceAsync<SpeakPacket>(sent, null, "her own whisper"));
             await bob.ExpectAsync<SpeakPacket>(p => p.VisualId == alice.CharacterId, "the whisper");
         }
@@ -251,7 +251,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 VisualId = gm.CharacterId,
                 SpeakType = SpeakType.GameMaster,
                 EntityName = master.Name,
-                Message = "welcome aboard ",
+                Message = "welcome aboard",
             }, await bob.ExpectAsync<SpeakPacket>(p => p.VisualId == gm.CharacterId, "the whisper"));
         }
 
