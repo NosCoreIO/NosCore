@@ -23,23 +23,26 @@ using NosCore.GameObject.Services.ItemGenerationService;
 namespace NosCore.GameObject.Services.SpeedCalculationService
 {
     public class SpeedCalculationService(ISpeedService speedService, IBuffService buffService, ICardCatalog cardCatalog,
-        IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds) : ISpeedCalculationService
+        IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds, INpcCombatCatalog npcCombatCatalog) : ISpeedCalculationService
     {
         private const int MaxSpeedOnFoot = 59;
 
         private readonly Dictionary<(short Mount, short Map), byte> _mapSpeeds =
             mountMapSpeeds.ToDictionary(s => (s.ItemVNum, s.MapId), s => s.Speed);
 
-        private byte CalculateSpeed(IAliveEntity aliveEntity, int baseSpeed, int maxSpeed)
+        private byte CalculateSpeed(IAliveEntity aliveEntity, int baseSpeed, int maxSpeed,
+            IReadOnlyList<BCardDto>? modeCards = null)
         {
-            if (buffService.HasEffect(aliveEntity, BCardEffect.MoveMovementImpossible))
+            modeCards ??= [];
+            if (buffService.HasEffect(aliveEntity, BCardEffect.MoveMovementImpossible)
+                || modeCards.Any(c => c.Effect() == BCardEffect.MoveMovementImpossible))
             {
                 return 0;
             }
 
-            var bonus = 0;
-            var percent = 0;
             var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
+            var bonus = SpeedBonus(modeCards, inRainbowBattle);
+            var percent = SpeedPercent(modeCards);
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
                 bonus += SpeedBonus(buff.BCards, inRainbowBattle);
@@ -81,9 +84,14 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                 _ => 0,
             });
 
+        // A monster in its mode look moves as its mode's Move cards say: a Wiggler speeds up, a Ginseng
+        // stands still.
         public byte CalculateSpeed(INonPlayableEntity nonPlayableEntity)
         {
-            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, MaxSpeedOnFoot);
+            var modeCards = nonPlayableEntity is MonsterComponentBundle { Morph: not 0 } monster
+                ? npcCombatCatalog.GetModeBCards(monster.NpcMonster.NpcMonsterVNum)
+                : null;
+            return CalculateSpeed(nonPlayableEntity, nonPlayableEntity.NpcMonster.Speed, MaxSpeedOnFoot, modeCards);
         }
 
         public byte CalculateSpeed(PlayerComponentBundle characterEntity)

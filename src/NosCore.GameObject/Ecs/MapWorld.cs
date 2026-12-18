@@ -346,7 +346,7 @@ public class MapWorld : IDisposable
             new HealthComponent(npcMonster.MaxHp, npcMonster.MaxHp, true),
             new ManaComponent(npcMonster.MaxMp, npcMonster.MaxMp),
             new PositionComponent(positionX, positionY, direction, mapInstance.MapInstanceId),
-            new VisualComponent(0, 0, 0, 0, false, false, false),
+            new VisualComponent(MonsterBundleExtensions.SpawnLook(npcMonster), 0, 0, 0, false, false, false),
             new NpcDataComponent(npcMonster.NpcMonsterVNum, npcMonster.Race, npcMonster.Level, npcMonster.HeroLevel, npcMonster.Speed, 10),
             new SpawnComponent(firstX, firstY, isMoving, isHostile && npcMonster.IsHostile),
             new EffectComponent(0, 0),
