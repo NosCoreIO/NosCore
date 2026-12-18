@@ -73,6 +73,11 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
                 await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.JoinedFamily, 1, data.JoinedCharacterName));
             }
 
+            if (data.TitledCharacterId == character.CharacterId && character.Family?.FamilyId == data.FamilyId)
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.FamilyHeadGiveTitle));
+            }
+
             if (data.ReachedFamilyLevel is { } familyLevel && character.Family?.FamilyId == data.FamilyId)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FamilyLevelIncreased, 4, (long)familyLevel));

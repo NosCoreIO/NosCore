@@ -112,6 +112,16 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         }
 
         [TestMethod]
+        public async Task OnlyTheTitledMemberHearsTheHeadGaveThemATitle()
+        {
+            await _handler.Handle(new FamilyChangedData { FamilyId = 42, TitledCharacterId = _member.Character.CharacterId });
+
+            Assert.AreEqual(Game18NConstString.FamilyHeadGiveTitle, _member.LastPackets.OfType<InfoiPacket>().Single().Message);
+            Assert.AreEqual(0, _joiner.LastPackets.OfType<InfoiPacket>().Count());
+            Assert.AreEqual(0, _bystander.LastPackets.OfType<InfoiPacket>().Count());
+        }
+
+        [TestMethod]
         public async Task EveryMemberHearsTheFamilyLevelledUp()
         {
             await _handler.Handle(new FamilyChangedData { FamilyId = 42, ReachedFamilyLevel = 2 });

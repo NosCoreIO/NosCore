@@ -365,7 +365,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             membership.Rank = rank;
-            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId });
+            await pubSubHub.SendMessageAsync(new FamilyChangedData { FamilyId = family.FamilyId, TitledCharacterId = membership.CharacterId });
         }
 
         public async Task SetHeadGenderAsync(ClientSession session, GenderType gender)
