@@ -115,6 +115,8 @@ namespace NosCore.Database
 
         public virtual DbSet<InstantCombatMonster>? InstantCombatMonster { get; set; }
 
+        public virtual DbSet<InstantCombatPrizeRequirement>? InstantCombatPrizeRequirement { get; set; }
+
         public virtual DbSet<Item>? Item { get; set; }
 
         public virtual DbSet<ItemInstance>? ItemInstance { get; set; }

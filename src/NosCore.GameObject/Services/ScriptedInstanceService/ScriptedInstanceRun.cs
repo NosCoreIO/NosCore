@@ -311,7 +311,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            _host.PlayerHitMonster(characterId);
+            _host.PlayerHitMonster(characterId, damage);
             if (!_host.RanksDamage)
             {
                 return;

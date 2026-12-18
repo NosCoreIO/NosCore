@@ -247,20 +247,75 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         [TestMethod]
         public async Task OnlyAHitSinceTheLastPrizeEarnsTheNextOne()
         {
-            World.Inject(new List<InstantCombatDropDto>
-            {
-                new() { InstantCombatDropId = 1, LevelMinimum = 1, Wave = 0, ItemVNum = 1015, Amount = 3 },
-                new() { InstantCombatDropId = 2, LevelMinimum = 1, Wave = 1, ItemVNum = 1015, Amount = 4 },
-            });
+            TheFirstTwoWavesGive1015();
             await RunTheSignUpAsync(World.Create<InstantCombat>());
             var host = _run.NotNull().Host;
 
-            host.PlayerHitMonster(_fighter.Character.CharacterId);
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 1);
             await host.DropWaveAsync(_map, 0);
             await host.DropWaveAsync(_map, 1);
 
             Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
             Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
         }
+
+        [TestMethod]
+        public async Task DamageBelowTheWaveRequirementIsRefusedThePrize()
+        {
+            TheFirstTwoWavesGive1015();
+            BothWavesNeed(100);
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 99);
+            await host.DropWaveAsync(_map, 0);
+
+            Assert.AreEqual(0, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
+        }
+
+        [TestMethod]
+        public async Task SeveralBlowsAddUpToTheWaveRequirement()
+        {
+            TheFirstTwoWavesGive1015();
+            BothWavesNeed(100);
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 60);
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 40);
+            await host.DropWaveAsync(_map, 0);
+
+            Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
+        }
+
+        [TestMethod]
+        public async Task DamageFromAnEarlierWaveDoesNotCountTowardsTheNext()
+        {
+            TheFirstTwoWavesGive1015();
+            BothWavesNeed(100);
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 150);
+            await host.DropWaveAsync(_map, 0);
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 50);
+            await host.DropWaveAsync(_map, 1);
+
+            Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
+        }
+
+        private void TheFirstTwoWavesGive1015() => World.Inject(new List<InstantCombatDropDto>
+        {
+            new() { InstantCombatDropId = 1, LevelMinimum = 1, Wave = 0, ItemVNum = 1015, Amount = 3 },
+            new() { InstantCombatDropId = 2, LevelMinimum = 1, Wave = 1, ItemVNum = 1015, Amount = 4 },
+        });
+
+        private void BothWavesNeed(int damage) => World.Inject(new List<InstantCombatPrizeRequirementDto>
+        {
+            new() { InstantCombatPrizeRequirementId = 1, LevelMinimum = 1, Wave = 0, RequiredDamage = damage },
+            new() { InstantCombatPrizeRequirementId = 2, LevelMinimum = 1, Wave = 1, RequiredDamage = damage },
+        });
     }
 }
