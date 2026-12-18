@@ -125,6 +125,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public static readonly int Brute = CellId(Meadow, 80, 80);
         private const short BruteVNum = 12;
 
+        // Never hits back and is never pushed or pulled; a pushable twin stands beside it.
+        public static readonly int Anchored = CellId(Meadow, 46, 90);
+        private const short AnchoredVNum = 1102;
+        public static readonly int Pushable = CellId(Meadow, 54, 90);
+
         // Hits back once and blows up doing it: every enemy within two cells takes WigglerBlast, and
         // it is gone.
         private const short WigglerVNum = 1100;
@@ -161,6 +166,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short RushSkillCastId = 11;
 
         // Aimed at a cell: everything within its radius of that cell is hit.
+        // A ranged skill that always pushes what it hits two cells away.
+        public const short ShoveSkill = 257;
+        public const short ShoveSkillCastId = 27;
+
         public const short GroundSkill = 255;
         public const short GroundSkillCastId = 25;
         public const byte GroundSkillReach = 8;
@@ -932,6 +941,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new BCard { SkillVNum = RushSkill, Type = BCardType.CardType.SpecialActions, SubType = 31, FirstData = 8 });
             context.Add(new Skill
             {
+                SkillVNum = ShoveSkill, IsAdventurerSkill = true, Name = "skill" + ShoveSkill, CastId = ShoveSkillCastId, SkillType = 1,
+                Type = 1, Range = 7, CastTime = 0, Cooldown = 6, Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
+            });
+            await context.SaveChangesAsync();
+            context.Add(new BCard { SkillVNum = ShoveSkill, Type = BCardType.CardType.JumpBackPush, SubType = 21, FirstData = 100, SecondData = 2 });
+            context.Add(new Skill
+            {
                 SkillVNum = GroundSkill, IsAdventurerSkill = true, Name = "skill" + GroundSkill, CastId = GroundSkillCastId, SkillType = 1,
                 Type = 0, TargetType = 3, HitType = 1, Range = GroundSkillReach, TargetRange = GroundSkillRadius, Cooldown = 6,
                 Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
@@ -983,6 +999,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(Brute, BruteVNum));
+
+            context.Add(new NpcMonster { NpcMonsterVNum = AnchoredVNum, Name = "anchored", Level = 1, MaxHp = 100000, CantBeMoved = true });
+            await context.SaveChangesAsync();
+            context.Add(MonsterOn(Anchored, AnchoredVNum));
+            context.Add(MonsterOn(Pushable, SturdyVNum));
 
             context.Add(new NpcMonster
             {

@@ -455,6 +455,42 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
+        public async Task APushMovesAnOrdinaryMonsterButNotOneThatCannotBeMoved()
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 50, 90);
+            await Harness.TeachAsync(player, WorldData.ShoveSkill);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+
+            var anchoredHit = await ShoveUntilItLandsAsync(alice, WorldData.Anchored);
+            Assert.IsTrue(await alice.NoneSinceAsync<GuriForcedMovePacket>(anchoredHit, p => p.VisualId == WorldData.Anchored, TimeSpan.FromSeconds(1)),
+                "the anchored monster stays where it is");
+
+            var pushableHit = await ShoveUntilItLandsAsync(alice, WorldData.Pushable);
+            var slide = await alice.ExpectSinceAsync<GuriForcedMovePacket>(pushableHit, p => p.VisualId == WorldData.Pushable, "the pushable monster sliding");
+            Assert.AreEqual(VisualType.Monster, slide.VisualType);
+        }
+
+        // Returns the mark taken before the cast whose hit did damage.
+        private static async Task<int> ShoveUntilItLandsAsync(TestClient attacker, int monster)
+        {
+            var tried = Stopwatch.StartNew();
+            while (true)
+            {
+                var cast = attacker.Mark();
+                await attacker.SendAsync(Cast(WorldData.ShoveSkillCastId, monster));
+                var hit = await attacker.ExpectSinceAsync<SuPacket>(cast, HitBy(attacker, monster), "the shove");
+                if (hit.Damage != 0)
+                {
+                    return cast;
+                }
+
+                Assert.IsTrue(tried.Elapsed < TimeSpan.FromSeconds(30), "no shove landed in thirty seconds");
+                await attacker.ExpectSinceAsync<SkillResetPacket>(cast, p => p.CastId == WorldData.ShoveSkillCastId, "the skill ready again");
+            }
+        }
+
+        [TestMethod]
         public async Task AnotherPlayerCannotBeHitOnAnOrdinaryMap()
         {
             await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 84, 40);
