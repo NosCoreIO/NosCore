@@ -73,8 +73,9 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         if (drop != null && !forQuest)
         {
             var amount = (short)(drop.Amount > 0 ? drop.Amount : 1);
-            if (!await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
-                    character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount)))
+            if (await itemDelivery.DeliverAsync(character, itemProvider.Create(drop.VNum, amount), ItemOverflow.Refuse,
+                    character.GenerateSayi(SayColorType.Red, Game18NConstString.ReceivedThisItem, 2, drop.VNum.ToString(), amount))
+                != DeliveryResult.Inventory)
             {
                 return false;
             }

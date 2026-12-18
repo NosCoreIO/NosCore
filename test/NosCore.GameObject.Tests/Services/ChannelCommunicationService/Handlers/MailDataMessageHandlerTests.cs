@@ -7,7 +7,9 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Dto;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -16,6 +18,7 @@ using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Parcel;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -31,6 +34,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
         private MailDataMessageChannelCommunicationMessageHandler Handler;
         private ClientSession Session;
         private Mock<ISessionRegistry> SessionRegistry;
+        private Mock<IMailHub> MailHub;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -38,6 +42,8 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             SessionRegistry = World.Freeze<Mock<ISessionRegistry>>();
+            MailHub = World.Freeze<Mock<IMailHub>>();
+            MailHub.Setup(m => m.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             Handler = World.Create<MailDataMessageChannelCommunicationMessageHandler>();
         }
 
@@ -80,6 +86,69 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
                 .Then(ShouldNotSendSayPacket)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ANewParcelInANearlyFullBoxWarnsWithThePlacesLeft()
+        {
+            await new Spec("A parcel that leaves fewer than ten places in the box is followed by the full-box line with the places left")
+                .Given(CharacterIsRegistered)
+                .And(TheParcelBoxHolds_ParcelsWithTheNewOne, 11)
+                .WhenAsync(HandlingMailDataWithItem)
+                .Then(TheFullBoxLineShouldFollowTheAnnouncementWith_PlacesLeft, 9L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewParcelThatFillsTheBoxWarnsWithNoPlaceLeft()
+        {
+            await new Spec("The parcel that fills the box is followed by the full-box line with no place left")
+                .Given(CharacterIsRegistered)
+                .And(TheParcelBoxHolds_ParcelsWithTheNewOne, 20)
+                .WhenAsync(HandlingMailDataWithItem)
+                .Then(TheFullBoxLineShouldFollowTheAnnouncementWith_PlacesLeft, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANewParcelWithTenPlacesLeftIsNotWarned()
+        {
+            await new Spec("A parcel that leaves ten places in the box is not followed by the full-box line")
+                .Given(CharacterIsRegistered)
+                .And(TheParcelBoxHolds_ParcelsWithTheNewOne, 10)
+                .WhenAsync(HandlingMailDataWithItem)
+                .Then(NoFullBoxLineShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANoteIsNeverFollowedByTheFullBoxLine()
+        {
+            await new Spec("A note never brings the full-box line, however full the parcel box is")
+                .Given(CharacterIsRegistered)
+                .And(TheParcelBoxHolds_ParcelsWithTheNewOne, 20)
+                .WhenAsync(HandlingMailData)
+                .Then(NoFullBoxLineShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        private void TheParcelBoxHolds_ParcelsWithTheNewOne(int parcels)
+        {
+            Assert.AreEqual(20, World.WorldConfiguration.Value.ParcelBoxSize);
+            var characterId = Session.Character.CharacterId;
+            MailHub.Setup(m => m.GetMails(-1, characterId, false)).ReturnsAsync(
+                Enumerable.Range(0, parcels).Select(_ => new MailData { ItemInstance = new ItemInstanceDto() })
+                    .Append(new MailData()).ToList());
+        }
+
+        private void TheFullBoxLineShouldFollowTheAnnouncementWith_PlacesLeft(long left)
+        {
+            var sent = Session.LastPackets.ToList();
+            PacketAssert.AreEqual(I18NPackets.Infoi(Game18NConstString.ParcelIsFull, 4, left), sent.OfType<InfoiPacket>().Single());
+            Assert.IsTrue(sent.FindIndex(p => p is SayiPacket) < sent.FindIndex(p => p is InfoiPacket));
+        }
+
+        private void NoFullBoxLineShouldBeSent() =>
+            Assert.IsFalse(Session.LastPackets.OfType<InfoiPacket>().Any());
 
         private void CharacterIsRegistered()
         {

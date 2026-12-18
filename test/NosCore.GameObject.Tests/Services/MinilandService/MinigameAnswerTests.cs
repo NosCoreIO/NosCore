@@ -106,6 +106,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var mapInstance = World.GetMap(miniland.MapInstanceId);
             _session.Character.MapInstance = mapInstance;
             _itemProvider = World.CreateItemGenerator(MinilandItems);
+            _mailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _minigames = new MinigameService(_itemProvider, MinigameRewards,

@@ -41,6 +41,7 @@ Messaging:
   PollingIntervalMs: 20
   RabbitMqUri: ${RABBITMQ_URI,amqp://guest:guest@localhost:5672}
 BackpackSize: 48
+ParcelBoxSize: 20
 MaxItemAmount: 999
 MaxGoldAmount: 1000000000
 MaxBankGoldAmount: 100000000000
