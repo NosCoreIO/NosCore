@@ -6167,8 +6167,8 @@ Seal 1130, levels 60 to 79, gate on 2530 at 24,10. Raise A to E to levels 60 to 
       appears; the first member through the portal brings the whole team into the lair (2532) at
       33,54, and the way back stays shut
 - [ ] The Giant Black Spider waits at 33,36 with twenty-two Soldier Spiders; killing it wins: its
-      loot and thirty piles of gold scatter around it, every member still inside gets a Raid Box of
-      the Giant Black Spider (4687) and 1800 reputation
+      loot and thirty piles of gold scatter around it, every member still inside gets a Simple Raid Box
+      of the Giant Black Spider (9836) and 1800 reputation
 - [ ] With the team's lives spent, the next member to fall loses the raid
 
 #### Chicken King

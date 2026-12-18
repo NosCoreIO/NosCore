@@ -116,7 +116,7 @@ public class GiantBlackSpiderRaid : InstanceScript
             .WithRoom(2532, out _lair, 0, 0)
             .WithObjective(ObjectiveKind.KillMonster, BlackSpiderKing, TargetCount)
             .WithObjective(ObjectiveKind.UseObject, LeverOff, CountedLevers)
-            .WithReward(4687, 1)
+            .WithReward(9836, 1)
             .WithHelperReward(2320, 1)
             .WithReputation(1800)
             .WithRaidHudValue(25)
