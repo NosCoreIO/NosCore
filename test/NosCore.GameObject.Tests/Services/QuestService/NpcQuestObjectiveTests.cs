@@ -74,7 +74,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 handlers,
                 new Mock<IGameEventDispatcher>().Object,
                 new Mock<IQuestRewardService>().Object,
-                World.Clock);
+                World.Clock,
+                new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             TalkedHandler = new OnNpcTalkedHandler(questService, handlers);
             DialogHandler = new QuestDialogHandler(questService, handlers);
             CollectedHandler = new OnMapEntityCollectedHandler(questService, handlers);

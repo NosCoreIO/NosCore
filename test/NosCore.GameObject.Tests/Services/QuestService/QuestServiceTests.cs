@@ -42,6 +42,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         private readonly Mock<IGameEventDispatcher> GameEvents = new();
         private const short FlowerQuestId = 5981;
         private readonly Mock<IQuestRewardService> RewardService = new();
+        private readonly Mock<NosCore.GameObject.Services.BattleService.IRandomProvider> Random = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -154,7 +155,11 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                     LevelMin = 1,
                     LevelMax = 99,
                     IsSecondary = true
-                }
+                },
+                new QuestDto { QuestId = 703, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99 },
+                new QuestDto { QuestId = 704, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99 },
+                new QuestDto { QuestId = 1100, QuestType = QuestType.Brings, LevelMin = 1, LevelMax = 99 },
+                new QuestDto { QuestId = 5007, QuestType = QuestType.Hunt, LevelMin = 1, LevelMax = 99 }
             };
 
             QuestObjectives = new List<QuestObjectiveDto>
@@ -163,7 +168,11 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new QuestObjectiveDto { QuestId = 2, FirstData = 1 },
                 new QuestObjectiveDto { QuestId = 3, FirstData = 1 },
                 new QuestObjectiveDto { QuestId = 4, FirstData = 1 },
-                new QuestObjectiveDto { QuestId = 5, FirstData = 1 }
+                new QuestObjectiveDto { QuestId = 5, FirstData = 1 },
+                new QuestObjectiveDto { QuestId = 703, FirstData = 236, SecondData = 32, ThirdData = 42 },
+                new QuestObjectiveDto { QuestId = 704, FirstData = 236, SecondData = 30, ThirdData = 30 },
+                new QuestObjectiveDto { QuestId = 1100, FirstData = 2000, SecondData = 305, ThirdData = 10, FourthData = 15 },
+                new QuestObjectiveDto { QuestId = 5007, FirstData = 1103, ThirdData = 12 }
             };
 
             Service = new GameObject.Services.QuestService.QuestService(
@@ -185,7 +194,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 },
                 GameEvents.Object,
                 RewardService.Object,
-                World.Clock);
+                World.Clock,
+                Random.Object);
         }
 
         [TestMethod]
@@ -558,6 +568,51 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 .WhenAsync(AddingValidQuest)
                 .Then(QuestShouldBeAdded)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHuntAsksForACountRolledWithinItsRange()
+        {
+            Random.Setup(r => r.Next(32, 43)).Returns(39);
+
+            await Service.AddQuestAsync(Session.Character, QuestActionType.Achieve, 703);
+
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == 703);
+            Assert.AreEqual(39, quest.RequiredAmount(quest.Quest.QuestObjectives.Single()));
+            Assert.AreEqual(39, quest.GenerateQuestSubPacket(false).Objective1Required);
+        }
+
+        [TestMethod]
+        public async Task AHuntWithoutARangeAsksForItsCount()
+        {
+
+            await Service.AddQuestAsync(Session.Character, QuestActionType.Achieve, 704);
+
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == 704);
+            Assert.AreEqual(30, quest.GenerateQuestSubPacket(false).Objective1Required);
+            Random.Verify(r => r.Next(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AHuntWithoutALowEndAsksForItsHighEnd()
+        {
+            await Service.AddQuestAsync(Session.Character, QuestActionType.Achieve, 5007);
+
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == 5007);
+            Assert.AreEqual(12, quest.GenerateQuestSubPacket(false).Objective1Required);
+            Assert.IsFalse(quest.AreObjectivesComplete());
+            Random.Verify(r => r.Next(It.IsAny<int>(), It.IsAny<int>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ABringsQuestAsksForACountRolledWithinItsRange()
+        {
+            Random.Setup(r => r.Next(10, 16)).Returns(13);
+
+            await Service.AddQuestAsync(Session.Character, QuestActionType.Achieve, 1100);
+
+            var quest = Session.Character.Quests.Values.Single(q => q.QuestId == 1100);
+            Assert.AreEqual(13, quest.RequiredAmount(quest.Quest.QuestObjectives.Single()));
         }
 
         [TestMethod]

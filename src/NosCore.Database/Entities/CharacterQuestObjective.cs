@@ -20,5 +20,8 @@ namespace NosCore.Database.Entities
         public Guid QuestObjectiveId { get; set; }
 
         public int Count { get; set; }
+
+        // The count this character was asked for, when the objective gives a range.
+        public int? RolledAmount { get; set; }
     }
 }

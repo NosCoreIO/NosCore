@@ -213,12 +213,13 @@ namespace NosCore.GameObject.Services.SaveService
                 }
 
                 var liveObjectives = quests.Values.SelectMany(q =>
-                    q.ObjectiveProgress.Select(kv => new CharacterQuestObjectiveDto
+                    q.ObjectiveProgress.Keys.Union(q.RolledAmounts.Keys).Select(objectiveId => new CharacterQuestObjectiveDto
                     {
                         Id = Guid.NewGuid(),
                         CharacterQuestId = q.Id,
-                        QuestObjectiveId = kv.Key,
-                        Count = kv.Value
+                        QuestObjectiveId = objectiveId,
+                        Count = q.ObjectiveProgress.GetValueOrDefault(objectiveId),
+                        RolledAmount = q.RolledAmounts.TryGetValue(objectiveId, out var rolled) ? rolled : null
                     })).ToList();
                 var liveQuestIds = quests.Values.Select(q => q.Id).ToHashSet();
                 var existingObjectives = characterQuestObjectiveDao

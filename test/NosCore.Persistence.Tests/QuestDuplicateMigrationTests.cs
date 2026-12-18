@@ -73,7 +73,7 @@ namespace NosCore.Persistence.Tests
         private async Task AQuestImportedThreeTimesWithProgressOnTwoCopies()
         {
             await using var context = _database.CreateContext();
-            // Quests, maps, characters and character quests are written by hand: the model has columns that later migrations add.
+            // Quests, maps, characters, character quests and their progress are written by hand: the model has columns that later migrations add.
             await context.Database.ExecuteSqlAsync($"""
                 INSERT INTO "Quest" ("QuestId", "Title", "Desc", "AutoFinish", "IsDaily", "IsSecondary", "LevelMin", "LevelMax", "QuestLineId", "QuestType")
                 VALUES ({QuestId}, 'title', 'desc', false, false, false, 0, 0, 0, 0)
@@ -97,9 +97,8 @@ namespace NosCore.Persistence.Tests
                 INSERT INTO "CharacterQuest" ("Id", "CharacterId", "QuestId")
                 VALUES ({CharacterQuestId}, 1, {QuestId})
                 """);
-            context.Add(new CharacterQuestObjective { Id = Guid.NewGuid(), CharacterQuestId = CharacterQuestId, QuestObjectiveId = FirstCopy, Count = 1 });
-            context.Add(new CharacterQuestObjective { Id = Guid.NewGuid(), CharacterQuestId = CharacterQuestId, QuestObjectiveId = SecondCopy, Count = 3 });
-            await context.SaveChangesAsync();
+            await InsertExistingColumnsAsync(context, new CharacterQuestObjective { Id = Guid.NewGuid(), CharacterQuestId = CharacterQuestId, QuestObjectiveId = FirstCopy, Count = 1 });
+            await InsertExistingColumnsAsync(context, new CharacterQuestObjective { Id = Guid.NewGuid(), CharacterQuestId = CharacterQuestId, QuestObjectiveId = SecondCopy, Count = 3 });
         }
 
         private Task Migrating() => _migrator.MigrateAsync();

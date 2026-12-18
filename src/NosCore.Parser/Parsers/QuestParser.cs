@@ -23,7 +23,7 @@ namespace NosCore.Parser.Parsers
 {
 
     //BEGIN
-    //VNUM    {QuestId}     {QuestType}   {autoFinish}    {Daily}	{requiredQuest}    {Secondary}
+    //VNUM    {QuestId}     {QuestType}   {autoFinish}    {QuestLineId}	{requiredQuest}    {Secondary}
     //LEVEL   {LevelMin}	{LevelMax}
     //TITLE   {Title}
     //DESC    {Desc}
@@ -58,18 +58,24 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.OfferOption, chunk => DialogQuestOffers.OfferOption(Convert.ToInt16(chunk["VNUM"][0][1])))
                 .Field(x => x.RequiredQuestId, chunk => chunk["VNUM"][0][5] != "-1" ? short.Parse(chunk["VNUM"][0][5]) : (short?)null)
                 .Field(x => x.IsSecondary, chunk => chunk["VNUM"][0][6] != "-1")
-                .Field(x => x.LevelMin, chunk => Convert.ToByte(chunk["LEVEL"][0][1]))
+                .Field(x => x.QuestLineId, chunk => short.TryParse(chunk["VNUM"][0][4], out var line) ? line : (short)-1)
+                // Three Act 5 quests write their minimum as -90, beside siblings at 90.
+                .Field(x => x.LevelMin, chunk => (byte)Math.Abs(Convert.ToInt32(chunk["LEVEL"][0][1])))
                 .Field(x => x.LevelMax, chunk => Convert.ToByte(chunk["LEVEL"][0][2]))
                 .Field(x => x.TitleI18NKey, chunk => chunk["TITLE"][0][1])
                 .Field(x => x.DescI18NKey, chunk => chunk["DESC"][0][1])
-                .Field(x => x.TargetX, chunk => chunk["TARGET"][0][1] == "-1" ? (short?)null : Convert.ToInt16(chunk["TARGET"][0][1]))
-                .Field(x => x.TargetY, chunk => chunk["TARGET"][0][2] == "-1" ? (short?)null : Convert.ToInt16(chunk["TARGET"][0][2]))
-                .Field(x => x.TargetMap, chunk => chunk["TARGET"][0][3] == "-1" ? (short?)null : Convert.ToInt16(chunk["TARGET"][0][3]))
+                .Field(x => x.TargetX, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][1]) : null)
+                .Field(x => x.TargetY, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][2]) : null)
+                .Field(x => x.TargetMap, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][3]) : null)
                 .Field(x => x.StartDialogId, chunk => chunk["TALK"][0][1] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][1]))
                 .Field(x => x.EndDialogId, chunk => chunk["TALK"][0][2] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][2]))
                 .Field(x => x.InterimNpcVNum, chunk => Convert.ToInt16(chunk["TALK"][0][3]) is > 0 and var npc ? npc : null)
                 .Field(x => x.InterimDialogId, chunk => Convert.ToInt32(chunk["TALK"][0][4]) is > 0 and var dialog ? dialog : null)
-                .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] == "-1" ? (short?)null : Convert.ToInt16(chunk["LINK"][0][1]))
+                .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] is "-1" or ByClassLink ? null : Convert.ToInt16(chunk["LINK"][0][1]))
+                .Field(x => x.SwordsmanNextQuestId, chunk => ClassLink(chunk, 2))
+                .Field(x => x.ArcherNextQuestId, chunk => ClassLink(chunk, 3))
+                .Field(x => x.MageNextQuestId, chunk => ClassLink(chunk, 4))
+                .Field(x => x.MartialArtistNextQuestId, chunk => ClassLink(chunk, 5))
                 .Field(x => x.QuestQuestReward, chunk => ImportQuestQuestRewards(chunk))
                 .Field(x => x.QuestCardReward, chunk => ImportQuestCardRewards(chunk),
                     source: "QuestCardRewards", description: "Cards the quest ends with, one picked at random")
@@ -102,13 +108,33 @@ namespace NosCore.Parser.Parsers
             }
         }
 
+        // LINK 9999 is followed by one quest per class, Swordsman to Martial Artist.
+        private const string ByClassLink = "9999";
+
+        private static short? ClassLink(Dictionary<string, string[][]> chunk, int column) =>
+            chunk["LINK"][0] is [_, ByClassLink, ..] link && link.Length > column && link[column] != "-1"
+                ? Convert.ToInt16(link[column])
+                : null;
+
+        // There is no map 0: "0 0 0" is the other way the file writes "no target".
+        private static bool HasTarget(Dictionary<string, string[][]> chunk) => Convert.ToInt16(chunk["TARGET"][0][3]) > 0;
+
+        // VNUM c3 names the first quest of the line, which also covers lines that carry on through NPC dialogs
+        // rather than LINK. The story quests tutorial.dat drives write 1 there and the rest -1; for those the
+        // line is worked out from LINK.
         private static void SetQuestLines(List<QuestDto> quests)
         {
+            var known = quests.Select(q => q.QuestId).ToHashSet();
             var previous = quests.Where(q => q.NextQuestId is not null)
                 .GroupBy(q => q.NextQuestId.GetValueOrDefault())
                 .ToDictionary(g => g.Key, g => g.Min(q => q.QuestId));
             foreach (var quest in quests)
             {
+                if (quest.QuestLineId > 1 && known.Contains(quest.QuestLineId))
+                {
+                    continue;
+                }
+
                 var head = quest.QuestId;
                 var visited = new HashSet<short>();
                 while (visited.Add(head) && previous.TryGetValue(head, out var before))

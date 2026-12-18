@@ -146,6 +146,16 @@ several times.
 - [ ] Claim quest 1600 or 1601 from the quest window: the reward window shows the experience, job
       experience and level icons without numbers; a gold reward still shows its amount
 
+### Quest counts and links from quest.dat
+
+- [ ] Take quest 703 (Destroy Undead!, hunt range 32-42) a few times on fresh characters: the quest
+      window asks for a count between 32 and 42, not always 32; the count stays the same after a relog
+- [ ] Take one of Malcolm Mix's collection quests (1100-1139, range 10-15): the count asked is between
+      10 and 15, and talking to him with that many hands them in
+- [ ] Take a tutorial quest whose target is "0 0 0" (quest 1500): no target marker is sent
+- [ ] As a Mage, finish quest 4853 (The Open Dimensional Portal): quest 4878 (Travel to Britain!) is
+      handed out; a Swordsman gets 4854, an Archer 4866 and a Martial Artist 4890
+
 ---
 
 ### Harvesting map objects

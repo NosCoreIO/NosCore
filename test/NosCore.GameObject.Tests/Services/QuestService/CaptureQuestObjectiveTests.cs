@@ -88,7 +88,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 new IQuestTypeHandler[] { World.Create<CaptureQuestHandler>(), World.Create<CaptureWithoutGettingTheMonsterQuestHandler>() },
                 new Mock<IGameEventDispatcher>().Object,
                 new Mock<IQuestRewardService>().Object,
-                World.Clock);
+                World.Clock,
+                new Mock<NosCore.GameObject.Services.BattleService.IRandomProvider>().Object);
             var capturedHandler = new OnEntityCapturedHandler(questService);
             GameEvents = new InlineGameEvents<EntityCapturedEvent>(capturedHandler.Handle);
 

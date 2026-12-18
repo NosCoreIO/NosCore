@@ -26,6 +26,14 @@ public static class QuestObjectiveLayout
         _ => null
     };
 
+    // Hunt and Brings objectives give a range; the count is rolled between RequiredAmount and this when the quest is taken.
+    public static int? MaximumAmount(this QuestObjectiveDto objective, QuestType type) => type switch
+    {
+        QuestType.Hunt => objective.ThirdData,
+        QuestType.Brings => objective.FourthData,
+        _ => null
+    };
+
     public static int RequiredAmount(this QuestObjectiveDto objective, QuestType type) => type switch
     {
         QuestType.Collect or QuestType.CollectInRaid or QuestType.CollectInTs or QuestType.Brings or QuestType.Required
@@ -33,6 +41,8 @@ public static class QuestObjectiveLayout
         // A time-space without a count is cleared once.
         QuestType.TimesSpace => objective.SecondData ?? 1,
         QuestType.FlowerQuest => objective.FirstData,
+        // A hunt without a low end asks for exactly its high end.
+        QuestType.Hunt => objective.SecondData ?? objective.ThirdData ?? 0,
         _ => objective.SecondData ?? 0
     };
 }

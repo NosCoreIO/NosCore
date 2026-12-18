@@ -182,6 +182,10 @@ namespace NosCore.GameObject.Services.CharacterService
                     foreach (var progress in daoObjectives.Where(o => o.CharacterQuestId == charquest.Id))
                     {
                         charquest.ObjectiveProgress[progress.QuestObjectiveId] = progress.Count;
+                        if (progress.RolledAmount is { } rolled)
+                        {
+                            charquest.RolledAmounts[progress.QuestObjectiveId] = rolled;
+                        }
                     }
                     return charquest;
                 }));

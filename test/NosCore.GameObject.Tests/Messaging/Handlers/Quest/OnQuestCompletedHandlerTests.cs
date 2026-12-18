@@ -14,7 +14,9 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Quest;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Quest;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
@@ -24,6 +26,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
     {
         private TestWorld World;
         private ClientSession Session;
+        private Mock<IQuestService> QuestService;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -31,7 +34,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             Session.Character.Quests = new ConcurrentDictionary<Guid, CharacterQuest>();
-            World.Freeze<Mock<IQuestService>>();
+            QuestService = World.Freeze<Mock<IQuestService>>();
         }
 
         private CharacterQuest Done(short questId, bool isDaily = false, int hoursAgo = 0)
@@ -67,6 +70,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             await World.Create<OnQuestCompletedHandler>().Handle(new QuestCompletedEvent(Session.Character, quest));
 
             Assert.AreEqual(0, Session.LastPackets.OfType<QstlistPacket>().Single().QuestSubPackets.Count);
+        }
+
+        [TestMethod]
+        public async Task AQuestThatLeadsOnByClassHandsOutTheCharactersFollowUp()
+        {
+            Session.Character.Class = CharacterClassType.Mage;
+            var quest = Done(4853);
+            quest.Quest.SwordsmanNextQuestId = 4854;
+            quest.Quest.ArcherNextQuestId = 4866;
+            quest.Quest.MageNextQuestId = 4878;
+            quest.Quest.MartialArtistNextQuestId = 4890;
+
+            await World.Create<OnQuestCompletedHandler>().Handle(new QuestCompletedEvent(Session.Character, quest));
+
+            QuestService.Verify(s => s.AddQuestAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), QuestActionType.Achieve, 4878), Times.Once);
+            QuestService.Verify(s => s.AddQuestAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>(), QuestActionType.Achieve, It.IsNotIn<short>(4878)), Times.Never);
         }
 
         [TestMethod]

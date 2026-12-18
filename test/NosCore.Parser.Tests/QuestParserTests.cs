@@ -355,6 +355,93 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public async Task QuestParser_TheLineColumnNamesTheLineEvenWhenNoLinkLeadsThere()
+        {
+            CreateTestFile(CreateQuestData(questId: 6848, questLineId: 6848) + "\n#=======\n" +
+                           CreateQuestData(questId: 6850, questLineId: 6848, requiredQuestId: 6848));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.IsTrue(_savedQuests.All(q => q.QuestLineId == 6848));
+        }
+
+        [TestMethod]
+        public async Task QuestParser_TheStoryMarkerInTheLineColumnIsNotALine()
+        {
+            CreateTestFile(CreateQuestData(questId: 1, questLineId: 1, nextQuestId: 2) + "\n#=======\n" +
+                           CreateQuestData(questId: 2, questLineId: 1) + "\n#=======\n" +
+                           CreateQuestData(questId: 1500, questLineId: 1));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            CollectionAssert.AreEqual(new short[] { 1, 1, 1500 },
+                _savedQuests.OrderBy(q => q.QuestId).Select(q => q.QuestLineId).ToArray());
+        }
+
+        [TestMethod]
+        public async Task QuestParser_ALinkByClassNamesOneFollowUpPerClass()
+        {
+            CreateTestFile(CreateQuestData(questId: 4853).Replace("LINK\t-1", "LINK\t9999\t4854\t4866\t4878\t4890"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            var quest = _savedQuests.Single();
+            Assert.IsNull(quest.NextQuestId);
+            CollectionAssert.AreEqual(new short?[] { 4854, 4866, 4878, 4890 },
+                new[] { quest.SwordsmanNextQuestId, quest.ArcherNextQuestId, quest.MageNextQuestId, quest.MartialArtistNextQuestId });
+        }
+
+        [TestMethod]
+        public async Task QuestParser_APlainLinkNamesNoClassFollowUp()
+        {
+            CreateTestFile(CreateQuestData(questId: 4852, nextQuestId: 4853));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual((short)4853, _savedQuests.Single().NextQuestId);
+            Assert.IsNull(_savedQuests.Single().SwordsmanNextQuestId);
+        }
+
+        [TestMethod]
+        public async Task QuestParser_ALineColumnOutOfRangeDoesNotDropTheQuest()
+        {
+            CreateTestFile(CreateQuestData(questId: 6568, questLineId: 4321).Replace("\t4321\t", "\t65000\t"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual((short)6568, _savedQuests.Single().QuestLineId);
+        }
+
+        [TestMethod]
+        public async Task QuestParser_ANegativeMinimumLevelDoesNotDropTheQuest()
+        {
+            CreateTestFile(CreateQuestData(questId: 4838).Replace("LEVEL\t1\t99", "LEVEL\t-90\t99\t2"));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.AreEqual((byte)90, _savedQuests.Single().LevelMin);
+        }
+
+        [TestMethod]
+        public async Task QuestParser_ATargetOnMapZeroIsNoTarget()
+        {
+            CreateTestFile(CreateQuestData(questId: 1500, targetX: 0, targetY: 0, targetMap: 0));
+
+            var parser = new QuestParser(_questDaoMock.Object, _questObjectiveDaoMock.Object, _questRewardDaoMock.Object, _questQuestRewardDaoMock.Object, _questCardRewardDaoMock.Object, NullLoggerFactory.Instance, _logLanguageMock.Object);
+            await parser.ImportQuestsAsync(_tempFolder);
+
+            Assert.IsNull(_savedQuests[0].TargetMap);
+            Assert.IsNull(_savedQuests[0].TargetX);
+            Assert.IsNull(_savedQuests[0].TargetY);
+        }
+
+        [TestMethod]
         public async Task QuestParser_HandlesEmptyFile()
         {
             CreateTestFile("");

@@ -61,7 +61,16 @@ namespace NosCore.Database.Entities
         //this would create circular reference if it was FK
         public short? NextQuestId { get; set; }
 
-        // The first quest of the LINK chain this quest belongs to.
+        // A quest that leads on by class names one follow-up per class instead of NextQuestId.
+        public short? SwordsmanNextQuestId { get; set; }
+
+        public short? ArcherNextQuestId { get; set; }
+
+        public short? MageNextQuestId { get; set; }
+
+        public short? MartialArtistNextQuestId { get; set; }
+
+        // The first quest of the line this quest belongs to.
         public short QuestLineId { get; set; }
 
         public bool IsDaily { get; set; }
