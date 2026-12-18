@@ -23,6 +23,9 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
     INpcCombatCatalog npcCombatCatalog, IRandomProvider random, IGameEventDispatcher gameEvents)
     : IDamageLeechService
 {
+    // The card texts cap 20/11 and 20/21 at "10% of the max. HP/MP of the player with the buff per attack",
+    // and 20/12 at 50% of the max. HP.
+    private const int MaxGainPercentOfMax = 10;
     private const int MaxLossPercentOfMaxHp = 50;
 
     public async Task ApplyAsync(IAliveEntity attacker, int damageDealt)
@@ -33,14 +36,16 @@ public sealed class DamageLeechService(IBuffService buffService, IEquipmentStats
         }
 
         var cards = HeldCards(attacker);
-        var gain = (long)damageDealt * Sum(cards, BCardEffect.ReflectionHpIncreased, attacker.Level) / 100
+        var gain = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpIncreased, attacker.Level) / 100,
+                (long)attacker.MaxHp * MaxGainPercentOfMax / 100)
             + CappedShare(cards, BCardEffect.QuestRestoreHpFromDamage, damageDealt)
             + MissingHpShare(cards, attacker, damageDealt);
         var loss = Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionHpDecreased, attacker.Level) / 100,
             (long)attacker.MaxHp * MaxLossPercentOfMaxHp / 100);
         var mpGain = CappedShare(cards, BCardEffect.QuestRestoreMpFromDamage, damageDealt)
-            + (long)damageDealt * (Sum(cards, BCardEffect.ReflectionMpIncreased, attacker.Level)
-                - Sum(cards, BCardEffect.ReflectionMpDecreased, attacker.Level)) / 100;
+            + Math.Min((long)damageDealt * Sum(cards, BCardEffect.ReflectionMpIncreased, attacker.Level) / 100,
+                (long)attacker.MaxMp * MaxGainPercentOfMax / 100)
+            - (long)damageDealt * Sum(cards, BCardEffect.ReflectionMpDecreased, attacker.Level) / 100;
         await RecoverAsync(attacker, gain - loss, mpGain);
     }
 

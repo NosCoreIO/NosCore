@@ -148,6 +148,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AHealIsCappedAtATenthOfMaximumHpPerHit()
+        {
+            Attacker.Hp = 1;
+            Under(BCardEffect.ReflectionHpIncreased, 100);
+
+            await HitFor(Attacker.MaxHp);
+
+            Assert.AreEqual(1 + Attacker.MaxHp / 10, Attacker.Hp);
+        }
+
+        [TestMethod]
         public async Task ACurseCostsTheAttackerAShareOfTheDamage()
         {
             Attacker.Hp = Attacker.MaxHp;
@@ -325,9 +336,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Attacker.Mp = 0;
             Under(BCardEffect.ReflectionMpIncreased, 20);
 
-            await HitFor(100);
+            await HitFor(20);
 
-            Assert.AreEqual(20, Attacker.Mp);
+            Assert.AreEqual(4, Attacker.Mp);
+        }
+
+        [TestMethod]
+        public async Task AnMpGainIsCappedAtATenthOfMaximumMpPerHit()
+        {
+            Attacker.Mp = 0;
+            Under(BCardEffect.ReflectionMpIncreased, 100);
+
+            await HitFor(Attacker.MaxMp);
+
+            Assert.AreEqual(Attacker.MaxMp / 10, Attacker.Mp);
         }
     }
 }
