@@ -94,10 +94,9 @@ public sealed class GroupLeaveService(IIdService<Group> groupIdService, ISession
                 continue;
             }
 
-            await target.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartyDisbanded));
-
             await target.LeaveGroupAsync(sessionGroupFactory, sessionRegistry);
             await target.SendPacketAsync(target.GeneratePinit());
+            await target.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartyDisbanded));
             await target.MapInstance.SendPacketAsync(target.Group.GeneratePidx(target));
         }
 
