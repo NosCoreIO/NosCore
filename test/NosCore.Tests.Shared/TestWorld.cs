@@ -224,23 +224,18 @@ namespace NosCore.Tests.Shared
             Fixture.Inject<IMapInstanceGeneratorService>(MapInstanceGeneratorService);
         }
 
-        public static async Task<TestWorld> CreateAsync()
-        {
-            var world = await CreateAsync(new DbContextOptionsBuilder<NosCoreContext>()
-                .UseInMemoryDatabase(Guid.NewGuid().ToString())
-                .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
-                .Options, false);
-            world._ownsDatabase = true;
-            return world;
-        }
+        public static Task<TestWorld> CreateAsync() => CreateAsync(new DbContextOptionsBuilder<NosCoreContext>()
+            .UseInMemoryDatabase(Guid.NewGuid().ToString())
+            .ConfigureWarnings(w => w.Ignore(InMemoryEventId.TransactionIgnoredWarning))
+            .Options, false, ownsDatabase: true);
 
         // The world's maps, items and NPC are stored first so that rows pointing at them pass the
         // database's foreign keys.
-        public static Task<TestWorld> CreateAsync(PostgresDatabase database) => CreateAsync(database.Options, true);
+        public static Task<TestWorld> CreateAsync(PostgresDatabase database) => CreateAsync(database.Options, true, ownsDatabase: false);
 
-        private static async Task<TestWorld> CreateAsync(DbContextOptions<NosCoreContext> options, bool storesStaticData)
+        private static async Task<TestWorld> CreateAsync(DbContextOptions<NosCoreContext> options, bool storesStaticData, bool ownsDatabase)
         {
-            var world = new TestWorld(options);
+            var world = new TestWorld(options) { _ownsDatabase = ownsDatabase };
             CreatedInTest.Value?.Add(world);
             if (storesStaticData)
             {
@@ -277,9 +272,22 @@ namespace NosCore.Tests.Shared
             var worlds = CreatedInTest.Value;
             CreatedInTest.Value = null;
             // Work the test left running can still see this list, so it must not keep the worlds.
+            List<Exception>? failures = null;
             while (worlds?.TryTake(out var world) == true)
             {
-                await world.DisposeAsync();
+                try
+                {
+                    await world.DisposeAsync();
+                }
+                catch (Exception e)
+                {
+                    (failures ??= []).Add(e);
+                }
+            }
+
+            if (failures != null)
+            {
+                throw new AggregateException(failures);
             }
         }
 
@@ -290,15 +298,20 @@ namespace NosCore.Tests.Shared
                 NetworkClientRegistry.Unregister(session);
             }
 
-            foreach (var mapInstance in MapInstanceRegistry.GetAll().ToList())
+            try
             {
-                await mapInstance.DisposeAsync();
+                foreach (var mapInstance in MapInstanceRegistry.GetAll().ToList())
+                {
+                    await mapInstance.DisposeAsync();
+                }
             }
-
-            if (_ownsDatabase)
+            finally
             {
-                await using var context = DbContextBuilder();
-                await context.Database.EnsureDeletedAsync();
+                if (_ownsDatabase)
+                {
+                    await using var context = DbContextBuilder();
+                    await context.Database.EnsureDeletedAsync();
+                }
             }
         }
 
