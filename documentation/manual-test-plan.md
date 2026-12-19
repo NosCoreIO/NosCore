@@ -3935,6 +3935,8 @@ IconVNum = slot puts an inventory slot on it.
       listing turns to sold out instead of disappearing
 - [ ] The seller collects a partly sold listing: the "Complete sale" window's sale fee is 5 % of the
       sold part, rounded up (none with a medal), and exactly its total is added and the unsold rest comes back to the inventory; collecting again shows nothing
+- [ ] After confirming that collection, a "Received" window names the item and shows its unit price,
+      sold / listed quantity, sale fee and total
 - [ ] The seller collects a sold-out listing priced above 330 000: the gold received is the price
       minus 5 %
 - [ ] Change the price of a listing, then buy it from a window opened before the change: the buyer
