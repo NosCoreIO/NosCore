@@ -24,5 +24,8 @@ namespace NosCore.Database.Entities
 
         /// <summary>The damage a player must deal to the room's monsters during the wave to receive its prize.</summary>
         public int RequiredDamage { get; set; }
+
+        /// <summary>The gold the prize pays.</summary>
+        public long Gold { get; set; }
     }
 }

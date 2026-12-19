@@ -90,7 +90,7 @@ namespace NosCore.Parser.Tests
             Assert.AreEqual(drop, (savedDrop.LevelMinimum, savedDrop.Wave, savedDrop.ItemVNum, savedDrop.Amount));
             var requirement = InstantCombatWaves.PrizeRequirements[0];
             var savedRequirement = _savedRequirements[0];
-            Assert.AreEqual(requirement, (savedRequirement.LevelMinimum, savedRequirement.Wave, savedRequirement.RequiredDamage));
+            Assert.AreEqual(requirement, (savedRequirement.LevelMinimum, savedRequirement.Wave, savedRequirement.RequiredDamage, savedRequirement.Gold));
         }
 
         [TestMethod]

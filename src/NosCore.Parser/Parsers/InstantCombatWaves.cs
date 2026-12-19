@@ -279,30 +279,30 @@ namespace NosCore.Parser.Parsers
             (70, 3, 1029, 1),
             (70, 3, 1248, 3),
 
-            (80, 0, 1011, 5),
-            (80, 0, 1246, 1),
+            (80, 0, 1011, 10),
+            (80, 0, 1246, 3),
 
-            (80, 1, 1011, 5),
-            (80, 1, 1247, 1),
+            (80, 1, 1011, 10),
+            (80, 1, 1247, 3),
 
-            (80, 2, 1011, 5),
-            (80, 2, 1246, 1),
-            (80, 2, 1247, 1),
+            (80, 2, 1011, 10),
+            (80, 2, 1246, 3),
+            (80, 2, 1248, 3),
 
-            (80, 3, 1011, 5),
-            (80, 3, 1030, 1),
-            (80, 3, 2282, 3),
+            (80, 3, 1011, 10),
+            (80, 3, 1030, 5),
+            (80, 3, 2282, 20),
         ];
 
         // The damage each wave's prize needs, measured across 100 runs of the 80 bracket: a player below it is refused,
         // one at or above it gets the prize. About 1% of those runs land on the wrong side, so each value is only good
         // to a few thousand. A bracket with no row here gives the prize to anyone who hurt a monster of the wave.
-        public static readonly IReadOnlyList<(byte LevelMinimum, byte Wave, int RequiredDamage)> PrizeRequirements =
+        public static readonly IReadOnlyList<(byte LevelMinimum, byte Wave, int RequiredDamage, long Gold)> PrizeRequirements =
         [
-            (80, 0, 25_000),
-            (80, 1, 67_000),
-            (80, 2, 110_000),
-            (80, 3, 165_000),
+            (80, 0, 25_000, 20_000),
+            (80, 1, 67_000, 30_000),
+            (80, 2, 110_000, 40_000),
+            (80, 3, 165_000, 50_000),
         ];
     }
 }

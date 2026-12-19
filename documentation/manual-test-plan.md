@@ -6424,8 +6424,12 @@ countdown starts at :55). Use two characters on a base map.
       appeared!"; the second wave lands 160 seconds after the first, the others 150 seconds
       apart, five in all, the last one with a boss
 - [ ] 30 seconds before each of the four later waves, every character in the room receives the
-      previous wave's prize straight in the bag, with a "You received ..." line per item; nothing
-      is dropped on the map and no gold is given. At level 70 to 79 the prizes are 5 Large
+      previous wave's prize straight in the bag: a yellow line naming the wave's reward, then a
+      "You received ..." line per item; nothing is dropped on the map. At level 80 and above the
+      prize also pays 20 000, 30 000, 40 000 then 50 000 gold with its own green line, and the
+      items are 10 Huge Recovery Potions with 3 Attack Potions, then 3 Defence Potions, then
+      3 Attack Potions and 3 Energy Potions, then 5 of item 1030 and 20 of item 2282. At
+      level 70 to 79 the prizes are 5 Large
       Recovery Potions and an Attack Potion, 5 Large Recovery Potions and a Defence Potion,
       10 Large Recovery Potions with one of each, then 10 Huge Recovery Potions, a Half Moon
       Crystal and 3 Energy Potions
@@ -6438,7 +6442,8 @@ countdown starts at :55). Use two characters on a base map.
       deals more than 25 000 gets the prize, and its damage does not carry over to the next wave.
       Partner and pet damage does not count
 - [ ] Not verifiable yet: what a prize needs below level 80; there one hit that hurts is enough
-      until a trace settles it
+      until a trace settles it. Below level 80 prizes pay no gold, since no trace shows those
+      brackets' amounts
 - [ ] "The battle ends in 12 minutes" shows 3 minutes after the first wave, then 10, 5, 4, 3,
       2 and 1, and "Instant Combat will end in 30 seconds" half a minute
       before the end; no timer bar is shown

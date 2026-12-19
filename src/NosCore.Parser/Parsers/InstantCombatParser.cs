@@ -47,6 +47,7 @@ namespace NosCore.Parser.Parsers
                 LevelMinimum = p.LevelMinimum,
                 Wave = p.Wave,
                 RequiredDamage = p.RequiredDamage,
+                Gold = p.Gold,
             }).ToList();
 
             await monsterDao.TryDeleteAsync(monsterDao.LoadAll().Select(m => m.InstantCombatMonsterId).ToList()).OrThrowAsync();
