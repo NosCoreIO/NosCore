@@ -52,8 +52,6 @@ namespace NosCore.Database.Entities
 
         public CardTrigger Trigger { get; set; }
 
-        public byte Propability { get; set; }
-
         public short MateExperienceBonus { get; set; }
 
         public virtual ICollection<BCard> BCards { get; set; }
