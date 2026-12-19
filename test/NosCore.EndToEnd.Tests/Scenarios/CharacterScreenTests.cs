@@ -239,7 +239,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await client.ConnectAsync();
 
             var listed = client.Since<ClistPacket>(0).Single(p => p.Slot == player.Slot);
-            CollectionAssert.AreEqual(new short?[] { WorldData.Hat, null, WorldData.Blade, null, null, null, null, null },
+            CollectionAssert.AreEqual(new short?[] { WorldData.Hat, null, WorldData.Blade, null, null, null, null, null, null, null, null },
                 listed.Equipments?.ToArray(), "the hat and the blade worn, and not the fairy in the bag");
         }
     }

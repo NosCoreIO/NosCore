@@ -137,6 +137,8 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(TwkPacket),
                 typeof(FsPacket),
                 typeof(PclearPacket), typeof(ScPStcPacket), typeof(PinitPacket), typeof(PstPacket),
+                typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket),
+                typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(MlobjlstPacket),
                 typeof(GoldPacket), typeof(CondPacket),
                 typeof(SkiPacket), typeof(QSlotPacket), typeof(QSlotPacket),
                 typeof(FinitPacket), typeof(BlinitPacket),
@@ -155,7 +157,8 @@ namespace NosCore.PacketHandlers.Tests.Game
 
             await ExecutingGameStart();
 
-            CollectionAssert.AreEqual(new[]
+            // A session keeps only its last 50 packets; the first ones are checked by the fresh character above.
+            var expected = new[]
             {
                 typeof(TitPacket), typeof(SpPacket), typeof(RsfiPacket), typeof(QstlistPacket),
                 typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket), typeof(SqstPacket),
@@ -169,6 +172,8 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(FsPacket),
                 typeof(PclearPacket), typeof(ScpPacket), typeof(ScPStcPacket), typeof(PinitPacket), typeof(PstPacket), typeof(PstPacket),
                 typeof(GInfoPacket), typeof(FmiPacket), typeof(FhisStcPacket),
+                typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket),
+                typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(InvPacket), typeof(MlobjlstPacket),
                 typeof(GoldPacket), typeof(CondPacket),
                 typeof(SkiPacket), typeof(QSlotPacket), typeof(QSlotPacket),
                 typeof(FinitPacket), typeof(BlinitPacket),
@@ -177,7 +182,11 @@ namespace NosCore.PacketHandlers.Tests.Game
                 typeof(TitlePacket), typeof(FishPacket),
                 typeof(SayiPacket), typeof(SayiPacket),
                 typeof(NowTimePacket),
-            }, Session.LastPackets.Select(p => p?.GetType()).ToList());
+            };
+            var received = Session.LastPackets.Select(p => p?.GetType()).ToList();
+            var kept = Math.Min(50, expected.Length);
+            Assert.AreEqual(kept, received.Count);
+            CollectionAssert.AreEqual(expected.TakeLast(kept).ToList(), received);
         }
 
         private async Task EverythingTheWorldEntryCanShowIsSetAsync()

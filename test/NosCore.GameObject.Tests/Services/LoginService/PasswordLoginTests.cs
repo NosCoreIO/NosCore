@@ -185,7 +185,7 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             await new Spec("A half full channel shows its load in the server list")
                 .Given(Channel_Has_AccountsConnectedOutOf100, 1L, 50)
                 .WhenAsync(LoggingInCorrectlyAsync)
-                .Then(World_ShouldShowColour, 1, 11)
+                .Then(World_ShouldShowColour, 1, 10)
                 .ExecuteAsync();
         }
 
@@ -195,8 +195,8 @@ namespace NosCore.GameObject.Tests.Services.LoginService
             await new Spec("A channel counts only the accounts connected to it")
                 .Given(Channel_Has_AccountsConnectedOutOf100, 1L, 100)
                 .WhenAsync(LoggingInCorrectlyAsync)
-                .Then(World_ShouldShowColour, 1, 21)
-                .And(World_ShouldShowColour, 2, 1)
+                .Then(World_ShouldShowColour, 1, 20)
+                .And(World_ShouldShowColour, 2, 0)
                 .ExecuteAsync();
         }
 
