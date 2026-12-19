@@ -562,6 +562,8 @@ Boss skills declaring 90% should take most of a bar in one hit.
       and Enormously Shaky Status (card 501) on one knocked down (card 500) instead
 - [ ] Healing (skill 867, 89/22 at 10 %) sometimes clears the cooldown of skill 876 when cast, the same
       way 89/21 does on other skills
+- [ ] Bloodthirst (skill 1516, 88/41) cast by Pirate King Blackwhiskers (2684) shows hidden players within
+      10 cells: their hiding card ends
 
 ### Shields against effects and cards that break on hits — BCard types 61, 82, 86 and 89
 

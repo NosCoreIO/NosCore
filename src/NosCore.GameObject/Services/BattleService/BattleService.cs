@@ -143,6 +143,7 @@ namespace NosCore.GameObject.Services.BattleService
             await TeleportRandomlyAsync(origin, skill);
 
             await RevealAsync(origin);
+            await RevealHiddenAroundAsync(origin, skill);
             await summonService.SummonAlliesAsync(origin);
             skill = await SpendChargeAsync(origin, skill);
             var targets = targetResolver.Resolve(origin, target, skill);
@@ -209,6 +210,22 @@ namespace NosCore.GameObject.Services.BattleService
         {
             await buffService.RemoveEffectAsync(origin, BCardEffect.SpecialActionsHide);
             await buffService.RemoveEffectAsync(origin, BCardEffect.FalconSkillHide);
+        }
+
+        // Type 88 subtype 41 on a cast skill: hidden enemies within its range are revealed.
+        private async Task RevealHiddenAroundAsync(IAliveEntity origin, SkillInfo skill)
+        {
+            var range = skill.BCards.Where(card => card.Effect() == BCardEffect.RevealsHiddenEnemy)
+                .Select(card => card.FirstData).DefaultIfEmpty(0).Max();
+            if (range <= 0 || origin.MapInstance is not { } map)
+            {
+                return;
+            }
+
+            foreach (var enemy in targetResolver.ResolveAround(origin, map, range).Where(IsHidden))
+            {
+                await RevealAsync(enemy);
+            }
         }
 
         // Type 29 subtype 2, on the attacker or on the skill it casts: the attacker blows up, and
@@ -304,6 +321,7 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             await RevealAsync(origin);
+            await RevealHiddenAroundAsync(origin, skill);
             skill = await SpendChargeAsync(origin, skill);
             await summonService.DropMeteoritesAsync(origin, skill.SkillVnum, skill.BCards, mapX, mapY);
 
@@ -428,6 +446,7 @@ namespace NosCore.GameObject.Services.BattleService
             if (aroundCaster)
             {
                 await RevealAsync(origin);
+                await RevealHiddenAroundAsync(origin, skill);
                 await summonService.SummonAlliesAsync(origin);
                 skill = await SpendChargeAsync(origin, skill);
                 var targets = targetResolver.ResolveArea(origin, mapInstance, origin.PositionX, origin.PositionY, skill);
