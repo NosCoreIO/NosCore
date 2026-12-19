@@ -1079,6 +1079,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedRaidAsync(context);
             await SeedInstantCombatAsync(context);
             await SeedSampleTimeSpaceAsync(context);
+            await PlayedTimeSpaces.SeedAsync(context);
             SeedSoundFlower(context);
             await SeedAct4Async(context);
             SeedDignity(context);
@@ -1780,7 +1781,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         }
 
         // Width and height, then one byte a cell; 0 is a cell that can be walked on.
-        private static Map OpenMap(short mapId, short width, short height,
+        internal static Map OpenMap(short mapId, short width, short height,
             NosCore.Packets.Enumerations.MapType mapType = NosCore.Packets.Enumerations.MapType.Normal)
         {
             var data = new byte[4 + width * height];

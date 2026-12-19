@@ -1,0 +1,97 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Microsoft.EntityFrameworkCore;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Interaction;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Database;
+using NosCore.Database.Entities;
+using NosCore.Packets.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Infrastructure
+{
+    // Real time-space scripts played on open stand-in maps: every room map, monster, NPC and item a script
+    // names is seeded, with monsters that fall to one hit, stand still and never strike back.
+    public static class PlayedTimeSpaces
+    {
+        public const short Hall = 2190;
+        public const short StoneY = 20;
+        private const short RoomSize = 100;
+
+        public static readonly string[] Scripts =
+        [
+            "timespace-37", "timespace-48", "timespace-50", "timespace-51", "timespace-59", "timespace-61",
+            "timespace-629", "timespace-630", "timespace-631", "timespace-80"
+        ];
+
+        public static short StoneX(string script) => (short)(10 + 6 * System.Array.IndexOf(Scripts, script));
+
+        public static string Source(string script) =>
+            File.ReadAllText(Path.Combine(ServerStack.RepositoryRoot(), "instances", script + ".csx"));
+
+        public static IEnumerable<(short VNum, short Amount)> Requirements(string script) =>
+            Regex.Matches(Source(script), @"Requires\((\d+),\s*(\d+)\)")
+                .Select(m => (short.Parse(m.Groups[1].Value), short.Parse(m.Groups[2].Value)));
+
+        private static IEnumerable<short> Numbers(string source, string pattern) =>
+            Regex.Matches(source, pattern).Select(m => short.Parse(m.Groups[1].Value));
+
+        public static async Task SeedAsync(NosCoreContext context)
+        {
+            await context.SaveChangesAsync();
+            context.Add(WorldData.OpenMap(Hall, 80, 40));
+            var maps = new HashSet<short>();
+            var monsters = (await context.Set<NpcMonster>().Select(m => m.NpcMonsterVNum).ToListAsync()).ToHashSet();
+            var items = (await context.Set<Item>().Select(i => i.VNum).ToListAsync()).ToHashSet();
+            foreach (var script in Scripts)
+            {
+                var source = Source(script);
+                foreach (var map in Numbers(source, @"Room\((\d+),").Where(maps.Add))
+                {
+                    context.Add(WorldData.OpenMap(map, RoomSize, RoomSize));
+                }
+
+                foreach (var vnum in Numbers(source, @"(?:Monster|Npc)\((\d+)\)")
+                    .Concat(Numbers(source, @"Reinforce\(\w+,\s*(\d+),")).Where(monsters.Add))
+                {
+                    context.Add(new NpcMonster
+                    {
+                        NpcMonsterVNum = vnum, Name = "played" + vnum, Level = 1, MaxHp = 1, Speed = 0, NoticeRange = 0
+                    });
+                }
+
+                foreach (var vnum in Numbers(source, @"(?:Requires|Reward|Draw|Special)\((\d+),")
+                    .Concat(Numbers(source, @"Item\((\d+)\)")).Where(items.Add))
+                {
+                    context.Add(new Item
+                    {
+                        VNum = vnum, Name = "played" + vnum, Type = NoscorePocketType.Etc, ItemType = ItemType.Main
+                    });
+                }
+            }
+
+            await context.SaveChangesAsync();
+            foreach (var script in Scripts)
+            {
+                var levels = Regex.Match(Source(script), @"Levels\((\d+),\s*(\d+)\)");
+                context.Add(new ScriptedInstance
+                {
+                    MapId = Hall, PositionX = StoneX(script), PositionY = StoneY, Type = ScriptedInstanceType.TimeSpace,
+                    Script = script, LevelMinimum = byte.Parse(levels.Groups[1].Value),
+                    LevelMaximum = byte.Parse(levels.Groups[2].Value)
+                });
+            }
+
+            await context.SaveChangesAsync();
+        }
+    }
+}

@@ -1,0 +1,426 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using System.Threading.Tasks;
+using NosCore.Packets.ClientPackets.Battle;
+using NosCore.Packets.ClientPackets.Drops;
+using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.ClientPackets.Instance;
+using NosCore.Packets.ClientPackets.Movement;
+using NosCore.Packets.ClientPackets.Npcs;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.MiniMap;
+using NosCore.Packets.ServerPackets.Movement;
+using NosCore.Packets.ServerPackets.Npcs;
+using NosCore.Packets.ServerPackets.Portals;
+using NosCore.Packets.ServerPackets.TimeSpaces;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Infrastructure
+{
+    // Plays a time-space as a player who knows nothing of its script: it fights every monster it sees, uses every
+    // object, answers every dialog and question, and tries each door it has not been through, the exit once the
+    // run lets it. Time only moves when it moves the channel's clock, so a waiting room costs nothing.
+    public sealed class TimeSpacePlayer(TestClient client, int channel)
+    {
+        private const int Stride = 4;
+        private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(700);
+        private static readonly TimeSpan PortalPause = TimeSpan.FromSeconds(4);
+        private static readonly TimeSpan HitPause = TimeSpan.FromMilliseconds(800);
+        private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
+
+        private short _map;
+        private (short X, short Y) _position;
+        private (long X, long Y) _room = (-1, -1);
+        private readonly Dictionary<long, InPacket> _monsters = new();
+        private readonly HashSet<long> _unreachable = new();
+        private readonly Dictionary<long, InPacket> _objects = new();
+        private readonly Dictionary<long, DropPacket> _drops = new();
+        private readonly Dictionary<int, GpPacket> _portals = new();
+        private readonly List<long> _talks = new();
+        private readonly List<DlgiPacket> _questions = new();
+        private readonly List<string> _log = new();
+        private IPacket? _end;
+        private int _read;
+
+        public HashSet<(long X, long Y)> Rooms { get; } = new();
+
+        public int Kills { get; private set; }
+
+        private readonly Dictionary<string, TimeSpan> _spent = new();
+
+        private TimeSpan _elapsed;
+        private TimeSpan _lastHit = TimeSpan.MinValue;
+        private TimeSpan _lastDoor = TimeSpan.MinValue;
+
+        private Task AdvanceAsync(string what, TimeSpan by)
+        {
+            _spent[what] = _spent.GetValueOrDefault(what) + by;
+            _elapsed += by;
+            return Harness.Stack.AdvanceClockAsync(channel, by);
+        }
+
+        private async Task<short> EnterAsync(IPacket entry)
+        {
+            Read();
+            var home = _map;
+            await client.SendAsync(entry);
+            await client.ExpectAsync<AtPacket>(p => p.CharacterId == client.CharacterId && p.MapId != home, "the first room");
+            await Task.Delay(500);
+            Read();
+            return home;
+        }
+
+        // Moves the clock only as far as it takes for that much time to have passed since the mark.
+        private Task WaitOutAsync(string what, TimeSpan since, TimeSpan needed) =>
+            since == TimeSpan.MinValue || _elapsed - since >= needed ? Task.CompletedTask : AdvanceAsync(what, needed - (_elapsed - since));
+
+        // Starts the run and lets its clock run out, then waits to be sent back to the stone.
+        public async Task LetTimeOutAsync(short stoneX, short stoneY)
+        {
+            var home = await EnterAsync(new TreqPacket { X = stoneX, Y = stoneY, StartPress = true });
+            await AnswerAsync();
+            // The clock starts once the first door's question is answered.
+            if (_portals.Values.FirstOrDefault(p => !p.IsDisabled && p.PortalType == PortalType.Open) is { } door)
+            {
+                await WalkToAsync(door.SourceX, door.SourceY);
+                await AdvanceAsync("doors", PortalPause);
+                await client.SendAsync(new PreqPacket());
+                await Task.Delay(1000);
+            }
+
+            for (var waited = 0; _map != home; waited++)
+            {
+                if (waited > 30)
+                {
+                    throw new TimeoutException("The run did not time out: " + Describe());
+                }
+
+                if (!await AnswerAsync())
+                {
+                    await AdvanceAsync("timing out", TimeSpan.FromSeconds(30));
+                    await SettleAsync();
+                }
+            }
+
+            _end = null;
+            Rooms.Clear();
+        }
+
+        // Ends every talk and answers every question; true when there was something to answer.
+        private async Task<bool> AnswerAsync()
+        {
+            Read();
+            if (_talks.Count == 0 && _questions.Count == 0)
+            {
+                return false;
+            }
+
+            foreach (var npc in _talks)
+            {
+                await client.SendAsync(new NrunPacket
+                {
+                    Runner = NrunRunnerType.FinishedTSDialog, Type = 0, VisualType = VisualType.Npc, VisualId = npc
+                });
+            }
+
+            foreach (var question in _questions)
+            {
+                var answer = question.YesPacket is RStartPacket ? question.YesPacket
+                    : question.NoPacket is RStartPacket ? new RStartPacket { Type = RStartPacketType.TimeSpaceInstanceEntry }
+                    : question.YesPacket;
+                if (answer != null)
+                {
+                    await client.SendAsync(answer);
+                }
+            }
+
+            _talks.Clear();
+            _questions.Clear();
+            await SettleAsync();
+            return true;
+        }
+
+        public async Task<IPacket> PlayAsync(short stoneX, short stoneY, ISet<short> wantedDrops, TimeSpan limit, bool loserMode = false)
+        {
+            await EnterAsync(loserMode ? new WreqPacket { Value = WreqPacketType.InstanceEntryLoserMode }
+                : new TreqPacket { X = stoneX, Y = stoneY, StartPress = true });
+
+            var taken = new HashSet<((long, long), int)>();
+            var edges = new Dictionary<((long, long), int), (long, long)>();
+            var doors = new Dictionary<(long, long), List<int>>();
+            var used = new HashSet<((long, long), long)>();
+            var exitRefused = 0;
+            ((long, long) From, int Door)? going = null;
+            var played = Stopwatch.StartNew();
+            var idle = 0;
+            while (_end == null)
+            {
+                if (played.Elapsed > limit || idle > 60)
+                {
+                    throw new TimeoutException("The run did not end: " + Describe());
+                }
+
+                Read();
+                Rooms.Add(_room);
+                if (going is { } went && _room != went.From)
+                {
+                    edges[went] = _room;
+                    going = null;
+                }
+
+                if (await AnswerAsync())
+                {
+                    continue;
+                }
+
+                var monster = _monsters.Values.Where(m => !_unreachable.Contains(m.VisualId))
+                    .OrderBy(m => Distance(m.PositionX, m.PositionY)).FirstOrDefault();
+                if (monster != null)
+                {
+                    idle = 0;
+                    await WalkNextToAsync(monster.PositionX, monster.PositionY);
+                    for (var hit = 0; hit < 5 && _monsters.ContainsKey(monster.VisualId); hit++)
+                    {
+                        await WaitOutAsync("hits", _lastHit, HitPause);
+                        _lastHit = _elapsed;
+                        await client.SendAsync(new UseSkillPacket { CastId = 0, TargetVisualType = VisualType.Monster, TargetId = monster.VisualId });
+                        await SettleAsync();
+                    }
+
+                    if (_monsters.ContainsKey(monster.VisualId))
+                    {
+                        _unreachable.Add(monster.VisualId);
+                        _log.Add($"monster {monster.VNum} at {monster.PositionX},{monster.PositionY} did not fall");
+                    }
+                    else
+                    {
+                        Kills++;
+                    }
+
+                    continue;
+                }
+
+                var thing = _objects.Values.FirstOrDefault(o => !_drops.ContainsKey(o.VisualId) && used.Add((_room, o.VisualId)));
+                if (thing != null)
+                {
+                    idle = 0;
+                    await WalkNextToAsync(thing.PositionX, thing.PositionY);
+                    var asking = client.Mark();
+                    await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = thing.VisualId });
+                    var delay = await client.WaitAsync<DelayPacket>(_ => true, TimeSpan.FromSeconds(2));
+                    if (delay != null && client.Since<DelayPacket>(asking).Any())
+                    {
+                        await AdvanceAsync("objects", TimeSpan.FromMilliseconds(delay.Delay + 300));
+                        if (delay.Packet != null)
+                        {
+                            await client.SendAsync(delay.Packet);
+                        }
+                    }
+
+                    _log.Add($"used {thing.VNum}");
+                    await SettleAsync();
+                    continue;
+                }
+
+                var drop = _drops.Values.FirstOrDefault(d => wantedDrops.Contains(d.VNum));
+                if (drop != null)
+                {
+                    _drops.Remove(drop.VisualId);
+                    await WalkNextToAsync(drop.PositionX, drop.PositionY);
+                    await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = drop.VisualId });
+                    await SettleAsync();
+                    continue;
+                }
+
+                var open = _portals.Values.Where(p => !p.IsDisabled
+                    && p.PortalType is not (PortalType.TsEndClosed or PortalType.Closed or PortalType.ExitClosed)).ToList();
+                doors[_room] = open.Select(p => p.PortalId).ToList();
+                var door = (Rooms.Count >= exitRefused ? open.FirstOrDefault(p => p.PortalType == PortalType.TsEnd) : null)
+                    ?? open.FirstOrDefault(p => p.PortalType != PortalType.TsEnd && !taken.Contains((_room, p.PortalId)))
+                    ?? Backtrack(open, edges, taken, doors);
+                if (door == null)
+                {
+                    idle++;
+                    _log.Add("waiting");
+                    await AdvanceAsync("waiting", IdlePause);
+                    await SettleAsync();
+                    continue;
+                }
+
+                var from = _room;
+                taken.Add((from, door.PortalId));
+                _log.Add($"door {door.PortalId} from {from}");
+                if (_position == (door.SourceX, door.SourceY))
+                {
+                    await WalkToAsync((short)(door.SourceX + (door.SourceX > 1 ? -1 : 1)), door.SourceY);
+                }
+
+                await WalkToAsync(door.SourceX, door.SourceY);
+                await WaitOutAsync("doors", _lastDoor, PortalPause);
+                _lastDoor = _elapsed;
+                var asked = client.Mark();
+                going = (from, door.PortalId);
+                await client.SendAsync(new PreqPacket());
+                var waited = Stopwatch.StartNew();
+                while (waited.Elapsed < TimeSpan.FromSeconds(3) && !client.Since(asked).Any(p =>
+                    p is AtPacket at && at.CharacterId == client.CharacterId || p is DlgiPacket or ScorePacket or ScoreFailedPacket))
+                {
+                    await Task.Delay(100);
+                }
+
+                await SettleAsync();
+                if (_room != from)
+                {
+                    idle = 0;
+                }
+                else if (door.PortalType == PortalType.TsEnd && _end == null)
+                {
+                    exitRefused = Rooms.Count + 1;
+                    _log.Add("the exit refused");
+                }
+                else if (!client.Since<DlgiPacket>(asked).Any())
+                {
+                    taken.Remove((from, door.PortalId));
+                    idle++;
+                    _log.Add($"door {door.PortalId} at {door.SourceX},{door.SourceY} did not open");
+                }
+            }
+
+            return _end;
+        }
+
+        private int Distance(short x, short y) => Math.Max(Math.Abs(x - _position.X), Math.Abs(y - _position.Y));
+
+        private async Task SettleAsync()
+        {
+            await Task.Delay(200);
+            Read();
+        }
+
+        private Task WalkNextToAsync(short x, short y) =>
+            Distance(x, y) <= 1 ? Task.CompletedTask : WalkToAsync((short)(x + Math.Sign(_position.X - x)), (short)(y + Math.Sign(_position.Y - y)));
+
+        private async Task WalkToAsync(short x, short y)
+        {
+            while (_position != (x, y))
+            {
+                _position = ((short)(_position.X + Math.Clamp(x - _position.X, -Stride, Stride)),
+                    (short)(_position.Y + Math.Clamp(y - _position.Y, -Stride, Stride)));
+                await AdvanceAsync("walking", StrideTime);
+                await client.WalkAsync(_position.X, _position.Y);
+            }
+
+            await SettleAsync();
+        }
+
+        private void Read()
+        {
+            var received = client.Received;
+            for (; _read < received.Count; _read++)
+            {
+                switch (received[_read])
+                {
+                    case AtPacket at when at.CharacterId == client.CharacterId:
+                        _map = at.MapId;
+                        _position = (at.PositionX, at.PositionY);
+                        _monsters.Clear();
+                        _unreachable.Clear();
+                        _objects.Clear();
+                        _drops.Clear();
+                        _portals.Clear();
+                        break;
+                    case RsfpPacket room:
+                        _room = (room.MapX, room.MapY);
+                        break;
+                    case TpPacket tp when tp.VisualType == VisualType.Player && tp.VisualId == client.CharacterId:
+                        _position = (tp.X, tp.Y);
+                        break;
+                    case InPacket seen when seen.VisualType == VisualType.Monster:
+                        _monsters[seen.VisualId] = seen;
+                        break;
+                    case InPacket seen when seen.VisualType == VisualType.Object:
+                        _objects[seen.VisualId] = seen;
+                        break;
+                    case OutPacket gone when gone.VisualType == VisualType.Monster:
+                        _monsters.Remove(gone.VisualId);
+                        break;
+                    case OutPacket gone when gone.VisualType == VisualType.Object:
+                        _objects.Remove(gone.VisualId);
+                        _drops.Remove(gone.VisualId);
+                        break;
+                    case DiePacket died when died.TargetVisualType == VisualType.Monster:
+                        _monsters.Remove(died.TargetId);
+                        break;
+                    case SuPacket hit when hit.TargetVisualType == VisualType.Monster && !hit.TargetIsAlive:
+                        _monsters.Remove(hit.TargetId);
+                        break;
+                    case DropPacket drop:
+                        _drops[drop.VisualId] = drop;
+                        break;
+                    case GpPacket portal:
+                        _portals[portal.PortalId] = portal;
+                        break;
+                    case NpcReqPacket talk:
+                        _talks.Add(talk.TargetId);
+                        break;
+                    case DlgiPacket question:
+                        _questions.Add(question);
+                        break;
+                    case ScorePacket or ScoreFailedPacket:
+                        _end ??= received[_read];
+                        break;
+                }
+            }
+        }
+
+        private GpPacket? Backtrack(List<GpPacket> open, Dictionary<((long, long), int), (long, long)> edges,
+            HashSet<((long, long), int)> taken, Dictionary<(long, long), List<int>> doors)
+        {
+            var first = new Dictionary<(long, long), int> { [_room] = -1 };
+            var queue = new Queue<(long, long)>();
+            queue.Enqueue(_room);
+            while (queue.Count > 0)
+            {
+                var room = queue.Dequeue();
+                if (room != _room && doors.TryGetValue(room, out var exits) && exits.Any(p => !taken.Contains((room, p))))
+                {
+                    return open.FirstOrDefault(p => p.PortalId == first[room]);
+                }
+
+                foreach (var edge in edges.Where(e => e.Key.Item1 == room && !first.ContainsKey(e.Value)))
+                {
+                    if (room == _room && open.All(p => p.PortalId != edge.Key.Item2))
+                    {
+                        continue;
+                    }
+
+                    first[edge.Value] = room == _room ? edge.Key.Item2 : first[room];
+                    queue.Enqueue(edge.Value);
+                }
+            }
+
+            return null;
+        }
+
+        public string Describe() =>
+            $"room {_room} on map {_map} at {_position}, {Rooms.Count} rooms, {Kills} kills; monsters "
+            + string.Join(",", _monsters.Values.Select(m => $"{m.VNum}@{m.PositionX},{m.PositionY}")) + "; doors "
+            + string.Join(",", _portals.Values.Select(p => $"{p.PortalId}@{p.SourceX},{p.SourceY}:{p.PortalType}{(p.IsDisabled ? " shut" : "")}"))
+            + "; objects " + string.Join(",", _objects.Values.Select(o => $"{o.VNum}@{o.PositionX},{o.PositionY}"))
+            + "; " + string.Join(" | ", _log.TakeLast(12))
+            + "; time " + string.Join(", ", _spent.Select(t => $"{t.Key} {t.Value.TotalSeconds}s"));
+    }
+}
