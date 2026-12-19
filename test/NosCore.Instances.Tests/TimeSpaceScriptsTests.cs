@@ -64,7 +64,7 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(timeSpaceId, script.Definition.Id);
         }
 
-        private static readonly string[] UntimedTimeSpaces = ["timespace-80"];
+        private static readonly string[] UntimedTimeSpaces = ["timespace-80", "timespace-60"];
 
         [TestMethod]
         [DynamicData(nameof(TimeSpaces))]
@@ -161,6 +161,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-54")]
         [DataRow("timespace-57")]
         [DataRow("timespace-58")]
+        [DataRow("timespace-60")]
         public async Task EnteringTheFirstRoomStartsTheMission(string name)
         {
             var script = await LoadAsync(name);

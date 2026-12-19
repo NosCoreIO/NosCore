@@ -544,6 +544,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-59")]
         [DataRow("timespace-57")]
         [DataRow("timespace-58")]
+        [DataRow("timespace-60")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {
             await LoadAsync(name);
@@ -1750,6 +1751,47 @@ namespace NosCore.Instances.Tests
             }, calls.Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
             CollectionAssert.Contains(calls, "addClock(200s)");
             CollectionAssert.Contains(calls, "message(TIMESPACE_EVERY_MONSTER_ELIMINATED)");
+        }
+
+        [TestMethod]
+        public async Task TheMazeOfPainsKeyCallsTheDestinyRoomsMonsters()
+        {
+            await LoadAsync("timespace-60");
+            var destiny = Room(4705, 1, 5);
+            var discipline = Room(4704, 2, 5);
+            var before = _run.Calls.Count;
+
+            Switch(destiny, 1);
+            _script.OnRoomCleared(_run, destiny);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, "message(DoorOpenedSomewhere)");
+            CollectionAssert.Contains(calls, $"summon({destiny},246,246,246,246,246,246,246,246,246,246,246,246)");
+            CollectionAssert.Contains(calls, $"unlock({destiny}->{discipline})");
+            CollectionAssert.Contains(calls, "message(QuickMissionComplete)");
+        }
+
+        [TestMethod]
+        public async Task TheMazeOfPainOpensTheRoomOfPatienceOnceEveryObjectIsMoved()
+        {
+            await LoadAsync("timespace-60");
+            var rooms = new[] { Room(4705, 3, 5), Room(4709, 4, 5), Room(4707, 4, 6), Room(4702, 4, 7),
+                Room(4702, 3, 7), Room(4711, 2, 7), Room(4707, 2, 6), Room(4716, 3, 6) };
+            var junction = Room(4702, 4, 7);
+            var patience = Room(2105, 5, 7);
+
+            foreach (var room in rooms.SkipLast(1))
+            {
+                Switch(room, 1);
+            }
+
+            Assert.IsFalse(_run.Calls.Contains($"unlock({junction}->{patience})"));
+
+            Switch(rooms[^1], 1);
+
+            CollectionAssert.Contains(_run.Calls, $"unlock({junction}->{patience})");
+            CollectionAssert.Contains(_run.Calls, "message(TIMESPACE_DISCIPLINE_ROOM_DONE)");
+            Assert.AreEqual(8, _run.Calls.Count(c => c == "message(ObjectHasBeenMoved)"));
         }
     }
 }
