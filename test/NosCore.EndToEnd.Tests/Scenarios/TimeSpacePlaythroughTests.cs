@@ -1,0 +1,78 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Linq;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.EndToEnd.Tests.Infrastructure;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.TimeSpaces;
+using NosCore.Shared.Enumerations;
+
+namespace NosCore.EndToEnd.Tests.Scenarios
+{
+    [TestClass]
+    public class TimeSpacePlaythroughTests
+    {
+        private const int OwnClock = 1;
+        private const int LoserModeFailures = 2;
+
+        // Too many rooms to clear on the normal clock without knowing the way, so the runner earns loser mode first.
+        private static readonly string[] LoserModeRuns = ["timespace-37"];
+
+        [TestMethod]
+        [DataRow("timespace-37")]
+        [DataRow("timespace-48")]
+        [DataRow("timespace-50")]
+        [DataRow("timespace-51")]
+        [DataRow("timespace-59")]
+        [DataRow("timespace-61")]
+        [DataRow("timespace-629")]
+        [DataRow("timespace-630")]
+        [DataRow("timespace-631")]
+        [DataRow("timespace-80")]
+        public async Task ATimeSpaceCanBePlayedToMissionClear(string script)
+        {
+            var stoneX = PlayedTimeSpaces.StoneX(script);
+            var player = await Harness.AddPlayerAsync("Runner", PlayedTimeSpaces.Hall, stoneX, PlayedTimeSpaces.StoneY + 1,
+                character =>
+                {
+                    character.Level = 99;
+                    character.Hp = 999999;
+                    character.Mp = 99999;
+                }, AuthorityType.GameMaster);
+            var loserMode = LoserModeRuns.Contains(script);
+            var attempts = loserMode ? LoserModeFailures + 1 : 1;
+            short slot = 0;
+            foreach (var (vnum, amount) in PlayedTimeSpaces.Requirements(script))
+            {
+                await Harness.GiveAsync(player, vnum, (short)(amount * attempts), slot++);
+            }
+
+            await using var runner = Harness.Client(player, channel: OwnClock);
+            await runner.EnterWorldAsync(player.Slot);
+            var wanted = Regex.Matches(PlayedTimeSpaces.Source(script), @"Item\((\d+)\)")
+                .Select(m => short.Parse(m.Groups[1].Value)).ToHashSet();
+            var play = new TimeSpacePlayer(runner, OwnClock);
+
+            if (loserMode)
+            {
+                for (var failure = 0; failure < LoserModeFailures; failure++)
+                {
+                    await play.LetTimeOutAsync(stoneX, PlayedTimeSpaces.StoneY);
+                }
+            }
+
+            var end = await play.PlayAsync(stoneX, PlayedTimeSpaces.StoneY, wanted, TimeSpan.FromMinutes(5), loserMode);
+
+            Assert.AreEqual(EndStateType.Success, (end as ScorePacket)?.EndState ?? (end as ScoreFailedPacket)?.EndState,
+                $"{script} ended in {play.Describe()}");
+        }
+    }
+}

@@ -245,7 +245,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return target;
         }
 
-        private static string RepositoryRoot()
+        internal static string RepositoryRoot()
         {
             for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent)
             {
