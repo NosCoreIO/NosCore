@@ -569,6 +569,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-52")]
         [DataRow("timespace-43")]
         [DataRow("timespace-54")]
+        [DataRow("timespace-45")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1792,6 +1793,46 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(_run.Calls, $"unlock({junction}->{patience})");
             CollectionAssert.Contains(_run.Calls, "message(TIMESPACE_DISCIPLINE_ROOM_DONE)");
             Assert.AreEqual(8, _run.Calls.Count(c => c == "message(ObjectHasBeenMoved)"));
+        }
+
+        [TestMethod]
+        public async Task TheFinalTrialsArenasFillWhenTheirTalkClosesAndOpenBothWaysOnceCleared()
+        {
+            await LoadAsync("timespace-45");
+            var arena = Room(4501, 4, 4);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, arena);
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"summon({arena},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, arena, 6224);
+            for (var kill = 0; kill < 8; kill++)
+            {
+                KillInRoom(arena, 154);
+            }
+
+            _script.OnRoomCleared(_run, arena);
+
+            var calls = CallsSince(before);
+            Assert.AreEqual(15, calls.Where(c => c.StartsWith($"summon({arena},", StringComparison.Ordinal))
+                .Sum(c => c.Split(',').Length - 1));
+            CollectionAssert.Contains(calls, $"unlock({arena}->{Room(4500, 4, 3)})");
+            CollectionAssert.Contains(calls, $"unlock({arena}->{Room(4501, 4, 5)})");
+            CollectionAssert.Contains(calls, $"dialog({arena},6227)");
+        }
+
+        [TestMethod]
+        public async Task TheFinalTrialEndsWithTwoTalksOnceTheLastArenasTenStrongOnesFall()
+        {
+            await LoadAsync("timespace-45");
+            var last = Room(4503, 4, 7);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, last);
+            _script.OnDialogClosed(_run, last, 6230);
+            _script.OnRoomCleared(_run, last);
+
+            CollectionAssert.AreEqual(new[] { $"dialog({last},6231)", $"dialog({last},6232)", "succeed" }, CallsSince(before).TakeLast(3).ToList());
         }
     }
 }
