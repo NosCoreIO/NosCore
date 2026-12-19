@@ -302,6 +302,53 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASkillThatRevealsHiddenEnemiesShowsTheHiddenOnesInItsRange()
+        {
+            await new Spec("A skill revealing hidden enemies within its range shows the hidden one and leaves the other alone")
+                .Given(TheSkillAroundTheCasterRevealsHiddenEnemiesWithin_Cells, 10)
+                .And(TwoMonstersStandAroundTheCaster)
+                .And(TwoEnemiesStandWithin_CellsAndOneIsHidden, 10)
+                .WhenAsync(TheCasterCastsItOn_, "caster")
+                .Then(OnlyTheHiddenEnemyShouldBeRevealed)
+                .ExecuteAsync();
+        }
+
+        private IAliveEntity? _hiddenEnemy;
+        private IAliveEntity? _visibleEnemy;
+
+        private void TheSkillAroundTheCasterRevealsHiddenEnemiesWithin_Cells(int range)
+        {
+            IAliveEntity caster = _caster.Character;
+            _skillResolver.Setup(r => r.Resolve(caster, 1L)).Returns(new SkillInfo(
+                SkillVnum: 207, CastId: 1, Cooldown: 0, AttackAnimation: 0, CastEffect: 0, Effect: 0,
+                Type: 0, HitType: TargetHitType.SingleTargetHitCombo, Range: 0, TargetRange: 4, TargetType: 1,
+                Element: 0, MpCost: 0, BCards: new[]
+                {
+                    new BCardDto
+                    {
+                        Type = BCardEffect.RevealsHiddenEnemy.Type(),
+                        SubType = BCardEffect.RevealsHiddenEnemy.SubType(),
+                        FirstData = range,
+                    },
+                }));
+        }
+
+        private void TwoEnemiesStandWithin_CellsAndOneIsHidden(int range)
+        {
+            _hiddenEnemy = World.SpawnMonster(map: _map);
+            _visibleEnemy = World.SpawnMonster(map: _map);
+            IAliveEntity caster = _caster.Character;
+            _targetResolver.Setup(r => r.ResolveAround(caster, _map, range)).Returns(new[] { _hiddenEnemy, _visibleEnemy });
+            _buffService.Setup(b => b.HasEffect(_hiddenEnemy, BCardEffect.SpecialActionsHide)).Returns(true);
+        }
+
+        private void OnlyTheHiddenEnemyShouldBeRevealed()
+        {
+            _buffService.Verify(b => b.RemoveEffectAsync(It.Is<IAliveEntity>(e => ReferenceEquals(e, _hiddenEnemy)), BCardEffect.SpecialActionsHide), Times.Once);
+            _buffService.Verify(b => b.RemoveEffectAsync(It.Is<IAliveEntity>(e => ReferenceEquals(e, _visibleEnemy)), It.IsAny<BCardEffect>()), Times.Never);
+        }
+
+        [TestMethod]
         public async Task APetsBasicAttackStrikesTheMonster()
         {
             await new Spec("A pet with no skill of its own still lands its basic attack on a monster")
