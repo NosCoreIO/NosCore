@@ -36,7 +36,12 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
 
     public async Task<bool> StartAsync(PlayerComponentBundle character, NpcComponentBundle npc)
     {
-        if (npc.NpcMonster is not { CanCollect: true } || !npc.IsAlive)
+        if (npc.NpcMonster is not { CanCollect: true } mapObject || !npc.IsAlive)
+        {
+            return false;
+        }
+
+        if (!await HasRequiredItemAsync(character, mapObject))
         {
             return false;
         }
@@ -54,6 +59,18 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         return true;
     }
 
+    private static async Task<bool> HasRequiredItemAsync(PlayerComponentBundle character, NpcMonsterDto mapObject)
+    {
+        if (mapObject.VNumRequired <= 0 || character.InventoryService.CountItem(mapObject.VNumRequired) >= mapObject.AmountRequired)
+        {
+            return true;
+        }
+
+        await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FollowingItemRequired,
+            2, mapObject.VNumRequired.ToString(), mapObject.AmountRequired));
+        return false;
+    }
+
     // A harvestable object's harvest time in seconds is PETINFO c4 of monster.dat.
     private static int HarvestSeconds(NpcMonsterDto mapObject) =>
         mapObject.PetInfoVal4 > 0 ? mapObject.PetInfoVal4 : FallbackHarvestSeconds;
@@ -63,7 +80,8 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
         if (character.MapInstance.GetNpcById(mapNpcId) is not { } npc
             || npc.NpcMonster is not { CanCollect: true } mapObject
             || !npc.IsAlive
-            || !character.TryCompleteDelay(DelayPacketType.InUse, npc.VisualId, clock.GetCurrentInstant()))
+            || !character.TryCompleteDelay(DelayPacketType.InUse, npc.VisualId, clock.GetCurrentInstant())
+            || !await HasRequiredItemAsync(character, mapObject))
         {
             return false;
         }
@@ -88,6 +106,11 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
 
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceivedThisItem,
                 2, drop.VNum.ToString(), amount));
+        }
+
+        if (mapObject.VNumRequired > 0 && mapObject.AmountRequired > 0)
+        {
+            await character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(mapObject.VNumRequired, mapObject.AmountRequired));
         }
 
         // The object stays on the map, so it can be harvested again straight away.

@@ -157,7 +157,7 @@
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
-| 2 | Parsed | AmountRequired | Byte | Amount of the required item |
+| 2 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
 | 2 | Parsed | CanCatch | Boolean | ETC bit 3 -> catchable (mate) |
 | 2 | Parsed | CanCollect | Boolean | Gathering object: race Object, subtype 7 or 8, with ETC bit 1 set |
 | 2 | Parsed | CantBeMoved | Boolean | ETC bit 11 -> never pushed or pulled |
@@ -174,7 +174,7 @@
 | 2 | Parsed | NoAggresiveIcon | Boolean | Talkable / trap entities: suppress the aggressive icon |
 | 2 | Parsed | OnDefenseOnlyOnce | Boolean | ETC bit 8 -> defensive AI fires once |
 | 2 | Parsed | RegenerateHpOverTime | Boolean | ETC bit 10 -> passive HP regen |
-| 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact |
+| 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 3 | Parsed | ChatterGroup | Byte | Monsters sharing a non-zero group shout the same lines |
 | 4 | Parsed | IsPercentileDmg | Boolean | Damage output is expressed as % of target max HP (boss mechanic) |
 | 5 | Parsed | CanOnlyBeDmgedByJajamaruLastSkill | Boolean | Only damageable by Jajamaru's final skill (Namaju) |
@@ -341,8 +341,8 @@
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
 | 2 | Parsed | PetInfoVal1 | Int32 | Pet stat factor 1 (collectable: tries; teleporter: itemVnum; mate: HP/melee factor) |
-| 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact |
-| 3 | Parsed | AmountRequired | Byte | Amount of the required item |
+| 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
+| 3 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
 | 3 | Parsed | PetInfoVal2 | Int32 | Pet stat factor 2 (collectable: cooldown; teleporter: amount; mate: ranged/dodge factor) |
 | 4 | Parsed | PetInfoVal3 | Int32 | Pet stat factor 3 (collectable: needItem flag; teleporter: removeItem; mate: magic/MP factor) |
 | 5 | Parsed | PetInfoVal4 | Int32 | Pet stat factor 4 (harvestable object: harvest time in seconds; mate: level threshold) |
@@ -362,6 +362,7 @@
 
 | Column | Status | Name | Type | Description |
 |---:|---|---|---|---|
+| 2 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
 | 2 | Parsed | CanCollect | Boolean | Gathering object: race Object, subtype 7 or 8, with ETC bit 1 set |
 | 2 | Parsed | CloseDefence | Int16 | Close defence |
 | 2 | Parsed | Concentrate | Int16 | Hit rate |
@@ -376,10 +377,13 @@
 | 2 | Parsed | MonsterType | MonsterType | Categorisation (Boss when ETC bit 30 is set, Elite, Special or Unknown) |
 | 2 | Parsed | NoAggresiveIcon | Boolean | Talkable / trap entities: suppress the aggressive icon |
 | 2 | Parsed | Race | Byte | Race group (plant, animal, monster, dragon, …) |
+| 2 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
+| 3 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
 | 3 | Parsed | CanCollect | Boolean | Gathering object: race Object, subtype 7 or 8, with ETC bit 1 set |
 | 3 | Parsed | MonsterType | MonsterType | Categorisation (Boss when ETC bit 30 is set, Elite, Special or Unknown) |
 | 3 | Parsed | NoAggresiveIcon | Boolean | Talkable / trap entities: suppress the aggressive icon |
 | 3 | Parsed | RaceType | Byte | Subtype within the race group |
+| 3 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 4 | Parsed | HeroLevel | Byte | Champion level, shown after the level as (+N) |
 
 ## SETTING
@@ -388,8 +392,8 @@
 |---:|---|---|---|---|
 | 2 | Parsed | IconId | Int16 | Target-info avatar index (NSip) |
 | 3 | Parsed | SpawnMobOrColor | Int32 | When hostility>20000: spawn-mob vnum, else packed RGBA color |
-| 4 | Parsed | AmountRequired | Byte | Amount of the required item |
-| 4 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact |
+| 4 | Parsed | AmountRequired | Byte | Amount of the required item; one per harvest for a harvestable object |
+| 4 | Parsed | VNumRequired | Int16 | VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up |
 | 5 | Parsed | SpriteSize | Int16 | Sprite scale bonus % (negative shrinks, positive grows) |
 | 6 | Parsed | CellSize | Byte | Collision cell footprint (used for big-boss AOE math) |
 | 7 | NonParsed | unknown0 |  | Always 0. |
