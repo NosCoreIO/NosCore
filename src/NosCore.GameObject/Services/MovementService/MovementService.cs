@@ -80,17 +80,17 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
             return WalkResult.Refused;
         }
 
+        if ((x + y) % 3 % 2 != checksum)
+        {
+            logger.LogError(logLanguage[LogLanguageKey.WALK_CHECKSUM_INVALID], character.VisualId);
+            return WalkResult.Rejected;
+        }
+
         if (speed <= 0)
         {
             logger.LogWarning(
                 logLanguage[LogLanguageKey.WALK_DROPPED_NO_SPEED], speed, character.VisualId, x, y);
             return WalkResult.Refused;
-        }
-
-        if ((x + y) % 3 % 2 != checksum)
-        {
-            logger.LogError(logLanguage[LogLanguageKey.WALK_CHECKSUM_INVALID], character.VisualId);
-            return WalkResult.Rejected;
         }
 
         var travelTime = 2500 / speed * distance;

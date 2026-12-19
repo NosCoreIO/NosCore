@@ -353,6 +353,17 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         }
 
         [TestMethod]
+        public async Task AWalkAtNoSpeedWithAWrongChecksumIsRejected()
+        {
+            await new Spec("A walk packet claiming a speed of zero with a wrong checksum is rejected like any other")
+                .Given(CharacterIsAt_WithSpeed_, (short)3, (short)3, (byte)10)
+                .WhenAsync(WalkAsync, (short)3, (short)3, (short)0, (byte)1)
+                .Then(CharacterShouldBeAt_, (short)3, (short)3)
+                .And(TheLastWalkShouldBeRejected)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task WalkingThroughAWallIsRefused()
         {
             await new Spec("A destination on the far side of a wall with no way round is refused")
@@ -415,6 +426,11 @@ namespace NosCore.GameObject.Tests.Services.MovementService
         private async Task WalkAsync(short x, short y, short speed, byte checksum)
         {
             LastWalk = await Service.WalkAsync(Session, x, y, speed, checksum);
+        }
+
+        private void TheLastWalkShouldBeRejected()
+        {
+            Assert.AreEqual(WalkResult.Rejected, LastWalk);
         }
 
         private void TheLastWalkShouldBeRefused()
