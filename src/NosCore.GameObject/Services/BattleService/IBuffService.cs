@@ -64,6 +64,9 @@ public interface IBuffService
     // Leaves out buffs that have run out, even if the life tick has not swept them away yet.
     IReadOnlyCollection<BuffInstance> GetActiveBuffs(IAliveEntity target);
 
+    /// <summary>Whether the target holds that card, or a card of its group at its level or higher.</summary>
+    bool HoldsCardAtLeast(IAliveEntity target, short cardId);
+
     Task ClearAsync(IAliveEntity target);
 
     // Same as ClearAsync, but the bearer reads "Buff lifted" for each card.

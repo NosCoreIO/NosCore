@@ -46,6 +46,11 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             return SkillCastRefusal.OnCooldown;
         }
 
+        if (!HoldsRequiredBuff(character, skill.Skill))
+        {
+            return SkillCastRefusal.MissingBuff;
+        }
+
         var equipment = equipmentStatsService.Resolve(character);
         var decrease = Math.Clamp(equipment.MpConsumptionDecrease, 0, 100);
         var percent = Percent(character, equipment.BCards, BCardEffect.CastingManaForSkillsIncreased, BCardEffect.CastingManaForSkillsDecreased);
@@ -185,6 +190,12 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
             }
         }
     }
+
+    // Type 92 subtype 51: the skill needs the named card, or a higher level card of its group, on the caster.
+    private bool HoldsRequiredBuff(PlayerComponentBundle character, SkillDto skill) =>
+        catalog.GetSkillBCards(skill.SkillVNum)
+            .Where(b => b.Effect() == BCardEffect.RequiresBuffLevel)
+            .All(b => buffService.HoldsCardAtLeast(character, (short)b.FirstData));
 
     private bool RollsCooldownReset(PlayerComponentBundle character)
     {
