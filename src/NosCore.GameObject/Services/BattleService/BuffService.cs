@@ -496,6 +496,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
+    public bool HoldsCardAtLeast(IAliveEntity target, short cardId)
+    {
+        if (cardCatalog.GetCard(cardId) is not { } required)
+        {
+            return false;
+        }
+
+        return GetActiveBuffs(target).Any(buff => buff.CardId == cardId
+            || cardCatalog.GetCard(buff.CardId) is { } held && held.GroupId == required.GroupId && held.Level >= required.Level);
+    }
+
     public IReadOnlyCollection<BuffInstance> GetActiveBuffs(IAliveEntity target)
     {
         var buffs = target.BuffState();

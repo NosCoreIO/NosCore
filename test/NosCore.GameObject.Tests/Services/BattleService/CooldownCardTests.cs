@@ -223,6 +223,49 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             ]);
         }
 
+        [TestMethod]
+        [DataRow((short)0, SkillCastRefusal.MissingBuff)]
+        [DataRow((short)1463, SkillCastRefusal.MissingBuff)]
+        [DataRow((short)1464, SkillCastRefusal.None)]
+        [DataRow((short)1465, SkillCastRefusal.None)]
+        public async Task ASkillNeedingABuffLevelIsRefusedBelowIt(short heldCard, SkillCastRefusal expected)
+        {
+            await new Spec("A skill that needs a card of some level casts only while the caster holds that card or a higher one of its group")
+                .Given(TheSkillNeedsCard_, (short)1464)
+                .AndAsync(TheCasterHoldsCard_, heldCard)
+                .When(CheckingTheSkill)
+                .Then(TheSkillShouldBe_, expected)
+                .ExecuteAsync();
+        }
+
+        private void TheSkillNeedsCard_(short cardId)
+        {
+            var cards = World.Freeze<Mock<ICardCatalog>>();
+            for (short level = 10; level <= 12; level++)
+            {
+                var card = new CardDto { CardId = (short)(1453 + level), GroupId = 1463, Level = (byte)level, Duration = 600 };
+                cards.Setup(c => c.GetCard(card.CardId)).Returns(card);
+            }
+
+            Buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(Buffs);
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(Dto.SkillVNum)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.RequiresBuffLevel.Type(), SubType = BCardEffect.RequiresBuffLevel.SubType(),
+                    FirstData = cardId,
+                },
+            ]);
+        }
+
+        private Task TheCasterHoldsCard_(short cardId) => cardId == 0
+            ? Task.CompletedTask
+            : Buffs.ApplyAsync(Session.Character, new CardDto { CardId = cardId, Duration = 600 }, [], null);
+
+        private void CheckingTheSkill() =>
+            Refusal = World.Create<SkillCastService>().Check(Session.Character, Skill, out _);
+
         private static BCardDto Card(BCardEffect effect, int value) => new()
         {
             Type = effect.Type(), SubType = effect.SubType(), FirstData = value,
