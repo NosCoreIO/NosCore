@@ -7,9 +7,11 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -23,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     [UsedImplicitly]
     [OnGuri(GuriPacketType.UseBoxItem)]
     [OnGuri(GuriPacketType.UseBoxItemStack)]
-    public sealed class BoxStackOpenHandler(IGameEventDispatcher gameEvents)
+    public sealed class BoxStackOpenHandler(IGameEventDispatcher gameEvents, IBuffService buffService)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -36,6 +38,11 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var session = evt.ClientSession;
+            if (buffService.HasEffect(session.Character, BCardEffect.TimeCircleSkillsItemCannotBeUsed))
+            {
+                return;
+            }
+
             var slot = (short)packet.VisualId.Value;
             var pocket = packet.Type == GuriPacketType.UseBoxItemStack ? NoscorePocketType.Raid : NoscorePocketType.Main;
             var inventory = session.Character.InventoryService;
