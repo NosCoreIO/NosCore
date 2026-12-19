@@ -2968,6 +2968,18 @@ Two clients, A and B, in NosVille. A has a Small or Large Signpost (1084, 1085).
 - [ ] An hour after it went up the sign falls and disappears, and A can put up another
 - [ ] A logs out: the sign disappears for B
 
+### Installed miniland objects stay in the bag
+
+One client with a minigame object installed in its Miniland, and an NPC shop
+nearby.
+
+- [ ] Drag the installed object onto the NPC shop: nothing is sold and the gold does not change
+- [ ] Try to drop it, list it on the NosBazaar, put it in a private shop, deposit it in the family
+      warehouse and delete it: each time the object stays in the bag and in the Miniland
+- [ ] Take the object down in the Miniland: it can now be sold to the shop
+- [ ] Sell a piece of worn equipment by any means the client allows: the shop refuses it while it is
+      worn
+
 ### Respawn point
 
 - [ ] Talk to a village NPC whose dialog has "Set Respawn Point" and press it: a question asks

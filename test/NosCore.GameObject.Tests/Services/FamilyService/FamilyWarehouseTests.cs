@@ -189,7 +189,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             return new FamilyWarehouseService(new WarehouseTransferService(hub.Object, instances.Object,
                 new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _items, _saves.Object,
                 World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
-                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock), _log.Object, World.Clock);
+                NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock), _log.Object, World.Clock,
+                new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
         }
 
         private void Store(short vnum, short amount, short slot)

@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
@@ -14,10 +15,17 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class ItemDestroyService : IItemDestroyService
+    public class ItemDestroyService(IMinilandService minilandService) : IItemDestroyService
     {
         public async Task DestroyAsync(ClientSession clientSession, PocketType pocketType, byte slot, RequestDeletionType? option)
         {
+            var character = clientSession.Character;
+            if (character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocketType) is { } held
+                && minilandService.IsInstalled(character.CharacterId, held))
+            {
+                return;
+            }
+
             switch (option)
             {
                 case null:

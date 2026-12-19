@@ -431,14 +431,14 @@ namespace NosCore.GameObject.Services.InventoryService
                 }
 
                 if (sourceInstance.ItemInstance is WearableInstance && (targetType != NoscorePocketType.Equipment) &&
-                    (targetType != NoscorePocketType.Costume) && !IsWorn(targetType))
+                    (targetType != NoscorePocketType.Costume) && !targetType.IsWorn())
                 {
                     logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                     return null;
                 }
 
                 if (sourceInstance.ItemInstance is SpecialistInstance && (targetType != NoscorePocketType.Equipment) &&
-                    (targetType != NoscorePocketType.Specialist) && !IsWorn(targetType))
+                    (targetType != NoscorePocketType.Specialist) && !targetType.IsWorn())
                 {
                     logger.LogError(logLanguage[LogLanguageKey.ITEM_REFUSED_BY_POCKET], sourceInstance.ItemInstance.ItemVNum, targetType);
                     return null;
@@ -480,7 +480,7 @@ namespace NosCore.GameObject.Services.InventoryService
 
                 // check for free target slot
                 short? nextFreeSlot;
-                if (IsWorn(targetType))
+                if (targetType.IsWorn())
                 {
                     nextFreeSlot =
                         this.LoadBySlotAndType(sourceInstance.ItemInstance.Item.EquipmentSlot, targetType) == null
@@ -511,10 +511,6 @@ namespace NosCore.GameObject.Services.InventoryService
             && source.Type is NoscorePocketType.Mount or NoscorePocketType.Main
             && targetType is NoscorePocketType.Mount or NoscorePocketType.Main;
 
-        private static bool IsWorn(NoscorePocketType type) => type is NoscorePocketType.Wear
-            or NoscorePocketType.FirstPartnerInventory or NoscorePocketType.SecondPartnerInventory
-            or NoscorePocketType.ThirdPartnerInventory;
-
         public bool TryMoveItem(NoscorePocketType sourcetype, short sourceSlot, short amount, short destinationSlot,
             out InventoryItemInstance? sourcePocket, out InventoryItemInstance? destinationPocket)
         {
@@ -528,16 +524,6 @@ namespace NosCore.GameObject.Services.InventoryService
                     || (destinationSlot < 0) || (destinationSlot >= GetMaxSlots(sourcetype)))
                 {
                     return false;
-                }
-
-                // check if the item is a palced MinilandObject
-                if (sourcetype == NoscorePocketType.Miniland)
-                {
-                    //todo test this (looks weird)
-                    if (sourcePocket?.ItemInstance is MinilandObjectDto || destinationPocket?.ItemInstance is MinilandObjectDto)
-                    {
-                        return false;
-                    }
                 }
 
                 if ((sourcePocket != null) && (amount <= sourcePocket.ItemInstance?.Amount))

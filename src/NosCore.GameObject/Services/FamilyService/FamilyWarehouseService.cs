@@ -16,6 +16,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.WarehouseService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Families;
@@ -30,7 +31,8 @@ using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
-    public class FamilyWarehouseService(IWarehouseTransferService transfer, IFamilyLogService familyLogService, IClock clock)
+    public class FamilyWarehouseService(IWarehouseTransferService transfer, IFamilyLogService familyLogService, IClock clock,
+            IMinilandService minilandService)
         : IFamilyWarehouseService
     {
         private const int DailyRemovalsPerMember = 100;
@@ -88,10 +90,13 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var refusal = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance switch
+            var source = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
+            var installed = source != null && minilandService.IsInstalled(session.Character.CharacterId, source);
+            var refusal = source?.ItemInstance switch
             {
                 { Item.ItemType: ItemType.Quest1 or ItemType.Quest2 } => Game18NConstString.CannotStoreInWarehouse,
                 { } item when !item.CanChangeHands() => Game18NConstString.CannotPutInWarehouse,
+                { } when installed => Game18NConstString.CannotPutInWarehouse,
                 _ => (Game18NConstString?)null
             };
             if (refusal is { } message)
