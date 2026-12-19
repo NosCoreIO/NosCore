@@ -2051,8 +2051,24 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private bool DrawRoomMap(ClientSession session, int room, bool discovered)
         {
             var rooms = _script.Definition.Rooms;
-            if (!_host.DrawsRoomMap || rooms.FirstOrDefault(r => r.Key == room) is not { } current)
+            if (rooms.FirstOrDefault(r => r.Key == room) is not { } current)
             {
+                return false;
+            }
+
+            if (!_host.DrawsRoomMap)
+            {
+                var marker = _host.RoomMarker switch
+                {
+                    RoomMarker.Room => new RsfpPacket { MapX = current.IndexX, MapY = current.IndexY },
+                    RoomMarker.Cleared => new RsfpPacket { MapX = 0, MapY = -1 },
+                    _ => null,
+                };
+                if (marker != null)
+                {
+                    _pending.Add(() => session.SendPacketAsync(marker));
+                }
+
                 return false;
             }
 
