@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             await new Spec("Registering without enough gold for tax should fail")
                 .WhenAsync(AttemptingToRegisterAnItem)
-                .Then(ShouldReceiveNotEnoughGoldMessage)
+                .Then(ShouldBeToldTheFeeCannotBePaid)
                 .ExecuteAsync();
         }
 
@@ -223,9 +223,9 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
 
-        private void ShouldReceiveNotEnoughGoldMessage()
+        private void ShouldBeToldTheFeeCannotBePaid()
         {
-            ShouldReceiveMessage(Game18NConstString.NotEnoughGold);
+            ShouldReceiveMessage(Game18NConstString.NoGoldToPayFee);
         }
 
         private void CharacterHasGold_(long gold)
