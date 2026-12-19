@@ -210,6 +210,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
+            var closed = I18NPackets.Infoi(Game18NConstString.KickOwnerClosedTheMiniland);
             switch (ml.State)
             {
                 case MinilandState.Open:
@@ -219,11 +220,11 @@ namespace NosCore.GameObject.Services.MinilandService
                         List<long> friends = (await friendHttpClient.GetFriendsAsync(characterId))
                             .Select(s => s.CharacterId)
                             .ToList();
-                        await miniland.KickAsync(s => s.Character.CharacterId != characterId && !friends.Contains(s.Character.CharacterId));
+                        await miniland.KickAsync(s => s.Character.CharacterId != characterId && !friends.Contains(s.Character.CharacterId), closed);
                         break;
                     }
                 default:
-                    await miniland.KickAsync(s => s.Character.CharacterId != characterId);
+                    await miniland.KickAsync(s => s.Character.CharacterId != characterId, closed);
                     break;
             }
         }

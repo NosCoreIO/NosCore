@@ -2918,6 +2918,10 @@ Two clients, A and B.
       `char_sc` and `gidx` naming you between your `cond` and the `c_map` that enters the map
 - [ ] A opens their miniland, B visits, A closes it: B is sent back to their own map and A's
       miniland keeps working on the next visit
+- [ ] A locks their miniland while B (a stranger) and C (A's friend) visit: both are sent back
+      and both get "You have left the Miniland because the owner
+      closed it."; set to private instead, only B is sent
+      back and told, C stays and A gets no message
 - [ ] Lock your miniland, take away an object that stands in it, log out and in again and walk
       in: the object is not standing there, and it is still in the miniland inventory
 - [ ] Visit a miniland whose introduction has spaces in it: the line across the screen on
