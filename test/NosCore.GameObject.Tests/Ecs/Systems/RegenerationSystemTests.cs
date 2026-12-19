@@ -31,17 +31,19 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
         }
 
         [TestMethod]
-        public void ASittingPlayerIsDueSoonerThanAStandingOne()
+        public void SittingAndStandingPlayersAreDueEveryTwoSeconds()
         {
             _session.Character.IsSitting = true;
             FindDue();
 
             World.Clock.Advance(Duration.FromMilliseconds(1500));
+            Assert.AreEqual(0, FindDue().Count);
+            World.Clock.Advance(Duration.FromMilliseconds(500));
             Assert.AreEqual(1, FindDue().Count);
 
             _session.Character.IsSitting = false;
-            World.Clock.Advance(Duration.FromMilliseconds(1500));
-            Assert.AreEqual(0, FindDue().Count);
+            World.Clock.Advance(Duration.FromSeconds(2));
+            Assert.AreEqual(1, FindDue().Count);
         }
 
         [TestMethod]
