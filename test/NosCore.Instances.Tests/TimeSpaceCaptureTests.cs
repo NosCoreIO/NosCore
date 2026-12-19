@@ -559,6 +559,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-74")]
         [DataRow("timespace-624")]
         [DataRow("timespace-61")]
+        [DataRow("timespace-50")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1158,6 +1159,50 @@ namespace NosCore.Instances.Tests
                 "message(ADoorHasOpened)",
                 $"dialog({battle},7168)"
             }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheThirdMonsterHuntBringsNewKindsOfMonstersEveryMinuteThenOpensBothWays()
+        {
+            await LoadAsync("timespace-50");
+            var path = Room(4805, 1, 8);
+            var hunt = Room(2101, 2, 8);
+            var way = Room(4805, 3, 8);
+
+            _script.OnRoomEntered(_run, hunt);
+            RunTimers();
+
+            var summoned = _run.Calls.Where(c => c.StartsWith($"summon({hunt},", StringComparison.Ordinal))
+                .SelectMany(c => c[(c.IndexOf(',', StringComparison.Ordinal) + 1)..^1].Split(','))
+                .GroupBy(v => v).ToDictionary(g => g.Key, g => g.Count());
+            CollectionAssert.AreEquivalent(new Dictionary<string, int>
+            {
+                ["134"] = 10, ["88"] = 10, ["154"] = 10, ["232"] = 10, ["200"] = 5,
+                ["235"] = 5, ["204"] = 6, ["206"] = 9, ["218"] = 3, ["202"] = 9,
+            }, summoned);
+            CollectionAssert.Contains(_run.Calls, $"roomClock({hunt},720s)");
+            CollectionAssert.Contains(_run.Calls, $"unlock({hunt}->{path})");
+            CollectionAssert.Contains(_run.Calls, $"unlock({hunt}->{way})");
+            CollectionAssert.Contains(_run.Calls, $"dismiss({hunt})");
+            CollectionAssert.Contains(_run.Calls, "addClock(700s)");
+        }
+
+        [TestMethod]
+        public async Task TheThirdMonsterHuntsSpiderRoomOpensTheExitWithoutAddingTime()
+        {
+            await LoadAsync("timespace-50");
+            var spiders = Room(2101, 4, 8);
+
+            _script.OnRoomEntered(_run, spiders);
+            RunTimers();
+
+            var waves = _run.Calls.Where(c => c.StartsWith($"summon({spiders},", StringComparison.Ordinal)).ToList();
+            Assert.AreEqual(15, waves.Count(w => w == $"summon({spiders},217,217,217,217)"));
+            Assert.AreEqual(7, waves.Count(w => w == $"summon({spiders},214,214)"));
+            CollectionAssert.Contains(_run.Calls, $"roomClock({spiders},600s)");
+            CollectionAssert.Contains(_run.Calls, $"unlockExit({spiders})");
+            CollectionAssert.Contains(_run.Calls, $"dismiss({spiders})");
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
         }
     }
 }
