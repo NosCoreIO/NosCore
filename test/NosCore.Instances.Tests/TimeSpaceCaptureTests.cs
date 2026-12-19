@@ -570,6 +570,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-43")]
         [DataRow("timespace-54")]
         [DataRow("timespace-45")]
+        [DataRow("timespace-53")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1833,6 +1834,40 @@ namespace NosCore.Instances.Tests
             _script.OnRoomCleared(_run, last);
 
             CollectionAssert.AreEqual(new[] { $"dialog({last},6231)", $"dialog({last},6232)", "succeed" }, CallsSince(before).TakeLast(3).ToList());
+        }
+
+        [TestMethod]
+        public async Task TheMysteriousTreasuresKeyOpensTwoOfItsRoomsDoors()
+        {
+            await LoadAsync("timespace-53");
+            var keys = Room(4800, 2, 7);
+            CollectionAssert.Contains(_run.Calls, $"button({keys},1,9,16,1057,1057,False)");
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, keys, 1);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "message(DoorOpenedSomewhere)",
+                $"unlock({keys}->{Room(4802, 1, 7)})",
+                $"unlock({keys}->{Room(4803, 2, 8)})",
+                "message(ADoorHasOpened)",
+                "message(FindKey)",
+                "message(NewGoal)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheMysteriousTreasureEndsWhenItsArtifactIsPickedUp()
+        {
+            await LoadAsync("timespace-53");
+            var artifact = Room(4801, 4, 5);
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.CollectItem, 1059, 1));
+            var before = _run.Calls.Count;
+
+            _script.OnItemCollected(_run, artifact, 1059);
+
+            CollectionAssert.AreEqual(new[] { "succeed" }, CallsSince(before));
         }
     }
 }
