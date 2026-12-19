@@ -71,6 +71,25 @@ namespace NosCore.PacketHandlers.Tests.Battle
         }
 
         [TestMethod]
+        public async Task AListWithAnEmptyEntryIsDropped()
+        {
+            Session.Character.ListedTargets = [(VisualType.Monster, 100)];
+
+            await World.Create<MultiTargetListPacketHandler>().ExecuteAsync(new MultiTargetListPacket
+            {
+                TargetsAmount = 2,
+                // A -1 entry on the line is read as null.
+                Targets = (List<MultiTargetListSubPacket>)(object)new List<MultiTargetListSubPacket?>
+                {
+                    new() { VisualType = VisualType.Monster, VisualId = 201 },
+                    null,
+                },
+            }, Session);
+
+            Assert.IsNull(Session.Character.ListedTargets);
+        }
+
+        [TestMethod]
         public async Task AListWhoseAnnouncedCountDiffersFromItsEntriesIsDropped()
         {
             Session.Character.ListedTargets = [(VisualType.Monster, 100)];
