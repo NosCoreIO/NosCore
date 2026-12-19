@@ -26,7 +26,7 @@ public class RegenerationSystem
         world.Exclusive(w => w.Query(in _playerQuery, (Entity entity, ref HealthComponent health, ref ManaComponent mana,
             ref VisualComponent visual, ref TimingComponent timing) =>
         {
-            if (!health.IsAlive || (health.Hp >= health.MaxHp && mana.Mp >= mana.MaxMp))
+            if (!health.IsAlive)
             {
                 return;
             }

@@ -23,6 +23,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             {
                 attacker.LastAttack = clock.GetCurrentInstant();
             }
+            else if (evt.Attacker is MateComponentBundle mate)
+            {
+                mate.LastAttack = clock.GetCurrentInstant();
+            }
 
             if (evt.Killed || evt.Target is not PlayerComponentBundle target || !target.IsSitting)
             {

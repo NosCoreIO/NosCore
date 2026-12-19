@@ -295,11 +295,15 @@ public sealed class HitQueue(
                 await damageReflectionService.ReflectAsync(target, request.Origin, dealt, damage.HitMode == SuPacketHitMode.CriticalAttack);
             }
 
-            // Players get no standing regen until 4s after being hit. Monster damage doesn't need tracking; they don't
-            // regen.
+            // Players get no standing regen and mates no regen until 4s after being hit. Monster damage doesn't need
+            // tracking; they don't regen.
             if (target is PlayerComponentBundle hurtCharacter)
             {
                 regenerationService.NotifyDamaged(hurtCharacter);
+            }
+            else if (target is MateComponentBundle hurtMate)
+            {
+                regenerationService.NotifyDamaged(hurtMate);
             }
 
             if (!killed && request.Skill.BCards.Count > 0)

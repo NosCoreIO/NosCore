@@ -9,7 +9,7 @@ using NosCore.GameObject.Ecs;
 
 namespace NosCore.GameObject.Services.BattleService;
 
-// HP/MP natural regeneration for one player whose step RegenerationSystem found due.
+// HP/MP natural regeneration for one player whose step RegenerationSystem found due, and for its team mates.
 public interface IRegenerationService
 {
     Task RegenerateAsync(PlayerComponentBundle character);
@@ -19,4 +19,6 @@ public interface IRegenerationService
     // resting is an explicit user action and the fall animation already took them
     // out of combat.
     void NotifyDamaged(PlayerComponentBundle character);
+
+    void NotifyDamaged(MateComponentBundle mate);
 }
