@@ -27,17 +27,36 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private static readonly string[] LoserModeRuns = ["timespace-37"];
 
         [TestMethod]
-        [DataRow("timespace-37")]
-        [DataRow("timespace-48")]
-        [DataRow("timespace-50")]
-        [DataRow("timespace-51")]
-        [DataRow("timespace-59")]
-        [DataRow("timespace-61")]
-        [DataRow("timespace-629")]
-        [DataRow("timespace-630")]
-        [DataRow("timespace-631")]
-        [DataRow("timespace-80")]
-        public async Task ATimeSpaceCanBePlayedToMissionClear(string script)
+        public async Task TimeSpace37CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-37");
+
+        [TestMethod]
+        public async Task TimeSpace48CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-48");
+
+        [TestMethod]
+        public async Task TimeSpace50CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-50");
+
+        [TestMethod]
+        public async Task TimeSpace51CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-51");
+
+        [TestMethod]
+        public async Task TimeSpace59CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-59");
+
+        [TestMethod]
+        public async Task TimeSpace61CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-61");
+
+        [TestMethod]
+        public async Task TimeSpace629CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-629");
+
+        [TestMethod]
+        public async Task TimeSpace630CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-630");
+
+        [TestMethod]
+        public async Task TimeSpace631CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-631");
+
+        [TestMethod]
+        public async Task TimeSpace80CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-80");
+
+        private static async Task PlayToMissionClearAsync(string script)
         {
             var stoneX = PlayedTimeSpaces.StoneX(script);
             var player = await Harness.AddPlayerAsync("Runner", PlayedTimeSpaces.Hall, stoneX, PlayedTimeSpaces.StoneY + 1,
