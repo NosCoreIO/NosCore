@@ -206,7 +206,7 @@ public class TimeSpace53 : TimeSpaceScript
             .OnKills(5, r => r.Spawn(Monster(215).At(19, 12), Monster(215).At(19, 12), Monster(215).At(19, 12)))
             .OnKills(7, r => r.Spawn(
                 Monster(215).At(15, 12), Monster(215).At(17, 17), Monster(215).At(17, 17), Monster(215).At(17, 17)));
-        room20.Lever(new(15, 15)).OnUse(r => r
+        room20Lever1.OnUse(r => r
             .OpenDoor(room20ToRoom21, room20ToRoom18)
             .AddTime(TimeSpan.FromSeconds(120))
             .Say(Game18NConstString.NewGoal));
