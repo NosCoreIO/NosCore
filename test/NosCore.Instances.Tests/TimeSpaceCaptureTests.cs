@@ -571,6 +571,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-54")]
         [DataRow("timespace-45")]
         [DataRow("timespace-53")]
+        [DataRow("timespace-63")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1868,6 +1869,56 @@ namespace NosCore.Instances.Tests
             _script.OnItemCollected(_run, artifact, 1059);
 
             CollectionAssert.AreEqual(new[] { "succeed" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheKingOfHorrorComesWithHisCourtOnceTheTalkClosesAndItsWavesFollowTheKillCount()
+        {
+            await LoadAsync("timespace-63");
+            var throne = Room(34, 2, 8);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, throne);
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"summon({throne},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, throne, 6312);
+            for (var kill = 0; kill < 10; kill++)
+            {
+                KillInRoom(throne, 265);
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({throne},950,243,243,950,243,243,254,266)",
+                $"summon({throne},265)",
+                $"summon({throne},265)",
+                $"summon({throne},265)",
+                $"summon({throne},265)",
+                $"summon({throne},254,262,254,254,254)",
+                $"summon({throne},263)",
+                $"summon({throne},263)",
+                $"summon({throne},263)",
+                $"summon({throne},262)"
+            }, CallsSince(before).Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+        }
+
+        [TestMethod]
+        public async Task TheKingOfHorrorsFallSendsHisGuardsAwayAndEndsTheRun()
+        {
+            await LoadAsync("timespace-63");
+            var throne = Room(34, 2, 8);
+            _script.OnDialogClosed(_run, throne, 6312);
+            var before = _run.Calls.Count;
+
+            Fall(266, 21, 22);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"dismiss({throne},950)",
+                "message(QuickMissionComplete)",
+                $"dialog({throne},6313)",
+                "succeed"
+            }, CallsSince(before));
         }
     }
 }
