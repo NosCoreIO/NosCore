@@ -5780,6 +5780,19 @@ at (57,9); use a level 47 character holding one time-space stone.
 - [ ] The room north of the crossroads is empty until its lever is pulled; the lever brings seven
       monsters with "New mission goal!", and clearing them opens its door
 
+### Time-space 630
+
+"Le deuxième chemin" (630, level 47) comes from an older full-run log. Its stone stands on map 65
+at (77,57); use a level 47 character holding one time-space stone.
+
+- [ ] The panel shows no item rewards and an 8:20 clock, and the mission window asks to operate 3 objects
+- [ ] The rooms north of the first crossroads, at the far east, and west of the lower crossroads each
+      hold a sculpture and an exit; the run finishes at an exit only once all three are moved
+- [ ] The far east room runs a red 150 second clock with "The enemies are getting reinforcements!"
+      and four or six Kenkos every 30 seconds; when it ends the monsters leave and its door opens
+- [ ] The room east of the lower crossroads is empty until its lever is pulled; the lever brings 21
+      monsters, and clearing them opens its door. The west room's door opens when its sculpture is moved
+
 ### Time-spaces 34, 36 and 44
 
 From the same log: "La salle du trésor" (34, level 44), "Alliance avec les Kovolts" (36, level 46)

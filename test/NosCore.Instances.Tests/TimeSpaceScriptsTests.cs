@@ -145,6 +145,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-518")]
         [DataRow("timespace-628")]
         [DataRow("timespace-629")]
+        [DataRow("timespace-630")]
         [DataRow("timespace-68")]
         [DataRow("timespace-61")]
         [DataRow("timespace-50")]

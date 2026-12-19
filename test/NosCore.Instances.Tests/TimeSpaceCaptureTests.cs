@@ -996,6 +996,38 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheSecondPathsHoldoutSendsFiveWavesAndOpensAfterTwoAndAHalfMinutes()
+        {
+            await LoadAsync("timespace-630");
+            var crossing = Room(4401, 9, 6);
+            var holdout = Room(4406, 10, 6);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, holdout);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            Assert.AreEqual(5, calls.Count(c => c == "message(EnemiesReinforcements)"));
+            CollectionAssert.Contains(calls, $"unlock({holdout}->{crossing})");
+            Assert.AreEqual(TimeSpan.FromSeconds(150), _run.Elapsed);
+        }
+
+        [TestMethod]
+        public async Task TheSecondPathsWestRoomOpensWhenItsSculptureIsMoved()
+        {
+            await LoadAsync("timespace-630");
+            var crossing = Room(4403, 9, 8);
+            var west = Room(4409, 8, 8);
+            _script.OnRoomCleared(_run, west);
+            Assert.IsFalse(_run.Calls.Contains($"unlock({west}->{crossing})"));
+
+            _script.OnButtonUsed(_run, west, 1);
+
+            CollectionAssert.Contains(_run.Calls, $"unlock({west}->{crossing})");
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.UseObject, 1182, 3));
+        }
+
+        [TestMethod]
         public async Task TheSuspiciousIncidentsLastRoomTalksThreeSecondsInAndTheTalkIsTheGoal()
         {
             await LoadAsync("timespace-68");
