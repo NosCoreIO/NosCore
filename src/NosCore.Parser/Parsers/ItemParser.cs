@@ -65,6 +65,8 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.Morph, chunk => ImportEffect(chunk) is ItemEffectType.ApplySkinPartner or ItemEffectType.SpecialistSkin ? Convert.ToInt16(chunk["DATA"][0][4]) :
                     ImportEquipmentType(chunk) != EquipmentType.Amulet ? Convert.ToInt16(chunk["INDEX"][0][7]) : default,
                     source: "DATA[4] (partner or specialist skin) or INDEX[7]", description: "Morph id: a skin's look, else the item's own")
+                .Field(x => x.WornEffect, chunk => ImportWornEffect(chunk),
+                    source: "INDEX[7] of an amulet, else AmuletEffects", description: "Effect replayed on the wearer while the amulet is worn")
                 .Field(x => x.Class, "TYPE", 0, 3, "Class restriction bitmask; 0 = every class")
                 .Field(x => x.Flag8, "FLAG", 0, 24, "Variant of another item (INDEX[6] holds the original's icon); the client appends a fixed word to its name")
                 .Field(x => x.Flag7, "FLAG", 0, 23, "Headgear that also hides the mask; only changes what the client draws")
@@ -482,6 +484,11 @@ namespace NosCore.Parser.Parsers
         }
 
         private ItemEffectType ImportEffect(Dictionary<string, string[][]> chunk) => Row(chunk).Effect;
+
+        private short ImportWornEffect(Dictionary<string, string[][]> chunk) =>
+            ImportEquipmentType(chunk) != EquipmentType.Amulet ? (short)0
+                : AmuletEffects.ByVNum.TryGetValue(Convert.ToInt16(chunk["VNUM"][0][2]), out var effect) ? effect
+                : Math.Max((short)0, Convert.ToInt16(chunk["INDEX"][0][7]));
 
         private EquipmentType ImportEquipmentType(Dictionary<string, string[][]> chunk) => Row(chunk).EquipmentType;
 

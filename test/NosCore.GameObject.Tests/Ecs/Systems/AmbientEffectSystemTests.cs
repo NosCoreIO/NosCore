@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NodaTime;
@@ -84,6 +85,24 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
             _map.EcsWorld.CreateMate(2000002, TestMates.Pet(1), _map, 12, 14, 2);
 
             Assert.AreEqual(0, TakeDue().Count);
+        }
+
+        [TestMethod]
+        public async Task APlayersWornEffectPlaysEveryFiveSeconds()
+        {
+            var session = await World.CreateSessionAsync();
+            session.Character.MapInstance = _map;
+            session.Character.Effect = 852;
+
+            var first = TakeDue().Single(p => p.EffectType == VisualType.Player);
+            Assert.AreEqual(session.Character.CharacterId, first.VisualEntityId);
+            Assert.AreEqual(852, first.Id);
+
+            World.Clock.Advance(Duration.FromMilliseconds(4999));
+            Assert.AreEqual(0, TakeDue().Count(p => p.EffectType == VisualType.Player));
+
+            World.Clock.Advance(Duration.FromMilliseconds(1));
+            Assert.AreEqual(1, TakeDue().Count(p => p.EffectType == VisualType.Player));
         }
 
         private List<EffectPacket> TakeDue()
