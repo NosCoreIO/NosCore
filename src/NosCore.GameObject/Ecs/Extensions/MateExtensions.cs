@@ -227,6 +227,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 npc.IsSitting = false;
                 npc.Morph = mate.Morph;
                 npc.PartnerSlot = mate.MateType == MateType.Partner ? mate.PetSlot : null;
+                npc.HasMorph = mate.MateType == MateType.Partner && mate.Morph != -1;
                 npc.Name = mate.WireName();
                 npc.Title = mate.SpecialistName;
                 // The client fires a pet's skill bar only when it is marked.
@@ -250,6 +251,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Level = mate.Level,
                 Name = mate.WireName(),
                 Unknown = -1,
+                IsPartner = mate.MateType == MateType.Partner,
                 VNum = mate.SpecialistMorph ?? mate.VNum,
                 // The party panel shows this text in place of the partner's own name; 0 keeps the name.
                 Race = (short)mate.SpecialistName
