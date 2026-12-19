@@ -4805,6 +4805,10 @@ Two characters, A and B, on the same channel, then on different channels.
 - [ ] The blacklist window lists every blocked character by name
 - [ ] Blacklist a character already on the list: "The character has already been blacklisted."
       and the list is unchanged
+- [ ] With 50 characters on the blacklist (seed `CharacterRelation` rows of type -1), blacklisting
+      one more gives "Because you already have 50 people on your blacklist, you cannot add any more."
+- [ ] Blacklisting a member of your own party gives "You cannot blacklist party members.", and of
+      your raid team "You cannot blacklist members of your raid group."; neither is added
 - [ ] A and B are friends and B logs in: A reads "B is online" as a yellow chat line, and B shows
       as online in A's friend list
 

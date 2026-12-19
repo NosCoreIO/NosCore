@@ -5,6 +5,9 @@
 //
 
 using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.Group;
+using NosCore.Shared.Enumerations;
+using System;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs.Extensions;
@@ -66,6 +69,15 @@ namespace NosCore.GameObject.Services.BlackListService
 
         public async Task BlacklistAsync(ClientSession session, BlInsPacket request)
         {
+            var group = session.Character.Group;
+            if (group.Count > 1 && group.ContainsKey(Tuple.Create(VisualType.Player, request.CharacterId)))
+            {
+                await session.SendPacketAsync(I18NPackets.Infoi(group.Type == GroupType.Group
+                    ? Game18NConstString.CannotBlackListGroup
+                    : Game18NConstString.CannotBlackListTeam));
+                return;
+            }
+
             var result = await blacklistHttpClient.AddBlacklistAsync(new BlacklistRequest
             { CharacterId = session.Character.CharacterId, BlInsPacket = request });
             switch (result)
@@ -75,6 +87,9 @@ namespace NosCore.GameObject.Services.BlackListService
                     break;
                 case LanguageKey.CANT_BLOCK_FAMILY_MEMBER:
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CannotBlackListFamily));
+                    break;
+                case LanguageKey.BLACKLIST_FULL:
+                    await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.MaximumBlacklistReached));
                     break;
                 case LanguageKey.ALREADY_BLACKLISTED:
                     await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CharacterAlreadyBlacklisted));

@@ -26,6 +26,8 @@ namespace NosCore.GameObject.Services.BlackListService
             IDao<FamilyCharacterDto, long> familyCharacterDao)
         : IBlacklistService
     {
+        private const int MaxBlacklisted = 50;
+
         public async Task<LanguageKey> BlacklistPlayerAsync(long characterId, long secondCharacterId)
         {
             if (characterId == secondCharacterId
@@ -53,6 +55,11 @@ namespace NosCore.GameObject.Services.BlackListService
                 (s.RelationType == CharacterRelationType.Blocked)))
             {
                 return LanguageKey.ALREADY_BLACKLISTED;
+            }
+
+            if (relations.Count(s => s.RelationType == CharacterRelationType.Blocked) >= MaxBlacklisted)
+            {
+                return LanguageKey.BLACKLIST_FULL;
             }
 
             var data = new CharacterRelationDto

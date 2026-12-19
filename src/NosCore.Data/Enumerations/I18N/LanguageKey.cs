@@ -318,6 +318,7 @@ namespace NosCore.Data.Enumerations.I18N
         NOT_IN_BLACKLIST,
         BLACKLIST_ADDED,
         BLACKLIST_BLOCKED,
+        BLACKLIST_FULL,
         USER_NOT_CONNECTED,
         ALREADY_BLACKLISTED,
         LIMIT_EXCEEDED,

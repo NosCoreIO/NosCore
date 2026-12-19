@@ -143,6 +143,34 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
         }
 
         [TestMethod]
+        public async Task FiftyBlacklistedCharactersAreTheMost()
+        {
+            await new Spec("A fifty-first blacklist entry is refused and nothing is stored")
+                .GivenAsync(BothPlayersAreOnline)
+                .AndAsync(FiftyCharactersAreBlacklisted)
+                .WhenAsync(BlacklistingTarget)
+                .Then(ResultShouldBe_, LanguageKey.BLACKLIST_FULL)
+                .And(TheTargetShouldNotBeBlocked)
+                .ExecuteAsync();
+        }
+
+        private async Task FiftyCharactersAreBlacklisted()
+        {
+            for (var i = 0; i < 50; i++)
+            {
+                await World.CharacterRelationDao.TryInsertOrUpdateAsync(new CharacterRelationDto
+                {
+                    CharacterId = CharacterId,
+                    RelatedCharacterId = 10_000 + i,
+                    RelationType = CharacterRelationType.Blocked
+                }).OrThrowAsync();
+            }
+        }
+
+        private void TheTargetShouldNotBeBlocked() =>
+            Assert.IsFalse(World.CharacterRelationDao.Where(r => r.CharacterId == CharacterId && r.RelatedCharacterId == TargetCharacterId)?.Any() ?? false);
+
+        [TestMethod]
         public async Task BlacklistingAMemberOfAnotherFamilySucceeds()
         {
             await new Spec("Blacklisting a member of another family succeeds")

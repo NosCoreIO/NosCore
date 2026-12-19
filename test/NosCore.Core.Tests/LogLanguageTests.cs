@@ -58,7 +58,7 @@ namespace NosCore.Core.Tests
         // their handlers; they are never looked up as text.
         private static readonly HashSet<LanguageKey> ResultCodes =
         [
-            LanguageKey.ALREADY_FRIEND, LanguageKey.BLACKLIST_ADDED, LanguageKey.BLACKLIST_BLOCKED,
+            LanguageKey.ALREADY_FRIEND, LanguageKey.BLACKLIST_ADDED, LanguageKey.BLACKLIST_BLOCKED, LanguageKey.BLACKLIST_FULL,
             LanguageKey.CANT_BLOCK_FAMILY_MEMBER, LanguageKey.CANT_BLOCK_FRIEND, LanguageKey.FRIENDLIST_FULL, LanguageKey.FRIEND_ADDED,
             LanguageKey.FRIEND_REJECTED, LanguageKey.FRIEND_REQUEST_BLOCKED, LanguageKey.FRIEND_REQUEST_SENT,
             LanguageKey.LIMIT_EXCEEDED, LanguageKey.OBJECT_IN_BAZAAR,
