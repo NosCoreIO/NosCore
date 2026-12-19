@@ -73,6 +73,43 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheFourthMonsterHuntBringsFourMonstersEvery30SecondsThenOpensBothWays()
+        {
+            await LoadAsync("timespace-61");
+            var path = Room(4800, 1, 6);
+            var hunt = Room(2101, 2, 6);
+            var next = Room(2101, 2, 7);
+
+            _script.OnRoomEntered(_run, hunt);
+            RunTimers();
+
+            var waves = _run.Calls.Where(c => c.StartsWith($"summon({hunt},", StringComparison.Ordinal)).ToList();
+            Assert.AreEqual(10, waves.Count);
+            Assert.IsTrue(waves.All(w => w == $"summon({hunt},205,237,243,246)"));
+            CollectionAssert.Contains(_run.Calls, $"roomClock({hunt},300s)");
+            CollectionAssert.Contains(_run.Calls, $"unlock({hunt}->{path})");
+            CollectionAssert.Contains(_run.Calls, $"unlock({hunt}->{next})");
+            CollectionAssert.Contains(_run.Calls, "addClock(400s)");
+        }
+
+        [TestMethod]
+        public async Task TheFourthMonsterHuntsLastRoomBringsNineWavesOfTenAndGivesNoTime()
+        {
+            await LoadAsync("timespace-61");
+            var hunt = Room(2101, 2, 7);
+            var way = Room(4800, 1, 7);
+
+            _script.OnRoomEntered(_run, hunt);
+            RunTimers();
+
+            var waves = _run.Calls.Where(c => c.StartsWith($"summon({hunt},", StringComparison.Ordinal)).ToList();
+            Assert.AreEqual(9, waves.Count);
+            Assert.IsTrue(waves.All(w => w.Split(',').Length - 1 == 10));
+            CollectionAssert.Contains(_run.Calls, $"unlock({hunt}->{way})");
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
         public async Task TheMonsterHuntGivesNoTimeWhenNobodyIsThereAsItEnds()
         {
             await LoadAsync("timespace-27");
@@ -521,6 +558,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-71")]
         [DataRow("timespace-74")]
         [DataRow("timespace-624")]
+        [DataRow("timespace-61")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
