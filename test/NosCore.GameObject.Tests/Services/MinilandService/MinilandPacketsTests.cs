@@ -69,6 +69,22 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public void PlacingAnObjectKeepsTheMinilandWideValueOfTheList()
+        {
+            var chest = new MapDesignObject { MapX = 7, MapY = 4, Width = 1, Height = 1, Slot = 0 };
+
+            PacketAssert.AreEqual(new MlobjPacket
+            {
+                InUse = true,
+                Slot = 0,
+                MlobjSubPacket = new MlobjSubPacket
+                {
+                    MapX = 7, MapY = 4, Width = 1, Height = 1, DurabilityPoint = 0, Unknown = 100, Unknown2 = false, IsWarehouse = false
+                }
+            }, chest.GenerateMapDesignObject());
+        }
+
+        [TestMethod]
         public void ObjectsAreListedInSlotOrder()
         {
             Hold(5, new Item { VNum = 3117, Type = NoscorePocketType.Miniland });
