@@ -67,11 +67,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         [TestMethod]
         public async Task TheSecondOpenerOpensTheChosenCountToo()
         {
-            await new Spec("The same window reached from its other opener sends guri 301 and opens the chosen count")
+            await new Spec("The raid inventory window sends guri 301 for a stack in the raid pocket and opens the chosen count")
+                .Given(CharacterHas_RaidPocketBoxes, 5)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .Then(RaidPocketBoxesUsedShouldBe_, 3)
+                .And(BoxCountShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRaidInventoryWindowDoesNotOpenTheBagsStack()
+        {
+            await new Spec("A guri 301 names a raid pocket slot, so a stack in the bag's Main pocket is left alone")
                 .Given(CharacterHas_Boxes, 5)
                 .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
-                .Then(BoxesUsedShouldBe_, 3)
-                .And(BoxCountShouldBe_, 2)
+                .Then(BoxesUsedShouldBe_, 0)
+                .And(BoxCountShouldBe_, 5)
                 .ExecuteAsync();
         }
 
@@ -120,6 +131,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void CharacterHas_Boxes(int amount) => CharacterHas_ItemsWithEffect_(amount, ItemEffectType.BoxEffect);
 
+        private void CharacterHas_RaidPocketBoxes(int amount)
+        {
+            CharacterHas_Boxes(amount);
+            _box.Type = NoscorePocketType.Raid;
+        }
+
         private void CharacterHas_ItemsWithEffect_(int amount, ItemEffectType effect)
         {
             var box = new ItemInstance(new Item { VNum = BoxVNum, Type = NoscorePocketType.Main, Effect = effect })
@@ -153,6 +170,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void BoxesUsedShouldBe_(int count) =>
             _gameEvents.Verify(e => e.RaiseAsync(It.Is<ItemUsedEvent>(u => u.InventoryItem.Slot == BoxSlot
                 && u.Packet.Slot == BoxSlot && u.Packet.Type == PocketType.Main)), Times.Exactly(count));
+
+        private void RaidPocketBoxesUsedShouldBe_(int count) =>
+            _gameEvents.Verify(e => e.RaiseAsync(It.Is<ItemUsedEvent>(u => u.InventoryItem.Slot == BoxSlot
+                && u.Packet.Slot == BoxSlot && u.Packet.Type == PocketType.Raid)), Times.Exactly(count));
 
         private void BoxCountShouldBe_(int amount) =>
             Assert.AreEqual(amount, _session.Character.InventoryService.Values
