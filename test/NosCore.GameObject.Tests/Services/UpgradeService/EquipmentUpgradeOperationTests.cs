@@ -26,6 +26,8 @@ using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.ExchangeService;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using NosCore.GameObject.Services.BattleService;
@@ -307,17 +309,25 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
-        public async Task UpgradeAtMaxLevelIsRejectedSilently()
+        public async Task AnItemAtTheCapIsRefusedWithItsLine()
         {
-            await new Spec("Upgrade at the +13 cap is rejected with no inventory or gold change")
+            await new Spec("An item at the +13 cap is refused with its line and nothing is taken")
                 .Given(WearableAtUpgrade_, (byte)13)
                 .And(MaterialsInInventory)
                 .And(CharacterHasGold_, 1_000_000L)
                 .WhenAsync(UnprotectedUpgradeIsExecuted)
-                .Then(NoPacketsShouldHaveBeenReturned)
+                .Then(TheCenterShouldSay_, Game18NConstString.CanNotUpgraded)
+                .And(TheUpgradeWindowShouldReset)
+                .And(WearableUpgradeShouldBe_, (byte)13)
                 .And(GoldShouldBe_, 1_000_000L)
                 .ExecuteAsync();
         }
+
+        private void TheCenterShouldSay_(Game18NConstString message) =>
+            Assert.AreEqual(message, _result.OfType<MsgiPacket>().Single().Message);
+
+        private void TheUpgradeWindowShouldReset() =>
+            Assert.AreEqual(ShopEndPacketType.CloseSubWindow, _result.OfType<ShopEndPacket>().Single().Type);
 
         [TestMethod]
         public async Task AReinforcementAmuletUpgradesAFixedItemAndReleasesIt()

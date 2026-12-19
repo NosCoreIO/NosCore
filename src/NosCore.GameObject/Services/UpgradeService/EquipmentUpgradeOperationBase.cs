@@ -75,11 +75,20 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
             ? Game18NConstString.ProtectionScrollUsed
             : base.SayMessageFor(outcome);
 
-    // A fixed item gets an "item is fixed" say + shop_end 1 instead of a silent
-    // rejection. That lets the player see why the operation did nothing.
+    // The client sends a maxed or fixed item anyway, so each is refused with its line instead of silence.
     protected override IReadOnlyList<IPacket>? TryReject(ClientSession session, UpgradePacket packet)
     {
         var source = LoadSource(session, packet);
+        if (source?.ItemInstance is WearableInstance top && IsWeaponOrArmor(top)
+            && top.Upgrade >= equipmentUpgradeService.MaxUpgrade)
+        {
+            return new IPacket[]
+            {
+                I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotUpgraded),
+                new ShopEndPacket { Type = ShopEndPacketType.CloseSubWindow },
+            };
+        }
+
         if (source?.ItemInstance is not WearableInstance wearable || wearable.IsFixed != true
             || WornReinforcementAmulet(session, wearable) is not null)
         {
