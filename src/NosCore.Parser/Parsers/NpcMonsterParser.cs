@@ -117,7 +117,7 @@ namespace NosCore.Parser.Parsers
                 .Field(x => x.PetInfoVal1, "PETINFO", 0, 2, "Pet stat factor 1 (collectable: tries; teleporter: itemVnum; mate: HP/melee factor)")
                 .Field(x => x.PetInfoVal2, "PETINFO", 0, 3, "Pet stat factor 2 (collectable: cooldown; teleporter: amount; mate: ranged/dodge factor)")
                 .Field(x => x.PetInfoVal3, "PETINFO", 0, 4, "Pet stat factor 3 (collectable: needItem flag; teleporter: removeItem; mate: magic/MP factor)")
-                .Field(x => x.PetInfoVal4, "PETINFO", 0, 5, "Pet stat factor 4 (collectable: dance duration; mate: level threshold)")
+                .Field(x => x.PetInfoVal4, "PETINFO", 0, 5, "Pet stat factor 4 (harvestable object: harvest time in seconds; mate: level threshold)")
                 .Field(x => x.BaseStarRating, "PETINFO", 0, 6, "Star rating a pet starts with, 1 to 5; 0 for a pet without one")
                 .Field(x => x.CanWalk, "ETC", 0, 2, s => (Convert.ToInt64(s) & 1) == 0, "ETC bit 0 clear -> can walk")
                 .Field(x => x.CanCollect, chunk => IsCollectable(chunk),

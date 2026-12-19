@@ -64,10 +64,35 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         [TestMethod]
         public async Task OpeningACollectableObjectStartsTheBar()
         {
-            await new Spec("Opening a collectable map object starts a four second bar that sends guri 400 back")
+            await new Spec("Opening a collectable map object that takes four seconds to harvest starts a four second bar that sends guri 400 back")
                 .Given(AMapObjectWhoseCollectFlagIs_, true)
                 .WhenAsync(OpeningTheObject)
                 .Then(TheCollectBarShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBarLastsTheObjectsHarvestTime()
+        {
+            await new Spec("A well that takes twelve seconds to draw from shows a twelve second bar")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectTakes_SecondsToHarvest, 12)
+                .WhenAsync(OpeningTheObject)
+                .Then(TheCollectBarShouldLast_Milliseconds, 12000)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task CollectingBeforeALongerHarvestTimeEndsGivesNothing()
+        {
+            await new Spec("Five seconds into a twelve second harvest the object gives nothing yet")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectTakes_SecondsToHarvest, 12)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheItem, 0)
+                .And(NoCollectShouldBeRaised)
                 .ExecuteAsync();
         }
 
@@ -234,13 +259,20 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private void NoCollectShouldBeRaised() =>
             _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MapEntityCollectedEvent>()), Times.Never);
 
-        private void AMapObjectWhoseCollectFlagIs_(bool canCollect) =>
+        private void AMapObjectWhoseCollectFlagIs_(bool canCollect)
+        {
+            _object = new NpcMonsterDto { NpcMonsterVNum = ObjectVNum, CanCollect = canCollect, RespawnTime = 300, PetInfoVal4 = 4 };
             _session.Character.MapInstance.LoadNpcs(
                 new List<MapNpcDto>
                 {
                     new() { MapNpcId = MapNpcId, MapId = _session.Character.MapInstance.Map.MapId, MapX = 1, MapY = 1, VNum = ObjectVNum }
                 },
-                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = ObjectVNum, CanCollect = canCollect, RespawnTime = 300 } }));
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { _object }));
+        }
+
+        private NpcMonsterDto _object = new();
+
+        private void TheObjectTakes_SecondsToHarvest(int seconds) => _object.PetInfoVal4 = seconds;
 
         private async Task OpeningTheObject()
         {
@@ -253,6 +285,9 @@ namespace NosCore.GameObject.Tests.Services.CollectService
                 new ClientGuriPacket { Type = GuriPacketType.CollectItem, Argument = MapNpcId }));
 
         private void SecondsPass_(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private void TheCollectBarShouldLast_Milliseconds(int milliseconds) =>
+            Assert.AreEqual(milliseconds, _session.LastPackets.OfType<DelayPacket>().Single().Delay);
 
         private void TheCollectBarShouldBeSent()
         {
