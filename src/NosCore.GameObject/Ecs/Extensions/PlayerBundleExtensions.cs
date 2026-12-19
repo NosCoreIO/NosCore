@@ -746,6 +746,7 @@ public static class PlayerBundleExtensions
         if (ReferenceEquals(characterEntity.Shop, shop))
         {
             characterEntity.Shop = null;
+            characterEntity.InShop = false;
         }
     }
 

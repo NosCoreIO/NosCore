@@ -133,6 +133,7 @@ namespace NosCore.GameObject.Services.ShopService
             }
 
             character.Shop = shop;
+            character.InShop = true;
 
             await character.MapInstance.SendPacketAsync(character.GenerateShop(character.AccountLanguage));
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ShopOpened));
