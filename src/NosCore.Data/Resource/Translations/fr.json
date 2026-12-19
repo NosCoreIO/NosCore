@@ -501,6 +501,7 @@
   "TIMESPACE_EXIT_IS_OPEN": "La sortie est ouverte.",
   "TIMESPACE_WRONGLY_LOCKED_UP": "Enfermé à tort ?",
   "TIMESPACE_TRAPPED": "Piégé !",
+  "TIMESPACE_EXIT_HAS_OPENED": "La sortie s'est ouverte.",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Élimine tous les monstres en 2 minutes pour gagner du temps bonus.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Tu as gagné 3 minutes de temps bonus.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Élimine tous les démons pour ouvrir la sortie.",

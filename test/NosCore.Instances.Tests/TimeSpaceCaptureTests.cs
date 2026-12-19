@@ -563,6 +563,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-61")]
         [DataRow("timespace-50")]
         [DataRow("timespace-51")]
+        [DataRow("timespace-52")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1435,6 +1436,84 @@ namespace NosCore.Instances.Tests
                 $"summon({battle},218,218)",
                 $"summon({battle},218)"
             }, CallsSince(before).Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+        }
+
+        [TestMethod]
+        public async Task ThePrincessRescueFirstHoldoutSendsSixWavesThenOpensItsDoor()
+        {
+            await LoadAsync("timespace-52");
+            var way = Room(4611, 1, 9);
+            var holdout = Room(4616, 2, 9);
+
+            _script.OnRoomEntered(_run, holdout);
+            RunTimers();
+
+            var waves = _run.Calls.Where(c => c.StartsWith($"summon({holdout},", StringComparison.Ordinal)).ToList();
+            Assert.AreEqual(6, waves.Count);
+            Assert.IsTrue(waves.All(w => w == $"summon({holdout},122,122,122,122)"));
+            CollectionAssert.Contains(_run.Calls, $"roomClock({holdout},180s)");
+            CollectionAssert.Contains(_run.Calls, $"unlock({holdout}->{way})");
+            CollectionAssert.Contains(_run.Calls, "message(QuickMissionComplete)");
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
+        public async Task ThePrincessRescueAmbushesCallTheirReinforcementsOnTheRoomsKillCount()
+        {
+            await LoadAsync("timespace-52");
+            var ambush = Room(4605, 7, 9);
+            var before = _run.Calls.Count;
+
+            for (var kill = 0; kill < 9; kill++)
+            {
+                KillInRoom(ambush, 116);
+            }
+
+            _script.OnRoomCleared(_run, ambush);
+
+            var calls = CallsSince(before);
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({ambush},116,119)",
+                $"summon({ambush},119)",
+                $"summon({ambush},122)",
+                $"summon({ambush},122)"
+            }, calls.Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+            CollectionAssert.Contains(calls, "addClock(200s)");
+            CollectionAssert.Contains(calls, "message(QuickMissionComplete)");
+        }
+
+        [TestMethod]
+        public async Task ThePrincessRescueLeverResetsTheClockToFiveMinutesAndOpensTwoDoors()
+        {
+            await LoadAsync("timespace-52");
+            var crossing = Room(4603, 8, 9);
+            var leverRoom = Room(4616, 9, 9);
+            var north = Room(4608, 8, 8);
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, leverRoom, 1);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, "clock(8.333333333333334m)");
+            CollectionAssert.Contains(calls, $"unlock({leverRoom}->{crossing})");
+            CollectionAssert.Contains(calls, $"unlock({crossing}->{north})");
+        }
+
+        [TestMethod]
+        public async Task ThePrincessRescueLastHoldoutOpensTheExitAfterSixWaves()
+        {
+            await LoadAsync("timespace-52");
+            var last = Room(4622, 10, 8);
+
+            _script.OnRoomEntered(_run, last);
+            RunTimers();
+
+            var waves = _run.Calls.Where(c => c.StartsWith($"summon({last},", StringComparison.Ordinal)).ToList();
+            Assert.AreEqual(6, waves.Count);
+            Assert.IsTrue(waves.All(w => w == $"summon({last},116,116,119,119,122)"));
+            CollectionAssert.Contains(_run.Calls, $"unlockExit({last})");
+            CollectionAssert.Contains(_run.Calls, $"dialog({last},6269)");
         }
     }
 }
