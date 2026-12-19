@@ -506,7 +506,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Sessions[2].Character.JoinGroup(team);
         }
 
-        private void Session1HasAShopOpen() => Sessions[1].Character.InShop = true;
+        private void Session1HasAShopOpen() => Sessions[1].Character.Shop = new NosCore.GameObject.Services.ShopService.Shop();
 
         private void Session1And2AreInATeam()
         {
