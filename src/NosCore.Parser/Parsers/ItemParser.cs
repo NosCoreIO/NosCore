@@ -768,6 +768,9 @@ namespace NosCore.Parser.Parsers
                 5932 or 9110 => ItemEffectType.PartnerSkillTicketAll,
                 5856 or 9113 => ItemEffectType.PartnerSlotExpansion,
                 5815 or 9466 => ItemEffectType.TattooSafeguardScroll,
+                9578 or 9583 => ItemEffectType.LoaSwitchCrystal,
+                9579 or 9584 => ItemEffectType.TattooSwitchScroll,
+                9580 or 9585 => ItemEffectType.RandomTattooSwitchScroll,
                 _ when item.ItemType == ItemType.Event && item.EffectValue > 1 => ItemEffectType.PlayEffect,
                 _ => item.Effect,
             };
