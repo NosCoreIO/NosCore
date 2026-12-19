@@ -572,6 +572,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-45")]
         [DataRow("timespace-53")]
         [DataRow("timespace-63")]
+        [DataRow("timespace-47")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1919,6 +1920,49 @@ namespace NosCore.Instances.Tests
                 $"dialog({throne},6313)",
                 "succeed"
             }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task ThePreciousTreasuresSealedKeyOpensTwoOfItsRoomsDoors()
+        {
+            await LoadAsync("timespace-47");
+            var keys = Room(4800, 3, 7);
+            var west = Room(4800, 2, 7);
+            var south = Room(4803, 3, 8);
+            CollectionAssert.Contains(_run.Calls, $"button({keys},1,15,11,1057,1057,False)");
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, keys, 1);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "message(DoorOpenedSomewhere)",
+                $"unlock({keys}->{west})",
+                $"unlock({keys}->{south})",
+                "message(ADoorHasOpened)",
+                "message(FindKey)",
+                "message(NewGoal)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task ThePreciousTreasuresLastRoomOpensWhenItsClockRunsOutAndAddsTime()
+        {
+            await LoadAsync("timespace-47");
+            var last = Room(4810, 5, 8);
+            var north = Room(4804, 5, 7);
+            var west = Room(4803, 4, 8);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, last);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"roomClock({last},120s)");
+            CollectionAssert.Contains(calls, $"unlock({last}->{north})");
+            CollectionAssert.Contains(calls, $"unlock({last}->{west})");
+            CollectionAssert.Contains(calls, "addClock(150s)");
+            CollectionAssert.Contains(calls, "message(TIMESPACE_VICTORY_BONUS_TIME,150)");
         }
     }
 }
