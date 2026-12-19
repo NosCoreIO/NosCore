@@ -210,6 +210,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
+            IReadOnlyList<ClientSession> kicked;
             switch (ml.State)
             {
                 case MinilandState.Open:
@@ -219,13 +220,16 @@ namespace NosCore.GameObject.Services.MinilandService
                         List<long> friends = (await friendHttpClient.GetFriendsAsync(characterId))
                             .Select(s => s.CharacterId)
                             .ToList();
-                        await miniland.KickAsync(s => s.Character.CharacterId != characterId && !friends.Contains(s.Character.CharacterId));
+                        kicked = await miniland.KickAsync(s => s.Character.CharacterId != characterId && !friends.Contains(s.Character.CharacterId));
                         break;
                     }
                 default:
-                    await miniland.KickAsync(s => s.Character.CharacterId != characterId);
+                    kicked = await miniland.KickAsync(s => s.Character.CharacterId != characterId);
                     break;
             }
+
+            var closed = I18NPackets.Infoi(Game18NConstString.KickOwnerClosedTheMiniland);
+            await Task.WhenAll(kicked.Select(s => s.SendPacketAsync(closed)));
         }
 
         public Miniland? GetMinilandFromMapInstanceId(Guid mapInstanceId)
