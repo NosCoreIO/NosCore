@@ -16,6 +16,8 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.PacketHandlers.Family;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.ClientPackets.Commands;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using NosCore.Tests.Shared.AutoFixture;
 using System.Collections.Generic;
@@ -113,6 +115,8 @@ namespace NosCore.PacketHandlers.Tests.Family
             await ShoutAsync("gather at the farm");
 
             Assert.AreEqual(shouts, _sent.Count == 1);
+            Assert.AreEqual(shouts ? null : Game18NConstString.NotAuthorizedToChangeFamilyShout,
+                _session.LastPackets.OfType<InfoiPacket>().SingleOrDefault()?.Message);
             if (shouts)
             {
                 var shout = (FamilyShoutData)_sent.Single();

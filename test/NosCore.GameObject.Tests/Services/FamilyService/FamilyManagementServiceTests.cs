@@ -167,6 +167,17 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         }
 
         [TestMethod]
+        public async Task ARefusedKeeperAppointmentNamesTheKeeper()
+        {
+            await new Spec("A keeper appointment the rules refuse says the session may not change keepers")
+                .Given(TheMasterAnswers_, FamilyAuthorityChange.NotAuthorized)
+                .WhenAsync(TheSessionChangesTheAuthorityOfTheDeputyTo_, FamilyAuthority.Manager)
+                .Then(TheSessionShouldBeTold_, Game18NConstString.YouAreNotAuthorizedToChangeKeeper)
+                .And(NothingShouldBePublished)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AChangeTheMasterDoesNotKnowReloadsTheFamily()
         {
             await new Spec("A change the master cannot place reloads the session's family")

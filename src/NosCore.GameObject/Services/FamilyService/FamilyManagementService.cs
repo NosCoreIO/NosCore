@@ -69,6 +69,7 @@ namespace NosCore.GameObject.Services.FamilyService
 
             Game18NConstString? message = result switch
             {
+                FamilyAuthorityChange.NotAuthorized when authority == FamilyAuthority.Manager => Game18NConstString.YouAreNotAuthorizedToChangeKeeper,
                 FamilyAuthorityChange.NotAuthorized => Game18NConstString.NotAuthorized,
                 FamilyAuthorityChange.OnlyAssistantCanBecomeHead => Game18NConstString.OnlyFamilyDeputyCanBecomeHEad,
                 FamilyAuthorityChange.TooManyAssistants => Game18NConstString.CanNotAppointMoreDeputy,
