@@ -1515,5 +1515,46 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(_run.Calls, $"unlockExit({last})");
             CollectionAssert.Contains(_run.Calls, $"dialog({last},6269)");
         }
+    
+
+        [TestMethod]
+        public async Task TheRashidCatacombsRunWithoutAClock()
+        {
+            await LoadAsync("timespace-80");
+
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith("clock(", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
+        public async Task TheRashidCatacombsTravellerRoomOpensTheWayToTheExitRoom()
+        {
+            await LoadAsync("timespace-80");
+            var westHall = Room(5005, 4, 0);
+            var travellerRoom = Room(5005, 3, 0);
+            var exitRoom = Room(5005, 2, 0);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, travellerRoom);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"unlock({travellerRoom}->{westHall})",
+                $"unlock({travellerRoom}->{exitRoom})",
+                $"dialog({travellerRoom},9480)",
+                "message(ADoorHasOpened)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheRashidCatacombsExitOpensOnlyWhenTheLastRoomIsCleared()
+        {
+            await LoadAsync("timespace-80");
+            var exitRoom = Room(5005, 2, 0);
+            Assert.IsFalse(_run.Calls.Contains($"unlockExit({exitRoom})"));
+
+            _script.OnRoomCleared(_run, exitRoom);
+
+            CollectionAssert.Contains(_run.Calls, $"unlockExit({exitRoom})");
+        }
     }
 }

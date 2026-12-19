@@ -5983,6 +5983,20 @@ TS 80, level 80). Point a test stone at each (74's is on map 116) and use a leve
       (NosCoreIO/NosCore.ClientLab#34): the protect-an-NPC flag of 75 to 78, 76's single 445 goal
       and 78's talk counter
 
+### Time-space 80
+
+"Acte 5.2 : catacombes du Temple de Rashid" (80, level 81) comes from an older full-run log. Its
+stone stands on Rashid Centre (map 196) at (52,172); use a level 81 character holding 20 time-space stones.
+
+- [ ] The panel shows levels 81-99, 20 stones, the special reward (item 5913) and no clock; the
+      mission window only asks to reach the exit
+- [ ] The run is one line of fourteen rooms: ten catacomb rooms north from the entrance, the temple,
+      then three rooms west to the exit
+- [ ] Fallen Spirits stand in most rooms; the spirit hall, the silent hall, the temple, the
+      traveller's room and the exit room each open with their dialog
+- [ ] The traveller's room shows a second dialog when cleared, and the exit opens only once the
+      last room is cleared
+
 ### Time-space reward chest
 
 Copy `timespace-sample.csx` to `timespace-chest.csx`, point the row's `Script` at it, and add to its

@@ -64,6 +64,8 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(timeSpaceId, script.Definition.Id);
         }
 
+        private static readonly string[] UntimedTimeSpaces = ["timespace-80"];
+
         [TestMethod]
         [DynamicData(nameof(TimeSpaces))]
         public async Task EveryTriggerOfATimeSpaceScriptRuns(string name)
@@ -97,7 +99,7 @@ namespace NosCore.Instances.Tests
                 run.Summoned[fallen].OnDeath?.Invoke(run);
             }
 
-            Assert.IsTrue(run.Calls.Any(call => call.StartsWith("clock(", StringComparison.Ordinal)));
+            Assert.AreEqual(!UntimedTimeSpaces.Contains(name), run.Calls.Any(call => call.StartsWith("clock(", StringComparison.Ordinal)));
         }
 
         [TestMethod]
@@ -147,6 +149,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-629")]
         [DataRow("timespace-630")]
         [DataRow("timespace-631")]
+        [DataRow("timespace-80")]
         [DataRow("timespace-68")]
         [DataRow("timespace-48")]
         [DataRow("timespace-51")]
