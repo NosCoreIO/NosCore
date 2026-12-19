@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Services.BazaarService
             var tax = bazaarFeeService.GetListingFee(price, medal != null);
             if (session.Character.Gold < tax)
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughGold));
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoGoldToPayFee));
                 return;
             }
 

@@ -339,7 +339,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await alice.SendAsync(Register(5, 100));
 
-            await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p is { Type: MessageType.Default, Message: Game18NConstString.NotEnoughGold }, "the not-enough-gold notice");
+            await alice.ExpectSinceAsync<MsgiPacket>(asked, p => p is { Type: MessageType.Default, Message: Game18NConstString.NoGoldToPayFee }, "the listing-fee notice");
             Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, p => p is RCRegPacket or IvnPacket, TimeSpan.FromSeconds(1)),
                 "the item stays in the bag");
             Assert.AreEqual(0, (await StoredListingsAsync(seller.CharacterId)).Length);
