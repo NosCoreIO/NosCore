@@ -17,11 +17,14 @@ using NodaTime.Testing;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking.SessionGroup;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Tests.Shared;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -78,6 +81,25 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             {
                 Assert.AreEqual(before[type], after[type], type.Name);
             }
+        }
+
+        [TestMethod]
+        public async Task ANoticeSentWithAMapChangeFromAnotherMapComesAfterTheArrival()
+        {
+            var notice = I18NPackets.Infoi(Game18NConstString.KickOwnerClosedTheMiniland);
+
+            await _second.Executor.RunAsync(() => World.MapChangeService.ChangeMapAsync(_session, 1, 1, 1, notice));
+
+            for (var i = 0; i < 300 && !_session.LastPackets.Contains(notice); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            var packets = _session.LastPackets.ToList();
+            var arrival = packets.FindLastIndex(p => p is AtPacket);
+            Assert.IsTrue(arrival >= 0);
+            Assert.IsTrue(packets.IndexOf(notice) > arrival);
+            Assert.AreSame(_first, _session.Character.MapInstance);
         }
 
         [TestMethod]

@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             return KickAsync(_ => true);
         }
 
-        public async Task<IReadOnlyList<ClientSession>> KickAsync(Func<ClientSession, bool> filter)
+        public async Task KickAsync(Func<ClientSession, bool> filter, IPacket? notice = null)
         {
             var sessions = _sessionRegistry.GetClientSessionsByMapInstance(MapInstanceId)
                 .Where(s => s.HasPlayerEntity && !s.Character.IsDisconnecting && filter(s))
@@ -262,10 +262,10 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             foreach (var session in sessions)
             {
                 var character = session.Character;
-                await _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
+                await (notice == null
+                    ? _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY)
+                    : _mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY, notice));
             }
-
-            return sessions;
         }
 
         public MapItemComponentBundle? PutItem(short amount, IItemInstance inv, ClientSession session)
