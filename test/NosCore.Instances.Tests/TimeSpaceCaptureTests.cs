@@ -543,6 +543,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-628")]
         [DataRow("timespace-59")]
         [DataRow("timespace-57")]
+        [DataRow("timespace-58")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {
             await LoadAsync(name);
@@ -1706,6 +1707,49 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(calls, $"unlock({crossing}->{north})");
             CollectionAssert.Contains(calls, "message(QuickMissionComplete)");
             CollectionAssert.Contains(_run.Calls, $"exit({Room(4805, 9, 3)},open)");
+        }
+
+        [TestMethod]
+        public async Task TheSecondShaneraDungeonsHoldOutRoomStartsItsClockWhenTheTalkCloses()
+        {
+            await LoadAsync("timespace-58");
+            var hold = Room(4803, 9, 9);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, hold);
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"roomClock({hold},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, hold, 6293);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"dialog({hold},6293)");
+            CollectionAssert.Contains(calls, $"roomClock({hold},300s)");
+        }
+
+        [TestMethod]
+        public async Task TheSecondShaneraDungeonsArenaCallsItsWavesOnTheKillCountAndAddsTime()
+        {
+            await LoadAsync("timespace-58");
+            var arena = Room(4815, 2, 5);
+            var before = _run.Calls.Count;
+
+            for (var kill = 0; kill < 11; kill++)
+            {
+                KillInRoom(arena, 225);
+            }
+
+            _script.OnRoomCleared(_run, arena);
+
+            var calls = CallsSince(before);
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({arena},245)",
+                $"summon({arena},234,234)",
+                $"summon({arena},245)",
+                $"summon({arena},243,243)"
+            }, calls.Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+            CollectionAssert.Contains(calls, "addClock(200s)");
+            CollectionAssert.Contains(calls, "message(TIMESPACE_EVERY_MONSTER_ELIMINATED)");
         }
     }
 }
