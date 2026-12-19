@@ -147,7 +147,7 @@ public sealed class PlayerRevivalService(
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
             if (character.InventoryService.CountItem(seedOfPower) < SeedsRequired)
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughPowerSeed));
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSeedOfPower));
                 await ReviveAtSavePointAsync(session);
                 return;
             }
