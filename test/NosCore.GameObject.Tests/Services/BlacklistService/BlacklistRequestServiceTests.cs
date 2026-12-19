@@ -7,6 +7,7 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Core;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Networking;
@@ -111,6 +112,41 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 .And(TheCachedBlacklistShouldBeKept)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task AFullBlacklistIsExplained()
+        {
+            await new Spec("A full blacklist is explained")
+                .Given(TheBlacklistAnswers_, LanguageKey.BLACKLIST_FULL)
+                .WhenAsync(BlacklistingDisconnectedCharacter)
+                .Then(TheCharacterIsTold_, Game18NConstString.MaximumBlacklistReached)
+                .And(TheCachedBlacklistShouldBeKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        [DataRow(GroupType.Group, Game18NConstString.CannotBlackListGroup)]
+        [DataRow(GroupType.Team, Game18NConstString.CannotBlackListTeam)]
+        public async Task AMemberOfTheSameGroupCannotBeBlacklisted(GroupType type, Game18NConstString message)
+        {
+            await new Spec("A party or raid team member cannot be blacklisted")
+                .GivenAsync(TargetIsOnline)
+                .And(TheTargetIsInTheSessionsGroupOf_, type)
+                .WhenAsync(BlacklistingTargetCharacter)
+                .Then(TheCharacterIsTold_, message)
+                .And(TheBlacklistShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        private void TheTargetIsInTheSessionsGroupOf_(GroupType type)
+        {
+            Session.Character.Group = new NosCore.GameObject.Services.GroupService.Group(type, World.SessionGroupFactory);
+            Session.Character.Group.JoinGroup(Session.Character);
+            Session.Character.Group.JoinGroup(TargetSession.Character);
+        }
+
+        private void TheBlacklistShouldNotBeAsked() =>
+            World.BlacklistHub.Verify(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>()), Times.Never);
 
         private void TheBlacklistAnswers_(LanguageKey answer) =>
             World.BlacklistHub.Setup(s => s.AddBlacklistAsync(It.IsAny<BlacklistRequest>())).ReturnsAsync(answer);
