@@ -422,8 +422,10 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                 Rare = 0
             }, _session.LastPackets.OfType<PdtiPacket>().Single());
             var guri = _session.LastPackets.OfType<GuriPacket>().Single();
-            Assert.AreEqual(GuriPacketType.AfterSumming, guri.Type);
-            Assert.AreEqual(1324u, guri.Value);
+            PacketAssert.AreEqual(new GuriPacket
+            {
+                Type = GuriPacketType.AfterSumming, Argument = 1, EntityId = _session.Character.CharacterId, Value = 1324, SecondValue = 0
+            }, guri);
             var line = _session.LastPackets.OfType<MsgiPacket>().Single();
             PacketAssert.AreEqual(new MsgiPacket
             {

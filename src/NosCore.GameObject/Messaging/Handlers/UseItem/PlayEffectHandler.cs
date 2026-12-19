@@ -35,9 +35,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 {
                     Type = GuriPacketType.AfterSumming,
                     Argument = 1,
-                    SecondArgument = 0,
                     EntityId = character.CharacterId,
                     Value = (uint)item.UseSound,
+                    SecondValue = 0,
                 });
             }
         }

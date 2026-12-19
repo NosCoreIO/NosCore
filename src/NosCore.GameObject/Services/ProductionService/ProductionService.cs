@@ -148,7 +148,8 @@ namespace NosCore.GameObject.Services.ProductionService
                 Type = GuriPacketType.AfterSumming,
                 Argument = 1,
                 EntityId = character.CharacterId,
-                Value = ProducedEffect
+                Value = ProducedEffect,
+                SecondValue = 0
             });
             packets.Add(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemProduced, 1, (int)item.ItemVNum));
             await session.SendPacketsAsync(packets);

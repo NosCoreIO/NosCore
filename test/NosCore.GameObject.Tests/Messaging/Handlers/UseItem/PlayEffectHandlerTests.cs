@@ -50,7 +50,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             var map = _session.Character.MapInstance.LastPackets;
             Assert.IsTrue(map.OfType<EffectPacket>().Any(e => e.Id == 875));
-            Assert.IsTrue(map.OfType<GuriPacket>().Any(g => g.Type == GuriPacketType.AfterSumming && g.Value == 1558));
+            PacketAssert.AreEqual(new GuriPacket
+            {
+                Type = GuriPacketType.AfterSumming, Argument = 1, EntityId = _session.Character.CharacterId, Value = 1558, SecondValue = 0
+            }, map.OfType<GuriPacket>().Single());
             Assert.AreEqual(0, _session.Character.InventoryService.CountItem(FireworkVNum));
         }
 
