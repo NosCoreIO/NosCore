@@ -295,6 +295,7 @@
   "TIMESPACE_LOBBY": "This is the lobby.",
   "TIMESPACE_NOSVILLE_GUARD_SAFE": "The NosVille Guard is safe.",
   "TIMESPACE_ALL_MONSTERS_DEFEATED": "You've defeated all the monsters!",
+  "TIMESPACE_EVERY_MONSTER_ELIMINATED": "All the monsters have been eliminated!",
   "TIMESPACE_EXIT_IS_NEAR": "It's not much further to the exit!",
   "TIMESPACE_CHOOSE_A_KEY": "Select one of the keys!",
   "TIMESPACE_SWEET_SCENT_PURE_GLOW": "Sweet Smells and Soft Lights?",
