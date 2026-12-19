@@ -565,6 +565,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-51")]
         [DataRow("timespace-52")]
         [DataRow("timespace-43")]
+        [DataRow("timespace-54")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1606,6 +1607,56 @@ namespace NosCore.Instances.Tests
             _script.OnButtonUsed(_run, last, 1);
 
             CollectionAssert.AreEqual(new[] { "message(ObjectHasBeenMoved)", $"dialog({last},6170)", "succeed" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheKoarenPlanAmbushesStartAfterTheirTalkAndKenelDisappearsWithTheLast()
+        {
+            await LoadAsync("timespace-54");
+            var hall = Room(4802, 1, 8);
+            var ambush = Room(4808, 1, 9);
+            var south = Room(4811, 1, 10);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, ambush);
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"summon({ambush},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, ambush, 6271);
+            for (var kill = 0; kill < 5; kill++)
+            {
+                KillInRoom(ambush, 119);
+            }
+
+            _script.OnRoomCleared(_run, ambush);
+
+            var calls = CallsSince(before);
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({ambush},119,119,116,119,116,315)",
+                $"summon({ambush},122)",
+                $"summon({ambush},122)",
+                $"summon({ambush},122)"
+            }, calls.Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+            CollectionAssert.Contains(calls, $"unlock({ambush}->{hall})");
+            CollectionAssert.Contains(calls, $"unlock({ambush}->{south})");
+            CollectionAssert.Contains(calls, "addClock(200s)");
+            CollectionAssert.Contains(calls, "message(TIMESPACE_KENEL_DISAPPEARED)");
+        }
+
+        [TestMethod]
+        public async Task TheKoarenPlanLastFightOpensTheExitAndTalks()
+        {
+            await LoadAsync("timespace-54");
+            var last = Room(4811, 2, 7);
+            var before = _run.Calls.Count;
+
+            _script.OnDialogClosed(_run, last, 6274);
+            _script.OnRoomCleared(_run, last);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"summon({last},116,116,119,315)");
+            CollectionAssert.Contains(calls, $"unlockExit({last})");
+            CollectionAssert.Contains(calls, $"dialog({last},6275)");
         }
     }
 }
