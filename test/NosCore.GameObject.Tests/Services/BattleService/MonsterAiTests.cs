@@ -877,6 +877,24 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SwingsAtThePlayer(Times.Never());
         }
 
+        [TestMethod]
+        public async Task AMonsterSkillCooldownCountsFifthsOfASecond()
+        {
+            var skill = new SkillDto { SkillVNum = 425, CastId = 2, Range = 5, Cooldown = 10 };
+            var ai = AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = 425, Rate = 100 }]);
+            var monster = SpawnMonster(4, 1, m => m.BasicCooldown = 1);
+            PlacePlayer(4, 2);
+
+            await ai.TickAsync(monster);
+            World.Clock.Advance(Duration.FromMilliseconds(1900));
+            await ai.TickAsync(monster);
+
+            CastsSkill(425, Times.Once());
+            World.Clock.Advance(Duration.FromMilliseconds(300));
+            await ai.TickAsync(monster);
+            CastsSkill(425, Times.Exactly(2));
+        }
+
         private MonsterAi AiWithSkill(SkillDto skill) =>
             AiWithSkills([skill], [new() { NpcMonsterVNum = 1, SkillVNum = skill.SkillVNum, Rate = 100 }]);
 
