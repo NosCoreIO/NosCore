@@ -146,6 +146,17 @@ namespace NosCore.GameObject.Tests.Services.GroupService
         }
 
         [TestMethod]
+        public async Task InvitingAPlayerWithAnOpenShopIsRefused()
+        {
+            await new Spec("Inviting a player whose private shop is open tells the inviter they cannot take them in")
+                .Given(Session1HasAShopOpen)
+                .WhenAsync(Session0InvitesSession1Async)
+                .Then(Session0ShouldBeTold_, Game18NConstString.CannotAcceptCharacterWhileShop)
+                .And(Session1ShouldNotBeInvited)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task JoinFullGroupShouldFail()
         {
             await new Spec("Join full group should fail")
@@ -494,6 +505,8 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             Sessions[0].Character.JoinGroup(team);
             Sessions[2].Character.JoinGroup(team);
         }
+
+        private void Session1HasAShopOpen() => Sessions[1].Character.InShop = true;
 
         private void Session1And2AreInATeam()
         {
