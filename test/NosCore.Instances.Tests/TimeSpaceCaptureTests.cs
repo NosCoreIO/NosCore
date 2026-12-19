@@ -542,6 +542,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-78")]
         [DataRow("timespace-628")]
         [DataRow("timespace-59")]
+        [DataRow("timespace-57")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {
             await LoadAsync(name);
@@ -1657,6 +1658,54 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(calls, $"summon({last},116,116,119,315)");
             CollectionAssert.Contains(calls, $"unlockExit({last})");
             CollectionAssert.Contains(calls, $"dialog({last},6275)");
+        }
+
+        [TestMethod]
+        public async Task TheFirstShaneraDungeonsTrapCallsItsWavesOnTheKillCountAndAddsTime()
+        {
+            await LoadAsync("timespace-57");
+            var hub = Room(4800, 2, 6);
+            var trap = Room(4815, 2, 5);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, trap);
+            for (var kill = 0; kill < 10; kill++)
+            {
+                KillInRoom(trap, 242);
+            }
+
+            _script.OnRoomCleared(_run, trap);
+
+            var calls = CallsSince(before);
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({trap},242,242,242,225)",
+                $"summon({trap},225)",
+                $"summon({trap},225)",
+                $"summon({trap},225,246)"
+            }, calls.Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+            CollectionAssert.Contains(calls, $"roomClock({trap},150s)");
+            CollectionAssert.Contains(calls, $"unlock({trap}->{hub})");
+            CollectionAssert.Contains(calls, "addClock(200s)");
+            CollectionAssert.Contains(calls, "message(TIMESPACE_EVERY_MONSTER_ELIMINATED)");
+        }
+
+        [TestMethod]
+        public async Task TheFirstShaneraDungeonsLastFightOpensTheWayOnAndTheExitIsOpen()
+        {
+            await LoadAsync("timespace-57");
+            var crossing = Room(4803, 9, 5);
+            var fight = Room(4814, 8, 5);
+            var north = Room(4809, 9, 4);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, fight);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"unlock({fight}->{crossing})");
+            CollectionAssert.Contains(calls, $"unlock({crossing}->{north})");
+            CollectionAssert.Contains(calls, "message(QuickMissionComplete)");
+            CollectionAssert.Contains(_run.Calls, $"exit({Room(4805, 9, 3)},open)");
         }
     }
 }
