@@ -46,6 +46,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private (long X, long Y) _room = (-1, -1);
         private readonly Dictionary<long, InPacket> _monsters = new();
         private readonly HashSet<long> _unreachable = new();
+        private readonly HashSet<long> _retried = new();
         private readonly Dictionary<long, InPacket> _objects = new();
         private readonly Dictionary<long, DropPacket> _drops = new();
         private readonly Dictionary<int, GpPacket> _portals = new();
@@ -190,7 +191,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     .OrderBy(m => Distance(m.PositionX, m.PositionY)).FirstOrDefault();
                 if (monster != null)
                 {
-                    idle = 0;
+                    if (!_retried.Contains(monster.VisualId))
+                    {
+                        idle = 0;
+                    }
+
                     await WalkNextToAsync(monster.PositionX, monster.PositionY);
                     for (var hit = 0; hit < 5 && _monsters.ContainsKey(monster.VisualId); hit++)
                     {
@@ -254,6 +259,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 if (door == null)
                 {
                     // A monster that walked off while being hit is worth another try once nothing else is left.
+                    _retried.UnionWith(_unreachable);
                     _unreachable.Clear();
                     idle++;
                     _log.Add("waiting");
@@ -340,6 +346,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         _position = (at.PositionX, at.PositionY);
                         _monsters.Clear();
                         _unreachable.Clear();
+                        _retried.Clear();
                         _objects.Clear();
                         _drops.Clear();
                         _portals.Clear();
