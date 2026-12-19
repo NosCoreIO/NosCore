@@ -60,7 +60,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     context.Add(WorldData.OpenMap(map, RoomSize, RoomSize));
                 }
 
-                foreach (var vnum in Numbers(source, @"(?:Monster|Npc)\((\d+)\)").Where(monsters.Add))
+                foreach (var vnum in Numbers(source, @"(?:Monster|Npc)\((\d+)\)")
+                    .Concat(Numbers(source, @"Reinforce\(\w+,\s*(\d+),")).Where(monsters.Add))
                 {
                     context.Add(new NpcMonster
                     {
