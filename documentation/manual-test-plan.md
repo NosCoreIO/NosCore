@@ -4294,6 +4294,8 @@ Run the parser again first, so the quests' interim talks and the Pyjama card pri
 - [ ] In Glacernon an angel types `$Party <demon>`: "You cannot make a party with members of the
       other faction." appears and the demon gets no invite. Two angels there still party, and an
       angel and a demon outside Glacernon still party.
+- [ ] B opens a private shop and A invites B to a party: A reads "You cannot accept characters
+      who have opened a private shop." and B gets no question
 
 ### Leaving a party
 
