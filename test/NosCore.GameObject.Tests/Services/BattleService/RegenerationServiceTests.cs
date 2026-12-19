@@ -141,6 +141,82 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1 + 2 * (afterFirst - 1), Session.Character.Mp);
         }
 
+        private MateComponentBundle SpawnMate()
+        {
+            var mate = TestMates.Pet(Session.Character.CharacterId);
+            mate.MaxHp = 100_000;
+            mate.MaxMp = 100_000;
+            mate.Hp = 1;
+            mate.Mp = 1;
+            var map = Session.Character.MapInstance;
+            var entity = map.EcsWorld.CreateMate((int)mate.MateTransportId, mate, map, 1, 1, 2);
+            mate.Entity = new MateComponentBundle(entity, map.EcsWorld);
+            Session.Character.Mates[mate.MateTransportId] = mate;
+            return mate.Entity.Value;
+        }
+
+        [TestMethod]
+        public async Task ATeamMateRegainsWhatItsStandingOwnerRegains()
+        {
+            Session.Character.MaxHp = 100_000;
+            Session.Character.MaxMp = 100_000;
+            Session.Character.Mp = 1;
+            var mate = SpawnMate();
+            World.Clock.Advance(Duration.FromSeconds(5));
+            await TickAsync();
+            await TickAfterAsync(2);
+            await TickAfterAsync(2);
+
+            Assert.IsTrue(mate.Hp > 1);
+            Assert.AreEqual(Session.Character.Hp, mate.Hp);
+            Assert.AreEqual(Session.Character.Mp, mate.Mp);
+        }
+
+        [TestMethod]
+        public async Task ATeamMateRegainsAFlatAmountWhileItsOwnerRests()
+        {
+            Session.Character.IsSitting = true;
+            Session.Character.MaxHp = 100_000;
+            var mate = SpawnMate();
+            World.Clock.Advance(Duration.FromSeconds(5));
+            await TickAsync();
+            await TickAfterAsync(2);
+
+            Assert.AreEqual(21, mate.Hp);
+        }
+
+        [TestMethod]
+        public async Task AMateThatFoughtInTheLastFourSecondsDoesNotRegenerate()
+        {
+            Session.Character.MaxHp = 100_000;
+            var mate = SpawnMate();
+            World.Clock.Advance(Duration.FromSeconds(5));
+            await TickAsync();
+            mate.LastAttack = World.Clock.GetCurrentInstant();
+            await TickAfterAsync(2);
+
+            Assert.AreEqual(1, mate.Hp);
+
+            await TickAfterAsync(2);
+            await TickAfterAsync(2);
+
+            Assert.IsTrue(mate.Hp > 1);
+        }
+
+        [TestMethod]
+        public async Task AnOwnerWhoAttackedHoldsItsMatesRegeneration()
+        {
+            Session.Character.MaxHp = 100_000;
+            var mate = SpawnMate();
+            World.Clock.Advance(Duration.FromSeconds(5));
+            await TickAsync();
+            Session.Character.LastAttack = World.Clock.GetCurrentInstant();
+            await TickAfterAsync(2);
+
+            Assert.IsTrue(Session.Character.Hp > 1);
+            Assert.AreEqual(1, mate.Hp);
+        }
+
         [TestMethod]
         public async Task AnMpRecoveryPercentScalesEachTick()
         {

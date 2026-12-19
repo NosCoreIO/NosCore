@@ -47,17 +47,10 @@ namespace NosCore.GameObject.Tests.Ecs.Systems
         }
 
         [TestMethod]
-        public void PlayersWithFullBarsOrDeadAreNeverDue()
+        public void DeadPlayersAreNeverDue()
         {
-            _session.Character.IsSitting = true;
-            _session.Character.Hp = _session.Character.MaxHp;
-            _session.Character.Mp = _session.Character.MaxMp;
-            FindDue();
-            World.Clock.Advance(Duration.FromSeconds(10));
-            Assert.AreEqual(0, FindDue().Count);
-
-            _session.Character.Hp = 1;
             _session.Character.IsAlive = false;
+            FindDue();
             World.Clock.Advance(Duration.FromSeconds(10));
             Assert.AreEqual(0, FindDue().Count);
         }

@@ -26,6 +26,11 @@ public sealed class RegenerationService(
     // Mana comes back on every second tick, HP on every tick.
     private static readonly Duration MpInterval = Duration.FromSeconds(4);
 
+    // Team mates regain what their standing owner regains on each tick, a flat amount while the owner rests, and
+    // nothing while the mate or its owner has fought in the last 4 seconds.
+    private static readonly Duration MateCombatGrace = Duration.FromSeconds(4);
+    private const int MateRestingRecovery = 20;
+
     // Flat points added to each regeneration tick: the effects count sitting or standing alike, the
     // armour shells' resting options only while sitting.
     private (int Hp, int HpPercent, int Mp, int MpPercent) RecoveryBonus(PlayerComponentBundle character)
@@ -62,6 +67,11 @@ public sealed class RegenerationService(
     public void NotifyDamaged(PlayerComponentBundle character)
     {
         character.LastDamaged = clock.GetCurrentInstant();
+    }
+
+    public void NotifyDamaged(MateComponentBundle mate)
+    {
+        mate.LastDamaged = clock.GetCurrentInstant();
     }
 
     public async Task RegenerateAsync(PlayerComponentBundle character)
@@ -103,6 +113,9 @@ public sealed class RegenerationService(
             mpRate = 0;
         }
 
+        await RegenerateMatesAsync(character, now, character.IsSitting ? MateRestingRecovery : hpRate,
+            mpRate > 0 ? character.IsSitting ? MateRestingRecovery : mpRate : 0);
+
         var changed = false;
         if (character.Hp < character.MaxHp && hpRate > 0)
         {
@@ -119,6 +132,41 @@ public sealed class RegenerationService(
         if (changed)
         {
             await character.SendPacketAsync(character.GenerateStat());
+        }
+    }
+
+    private static async Task RegenerateMatesAsync(PlayerComponentBundle owner, Instant now, int hp, int mp)
+    {
+        if (now - owner.LastAttack < MateCombatGrace || now - owner.LastDamaged < MateCombatGrace)
+        {
+            return;
+        }
+
+        foreach (var mate in owner.Mates.Values)
+        {
+            if (!mate.IsTeamMember || mate.Entity is not { IsAlive: true } entity
+                || now - entity.LastAttack < MateCombatGrace || now - entity.LastDamaged < MateCombatGrace)
+            {
+                continue;
+            }
+
+            var changed = false;
+            if (hp > 0 && entity.Hp < entity.MaxHp)
+            {
+                entity.Hp = Math.Min(entity.MaxHp, entity.Hp + hp);
+                changed = true;
+            }
+
+            if (mp > 0 && entity.Mp < entity.MaxMp)
+            {
+                entity.Mp = Math.Min(entity.MaxMp, entity.Mp + mp);
+                changed = true;
+            }
+
+            if (changed)
+            {
+                await owner.SendPacketAsync(mate.GeneratePst());
+            }
         }
     }
 }

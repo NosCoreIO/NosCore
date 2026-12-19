@@ -258,6 +258,9 @@ same damage means only one of the two is being read.
 - [ ] Below max HP and MP, standing out of combat: HP rises every 2 seconds, MP every 4 seconds
 - [ ] Sitting (rest): HP rises every 2 seconds, MP every 4 seconds, both by more than standing
 - [ ] A hit stops standing HP regeneration for 4 seconds
+- [ ] A team pet or partner below max HP, with its owner standing out of combat, regains the owner's own standing
+      amount every 2 seconds (MP every 4 seconds); with the owner sitting it regains 20
+- [ ] A mate that attacked or was hit, or whose owner attacked or was hit, in the last 4 seconds regains nothing
 
 ### A player's hit on a monster
 
