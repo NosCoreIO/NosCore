@@ -3,6 +3,7 @@
 // | | ' | \/ |`._`.| \_| \/ | v / _|
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
+using NodaTime;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Family;
 using System.Collections.Generic;
@@ -22,6 +23,8 @@ namespace NosCore.GameObject.Services.FamilyService
 
         /// <summary>The warehouse's own entries, newest first.</summary>
         IReadOnlyList<FamilyLogDto> GetWarehouseHistory(long familyId);
+
+        IReadOnlyList<FamilyLogDto> GetWarehouseRemovalsSince(long familyId, Instant since);
 
         Task<bool> HasWrittenDailyMessageTodayAsync(long familyId, string characterName);
     }
