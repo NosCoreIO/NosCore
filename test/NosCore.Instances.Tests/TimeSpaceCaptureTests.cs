@@ -562,6 +562,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-48")]
         [DataRow("timespace-61")]
         [DataRow("timespace-50")]
+        [DataRow("timespace-51")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1372,6 +1373,68 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(calls, $"dialog({leverRoom},6245)");
             Assert.IsFalse(calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
             CollectionAssert.Contains(_run.Calls, $"exit({Room(4306, 6, 9)},open)");
+        }
+
+        [TestMethod]
+        public async Task KenelAgainstCatlotteRescueRoomOpensBothWaysAddsFiveMinutesThenTalks()
+        {
+            await LoadAsync("timespace-51");
+            var behind = Room(4802, 1, 7);
+            var rescue = Room(4807, 1, 8);
+            var ahead = Room(4811, 1, 9);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, rescue);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"unlock({rescue}->{behind})",
+                $"unlock({rescue}->{ahead})",
+                "message(ADoorHasOpened)",
+                "addClock(300s)",
+                $"dialog({rescue},6255)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task KenelAgainstCatlotteDuelStartsOnceItsTalkIsClosedAndOpensTheExit()
+        {
+            await LoadAsync("timespace-51");
+            var duel = Room(4811, 2, 6);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, duel);
+            Assert.IsFalse(CallsSince(before).Any(c => c.StartsWith($"summon({duel},", StringComparison.Ordinal)));
+
+            _script.OnDialogClosed(_run, duel, 6259);
+            CollectionAssert.Contains(CallsSince(before), $"summon({duel},329)");
+
+            _script.OnRoomCleared(_run, duel);
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"unlockExit({duel})");
+            CollectionAssert.Contains(calls, $"dialog({duel},6260)");
+            Assert.IsFalse(calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
+        }
+
+        [TestMethod]
+        public async Task KenelAgainstCatlotteBattlesCallTheirReinforcementsOnTheRoomsKillCount()
+        {
+            await LoadAsync("timespace-51");
+            var battle = Room(4816, 3, 7);
+            var before = _run.Calls.Count;
+
+            for (var kill = 0; kill < 5; kill++)
+            {
+                KillInRoom(battle, 241);
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({battle},244)",
+                $"summon({battle},241)",
+                $"summon({battle},218,218)",
+                $"summon({battle},218)"
+            }, CallsSince(before).Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
         }
     }
 }
