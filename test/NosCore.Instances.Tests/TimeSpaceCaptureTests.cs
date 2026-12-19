@@ -1265,5 +1265,132 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(7, _run.Calls.Count(c => c == "message(ADoorHasOpened)"));
             CollectionAssert.Contains(_run.Calls, $"exit({Room(4807, 9, 6)},open)");
         }
+
+        [TestMethod]
+        [DataRow((short)4805, (byte)2, (byte)3)]
+        [DataRow((short)4811, (byte)3, (byte)4)]
+        [DataRow((short)4805, (byte)4, (byte)4)]
+        [DataRow((short)4810, (byte)5, (byte)5)]
+        [DataRow((short)4806, (byte)4, (byte)7)]
+        [DataRow((short)4809, (byte)5, (byte)7)]
+        public async Task TheCounterAttacksPatrolsCallAKenkoForEachOfTheirFirstFourFalls(short vNum, byte x, byte y)
+        {
+            await LoadAsync("timespace-56");
+            var patrol = Room(vNum, x, y);
+            CollectionAssert.Contains(_run.Calls, $"summon({patrol},236,236)");
+            var before = _run.Calls.Count;
+
+            for (var i = 0; i < 6; i++)
+            {
+                KillInRoom(patrol, 236);
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({patrol},245)",
+                $"summon({patrol},236)",
+                $"summon({patrol},245)",
+                $"summon({patrol},205)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheCounterAttacksCellBlockFightsAfterItsTalkAndAddsAHundredSeconds()
+        {
+            await LoadAsync("timespace-56");
+            var cellBlock = Room(2100, 3, 3);
+            _script.OnRoomEntered(_run, cellBlock);
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith($"summon({cellBlock},", StringComparison.Ordinal)));
+            _script.OnDialogClosed(_run, cellBlock, 6282);
+            var before = _run.Calls.Count;
+
+            for (var i = 0; i < 8; i++)
+            {
+                KillInRoom(cellBlock, 122);
+            }
+
+            _script.OnRoomCleared(_run, cellBlock);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({cellBlock},122,122)",
+                $"summon({cellBlock},325)",
+                $"summon({cellBlock},122,122)",
+                $"summon({cellBlock},122)",
+                $"summon({cellBlock},325)",
+                $"summon({cellBlock},122)",
+                $"unlock({cellBlock}->{Room(4805, 2, 3)})",
+                $"unlock({cellBlock}->{Room(4811, 3, 4)})",
+                "message(ADoorHasOpened)",
+                "addClock(100s)",
+                $"dialog({cellBlock},6283)"
+            }, CallsSince(before));
+            CollectionAssert.Contains(_run.Calls, $"summon({cellBlock},325,325,122,122,122,122,326,315)");
+        }
+
+        [TestMethod]
+        public async Task TheCounterAttacksSiegeHoldsSixWavesForThreeMinutes()
+        {
+            await LoadAsync("timespace-56");
+            var siege = Room(2100, 5, 4);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, siege);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            Assert.AreEqual($"roomClock({siege},180s)", calls[0]);
+            var waves = calls.Where(c => c.StartsWith($"summon({siege},", StringComparison.Ordinal)).ToList();
+            Assert.AreEqual(6, waves.Count);
+            Assert.IsTrue(waves.All(w => w == $"summon({siege},147,147,147,150,150,153,153)"));
+            Assert.AreEqual(6, calls.Count(c => c == "message(EnemiesReinforcements)"));
+        }
+
+        [TestMethod]
+        public async Task TheCounterAttacksRaidsShareTheirReinforcementsAndOnlyTheFirstAddsTime()
+        {
+            await LoadAsync("timespace-56");
+            var firstRaid = Room(2100, 3, 5);
+            var secondRaid = Room(2100, 3, 7);
+            var before = _run.Calls.Count;
+
+            for (var i = 0; i < 17; i++)
+            {
+                KillInRoom(secondRaid, 150);
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({secondRaid},150)",
+                $"summon({secondRaid},150)",
+                $"summon({secondRaid},147)",
+                $"summon({secondRaid},153)",
+                $"summon({secondRaid},147)",
+                $"summon({secondRaid},153)",
+                $"summon({secondRaid},147,147)",
+                $"summon({secondRaid},153)",
+                $"summon({secondRaid},147,147)",
+                $"summon({secondRaid},147)",
+                $"summon({secondRaid},147)"
+            }, CallsSince(before));
+
+            _script.OnRoomCleared(_run, firstRaid);
+            _script.OnRoomCleared(_run, secondRaid);
+
+            Assert.AreEqual(1, _run.Calls.Count(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
+            Assert.AreEqual(2, _run.Calls.Count(c => c == "message(QuickMissionComplete)"));
+        }
+
+        [TestMethod]
+        public async Task TheCounterAttackEndsInKorrkoarensHideoutWithAnOpenExit()
+        {
+            await LoadAsync("timespace-56");
+            var hideout = Room(4807, 5, 8);
+
+            _script.OnRoomEntered(_run, hideout);
+
+            CollectionAssert.Contains(_run.Calls, $"exit({hideout},open)");
+            CollectionAssert.Contains(_run.Calls, $"dialog({hideout},6288)");
+        }
     }
 }

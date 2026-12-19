@@ -5774,6 +5774,23 @@ at (57,47); use a level 47 character holding 4 time-space stones.
 - [ ] Not verifiable yet: the regular and old boxes in the trap room (items 1042 and 1001) and what
       the lever in the north-east Kenko room does; the log shows nothing open when it is pulled
 
+### Time-space 56
+
+"La contre-attaque" (56, level 61) comes from an older full-run log. Its stone stands on map 28 at
+(95,110); use a level 61 character holding six time-space stones.
+
+- [ ] The panel shows Special 228 and bonus 1031 and 1087, and a 10 minute clock
+- [ ] Each of the six patrol rooms holds two Skeleton Warriors and calls one more monster for each of
+      its first four kills, at the same four cells in every patrol room
+- [ ] The cell block (first room on map 2100) talks first; its fight starts when the talk is closed,
+      and clearing it opens both its doors and adds 100 seconds
+- [ ] The second room on map 2100 runs a red 3 minute clock with a wave every 30 seconds and
+      "Enemies are receiving reinforcements!"; its doors open when the clock runs out
+- [ ] The two later rooms on map 2100 say "Quick mission complete" when cleared; only the first adds
+      100 seconds
+- [ ] The last room says "Korrkoaren has fallen..." and its exit at the bottom finishes the run
+- [ ] Not verifiable yet: the regular and old boxes in the map 2100 rooms (items 1042 and 1001)
+
 ### Time-space 629
 
 "Le premier chemin" (629, level 47) comes from an older full-run log. Its stone stands on map 64
