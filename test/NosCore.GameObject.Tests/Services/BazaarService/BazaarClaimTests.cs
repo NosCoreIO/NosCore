@@ -225,7 +225,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             PacketAssert.AreEqual(new RCScalcPacket
             {
-                Type = VisualType.Player, Price = 70, RemainingAmount = 0, Amount = 2, Taxes = 0, Total = 0
+                Type = VisualType.Player, Price = 70, RemainingAmount = 0, Amount = 2, Taxes = 0, Total = 0, ItemVNum = 1012
             }, Session.LastPackets.OfType<RCScalcPacket>().Single());
         }
 

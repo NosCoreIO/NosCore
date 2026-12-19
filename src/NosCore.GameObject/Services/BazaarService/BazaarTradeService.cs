@@ -346,7 +346,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 !session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
-                await SendClaimFailureAsync(session, bz.BazaarItem);
+                await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
                 return;
             }
 
@@ -354,7 +354,7 @@ namespace NosCore.GameObject.Services.BazaarService
             if (session.Character.Gold + Payout(bz.BazaarItem, bz.BazaarItem.Amount) > maxGold)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MaxGoldReached));
-                await SendClaimFailureAsync(session, bz.BazaarItem);
+                await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
                 return;
             }
 
@@ -399,7 +399,7 @@ namespace NosCore.GameObject.Services.BazaarService
             {
                 if (state != TradeState.NotApplied || BazaarHubOperations.CanApply(session))
                 {
-                    await SendClaimFailureAsync(session, bz.BazaarItem);
+                    await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
                 }
 
                 return;
@@ -423,7 +423,8 @@ namespace NosCore.GameObject.Services.BazaarService
                 RemainingAmount = claim.SoldAmount,
                 Amount = listing.Amount,
                 Taxes = (short)claim.Taxes,
-                Total = claim.Gold + claim.Taxes
+                Total = claim.Gold + claim.Taxes,
+                ItemVNum = bz.ItemInstance.ItemVNum
             });
             await bazaarList.SendOwnListingsAsync(session, new CSListPacket { Index = 0, Filter = BazaarStatusType.Default });
         }
@@ -437,11 +438,11 @@ namespace NosCore.GameObject.Services.BazaarService
         private static Task SendOfferUpdatedAsync(ClientSession session) =>
             session.SendPacketAsync(I18NPackets.Modali(1, Game18NConstString.OfferUpdated));
 
-        private static Task SendClaimFailureAsync(ClientSession session, BazaarItemDto listing) =>
+        private static Task SendClaimFailureAsync(ClientSession session, BazaarItemDto listing, short itemVNum) =>
             session.SendPacketAsync(new RCScalcPacket
             {
                 Type = VisualType.Player, Price = listing.Price, RemainingAmount = 0,
-                Amount = listing.Amount, Taxes = 0, Total = 0
+                Amount = listing.Amount, Taxes = 0, Total = 0, ItemVNum = itemVNum
             });
 
         private Task TellTheSellerAsync(BazaarLink listing, short amount)

@@ -117,9 +117,9 @@ public sealed class SumUpgradeOperation(IRandomProvider random,
         {
             Type = GuriPacketType.AfterSumming,
             Argument = 1,
-            SecondArgument = 0,
             EntityId = session.Character.CharacterId,
             Value = (uint)(outcome == UpgradeOutcome.Success ? 1324 : 1332),
+            SecondValue = 0,
         });
         await session.Character.MapInstance.SendPacketAsync(new GuriPacket
         {

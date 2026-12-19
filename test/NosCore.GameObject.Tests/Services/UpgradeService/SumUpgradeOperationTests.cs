@@ -7,6 +7,7 @@
 using NosCore.Algorithm.SumService;
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -21,6 +22,7 @@ using NosCore.GameObject.Services.UpgradeService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using SpecLight;
 using DbItemInstance = NosCore.Database.Entities.ItemInstance;
@@ -66,6 +68,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .And(TargetSlotShouldBeEmpty)
                 .And(SandShouldHaveBeenConsumed_, (short)5)
                 .And(GoldShouldBe_, 98_500L)
+                .And(TheSuccessEffectShouldPlayOnTheCharacter)
                 .ExecuteAsync();
         }
 
@@ -266,6 +269,12 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual(99 - amount, _session.Character.InventoryService.CountItem(SandVNum));
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
+
+        private void TheSuccessEffectShouldPlayOnTheCharacter() =>
+            PacketAssert.AreEqual(new GuriPacket
+            {
+                Type = GuriPacketType.AfterSumming, Argument = 1, EntityId = _session.Character.CharacterId, Value = 1324, SecondValue = 0
+            }, _result.OfType<GuriPacket>().Single());
 
         private void NoPacketsShouldHaveBeenReturned() => Assert.AreEqual(0, _result?.Count ?? 0);
 
