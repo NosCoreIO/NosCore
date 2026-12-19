@@ -1346,5 +1346,26 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(calls, $"dialog({duel},6260)");
             Assert.IsFalse(calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
         }
+
+        [TestMethod]
+        public async Task KenelAgainstCatlotteBattlesCallTheirReinforcementsOnTheRoomsKillCount()
+        {
+            await LoadAsync("timespace-51");
+            var battle = Room(4816, 3, 7);
+            var before = _run.Calls.Count;
+
+            for (var kill = 0; kill < 5; kill++)
+            {
+                KillInRoom(battle, 241);
+            }
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({battle},244)",
+                $"summon({battle},241)",
+                $"summon({battle},218,218)",
+                $"summon({battle},218)"
+            }, CallsSince(before).Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+        }
     }
 }
