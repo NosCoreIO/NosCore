@@ -45,11 +45,7 @@ namespace NosCore.GameObject.Services.ExchangeService
 
         public async Task RequestAsync(ClientSession clientSession, long? targetId)
         {
-            if (!TryFindTarget(clientSession, targetId, out var target, out var hasTarget))
-            {
-                return;
-            }
-
+            var hasTarget = FindTarget(clientSession, targetId, out var target);
             if (clientSession.Character.InExchange || (hasTarget && target.InExchange))
             {
                 await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, hasTarget ? target.Name : ""));
@@ -329,9 +325,7 @@ namespace NosCore.GameObject.Services.ExchangeService
         // Finds the other player on the same map; false when either side is running a shop.
         private bool TryFindTarget(ClientSession clientSession, long? visualId, out PlayerComponentBundle target, out bool hasTarget)
         {
-            hasTarget = sessionRegistry.TryGetCharacter(s =>
-                (s.VisualId == visualId) &&
-                (s.MapInstanceId == clientSession.Character.MapInstanceId), out target);
+            hasTarget = FindTarget(clientSession, visualId, out target);
 
             if (clientSession.Character.InShop || (hasTarget && target.InShop))
             {
@@ -341,6 +335,11 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             return true;
         }
+
+        private bool FindTarget(ClientSession clientSession, long? visualId, out PlayerComponentBundle target) =>
+            sessionRegistry.TryGetCharacter(s =>
+                (s.VisualId == visualId) &&
+                (s.MapInstanceId == clientSession.Character.MapInstanceId), out target);
 
         private async Task<ExchangeResultType> SettleAsync(ClientSession clientSession, PlayerComponentBundle exchangeTarget,
             ClaimedExchange claim)

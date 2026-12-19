@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Services.ShopService
         public async Task OpenAsync(ClientSession session, string? name, IEnumerable<MShopItemSubPacket?> items)
         {
             var character = session.Character;
-            if (character.Shop != null)
+            if (character.Shop != null || character.InExchange)
             {
                 return;
             }
@@ -133,6 +133,7 @@ namespace NosCore.GameObject.Services.ShopService
             }
 
             character.Shop = shop;
+            character.InShop = true;
 
             await character.MapInstance.SendPacketAsync(character.GenerateShop(character.AccountLanguage));
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ShopOpened));

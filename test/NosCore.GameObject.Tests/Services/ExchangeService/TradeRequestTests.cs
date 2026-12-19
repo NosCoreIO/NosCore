@@ -63,6 +63,17 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         [TestMethod]
+        public async Task AskingAShopOwnerToTradeIsRefused()
+        {
+            await new Spec("Asking a shop owner to trade is refused")
+                .Given(TargetIsInShop)
+                .WhenAsync(RequestingExchange)
+                .Then(ShouldBeTold_, Game18NConstString.CanNotTradeShopOwners)
+                .And(TargetShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task RequestingExchangeWhenTargetAlreadyInExchangeShouldFail()
         {
             await new Spec("Requesting exchange when target already in exchange should fail")
@@ -298,6 +309,13 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             Session.Character.InShop = true;
             Session.Character.MapInstance = World.GetBaseMap(1);
             TargetSession.Character.MapInstance = Session.Character.MapInstance;
+        }
+
+        private void TargetIsInShop()
+        {
+            Session.Character.MapInstance = World.GetBaseMap(1);
+            TargetSession.Character.MapInstance = Session.Character.MapInstance;
+            TargetSession.Character.InShop = true;
         }
 
         private void TargetIsAlreadyInExchange()

@@ -3926,6 +3926,10 @@ stands within 5 cells of the NPC whose dialog was opened, on the same map. Windo
 - [ ] Put an item that can be traded but not sold to an NPC (Altair's Heart, 1250) in a private
       shop and open it: chat shows "You have items that cannot be sold in your shop!" in red, the
       shop window closes and no shop sign appears; the same shop with a Small Health Potion opens
+- [ ] Open a private shop, say something in the chat, then press Close Shop and Confirm: the chat
+      line shows, the shop sign leaves the map and the character stands up
+- [ ] With a private shop open, drop an item, open a warehouse or use the upgrade window: nothing
+      happens; a second character asking the owner to trade is refused
 
 ### NosMall deliveries
 

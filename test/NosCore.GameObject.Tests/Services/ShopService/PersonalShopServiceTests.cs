@@ -326,6 +326,51 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
 
         [TestMethod]
+        public async Task AnOpenShopMarksItsOwnerAsInAShop()
+        {
+            await new Spec("An open shop marks its owner as in a shop")
+                .Given(CharacterHasTradableItems)
+                .WhenAsync(CreatingShop)
+                .Then(TheOwnerShouldBeInAShop_, true)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ClosingTheShopTakesItsOwnerOutOfTheShop()
+        {
+            await new Spec("Closing the shop takes its owner out of the shop")
+                .Given(CharacterHasTradableItems)
+                .WhenAsync(CreatingShop)
+                .AndAsync(ClosingTheShopAsync)
+                .Then(TheOwnerShouldBeInAShop_, false)
+                .And(ShopShouldNotBeCreated)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NoShopOpensDuringAnExchange()
+        {
+            await new Spec("No shop opens during an exchange")
+                .Given(CharacterHasTradableItems)
+                .AndAsync(CharacterIsInAnExchangeAsync)
+                .WhenAsync(CreatingShop)
+                .Then(ShopShouldNotBeCreated)
+                .And(TheOwnerShouldBeInAShop_, false)
+                .ExecuteAsync();
+        }
+
+        private async Task CharacterIsInAnExchangeAsync()
+        {
+            var partner = await World.CreateSessionAsync();
+            Assert.IsTrue(World.Create<GameObject.Services.ExchangeService.ExchangeService>().OpenExchange(Session.Character, partner.Character));
+        }
+
+        private Task ClosingTheShopAsync() => Session.Character.CloseShopAsync();
+
+        private void TheOwnerShouldBeInAShop_(bool inShop) =>
+            Assert.AreEqual(inShop, Session.Character.InShop);
+
+        [TestMethod]
         public async Task UserCannotCreateEmptyShop()
         {
             await new Spec("User cannot create empty shop")
