@@ -662,6 +662,8 @@
   "PARCEL_CLAIM_UNCONFIRMED": "Parcel {MailId} (stored mail {StoredMailId}) of character {CharacterId} may still be in the parcel box: its item {ItemVNum}x{Amount} was kept in the bag after a failed claim, and the box could neither be read nor the parcel removed",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "The portal will open once you have defeated all the monsters.",
   "TIMESPACE_EXIT_IS_OPEN": "The exit is open.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Wrongly locked up?",
+  "TIMESPACE_TRAPPED": "Trapped!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Defeat all the monsters within 2 minutes to earn bonus time.",
   "TIMESPACE_BONUS_THREE_MINUTES": "You have earned 3 minutes of bonus time.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Defeat all the demons to open the exit.",

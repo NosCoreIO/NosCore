@@ -5726,6 +5726,25 @@ character of its level; the texts below are the French ones the log shows.
       six talks in 38), and the Kenko allies that fight beside the player in 33, none of which the
       scripts hold
 
+### Time-space 37
+
+"Le mystère des Kenkos" (37, level 47) comes from an older full-run log. Its stone stands on map 67
+at (57,47); use a level 47 character holding 4 time-space stones.
+
+- [ ] The panel shows draw items 157, 159 and 161, special 1021 x2 and bonus 2127 and 1087, and a
+      4 minute clock; the run reaches Mission Clear at the exit in the room on map 4205 at the far
+      south-west, which opens once that room is cleared
+- [ ] The second room shows talk 6156. The lever in the room on map 4205 at the north opens its east
+      door with "A door has opened."
+- [ ] The two cells on map 4201 south of the crossroads show "Wrongly locked up?" and keep their door
+      shut, cleared or not, until their lever is pulled
+- [ ] Clearing the Kenko room at the north-east end adds 180 seconds and the one south of the middle
+      path adds 150 seconds, each with the Quick Mission line
+- [ ] The trap room on map 4201 below the Kenko hall runs a red 40 second clock; when it ends its
+      door opens with "Trapped!" and "The exit is open."
+- [ ] Not verifiable yet: the regular and old boxes in the trap room (items 1042 and 1001) and what
+      the lever in the north-east Kenko room does; the log shows nothing open when it is pulled
+
 ### Time-spaces 34, 36 and 44
 
 From the same log: "La salle du trésor" (34, level 44), "Alliance avec les Kovolts" (36, level 46)

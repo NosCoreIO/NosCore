@@ -178,6 +178,8 @@
   "ASK_CHANGE_RESPAWN_LOCATION": "Möchtest du dieses Dorf zu deinem Ort der Wiederbelebung machen?",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Das Portal öffnet sich, sobald du alle Monster besiegt hast.",
   "TIMESPACE_EXIT_IS_OPEN": "Der Ausgang ist offen.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Zu Unrecht eingesperrt?",
+  "TIMESPACE_TRAPPED": "In der Falle!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Besiege alle Monster innerhalb von 2 Minuten, um Bonuszeit zu erhalten.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Du hast 3 Minuten Bonuszeit erhalten.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Besiege alle Dämonen, um den Ausgang zu öffnen.",

@@ -140,6 +140,8 @@
   "ASK_CHANGE_RESPAWN_LOCATION": "¿Quieres que esta aldea sea tu lugar de resurrección?",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "El portal se abrirá cuando hayas derrotado a todos los monstruos.",
   "TIMESPACE_EXIT_IS_OPEN": "La salida está abierta.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "¿Encerrado injustamente?",
+  "TIMESPACE_TRAPPED": "¡Atrapado!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Derrota a todos los monstruos en 2 minutos para ganar tiempo extra.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Has ganado 3 minutos de tiempo extra.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Derrota a todos los demonios para abrir la salida.",

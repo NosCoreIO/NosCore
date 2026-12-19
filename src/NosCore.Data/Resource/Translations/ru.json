@@ -193,6 +193,8 @@
   "ASK_CHANGE_RESPAWN_LOCATION": "Сделать эту деревню местом возрождения?",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Портал откроется, когда ты победишь всех монстров.",
   "TIMESPACE_EXIT_IS_OPEN": "Выход открыт.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Заперт по ошибке?",
+  "TIMESPACE_TRAPPED": "Ловушка!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Победи всех монстров за 2 минуты, чтобы получить дополнительное время.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Ты получаешь 3 минуты дополнительного времени.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Победи всех демонов, чтобы открыть выход.",

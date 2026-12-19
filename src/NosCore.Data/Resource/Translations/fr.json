@@ -494,6 +494,8 @@
   "TIMESPACE_HUNTING_TIME_OVER": "Le temps de chasse est écoulé...",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Le portail s'ouvrira une fois que tu auras éliminé tous les monstres.",
   "TIMESPACE_EXIT_IS_OPEN": "La sortie est ouverte.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Enfermé à tort ?",
+  "TIMESPACE_TRAPPED": "Piégé !",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Élimine tous les monstres en 2 minutes pour gagner du temps bonus.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Tu as gagné 3 minutes de temps bonus.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Élimine tous les démons pour ouvrir la sortie.",

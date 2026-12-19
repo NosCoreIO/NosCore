@@ -149,6 +149,8 @@
   "ASK_CHANGE_RESPAWN_LOCATION": "Chceš z této vesnice udělat své místo oživení?",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Portál se otevře, jakmile porazíš všechny příšery.",
   "TIMESPACE_EXIT_IS_OPEN": "Východ je otevřený.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Neprávem zavřený?",
+  "TIMESPACE_TRAPPED": "Past!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Poraz všechny příšery do 2 minut a získej bonusový čas.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Získal jsi 3 minuty bonusového času.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Poraz všechny démony a otevři východ.",
