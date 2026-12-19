@@ -564,6 +564,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-50")]
         [DataRow("timespace-51")]
         [DataRow("timespace-52")]
+        [DataRow("timespace-43")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1555,6 +1556,56 @@ namespace NosCore.Instances.Tests
             _script.OnRoomCleared(_run, exitRoom);
 
             CollectionAssert.Contains(_run.Calls, $"unlockExit({exitRoom})");
+        }
+
+        [TestMethod]
+        public async Task FernonsFourthEnergyFirstBattleCallsItsMonstersOnTheKillCountAndAddsTwoMinutes()
+        {
+            await LoadAsync("timespace-43");
+            var hall = Room(4306, 5, 1);
+            var battle = Room(4310, 5, 2);
+            var west = Room(4308, 4, 2);
+            var before = _run.Calls.Count;
+
+            for (var kill = 0; kill < 9; kill++)
+            {
+                KillInRoom(battle, 134);
+            }
+
+            _script.OnRoomCleared(_run, battle);
+
+            var calls = CallsSince(before);
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({battle},134,88)",
+                $"summon({battle},134)",
+                $"summon({battle},92,134)",
+                $"summon({battle},88)",
+                $"summon({battle},71)"
+            }, calls.Where(c => c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+            CollectionAssert.AreEqual(new[]
+            {
+                $"unlock({battle}->{hall})",
+                $"unlock({battle}->{west})",
+                "message(ADoorHasOpened)",
+                "addClock(120s)",
+                "message(QuickMissionComplete)"
+            }, calls.Where(c => !c.StartsWith("summon(", StringComparison.Ordinal)).ToList());
+        }
+
+        [TestMethod]
+        public async Task FernonsFourthEnergyEndsWhenItsLastRoomsObjectIsMoved()
+        {
+            await LoadAsync("timespace-43");
+            var last = Room(4306, 7, 6);
+
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.UseObject, 1048, 1));
+            CollectionAssert.Contains(_run.Calls, $"button({last},1,33,25,1048,1049,False)");
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, last, 1);
+
+            CollectionAssert.AreEqual(new[] { "message(ObjectHasBeenMoved)", $"dialog({last},6170)", "succeed" }, CallsSince(before));
         }
     }
 }
