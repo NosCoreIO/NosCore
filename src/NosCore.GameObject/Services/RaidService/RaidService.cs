@@ -1159,6 +1159,8 @@ namespace NosCore.GameObject.Services.RaidService
 
         private sealed class RaidHost(RaidService service, Group team, ScriptedInstance raid) : IInstanceRunHost
         {
+            public RoomMarker RoomMarker => RoomMarker.Room;
+
             public Group Team => team;
 
             public ScriptedInstance Raid => raid;

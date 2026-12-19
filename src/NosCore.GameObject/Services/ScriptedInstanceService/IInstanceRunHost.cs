@@ -79,6 +79,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Whether the client draws the run's rooms as a map that fills in as they are discovered.
         bool DrawsRoomMap => false;
 
+        // Where the client's room marker goes on entering a room, when no room map is drawn.
+        RoomMarker RoomMarker => RoomMarker.Unchanged;
+
         // Whether the players are shown a running score, which the kills and cleared rooms below add to.
         bool ShowsScore => false;
 
