@@ -545,6 +545,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-57")]
         [DataRow("timespace-58")]
         [DataRow("timespace-60")]
+        [DataRow("timespace-62")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {
             await LoadAsync(name);
@@ -1963,6 +1964,49 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(calls, $"unlock({last}->{west})");
             CollectionAssert.Contains(calls, "addClock(150s)");
             CollectionAssert.Contains(calls, "message(TIMESPACE_VICTORY_BONUS_TIME,150)");
+        }
+
+        [TestMethod]
+        public async Task HellsHoldOutRoomCallsThreeEnemiesEvery30SecondsAndOpensWhenItsClockRunsOut()
+        {
+            await LoadAsync("timespace-62");
+            var holdOut = Room(4708, 4, 7);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, holdOut);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"roomClock({holdOut},180s)");
+            Assert.AreEqual(6, calls.Count(c => c == "message(EnemiesReinforcements)"));
+            CollectionAssert.Contains(calls, $"unlock({holdOut}->{Room(4712, 4, 6)})");
+            CollectionAssert.Contains(calls, $"unlock({holdOut}->{Room(4710, 4, 8)})");
+            CollectionAssert.Contains(calls, "addClock(420s)");
+            CollectionAssert.Contains(calls, $"dialog({holdOut},6306)");
+        }
+
+        [TestMethod]
+        public async Task HellsLastRoomCallsItsDemonsOnTheKillCountAndEndsTheRun()
+        {
+            await LoadAsync("timespace-62");
+            var last = Room(4717, 8, 7);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, last);
+            _script.OnDialogClosed(_run, last, 6310);
+            for (var kill = 0; kill < 25; kill++)
+            {
+                KillInRoom(last, 254);
+            }
+
+            _script.OnRoomCleared(_run, last);
+
+            var calls = CallsSince(before);
+            Assert.AreEqual(28, calls.Where(c => c.StartsWith($"summon({last},", StringComparison.Ordinal))
+                .Sum(c => c.Split(',').Length - 1));
+            CollectionAssert.Contains(calls, $"unlock({last}->{Room(4710, 8, 8)})");
+            CollectionAssert.Contains(calls, $"dialog({last},6311)");
+            Assert.AreEqual("succeed", calls[^1]);
         }
     }
 }
