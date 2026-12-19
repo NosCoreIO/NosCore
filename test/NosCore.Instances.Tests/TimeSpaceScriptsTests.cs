@@ -162,6 +162,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-57")]
         [DataRow("timespace-58")]
         [DataRow("timespace-60")]
+        [DataRow("timespace-45")]
         public async Task EnteringTheFirstRoomStartsTheMission(string name)
         {
             var script = await LoadAsync(name);
