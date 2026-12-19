@@ -253,6 +253,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     ?? Backtrack(open, edges, taken, doors);
                 if (door == null)
                 {
+                    // A monster that walked off while being hit is worth another try once nothing else is left.
+                    _unreachable.Clear();
                     idle++;
                     _log.Add("waiting");
                     await AdvanceAsync("waiting", IdlePause);
@@ -353,6 +355,10 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         break;
                     case InPacket seen when seen.VisualType == VisualType.Object:
                         _objects[seen.VisualId] = seen;
+                        break;
+                    case MovePacket moved when moved.VisualType == VisualType.Monster && _monsters.TryGetValue(moved.VisualEntityId, out var walker):
+                        walker.PositionX = moved.MapX;
+                        walker.PositionY = moved.MapY;
                         break;
                     case OutPacket gone when gone.VisualType == VisualType.Monster:
                         _monsters.Remove(gone.VisualId);
