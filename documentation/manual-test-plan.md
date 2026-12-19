@@ -5821,6 +5821,19 @@ at (77,57); use a level 47 character holding one time-space stone.
 - [ ] The room east of the lower crossroads is empty until its lever is pulled; the lever brings 21
       monsters, and clearing them opens its door. The west room's door opens when its sculpture is moved
 
+### Time-space 631
+
+"Le troisième chemin" (631, level 47) comes from an older full-run log. Its stone stands on map 66
+at (9,5); use a level 47 character holding one time-space stone.
+
+- [ ] The panel shows no item rewards and a 10:00 clock, and the mission window asks to operate 3 objects
+- [ ] The lower room, the west room and the north room each hold a sculpture and an exit; the run
+      finishes at an exit only once all three are moved
+- [ ] The lever room west of the lower crossroads has two levers: one opens the door back to the
+      lower crossroads, the other the door to the west crossroads
+- [ ] The room north of the west crossroads runs a red 140 second clock with "The enemies are getting
+      reinforcements!" every 30 seconds; when it ends the monsters leave and both its doors open
+
 ### Time-spaces 34, 36 and 44
 
 From the same log: "La salle du trésor" (34, level 44), "Alliance avec les Kovolts" (36, level 46)

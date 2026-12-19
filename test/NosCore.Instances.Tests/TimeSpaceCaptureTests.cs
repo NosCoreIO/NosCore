@@ -1029,6 +1029,43 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheThirdPathsLeverRoomHasALeverForEachDoor()
+        {
+            await LoadAsync("timespace-631");
+            var southCrossing = Room(4401, 3, 7);
+            var leverRoom = Room(4407, 2, 7);
+            var westCrossing = Room(4404, 2, 6);
+            _script.OnRoomCleared(_run, leverRoom);
+
+            _script.OnButtonUsed(_run, leverRoom, 2);
+            var afterOne = _run.Calls.ToList();
+            _script.OnButtonUsed(_run, leverRoom, 1);
+
+            CollectionAssert.Contains(afterOne, $"unlock({leverRoom}->{westCrossing})");
+            CollectionAssert.DoesNotContain(afterOne, $"unlock({leverRoom}->{southCrossing})");
+            CollectionAssert.Contains(_run.Calls, $"unlock({leverRoom}->{southCrossing})");
+        }
+
+        [TestMethod]
+        public async Task TheThirdPathsHoldoutOpensBothDoorsAfterOneHundredAndFortySeconds()
+        {
+            await LoadAsync("timespace-631");
+            var westCrossing = Room(4404, 2, 6);
+            var holdout = Room(4408, 2, 5);
+            var northCrossing = Room(4403, 3, 5);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, holdout);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            Assert.AreEqual(5, calls.Count(c => c == "message(EnemiesReinforcements)"));
+            CollectionAssert.Contains(calls, $"unlock({holdout}->{westCrossing})");
+            CollectionAssert.Contains(calls, $"unlock({holdout}->{northCrossing})");
+            Assert.AreEqual(TimeSpan.FromSeconds(140), _run.Elapsed);
+        }
+
+        [TestMethod]
         public async Task TheSuspiciousIncidentsLastRoomTalksThreeSecondsInAndTheTalkIsTheGoal()
         {
             await LoadAsync("timespace-68");
