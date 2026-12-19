@@ -580,6 +580,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .WhenAsync(TheSessionGivesTheTitle_To_, FamilyMemberRank.Brother, DeputyName)
                 .Then(TheDeputysTitleShouldBe_, FamilyMemberRank.Brother)
                 .And(TheFamilyShouldBeRefreshedForEveryone)
+                .And(TheDeputyShouldBeToldOfTheTitle)
                 .ExecuteAsync();
         }
 
@@ -786,6 +787,9 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
         private void TheFamilyShouldBeRefreshedForEveryMember() =>
             TheFamilyShouldBeRefreshedFor_(new[] { _sessionId, DeputyId, MemberId });
+
+        private void TheDeputyShouldBeToldOfTheTitle() =>
+            Assert.AreEqual(DeputyId, _published.OfType<FamilyChangedData>().Single().TitledCharacterId);
 
         private void TheFamilyShouldBeRefreshedForEveryone() => TheFamilyShouldBeRefreshedFor_([]);
 

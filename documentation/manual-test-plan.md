@@ -4992,6 +4992,8 @@ Same seeded family, with a plain member on the same map as the head.
       member list
 - [ ] `%Title <name> <rank>` from the head changes that member's title in the member list;
       a name outside the family says it cannot be found, and nobody else can give titles
+- [ ] The member given the title sees "The family head has given you a title.", also when they
+      are on another channel; nobody else does
 - [ ] `%Gender <0|1>` from the head switches the family's titles to the matching set and
       clears every member's title
 
