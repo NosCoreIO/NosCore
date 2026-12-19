@@ -9,11 +9,14 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.Guri;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
@@ -34,6 +37,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private BoxStackOpenHandler _handler;
         private InventoryItemInstance _box;
         private bool _boxesCanOpen = true;
+        private Mock<IBuffService> _buffs;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -50,6 +54,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                     }
                 })
                 .Returns(Task.CompletedTask);
+            _buffs = World.Freeze<Mock<IBuffService>>();
             _handler = World.Create<BoxStackOpenHandler>();
         }
 
@@ -61,6 +66,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .WhenAsync(Opening_Boxes, "3")
                 .Then(BoxesUsedShouldBe_, 3)
                 .And(BoxCountShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheSecondOpenerOpensTheChosenCountToo()
+        {
+            await new Spec("The raid inventory window sends guri 301 for a stack in the raid pocket and opens the chosen count")
+                .Given(CharacterHas_RaidPocketBoxes, 5)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .Then(RaidPocketBoxesUsedShouldBe_, 3)
+                .And(BoxCountShouldBe_, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheRaidInventoryWindowDoesNotOpenTheBagsStack()
+        {
+            await new Spec("A guri 301 names a raid pocket slot, so a stack in the bag's Main pocket is left alone")
+                .Given(CharacterHas_Boxes, 5)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .Then(BoxesUsedShouldBe_, 0)
+                .And(BoxCountShouldBe_, 5)
                 .ExecuteAsync();
         }
 
@@ -88,6 +115,18 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         [TestMethod]
+        public async Task NoBoxOpensWhileItemsCannotBeUsed()
+        {
+            await new Spec("A card that forbids using items also stops a stack from opening")
+                .Given(CharacterHas_RaidPocketBoxes, 5)
+                .And(ItemsCannotBeUsed)
+                .WhenAsync(Opening_BoxesWithType_, "3", GuriPacketType.UseBoxItemStack)
+                .Then(RaidPocketBoxesUsedShouldBe_, 0)
+                .And(BoxCountShouldBe_, 5)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnotherItemInTheSlotIsNotUsed()
         {
             await new Spec("The slot must still hold the box the window was opened for")
@@ -109,6 +148,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void CharacterHas_Boxes(int amount) => CharacterHas_ItemsWithEffect_(amount, ItemEffectType.BoxEffect);
 
+        private void CharacterHas_RaidPocketBoxes(int amount)
+        {
+            CharacterHas_Boxes(amount);
+            _box.Type = NoscorePocketType.Raid;
+        }
+
         private void CharacterHas_ItemsWithEffect_(int amount, ItemEffectType effect)
         {
             var box = new ItemInstance(new Item { VNum = BoxVNum, Type = NoscorePocketType.Main, Effect = effect })
@@ -123,12 +168,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void BoxesCannotOpen() => _boxesCanOpen = false;
 
+        private void ItemsCannotBeUsed() =>
+            _buffs.Setup(b => b.HasEffect(It.IsAny<IAliveEntity>(), BCardEffect.TimeCircleSkillsItemCannotBeUsed)).Returns(true);
+
         private Task Opening_Boxes(string count) => Opening_BoxesOfVnum_(count, BoxVNum);
 
-        private Task Opening_BoxesOfVnum_(string count, long vnum) =>
+        private Task Opening_BoxesWithType_(string count, GuriPacketType type) => Open(count, BoxVNum, type);
+
+        private Task Opening_BoxesOfVnum_(string count, long vnum) => Open(count, vnum, GuriPacketType.UseBoxItem);
+
+        private Task Open(string count, long vnum, GuriPacketType type) =>
             _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new ClientGuriPacket
             {
-                Type = GuriPacketType.UseBoxItem,
+                Type = type,
                 Argument = 304,
                 VisualId = BoxSlot,
                 Data = vnum,
@@ -138,6 +190,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void BoxesUsedShouldBe_(int count) =>
             _gameEvents.Verify(e => e.RaiseAsync(It.Is<ItemUsedEvent>(u => u.InventoryItem.Slot == BoxSlot
                 && u.Packet.Slot == BoxSlot && u.Packet.Type == PocketType.Main)), Times.Exactly(count));
+
+        private void RaidPocketBoxesUsedShouldBe_(int count) =>
+            _gameEvents.Verify(e => e.RaiseAsync(It.Is<ItemUsedEvent>(u => u.InventoryItem.Slot == BoxSlot
+                && u.Packet.Slot == BoxSlot && u.Packet.Type == PocketType.Raid)), Times.Exactly(count));
 
         private void BoxCountShouldBe_(int amount) =>
             Assert.AreEqual(amount, _session.Character.InventoryService.Values
