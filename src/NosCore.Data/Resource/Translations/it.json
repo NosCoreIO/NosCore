@@ -177,6 +177,8 @@
   "ASK_CHANGE_RESPAWN_LOCATION": "Vuoi rendere questo villaggio il tuo luogo di resurrezione?",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Il portale si aprirà quando avrai sconfitto tutti i mostri.",
   "TIMESPACE_EXIT_IS_OPEN": "L'uscita è aperta.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Rinchiuso ingiustamente?",
+  "TIMESPACE_TRAPPED": "In trappola!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Sconfiggi tutti i mostri entro 2 minuti per ottenere tempo bonus.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Hai ottenuto 3 minuti di tempo bonus.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Sconfiggi tutti i demoni per aprire l'uscita.",

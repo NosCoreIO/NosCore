@@ -904,6 +904,38 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheKenkoMysterysCellOpensOnlyWhenItsLeverIsPulled()
+        {
+            await LoadAsync("timespace-37");
+            var crossroads = Room(4200, 2, 9);
+            var westCell = Room(4201, 2, 10);
+            _script.OnRoomEntered(_run, westCell);
+            _script.OnRoomCleared(_run, westCell);
+            Assert.IsFalse(_run.Calls.Contains($"unlock({westCell}->{crossroads})"));
+
+            _script.OnButtonUsed(_run, westCell, 1);
+
+            CollectionAssert.Contains(_run.Calls, $"unlock({westCell}->{crossroads})");
+        }
+
+        [TestMethod]
+        public async Task TheKenkoMysterysTrapRoomLetsThePlayerOutAfterFortySeconds()
+        {
+            await LoadAsync("timespace-37");
+            var hall = Room(4213, 5, 9);
+            var trap = Room(4201, 5, 10);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, trap);
+            RunTimers();
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"roomClock({trap},40s)");
+            CollectionAssert.Contains(calls, $"unlock({trap}->{hall})");
+            Assert.AreEqual(TimeSpan.FromSeconds(40), _run.Elapsed);
+        }
+
+        [TestMethod]
         public async Task TheSuspiciousIncidentsLastRoomTalksThreeSecondsInAndTheTalkIsTheGoal()
         {
             await LoadAsync("timespace-68");

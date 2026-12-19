@@ -154,6 +154,8 @@
   "ASK_CHANGE_RESPAWN_LOCATION": "Bu köyü canlanma yerin yapmak istiyor musun?",
   "TIMESPACE_GOAL_PORTAL_OPENS_ONCE_ALL_DEFEATED": "Tüm canavarları yendiğinde portal açılacak.",
   "TIMESPACE_EXIT_IS_OPEN": "Çıkış açık.",
+  "TIMESPACE_WRONGLY_LOCKED_UP": "Haksız yere mi kapatıldın?",
+  "TIMESPACE_TRAPPED": "Tuzağa düştün!",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Bonus süre kazanmak için tüm canavarları 2 dakika içinde yen.",
   "TIMESPACE_BONUS_THREE_MINUTES": "3 dakika bonus süre kazandın.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Çıkışı açmak için tüm iblisleri yen.",
