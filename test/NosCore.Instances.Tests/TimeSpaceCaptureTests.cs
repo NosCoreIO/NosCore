@@ -559,6 +559,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-71")]
         [DataRow("timespace-74")]
         [DataRow("timespace-624")]
+        [DataRow("timespace-48")]
         [DataRow("timespace-61")]
         [DataRow("timespace-50")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
@@ -1244,6 +1245,44 @@ namespace NosCore.Instances.Tests
                 _run.Calls.Where(c => c.StartsWith("addClock(", StringComparison.Ordinal)).ToList());
             Assert.AreEqual(7, _run.Calls.Count(c => c == "message(ADoorHasOpened)"));
             CollectionAssert.Contains(_run.Calls, $"exit({Room(4807, 9, 6)},open)");
+        }
+
+        [TestMethod]
+        public async Task TheCatsyPrincessFirstGuardRoomOpensBothWaysThenTalks()
+        {
+            await LoadAsync("timespace-48");
+            var behind = Room(4310, 1, 10);
+            var guards = Room(4306, 1, 9);
+            var ahead = Room(4308, 1, 8);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomCleared(_run, guards);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"unlock({guards}->{ahead})",
+                $"unlock({guards}->{behind})",
+                "message(ADoorHasOpened)",
+                "addClock(180s)",
+                $"dialog({guards},6239)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheCatsyPrincessLeverRoomCallsItsMonstersAndGivesNoTime()
+        {
+            await LoadAsync("timespace-48");
+            var leverRoom = Room(4306, 5, 9);
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, leverRoom, 1);
+            _script.OnRoomCleared(_run, leverRoom);
+
+            var calls = CallsSince(before);
+            Assert.AreEqual($"summon({leverRoom},76,76,76,76,76,76,76,76)", calls.First(c => c.StartsWith("summon(", StringComparison.Ordinal)));
+            CollectionAssert.Contains(calls, $"dialog({leverRoom},6245)");
+            Assert.IsFalse(calls.Any(c => c.StartsWith("addClock(", StringComparison.Ordinal)));
+            CollectionAssert.Contains(_run.Calls, $"exit({Room(4306, 6, 9)},open)");
         }
     }
 }
