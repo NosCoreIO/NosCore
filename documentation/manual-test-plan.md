@@ -2367,6 +2367,8 @@ window uses other ones, so the percentages the window shows are the check.
       same 400,000 gold, 380 Cella Powder and 2 full gems
 - [ ] A +10 weapon shows 1,250,000 gold, 1200 Cella Powder, 4 Dimensional Force (2774) and
       1 shard (2748), and can be upgraded up to +13
+- [ ] Drag a +13 weapon into the upgrade window, press Upgrade and confirm: "Cannot be upgraded any
+      more." shows, the window empties and nothing is taken
 - [ ] Each failed or protected attempt from +10 fills the pity gauge bar in the item
       window's corner; a full bar makes the next attempt succeed and empties it
 - [ ] Below +10 the bar never appears

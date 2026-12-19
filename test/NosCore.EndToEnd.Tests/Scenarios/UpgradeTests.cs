@@ -155,7 +155,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AnItemAtTheHighestLevelIsNotUpgraded()
+        public async Task AnItemAtTheHighestLevelIsRefusedWithItsLine()
         {
             var player = await SmithingAsync(b => b.Upgrade = Costs.MaxUpgrade);
             await using var alice = await EnterAsync(player);
@@ -164,8 +164,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             var upgraded = alice.Mark();
             await alice.SendAsync(UpgradeTheBlade);
 
-            Assert.IsTrue(await alice.NoneSinceAsync<MsgiPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "an upgrade was rolled");
-            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.Zero), "gold was taken");
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CanNotUpgraded },
+                await alice.ExpectSinceAsync<MsgiPacket>(upgraded, null, "the refusal"));
+            Assert.IsTrue(await alice.NoneSinceAsync<GoldPacket>(upgraded, null, TimeSpan.FromSeconds(1)), "gold was taken");
         }
 
         [TestMethod]
