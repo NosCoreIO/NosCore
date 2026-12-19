@@ -5745,6 +5745,18 @@ at (57,47); use a level 47 character holding 4 time-space stones.
 - [ ] Not verifiable yet: the regular and old boxes in the trap room (items 1042 and 1001) and what
       the lever in the north-east Kenko room does; the log shows nothing open when it is pulled
 
+### Time-space 629
+
+"Le premier chemin" (629, level 47) comes from an older full-run log. Its stone stands on map 64
+at (57,9); use a level 47 character holding one time-space stone.
+
+- [ ] The panel shows no draw, special or bonus items and a 5 minute clock, and the mission window
+      asks to operate 2 objects
+- [ ] The rooms west of and north-east of the crossroads each hold a sculpture (item 1182); moving it
+      shows "New mission goal!", and the exits in those two rooms finish the run only once both are moved
+- [ ] The room north of the crossroads is empty until its lever is pulled; the lever brings seven
+      monsters with "New mission goal!", and clearing them opens its door
+
 ### Time-spaces 34, 36 and 44
 
 From the same log: "La salle du trésor" (34, level 44), "Alliance avec les Kovolts" (36, level 46)

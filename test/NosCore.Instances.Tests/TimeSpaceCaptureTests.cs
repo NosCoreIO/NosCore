@@ -974,6 +974,26 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
+        public async Task TheFirstPathsGoalIsMovingItsTwoSculptures()
+        {
+            await LoadAsync("timespace-629");
+
+            CollectionAssert.Contains(_script.Definition.Objectives.ToList(), new InstanceObjective(ObjectiveKind.UseObject, 1182, 2));
+        }
+
+        [TestMethod]
+        public async Task TheFirstPathsLeverRoomIsEmptyUntilItsLeverBringsTheMonsters()
+        {
+            await LoadAsync("timespace-629");
+            var leverRoom = Room(4415, 5, 3);
+            Assert.IsFalse(_run.Calls.Any(c => c.StartsWith($"summon({leverRoom},", StringComparison.Ordinal)));
+
+            _script.OnButtonUsed(_run, leverRoom, 1);
+
+            CollectionAssert.Contains(_run.Calls, $"summon({leverRoom},61,61,61,61,61,61,61)");
+        }
+
+        [TestMethod]
         public async Task TheSuspiciousIncidentsLastRoomTalksThreeSecondsInAndTheTalkIsTheGoal()
         {
             await LoadAsync("timespace-68");
