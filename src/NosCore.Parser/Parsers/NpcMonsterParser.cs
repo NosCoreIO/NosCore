@@ -192,12 +192,12 @@ namespace NosCore.Parser.Parsers
                     source: "race/level/ARMOR[2] curve + ARMOR[6]", description: "Dodge against ranged attacks, the same as close dodge")
                 .Field(x => x.AttackUpgrade, "WINFO", 0, 4, "Weapon upgrade level")
                 .Field(x => x.DefenceUpgrade, "AINFO", 0, 3, "Armor upgrade level")
-                .Field(x => x.VNumRequired, chunk => Convert.ToInt16(chunk["SETTING"][0][4] != "0" && ShouldLoadPetinfo(chunk) ? chunk["PETINFO"][0][2] : chunk["SETTING"][0][4]),
-                    reads: new[] { ("SETTING", 0, 4), ("PETINFO", 0, 2), ("ETC", 0, 2) },
-                    source: "SETTING[4] or PETINFO[2]", description: "VNum of the item required to tame/interact")
-                .Field(x => x.AmountRequired, chunk => Convert.ToByte(chunk["SETTING"][0][4] == "0" ? "1" : ShouldLoadPetinfo(chunk) ? chunk["PETINFO"][0][3] : "0"),
-                    reads: new[] { ("SETTING", 0, 4), ("PETINFO", 0, 3), ("ETC", 0, 2) },
-                    source: "SETTING[4] or PETINFO[3]", description: "Amount of the required item")
+                .Field(x => x.VNumRequired, chunk => Convert.ToInt16(chunk["SETTING"][0][4] != "0" && ShouldLoadPetinfo(chunk) && !IsCollectable(chunk) ? chunk["PETINFO"][0][2] : chunk["SETTING"][0][4]),
+                    reads: new[] { ("SETTING", 0, 4), ("PETINFO", 0, 2), ("ETC", 0, 2), ("RACE", 0, 2), ("RACE", 0, 3) },
+                    source: "SETTING[4] or PETINFO[2]", description: "VNum of the item required to tame/interact; for a harvestable object, the item a harvest uses up")
+                .Field(x => x.AmountRequired, chunk => Convert.ToByte(IsCollectable(chunk) ? chunk["SETTING"][0][4] == "0" ? "0" : "1" : chunk["SETTING"][0][4] == "0" ? "1" : ShouldLoadPetinfo(chunk) ? chunk["PETINFO"][0][3] : "0"),
+                    reads: new[] { ("SETTING", 0, 4), ("PETINFO", 0, 3), ("ETC", 0, 2), ("RACE", 0, 2), ("RACE", 0, 3) },
+                    source: "SETTING[4] or PETINFO[3]", description: "Amount of the required item; one per harvest for a harvestable object")
                 .Field(x => x.DamageMinimum, chunk => Attack(chunk, _monsterStatService.GetMinimumDamage, 4),
                     reads: new[] { ("WEAPON", 0, 2), ("WEAPON", 0, 4), ("LEVEL", 0, 2), ("RACE", 0, 2), ("ZSKILL", 0, 2) },
                     source: "race/level/WEAPON[2]/attack class curve + WEAPON[4]", description: "Min attack damage")

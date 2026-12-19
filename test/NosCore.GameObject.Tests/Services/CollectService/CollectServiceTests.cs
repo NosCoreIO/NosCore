@@ -97,6 +97,76 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         [TestMethod]
+        public async Task AnObjectThatNeedsAnItemRefusesWithoutIt()
+        {
+            await new Spec("A well that needs an empty bottle names the bottle and starts no bar when the player has none")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectNeeds_, BottleVNum)
+                .WhenAsync(OpeningTheObject)
+                .Then(NoBarShouldBeSent)
+                .And(TheMissingItemShouldBeNamed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AHarvestUsesUpOneOfTheNeededItem()
+        {
+            await new Spec("Drawing water with two empty bottles gives the water and leaves one bottle")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectNeeds_, BottleVNum)
+                .And(ThePlayerHas_Bottles, 2)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheItem, 1)
+                .And(ThePlayerShouldHave_Bottles, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFailedHarvestKeepsTheNeededItem()
+        {
+            await new Spec("A failed attempt at a well keeps the bottle")
+                .Given(AMapObjectWhoseCollectFlagIs_, true)
+                .And(TheObjectNeeds_, BottleVNum)
+                .And(ThePlayerHas_Bottles, 1)
+                .And(TheHarvestFails)
+                .AndAsync(OpeningTheObject)
+                .And(SecondsPass_, 5)
+                .WhenAsync(SendingTheCollectGuri)
+                .Then(ThePlayerShouldHave_OfTheItem, 0)
+                .And(ThePlayerShouldHave_Bottles, 1)
+                .ExecuteAsync();
+        }
+
+        private const short BottleVNum = 1013;
+
+        private void TheObjectNeeds_(short vnum)
+        {
+            _object.VNumRequired = vnum;
+            _object.AmountRequired = 1;
+        }
+
+        private void ThePlayerHas_Bottles(int amount) =>
+            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.GenerateItemProvider().Create(BottleVNum, (short)amount), _session.Character.CharacterId));
+
+        private void ThePlayerShouldHave_Bottles(int amount) =>
+            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(BottleVNum));
+
+        private void TheHarvestFails()
+        {
+            _drop.DropChance = 1;
+            _random.Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(50);
+        }
+
+        private void TheMissingItemShouldBeNamed()
+        {
+            var message = _session.LastPackets.OfType<MsgiPacket>().Single(p => p.Message == Game18NConstString.FollowingItemRequired);
+            Assert.AreEqual(BottleVNum, Convert.ToInt32(message.Game18NArguments[0]));
+        }
+
+        [TestMethod]
         public async Task OpeningAnOrdinaryNpcStartsNoBar()
         {
             await new Spec("Opening an NPC that is not collectable starts no bar")

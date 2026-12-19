@@ -165,13 +165,15 @@ several times.
 
 ### Harvesting map objects
 
-- [ ] Open a harvestable object (the well in NosVille): a six second bar runs, then the item comes
+- [ ] Open a harvestable object (the well in NosVille, with an Empty Bottle): a six second bar runs, then the item comes
       into the bag, "You have received" shows in the middle of the screen and in chat, and the
       object stays standing
 - [ ] Open the same object again straight away: a new bar runs and gives another item
 - [ ] A harvest that misses its chance says the attempt failed and gives nothing
 - [ ] Each object's bar lasts its own harvest time: a Blossom Tree 4 s, a Big Red Flower 5 s, the
       NosVille well 6 s, a deeper well 12 s
+- [ ] Open the NosVille well without an Empty Bottle: "Following item is required: Empty Bottle" shows
+      and no bar runs; with bottles, a harvest uses up one bottle and a failed attempt keeps it
 
 ## Movement
 
