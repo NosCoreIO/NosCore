@@ -165,15 +165,16 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
         catalog.GetSkillBCards(skill.SkillVNum).Where(b => b.Effect() == BCardEffect.BuffChanceCausing)
             .Select(b => (short)b.SecondData).ToHashSet();
 
-    // Type 89 subtype 21 on a skill or one of its learned upgrades: each cast rolls to clear the cooldown
-    // of the skill it names, which can be the cast skill itself.
+    // Type 89 subtype 2 (either side) on a skill or one of its learned upgrades: each cast rolls to clear
+    // the cooldown of the skill it names, which can be the cast skill itself.
     private void ResetNamedCooldowns(PlayerComponentBundle character, SkillDto cast, Instant now)
     {
         var resets = character.Skills.Values.Select(s => s.Skill).OfType<SkillDto>()
             .Where(s => s.UpgradeSkill == cast.SkillVNum && s.IsUpgrade())
             .Prepend(cast)
             .SelectMany(s => catalog.GetSkillBCards(s.SkillVNum))
-            .Where(b => b.Effect() == BCardEffect.SkillCooldownResetChance && random.RollsPercent(b.FirstData));
+            .Where(b => b.Effect() is BCardEffect.SkillCooldownResetChance or BCardEffect.SkillCooldownResetChanceNegated
+                && random.RollsPercent(b.FirstData));
         foreach (var bCard in resets)
         {
             if (character.Skills.Values.FirstOrDefault(s => s.Skill?.SkillVNum == bCard.SecondData) is { Skill: { } namedSkill } named)

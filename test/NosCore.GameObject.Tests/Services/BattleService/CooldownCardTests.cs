@@ -181,6 +181,33 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task TheOtherSideOfTheResetLineAlsoClearsTheNamedCooldown()
+        {
+            await new Spec("A skill carrying the second side of the reset line can clear the cooldown it names")
+                .Given(TheSkillIsA_, SkillKind.Support)
+                .And(TheSkillCarriesTheOtherSideOfTheResetLine_Percent, 10)
+                .And(TheRollIs_, 9)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheSkillShouldBe_, SkillCastRefusal.None)
+                .And(TheClientShouldBeToldTheSkillIsReady)
+                .ExecuteAsync();
+        }
+
+        private void TheSkillCarriesTheOtherSideOfTheResetLine_Percent(int percent)
+        {
+            Session.Character.Skills[Dto.SkillVNum] = Skill;
+            World.Freeze<Mock<INpcCombatCatalog>>().Setup(c => c.GetSkillBCards(Dto.SkillVNum)).Returns(
+            [
+                new BCardDto
+                {
+                    Type = BCardEffect.SkillCooldownResetChanceNegated.Type(),
+                    SubType = BCardEffect.SkillCooldownResetChanceNegated.SubType(),
+                    FirstData = percent, SecondData = Dto.SkillVNum,
+                },
+            ]);
+        }
+
         private void TheCharacterKnowsAnUpgradeResettingTheSkill_Percent(int percent)
         {
             var upgrade = new SkillDto { SkillVNum = 2, CastId = 3, UpgradeSkill = Dto.SkillVNum, SkillType = 2 };
