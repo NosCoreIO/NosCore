@@ -263,7 +263,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                     Message = Game18NConstString.ReceivedThisItem,
                     ArgumentType = 2,
                     Game18NArguments = { PrizeVNum.ToString(), (short)5 },
-                }, session.LastPackets.OfType<SayiPacket>().Single());
+                }, session.LastPackets.OfType<SayiPacket>().Single(p => p.Message == Game18NConstString.ReceivedThisItem));
             }
         }
 

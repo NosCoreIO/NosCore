@@ -196,7 +196,9 @@ namespace NosCore.GameObject.Services.InstantCombatService
             IReadOnlyDictionary<long, long> damageDealt)
         {
             var prize = drops.Where(d => d.LevelMinimum == levelMinimum && d.Wave == wave).ToList();
-            var required = prizeRequirements.FirstOrDefault(p => p.LevelMinimum == levelMinimum && p.Wave == wave)?.RequiredDamage ?? 1;
+            var requirement = prizeRequirements.FirstOrDefault(p => p.LevelMinimum == levelMinimum && p.Wave == wave);
+            var required = requirement?.RequiredDamage ?? 1;
+            var gold = requirement?.Gold ?? 0;
             foreach (var session in sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
                          .Where(s => s.HasPlayerEntity).ToList())
             {
@@ -205,6 +207,14 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 {
                     await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.NotEnoughActionPoints));
                     continue;
+                }
+
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, wave + 1));
+                if (gold > 0)
+                {
+                    character.Gold = Math.Min(worldConfiguration.Value.MaxGoldAmount, character.Gold + gold);
+                    await session.SendPacketAsync(character.GenerateGold());
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, gold));
                 }
 
                 foreach (var line in prize)

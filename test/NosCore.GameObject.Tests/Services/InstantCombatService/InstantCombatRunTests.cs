@@ -13,6 +13,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MapChangeService;
@@ -304,6 +305,28 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
 
             Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
             Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
+        }
+
+        [TestMethod]
+        public async Task AWavePrizeNamesTheWaveAndPaysItsGold()
+        {
+            TheFirstTwoWavesGive1015();
+            World.Inject(new List<InstantCombatPrizeRequirementDto>
+            {
+                new() { InstantCombatPrizeRequirementId = 1, LevelMinimum = 1, Wave = 1, RequiredDamage = 1, Gold = 30_000 },
+            });
+            await RunTheSignUpAsync(World.Create<InstantCombat>());
+            var host = _run.NotNull().Host;
+            var goldBefore = _fighter.Character.Gold;
+
+            host.PlayerHitMonster(_fighter.Character.CharacterId, 1);
+            await host.DropWaveAsync(_map, 1);
+
+            Assert.AreEqual(goldBefore + 30_000, _fighter.Character.Gold);
+            var lines = _fighter.LastPackets.OfType<SayiPacket>().ToList();
+            PacketAssert.AreEqual(_fighter.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.LevelRewardInInventory, 4, 2), lines[0]);
+            PacketAssert.AreEqual(_fighter.Character.GenerateSayi(SayColorType.Green, Game18NConstString.VictoryReceivedGold, 4, 30_000L), lines[1]);
+            PacketAssert.AreEqual(_fighter.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem, 2, "1015", (short)4), lines[2]);
         }
 
         private void TheFirstTwoWavesGive1015() => World.Inject(new List<InstantCombatDropDto>
