@@ -3142,6 +3142,8 @@ Map 49 has a Teleportation Stone at (21, 56) and another at (113, 54); maps 42, 
       how many to open; enter 3 and confirm: three rewards arrive, one "received" line each, and
       the stack shows 2
 - [ ] Enter more than the stack holds: the whole stack opens and the slot empties
+- [ ] With a stack of raid boxes in the Raid Inventory (bag, ADDITIONAL tab, skull icon), double-click
+      it, enter 3 and confirm: three rewards arrive and the Raid Inventory stack drops by three
 - [ ] With room for only one reward, open three: one box opens, the not-enough-space message
       appears and the other two stay
 - [ ] `$CreateItem 1042` (Regular Box), drop it and press pick-up on it: instead of going into the
