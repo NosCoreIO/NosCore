@@ -177,6 +177,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await client.SendAsync(NewMartialArtist("Fist" + player.Name));
 
+            await client.ExpectSinceAsync<InfoiPacket>(asked, p => p.Message == Game18NConstString.YouCanOnlyHaveOneMartialArtist, "the one-per-server line");
             Assert.IsTrue(await client.NoneSinceAsync<ClistPacket>(asked, null, TimeSpan.FromSeconds(1)), "no second martial artist is created");
         }
 
