@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         IRandomProvider random,
         IChannelHub channelHub, Channel channel,
         ILogger<TalentArenaService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, TimeProvider time, IClock clock,
-        IOptions<WorldConfiguration> worldConfiguration, IItemDeliveryService itemDelivery) : ITalentArenaService, ISingletonService
+        IOptions<WorldConfiguration> worldConfiguration, IItemDeliveryService itemDelivery, IBuffService buffService) : ITalentArenaService, ISingletonService
     {
         public const string Script = "talent-arena";
 
@@ -543,6 +543,8 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     player.MasterTicket = Math.Max(0, player.MasterTicket - 1);
                 }
 
+                // Fighters start even: nothing cast before the match comes in with them.
+                await buffService.ClearAsync(player);
                 await player.OnMapAsync(() =>
                 {
                     player.Hp = player.MaxHp;
@@ -581,6 +583,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
         }
 
         private IMapChangeService MapChange => mapChangeService;
+        private IBuffService Buffs => buffService;
 
         private IEnumerable<ClientSession> SessionsOn(Guid mapInstanceId) =>
             sessionRegistry.GetClientSessionsByMapInstance(mapInstanceId).Where(s => s.HasPlayerEntity);
@@ -1068,6 +1071,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                     return;
                 }
 
+                await service.Buffs.ClearAsync(player);
                 await session.SendPacketAsync(Scores(TaWindowMode.Close));
                 await session.SendPacketAsync(Lists(fighter.Team, TaWindowMode.Close));
                 await session.SendPacketAsync(new TaSvPacket { IsHidden = true });
