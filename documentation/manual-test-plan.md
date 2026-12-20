@@ -2456,7 +2456,8 @@ It gives Teoman's copy on Chicken Farm Path the gambling shop (shop type 4).
       amulet first, and nothing is charged
 - [ ] Gamble a champion item while wearing a normal amulet: "You are wearing an incorrect amulet."
 - [ ] Gamble a rarity -1 sword with no amulet (`/mnt/project-files/pr-shots/gamble-negative/scene.sh`):
-      the gold is taken and the chat says "Gamble successful! Rarity level: N", like a rarity 0 one
+      the gold is taken and it rolls like a rarity 0 one: "Gamble successful! Rarity level: N", or the sword
+      is destroyed on a miss
 
 - [ ] Carry an Amulet for Increasing Rarity (259) in the equipment bag and gamble a rare 3 sword:
       it becomes rare 4 whatever the roll, the screen says "The rarity level was increased by the
