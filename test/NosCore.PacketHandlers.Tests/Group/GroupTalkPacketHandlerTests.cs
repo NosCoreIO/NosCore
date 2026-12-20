@@ -113,6 +113,16 @@ namespace NosCore.PacketHandlers.Tests.Group
         }
 
         [TestMethod]
+        public async Task ABlankGroupLineIsNotSent()
+        {
+            await new Spec("A blank group line is not sent")
+                .GivenAsync(TwoSessionsAreGroupedAsync)
+                .WhenAsync(Session0SendsABlankMessage)
+                .Then(NoSpkPacketShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GroupTalkInFullGroupShouldWork()
         {
             await new Spec("Group talk in full group should work")
@@ -157,6 +167,11 @@ namespace NosCore.PacketHandlers.Tests.Group
                 Message = "Test Message 123"
             };
             await _groupTalkPacketHandler.ExecuteAsync(packet, _sessions[0]);
+        }
+
+        private async Task Session0SendsABlankMessage()
+        {
+            await _groupTalkPacketHandler.ExecuteAsync(new GroupTalkPacket { Message = "   " }, _sessions[0]);
         }
 
         private async Task Session0SendsALongMessage()
