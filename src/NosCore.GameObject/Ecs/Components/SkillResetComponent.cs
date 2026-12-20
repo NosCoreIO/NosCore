@@ -4,11 +4,11 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using System.Collections.Concurrent;
+using System.Collections.Generic;
 using NodaTime;
 
 namespace NosCore.GameObject.Ecs.Components;
 
 // When each skill that was cast comes off cooldown and the client is told so: a player's by CastId, a
 // pet's by the slot of its skill bar.
-public record struct SkillResetComponent(ConcurrentDictionary<long, Instant> PendingResets);
+public record struct SkillResetComponent(Dictionary<long, Instant> PendingResets);

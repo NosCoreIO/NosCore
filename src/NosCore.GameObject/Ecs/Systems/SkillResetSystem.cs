@@ -24,7 +24,7 @@ public class SkillResetSystem
     {
         world.Exclusive(w => w.Query(in _pendingQuery, (Entity entity, ref SkillResetComponent resets) =>
         {
-            if (resets.PendingResets.IsEmpty)
+            if (resets.PendingResets.Count == 0)
             {
                 return;
             }
@@ -41,7 +41,7 @@ public class SkillResetSystem
     {
         world.Exclusive(w => w.Query(in _pendingPetQuery, (ref SkillResetComponent resets, ref MateStateComponent mate) =>
         {
-            if (resets.PendingResets.IsEmpty)
+            if (resets.PendingResets.Count == 0)
             {
                 return;
             }
@@ -58,7 +58,7 @@ public class SkillResetSystem
     {
         foreach (var (key, readyAt) in resets.PendingResets)
         {
-            if (readyAt <= now && resets.PendingResets.TryRemove(new KeyValuePair<long, Instant>(key, readyAt)))
+            if (readyAt <= now && resets.PendingResets.Remove(key))
             {
                 yield return key;
             }
