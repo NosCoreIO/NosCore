@@ -155,14 +155,31 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         [TestMethod]
-        public async Task NegativeRarityIsRejectedSilently()
+        public async Task ANegativeRarityItemRollsTheSameBands()
         {
-            await new Spec("Cursed (negative-rarity) item cannot be rarified")
+            await new Spec("A rarity -1 item is gambled like a rarity 0 one")
                 .Given(WearableAtRarity_, (sbyte)-1)
                 .And(MaterialsInInventory)
                 .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.02)
                 .WhenAsync(UnprotectedRarifyIsExecuted)
-                .Then(NoPacketsShouldHaveBeenReturned)
+                .Then(WearableRarityShouldBe_, (sbyte)7)
+                .And(GoldShouldBe_, 99_500L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AProtectedMissKeepsANegativeRarity()
+        {
+            await new Spec("A protection scroll keeps a rarity -2 item at -2 when no band is hit")
+                .Given(WearableAtRarity_, (sbyte)-2)
+                .And(MaterialsInInventory)
+                .And(CharacterHasGold_, 100_000L)
+                .And(NextRollWillBe_, 0.99)
+                .WhenAsync(ProtectedRarifyIsExecuted)
+                .Then(WearableRarityShouldBe_, (sbyte)-2)
+                .And(WearableShouldNotBeFixed)
+                .And(ScrollShouldHaveBeenConsumed)
                 .ExecuteAsync();
         }
 

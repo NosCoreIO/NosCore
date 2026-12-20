@@ -126,7 +126,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             return null;
         }
 
-        if (wearable.Rare < 0 || wearable.Rare >= gamble.MaxRarity)
+        if (wearable.Rare >= gamble.MaxRarity)
         {
             return null;
         }
