@@ -1969,6 +1969,44 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AnItemPickedUpInARoomOfTheRunReachesTheScriptAsync()
+        {
+            var script = new Script();
+            var run = Run(script);
+            await run.StartAsync();
+            World.Freeze<Mock<IScriptedInstanceService>>().Setup(s => s.GetRun(_second.MapInstanceId)).Returns(run);
+            var session = await PlayerInRoomAsync(_second);
+
+            await World.Create<TimeSpaceProgressHandler>().Handle(new ItemsReceivedEvent(session.Character, 1012, 2));
+
+            CollectionAssert.AreEqual(new[] { "enter", "collected(2,1012)" }, script.Calls);
+        }
+
+        [TestMethod]
+        public async Task AnItemPickedUpOutsideAnyRunTellsNoScriptAsync()
+        {
+            var service = World.Freeze<Mock<IScriptedInstanceService>>();
+            var session = await PlayerInRoomAsync(_second);
+
+            await World.Create<TimeSpaceProgressHandler>().Handle(new ItemsReceivedEvent(session.Character, 1012, 2));
+
+            service.Verify(s => s.GetRun(_second.MapInstanceId), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task EnteringARoomOfTheRunReachesTheScriptAsync()
+        {
+            var script = new Script();
+            var run = Run(script);
+            World.Freeze<Mock<IScriptedInstanceService>>().Setup(s => s.GetRun(_second.MapInstanceId)).Returns(run);
+            var session = await PlayerInRoomAsync(_second);
+
+            await World.Create<TimeSpaceProgressHandler>().Handle(new MapInstanceEnteredEvent(session, _second, _first));
+
+            CollectionAssert.Contains(script.Calls, "entered(2)");
+        }
+
+        [TestMethod]
         public async Task APlacedItemLiesOnItsCellForAnyoneAsync()
         {
             var run = Run(new Script { Enter = r => r.PlaceItem(2, 1012, new Spot(3, 1)) });

@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             private readonly int _room;
 
-            public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false)
+            public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false, short map = TestWorld.TestMapId)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .Requiring(Seal, 1)
                     .StartingAt(1, 1)
                     .AlsoStartingAt(3, 2)
-                    .WithRoom(TestWorld.TestMapId, out _room)
+                    .WithRoom(map, out _room)
                     .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
                     .WithReward(Box, BoxesWon)
                     .WithHelperReward(Certificate, 1)
@@ -2306,6 +2306,89 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await _raids.StartAsync(Leader);
 
             Assert.AreSame(run, Team.RaidRun);
+        }
+        [TestMethod]
+        public async Task AnotherRaidsGateRefusesTheTeam()
+        {
+            await new Spec("A team opened for one raid is told its seal does not match at another raid's gate, and cannot start there")
+                .Given(AnotherRaidsGateStandsAt__, 6, 6)
+                .AndAsync(ATeamOf_Async, 2)
+                .And(TheLeaderWalksTo__, 6, 6)
+                .WhenAsync(Player_StepsOnTheGateAsync, 0)
+                .AndAsync(TheLeaderStartsAsync)
+                .Then(Player_WasTold_, 0, Game18NConstString.RaidDoNotMatchSeal)
+                .And(TheRaidHasNotStarted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberOnAnotherMapHoldsTheStart()
+        {
+            await new Spec("The raid does not start while a member is away from the leader's map")
+                .GivenAsync(ATeamOf_Async, 2)
+                .And(Player_IsOnAnotherMap, 1)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(TheRaidHasNotStarted)
+                .And(TheLeaderWasTold_, Game18NConstString.AllRaidMembersShouldBeOn)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidWhoseRoomsCannotBeBuiltDoesNotStart()
+        {
+            await new Spec("A raid whose room map is missing does not start, and the leader is told the raid does not exist")
+                .Given(TheRaidsRoomIsOnAMissingMap)
+                .AndAsync(ATeamOf_Async, 2)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(TheRaidHasNotStarted)
+                .And(TheLeaderWasTold_, Game18NConstString.RaidDoesNotExist)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AWinnerWithAFullBagGetsNoBoxWhileTheOthersDo()
+        {
+            await new Spec("A winner whose bag has no room for the box goes without it, and the others still get theirs")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .And(Player_sBagIsFull, 1)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(TheRaidEnded_, EndStateType.Success)
+                .And(Player_Holds_Boxes_, 0, BoxesWon)
+                .And(Player_Holds_Boxes_, 1, (short)0)
+                .ExecuteAsync();
+        }
+
+        private void AnotherRaidsGateStandsAt__(int x, int y)
+        {
+            World.Inject(new List<ScriptedInstanceDto>
+            {
+                new() { ScriptedInstanceId = 7, MapId = TestWorld.TestMapId, PositionX = 2, PositionY = 2, Type = ScriptedInstanceType.Raid, Script = "raid" },
+                new() { ScriptedInstanceId = 8, MapId = TestWorld.TestMapId, PositionX = (short)x, PositionY = (short)y, Type = ScriptedInstanceType.Raid, Script = "other" }
+            });
+            World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());
+            _raids = World.Create<ServiceUnderTest>();
+        }
+
+        private void TheLeaderWalksTo__(int x, int y)
+        {
+            Leader.Character.PositionX = (short)x;
+            Leader.Character.PositionY = (short)y;
+        }
+
+        private void Player_IsOnAnotherMap(int player) =>
+            _players[player].Character.MapInstance = World.MapInstanceGeneratorService.CreateMapInstance(
+                World.GetBaseMap(TestWorld.TestMapId).Map, Guid.NewGuid(), false, NosCore.Data.Enumerations.Map.MapInstanceType.BaseMapInstance);
+
+        private void TheRaidsRoomIsOnAMissingMap() => _raid = new Raid(map: 9999);
+
+        private void Player_sBagIsFull(int player)
+        {
+            var character = _players[player].Character;
+            for (short slot = 0; slot < 200; slot++)
+            {
+                character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                    World.GenerateItemProvider().Create(Seal, 999), character.CharacterId), NoscorePocketType.Main, slot);
+            }
         }
     }
 }

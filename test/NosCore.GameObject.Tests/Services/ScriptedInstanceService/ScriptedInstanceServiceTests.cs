@@ -321,12 +321,16 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private const string MapRooms = "map-rooms";
 
+        private const short Keeper = 320;
+
+        private const short Stranger = 321;
+
         private sealed class MapRoomScript : InstanceScript
         {
             public MapRoomScript()
             {
                 Definition = InstanceDefinitionBuilder.Named(1, "map-rooms", "map-rooms")
-                    .WithMapRoom(2004, out _)
+                    .WithMapRoom(2004, out _, Keeper)
                     .WithRoom(2004, out _)
                     .Build();
             }
@@ -475,6 +479,77 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
             Assert.IsTrue(await service.DisposeIfEmptyAsync(run));
             Assert.AreEqual(2, removed.Count);
+        }
+        [TestMethod]
+        public async Task AMapRoomKeepsOneOfItsNamedNpcsPerSpotAsync()
+        {
+            await World.MapNpcDao.TryInsertOrUpdateAsync(new MapNpcDto { MapNpcId = 10, MapId = 2004, VNum = Keeper, MapX = 1, MapY = 1 }).OrThrowAsync();
+            await World.MapNpcDao.TryInsertOrUpdateAsync(new MapNpcDto { MapNpcId = 11, MapId = 2004, VNum = Keeper, MapX = 1, MapY = 1 }).OrThrowAsync();
+            await World.MapNpcDao.TryInsertOrUpdateAsync(new MapNpcDto { MapNpcId = 12, MapId = 2004, VNum = Keeper, MapX = 2, MapY = 1 }).OrThrowAsync();
+            await World.MapNpcDao.TryInsertOrUpdateAsync(new MapNpcDto { MapNpcId = 13, MapId = 2004, VNum = Stranger, MapX = 3, MapY = 1 }).OrThrowAsync();
+            await World.MapNpcDao.TryInsertOrUpdateAsync(new MapNpcDto { MapNpcId = 14, MapId = 2005, VNum = Keeper, MapX = 3, MapY = 3 }).OrThrowAsync();
+            var (service, generator, _) = BuildWithMaps(Scripted(1, 1, 5, 6, MapRooms),
+                [new NpcMonsterDto { NpcMonsterVNum = Keeper, MaxHp = 10 }, new NpcMonsterDto { NpcMonsterVNum = Stranger, MaxHp = 10 }], 2004);
+            var built = new List<GameObject.Services.MapInstanceGenerationService.MapInstance>();
+            generator.Setup(s => s.AddMapInstanceAsync(It.IsAny<GameObject.Services.MapInstanceGenerationService.MapInstance>(), It.IsAny<bool>()))
+                .Callback<GameObject.Services.MapInstanceGenerationService.MapInstance, bool>((map, _) => built.Add(map)).Returns(Task.CompletedTask);
+
+            var run = (await service.InstantiateAsync(service.GetAt(1, 5, 6).NotNull())).NotNull();
+
+            var npcs = built.Single(m => m.MapInstanceId == run.Rooms[1]).EnumerateNpcs().ToList();
+            Assert.IsTrue(npcs.All(n => n.VNum == Keeper));
+            CollectionAssert.AreEquivalent(new[] { ((short)1, (short)1), ((short)2, (short)1) },
+                npcs.Select(n => (n.PositionX, n.PositionY)).ToList());
+            Assert.AreEqual(0, built.Single(m => m.MapInstanceId == run.Rooms[2]).EnumerateNpcs().Count());
+        }
+
+        [TestMethod]
+        public async Task ATeamPortalOutsideAnyRunCarriesNobodyAsync()
+        {
+            var service = Build();
+            var session = await World.CreateSessionAsync();
+
+            Assert.IsFalse(await service.UseTeamPortalAsync(session));
+        }
+
+        [TestMethod]
+        public async Task ATeamPortalInReachCarriesThePlayerAcrossTheRoomAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            room.Portals.Add(new Portal
+            {
+                Type = PortalType.Raid, SourceX = 11, SourceY = 11, DestinationX = 2, DestinationY = 3,
+                SourceMapInstanceId = room.MapInstanceId, DestinationMapInstanceId = room.MapInstanceId
+            });
+            World.SessionRegistry.UpdateCharacter(session.Channel?.Id ?? string.Empty, session.Character.CharacterId, room.MapInstanceId);
+
+            Assert.IsTrue(await service.UseTeamPortalAsync(session));
+            Assert.AreEqual(((short)2, (short)3), (session.Character.PositionX, session.Character.PositionY));
+        }
+
+        [TestMethod]
+        public async Task AWayOutIntoTheFirstRoomAsksToStartTheRunAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            var run = service.GetRun(room.MapInstanceId).NotNull();
+            var wayOut = new Portal { SourceMapInstanceId = room.MapInstanceId, DestinationMapInstanceId = run.Rooms[2] };
+
+            Assert.IsTrue(await service.AskToStartAsync(session, wayOut));
+            Assert.IsTrue(await service.ConfirmStartAsync(session, wayOut));
+        }
+
+        [TestMethod]
+        public async Task AWayOutFromAnotherMapOrOutOfTheRunStartsNothingAsync()
+        {
+            var (service, session, room) = await InARoomAsync();
+            var run = service.GetRun(room.MapInstanceId).NotNull();
+            var fromElsewhere = new Portal { SourceMapInstanceId = Guid.NewGuid(), DestinationMapInstanceId = run.Rooms[2] };
+            var outOfTheRun = new Portal { SourceMapInstanceId = room.MapInstanceId, DestinationMapInstanceId = Guid.NewGuid() };
+
+            Assert.IsFalse(await service.AskToStartAsync(session, fromElsewhere));
+            Assert.IsFalse(await service.AskToStartAsync(session, outOfTheRun));
+            Assert.IsFalse(await service.ConfirmStartAsync(session, fromElsewhere));
+            Assert.IsFalse(await service.ConfirmStartAsync(session, outOfTheRun));
         }
     }
 }
