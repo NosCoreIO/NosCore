@@ -230,7 +230,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     private double? RollCriticalBonus(SkillInfo skill, AttackContext context, CombatStats attacker, CombatStats defender)
     {
         if (context.Kind == AttackKind.Magical || attacker.CriticalChanceOverride == 0 || defender.CriticalReceivedChanceOverride == 0
-            || random.NextDouble() * 100 > CriticalChance(context, attacker, defender))
+            || random.NextDouble() * 100 > CriticalChance(context, attacker, defender, skill))
         {
             return null;
         }
@@ -241,10 +241,10 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     }
 
     // An override from either side replaces the stats; the higher one wins.
-    private static int CriticalChance(AttackContext context, CombatStats attacker, CombatStats defender) =>
+    private static int CriticalChance(AttackContext context, CombatStats attacker, CombatStats defender, SkillInfo skill) =>
         (attacker.CriticalChanceOverride, defender.CriticalReceivedChanceOverride) switch
         {
-            (null, null) => context.MainCritChance + defender.CriticalReceivedChance,
+            (null, null) => context.MainCritChance + defender.CriticalReceivedChance + RaceCriticalBonus(attacker, defender, skill),
             var (inflicted, received) => Math.Max(inflicted ?? 0, received ?? 0),
         };
 
@@ -389,6 +389,14 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
 
         return bonus;
     }
+
+    // Like the race attack bonus: from gear and buffs, and from a learned upgrade skill's card on the skill it upgrades.
+    private static int RaceCriticalBonus(CombatStats attacker, CombatStats defender, SkillInfo skill) =>
+        defender.Race is not { } race ? 0
+            : (attacker.RaceCriticalChance ?? [])
+                .Concat(skill.BCards.Concat(skill.ChargeBCards ?? []).Select(RaceAttack.CriticalChanceFromBCard).OfType<RaceAttack>())
+                .Where(card => card.Matches(race, defender.RaceType))
+                .Sum(card => card.Value);
 
     private static int SkillAttackBonus(SkillInfo skill, AttackKind kind, int level) =>
         AttackBonus(skill.BCards, kind, level) + AttackBonus(skill.ChargeBCards ?? [], kind, level);

@@ -74,6 +74,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void ACriticalCardAddsCriticalChanceAgainstTheRaceItNames()
+        {
+            var stats = StatsWith(Card(BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst, 20, 50));
+
+            CollectionAssert.AreEqual(
+                new[] { new RaceAttack(MonsterRace.Furry, (byte)FurryRaceType.Kovolt, 50) },
+                (System.Collections.ICollection?)stats.RaceCriticalChance);
+            Assert.IsNull(stats.RaceAttack);
+        }
+
+        [TestMethod]
         public void WithoutACardThereIsNoRaceAttack()
         {
             Assert.IsNull(StatsWith().RaceAttack);

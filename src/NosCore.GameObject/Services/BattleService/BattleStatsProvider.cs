@@ -361,6 +361,10 @@ public sealed class BattleStatsProvider(
                 {
                     (totals.RaceAttack ??= []).Add(raceAttack);
                 }
+                else if (RaceAttack.CriticalChanceFromBCard(card) is { } raceCritical)
+                {
+                    (totals.RaceCriticalChance ??= []).Add(raceCritical);
+                }
                 else if (RaceDamage.FromBCard(card) is { } raceDamage)
                 {
                     (totals.RaceDamage ??= []).Add(raceDamage);
@@ -532,6 +536,7 @@ public sealed class BattleStatsProvider(
             ChanceDamageTaken = totals.ChanceDamageTaken ?? stats.ChanceDamageTaken,
             LowLevelDamageTaken = totals.LowLevelDamageTaken ?? stats.LowLevelDamageTaken,
             RaceAttack = totals.RaceAttack ?? stats.RaceAttack,
+            RaceCriticalChance = totals.RaceCriticalChance == null ? stats.RaceCriticalChance : [.. stats.RaceCriticalChance ?? [], .. totals.RaceCriticalChance],
             RaceDamage = totals.RaceDamage == null ? stats.RaceDamage : [.. stats.RaceDamage ?? [], .. totals.RaceDamage],
             ElementPercent = stats.ElementPercent + elementPercent,
             MonsterDamagePercent = stats.MonsterDamagePercent + totals.MonsterDamage,
@@ -680,6 +685,7 @@ public sealed class BattleStatsProvider(
         public List<ChanceDamage>? FairyElementChance;
         public List<ChanceDamage>? CriticalDamageReceivedChance;
         public List<RaceAttack>? RaceAttack;
+        public List<RaceAttack>? RaceCriticalChance;
         public List<RaceDamage>? RaceDamage;
         public List<SkillBonus>? SkillBonuses;
     }

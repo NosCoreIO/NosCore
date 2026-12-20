@@ -295,6 +295,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public void AnUpgradesRaceCriticalCardRaisesCriticalChanceOnThatRaceOnly()
+        {
+            var attacker = StatsBuilder.Default() with
+            {
+                HitRate = 100, MinHit = 100, MaxHit = 100,
+                CriticalChance = 10, CriticalRate = 200,
+            };
+            var kovoltAttack = MeleeSkill with
+            {
+                BCards = new[]
+                {
+                    new BCardDto
+                    {
+                        Type = BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst.Type(),
+                        SubType = BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst.SubType(),
+                        FirstData = 20, SecondData = 50,
+                    },
+                },
+            };
+            var kovolt = StatsBuilder.Default() with { Race = MonsterRace.Furry, RaceType = (byte)FurryRaceType.Kovolt };
+            var catsy = kovolt with { RaceType = (byte)FurryRaceType.Catsy };
+
+            Assert.AreEqual(SuPacketHitMode.CriticalAttack, Calculator(1.0, 0.5).Calculate(attacker, kovolt, kovoltAttack).HitMode);
+            Assert.AreEqual(SuPacketHitMode.SuccessAttack, Calculator(1.0, 0.5).Calculate(attacker, catsy, kovoltAttack).HitMode);
+            Assert.AreEqual(SuPacketHitMode.SuccessAttack, Calculator(1.0, 0.5).Calculate(attacker, kovolt, MeleeSkill).HitMode);
+        }
+
+        [TestMethod]
         public void ASkillsOwnCriticalDamageRaisesItsCritical()
         {
             var attacker = StatsBuilder.Default() with

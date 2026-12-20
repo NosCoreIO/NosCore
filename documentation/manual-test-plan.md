@@ -1001,6 +1001,12 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Feed Premium Pet Food (2663) to a pet: its loyalty bar is full and its level does not change;
       with loyalty already full the food stays in the bag
 
+### Critical chance against a race — BCard type 24 subtype 21
+
+- [ ] As a swordsman with Counterstrike (223) and its Kovolt Attack upgrade (319) learned, use Counterstrike on
+      a Kovolt again and again: about half the hits more than without the upgrade come out critical
+- [ ] Use it the same way on a monster of another race: the critical hits come no more often than without the upgrade
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its

@@ -90,6 +90,8 @@ public readonly record struct CombatStats(
     IReadOnlyList<LowLevelDamageTaken>? LowLevelDamageTaken = null,
     // Type 24 subtype 1: attack added to hits on one race.
     IReadOnlyList<RaceAttack>? RaceAttack = null,
+    // Type 24 subtype 21: critical chance added to hits on one race.
+    IReadOnlyList<RaceAttack>? RaceCriticalChance = null,
     // Set on monsters only, so that race bonuses never match a player.
     MonsterRace? Race = null,
     byte RaceType = 0,
@@ -207,6 +209,9 @@ public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Va
         BCardEffect.SpecialisationBuffResistanceReduceDamageAgainst => FromCard(card.FirstData, -card.SecondData),
         _ => null,
     };
+
+    public static RaceAttack? CriticalChanceFromBCard(BCardDto card) =>
+        card.Effect() == BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst ? FromCard(card.FirstData, card.SecondData) : null;
 
     public bool Matches(MonsterRace race, byte raceType) => Race == race && RaceType == raceType;
 }
