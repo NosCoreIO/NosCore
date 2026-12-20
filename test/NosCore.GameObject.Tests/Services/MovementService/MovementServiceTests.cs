@@ -393,6 +393,50 @@ namespace NosCore.GameObject.Tests.Services.MovementService
             Session.Character.Speed = speed;
         }
 
+        [TestMethod]
+        public async Task AWalkSentBeforeASpeedDropIsStillAccepted()
+        {
+            await new Spec("A walk packet still at the old speed, arriving just after the speed dropped, moves the character")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)12)
+                .WhenAsync(WalkingTo_, (short)6, (short)0)
+                .And(SpeedBecomes_, (byte)6)
+                .AndAsync(WalkingTo_AtSpeed_After_Milliseconds, (short)0, (short)0, (short)12, 500)
+                .Then(CharacterShouldBeAt_, (short)0, (short)0)
+                .And(NoPacketShouldBeSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOldSpeedIsRefusedOnceTheGraceHasPassed()
+        {
+            await new Spec("A walk packet at the old speed arriving well after the speed dropped is refused")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)12)
+                .WhenAsync(WalkingTo_, (short)6, (short)0)
+                .And(SpeedBecomes_, (byte)6)
+                .AndAsync(WalkingTo_AtSpeed_After_Milliseconds, (short)0, (short)0, (short)12, 1500)
+                .Then(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheGraceDoesNotRenewItself()
+        {
+            await new Spec("Walks at the old speed accepted under the grace do not keep it open")
+                .Given(CharacterIsAt_WithSpeed_, (short)0, (short)0, (byte)12)
+                .WhenAsync(WalkingTo_, (short)6, (short)0)
+                .And(SpeedBecomes_, (byte)6)
+                .AndAsync(WalkingTo_AtSpeed_After_Milliseconds, (short)0, (short)0, (short)12, 600)
+                .AndAsync(WalkingTo_AtSpeed_After_Milliseconds, (short)6, (short)0, (short)12, 600)
+                .Then(TheLastWalkShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        private Task WalkingTo_AtSpeed_After_Milliseconds(short x, short y, short speed, int milliseconds)
+        {
+            World.Clock.AdvanceMilliseconds(milliseconds);
+            return WalkAsync(x, y, speed, (byte)((x + y) % 3 % 2));
+        }
+
         private void SpeedBecomes_(byte speed)
         {
             Session.Character.Speed = speed;

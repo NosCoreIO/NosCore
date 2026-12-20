@@ -12,14 +12,16 @@ namespace NosCore.GameObject.Services.MovementService;
 public interface IWalkService
 {
     // Charges the step from the character's current cell to (x, y) against its walking
-    // allowance. The caller moves the character once this returns true.
-    bool TryStep(PlayerComponentBundle character, short x, short y);
+    // allowance, at its own speed unless another is given. The caller moves the character once
+    // this returns true.
+    bool TryStep(PlayerComponentBundle character, short x, short y, byte? speed = null);
 }
 
 public sealed class WalkService(IClock clock) : IWalkService
 {
-    public bool TryStep(PlayerComponentBundle character, short x, short y)
+    public bool TryStep(PlayerComponentBundle character, short x, short y, byte? speed = null)
     {
+        var walkSpeed = speed ?? character.Speed;
         var map = character.MapInstance.Map;
         if (!map.IsWalkable(x, y))
         {
@@ -30,8 +32,8 @@ public sealed class WalkService(IClock clock) : IWalkService
         var elapsed = (now - character.LastMove).TotalMilliseconds;
         var cells = WalkPath.Steps(character.PositionX, character.PositionY, x, y);
         var owed = WalkAllowance.OwedAfter(character.WalkMillisecondsOwed, elapsed,
-            WalkAllowance.Cost(cells, character.Speed));
-        if (!WalkAllowance.IsAffordable(owed, character.Speed)
+            WalkAllowance.Cost(cells, walkSpeed));
+        if (!WalkAllowance.IsAffordable(owed, walkSpeed)
             || !WalkPath.Exists(character.PositionX, character.PositionY, x, y, map.IsWalkable))
         {
             return false;
