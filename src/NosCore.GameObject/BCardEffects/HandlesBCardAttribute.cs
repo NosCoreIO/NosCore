@@ -6,13 +6,15 @@
 
 using System;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.BCardEffects;
 
 // Claims a card line for the effect class it sits on. BCardEffectDispatch sends every claimed line to
-// the parts that class implements; a line belongs to one class.
+// the parts that class implements, and BCardLandedEvent is routed by it; a line belongs to one class.
 [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
-public sealed class HandlesBCardAttribute(BCardEffect effect) : Attribute
+public sealed class HandlesBCardAttribute(BCardEffect effect) : GameEventKeyAttribute<BCardLandedEvent>
 {
     public BCardEffect Effect { get; } = effect;
 
