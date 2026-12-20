@@ -89,7 +89,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Flower = InventoryItemInstance.Create(flower, Session.Character.CharacterId);
             Flower.Slot = 0;
             Flower.Type = NoscorePocketType.Main;
-            Session.Character.InventoryService[Flower.ItemInstanceId] = Flower;
+            Session.Character.Inventory[Flower.ItemInstanceId] = Flower;
         }
 
         private void TheQuestCanBeTaken_(bool taken) =>
@@ -108,6 +108,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             SoundFlowers.Verify(s => s.StartFlowerQuestAsync(It.IsAny<PlayerComponentBundle>()), Times.Exactly(times));
 
         private void TheCharacterHas_FlowersLeft(int left) =>
-            Assert.AreEqual(left, Session.Character.InventoryService.CountItem(SoundFlowerVNum));
+            Assert.AreEqual(left, Session.Character.Inventory.CountItem(SoundFlowerVNum));
     }
 }

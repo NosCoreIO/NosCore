@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ItemPack)]
-    public sealed class ItemPackHandler(IItemGenerationService itemProvider,
+    public sealed class ItemPackHandler(IInventoryService inventoryService, IItemGenerationService itemProvider,
         IDao<RollGeneratedItemDto, short> rollGeneratedItemDao)
     {
         [UsedImplicitly]
@@ -43,15 +43,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var inventory = character.InventoryService;
-            if (!inventory.HasRoomFor(contents))
+            var inventory = character.Inventory;
+            if (!inventoryService.HasRoomFor(character, contents))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
             var received = contents.Select(item => (item.ItemVNum, item.Amount)).ToList();
-            var granted = inventory.ConsumeAndAdd(source, 1, contents
+            var granted = inventoryService.ConsumeAndAdd(character, source, 1, contents
                 .Select(item => InventoryItemInstance.Create(item, character.CharacterId)).ToList());
             if (granted == null)
             {

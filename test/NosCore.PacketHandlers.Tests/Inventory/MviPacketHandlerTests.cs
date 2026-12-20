@@ -115,14 +115,14 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void NothingMoved()
         {
-            Assert.AreEqual((short?)1012, Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
-            Assert.AreEqual((short?)1013, Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
+            Assert.AreEqual((short?)1012, Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
+            Assert.AreEqual((short?)1013, Session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
         }
 
         private void CharacterHasStackOf999ItemsInSlot0()
         {
             var item = ItemProvider.Create(1012, 999);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, Session.Character.CharacterId),
                 NoscorePocketType.Main, 0);
         }
@@ -131,10 +131,10 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         {
             var item1 = ItemProvider.Create(1012, 100);
             var item2 = ItemProvider.Create(1013, 50);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item1, Session.Character.CharacterId),
                 NoscorePocketType.Main, 0);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item2, Session.Character.CharacterId),
                 NoscorePocketType.Main, 1);
         }
@@ -143,10 +143,10 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         {
             var item1 = ItemProvider.Create(1012, 100);
             var item2 = ItemProvider.Create(1012, 200);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item1, Session.Character.CharacterId),
                 NoscorePocketType.Main, 0);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item2, Session.Character.CharacterId),
                 NoscorePocketType.Main, 1);
         }
@@ -161,7 +161,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             }, Session);
 
         private void Slot0ShouldHave999Items() =>
-            Assert.AreEqual((short?)999, Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.Amount);
+            Assert.AreEqual((short?)999, Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main)?.ItemInstance.Amount);
 
         private async Task MovingFullStackFromSlot0ToSlot1()
         {
@@ -209,7 +209,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void ItemShouldBeInSlot1WithAmount999()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main);
+            var item = Session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Main);
             Assert.IsNotNull(item);
             Assert.AreEqual(1012, item.ItemInstance.ItemVNum);
             Assert.AreEqual(999, item.ItemInstance.Amount);
@@ -217,35 +217,35 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void Slot0ShouldBeEmpty()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main);
+            var item = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main);
             Assert.IsNull(item);
         }
 
         private void Slot1ShouldHave500Items()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main);
+            var item = Session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Main);
             Assert.IsNotNull(item);
             Assert.AreEqual(500, item.ItemInstance.Amount);
         }
 
         private void Slot0ShouldHave499Items()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main);
+            var item = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main);
             Assert.IsNotNull(item);
             Assert.AreEqual(499, item.ItemInstance.Amount);
         }
 
         private void Slot1ShouldHave300Items()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main);
+            var item = Session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Main);
             Assert.IsNotNull(item);
             Assert.AreEqual(300, item.ItemInstance.Amount);
         }
 
         private void ItemsShouldBeSwapped()
         {
-            var slot0Item = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main);
-            var slot1Item = Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Main);
+            var slot0Item = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main);
+            var slot1Item = Session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Main);
             Assert.IsNotNull(slot0Item);
             Assert.IsNotNull(slot1Item);
             Assert.AreEqual(1013, slot0Item.ItemInstance.ItemVNum);

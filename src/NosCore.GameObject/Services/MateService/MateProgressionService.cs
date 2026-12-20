@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Services.MateService
         public async Task AddAgilityAsync(PlayerComponentBundle owner, byte monsterLevel)
         {
             if (owner.Mates.Values.FirstOrDefault(s => s.MateType == MateType.Partner && s.IsTeamMember) is not { } partner
-                || partner.Specialist(owner.InventoryService) is not { } card
+                || partner.Specialist(owner.Inventory) is not { } card
                 || card.Agility >= partnerAgilityService.MaxAgility)
             {
                 return;
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             card.Agility = (byte)Math.Min(card.Agility + gain, partnerAgilityService.MaxAgility);
-            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             if (card.Agility == partnerAgilityService.MaxAgility)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.PartnersAgilityMax));
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Services.MateService
 
             await owner.SendPacketAsync(mate.MateType == MateType.Pet
                 ? mate.GenerateScp()
-                : mate.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+                : mate.GenerateScn(owner.Inventory, partnerSkillCatalog));
         }
     }
 }

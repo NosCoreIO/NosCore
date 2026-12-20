@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ReleaseScroll)]
-    public sealed class ReleaseScrollHandler
+    public sealed class ReleaseScrollHandler(IInventoryService inventoryService)
     {
         private const int ReleaseEffect = 3003;
 
@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var equipment = character.InventoryService.LoadBySlotAndType(targetSlot, (NoscorePocketType)targetType);
+            var equipment = character.Inventory.LoadBySlotAndType(targetSlot, (NoscorePocketType)targetType);
             if (equipment?.ItemInstance is not WearableInstance wearable)
             {
                 return;
@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             wearable.IsFixed = false;
-            await character.UseUpOneAsync(scroll);
+            await character.UseUpOneAsync(inventoryService, scroll);
             await session.SendPacketAsync(equipment.GeneratePocketChange(equipment.Type.ToPocketType(), equipment.Slot));
             await character.MapInstance.SendPacketAsync(character.GenerateEff(ReleaseEffect));
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.CanModifyEquipmentLevel));

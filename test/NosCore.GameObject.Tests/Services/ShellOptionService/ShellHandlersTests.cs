@@ -482,10 +482,10 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
         private void TheEquipmentShouldHave_Options(int count) => Assert.AreEqual(count, _bench.OptionsOf(_equipment).Count);
 
         private void PearlsLeftShouldBe_(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(ShellTestBench.PearlVNum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(ShellTestBench.PearlVNum));
 
         private void ErasersLeftShouldBe_(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(ShellTestBench.EraserVNum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(ShellTestBench.EraserVNum));
 
         private void TheEquipmentShouldBeBoundWithShellRarity_(byte rarity)
         {
@@ -500,10 +500,10 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             Assert.ThrowsExactlyAsync<DaoWriteFailedException>(() => DroppingTheShellWithMode_(1));
 
         private void TheShellShouldStillBeInTheBag() =>
-            Assert.IsTrue(_session.Character.InventoryService.ContainsKey(_shell.ItemInstanceId));
+            Assert.IsTrue(_session.Character.Inventory.ContainsKey(_shell.ItemInstanceId));
 
         private void TheShellShouldBeGone() =>
-            Assert.IsFalse(_session.Character.InventoryService.ContainsKey(_shell.ItemInstanceId));
+            Assert.IsFalse(_session.Character.Inventory.ContainsKey(_shell.ItemInstanceId));
 
         private void TheQuestion_ShouldBeAsked(Game18NConstString question) =>
             Assert.IsTrue(_session.LastPackets.OfType<QnaiPacket>().Any(q => q.Question == question));

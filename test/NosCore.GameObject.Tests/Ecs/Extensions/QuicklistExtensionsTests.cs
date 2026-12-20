@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             var worn = InventoryItemInstance.Create(card, Session.Character.CharacterId);
             worn.Type = NoscorePocketType.Wear;
             worn.Slot = (short)EquipmentType.Sp;
-            Session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            Session.Character.Inventory[worn.ItemInstanceId] = worn;
             Session.Character.Morph = card.ShownMorph;
         }
 

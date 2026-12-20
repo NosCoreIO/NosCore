@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             var worn = InventoryItemInstance.Create(_fairy, _session.Character.CharacterId);
             worn.Slot = (short)EquipmentType.Fairy;
             worn.Type = NoscorePocketType.Wear;
-            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            _session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
     }
 }

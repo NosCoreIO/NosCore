@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Special)]
-    public sealed class MedalHandler(IOptions<WorldConfiguration> conf, IClock clock)
+    public sealed class MedalHandler(IInventoryService inventoryService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 }
 
                 active.DateEnd = (active.DateEnd ?? clock.GetCurrentInstant()).Plus(days);
-                await character.UseUpOneAsync(evt.InventoryItem);
+                await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.MedalUsablePeriodChanged));
                 return;
             }
@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 DateEnd = clock.GetCurrentInstant().Plus(days),
                 StaticBonusType = bonus
             });
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await session.SendPacketAsync(bonus switch
             {
                 StaticBonusType.MedalOfErenia => I18NPackets.Msgi(MessageType.Default, Game18NConstString.EreniaMedalActivated),
@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 _ => character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()),
             });
 
-            await session.SendPacketAsync(character.GenerateExts(conf));
+            await session.SendPacketAsync(character.GenerateExts(inventoryService));
         }
     }
 }

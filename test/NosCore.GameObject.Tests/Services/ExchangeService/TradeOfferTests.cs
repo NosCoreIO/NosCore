@@ -174,7 +174,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private void CharacterHasNonTradableItem()
         {
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1013, 1), 0),
                 NoscorePocketType.Main, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
@@ -182,7 +182,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
         private void CharacterHasTradableItem()
         {
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1012, 10), 0),
                 NoscorePocketType.Main, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
@@ -192,7 +192,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             var item = ItemProvider.Create(vnum, 1);
             item.BoundCharacterId = ownerId;
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(item, 0),
                 NoscorePocketType.Equipment, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
         }
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         {
             var item = ItemProvider.Create(vnum, 1);
             item.ItemDeleteTime = Instant.FromUtc(2030, 1, 1, 0, 0);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(item, 0),
                 NoscorePocketType.Equipment, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
         }

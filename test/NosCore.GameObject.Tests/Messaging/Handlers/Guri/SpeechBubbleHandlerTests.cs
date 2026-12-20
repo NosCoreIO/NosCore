@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 _session.Character.CharacterId);
             _bubble.Slot = 7;
             _bubble.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[_bubble.ItemInstanceId] = _bubble;
+            _session.Character.Inventory[_bubble.ItemInstanceId] = _bubble;
         }
 
         private Task UsingTheBubble() =>
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private void BubblesLeftShouldBe_(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(BubbleVNum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(BubbleVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

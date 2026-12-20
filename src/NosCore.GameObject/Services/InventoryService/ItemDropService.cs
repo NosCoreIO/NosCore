@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Services.InventoryService
         public async Task PutAsync(ClientSession clientSession, PocketType pocketType, byte slot, short amount)
         {
             var invitem =
-                clientSession.Character.InventoryService.LoadBySlotAndType(slot,
+                clientSession.Character.Inventory.LoadBySlotAndType(slot,
                     (NoscorePocketType)pocketType);
             if ((invitem?.ItemInstance?.Item?.IsDroppable ?? false) && clientSession.Character.Shop == null
                 && !clientSession.Character.InExchangeOrShop
@@ -47,7 +47,7 @@ namespace NosCore.GameObject.Services.InventoryService
                             return;
                         }
 
-                        invitem = clientSession.Character.InventoryService.LoadBySlotAndType(slot,
+                        invitem = clientSession.Character.Inventory.LoadBySlotAndType(slot,
                             (NoscorePocketType)pocketType);
                         await clientSession.SendPacketAsync(invitem.GeneratePocketChange(pocketType, slot));
                         // Anyone may take it, but the client is told 0 for a put-down item where a drop anyone may take gets -1.

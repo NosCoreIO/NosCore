@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Services.TransformationService
         public async Task ChangeSpAsync(ClientSession session)
         {
             var character = session.Character;
-            if (character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance is
+            if (character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance is
                 not SpecialistInstance sp)
             {
                 logger.LogError(logLanguage[LogLanguageKey.USE_SP_WITHOUT_SP_ERROR]);
@@ -130,8 +130,8 @@ namespace NosCore.GameObject.Services.TransformationService
                 return;
             }
 
-            var inventoryService = character.InventoryService;
-            if (inventoryService.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance is
+            var inventory = character.Inventory;
+            if (inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance is
                     WearableInstance fairy
                 && (sp.Item.Element != 0) && (fairy.Item.Element != sp.Item.Element)
                 && (fairy.Item.Element != sp.Item.SecondaryElement))
@@ -234,7 +234,7 @@ namespace NosCore.GameObject.Services.TransformationService
             var character = session.Character;
             if (character.UseSp)
             {
-                if (character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance is SpecialistInstance sp)
+                if (character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance is SpecialistInstance sp)
                 {
                     character.Morph = sp.ShownMorph;
                     character.MorphDesign = (byte)sp.Design;

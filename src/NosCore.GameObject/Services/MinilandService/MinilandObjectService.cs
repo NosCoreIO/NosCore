@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.WarehouseService;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.MinilandService
 {
@@ -37,7 +38,7 @@ namespace NosCore.GameObject.Services.MinilandService
         public async Task AddAsync(ClientSession session, short slot, short x, short y)
         {
             var minilandobject =
-                session.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Miniland);
+                session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Miniland);
             if (minilandobject == null)
             {
                 return;
@@ -122,7 +123,7 @@ namespace NosCore.GameObject.Services.MinilandService
         public async Task RemoveAsync(ClientSession session, short slot)
         {
             var minilandobject =
-                session.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Miniland);
+                session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Miniland);
             if (minilandobject == null)
             {
                 return;

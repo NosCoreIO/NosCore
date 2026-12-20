@@ -31,13 +31,13 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // destroyed, below the failure rate nothing changes, anything else adds one level. Feathers, full
 // moons and gold are spent on every attempt; souls only on a success. A protection scroll is
 // spent on every attempt and turns a destroyed soul into a plain failure.
-public abstract class SpUpgradeOperationBase(
+public abstract class SpUpgradeOperationBase(IInventoryService inventoryService,
     IRandomProvider random,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog,
     IUpgradeAnnouncementService announcements,
     IFamilyLogService familyLog)
-    : SpecialistCardOperation(random)
+    : SpecialistCardOperation(inventoryService, random)
 {
     // Every player is told of a card reaching this level or above.
     private const byte AnnouncedFrom = 15;
@@ -192,7 +192,7 @@ public abstract class SpUpgradeOperationBase(
     protected virtual Game18NConstString? MissingMaterial(ClientSession session, SpecialistInstance card)
     {
         var upgrade = card.Upgrade;
-        var inventory = session.Character.InventoryService;
+        var inventory = session.Character.Inventory;
         if (inventory.CountItem(VNum(MaterialType.AngelsFeather)) < spUpgradeService.GetFeatherCost(upgrade))
         {
             return Game18NConstString.NotEnoughAngelFeathers;

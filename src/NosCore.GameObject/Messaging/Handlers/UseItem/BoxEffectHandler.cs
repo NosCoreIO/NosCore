@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.BoxEffect)]
     [OnItemEffect(ItemEffectType.ClassBox)]
-    public sealed class BoxEffectHandler(IItemGenerationService itemProvider, IBoxRollService boxRoll)
+    public sealed class BoxEffectHandler(IInventoryService inventoryService, IItemGenerationService itemProvider, IBoxRollService boxRoll)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -48,14 +48,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 r.ItemGeneratedUpgrade)).OfType<IItemInstance>().ToList();
             if (rewards.Count != chosen.Count) return;
 
-            var inventory = character.InventoryService;
-            if (!inventory.HasRoomFor(rewards))
+            var inventory = character.Inventory;
+            if (!inventoryService.HasRoomFor(character, rewards))
             {
                 await SendNotEnoughSpaceAsync(evt);
                 return;
             }
 
-            var added = inventory.ConsumeAndAdd(source, 1, rewards
+            var added = inventoryService.ConsumeAndAdd(character, source, 1, rewards
                 .Select(reward => InventoryItemInstance.Create(reward, character.CharacterId)).ToList());
             if (added == null)
             {

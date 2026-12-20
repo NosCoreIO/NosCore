@@ -111,7 +111,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             character = _session.Character;
             Assert.AreEqual(World.WorldConfiguration.Value.MaxSpPoints, character.SpPoint);
             Assert.AreEqual(10_000, character.SpAdditionPoint);
-            Assert.AreEqual(0, character.InventoryService.CountItem(RechargerVNum));
+            Assert.AreEqual(0, character.Inventory.CountItem(RechargerVNum));
             PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AddedTenThousandSpecialistPoint),
                 _session.LastPackets.OfType<MsgiPacket>().Single());
         }
@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UsingTheRecharger();
 
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(RechargerVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(RechargerVNum));
             Assert.AreEqual(0, _session.Character.SpAdditionPoint);
             CannotBeUsedExceedsCapacityMessageShouldBeSent();
         }
@@ -247,7 +247,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _recharger = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _recharger.Slot = 0;
             _recharger.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_recharger.ItemInstanceId] = _recharger;
+            _session.Character.Inventory[_recharger.ItemInstanceId] = _recharger;
         }
 
         private void CharacterHasSpAdditionPoint_(int points)
@@ -270,7 +270,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void RechargerStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(RechargerVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(RechargerVNum));
 
         private void SpAdditionPointShouldBe_(int expected) =>
             Assert.AreEqual(expected, _session.Character.SpAdditionPoint);

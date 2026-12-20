@@ -27,7 +27,7 @@ using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
 
 namespace NosCore.GameObject.Services.CollectService;
 
-public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
+public sealed class CollectService(IInventoryService inventoryService, INpcCombatCatalog catalog, IItemGenerationService itemProvider, IClock clock,
     IGameEventDispatcher gameEvents, IQuestService questService, IRandomProvider random, IItemDeliveryService itemDelivery)
     : ICollectService
 {
@@ -61,7 +61,7 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
 
     private static async Task<bool> HasRequiredItemAsync(PlayerComponentBundle character, NpcMonsterDto mapObject)
     {
-        if (mapObject.VNumRequired <= 0 || character.InventoryService.CountItem(mapObject.VNumRequired) >= mapObject.AmountRequired)
+        if (mapObject.VNumRequired <= 0 || character.Inventory.CountItem(mapObject.VNumRequired) >= mapObject.AmountRequired)
         {
             return true;
         }
@@ -110,7 +110,7 @@ public sealed class CollectService(INpcCombatCatalog catalog, IItemGenerationSer
 
         if (mapObject.VNumRequired > 0 && mapObject.AmountRequired > 0)
         {
-            await character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(mapObject.VNumRequired, mapObject.AmountRequired));
+            await character.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, mapObject.VNumRequired, mapObject.AmountRequired));
         }
 
         // The object stays on the map, so it can be harvested again straight away.

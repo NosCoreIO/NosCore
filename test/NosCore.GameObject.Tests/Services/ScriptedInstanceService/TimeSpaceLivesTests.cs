@@ -552,7 +552,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Task ATimeSpaceWithRooms() => ATimeSpaceRunOf_(new RoomScript());
 
         private void ThePlayerShouldCarry_Seeds(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(SeedOfPower));
 
         private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
 

@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _luinia = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _luinia.Slot = 5;
             _luinia.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_luinia.ItemInstanceId] = _luinia;
+            _session.Character.Inventory[_luinia.ItemInstanceId] = _luinia;
         }
 
         private NpcComponentBundle PlaceNpc(short x, short y, int hp)
@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .Count(p => p.VisualType == VisualType.Npc));
 
         private void TheUserHolds_Items(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(LuiniaVNum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(LuiniaVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

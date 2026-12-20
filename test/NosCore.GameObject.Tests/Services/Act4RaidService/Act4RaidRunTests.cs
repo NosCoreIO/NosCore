@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
             await _run.Host.EndedAsync(_run, EndStateType.Success);
 
             Assert.AreEqual(reputation + Act4Raid.Reputation, _session.Character.Reputation);
-            Assert.AreEqual(2, _session.Character.InventoryService.CountItem(_giftVNum));
+            Assert.AreEqual(2, _session.Character.Inventory.CountItem(_giftVNum));
             Assert.IsTrue(_session.LastPackets.OfType<SayiPacket>().Any(p => p.Message == Game18NConstString.ReceivedThisItem));
         }
 
@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
         public async Task AGiftThatDoesNotFitIsReportedAsNoSpace()
         {
             World.WorldConfiguration.Value.BackpackSize = 0;
-            while (_session.Character.InventoryService.AddItemToPocket(GameObject.Services.InventoryService.InventoryItemInstance.Create(
+            while (World.InventoryService.AddItemToPocket(_session.Character, GameObject.Services.InventoryService.InventoryItemInstance.Create(
                 World.Create<GameObject.Services.ItemGenerationService.IItemGenerationService>().Create(_giftVNum, 999), _session.Character.CharacterId)) is { Count: > 0 })
             {
             }

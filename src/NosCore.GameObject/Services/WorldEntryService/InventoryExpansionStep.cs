@@ -13,10 +13,10 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class InventoryExpansionStep(IOptions<WorldConfiguration> worldConfiguration) : IWorldEntryStep
+public sealed class InventoryExpansionStep(IInventoryService inventoryService) : IWorldEntryStep
 {
     public int Order => 700;
 
     public Task SendAsync(ClientSession session) =>
-        session.SendPacketAsync(session.Character.GenerateExts(worldConfiguration));
+        session.SendPacketAsync(session.Character.GenerateExts(inventoryService));
 }

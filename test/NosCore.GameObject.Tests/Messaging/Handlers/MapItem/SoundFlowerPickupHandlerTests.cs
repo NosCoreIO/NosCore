@@ -24,6 +24,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
 {
@@ -126,6 +127,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 .Count(p => p.VisualType == VisualType.Player && p.VisualId == _session.Character.CharacterId && p.ItemId == _visualId));
 
         private void TheBagDoesNotHoldIt() =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(WildSoundFlower));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(WildSoundFlower));
     }
 }

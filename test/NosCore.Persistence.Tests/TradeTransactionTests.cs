@@ -56,7 +56,7 @@ namespace NosCore.Persistence.Tests
             GiverId = Giver.Character.CharacterId;
             ReceiverId = Receiver.Character.CharacterId;
             Receiver.Character.Gold = 0;
-            Receiver.Character.InventoryService.Clear();
+            Receiver.Character.Inventory.Clear();
         }
 
         [TestCleanup]
@@ -99,9 +99,9 @@ namespace NosCore.Persistence.Tests
             Giver.Character.Gold = GiverGold;
             Giver.Character.Gold = GiverGold;
             Assert.IsNotNull(await World.CharacterDao.TryInsertOrUpdateAsync(CharacterMapping.Save(Giver.Character)));
-            Giver.Character.InventoryService.Clear();
-            Stack = Giver.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(1012, 10), GiverId))
+            Giver.Character.Inventory.Clear();
+            Stack = World.InventoryService
+                .AddItemToPocket(Giver.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(1012, 10), GiverId))
                 .NotNull().Single();
             Assert.IsNotNull(await World.ItemInstanceDao.TryInsertOrUpdateAsync(Stack.ItemInstance));
             Assert.IsNotNull(await World.InventoryItemInstanceDao.TryInsertOrUpdateAsync(Stack));
@@ -166,9 +166,9 @@ namespace NosCore.Persistence.Tests
         {
             Assert.AreEqual(GiverGold, Giver.Character.Gold);
             Assert.AreEqual(0, Receiver.Character.Gold);
-            Assert.IsTrue(Giver.Character.InventoryService.ContainsKey(Stack.ItemInstanceId));
+            Assert.IsTrue(Giver.Character.Inventory.ContainsKey(Stack.ItemInstanceId));
             Assert.AreEqual((short)10, Stack.ItemInstance.Amount);
-            Assert.IsEmpty(Receiver.Character.InventoryService.Values);
+            Assert.IsEmpty(Receiver.Character.Inventory.Values);
         }
 
         private async Task<long> StoredGoldAsync(long characterId)

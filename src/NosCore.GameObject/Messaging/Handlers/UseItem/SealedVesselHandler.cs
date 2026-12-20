@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 .Select(s => npcMonsters.GetNpcMonster(s.NpcMonsterVNum))
                 .OfType<NpcMonsterDto>()
                 .ToList();
-            if (monsters.Count == 0 || !character.InventoryService.TryConsume(inventoryItem, 1))
+            if (monsters.Count == 0 || !character.Inventory.TryConsume(inventoryItem, 1))
             {
                 return;
             }

@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task AnItemWithoutTheStoneEffectOpensNothing()
         {
-            _session.Character.InventoryService.Clear();
+            _session.Character.Inventory.Clear();
             _gate = PlaceGate(ItemEffectType.NoEffect);
 
             await UseAsync();
@@ -196,11 +196,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var placed = InventoryItemInstance.Create(gate, _session.Character.CharacterId);
             placed.Slot = 0;
             placed.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[placed.ItemInstanceId] = placed;
+            _session.Character.Inventory[placed.ItemInstanceId] = placed;
             return placed;
         }
 
-        private int GatesLeft() => _session.Character.InventoryService.CountItem(GateVNum);
+        private int GatesLeft() => _session.Character.Inventory.CountItem(GateVNum);
 
         private Task UseAsync() =>
             World.Create<TimeSpaceStoneHandler>().HandleRoutedAsync(new ItemUsedEvent(_session, _gate, new UseItemPacket

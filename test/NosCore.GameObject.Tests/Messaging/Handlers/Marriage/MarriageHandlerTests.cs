@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             var question = _proposer.LastPackets.OfType<Qnai2Packet>().Single();
             Assert.AreEqual(Game18NConstString.AskPropose, question.Question);
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsFalse(_beloved.LastPackets.OfType<Dlgi2Packet>().Any());
         }
 
@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeAsync(arrow, 2);
 
-            Assert.AreEqual(0, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(0, _proposer.Character.Inventory.CountItem(ArrowVNum));
             var dialog = _beloved.LastPackets.OfType<Dlgi2Packet>().Single();
             Assert.AreEqual(Game18NConstString.AskAcceptPropose, dialog.Question);
             var yes = (ClientGuriPacket)dialog.YesPacket.NotNull();
@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeAsync(arrow, 2);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SelectAppropriateTarget));
         }
 
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeAsync(arrow, 2);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.AlreadyMarried));
         }
 
@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await SeparateAsync(letter, 1);
 
-            Assert.AreEqual(0, _proposer.Character.InventoryService.CountItem(LetterVNum));
+            Assert.AreEqual(0, _proposer.Character.Inventory.CountItem(LetterVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SpouseSeparated));
         }
 
@@ -199,7 +199,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await SeparateAsync(letter, 1);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(LetterVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(LetterVNum));
             _friendHub.Verify(s => s.SeparateAsync(It.IsAny<long>()), Times.Never);
         }
 
@@ -211,7 +211,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeToAsync(arrow, _proposerId, 2);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SelectAppropriateTarget));
         }
 
@@ -223,7 +223,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeToAsync(arrow, 999, 2);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SelectAppropriateTarget));
         }
 
@@ -240,7 +240,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeAsync(arrow, 2);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsTrue(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.PlayerAlreadyMarried));
             Assert.IsFalse(_beloved.LastPackets.OfType<Dlgi2Packet>().Any());
         }
@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await ProposeAsync(item, 2);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(ArrowVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(ArrowVNum));
             Assert.IsFalse(_proposer.LastPackets.OfType<MsgiPacket>().Any());
             Assert.IsFalse(_beloved.LastPackets.OfType<Dlgi2Packet>().Any());
         }
@@ -267,7 +267,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
 
             await SeparateAsync(letter, 1);
 
-            Assert.AreEqual(1, _proposer.Character.InventoryService.CountItem(LetterVNum));
+            Assert.AreEqual(1, _proposer.Character.Inventory.CountItem(LetterVNum));
             Assert.IsFalse(_proposer.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SpouseSeparated));
         }
 
@@ -326,7 +326,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Marriage
                 session.Character.CharacterId);
             instance.Slot = 0;
             instance.Type = NoscorePocketType.Main;
-            session.Character.InventoryService[instance.ItemInstanceId] = instance;
+            session.Character.Inventory[instance.ItemInstanceId] = instance;
             return instance;
         }
 

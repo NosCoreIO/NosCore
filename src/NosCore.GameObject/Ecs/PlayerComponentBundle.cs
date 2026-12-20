@@ -149,7 +149,7 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     {
         get
         {
-            var hat = InventoryService.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear);
+            var hat = Inventory.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear);
             return hat?.ItemInstance.Item.IsColored == true ? (HairColorType)hat.ItemInstance.Design : HairColor;
         }
     }
@@ -321,7 +321,7 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     }
 
     private IItemInstance? Worn(EquipmentType slot) =>
-        InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance;
+        Inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance;
 
     private short? WornVNum(EquipmentType slot) => Worn(slot)?.ItemVNum;
 

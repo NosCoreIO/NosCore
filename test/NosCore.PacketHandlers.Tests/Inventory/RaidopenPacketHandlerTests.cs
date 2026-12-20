@@ -69,7 +69,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         private void TheRaidPocketHolds_Of_(int amount, int vnum) =>
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create((short)vnum, (short)amount), Session.Character.CharacterId),
                 NoscorePocketType.Raid, 0);
 

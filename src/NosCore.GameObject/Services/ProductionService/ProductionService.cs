@@ -32,7 +32,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ProductionService
 {
-    public class ProductionService(IItemGenerationService itemProvider, IHeuristic distanceCalculator,
+    public class ProductionService(IInventoryService inventoryService, IItemGenerationService itemProvider, IHeuristic distanceCalculator,
             List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
             IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService)
         : IProductionService, ISingletonService
@@ -134,13 +134,13 @@ namespace NosCore.GameObject.Services.ProductionService
                 // The produced item goes to the quest instead of the bag, so no pdti follows.
                 await questService.CountQuestItemAsync(character, recipe.ItemVNum, recipe.Amount, QuestItemSource.Production);
                 await session.SendPacketsAsync(recipe.Items.SelectMany(material =>
-                    character.InventoryService.RemoveItemAmountByVNum(material.ItemVNum, material.Amount)).Cast<IPacket>().ToList());
+                    inventoryService.RemoveItemAmountByVNum(character, material.ItemVNum, material.Amount)).Cast<IPacket>().ToList());
                 return;
             }
 
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             var consumed = Consumption(inventory, recipe);
-            var produced = inventory.ConsumeAndAdd(consumed,
+            var produced = inventoryService.ConsumeAndAdd(character, consumed,
                 [InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId)]);
             if (produced == null || produced.Count == 0)
             {
@@ -181,7 +181,7 @@ namespace NosCore.GameObject.Services.ProductionService
         }
 
         // The materials are taken before the product is placed, so a slot they empty can hold it.
-        private static List<(InventoryItemInstance Source, short Amount)> Consumption(IInventoryService inventory, Recipe recipe)
+        private static List<(InventoryItemInstance Source, short Amount)> Consumption(Inventory inventory, Recipe recipe)
         {
             var consumed = new List<(InventoryItemInstance Source, short Amount)>();
             foreach (var material in recipe.Items)
@@ -207,7 +207,7 @@ namespace NosCore.GameObject.Services.ProductionService
 
         private static async Task<bool> HasMaterialsAsync(ClientSession session, Recipe recipe)
         {
-            if (recipe.Items.All(s => session.Character.InventoryService.CountItem(s.ItemVNum) >= s.Amount))
+            if (recipe.Items.All(s => session.Character.Inventory.CountItem(s.ItemVNum) >= s.Amount))
             {
                 return true;
             }
@@ -232,7 +232,7 @@ namespace NosCore.GameObject.Services.ProductionService
             });
 
             return recipe ?? _scrollRecipes
-                .Where(s => character.InventoryService.CountItem(s.Key) > 0)
+                .Where(s => character.Inventory.CountItem(s.Key) > 0)
                 .SelectMany(s => s.Value)
                 .FirstOrDefault(s => s.ItemVNum == itemVNum && s.Amount > 0);
         }

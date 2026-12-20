@@ -14,12 +14,13 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Networking;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.CookingStation)]
-public sealed class CookingStationHandler(INpcMonsterCatalog npcMonsters, IClock clock)
+public sealed class CookingStationHandler(IInventoryService inventoryService, INpcMonsterCatalog npcMonsters, IClock clock)
 {
     // Every kit's description gives three minutes; its data row has no duration.
     public static readonly Duration Lifetime = Duration.FromMinutes(3);
@@ -35,7 +36,7 @@ public sealed class CookingStationHandler(INpcMonsterCatalog npcMonsters, IClock
         }
 
         var character = evt.ClientSession.Character;
-        await character.UseUpOneAsync(evt.InventoryItem);
+        await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         var map = character.MapInstance;
         var npc = map.PlaceNpc(station, character.PositionX, character.PositionY);
         npc.World.AddComponent(npc.Entity, new ExpiryComponent(clock.GetCurrentInstant() + Lifetime));

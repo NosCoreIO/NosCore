@@ -46,7 +46,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void SpecialistIsInSlot_(int slot)
         {
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(912, 1), Session.Character.CharacterId),
                 NoscorePocketType.Specialist, (short)slot);
         }
@@ -59,7 +59,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void SpecialistShouldBeInSlot_(int slot) =>
             Assert.AreEqual((short)912,
-                Session.Character.InventoryService.LoadBySlotAndType((short)slot, NoscorePocketType.Specialist)?.ItemInstance.ItemVNum);
+                Session.Character.Inventory.LoadBySlotAndType((short)slot, NoscorePocketType.Specialist)?.ItemInstance.ItemVNum);
 
         private void InvForSpecialistsShouldList_(string expected)
         {

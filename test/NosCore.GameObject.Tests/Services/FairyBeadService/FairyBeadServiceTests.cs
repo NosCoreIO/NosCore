@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
         }
 
         private void A_InTheBeadSlot(short vnum) =>
-            _bead = Session.Character.InventoryService.AddItemToPocket(
+            _bead = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(vnum, 1), Session.Character.CharacterId),
                 NoscorePocketType.Equipment, BeadSlot).NotNull().Single();
 
@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
             var fairy = (WearableInstance)ItemProvider.Create(FairyVNum, 1);
             fairy.ElementRate = elementRate;
             fairy.BoundCharacterId = Session.Character.CharacterId;
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(fairy, Session.Character.CharacterId),
                 NoscorePocketType.Equipment, FairySlot);
         }
@@ -200,14 +200,14 @@ namespace NosCore.GameObject.Tests.Services.FairyBeadService
         {
             Assert.IsNotNull(_stored);
             Assert.IsNull(_stored.Remaining);
-            Assert.IsFalse(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == FairyVNum));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == FairyVNum));
         }
 
         private void NothingIsStored()
         {
             Assert.IsNull(_stored);
             Assert.IsNull(Bead().HoldingVNum);
-            Assert.IsTrue(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == FairyVNum));
+            Assert.IsTrue(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == FairyVNum));
         }
 
         private void TheBeadIs_AFairyBead(bool expected) =>

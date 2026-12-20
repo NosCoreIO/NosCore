@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // Dropped on a weapon or armour, removes every shell option from it.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ShellOptionRemoval)]
-    public sealed class MagicEraserHandler(IShellOptionService shellOptionService, IBattleStatsProvider battleStatsProvider)
+    public sealed class MagicEraserHandler(IInventoryService inventoryService, IShellOptionService shellOptionService, IBattleStatsProvider battleStatsProvider)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (character.InventoryService.LoadBySlotAndType(targetSlot, targetType.ToNoscorePocketType())?.ItemInstance
+            if (character.Inventory.LoadBySlotAndType(targetSlot, targetType.ToNoscorePocketType())?.ItemInstance
                 is not WearableInstance equipment)
             {
                 return;
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await shellOptionService.ClearAsync(equipment.Id);
             equipment.EquipmentOptions = null;
             equipment.ShellRarity = null;
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await SendAsync(evt, Game18NConstString.AllOptionsRemoved);
             if (targetType.ToNoscorePocketType() == NoscorePocketType.Wear)
             {

@@ -37,7 +37,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed class PartnerSpecialistService(IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IBattleService battleService,
+    public sealed class PartnerSpecialistService(IInventoryService inventoryService, IClock clock, IPartnerSkillCatalog partnerSkillCatalog, IBattleService battleService,
             IHeuristic distanceCalculator, IPartnerSkillRankService partnerSkillRankService,
             IPartnerAgilityService partnerAgilityService, IRandomProvider random, TimeProvider time)
         : IPartnerSpecialistService, ISingletonService
@@ -48,12 +48,12 @@ namespace NosCore.GameObject.Services.MateService
         private const uint TransformAnimation = 10;
 
         public IReadOnlyList<SkillDto?> Skills(PlayerComponentBundle owner, Mate partner) =>
-            partner.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
+            partner.SpecialistSkills(owner.Inventory, partnerSkillCatalog);
 
         public Task<bool> CastAsync(PlayerComponentBundle owner, long mateTransportId, int slot, IAliveEntity target)
         {
             if (!owner.Mates.TryGetValue(mateTransportId, out var partner)
-                || partner.Specialist(owner.InventoryService) is not { } card)
+                || partner.Specialist(owner.Inventory) is not { } card)
             {
                 return Task.FromResult(false);
             }
@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            if (partner.Specialist(owner.InventoryService) is not { } specialist)
+            if (partner.Specialist(owner.Inventory) is not { } specialist)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoSpecialistCardEquipped));
                 return;
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Services.MateService
         {
             if (TeamPartner(owner) is not { Entity: { } entity } partner
                 || partner.SpecialistMorph != null
-                || partner.Specialist(owner.InventoryService) is not { } specialist
+                || partner.Specialist(owner.Inventory) is not { } specialist
                 || !owner.TryCompleteDelay(DelayPacketType.Locomotion, specialist.Id, clock.GetCurrentInstant()))
             {
                 return;
@@ -170,7 +170,7 @@ namespace NosCore.GameObject.Services.MateService
             var partnerSkills = Skills(owner, partner);
             await owner.SendPacketAsync(partner.GenerateCond());
             await SendAsync(owner, entity.GenerateCMode());
-            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             if (partner.SpecialistMorph != null)
             {
                 await owner.SendPacketAsync(partnerSkills.GeneratePski());
@@ -193,7 +193,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            if (partner.Specialist(owner.InventoryService) is not { } card)
+            if (partner.Specialist(owner.Inventory) is not { } card)
             {
                 await SayAsync(owner, Game18NConstString.EquipPartnerWithSpecialist);
                 return;
@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Services.MateService
 
             card.SetPartnerSkillRank(skillSlot, RollRank());
             card.Agility = 0;
-            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             await SayAsync(owner, Game18NConstString.YourPartnerNowHasSkill);
         }
 
@@ -243,7 +243,7 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
-            if (partner.Specialist(owner.InventoryService) is not { } card)
+            if (partner.Specialist(owner.Inventory) is not { } card)
             {
                 await SayAsync(owner, Game18NConstString.EquipPartnerWithSpecialist);
                 return;
@@ -309,8 +309,8 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             card.Agility = partnerAgilityService.MaxAgility;
-            await owner.UseUpOneAsync(ticket);
-            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+            await owner.UseUpOneAsync(inventoryService, ticket);
+            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             await SayAsync(owner, resetsAll ? Game18NConstString.AllSkillReset : Game18NConstString.SkillLevelChanged);
         }
 

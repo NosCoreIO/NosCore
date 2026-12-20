@@ -17,7 +17,7 @@ namespace NosCore.PacketHandlers.Inventory
     {
         public override Task ExecuteAsync(RaidopenPacket packet, ClientSession clientSession)
         {
-            return clientSession.SendPacketAsync(clientSession.Character.InventoryService.GeneratePocket(NoscorePocketType.Raid));
+            return clientSession.SendPacketAsync(clientSession.Character.Inventory.GeneratePocket(NoscorePocketType.Raid));
         }
     }
 }

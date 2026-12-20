@@ -25,7 +25,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
-    public sealed class DropHandler(IGameEventDispatcher gameEvents, IQuestService questService)
+    public sealed class DropHandler(IInventoryService inventoryService, IGameEventDispatcher gameEvents, IQuestService questService)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 return;
             }
 
-            if (!session.Character.InventoryService.HasRoomFor(item))
+            if (!inventoryService.HasRoomFor(session.Character, item))
             {
                 await RefuseAsync(evt);
                 return;
@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             var pickedUp = (IItemInstance)item.Clone();
             pickedUp.Id = Guid.NewGuid();
             var itemInstance = InventoryItemInstance.Create(pickedUp, session.Character.CharacterId);
-            var added = session.Character.InventoryService.AddItemToPocket(itemInstance) ?? [];
+            var added = inventoryService.AddItemToPocket(session.Character, itemInstance) ?? [];
             var pocketChange = added.GeneratePocketChange();
 
             if (pocketChange != null)

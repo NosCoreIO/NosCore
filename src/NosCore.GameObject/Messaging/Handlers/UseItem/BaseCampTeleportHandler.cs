@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 // Takes its user to their side's finished base camp after the usual five seconds.
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.Teleport)]
-public sealed class BaseCampTeleportHandler(IBaseCampService baseCampService, IMapChangeService mapChangeService, IClock clock)
+public sealed class BaseCampTeleportHandler(IInventoryService inventoryService, IBaseCampService baseCampService, IMapChangeService mapChangeService, IClock clock)
 {
     private const byte Leave = 1;
 
@@ -68,7 +68,7 @@ public sealed class BaseCampTeleportHandler(IBaseCampService baseCampService, IM
             return;
         }
 
-        await character.UseUpOneAsync(itemInstance);
+        await character.UseUpOneAsync(inventoryService, itemInstance);
         await mapChangeService.ChangeMapInstanceAsync(session, camp.MapInstanceId, camp.X, camp.Y);
     }
 

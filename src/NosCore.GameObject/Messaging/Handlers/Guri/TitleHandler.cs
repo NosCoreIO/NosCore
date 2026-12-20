@@ -22,13 +22,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.Title)]
-    public sealed class TitleHandler
+    public sealed class TitleHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
         {
             var session = evt.ClientSession;
-            var inv = session.Character.InventoryService.LoadBySlotAndType(
+            var inv = session.Character.Inventory.LoadBySlotAndType(
                 (short)(evt.Packet.VisualId ?? 0), NoscorePocketType.Main);
             if (inv?.ItemInstance?.Item?.ItemType != ItemType.Title ||
                 session.Character.Titles.Any(s => s.TitleType == inv.ItemInstance?.ItemVNum))
@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             });
             await session.SendPacketAsync(session.Character.GenerateTitle());
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.TitleChangedOrHidden));
-            await session.Character.UseUpOneAsync(inv);
+            await session.Character.UseUpOneAsync(inventoryService, inv);
         }
     }
 }

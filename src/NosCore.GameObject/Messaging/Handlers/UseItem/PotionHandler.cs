@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemType(ItemType.Potion)]
     [OnItemType(ItemType.Event)]
-    public sealed class PotionHandler(IPotionCooldownService potionCooldown, IRecoveryBonusService recoveryBonus,
+    public sealed class PotionHandler(IInventoryService inventoryService, IPotionCooldownService potionCooldown, IRecoveryBonusService recoveryBonus,
         IBuffService buffService)
     {
         [UsedImplicitly]
@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             potionCooldown.Start(character);
-            var left = character.InventoryService.RemoveItemAmountFromInventory(1, itemInstance.ItemInstanceId);
+            var left = inventoryService.RemoveItemAmountFromInventory(character, 1, itemInstance.ItemInstanceId);
             var hp = recoveryBonus.Boost(character, item.Hp, item.ItemType);
             var refilledMates = (await character.HealAsync(!restoresHp ? 0 : item.RestoresAllHp ? character.MaxHp : hp,
                 !restoresMp ? 0 : item.RestoresAllMp ? character.MaxMp : recoveryBonus.Boost(character, item.Mp, item.ItemType),

@@ -18,17 +18,17 @@ using NosCore.Packets.ServerPackets.Inventory;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class SortOpenPacketHandler : PacketHandler<SortOpenPacket>, IWorldPacketHandler
+    public class SortOpenPacketHandler(IInventoryService inventoryService) : PacketHandler<SortOpenPacket>, IWorldPacketHandler
     {
         private static readonly NoscorePocketType[] SortedPockets =
             [NoscorePocketType.Specialist, NoscorePocketType.Costume];
 
         public override async Task ExecuteAsync(SortOpenPacket packet, ClientSession clientSession)
         {
-            var inventory = clientSession.Character.InventoryService;
+            var inventory = clientSession.Character.Inventory;
             foreach (var pocket in SortedPockets)
             {
-                inventory.SortPocket(pocket);
+                inventoryService.SortPocket(clientSession.Character, pocket);
                 await clientSession.SendPacketAsync(new InvPacket
                 {
                     Type = pocket.ToPocketType(),

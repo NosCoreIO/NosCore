@@ -215,16 +215,16 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             }, Session);
 
         private void AWeaponIsInEquipmentSlot_(short slot) =>
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1, 1), Session.Character.CharacterId),
                 NoscorePocketType.Equipment, slot);
 
         private void Item_IsIn_Slot_(short vnum, NoscorePocketType pocket, short slot) =>
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(vnum, 1), Session.Character.CharacterId), pocket, slot);
 
         private void AWeaponIsWorn() =>
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1, 1), Session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
 

@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _operation = new SpPerfectionOperation(_random.Object,
+            _operation = new SpPerfectionOperation(World.InventoryService, _random.Object,
                 new SpPerfectionService(), UpgradeMaterials.Catalog());
             _session.Character.Gold = 10_000_000;
         }
@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var inst = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
             inst.Slot = 0;
             inst.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            _session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void AddStones(short vnum)
@@ -214,7 +214,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             inst.Slot = 0;
             inst.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            _session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void Roll(double value) => _random.Setup(r => r.NextDouble()).Returns(value);
@@ -227,7 +227,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Slot = 0,
             });
 
-        private int Count(short vnum) => _session.Character.InventoryService.CountItem(vnum);
+        private int Count(short vnum) => _session.Character.Inventory.CountItem(vnum);
 
         private MsgiPacket Msgi() => _result.OfType<MsgiPacket>().Single();
 

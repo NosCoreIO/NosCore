@@ -341,12 +341,12 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
 
         private void AnItemLiesNextToTheCharacter()
         {
-            var inv = Session.Character.InventoryService.AddItemToPocket(
+            var inv = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(ItemVNum, 1), Session.Character.CharacterId)).NotNull().First();
             var mapItem = Session.Character.MapInstance.PutItem(1, inv.ItemInstance, Session).NotNull();
             MapItemVisualId = mapItem.VisualId;
             DroppedInstanceId = mapItem.ItemInstance.NotNull().Id;
-            Assert.AreEqual(0, Session.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(0, Session.Character.Inventory.CountItem(ItemVNum));
         }
 
         private async Task TheSamePickUpIsSentTwiceConcurrently()
@@ -356,14 +356,14 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         private void TheCharacterHolds_Items(int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(ItemVNum));
 
         private void TheItemIsNoLongerOnTheMap() =>
             Assert.IsNull(Session.Character.MapInstance.TryGetMapItem(MapItemVisualId));
 
         private void TheHeldItemHasANewInstanceId()
         {
-            var held = Session.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == ItemVNum);
+            var held = Session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == ItemVNum);
             Assert.AreNotEqual(DroppedInstanceId, held.ItemInstance.Id);
         }
     }

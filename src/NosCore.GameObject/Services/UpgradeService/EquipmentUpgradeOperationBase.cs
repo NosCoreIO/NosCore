@@ -37,10 +37,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // A worn Amulet of Reinforcement lets a fixed item be upgraded again, spending one of its uses per
 // attempt; a success releases the fixed level. It does not protect against destruction. The amulets
 // for fixed-level weapons and for reinforced equipment do the same for weapons or armour only.
-public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
+public abstract class EquipmentUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random,
         IEquipmentUpgradeService equipmentUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : UpgradeOperation(random)
+    : UpgradeOperation(inventoryService, random)
 {
     // Every player is told of an item reaching this level or above.
     private const byte AnnouncedFrom = 10;
@@ -239,7 +239,7 @@ public abstract class EquipmentUpgradeOperationBase(IRandomProvider random,
 
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx)
     {
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, ctx.Source.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, ctx.Source.ItemInstanceId);
     }
 
     protected override void ApplyFixed(ClientSession session, UpgradeContext ctx)

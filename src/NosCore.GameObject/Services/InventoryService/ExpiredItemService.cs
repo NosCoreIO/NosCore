@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.InventoryService
         public async Task RemoveExpiredAsync(PlayerComponentBundle player)
         {
             var now = clock.GetCurrentInstant();
-            var expired = player.InventoryService.Values
+            var expired = player.Inventory.Values
                 .Where(i => i.ItemInstance.ItemDeleteTime is { } deleteTime && deleteTime <= now)
                 .ToList();
             if (expired.Count == 0)
@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Services.InventoryService
             var worn = false;
             foreach (var item in expired)
             {
-                player.InventoryService.DeleteById(item.ItemInstanceId);
+                player.Inventory.DeleteById(item.ItemInstanceId);
                 if (item.Type == NoscorePocketType.Wear)
                 {
                     worn = true;

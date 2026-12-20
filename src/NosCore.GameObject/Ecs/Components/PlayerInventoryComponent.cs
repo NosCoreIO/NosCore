@@ -16,7 +16,7 @@ using System.Collections.Generic;
 namespace NosCore.GameObject.Ecs.Components;
 
 public record struct PlayerInventoryComponent(
-    IInventoryService InventoryService,
+    Inventory Inventory,
     ConcurrentDictionary<short, CharacterSkill> Skills,
     ConcurrentDictionary<Guid, CharacterQuest> Quests,
     List<QuicklistEntryDto> QuicklistEntries,

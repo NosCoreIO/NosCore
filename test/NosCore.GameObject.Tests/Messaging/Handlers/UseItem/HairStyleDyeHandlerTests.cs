@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var instance = InventoryItemInstance.Create(new ItemInstanceForTest(dyes) { Amount = 1 }, _session.Character.CharacterId);
             instance.Slot = 0;
             instance.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[instance.ItemInstanceId] = instance;
+            _session.Character.Inventory[instance.ItemInstanceId] = instance;
             _dyes = instance;
         }
 
@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(style, _session.Character.GenerateEq().HairStyle);
 
         private void DyesLeftShouldBe_(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(DyesVNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(DyesVNum));
 
         private void TheOnlyPunkAndBombMessageShouldBeSent() =>
             Assert.AreEqual(Game18NConstString.OnlyWithPunkAndBomb,

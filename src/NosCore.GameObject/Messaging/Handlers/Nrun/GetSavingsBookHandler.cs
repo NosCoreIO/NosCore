@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             var character = session.Character;
             if (target is not NpcComponentBundle
                 || itemCatalog.GetItemWithEffect(ItemEffectType.CuarryBankSavingsBook) is not { } savingsBook
-                || character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == savingsBook.VNum))
+                || character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == savingsBook.VNum))
             {
                 return;
             }

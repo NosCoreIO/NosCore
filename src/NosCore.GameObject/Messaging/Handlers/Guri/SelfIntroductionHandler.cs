@@ -13,12 +13,13 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInputReply)]
-    public sealed class SelfIntroductionHandler
+    public sealed class SelfIntroductionHandler(IInventoryService inventoryService)
     {
         // The window the item opens, which the client's reply repeats.
         public const uint TextInputArgument = 2;
@@ -42,7 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var item = character.InventoryService.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Main
+            var item = character.Inventory.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Main
                 && i.ItemInstance.Item.ItemType == ItemType.Special
                 && i.ItemInstance.Item.Effect == ItemEffectType.SelfIntroduction);
             if (item == null)
@@ -57,7 +58,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             character.Biography = introduction;
-            await character.UseUpOneAsync(item);
+            await character.UseUpOneAsync(inventoryService, item);
             await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SelfIntroductionRegistered));
         }
     }

@@ -21,7 +21,7 @@ using NosCore.Packets.Interfaces;
 namespace NosCore.GameObject.Services.TattooSwitchService;
 
 // The new tattoo keeps the old one's level; the crystal's loa pick lands on a random skill of that loa.
-public sealed class TattooSwitchService(IRandomProvider random, ISkillService skillService, List<SkillDto> skills, IClock clock)
+public sealed class TattooSwitchService(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService, List<SkillDto> skills, IClock clock)
     : ITattooSwitchService
 {
     private const byte SkillArgument = 5;
@@ -31,7 +31,7 @@ public sealed class TattooSwitchService(IRandomProvider random, ISkillService sk
     {
         if (character.InExchangeOrShop
             || !character.Skills.TryGetValue(tattooVNum, out var tattoo) || !tattoo.Skill.IsTattoo()
-            || character.InventoryService.Values.Select(i => i.ItemInstance.Item)
+            || character.Inventory.Values.Select(i => i.ItemInstance.Item)
                 .Where(i => i.Effect == ItemFor(type)).MinBy(i => i.VNum) is not { } item)
         {
             return [];
@@ -70,7 +70,7 @@ public sealed class TattooSwitchService(IRandomProvider random, ISkillService sk
         await skillService.RemoveTattooAsync(character, tattoo);
         await skillService.LearnTattooAsync(character, replacement);
         await skillService.SetTattooLevelAsync(character.Skills[replacement.SkillVNum], level);
-        var spent = character.InventoryService.RemoveItemAmountByVNum(item.VNum, 1);
+        var spent = inventoryService.RemoveItemAmountByVNum(character, item.VNum, 1);
         return
         [
             I18NPackets.Msgi(MessageType.Default, Game18NConstString.SwitchedToTattoo, SkillArgument, replacement.SkillVNum),

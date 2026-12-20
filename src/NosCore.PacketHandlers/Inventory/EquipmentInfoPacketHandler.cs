@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.ItemInfoService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Data.Enumerations.Character;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.PacketHandlers.Inventory
 {
@@ -74,7 +75,7 @@ namespace NosCore.PacketHandlers.Inventory
             };
 
             IItemInstance? InPocket(NoscorePocketType pocket, short slot) =>
-                character.InventoryService.LoadBySlotAndType(slot, pocket)?.ItemInstance;
+                character.Inventory.LoadBySlotAndType(slot, pocket)?.ItemInstance;
         }
     }
 }

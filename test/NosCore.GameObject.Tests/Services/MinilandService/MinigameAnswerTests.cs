@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _mailHub.Setup(s => s.GetMails(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<bool>())).ReturnsAsync([]);
             World.Inject(_mailHub.Object);
             _equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            _minigames = new MinigameService(_itemProvider, MinigameRewards,
+            _minigames = new MinigameService(World.InventoryService, _itemProvider, MinigameRewards,
                 World.Clock, new ItemCatalog(MinilandItems), World.Create<ItemDeliveryService>(), World.Create<BuffService>(),
                 _equipment.Object, World.Create<ICardCatalog>(), World.Create<IPassiveSkillService>(), _minilandProvider);
         }
@@ -762,7 +762,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         {
             for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
             {
-                _session.Character.InventoryService.AddItemToPocket(
+                World.InventoryService.AddItemToPocket(_session.Character,
                     InventoryItemInstance.Create(_itemProvider.Create(1271, 1), _session.Character.CharacterId),
                     NoscorePocketType.Main, slot);
             }
@@ -771,7 +771,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private void Level1BoxesShouldBe_(int amount) => Assert.AreEqual(amount, _mapObject.Level1BoxAmount);
 
         private void CharacterHolds_(short vnum) =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, 1), _session.Character.CharacterId));
 
         private Task UsingACoupon() =>
@@ -786,7 +786,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             Assert.AreEqual(expected, _minilandObject.ItemInstance.DurabilityPoint);
 
         private void CharacterShouldHold_Of_(int expected, short vnum) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(vnum));
 
         private void NoCouponsMessageShouldBeSent() =>
             Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == Game18NConstString.NoCoupons));
@@ -806,7 +806,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _minilandObject.Slot = 0;
             if (ownerId == _session.Character.CharacterId)
             {
-                _session.Character.InventoryService[_minilandObject.Id] = _minilandObject;
+                _session.Character.Inventory[_minilandObject.Id] = _minilandObject;
             }
 
             _mapObject = new MapDesignObject
@@ -825,7 +825,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _minilandObject = InventoryItemInstance.Create(item, _session.Character.CharacterId);
             _minilandObject.Type = NoscorePocketType.Miniland;
             _minilandObject.Slot = 0;
-            _session.Character.InventoryService[_minilandObject.Id] = _minilandObject;
+            _session.Character.Inventory[_minilandObject.Id] = _minilandObject;
 
             var mapObject = new MapDesignObject
             {

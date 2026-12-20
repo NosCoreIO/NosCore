@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Services.QuestService.Handlers;
 
 // The NPC takes whatever part of the items the bag holds, so a delivery can be split over several talks.
 [UsedImplicitly]
-public sealed class BringsQuestHandler : HandInQuestHandlerBase
+public sealed class BringsQuestHandler(IInventoryService inventoryService) : HandInQuestHandlerBase(inventoryService)
 {
     public override QuestType QuestType => QuestType.Brings;
 
@@ -32,13 +32,13 @@ public sealed class BringsQuestHandler : HandInQuestHandlerBase
         {
             var vNum = objective.ItemVNum(QuestType).GetValueOrDefault();
             var current = quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId);
-            var given = Math.Min(quest.RequiredAmount(objective) - current, character.InventoryService.CountItem(vNum));
+            var given = Math.Min(quest.RequiredAmount(objective) - current, character.Inventory.CountItem(vNum));
             if (given <= 0)
             {
                 continue;
             }
 
-            pocketChanges.AddRange(character.InventoryService.RemoveItemAmountByVNum(vNum, given));
+            pocketChanges.AddRange(InventoryService.RemoveItemAmountByVNum(character, vNum, given));
             quest.ObjectiveProgress[objective.QuestObjectiveId] = current + given;
             delivered.Add(objective);
         }

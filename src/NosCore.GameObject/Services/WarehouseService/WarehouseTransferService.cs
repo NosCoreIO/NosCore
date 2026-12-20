@@ -35,7 +35,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
-    public class WarehouseTransferService(IWarehouseHub warehouseHub, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
+    public class WarehouseTransferService(IInventoryService inventoryService, IWarehouseHub warehouseHub, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IItemGenerationService itemProvider,
         ISaveService saveService, IItemDeliveryService itemDelivery, IShellOptionService shellOptionService,
         ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock,
@@ -104,7 +104,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         public async Task<IItemInstance?> DepositAsync(ClientSession session, WarehouseSlots warehouse, PocketType pocket,
             short slot, short amount, short warehouseSlot)
         {
-            var inventory = session.Character.InventoryService;
+            var inventory = session.Character.Inventory;
             var source = inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
             if (source?.ItemInstance == null
                 || amount <= 0 || amount > source.ItemInstance.Amount
@@ -218,7 +218,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         {
             var maxAmount = worldConfiguration.Value.MaxItemAmount;
             var moved = (short)Math.Min(amount, maxAmount - stack.Item.Amount);
-            var inventory = session.Character.InventoryService;
+            var inventory = session.Character.Inventory;
             if (moved <= 0 || !inventory.TryConsume(source, moved))
             {
                 return null;
@@ -342,7 +342,7 @@ namespace NosCore.GameObject.Services.WarehouseService
                 return null;
             }
 
-            var added = session.Character.InventoryService.AddItemToPocket(
+            var added = inventoryService.AddItemToPocket(session.Character,
                 InventoryItemInstance.Create(taken, session.Character.CharacterId));
             if (added == null || added.Count == 0)
             {

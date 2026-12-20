@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _session = await World.CreateSessionAsync();
             var itemInfo = new Mock<IItemInfoService>();
             itemInfo.Setup(i => i.GenerateInfo(It.IsAny<IItemInstance>(), It.IsAny<SpecialistLevelBoost>())).Returns(new SlInfoPacket());
-            _handler = new SpPointInitializerHandler(new SpecialistCardService(new SpecialistPointService()),
+            _handler = new SpPointInitializerHandler(World.InventoryService, new SpecialistCardService(new SpecialistPointService()),
                 itemInfo.Object, new Mock<IBattleStatsProvider>().Object, new Mock<IVitalityService>().Object,
                 new Mock<IEquipmentStatsService>().Object);
         }
@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var worn = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
             worn.Type = NoscorePocketType.Wear;
             worn.Slot = (short)EquipmentType.Sp;
-            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            _session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
 
         private void CharacterIsTransformed()
@@ -140,7 +140,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var inv = InventoryItemInstance.Create(potion, _session.Character.CharacterId);
             inv.Type = NoscorePocketType.Main;
             inv.Slot = 0;
-            _session.Character.InventoryService[inv.ItemInstanceId] = inv;
+            _session.Character.Inventory[inv.ItemInstanceId] = inv;
         }
 
         private Task AskingForTheReset() =>
@@ -162,7 +162,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
         private void PotionCountShouldBe_(int amount)
         {
-            Assert.AreEqual(amount, _session.Character.InventoryService.Values
+            Assert.AreEqual(amount, _session.Character.Inventory.Values
                 .Where(i => i.ItemInstance.ItemVNum == PotionVNum).Sum(i => i.ItemInstance.Amount));
         }
 

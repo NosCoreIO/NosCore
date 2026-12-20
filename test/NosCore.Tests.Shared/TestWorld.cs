@@ -191,8 +191,7 @@ namespace NosCore.Tests.Shared
             Fixture.UseReal<GameObject.Services.ExperienceService.ILevelService, GameObject.Services.ExperienceService.LevelService>();
             Fixture.UseReal<GameObject.Services.CharacterService.IClassChangeService, GameObject.Services.CharacterService.ClassChangeService>();
             Fixture.UseReal<GameObject.Services.ShopService.IShopPurchaseService, GameObject.Services.ShopService.ShopPurchaseService>();
-            // A built inventory has no backpack or medal adding slots.
-            Fixture.Inject<Func<IEnumerable<StaticBonusDto>>>(() => []);
+            Fixture.UseReal<IInventoryService, InventoryService>();
             Fixture.UseReal<GameObject.Services.BoxService.IBoxRollService, GameObject.Services.BoxService.BoxRollService>();
             Fixture.UseReal<GameObject.Services.ExperienceService.IExperienceBonusService, GameObject.Services.ExperienceService.ExperienceBonusService>();
             Fixture.UseReal<INpcDialogService, NpcDialogService>();
@@ -328,6 +327,8 @@ namespace NosCore.Tests.Shared
         public NosCoreFixture Fixture { get; }
 
         public T Create<T>() => Fixture.Create<T>();
+
+        public IInventoryService InventoryService => Fixture.Create<IInventoryService>();
 
         /// <summary>
         /// Freezes <typeparamref name="T"/>. A frozen <c>Mock&lt;IDep&gt;</c> also replaces whatever the world
@@ -588,8 +589,7 @@ namespace NosCore.Tests.Shared
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerNetworkComponent(session, session.Channel));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerContextComponent(mapInstance, group, null, Ladders));
             ecs.AddComponent(playerEntity, new GameObject.Ecs.Components.PlayerInventoryComponent(
-                new InventoryService(new ItemCatalog(ItemList), WorldConfiguration, NullLogger<InventoryService>.Instance, TestLocalizers.Log,
-                    () => session.Character.StaticBonusList),
+                new Inventory(),
                 new ConcurrentDictionary<short, GameObject.Services.BattleService.CharacterSkill>(),
                 new ConcurrentDictionary<Guid, GameObject.Services.QuestService.CharacterQuest>(),
                 new List<QuicklistEntryDto>(),

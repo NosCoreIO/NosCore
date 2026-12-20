@@ -25,6 +25,7 @@ using System.Linq;
 using NosCore.Packets.ServerPackets.Inventory;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.NpcDialogService;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -286,7 +287,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private void TheItemsTimeHasStarted()
         {
-            var held = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main);
+            var held = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main);
             Assert.IsNotNull(held);
             held.ItemInstance.ItemDeleteTime = Instant.FromUtc(2030, 1, 1, 0, 0);
         }

@@ -12,10 +12,11 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.UpgradeService;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.SpecialistHolderService;
 
-public sealed class SpecialistHolderService(IItemGenerationService itemProvider) : ISpecialistHolderService
+public sealed class SpecialistHolderService(IInventoryService inventoryService, IItemGenerationService itemProvider) : ISpecialistHolderService
 {
     private const byte PartnerSpecialistHolderSubType = 6;
 
@@ -63,8 +64,8 @@ public sealed class SpecialistHolderService(IItemGenerationService itemProvider)
             return SpecialistStoreOutcome.Ignored;
         }
 
-        var cardItem = character.InventoryService.LoadBySlotAndType(cardSlot, NoscorePocketType.Equipment);
-        var holderItem = character.InventoryService.LoadBySlotAndType(holderSlot, NoscorePocketType.Equipment);
+        var cardItem = character.Inventory.LoadBySlotAndType(cardSlot, NoscorePocketType.Equipment);
+        var holderItem = character.Inventory.LoadBySlotAndType(holderSlot, NoscorePocketType.Equipment);
         if (cardItem?.ItemInstance is not SpecialistInstance card
             || holderItem == null
             || !IsSpecialistHolder(holderItem.ItemInstance)
@@ -79,7 +80,7 @@ public sealed class SpecialistHolderService(IItemGenerationService itemProvider)
         }
 
         Store(card, holder);
-        var remaining = character.InventoryService.RemoveItemAmountFromInventory(1, cardItem.ItemInstanceId);
+        var remaining = inventoryService.RemoveItemAmountFromInventory(character, 1, cardItem.ItemInstanceId);
         return new SpecialistStored(cardItem, remaining, holderItem);
     }
 

@@ -719,7 +719,7 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         {
             foreach (var player in Side(team))
             {
-                Assert.AreEqual(amount, (short)player.Character.InventoryService.Values
+                Assert.AreEqual(amount, (short)player.Character.Inventory.Values
                     .Where(i => i.ItemInstance.ItemVNum == vNum).Sum(i => i.ItemInstance.Amount));
             }
         }

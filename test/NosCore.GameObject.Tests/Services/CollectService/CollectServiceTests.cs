@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
             catalog.Setup(c => c.GetDrops(ObjectVNum)).Returns(new List<DropDto> { _drop });
             catalog.Setup(c => c.GetDrops(It.Is<short>(v => v != ObjectVNum))).Returns(new List<DropDto>());
             _gameEvents = new Mock<IGameEventDispatcher>();
-            _service = new GameObject.Services.CollectService.CollectService(catalog.Object,
+            _service = new GameObject.Services.CollectService.CollectService(World.InventoryService, catalog.Object,
                 World.GenerateItemProvider(), World.Clock, _gameEvents.Object, (_quests = new Mock<IQuestService>()).Object,
                 (_random = new Mock<IRandomProvider>()).Object, World.Create<ItemDeliveryService>());
         }
@@ -148,11 +148,11 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         private void ThePlayerHas_Bottles(int amount) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(BottleVNum, (short)amount), _session.Character.CharacterId));
 
         private void ThePlayerShouldHave_Bottles(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(BottleVNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(BottleVNum));
 
         private void TheHarvestFails()
         {
@@ -223,7 +223,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         private void TheObjectGives_OfTheItem(int amount) => _drop.Amount = amount;
 
         private void ThePlayerAlreadyHas_OfTheItem(int amount) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(ItemVNum, (short)amount), _session.Character.CharacterId));
 
         private void TheBagShouldBeShownWithStacksOf_(int[] amounts) =>
@@ -375,7 +375,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
         }
 
         private void ThePlayerAlreadyHasOneOfTheItem() =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(ItemVNum, 1), _session.Character.CharacterId));
 
         private void TheReceivedMessageShouldSay_(int amount)
@@ -386,7 +386,7 @@ namespace NosCore.GameObject.Tests.Services.CollectService
 
         private void ThePlayerShouldHave_OfTheItem(int amount)
         {
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(ItemVNum));
         }
 
         private void TheReceivedItemShouldBeAnnouncedInTheMiddleOfTheScreen()

@@ -190,7 +190,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
                 }, character.CharacterId);
             costume.Slot = (short)EquipmentType.CostumeSuit;
             costume.Type = NoscorePocketType.Wear;
-            character.InventoryService[costume.ItemInstanceId] = costume;
+            character.Inventory[costume.ItemInstanceId] = costume;
 
             Assert.AreEqual(14, SpeedCalculationService.CalculateSpeed(character));
         }
@@ -220,7 +220,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
                 }, character.CharacterId);
             robe.Slot = (short)EquipmentType.CostumeSuit;
             robe.Type = NoscorePocketType.Wear;
-            character.InventoryService[robe.ItemInstanceId] = robe;
+            character.Inventory[robe.ItemInstanceId] = robe;
 
             Assert.AreEqual(expected, SpeedCalculationService.CalculateSpeed(character));
         }
@@ -241,7 +241,7 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
             var sp = InventoryItemInstance.Create(new SpecialistInstance(item) { Amount = 1, ItemVNum = 903 }, character.CharacterId);
             sp.Slot = (short)EquipmentType.Sp;
             sp.Type = NoscorePocketType.Wear;
-            character.InventoryService[sp.ItemInstanceId] = sp;
+            character.Inventory[sp.ItemInstanceId] = sp;
             character.UseSp = transformed;
 
             Assert.AreEqual(expected, SpeedCalculationService.CalculateSpeed(character));

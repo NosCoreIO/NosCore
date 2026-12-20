@@ -1158,7 +1158,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private async Task Player_UsesTheSealAsync(int player)
         {
             var character = _players[player].Character;
-            var seal = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            var seal = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(Seal, 1), character.CharacterId)).NotNull().First();
             await _raids.OpenAsync(_players[player], seal);
         }
@@ -1175,7 +1175,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private async Task Player_UsesTheHardcoreSealAsync(int player)
         {
             var character = _players[player].Character;
-            var seal = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            var seal = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(HardcoreSeal, 1), character.CharacterId)).NotNull().First();
             await _raids.OpenAsync(_players[player], seal);
         }
@@ -1244,7 +1244,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         private void Player_StillHasTheSeal(int player) =>
-            Assert.AreEqual(1, _players[player].Character.InventoryService.CountItem(Seal));
+            Assert.AreEqual(1, _players[player].Character.Inventory.CountItem(Seal));
 
         private void TheLeaderSaidInTheChat_(Game18NConstString message) =>
             Assert.IsTrue(Leader.LastPackets.OfType<SayiPacket>().Any(s => s.Message == message));
@@ -2033,14 +2033,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_WearsTheAmulet(int player)
         {
             var character = _players[player].Character;
-            var amulet = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            var amulet = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(Amulet, 1), character.CharacterId)).NotNull().First();
             amulet.Type = NoscorePocketType.Wear;
             amulet.Slot = (short)EquipmentType.Amulet;
         }
 
         private void Player_TakesOffTheAmulet(int player) =>
-            _players[player].Character.InventoryService.DeleteFromTypeAndSlot(NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+            World.InventoryService.DeleteFromTypeAndSlot(_players[player].Character, NoscorePocketType.Wear, (short)EquipmentType.Amulet);
 
         private void Player_WasToldTheAmuletIsNeeded(int player) =>
             Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == Game18NConstString.GlacerusAmuletNeeded));
@@ -2048,10 +2048,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_HasNoRaid(int player) => Assert.IsNull(_players[player].Character.Group.Raid);
 
         private void TheSealIsKept() =>
-            Assert.AreEqual(1, Leader.Character.InventoryService.CountItem(Seal));
+            Assert.AreEqual(1, Leader.Character.Inventory.CountItem(Seal));
 
         private void TheSealIsUsedUp() =>
-            Assert.AreEqual(0, Leader.Character.InventoryService.CountItem(Seal));
+            Assert.AreEqual(0, Leader.Character.Inventory.CountItem(Seal));
 
         private void Player_IsInTheTeam(int player) =>
             Assert.AreSame(Team, _players[player].Character.Group);
@@ -2147,10 +2147,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.IsFalse(_players[player].LastPackets.OfType<SayiPacket>().Any(s => s.Message == Game18NConstString.RaidBoxReceived));
 
         private void Player_Holds_Certificates_(int player, int amount) =>
-            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Certificate));
+            Assert.AreEqual(amount, _players[player].Character.Inventory.CountItem(Certificate));
 
         private void Player_Holds_Boxes_(int player, short amount) =>
-            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));
+            Assert.AreEqual(amount, _players[player].Character.Inventory.CountItem(Box));
 
         private async Task ATeamGrowsBy_Async(int player)
         {
@@ -2175,14 +2175,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             foreach (var player in _players.Take(2))
             {
-                Assert.AreEqual(BoxesWon, player.Character.InventoryService.CountItem(Box));
+                Assert.AreEqual(BoxesWon, player.Character.Inventory.CountItem(Box));
             }
         }
 
         private void Player_Holds_Boxes(int player, int amount)
         {
             var character = _players[player].Character;
-            character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(Box, (short)amount), character.CharacterId));
         }
 
@@ -2232,10 +2232,10 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             _random.Setup(r => r.Next(0, 100)).Returns(roll);
 
         private void Player_Holds_BoxesInAll(int player, int amount) =>
-            Assert.AreEqual(amount, _players[player].Character.InventoryService.CountItem(Box));
+            Assert.AreEqual(amount, _players[player].Character.Inventory.CountItem(Box));
 
         private void NobodyHasTheBox() =>
-            Assert.IsTrue(_players.All(s => s.Character.InventoryService.CountItem(Box) == 0));
+            Assert.IsTrue(_players.All(s => s.Character.Inventory.CountItem(Box) == 0));
 
         private void TheTeamIsDissolved()
         {
@@ -2252,14 +2252,14 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             await Player_UsesTheSealAsync(0);
 
             Player_WasTold_(0, Game18NConstString.AlreadyInRaid);
-            Assert.AreEqual(1, Leader.Character.InventoryService.CountItem(Seal));
+            Assert.AreEqual(1, Leader.Character.Inventory.CountItem(Seal));
         }
 
         [TestMethod]
         public async Task AnItemThatSealsNoRaidOpensNothing()
         {
             var character = _players[0].Character;
-            var notASeal = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            var notASeal = World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(Box, 1), character.CharacterId)).NotNull().First();
 
             await _raids.OpenAsync(_players[0], notASeal);
@@ -2447,7 +2447,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             var character = _players[player].Character;
             for (short slot = 0; slot < 200; slot++)
             {
-                character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.InventoryService.AddItemToPocket(character, InventoryItemInstance.Create(
                     World.GenerateItemProvider().Create(Seal, 999), character.CharacterId), NoscorePocketType.Main, slot);
             }
         }

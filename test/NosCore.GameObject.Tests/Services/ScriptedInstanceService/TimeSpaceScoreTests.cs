@@ -516,7 +516,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ThrowsAsync(new InvalidOperationException());
         }
 
-        private void TheStoneShouldBeTaken() => Assert.AreEqual(0, _session.Character.InventoryService.CountItem(Stone));
+        private void TheStoneShouldBeTaken() => Assert.AreEqual(0, _session.Character.Inventory.CountItem(Stone));
 
         private void TheClearShouldBeRecordedOnce() =>
             _gameEvents.Verify(e => e.RaiseAsync(It.IsAny<ScriptedInstanceSucceededEvent>()), Times.Once);
@@ -598,7 +598,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             }, _session.Character.CharacterId);
             stone.Slot = 0;
             stone.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[stone.ItemInstanceId] = stone;
+            _session.Character.Inventory[stone.ItemInstanceId] = stone;
             return ATimeSpaceAsync(true, stone: Stone);
         }
 

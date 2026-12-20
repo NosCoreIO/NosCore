@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SoulRevival)]
-    public sealed class SoulRevivalHandler(IOptions<WorldConfiguration> worldConfiguration)
+    public sealed class SoulRevivalHandler(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var card = character.InventoryService.LoadBySlotAndType(targetSlot, (NoscorePocketType)targetType);
+            var card = character.Inventory.LoadBySlotAndType(targetSlot, (NoscorePocketType)targetType);
             if (card?.ItemInstance is not SpecialistInstance specialist
                 || specialist.Rare != SpUpgradeOperationBase.DestroyedSoulRare)
             {
@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             specialist.Rare = 0;
-            await character.UseUpOneAsync(stone);
+            await character.UseUpOneAsync(inventoryService, stone);
             await session.SendPacketAsync(card.GeneratePocketChange(card.Type.ToPocketType(), card.Slot));
 
             character.AddSpPoints(stone.ItemInstance.Item.EffectValue, worldConfiguration);

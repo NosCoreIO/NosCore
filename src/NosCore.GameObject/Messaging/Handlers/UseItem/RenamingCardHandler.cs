@@ -18,7 +18,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.RenamingCard)]
-    public sealed class RenamingCardHandler
+    public sealed class RenamingCardHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             character.ShouldRename = true;
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ToChangeYourCharacterNameYouHaveToLogoutAndGoBackToInitial));
         }
     }

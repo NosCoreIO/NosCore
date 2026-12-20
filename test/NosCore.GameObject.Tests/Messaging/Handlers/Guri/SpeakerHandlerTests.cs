@@ -137,10 +137,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private void TheSpeakerItemIsStillThere() =>
-            Assert.IsNotNull(_speaker.Character.InventoryService.LoadBySlotAndType(SpeakerSlot, NoscorePocketType.Etc));
+            Assert.IsNotNull(_speaker.Character.Inventory.LoadBySlotAndType(SpeakerSlot, NoscorePocketType.Etc));
 
         private void TheSpeakerItemIsUsedUp() =>
-            Assert.IsNull(_speaker.Character.InventoryService.LoadBySlotAndType(SpeakerSlot, NoscorePocketType.Etc));
+            Assert.IsNull(_speaker.Character.Inventory.LoadBySlotAndType(SpeakerSlot, NoscorePocketType.Etc));
 
         private void NoSpeakerWindowIsOpen() =>
             Assert.IsNull(_speaker.Character.OpenSpeakerSlot);
@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var inventoryItem = InventoryItemInstance.Create(instance, _speaker.Character.CharacterId);
             inventoryItem.Slot = SpeakerSlot;
             inventoryItem.Type = NoscorePocketType.Etc;
-            _speaker.Character.InventoryService[inventoryItem.ItemInstanceId] = inventoryItem;
+            _speaker.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
         }
 
         private void ListenerBlocksHeroChat() => _listener.Character.HeroChatBlocked = true;
@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var inventoryItem = InventoryItemInstance.Create(instance, _speaker.Character.CharacterId);
             inventoryItem.Slot = LinkedSlot;
             inventoryItem.Type = NoscorePocketType.Etc;
-            _speaker.Character.InventoryService[inventoryItem.ItemInstanceId] = inventoryItem;
+            _speaker.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
         }
 
         private Task SpeakerIsUsedWithTheLinkedItem()

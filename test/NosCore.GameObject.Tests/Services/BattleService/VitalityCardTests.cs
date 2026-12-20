@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void WearHatWith(params BCardDto[] effects)
         {
             var items = World.CreateItemGenerator(Catalog);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(items.Create(HatVnum, 1), _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.Hat);
             Service(effects).Refresh(_session.Character);

@@ -48,7 +48,7 @@ public sealed class EquipmentStatsService(
             return EquipmentStats.None;
         }
 
-        var inventory = character.InventoryService;
+        var inventory = character.Inventory;
         if (inventory == null)
         {
             return EquipmentStats.None;
@@ -278,7 +278,7 @@ public sealed class EquipmentStatsService(
 
     // Weapon shells and the effects of any worn piece both raise the card's skill points.
     public SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character) =>
-        SpecialistLevelBoost(character, character.InventoryService?.LoadWornBySlot() ?? []);
+        SpecialistLevelBoost(character, character.Inventory?.LoadWornBySlot() ?? []);
 
     private SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character, InventoryItemInstance?[] worn)
     {

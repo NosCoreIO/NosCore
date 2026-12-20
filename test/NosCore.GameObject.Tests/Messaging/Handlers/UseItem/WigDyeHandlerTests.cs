@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var instance = InventoryItemInstance.Create(new ItemInstanceForTest(item) { Amount = 1 }, _session.Character.CharacterId);
             instance.Slot = slot;
             instance.Type = pocket;
-            _session.Character.InventoryService[instance.ItemInstanceId] = instance;
+            _session.Character.Inventory[instance.ItemInstanceId] = instance;
             return instance;
         }
 
@@ -139,7 +139,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheColourShouldBeRolledAmong_(int colours) => Assert.AreEqual(colours, _rolledMax);
 
         private void BombsLeftShouldBe_(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(BombVNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(BombVNum));
 
         private void TheNotWearingMessageShouldBeSent() =>
             Assert.AreEqual(Game18NConstString.YouAreNotWearingItem,

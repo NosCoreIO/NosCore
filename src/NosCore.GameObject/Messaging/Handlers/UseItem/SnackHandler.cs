@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Snack)]
-    public sealed class SnackHandler(IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
+    public sealed class SnackHandler(IInventoryService inventoryService, IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
     {
         // Not a ceiling on a tick: it only turns away another snack while earlier ones still digest.
         public const int SnackLimit = 300;
@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }
 }

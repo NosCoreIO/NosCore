@@ -20,7 +20,7 @@ using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.Services.EquipmentService
 {
-    public class UnequipService(IVitalityService vitalityService,
+    public class UnequipService(IInventoryService inventoryService, IVitalityService vitalityService,
             IBattleStatsProvider battleStatsProvider,
             IGameEventDispatcher gameEvents,
             ISpecialistTransformationService specialistTransformationService,
@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Services.EquipmentService
         public async Task TakeOffAsync(ClientSession clientSession, EquipmentType slot)
         {
             var inventory =
-                clientSession.Character.InventoryService.LoadBySlotAndType((short)slot,
+                clientSession.Character.Inventory.LoadBySlotAndType((short)slot,
                     NoscorePocketType.Wear);
             if (inventory == null)
             {
@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Services.EquipmentService
                 return;
             }
 
-            var inv = clientSession.Character.InventoryService.MoveInPocket((short)slot,
+            var inv = inventoryService.MoveInPocket(clientSession.Character, (short)slot,
                 NoscorePocketType.Wear, NoscorePocketType.Equipment);
 
             if (inv == null)

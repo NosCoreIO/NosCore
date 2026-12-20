@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 new IdService<Mate>(1), World.Create<MateStatsService>(), NullLogger<MateServiceImpl>.Instance, TestLocalizers.Log,
                 new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
             World.Inject<NosCore.GameObject.Services.MateService.IMateStatsService>(World.Create<MateStatsService>());
-            _handler = new MateItemHandler(mateService, World.Create<MateStatsService>(),
+            _handler = new MateItemHandler(World.InventoryService, mateService, World.Create<MateStatsService>(),
                 World.Create<NosCore.GameObject.Services.MateService.MateProgressionService>(),
                 World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
@@ -461,7 +461,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private InventoryItemInstance Wearing(NoscorePocketType pocket)
@@ -471,7 +471,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var gear = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             gear.Slot = (short)EquipmentType.MainWeapon;
             gear.Type = pocket;
-            _session.Character.InventoryService[gear.ItemInstanceId] = gear;
+            _session.Character.Inventory[gear.ItemInstanceId] = gear;
             return gear;
         }
 
@@ -488,7 +488,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 Parameter = 0
             }));
 
-        private int Remaining() => _session.Character.InventoryService.CountItem(ItemVNum);
+        private int Remaining() => _session.Character.Inventory.CountItem(ItemVNum);
 
         private Game18NConstString? LastMessage() =>
             _session.LastPackets.OfType<MsgiPacket>().LastOrDefault()?.Message;

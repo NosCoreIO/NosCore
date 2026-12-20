@@ -30,7 +30,7 @@ public interface IItemGrantService
     ItemGrantResult Grant(PlayerComponentBundle character, short vnum, short? designOrAmount, byte? upgrade);
 }
 
-public sealed class ItemGrantService(ILogger<ItemGrantService> logger, IItemCatalog itemCatalog,
+public sealed class ItemGrantService(IInventoryService inventoryService, ILogger<ItemGrantService> logger, IItemCatalog itemCatalog,
         IOptions<WorldConfiguration> worldConfiguration, IItemGenerationService itemProvider,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRarityPointService rarityPoints, IRandomProvider random)
     : IItemGrantService
@@ -100,7 +100,7 @@ public sealed class ItemGrantService(ILogger<ItemGrantService> logger, IItemCata
                 ? worldConfiguration.Value.MaxItemAmount : designOrAmount.Value;
         }
 
-        var inv = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemProvider.Create(
+        var inv = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(itemProvider.Create(
             vnum, amount, rare, upgrade, design), character.CharacterId));
 
         if (inv == null || inv.Count <= 0)
@@ -109,7 +109,7 @@ public sealed class ItemGrantService(ILogger<ItemGrantService> logger, IItemCata
         }
 
         var firstItem = inv[0];
-        if (character.InventoryService.LoadBySlotAndType(firstItem.Slot, firstItem.Type)?.ItemInstance
+        if (character.Inventory.LoadBySlotAndType(firstItem.Slot, firstItem.Type)?.ItemInstance
             is WearableInstance wearable)
         {
             switch (wearable.Item.EquipmentSlot)

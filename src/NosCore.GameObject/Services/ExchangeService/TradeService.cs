@@ -294,7 +294,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 {
                     var item = value == null || value.Amount <= 0 || value.Slot < 0 || !TradablePockets.Contains(value.PocketType)
                         ? null
-                        : character.InventoryService.LoadBySlotAndType(value.Slot, (NoscorePocketType)value.PocketType);
+                        : character.Inventory.LoadBySlotAndType(value.Slot, (NoscorePocketType)value.PocketType);
 
                     if ((value == null) || (item == null) || (item.ItemInstance.Amount < value.Amount) || offer.ContainsKey(item))
                     {

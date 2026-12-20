@@ -25,9 +25,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 
 // The first costume keeps its effects and takes on the look of the second, which is destroyed.
 [UsedImplicitly]
-public sealed class CostumeFusionOperation(IRandomProvider random,
+public sealed class CostumeFusionOperation(IInventoryService inventoryService, IRandomProvider random,
         List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials)
-    : UpgradeOperation(random), IItemOpenedUpgradeOperation
+    : UpgradeOperation(inventoryService, random), IItemOpenedUpgradeOperation
 {
     public override UpgradePacketType Kind => UpgradePacketType.FusionItem;
 
@@ -65,7 +65,7 @@ public sealed class CostumeFusionOperation(IRandomProvider random,
 
     protected override UpgradeContext? TryPrepareContext(ClientSession session, UpgradePacket packet)
     {
-        var inventory = session.Character.InventoryService;
+        var inventory = session.Character.Inventory;
         if (LoadPair(session, packet) is null
             || packet.Slot2 is not { } slot2 || packet.InventoryType2 is not { } type2
             || LoadSource(session, packet) is not { } source
@@ -93,7 +93,7 @@ public sealed class CostumeFusionOperation(IRandomProvider random,
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx) { }
 
     protected override void ConsumeFixedSlots(ClientSession session, UpgradeContext ctx) =>
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, ctx.RequiredTarget.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, ctx.RequiredTarget.ItemInstanceId);
 
     protected override IEnumerable<IPacket> BuildPocketRefresh(UpgradeContext ctx, UpgradeOutcome outcome)
     {
@@ -110,7 +110,7 @@ public sealed class CostumeFusionOperation(IRandomProvider random,
             return null;
         }
 
-        var inventory = session.Character.InventoryService;
+        var inventory = session.Character.Inventory;
         var effects = LoadSource(session, packet);
         var design = inventory.LoadBySlotAndType(designSlot, (NoscorePocketType)designPocket);
         if (effects?.ItemInstance is not WearableInstance e || design?.ItemInstance is not WearableInstance d

@@ -15,12 +15,13 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInputReply)]
-    public sealed class SpeechBubbleHandler(IClock clock)
+    public sealed class SpeechBubbleHandler(IInventoryService inventoryService, IClock clock)
     {
         // The window the bubble opens, which the client's reply repeats.
         public const uint TextInputArgument = 4;
@@ -36,7 +37,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var character = evt.ClientSession.Character;
-            var bubble = character.InventoryService.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Etc
+            var bubble = character.Inventory.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Etc
                 && i.ItemInstance.Item.ItemType == ItemType.Magical
                 && i.ItemInstance.Item.Effect == ItemEffectType.SpeechBubble);
             if (bubble == null)
@@ -47,7 +48,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             character.SpeechBubble = packet.Value;
             character.SpeechBubbleExpiresAt = clock.GetCurrentInstant()
                 + Duration.FromMinutes(bubble.ItemInstance.Item.EffectValue);
-            await character.UseUpOneAsync(bubble);
+            await character.UseUpOneAsync(inventoryService, bubble);
             await character.SendPacketAsync(new BubbleReplyPacket { Message = packet.Value });
         }
     }

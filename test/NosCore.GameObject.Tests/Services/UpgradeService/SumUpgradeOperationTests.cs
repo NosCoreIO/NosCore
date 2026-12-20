@@ -176,7 +176,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void SourceAtUpgrade_AndTargetAtUpgrade_(byte sourceUpgrade, byte targetUpgrade)
         {
-            var inv = _session.Character.InventoryService;
+            var inv = _session.Character.Inventory;
             _source = MakeWearableInstance(slot: 0, ArmorVNum, upgrade: sourceUpgrade, EquipmentType.Boots);
             _target = MakeWearableInstance(slot: 1, ArmorVNum, upgrade: targetUpgrade, EquipmentType.Boots);
             inv[_source.ItemInstanceId] = _source;
@@ -185,7 +185,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void SourceAndTargetArmorWearablesArePlaced()
         {
-            var inv = _session.Character.InventoryService;
+            var inv = _session.Character.Inventory;
             _source = MakeWearableInstance(slot: 0, ArmorVNum, upgrade: 0, EquipmentType.Armor);
             _target = MakeWearableInstance(slot: 1, ArmorVNum, upgrade: 0, EquipmentType.Armor);
             inv[_source.ItemInstanceId] = _source;
@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void SourceBootsAndTargetGlovesArePlaced()
         {
-            var inv = _session.Character.InventoryService;
+            var inv = _session.Character.Inventory;
             _source = MakeWearableInstance(slot: 0, ArmorVNum, upgrade: 0, EquipmentType.Boots);
             _target = MakeWearableInstance(slot: 1, ArmorVNum, upgrade: 0, EquipmentType.Gloves);
             inv[_source.ItemInstanceId] = _source;
@@ -203,7 +203,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void TargetWithInstanceResistance_AndBaseItemResistance_(short instance, short baseItem)
         {
-            var inv = _session.Character.InventoryService;
+            var inv = _session.Character.Inventory;
             _source = MakeWearableInstance(slot: 0, ArmorVNum, upgrade: 0, EquipmentType.Boots);
             _target = MakeWearableInstance(slot: 1, ArmorVNum, upgrade: 0, EquipmentType.Boots);
             ((WearableInstance)_target.ItemInstance).FireResistance = instance;
@@ -219,7 +219,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             sand.Slot = 0;
             sand.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[sand.ItemInstanceId] = sand;
+            _session.Character.Inventory[sand.ItemInstanceId] = sand;
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;
@@ -245,28 +245,28 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         // --- Thens ---
 
         private void SourceUpgradeShouldBe_(byte expected) =>
-            Assert.AreEqual(expected, ((WearableInstance)_session.Character.InventoryService
+            Assert.AreEqual(expected, ((WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance).Upgrade);
 
         private void SourceFireResistanceShouldBe_(short expected) =>
-            Assert.AreEqual(expected, ((WearableInstance)_session.Character.InventoryService
+            Assert.AreEqual(expected, ((WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance).FireResistance);
 
         private void TargetSlotShouldBeEmpty() =>
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Equipment));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Equipment));
 
         private void SourceSlotShouldBeEmpty() =>
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment));
 
         private void SourceSlotShouldStillHoldOriginalSourceItem() =>
             Assert.AreEqual(_source.ItemInstanceId,
-                _session.Character.InventoryService
+                _session.Character.Inventory
                     .LoadBySlotAndType(0, NoscorePocketType.Equipment)?.ItemInstanceId);
 
         private void SandShouldHaveBeenConsumed() => SandShouldHaveBeenConsumed_(1);
 
         private void SandShouldHaveBeenConsumed_(short amount) =>
-            Assert.AreEqual(99 - amount, _session.Character.InventoryService.CountItem(SandVNum));
+            Assert.AreEqual(99 - amount, _session.Character.Inventory.CountItem(SandVNum));
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 

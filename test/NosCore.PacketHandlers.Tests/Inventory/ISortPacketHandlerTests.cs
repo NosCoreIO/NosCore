@@ -81,7 +81,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void MainPocketHasAnItemInItsLastSlot()
         {
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1012, 7), Session.Character.CharacterId),
                 NoscorePocketType.Main, 1);
         }
@@ -107,7 +107,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void ItemShouldBeInSlot_(int slot) =>
             Assert.AreEqual((short)1012,
-                Session.Character.InventoryService.LoadBySlotAndType((short)slot, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
+                Session.Character.Inventory.LoadBySlotAndType((short)slot, NoscorePocketType.Main)?.ItemInstance.ItemVNum);
 
         private void NoPocketShouldBeSent() =>
             Assert.IsFalse(Session.LastPackets.Any(p => p is InvPacket or IvnPacket));

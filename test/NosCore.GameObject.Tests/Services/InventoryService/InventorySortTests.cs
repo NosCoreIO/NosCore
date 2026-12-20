@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private TestWorld World;
         private ClientSession Session;
         private IItemGenerationService ItemProvider;
-        private IInventoryService Inventory => Session.Character.InventoryService;
+        private Inventory Inventory => Session.Character.Inventory;
         private readonly List<Guid> Added = [];
 
         [TestInitialize]
@@ -149,7 +149,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private void Add(short vnum, short amount, NoscorePocketType pocket, short? slot)
         {
             var item = InventoryItemInstance.Create(ItemProvider.Create(vnum, amount), Session.Character.CharacterId);
-            Inventory.AddItemToPocket(item, pocket, slot);
+            World.InventoryService.AddItemToPocket(Session.Character, item, pocket, slot);
             Added.Add(item.ItemInstanceId);
         }
 
@@ -194,14 +194,14 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(902, 1, NoscorePocketType.Specialist, 4);
         }
 
-        private void Sorting_(NoscorePocketType pocket) => Inventory.SortPocket(pocket);
+        private void Sorting_(NoscorePocketType pocket) => World.InventoryService.SortPocket(Session.Character, pocket);
 
         private async Task SortingWhileOtherItemsArrive()
         {
             var arriving = Enumerable.Range(0, 20).Select(_ => Task.Run(() =>
             {
                 var item = InventoryItemInstance.Create(ItemProvider.Create(5, 1), Session.Character.CharacterId);
-                if (Inventory.AddItemToPocket(item, NoscorePocketType.Equipment)?.Contains(item) == true)
+                if (World.InventoryService.AddItemToPocket(Session.Character, item, NoscorePocketType.Equipment)?.Contains(item) == true)
                 {
                     lock (Added)
                     {
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 }
             }));
             var sorting = Enumerable.Range(0, 20)
-                .Select(_ => Task.Run(() => Inventory.SortPocket(NoscorePocketType.Equipment)));
+                .Select(_ => Task.Run(() => World.InventoryService.SortPocket(Session.Character, NoscorePocketType.Equipment)));
             await Task.WhenAll(arriving.Concat(sorting));
         }
 

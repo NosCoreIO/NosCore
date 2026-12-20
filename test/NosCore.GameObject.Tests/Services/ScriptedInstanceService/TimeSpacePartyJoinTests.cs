@@ -218,7 +218,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private void TheMemberCarries_Seeds(int amount) =>
-            _member.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_member.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(SeedOfPower, (short)amount), _member.Character.CharacterId));
 
         private Task TheMemberOpensTheStone() => World.Create<TimeSpaceEntryService>().ShowAsync(_member, _entrance);
@@ -247,7 +247,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             _mapChange.Verify(m => m.ChangeMapInstanceAsync(_member, _firstRoom.MapInstanceId, 10, 8), Times.Exactly(times));
 
         private void TheMemberShouldCarry_Seeds(int amount) =>
-            Assert.AreEqual(amount, _member.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(amount, _member.Character.Inventory.CountItem(SeedOfPower));
 
         private void TheMemberShouldBeToldTwoSeedsWereUsed() =>
             PacketAssert.AreEqual(_member.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2, SeedOfPower, (short)2),

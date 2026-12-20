@@ -110,7 +110,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 holder.SlDamage = 55;
             }
 
-            _holder = Session.Character.InventoryService.AddItemToPocket(
+            _holder = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(holder, Session.Character.CharacterId),
                 NoscorePocketType.Equipment, HolderSlot).NotNull().Single();
         }
@@ -124,7 +124,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                     continue;
                 }
 
-                Session.Character.InventoryService.AddItemToPocket(
+                World.InventoryService.AddItemToPocket(Session.Character,
                     InventoryItemInstance.Create(ItemProvider.Create(1, 1), Session.Character.CharacterId),
                     NoscorePocketType.Equipment, slot);
             }
@@ -146,11 +146,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void ExactlyOneCardIsInTheBag() =>
-            Assert.AreEqual(1, Session.Character.InventoryService.Values.Select(i => i.ItemInstance)
+            Assert.AreEqual(1, Session.Character.Inventory.Values.Select(i => i.ItemInstance)
                 .OfType<SpecialistInstance>().Count(i => i.ItemVNum == CardVNum));
 
         private SpecialistInstance? Card() =>
-            Session.Character.InventoryService.Values.Select(i => i.ItemInstance).OfType<SpecialistInstance>()
+            Session.Character.Inventory.Values.Select(i => i.ItemInstance).OfType<SpecialistInstance>()
                 .FirstOrDefault(i => i.ItemVNum == CardVNum);
 
         private void TheHolderWindowOpens()
@@ -162,10 +162,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void TheHolderIsStillInTheBag() =>
-            Assert.IsTrue(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
+            Assert.IsTrue(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
 
         private void TheHolderIsGone() =>
-            Assert.IsFalse(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
 
         private void NoCardWasCreated() => Assert.IsNull(Card());
 

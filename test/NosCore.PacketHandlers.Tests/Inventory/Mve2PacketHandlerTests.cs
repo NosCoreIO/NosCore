@@ -76,7 +76,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             World.ItemList.Add(new Item { Type = NoscorePocketType.Mount, ItemType = ItemType.Special, VNum = Kangaroo });
             World.Inject<IItemCatalog>(new ItemCatalog(World.ItemList));
             var mount = World.GenerateItemProvider().Create(Kangaroo, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(mount, Session.Character.CharacterId), NoscorePocketType.Mount, (short)slot);
         }
 
@@ -87,7 +87,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         private void TheMountShouldBeInSlot_OfThe_Pocket(int slot, NoscorePocketType pocket) =>
-            Assert.AreEqual(Kangaroo, Session.Character.InventoryService.LoadBySlotAndType((short)slot, pocket)?.ItemInstance.ItemVNum);
+            Assert.AreEqual(Kangaroo, Session.Character.Inventory.LoadBySlotAndType((short)slot, pocket)?.ItemInstance.ItemVNum);
 
         private void TheSlotsShouldBeSentAs_(string expected) =>
             Assert.AreEqual(expected, string.Join(", ", Session.LastPackets.OfType<IvnPacket>().Select(p =>

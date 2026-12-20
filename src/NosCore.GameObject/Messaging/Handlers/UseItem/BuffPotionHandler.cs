@@ -12,13 +12,14 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.BuffPotions)]
     [OnItemEffect(ItemEffectType.EreniasBlessing)]
-    public sealed class BuffPotionHandler(IBuffService buffService, ICardCatalog cardCatalog, IVitalityService vitalityService)
+    public sealed class BuffPotionHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog, IVitalityService vitalityService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -31,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await buffService.InflictCardsAsync(character, character, cardCatalog.GetItemBCards(item.VNum));
             await vitalityService.RefreshAndNotifyAsync(character);
         }

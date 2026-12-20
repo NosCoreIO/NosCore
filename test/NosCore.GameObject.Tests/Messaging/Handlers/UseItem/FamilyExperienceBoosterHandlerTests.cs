@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void TheItemHasAnotherEffect() => _item.ItemInstance.Item.Effect = ItemEffectType.Teleport;
@@ -129,7 +129,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsFalse(_session.Character.HasFamilyExperienceBooster);
 
         private void TheBoosterShouldBeUsedUp() =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(BoosterVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(BoosterVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
         {

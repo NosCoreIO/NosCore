@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void Wear(EquipmentType slot, short vnum)
         {
             var item = _items.Create(vnum, 1);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(item, _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)slot);
         }
@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Hp = _session.Character.MaxHp;
             var full = _session.Character.Hp;
 
-            _session.Character.InventoryService.Clear();
+            _session.Character.Inventory.Clear();
             _service.Refresh(_session.Character);
 
             Assert.IsTrue(_session.Character.Hp <= _session.Character.MaxHp);

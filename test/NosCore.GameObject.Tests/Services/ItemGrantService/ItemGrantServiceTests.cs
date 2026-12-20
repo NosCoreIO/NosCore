@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.ItemGrantService
                 .Returns((short vnum, short amount, sbyte rare, byte upgrade, byte design) =>
                     new ItemInstance(new Item { VNum = vnum, Type = NoscorePocketType.Main }) { Amount = amount, Rare = rare, Upgrade = upgrade });
 
-            Service = new GameObject.Services.ItemGrantService.ItemGrantService(
+            Service = new GameObject.Services.ItemGrantService.ItemGrantService(World.InventoryService, 
                 NullLogger<GameObject.Services.ItemGrantService.ItemGrantService>.Instance,
                 new ItemCatalog(items),
                 World.WorldConfiguration,

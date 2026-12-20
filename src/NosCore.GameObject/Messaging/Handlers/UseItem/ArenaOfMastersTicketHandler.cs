@@ -14,12 +14,13 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ArenaOfMastersTicket)]
-    public sealed class ArenaOfMastersTicketHandler(IClock clock)
+    public sealed class ArenaOfMastersTicketHandler(IInventoryService inventoryService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -27,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = evt.ClientSession.Character;
             character.ResetMasterArenaIfDue(clock.GetCurrentInstant());
             character.MasterTicket++;
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ArenaMastersEntriesIncreased));
         }
     }

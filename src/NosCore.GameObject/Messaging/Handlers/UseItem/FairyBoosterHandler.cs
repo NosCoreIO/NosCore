@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.FairyBooster)]
-    public sealed class FairyBoosterHandler(IBuffService buffService, ICardCatalog cardCatalog)
+    public sealed class FairyBoosterHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
             // A static buff's TIME column counts 0.6 s steps, so 6001 is an hour.
             await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId),

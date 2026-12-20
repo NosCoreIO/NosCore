@@ -50,9 +50,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _random = new Mock<IRandomProvider>();
             _announcements = new Mock<IUpgradeAnnouncementService>();
             _familyLog = new Mock<IFamilyLogService>();
-            _unprotected = new SpUpgradeOperation(_random.Object,
+            _unprotected = new SpUpgradeOperation(World.InventoryService, _random.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
-            _protected = new SpUpgradeProtectedOperation(_random.Object,
+            _protected = new SpUpgradeProtectedOperation(World.InventoryService, _random.Object,
                 new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
             _session.Character.Gold = 10_000_000;
         }
@@ -305,7 +305,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var inst = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
             inst.Slot = 0;
             inst.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            _session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void AddMaterials()
@@ -325,7 +325,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                     _session.Character.CharacterId);
                 inst.Slot = slot++;
                 inst.Type = NoscorePocketType.Main;
-                _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+                _session.Character.Inventory[inst.ItemInstanceId] = inst;
             }
         }
 
@@ -339,7 +339,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Slot = 0,
             });
 
-        private int Count(short vnum) => _session.Character.InventoryService.CountItem(vnum);
+        private int Count(short vnum) => _session.Character.Inventory.CountItem(vnum);
 
         private MsgiPacket Msgi() => _result.OfType<MsgiPacket>().Single();
 

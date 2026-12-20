@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // The item put in the perfume window becomes the player's own, for the perfume and gold the window showed.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.Perfume)]
-    public sealed class PerfumeHandler(IShellService shellService, IItemCatalog itemCatalog)
+    public sealed class PerfumeHandler(IInventoryService inventoryService, IShellService shellService, IItemCatalog itemCatalog)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             if (inventory.LoadBySlotAndType((short)slot, ((PocketType)pocket).ToNoscorePocketType())?.ItemInstance
                     is not WearableInstance equipment
                 || equipment.BoundCharacterId is not { } owner || owner == character.CharacterId)
@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var packets = inventory.RemoveItemAmountByVNum(perfume.VNum, cost);
+            var packets = inventoryService.RemoveItemAmountByVNum(character, perfume.VNum, cost);
             var goldLeft = character.TakeGold(gold);
             equipment.BoundCharacterId = character.CharacterId;
             await session.SendPacketsAsync(packets);

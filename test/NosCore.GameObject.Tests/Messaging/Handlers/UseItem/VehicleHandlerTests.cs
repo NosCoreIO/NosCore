@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _vehicle = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _vehicle.Slot = 0;
             _vehicle.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_vehicle.ItemInstanceId] = _vehicle;
+            _session.Character.Inventory[_vehicle.ItemInstanceId] = _vehicle;
         }
 
         [TestMethod]
@@ -277,7 +277,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _transformationService.Verify(t => t.ChangeVehicleAsync(_session, It.Is<ItemDto>(v => v.VNum == vehicleVNum), It.Is<ItemDto>(l => l.VNum == look.VNum)), Times.Once);
 
         private void TheCharacterShouldHave_Scrolls(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(ScrollVNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(ScrollVNum));
 
         private void TheLevelTooHighMessageShouldBeSent()
         {

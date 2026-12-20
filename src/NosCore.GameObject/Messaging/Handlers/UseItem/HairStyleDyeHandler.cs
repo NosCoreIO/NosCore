@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.HairStyleDye)]
-    public sealed class HairStyleDyeHandler(List<HairStyleDyeDto> dyes)
+    public sealed class HairStyleDyeHandler(IInventoryService inventoryService, List<HairStyleDyeDto> dyes)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             character.HairStyle = dye.DyedHairStyle;
             await session.SendPacketAsync(character.GenerateEq());
             await character.MapInstance.SendPacketAsync(character.GenerateIn(string.Empty));
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }
 }

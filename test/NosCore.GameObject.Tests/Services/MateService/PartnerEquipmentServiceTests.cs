@@ -87,12 +87,12 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private void InEquipment(short vnum, short slot) =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(vnum, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment, slot);
 
         private InventoryItemInstance? Worn(EquipmentType slot) =>
-            _session.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.FirstPartnerInventory);
+            _session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.FirstPartnerInventory);
 
         [TestMethod]
         public async Task APartnerWeaponGoesIntoTheFirstPartnersPocket()
@@ -102,7 +102,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.AreEqual(PartnerWeapon, Worn(EquipmentType.MainWeapon)?.ItemInstance.ItemVNum);
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment));
             var scn = _session.LastPackets.OfType<ScnPacket>().Single();
             Assert.AreEqual(PartnerWeapon, scn.WeaponInstanceDetails.NotNull().ItemId);
             Assert.IsNull(scn.ArmorInstanceDetails);
@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreNotEqual(first, Worn(EquipmentType.Armor).NotNull().ItemInstance.Id);
             Assert.AreEqual(first,
-                _session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Equipment).NotNull().ItemInstance.Id);
+                _session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Equipment).NotNull().ItemInstance.Id);
         }
 
         [TestMethod]
@@ -196,14 +196,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
         public async Task ASpecialistCardIsWornStraightFromTheCardInventory()
         {
             _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(RangedPartnerCard, 1), _session.Character.CharacterId),
                 NoscorePocketType.Specialist, 0);
 
             await _service.WearAsync(_session.Character, NoscorePocketType.Specialist, 0, 1);
 
             Assert.AreEqual(RangedPartnerCard, Worn(EquipmentType.Sp)?.ItemInstance.ItemVNum);
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Specialist));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Specialist));
         }
 
         [TestMethod]
@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 2);
 
-            Assert.IsNotNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
+            Assert.IsNotNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment));
             Assert.AreEqual(0, _session.LastPackets.Count);
         }
 
@@ -227,7 +227,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.IsNull(Worn(EquipmentType.MainWeapon));
             Assert.AreEqual(PartnerWeapon,
-                _session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance.ItemVNum);
+                _session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance.ItemVNum);
             Assert.IsNull(_session.LastPackets.OfType<ScnPacket>().Last().WeaponInstanceDetails);
         }
 

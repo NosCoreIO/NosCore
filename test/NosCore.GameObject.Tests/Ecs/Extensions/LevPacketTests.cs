@@ -34,8 +34,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
             _session = await World.CreateSessionAsync();
             _session.Character.JobLevel = 20;
             _session.Character.JobLevelXp = 7;
-            var card = _session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), _session.Character.CharacterId)).NotNull()
+            var card = World.InventoryService
+                .AddItemToPocket(_session.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), _session.Character.CharacterId)).NotNull()
                 .First();
             card.Type = NoscorePocketType.Wear;
             card.Slot = (byte)EquipmentType.Sp;

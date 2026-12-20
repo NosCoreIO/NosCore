@@ -159,7 +159,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _bell = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bell.Slot = 0;
             _bell.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_bell.ItemInstanceId] = _bell;
+            _session.Character.Inventory[_bell.ItemInstanceId] = _bell;
         }
 
         private void _SecondsPass(int seconds) =>
@@ -210,7 +210,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void BellStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(BellVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(BellVNum));
 
         private void ChangeMapInstanceAsyncWasCalledForMinilandWith_(int x, int y)
         {

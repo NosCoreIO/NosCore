@@ -40,7 +40,9 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private const short OtherMainItem = 9015;
         private TestWorld World;
         private IItemGenerationService _itemProvider;
-        private GameObject.Services.InventoryService.InventoryService _inventory;
+        private GameObject.Services.InventoryService.Inventory _items = new();
+        private IInventoryService _service;
+        private InventoryHolder _holder => new(_items, []);
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -54,7 +56,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 return _config;
             });
             _itemProvider = World.GenerateItemProvider();
-            _inventory = World.Create<GameObject.Services.InventoryService.InventoryService>();
+            _service = World.Create<GameObject.Services.InventoryService.InventoryService>();
         }
 
         [TestMethod]
@@ -65,16 +67,16 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var otherWriter = Entry(1014, 1);
             var readsAfterMerge = 0;
             WhenReading(() => held.ItemInstance.Amount == 999 && ++readsAfterMerge == 2,
-                () => _inventory.AddItemToPocket(otherWriter, NoscorePocketType.Main, 2));
+                () => _service.AddItemToPocket(_holder, otherWriter, NoscorePocketType.Main, 2));
             var reward = Entry(1012, 5);
 
-            var result = _inventory.AddItemToPocket(reward);
+            var result = _service.AddItemToPocket(_holder, reward);
             Assert.IsNull(_otherWriter, "no read falls between the merge and the placement any more");
 
             Assert.IsNotNull(result, "the caller is told what was added");
             CollectionAssert.AreEquivalent(new[] { held, reward }, result);
-            Assert.AreEqual(1003, _inventory.CountItem(1012), "every unit of the reward is in the bag");
-            Assert.AreEqual(4, _inventory[reward.ItemInstanceId].ItemInstance.Amount);
+            Assert.AreEqual(1003, _items.CountItem(1012), "every unit of the reward is in the bag");
+            Assert.AreEqual(4, _items[reward.ItemInstanceId].ItemInstance.Amount);
         }
 
         [TestMethod]
@@ -84,23 +86,23 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(1013, 999);
             var otherWriter = Entry(1014, 1);
             List<InventoryItemInstance>? otherResult = [];
-            WhenReading(() => true, () => otherResult = _inventory.AddItemToPocket(otherWriter, NoscorePocketType.Main, 2));
+            WhenReading(() => true, () => otherResult = _service.AddItemToPocket(_holder, otherWriter, NoscorePocketType.Main, 2));
             var reward = Entry(1012, 5);
 
-            var result = _inventory.AddItemToPocket(reward);
+            var result = _service.AddItemToPocket(_holder, reward);
             TheOtherWriterRan();
 
             CollectionAssert.AreEquivalent(new[] { held, reward }, result);
-            Assert.AreEqual(1003, _inventory.CountItem(1012));
+            Assert.AreEqual(1003, _items.CountItem(1012));
             Assert.IsNull(otherResult, "the later writer finds its slot taken");
-            Assert.AreEqual(0, _inventory.CountItem(1014));
+            Assert.AreEqual(0, _items.CountItem(1014));
         }
 
         [TestMethod]
         public void AStackGivenAwayDuringAnAddLeavesWhatWasMergedIntoItWithIt()
         {
             var held = Add(1012, 998);
-            IInventoryService asDictionary = _inventory;
+            IDictionary<Guid, InventoryItemInstance> asDictionary = _items;
             short givenAway = 0;
             WhenReading(() => true, () =>
             {
@@ -108,10 +110,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 givenAway = held.ItemInstance.Amount;
             });
 
-            _inventory.AddItemToPocket(Entry(1012, 5));
+            _service.AddItemToPocket(_holder, Entry(1012, 5));
             TheOtherWriterRan();
 
-            Assert.AreEqual(1003, givenAway + _inventory.CountItem(1012));
+            Assert.AreEqual(1003, givenAway + _items.CountItem(1012));
         }
 
         [TestMethod]
@@ -120,14 +122,14 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var amount = (short)1;
             var entry = HookedEntry(() => amount, value => amount = value);
             var otherConsumed = false;
-            WhenReading(() => true, () => otherConsumed = _inventory.TryConsume(entry, 1));
+            WhenReading(() => true, () => otherConsumed = _items.TryConsume(entry, 1));
 
-            var consumed = _inventory.TryConsume(entry, 1);
+            var consumed = _items.TryConsume(entry, 1);
             TheOtherWriterRan();
 
             Assert.IsTrue(consumed ^ otherConsumed, "exactly one of them gets it");
             Assert.AreEqual(0, amount);
-            Assert.IsFalse(_inventory.ContainsKey(entry.ItemInstanceId));
+            Assert.IsFalse(_items.ContainsKey(entry.ItemInstanceId));
         }
 
         [TestMethod]
@@ -135,13 +137,13 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             var amount = (short)2;
             var entry = HookedEntry(() => amount, value => amount = value);
-            WhenReading(() => true, () => _inventory.RemoveItemAmountFromInventory(1, entry.ItemInstanceId));
+            WhenReading(() => true, () => _service.RemoveItemAmountFromInventory(_holder, 1, entry.ItemInstanceId));
 
-            _inventory.RemoveItemAmountFromInventory(1, entry.ItemInstanceId);
+            _service.RemoveItemAmountFromInventory(_holder, 1, entry.ItemInstanceId);
             TheOtherWriterRan();
 
             Assert.AreEqual(0, amount);
-            Assert.IsFalse(_inventory.ContainsKey(entry.ItemInstanceId));
+            Assert.IsFalse(_items.ContainsKey(entry.ItemInstanceId));
         }
 
         [TestMethod]
@@ -150,14 +152,14 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var moved = Add(1012, 10);
             var otherWriter = Entry(1013, 1);
             List<InventoryItemInstance>? otherResult = [];
-            WhenReading(() => true, () => otherResult = _inventory.AddItemToPocket(otherWriter, NoscorePocketType.Main, 1));
+            WhenReading(() => true, () => otherResult = _service.AddItemToPocket(_holder, otherWriter, NoscorePocketType.Main, 1));
 
-            _inventory.TryMoveItem(NoscorePocketType.Main, 0, 10, 1, out _, out _);
+            _service.TryMoveItem(_holder, NoscorePocketType.Main, 0, 10, 1, out _, out _);
             TheOtherWriterRan();
 
             Assert.AreEqual(1, moved.Slot);
             Assert.IsNull(otherResult);
-            Assert.AreEqual(1, _inventory.Values.Count(i => i.Type == NoscorePocketType.Main && i.Slot == 1));
+            Assert.AreEqual(1, _items.Values.Count(i => i.Type == NoscorePocketType.Main && i.Slot == 1));
         }
 
         [TestMethod]
@@ -168,12 +170,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var first = Entry(1012, 5);
             var second = Entry(1014, 1);
 
-            var result = _inventory.AddItemsToPocket([first, second]);
+            var result = _service.AddItemsToPocket(_holder, [first, second]);
 
             Assert.IsNull(result);
             Assert.AreEqual(998, held.ItemInstance.Amount, "the merge into the held stack is undone");
             Assert.AreEqual(5, first.ItemInstance.Amount, "the item keeps all it held");
-            Assert.AreEqual(2, _inventory.Count);
+            Assert.AreEqual(2, _items.Count);
         }
 
         [TestMethod]
@@ -183,30 +185,30 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var first = Entry(1012, 5);
             var second = Entry(1014, 1);
 
-            var result = _inventory.AddItemsToPocket([first, second]);
+            var result = _service.AddItemsToPocket(_holder, [first, second]);
 
             CollectionAssert.AreEquivalent(new[] { held, first, second }, result);
-            Assert.AreEqual(1003, _inventory.CountItem(1012));
-            Assert.AreEqual(1, _inventory.CountItem(1014));
+            Assert.AreEqual(1003, _items.CountItem(1012));
+            Assert.AreEqual(1, _items.CountItem(1014));
         }
 
         [TestMethod]
         public void DeletingAnItemAlreadyGoneLeavesNothing()
         {
             var entry = Add(1012, 1);
-            _inventory.DeleteById(entry.ItemInstanceId);
+            _items.DeleteById(entry.ItemInstanceId);
 
-            Assert.IsNull(_inventory.DeleteById(entry.ItemInstanceId));
+            Assert.IsNull(_items.DeleteById(entry.ItemInstanceId));
         }
 
         [TestMethod]
         public void AConsumedItemWhoseSlotWasTakenComesBackElsewhere()
         {
             var source = Add(1012, 1);
-            Assert.IsTrue(_inventory.TryConsume(source, 1));
+            Assert.IsTrue(_items.TryConsume(source, 1));
             Add(1013, 1);
 
-            var (restored, left) = _inventory.RestoreConsumed(source, 1);
+            var (restored, left) = _service.RestoreConsumed(_holder, source, 1);
 
             CollectionAssert.AreEqual(new[] { source }, restored);
             Assert.AreEqual(0, left);
@@ -217,7 +219,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public void ACollectionRemovalDuringAnAddWaitsForIt()
         {
             var held = Add(1012, 998);
-            ICollection<KeyValuePair<Guid, InventoryItemInstance>> asCollection = _inventory;
+            ICollection<KeyValuePair<Guid, InventoryItemInstance>> asCollection = _items;
             short givenAway = 0;
             var reads = 0;
             WhenReading(() => ++reads == 2, () =>
@@ -226,10 +228,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 givenAway = held.ItemInstance.Amount;
             });
 
-            _inventory.AddItemToPocket(Entry(1012, 5));
+            _service.AddItemToPocket(_holder, Entry(1012, 5));
             TheOtherWriterRan();
 
-            Assert.AreEqual(1003, givenAway + _inventory.CountItem(1012));
+            Assert.AreEqual(1003, givenAway + _items.CountItem(1012));
         }
 
         [TestMethod]
@@ -238,9 +240,9 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             var held = Add(1012, 998);
             Add(1013, 999);
             var counted = 0;
-            WhenReading(() => held.ItemInstance.Amount == 999, () => counted = _inventory.CountItem(1012));
+            WhenReading(() => held.ItemInstance.Amount == 999, () => counted = _items.CountItem(1012));
 
-            var result = _inventory.AddItemsToPocket([Entry(1012, 5), Entry(1014, 1)]);
+            var result = _service.AddItemsToPocket(_holder, [Entry(1012, 5), Entry(1014, 1)]);
             TheOtherWriterRan();
 
             Assert.IsNull(result);
@@ -252,12 +254,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         {
             var item = Entry(1012, 1500);
 
-            var result = _inventory.AddItemToPocket(item);
+            var result = _service.AddItemToPocket(_holder, item);
 
             Assert.IsNotNull(result);
             Assert.AreEqual(2, result.Count);
-            Assert.IsTrue(_inventory.Values.All(i => i.ItemInstance.Amount <= 999));
-            Assert.AreEqual(1500, _inventory.CountItem(1012));
+            Assert.IsTrue(_items.Values.All(i => i.ItemInstance.Amount <= 999));
+            Assert.AreEqual(1500, _items.CountItem(1012));
         }
 
         [TestMethod]
@@ -267,10 +269,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(1013, 999);
             var item = Entry(1012, 1500);
 
-            var result = _inventory.AddItemToPocket(item);
+            var result = _service.AddItemToPocket(_holder, item);
 
             Assert.AreEqual(0, result?.Count);
-            Assert.AreEqual(0, _inventory.CountItem(1012));
+            Assert.AreEqual(0, _items.CountItem(1012));
             Assert.AreEqual(1500, item.ItemInstance.Amount);
         }
 
@@ -281,12 +283,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(1013, 999);
             Add(1013, 999);
 
-            var result = _inventory.ConsumeAndAdd(source, 1, [Entry(1014, 1), Entry(OtherMainItem, 1)]);
+            var result = _service.ConsumeAndAdd(_holder, source, 1, [Entry(1014, 1), Entry(OtherMainItem, 1)]);
 
             Assert.AreEqual(0, result?.Count);
-            Assert.AreSame(source, _inventory.LoadBySlotAndType(0, NoscorePocketType.Main));
+            Assert.AreSame(source, _items.LoadBySlotAndType(0, NoscorePocketType.Main));
             Assert.AreEqual(1, source.ItemInstance.Amount);
-            Assert.AreEqual(0, _inventory.CountItem(1014));
+            Assert.AreEqual(0, _items.CountItem(1014));
         }
 
         [TestMethod]
@@ -296,37 +298,37 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(1013, 999);
             Add(1013, 999);
 
-            var result = _inventory.ConsumeAndAdd(source, 1, [Entry(1014, 1)]);
+            var result = _service.ConsumeAndAdd(_holder, source, 1, [Entry(1014, 1)]);
 
             Assert.AreEqual(1, result?.Count);
-            Assert.IsFalse(_inventory.ContainsKey(source.ItemInstanceId));
-            Assert.AreEqual(1, _inventory.CountItem(1014));
+            Assert.IsFalse(_items.ContainsKey(source.ItemInstanceId));
+            Assert.AreEqual(1, _items.CountItem(1014));
         }
 
         [TestMethod]
         public void ConsumingWhatIsGoneAddsNothing()
         {
             var source = Add(1012, 1);
-            _inventory.DeleteById(source.ItemInstanceId);
+            _items.DeleteById(source.ItemInstanceId);
 
-            Assert.IsNull(_inventory.ConsumeAndAdd(source, 1, [Entry(1014, 1)]));
-            Assert.AreEqual(0, _inventory.CountItem(1014));
+            Assert.IsNull(_service.ConsumeAndAdd(_holder, source, 1, [Entry(1014, 1)]));
+            Assert.AreEqual(0, _items.CountItem(1014));
         }
 
         [TestMethod]
         public void RestoringIntoAFullBagReportsNowhere()
         {
             var source = Add(1012, 1);
-            Assert.IsTrue(_inventory.TryConsume(source, 1));
+            Assert.IsTrue(_items.TryConsume(source, 1));
             Add(1013, 999);
             Add(1013, 999);
             Add(1013, 999);
 
-            var (restored, left) = _inventory.RestoreConsumed(source, 1);
+            var (restored, left) = _service.RestoreConsumed(_holder, source, 1);
 
             Assert.AreEqual(0, restored.Count);
             Assert.AreEqual(1, left);
-            Assert.IsFalse(_inventory.ContainsKey(source.ItemInstanceId));
+            Assert.IsFalse(_items.ContainsKey(source.ItemInstanceId));
         }
 
         [TestMethod]
@@ -335,7 +337,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             Add(1013, 999);
             Add(1013, 999);
 
-            var (placed, left, changed) = _inventory.AddAsMuchAsFits(_itemProvider.Create(1012, 1500), 0);
+            var (placed, left, changed) = _service.AddAsMuchAsFits(_holder, _itemProvider.Create(1012, 1500), 0);
 
             Assert.AreEqual((0, 1500, 0), ((int)placed, (int)left, changed.Count));
         }
@@ -343,10 +345,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         [TestMethod]
         public void AnAmountLargerThanOneStackIsPlacedInFull()
         {
-            var (placed, left, changed) = _inventory.AddAsMuchAsFits(_itemProvider.Create(1012, 1500), 0);
+            var (placed, left, changed) = _service.AddAsMuchAsFits(_holder, _itemProvider.Create(1012, 1500), 0);
 
             Assert.AreEqual((1500, 0, 2), ((int)placed, (int)left, changed.Count));
-            Assert.IsTrue(_inventory.Values.All(i => i.ItemInstance.Amount <= 999));
+            Assert.IsTrue(_items.Values.All(i => i.ItemInstance.Amount <= 999));
         }
 
         private void WhenReading(Func<bool> trigger, Action otherWrite)
@@ -396,7 +398,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private InventoryItemInstance Add(short vnum, short amount)
         {
             var entry = Entry(vnum, amount);
-            _inventory.AddItemToPocket(entry);
+            _service.AddItemToPocket(_holder, entry);
             return entry;
         }
 
@@ -413,7 +415,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
             });
             item.SetupSet(i => i.Amount = It.IsAny<short>()).Callback<short>(set);
             var entry = new InventoryItemInstance(item.Object) { Id = Guid.NewGuid(), Type = NoscorePocketType.Main };
-            _inventory[entry.ItemInstanceId] = entry;
+            _items[entry.ItemInstanceId] = entry;
             return entry;
         }
     }

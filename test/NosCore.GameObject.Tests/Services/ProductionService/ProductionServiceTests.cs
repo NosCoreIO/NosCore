@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _itemProvider = World.GenerateItemProvider();
-            _service = new GameObject.Services.ProductionService.ProductionService(_itemProvider, World.DistanceCalculator,
+            _service = new GameObject.Services.ProductionService.ProductionService(World.InventoryService, _itemProvider, World.DistanceCalculator,
                 new List<RecipeDto>
                 {
                     new() { RecipeId = 1, ScrollVNum = Scroll, ItemVNum = ScrollProduct, Amount = 1 },
@@ -292,8 +292,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
 
         private void EveryOtherSlotOfThePocketIsTaken()
         {
-            var inventory = _session.Character.InventoryService;
-            while (inventory.AddItemToPocket(InventoryItemInstance.Create(
+            while (World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                        _itemProvider.Create(Filler, World.WorldConfiguration.Value.MaxItemAmount), _session.Character.CharacterId)) is { Count: > 0 })
             {
             }
@@ -301,7 +300,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
 
         private void TheProductShouldBeInTheMaterialsSlot()
         {
-            var produced = _session.Character.InventoryService.Values.Single(s => s.ItemInstance.ItemVNum == Product);
+            var produced = _session.Character.Inventory.Values.Single(s => s.ItemInstance.ItemVNum == Product);
             Assert.AreEqual(_materialStack.Slot, produced.Slot);
         }
 
@@ -361,11 +360,11 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         }
 
         private void TheCharacterHas_Materials(short amount) =>
-            _materialStack = _session.Character.InventoryService.AddItemToPocket(
+            _materialStack = World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_itemProvider.Create(Material, amount), _session.Character.CharacterId)).NotNull()[0];
 
         private void TheCharacterHoldsTheScroll() =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_itemProvider.Create(Scroll, 1), _session.Character.CharacterId));
 
         private Task TheScrollIsUsed() => _service.OpenScrollAsync(_session, ScrollSlot, Scroll);
@@ -393,10 +392,10 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         }
 
         private void TheCharacterShouldHave_ScrollProducts(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(ScrollProduct));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(ScrollProduct));
 
         private void TheCharacterShouldStillHoldTheScroll() =>
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(Scroll));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(Scroll));
 
         private void TheNpcsRecipesAreExchanges() =>
             _session.Character.MapInstance.GetNpcById(NpcId).NotNull().Recipes.NotNull().ToList().ForEach(s => s.IsExchange = true);
@@ -449,14 +448,14 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         }
 
         private void TheCharacterShouldHave_Materials(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(Material));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(Material));
 
         private void TheCharacterShouldHave_Products(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(Product));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(Product));
 
         private void TheProductionShouldBeConfirmed()
         {
-            var produced = _session.Character.InventoryService.Values.Single(s => s.ItemInstance.ItemVNum == Product);
+            var produced = _session.Character.Inventory.Values.Single(s => s.ItemInstance.ItemVNum == Product);
             PacketAssert.AreEqual(new PdtiPacket
             {
                 Type = PdtiPacketType.Produced,

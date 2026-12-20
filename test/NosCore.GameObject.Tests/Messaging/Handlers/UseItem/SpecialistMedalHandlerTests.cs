@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _medal = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _medal.Slot = 0;
             _medal.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_medal.ItemInstanceId] = _medal;
+            _session.Character.Inventory[_medal.ItemInstanceId] = _medal;
         }
 
         private void CharacterHasSpPoint_AndSpAdditionPoint_(int basic, int additional)
@@ -141,7 +141,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void MedalStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(MedalVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(MedalVNum));
 
         private void SpAdditionPointShouldBe_(int expected) =>
             Assert.AreEqual(expected, _session.Character.SpAdditionPoint);

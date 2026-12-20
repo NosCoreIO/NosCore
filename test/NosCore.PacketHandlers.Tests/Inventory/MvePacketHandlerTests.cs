@@ -74,7 +74,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         private void CharacterHasFashionItemInCostume() =>
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(924, 1), Session.Character.CharacterId),
                 NoscorePocketType.Costume, 0);
 
@@ -88,7 +88,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void CharacterHasEquipmentItemInSlot0()
         {
             var item = ItemProvider.Create(1, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, Session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
         }
@@ -96,7 +96,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void CharacterHasFashionItemInEquipment()
         {
             var item = ItemProvider.Create(924, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, Session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
         }
@@ -125,20 +125,20 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void ItemShouldBeInSlot1()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(1, NoscorePocketType.Equipment);
+            var item = Session.Character.Inventory.LoadBySlotAndType(1, NoscorePocketType.Equipment);
             Assert.IsNotNull(item);
             Assert.AreEqual(1, item.ItemInstance.ItemVNum);
         }
 
         private void Slot0ShouldBeEmpty()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment);
+            var item = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment);
             Assert.IsNull(item);
         }
 
         private void ItemShouldBeInCostumePocket()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Costume);
+            var item = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Costume);
             Assert.IsNotNull(item);
             Assert.AreEqual(924, item.ItemInstance.ItemVNum);
         }

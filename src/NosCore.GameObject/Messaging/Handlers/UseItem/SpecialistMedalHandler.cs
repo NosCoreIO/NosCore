@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SpecialistMedal)]
-    public sealed class SpecialistMedalHandler(IOptions<WorldConfiguration> worldConfiguration)
+    public sealed class SpecialistMedalHandler(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration)
     {
         private const int AdditionalPointsPerBasicPoint = 3;
 
@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
             character = session.Character;
             character.AddSpPoints(item.EffectValue, worldConfiguration);

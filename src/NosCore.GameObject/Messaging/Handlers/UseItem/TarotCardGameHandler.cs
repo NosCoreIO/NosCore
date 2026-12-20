@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.TarotCardGame)]
-    public sealed class TarotCardGameHandler(IItemGenerationService itemProvider, IItemCatalog itemCatalog, IRandomProvider random)
+    public sealed class TarotCardGameHandler(IInventoryService inventoryService, IItemGenerationService itemProvider, IItemCatalog itemCatalog, IRandomProvider random)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -44,15 +44,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var inventory = character.InventoryService;
-            if (!inventory.HasRoomFor(dealt))
+            var inventory = character.Inventory;
+            if (!inventoryService.HasRoomFor(character, dealt))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return;
             }
 
             var received = dealt.Select(card => (card.ItemVNum, card.Amount)).ToList();
-            var granted = inventory.ConsumeAndAdd(source, 1, dealt
+            var granted = inventoryService.ConsumeAndAdd(character, source, 1, dealt
                 .Select(card => InventoryItemInstance.Create(card, character.CharacterId)).ToList());
             if (granted == null)
             {

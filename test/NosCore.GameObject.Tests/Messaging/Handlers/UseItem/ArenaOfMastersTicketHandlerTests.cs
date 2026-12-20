@@ -92,10 +92,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _ticket = InventoryItemInstance.Create(ticket, _session.Character.CharacterId);
             _ticket.Slot = 0;
             _ticket.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_ticket.ItemInstanceId] = _ticket;
+            _session.Character.Inventory[_ticket.ItemInstanceId] = _ticket;
         }
 
-        private int TicketsLeft() => _session.Character.InventoryService.CountItem(_ticket.ItemInstance.ItemVNum);
+        private int TicketsLeft() => _session.Character.Inventory.CountItem(_ticket.ItemInstance.ItemVNum);
 
         private Task UseAsync() =>
             _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _ticket, new UseItemPacket

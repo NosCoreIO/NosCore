@@ -18,19 +18,19 @@ public static class ScriptedInstanceEntryExtensions
 {
     public static InstanceGift? MissingRequiredItem(this PlayerComponentBundle player, ScriptedInstance entrance) =>
         (entrance.Definition?.RequiredItems ?? [])
-            .FirstOrDefault(item => player.InventoryService.CountItem(item.VNum) < item.Amount);
+            .FirstOrDefault(item => player.Inventory.CountItem(item.VNum) < item.Amount);
 
     public static bool HasClearedRequiredTimeSpaces(this PlayerComponentBundle player, ScriptedInstance entrance) =>
         (entrance.Definition?.RequiredTimeSpaces ?? [])
             .All(id => player.CompletedTimeSpaces?.Contains(id) == true);
 
-    public static async Task TakeRequiredItemsAsync(this PlayerComponentBundle player, ScriptedInstance entrance)
+    public static async Task TakeRequiredItemsAsync(this PlayerComponentBundle player, IInventoryService inventoryService, ScriptedInstance entrance)
     {
         foreach (var item in entrance.Definition?.RequiredItems ?? [])
         {
             await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.YouHaveUsed, 2,
                 item.VNum, item.Amount));
-            await player.SendPacketsAsync(player.InventoryService.RemoveItemAmountByVNum(item.VNum, item.Amount));
+            await player.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(player, item.VNum, item.Amount));
         }
     }
 }

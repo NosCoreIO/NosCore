@@ -39,10 +39,9 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService
 {
-    public class CharacterLoadService(ILoggerFactory loggerFactory,
+    public class CharacterLoadService(
             IMapInstanceAccessorService mapInstanceAccessorService, IDao<ScriptDto, Guid> scriptDao,
-            IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
-            IItemCatalog itemCatalog, IHpService hpService, IMpService mpService, ISpeedService speedService,
+            IHpService hpService, IMpService mpService, ISpeedService speedService,
             IVitalityService vitalityService, ISessionGroupFactory sessionGroupFactory,
             IEnumerable<ICharacterPart> parts, LadderCatalog ladders)
         : ICharacterLoadService
@@ -64,8 +63,6 @@ namespace NosCore.GameObject.Services.CharacterService
                 ? await scriptDao.FirstOrDefaultAsync(s => s.Id == character.CurrentScriptId)
                 : null;
 
-            var inventoryService = new InventoryService.InventoryService(itemCatalog, configuration, loggerFactory.CreateLogger<InventoryService.InventoryService>(), logLanguage,
-                () => session.Character.StaticBonusList);
 
             var world = mapInstance.EcsWorld;
             var playerEntity = world.CreatePlayer(new PlayerSpawn(
@@ -83,7 +80,7 @@ namespace NosCore.GameObject.Services.CharacterService
             world.AddComponent(playerEntity, new PlayerNetworkComponent(session, session.Channel));
             world.AddComponent(playerEntity, new PlayerContextComponent(mapInstance, group, null, ladders));
             world.AddComponent(playerEntity, new PlayerInventoryComponent(
-                inventoryService,
+                new InventoryService.Inventory(),
                 new ConcurrentDictionary<short, CharacterSkill>(),
                 new ConcurrentDictionary<Guid, CharacterQuest>(),
                 new List<QuicklistEntryDto>(),

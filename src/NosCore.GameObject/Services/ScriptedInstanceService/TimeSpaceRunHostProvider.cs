@@ -15,6 +15,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.ActProgressService;
 using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Shared.I18N;
 
@@ -25,7 +26,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         TimeSpaceRunHost For(ScriptedInstance entrance);
     }
 
-    public sealed class TimeSpaceRunHostProvider(Lazy<IMapChangeService> mapChangeService, IGameEventDispatcher gameEvents,
+    public sealed class TimeSpaceRunHostProvider(IInventoryService inventoryService, Lazy<IMapChangeService> mapChangeService, IGameEventDispatcher gameEvents,
         ITimeSpacePenaltyService timeSpacePenaltyService, ITimeSpaceExperienceService timeSpaceExperienceService,
         ITimeSpaceScoreService timeSpaceScoreService, ILowLevelBoostService lowLevelBoostService,
         IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
@@ -34,7 +35,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         : ITimeSpaceRunHostProvider, ISingletonService
     {
         public TimeSpaceRunHost For(ScriptedInstance entrance) =>
-            new(entrance, mapChangeService, gameEvents, timeSpacePenaltyService, timeSpaceExperienceService, timeSpaceScoreService,
+            new(inventoryService, entrance, mapChangeService, gameEvents, timeSpacePenaltyService, timeSpaceExperienceService, timeSpaceScoreService,
                 lowLevelBoostService, experienceBonusService, experienceProgression, timeSpaceRecordService, clearRewardService,
                 actProgressService, logger, logLanguage);
     }

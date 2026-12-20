@@ -58,10 +58,10 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // An Amulet for Increasing Rarity carried in the bag replaces the roll: the item gains one rarity
 // level, cannot fail, and the amulet is used up. The champion one only works on champion gear,
 // which it can raise to rare 8; the ordinary one only on other gear, up to rare 7.
-public abstract class RarifyOperationBase(IRandomProvider random,
+public abstract class RarifyOperationBase(IInventoryService inventoryService, IRandomProvider random,
         IRarityPointService rarityPoints, List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials,
         IGambleService gamble)
-    : UpgradeOperation(random)
+    : UpgradeOperation(inventoryService, random)
 {
     public override NpcService? Service => NpcService.EquipmentRarify;
 
@@ -193,7 +193,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         var state = ctx.Data<RarifyRollState>();
         if (state.RisingAmulet is { } rising)
         {
-            session.Character.InventoryService.RemoveItemAmountFromInventory(1, rising.ItemInstanceId);
+            InventoryService.RemoveItemAmountFromInventory(session.Character, 1, rising.ItemInstanceId);
         }
         else if (state.Amulet is { } amulet)
         {
@@ -230,7 +230,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
         var effect = wearable.Item.EquipmentSlot == EquipmentType.Armor
             ? ItemEffectType.ArmorBettingProtectionAmulet
             : ItemEffectType.WeaponBettingProtectionAmulet;
-        return session.Character.InventoryService.GetAll()
+        return session.Character.Inventory.GetAll()
             .FirstOrDefault(i => i.Type != NoscorePocketType.Wear && i.ItemInstance.Item.Effect == effect);
     }
 
@@ -248,7 +248,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
             ? (ItemEffectType.HeroicRarityIncreaseAmulet, gamble.MaxRarity)
             : (ItemEffectType.RarityIncreaseAmulet, (sbyte)(gamble.MaxRarity - 1));
         return wearable.Rare < ceiling
-            ? session.Character.InventoryService.GetAll()
+            ? session.Character.Inventory.GetAll()
                 .FirstOrDefault(i => i.Type != NoscorePocketType.Wear && i.ItemInstance.Item.Effect == effect)
             : null;
     }
@@ -264,7 +264,7 @@ public abstract class RarifyOperationBase(IRandomProvider random,
 
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx)
     {
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, ctx.Source.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, ctx.Source.ItemInstanceId);
     }
 
     protected override IEnumerable<IPacket> BuildPocketRefresh(UpgradeContext ctx, UpgradeOutcome outcome)

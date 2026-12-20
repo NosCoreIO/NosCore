@@ -220,7 +220,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount }, Session.Character.CharacterId);
             inst.Slot = (short)slot;
             inst.Type = NoscorePocketType.Main;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void TheCharacterWears_(SkillDto tattoo) =>
@@ -262,7 +262,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual(message, _result.OfType<MsgiPacket>().Single().Message);
 
         private void PatternsLeftShouldBe_(int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(BearPatternVNum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(BearPatternVNum));
 
         private void TheInfoShouldBe_(Game18NConstString message) =>
             Assert.AreEqual(message, _result.OfType<InfoiPacket>().Single().Message);
@@ -271,8 +271,8 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void CoresAndPowdersLeftShouldBe_(int cores, int powders)
         {
-            Assert.AreEqual(cores, Session.Character.InventoryService.CountItem(GolemCore));
-            Assert.AreEqual(powders, Session.Character.InventoryService.CountItem(LoaRunicPowder));
+            Assert.AreEqual(cores, Session.Character.Inventory.CountItem(GolemCore));
+            Assert.AreEqual(powders, Session.Character.Inventory.CountItem(LoaRunicPowder));
         }
 
         private void NothingShouldBeSent() => Assert.AreEqual(0, _result.Count);

@@ -150,7 +150,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _minilandObject = InventoryItemInstance.Create(item, _session.Character.CharacterId);
             _minilandObject.Type = NoscorePocketType.Miniland;
             _minilandObject.Slot = 0;
-            _session.Character.InventoryService[_minilandObject.Id] = _minilandObject;
+            _session.Character.Inventory[_minilandObject.Id] = _minilandObject;
         }
 
         private void ObjectAlreadyPlaced()

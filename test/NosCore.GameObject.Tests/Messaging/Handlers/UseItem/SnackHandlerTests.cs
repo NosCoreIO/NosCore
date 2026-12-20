@@ -157,7 +157,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _snack = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _snack.Slot = 0;
             _snack.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_snack.ItemInstanceId] = _snack;
+            _session.Character.Inventory[_snack.ItemInstanceId] = _snack;
         }
 
         private void _SnacksOf_PerTickAreDigesting(int count, int perTick)
@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void ItemCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(SnackVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(SnackVNum));
 
         private void TheEatEffectShouldBeShown() =>
             Assert.IsTrue(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(e => e.Id == 6000));

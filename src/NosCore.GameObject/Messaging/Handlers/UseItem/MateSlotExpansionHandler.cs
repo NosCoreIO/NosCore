@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.PetSpaceUpgrade)]
     [OnItemEffect(ItemEffectType.PartnerSlotExpansion)]
-    public sealed class MateSlotExpansionHandler
+    public sealed class MateSlotExpansionHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -57,7 +57,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 character.MaxPartnerCount = (byte)(slots + item.EffectValue);
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, isPet ? Game18NConstString.PetSlotsIncreased : Game18NConstString.PartnerSlotsIncreased,
                 4, item.EffectValue));
             await session.SendPacketAsync(character.GenerateScPStc());

@@ -28,7 +28,7 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 
 namespace NosCore.GameObject.Services.ExchangeService
 {
-    public class ExchangeService(IOptions<WorldConfiguration> worldConfiguration, ILogger<ExchangeService> logger,
+    public class ExchangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, ILogger<ExchangeService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             ISessionRegistry sessionRegistry, IClock clock)
         : IExchangeService
@@ -152,11 +152,11 @@ namespace NosCore.GameObject.Services.ExchangeService
             var targetFirstItem = targetInfo.ExchangeItems.Keys.FirstOrDefault();
             var exchangeFirstItem = exchangeInfo.ExchangeItems.Keys.FirstOrDefault();
 
-            var targetEnoughPlace = targetFirstItem == null || session.Character.InventoryService.EnoughPlace(
+            var targetEnoughPlace = targetFirstItem == null || inventoryService.EnoughPlace(session.Character,
                 targetInfo.ExchangeItems.Keys.Select(s => s.ItemInstance).ToList(),
                 targetFirstItem.Type);
 
-            var exchangeEnoughPlace = exchangeFirstItem == null || targetSession.InventoryService.EnoughPlace(
+            var exchangeEnoughPlace = exchangeFirstItem == null || inventoryService.EnoughPlace(targetSession,
                 exchangeInfo.ExchangeItems.Keys.Select(s => s.ItemInstance).ToList(),
                 exchangeFirstItem.Type);
 

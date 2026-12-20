@@ -36,7 +36,7 @@ using NosCore.Shared.Helpers;
 
 namespace NosCore.GameObject.Services.HiddenTimeSpaceService;
 
-public sealed class HiddenTimeSpaceService(IItemCatalog itemCatalog, INpcMonsterCatalog npcMonsters,
+public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, IItemCatalog itemCatalog, INpcMonsterCatalog npcMonsters,
     ITimeSpaceEntryService timeSpaceEntryService, IRandomProvider random) : IHiddenTimeSpaceService
 {
     // A search this close to the energy field finds it.
@@ -61,7 +61,7 @@ public sealed class HiddenTimeSpaceService(IItemCatalog itemCatalog, INpcMonster
     public async Task SearchAsync(ClientSession session)
     {
         var searcher = session.Character;
-        var rod = searcher.InventoryService.Values
+        var rod = searcher.Inventory.Values
             .FirstOrDefault(s => s.ItemInstance.Item.Effect == ItemEffectType.DowsingRod);
         if (rod == null || !HidesTimeSpace(searcher))
         {
@@ -80,7 +80,7 @@ public sealed class HiddenTimeSpaceService(IItemCatalog itemCatalog, INpcMonster
             searcher.HasEnergyField = true;
         }
 
-        await searcher.UseUpOneAsync(rod);
+        await searcher.UseUpOneAsync(inventoryService, rod);
         var x = searcher.EnergyFieldX;
         var y = searcher.EnergyFieldY;
         var dx = x - searcher.PositionX;
@@ -145,7 +145,7 @@ public sealed class HiddenTimeSpaceService(IItemCatalog itemCatalog, INpcMonster
         var packets = new List<IPacket>();
         foreach (var material in materials)
         {
-            packets.AddRange(owner.InventoryService.RemoveItemAmountByVNum(material.ItemVNum, material.Amount));
+            packets.AddRange(inventoryService.RemoveItemAmountByVNum(owner, material.ItemVNum, material.Amount));
         }
 
         packets.Add(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TimeSpaceStoneCreated));

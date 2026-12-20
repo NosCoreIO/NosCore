@@ -56,12 +56,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (!character.InventoryService.TryConsume(inventoryItem, 1))
+            if (!character.Inventory.TryConsume(inventoryItem, 1))
             {
                 return;
             }
 
-            await session.SendPacketAsync(character.InventoryService.LoadBySlotAndType(inventoryItem.Slot, inventoryItem.Type)
+            await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(inventoryItem.Slot, inventoryItem.Type)
                 .GeneratePocketChange(inventoryItem.Type.ToPocketType(), inventoryItem.Slot));
             await transformationService.ChangeMonsterFormAsync(session, morphs[random.Next(0, morphs.Count)]);
         }

@@ -22,15 +22,16 @@ using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 // The window a Tattoo Safeguard Scroll opens: the same upgrade as at the tattooist, with one scroll spent
 // on each attempt so that a major failure keeps the tattoo's level.
 [UsedImplicitly]
-public sealed class TattooSafeguardOperation(IRandomProvider random, ISkillService skillService,
+public sealed class TattooSafeguardOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : TattooUpgradeOperationBase(random, skillService, tattooUpgradeService, itemCatalog, clock), IItemOpenedUpgradeOperation
+    : TattooUpgradeOperationBase(inventoryService, random, skillService, tattooUpgradeService, itemCatalog, clock), IItemOpenedUpgradeOperation
 {
     private const byte ProtectedUpgradeMode = 3;
 
@@ -51,7 +52,7 @@ public sealed class TattooSafeguardOperation(IRandomProvider random, ISkillServi
             return Task.FromResult<IReadOnlyList<IPacket>>([]);
         }
 
-        var scroll = character.InventoryService.Values.Select(i => i.ItemInstance.Item)
+        var scroll = character.Inventory.Values.Select(i => i.ItemInstance.Item)
             .Where(IsOpenedBy)
             .MinBy(i => i.VNum);
         return scroll is null

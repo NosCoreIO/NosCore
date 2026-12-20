@@ -405,7 +405,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : []);
 
         private void _ShouldHold_Of_(ClientSession session, short amount, short vNum) =>
-            Assert.AreEqual(amount, (short)session.Character.InventoryService.Values
+            Assert.AreEqual(amount, (short)session.Character.Inventory.Values
                 .Where(i => i.ItemInstance.ItemVNum == vNum).Sum(i => i.ItemInstance.Amount));
 
         private void TheEndShouldBePublished() =>

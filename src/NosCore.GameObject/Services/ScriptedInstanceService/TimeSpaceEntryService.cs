@@ -28,7 +28,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
-    public class TimeSpaceEntryService(IScriptedInstanceService scriptedInstanceService,
+    public class TimeSpaceEntryService(IInventoryService inventoryService, IScriptedInstanceService scriptedInstanceService,
             IMapChangeService mapChangeService, ISessionRegistry sessionRegistry,
             ITimeSpaceRecordService timeSpaceRecordService, IDignityService dignityService, IItemCatalog itemCatalog)
         : ITimeSpaceEntryService
@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
             await character.SpendGoldAsync(recordCost);
 
-            await character.TakeRequiredItemsAsync(entrance);
+            await character.TakeRequiredItemsAsync(inventoryService, entrance);
             if (onEntering != null)
             {
                 await onEntering();
@@ -202,7 +202,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            await character.TakeRequiredItemsAsync(entrance);
+            await character.TakeRequiredItemsAsync(inventoryService, entrance);
             await mapChangeService.ChangeMapInstanceAsync(session, partyRun.Run.Rooms[first.Key],
                 definition.StartX, definition.StartY);
         }

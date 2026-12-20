@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         }
 
         private GameObject.Services.ExchangeService.ExchangeService CreateExchangeService() =>
-            new(WorldConfiguration, NullLogger<NosCore.GameObject.Services.ExchangeService.ExchangeService>.Instance,
+            new(World.InventoryService, WorldConfiguration, NullLogger<NosCore.GameObject.Services.ExchangeService.ExchangeService>.Instance,
                 World.LogLanguageLocalizer, World.SessionRegistry,
                 World.Clock);
 
@@ -427,7 +427,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             for (short vnum = 2000; vnum < 2200; vnum++)
             {
                 var item = new Item { VNum = vnum, Type = NoscorePocketType.Main, IsTradable = true };
-                if (_sessionB.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                if (World.InventoryService.AddItemToPocket(_sessionB.Character, InventoryItemInstance.Create(
                         new GameObject.Services.ItemGenerationService.Item.ItemInstance(item) { Amount = 1 },
                         _sessionB.Character.CharacterId)) is not { Count: > 0 })
                 {

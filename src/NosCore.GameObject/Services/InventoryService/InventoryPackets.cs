@@ -24,17 +24,17 @@ namespace NosCore.GameObject.Services.InventoryService;
 
 public static class InventoryPackets
 {
-    public static ExtsPacket GenerateExts(this PlayerComponentBundle player, IOptions<WorldConfiguration> conf)
+    public static ExtsPacket GenerateExts(this PlayerComponentBundle player, IInventoryService inventoryService)
     {
         return new ExtsPacket
         {
-            EquipmentExtension = (byte)player.InventoryService.GetMaxSlots(NoscorePocketType.Equipment),
-            MainExtension = (byte)player.InventoryService.GetMaxSlots(NoscorePocketType.Main),
-            EtcExtension = (byte)player.InventoryService.GetMaxSlots(NoscorePocketType.Etc)
+            EquipmentExtension = (byte)inventoryService.GetMaxSlots(player, NoscorePocketType.Equipment),
+            MainExtension = (byte)inventoryService.GetMaxSlots(player, NoscorePocketType.Main),
+            EtcExtension = (byte)inventoryService.GetMaxSlots(player, NoscorePocketType.Etc),
         };
     }
 
-    public static InvPacket GeneratePocket(this IInventoryService inventory, NoscorePocketType pocket) => new()
+    public static InvPacket GeneratePocket(this Inventory inventory, NoscorePocketType pocket) => new()
     {
         Type = pocket.ToPocketType(),
         IvnSubPackets = inventory.Values.Where(i => i.Type == pocket)
@@ -56,12 +56,12 @@ public static class InventoryPackets
         var inv9 = new InvPacket { Type = PocketType.Mount, IvnSubPackets = new List<IvnSubPacket>() };
         var inv10 = new InvPacket { Type = PocketType.Raid, IvnSubPackets = new List<IvnSubPacket>() };
 
-        if (characterEntity.InventoryService == null)
+        if (characterEntity.Inventory == null)
         {
             return new List<IPacket> { inv0, inv1, inv2, inv3, inv6, inv7, inv9, inv10 };
         }
 
-        foreach (var inv in characterEntity.InventoryService.Select(s => s.Value))
+        foreach (var inv in characterEntity.Inventory.Select(s => s.Value))
         {
             switch (inv.Type)
             {

@@ -256,7 +256,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             await host.DropWaveAsync(_map, 0);
             await host.DropWaveAsync(_map, 1);
 
-            Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(3, _fighter.Character.Inventory.CountItem(1015));
             Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
         }
 
@@ -271,7 +271,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             host.PlayerHitMonster(_fighter.Character.CharacterId, 99);
             await host.DropWaveAsync(_map, 0);
 
-            Assert.AreEqual(0, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(0, _fighter.Character.Inventory.CountItem(1015));
             Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
         }
 
@@ -287,7 +287,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             host.PlayerHitMonster(_fighter.Character.CharacterId, 40);
             await host.DropWaveAsync(_map, 0);
 
-            Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(3, _fighter.Character.Inventory.CountItem(1015));
         }
 
         [TestMethod]
@@ -303,7 +303,7 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
             host.PlayerHitMonster(_fighter.Character.CharacterId, 50);
             await host.DropWaveAsync(_map, 1);
 
-            Assert.AreEqual(3, _fighter.Character.InventoryService.CountItem(1015));
+            Assert.AreEqual(3, _fighter.Character.Inventory.CountItem(1015));
             Assert.AreEqual(Game18NConstString.NotEnoughActionPoints, _fighter.LastPackets.OfType<SayiPacket>().Last().Message);
         }
 

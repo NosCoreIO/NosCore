@@ -255,7 +255,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 character.Group.LeaveGroup(character);
                 character.Group.JoinGroup(character);
 
-                var fairy = character.InventoryService.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
+                var fairy = character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
                 var group = character.Group;
                 var channelId = character.Channel?.Id;
                 var titInfoPacket = character.GenerateTitInfo();
@@ -355,7 +355,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                             if (mate.Entity is { } entity)
                             {
                                 yield return entity.GenerateIn(
-                                    mate.SpecialistSkills(otherCharacter.InventoryService, partnerSkillCatalog));
+                                    mate.SpecialistSkills(otherCharacter.Inventory, partnerSkillCatalog));
                             }
                         }
                     }

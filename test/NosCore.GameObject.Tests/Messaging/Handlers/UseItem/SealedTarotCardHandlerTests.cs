@@ -104,7 +104,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private async Task UsingTheItem()
@@ -128,16 +128,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void InventoryShouldContainExactly__(short vnum, int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
         private void TarotStackShouldStillBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(TarotVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(TarotVNum));
 
         private void InventoryShouldContain_(short vnum) =>
-            Assert.IsTrue(_session.Character.InventoryService.CountItem(vnum) > 0);
+            Assert.IsTrue(_session.Character.Inventory.CountItem(vnum) > 0);
 
         private void InventoryShouldNotContain_(short vnum) =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(vnum));
 
         private void ItemReceivedShouldBeSent()
         {

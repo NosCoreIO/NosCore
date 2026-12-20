@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
                 session.Character.CharacterId);
             inventoryItem.Slot = slot;
             inventoryItem.Type = NoscorePocketType.Main;
-            session.Character.InventoryService[inventoryItem.ItemInstanceId] = inventoryItem;
+            session.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
             return inventoryItem;
         }
 
@@ -129,7 +129,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             var inventoryItem = InventoryItemInstance.Create(wearable, session.Character.CharacterId);
             inventoryItem.Slot = slot;
             inventoryItem.Type = NoscorePocketType.Equipment;
-            session.Character.InventoryService[inventoryItem.ItemInstanceId] = inventoryItem;
+            session.Character.Inventory[inventoryItem.ItemInstanceId] = inventoryItem;
             return inventoryItem;
         }
 

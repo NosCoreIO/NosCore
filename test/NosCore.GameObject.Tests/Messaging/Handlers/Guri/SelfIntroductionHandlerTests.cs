@@ -110,7 +110,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 new ItemInstanceForTest(IntroductionVNum) { Amount = 1, Item = item }, _session.Character.CharacterId);
             _introduction.Slot = 3;
             _introduction.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_introduction.ItemInstanceId] = _introduction;
+            _session.Character.Inventory[_introduction.ItemInstanceId] = _introduction;
         }
 
         private Task UsingTheItem() =>
@@ -150,7 +150,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .Any(m => m.Message == Game18NConstString.SelfIntroductionRegistered));
 
         private void ItemsLeftShouldBe_(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(IntroductionVNum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(IntroductionVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

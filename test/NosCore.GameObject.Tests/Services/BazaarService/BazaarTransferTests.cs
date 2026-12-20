@@ -334,10 +334,10 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         private void TheBuyerShouldHoldNoWeapon() =>
-            Assert.IsFalse(_buyer.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == 1));
+            Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == 1));
 
         private NosCore.GameObject.Services.BazaarService.BazaarTradeService NewTrade(IShellOptionService options) =>
-            new(World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
+            new(World.InventoryService, World.WorldConfiguration, _hub, _master.ItemInstanceDao, _saveService.Object,
                 NullLogger<NosCore.GameObject.Services.BazaarService.BazaarTradeService>.Instance, World.LogLanguageLocalizer, options, new BazaarFeeService(),
                 World.GenerateItemProvider(), World.PubSubHub.Object,
                 new Mock<NosCore.Packets.Interfaces.ISerializer>().Object, new NosCore.GameObject.Services.BazaarService.BazaarListService(_hub, World.Clock, World.Create<NosCore.GameObject.Services.BazaarService.BazaarListingInfoService>()), new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
@@ -382,7 +382,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             var weapon = World.GenerateItemProvider().Create(1, 1);
             weapon.Id = Guid.NewGuid();
             weapon.Item.IsSoldable = true;
-            _seller.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_seller.Character,
                 InventoryItemInstance.Create(weapon, _seller.Character.CharacterId), NoscorePocketType.Equipment, 0);
             await _optionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
             {
@@ -409,13 +409,13 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
         private void WeaponShouldHaveAnOptionOfValue(ClientSession session, int value)
         {
-            var weapon = session.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstanceId;
+            var weapon = session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstanceId;
             Assert.AreEqual(value, _options.Load(weapon).Single().Value);
         }
 
         private void TheBuyersWeaponShouldHaveMaximumDamage_(short damage)
         {
-            var weapon = _buyer.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstance;
+            var weapon = _buyer.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstance;
             Assert.IsInstanceOfType<NosCore.GameObject.Services.ItemGenerationService.Item.WearableInstance>(weapon);
             Assert.AreEqual(damage, ((NosCore.GameObject.Services.ItemGenerationService.Item.WearableInstance)weapon).DamageMaximum);
         }
@@ -435,7 +435,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             var item = World.GenerateItemProvider().Create(ItemVNum, amount);
             item.Id = Guid.NewGuid();
             item.Item.IsSoldable = true;
-            _seller.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_seller.Character,
                 InventoryItemInstance.Create(item, _seller.Character.CharacterId), NoscorePocketType.Main, 0);
         }
 
@@ -501,7 +501,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 {
                     var filler = provider.Create(1013, 1);
                     filler.Id = Guid.NewGuid();
-                    _buyer.Character.InventoryService.AddItemToPocket(
+                    World.InventoryService.AddItemToPocket(_buyer.Character,
                         InventoryItemInstance.Create(filler, _buyer.Character.CharacterId), NoscorePocketType.Main, slot);
                 }
 
@@ -575,19 +575,19 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void TheGoldAndItemsShouldBalance()
         {
             Assert.IsNull(_master.Registry.GetById(_listingId));
-            var bought = _buyer.Character.InventoryService.CountItem(ItemVNum)
-                + _third.Character.InventoryService.CountItem(ItemVNum);
+            var bought = _buyer.Character.Inventory.CountItem(ItemVNum)
+                + _third.Character.Inventory.CountItem(ItemVNum);
             var spent = 2000 - _buyer.Character.Gold - _third.Character.Gold;
             Assert.AreEqual(bought * 50L, spent);
             Assert.AreEqual(bought * 50L - new BazaarFeeService().GetSaleTax(bought * 50L, false), _seller.Character.Gold);
-            Assert.AreEqual(4, bought + _seller.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(4, bought + _seller.Character.Inventory.CountItem(ItemVNum));
         }
 
         private void TheBuyerShouldHold_Items(int amount) =>
-            Assert.AreEqual(amount, _buyer.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(amount, _buyer.Character.Inventory.CountItem(ItemVNum));
 
         private void TheSellerShouldHold_Items(int amount) =>
-            Assert.AreEqual(amount, _seller.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(amount, _seller.Character.Inventory.CountItem(ItemVNum));
 
         private void TheBuyerShouldHave_Gold(long gold) => Assert.AreEqual(gold, _buyer.Character.Gold);
 
@@ -610,7 +610,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void TheListedInstanceShouldNotBeTheSellersStack()
         {
             var listed = _master.Registry.GetBySellerId(_seller.Character.CharacterId).Single().ItemInstance.Id;
-            Assert.IsTrue(_seller.Character.InventoryService.Values.All(i => i.ItemInstanceId != listed));
+            Assert.IsTrue(_seller.Character.Inventory.Values.All(i => i.ItemInstanceId != listed));
         }
 
         private void BuyersShouldSee_Listings(int count) =>

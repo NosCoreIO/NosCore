@@ -17,6 +17,7 @@ using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.ServerPackets.Warehouse;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.WarehouseService
 {
@@ -63,7 +64,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             }
 
             if (warehouseType == WarehouseType.Warehouse
-                && session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance?.Item.ItemType
+                && session.Character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)?.ItemInstance?.Item.ItemType
                     is ItemType.Quest1 or ItemType.Quest2)
             {
                 return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotStoreInWarehouse));
@@ -91,7 +92,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             var character = session.Character;
             var size = warehouseType == WarehouseType.PetWarehouse
                 ? character.StaticBonusList.Any(s => s.StaticBonusType == StaticBonusType.PetBackPack) ? PartnerBackpackSize : 0
-                : character.InventoryService.Values
+                : character.Inventory.Values
                     .Where(s => s.Type == NoscorePocketType.Miniland && s.ItemInstance.Item.IsWarehouse)
                     .Select(s => (int)s.ItemInstance.Item.MinilandObjectPoint)
                     .DefaultIfEmpty(0)

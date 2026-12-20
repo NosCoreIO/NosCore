@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // A NosMate Trainer item calls up the trainer its card names.
     [UsedImplicitly]
-    public sealed class MateTrainerHandler(ICardCatalog cardCatalog, INpcMonsterCatalog npcMonsters,
+    public sealed class MateTrainerHandler(IInventoryService inventoryService, ICardCatalog cardCatalog, INpcMonsterCatalog npcMonsters,
         IMateTrainingService mateTrainingService)
     {
         [UsedImplicitly]
@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await owner.UseUpOneAsync(evt.InventoryItem);
+            await owner.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }
 }

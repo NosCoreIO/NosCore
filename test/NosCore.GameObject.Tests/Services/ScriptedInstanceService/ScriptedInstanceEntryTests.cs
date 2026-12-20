@@ -56,11 +56,11 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
 
         private void Give(short amount)
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(SeedVnum, amount), _session.Character.CharacterId));
         }
 
-        private int Held() => _session.Character.InventoryService.Values
+        private int Held() => _session.Character.Inventory.Values
             .Where(s => s.ItemInstance.ItemVNum == SeedVnum)
             .Sum(s => s.ItemInstance.Amount);
 
@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             var entrance = Needing(2);
 
             Assert.IsNull(_session.Character.MissingRequiredItem(entrance));
-            await _session.Character.TakeRequiredItemsAsync(entrance);
+            await _session.Character.TakeRequiredItemsAsync(World.InventoryService, entrance);
 
             Assert.AreEqual(3, Held());
         }
@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             Give(5);
             _session.LastPackets.Clear();
 
-            await _session.Character.TakeRequiredItemsAsync(Needing(2));
+            await _session.Character.TakeRequiredItemsAsync(World.InventoryService, Needing(2));
 
             var sent = _session.LastPackets.ToList();
             var said = sent.OfType<SayiPacket>().Single();

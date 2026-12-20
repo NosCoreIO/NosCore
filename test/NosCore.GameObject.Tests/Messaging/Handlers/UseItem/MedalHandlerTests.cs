@@ -154,7 +154,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Medal = InventoryItemInstance.Create(new MedalInstance(MedalVNum) { Amount = 1, Item = item }, Session.Character.CharacterId);
             Medal.Slot = 0;
             Medal.Type = NoscorePocketType.Main;
-            Session.Character.InventoryService[Medal.ItemInstanceId] = Medal;
+            Session.Character.Inventory[Medal.ItemInstanceId] = Medal;
         }
 
         private void TheCharacterHas_(StaticBonusType type)
@@ -189,9 +189,9 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheBonusShouldEndLaterBy_(int days) =>
             Assert.AreEqual(EndBefore.Plus(Duration.FromDays(days)), Session.Character.StaticBonusList.Single().DateEnd);
 
-        private void TheMedalShouldBeUsedUp() => Assert.AreEqual(0, Session.Character.InventoryService.CountItem(MedalVNum));
+        private void TheMedalShouldBeUsedUp() => Assert.AreEqual(0, Session.Character.Inventory.CountItem(MedalVNum));
 
-        private void TheMedalShouldStillBeThere() => Assert.AreEqual(1, Session.Character.InventoryService.CountItem(MedalVNum));
+        private void TheMedalShouldStillBeThere() => Assert.AreEqual(1, Session.Character.Inventory.CountItem(MedalVNum));
 
         private void EachBagShouldGain_(int slots)
         {

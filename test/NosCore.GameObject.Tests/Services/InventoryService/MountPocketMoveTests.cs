@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
 
         private TestWorld World;
         private ClientSession Session;
-        private IInventoryService Inventory => Session.Character.InventoryService;
+        private Inventory Inventory => Session.Character.Inventory;
         private InventoryItemInstance? Moved;
 
         [TestInitialize]
@@ -107,12 +107,12 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         private void _IsInSlot_OfThe_Pocket(short vnum, int slot, NoscorePocketType pocket) =>
-            Inventory.AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, 1),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, 1),
                 Session.Character.CharacterId), pocket, (short)slot);
 
         private void MovingSlot_OfThe_PocketToSlot_OfThe_Pocket(int slot, NoscorePocketType pocket, int destination,
             NoscorePocketType destinationPocket) =>
-            Moved = Inventory.MoveInPocket((short)slot, pocket, destinationPocket, (short)destination, false);
+            Moved = World.InventoryService.MoveInPocket(Session.Character, (short)slot, pocket, destinationPocket, (short)destination, false);
 
         private void _ShouldBeInSlot_OfThe_Pocket(short vnum, int slot, NoscorePocketType pocket)
         {

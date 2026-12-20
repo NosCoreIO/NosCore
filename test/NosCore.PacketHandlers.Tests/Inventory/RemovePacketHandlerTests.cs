@@ -151,7 +151,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void CharacterHasAFairyEquipped()
         {
             var fairy = ItemProvider.Create(FairyVNum, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(fairy, Session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.Fairy);
         }
@@ -180,10 +180,10 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         private void FairyShouldStillBeWorn() =>
-            Assert.IsNotNull(Session.Character.InventoryService.LoadBySlotAndType((short)EquipmentType.Fairy, NoscorePocketType.Wear));
+            Assert.IsNotNull(Session.Character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear));
 
         private void FairySlotShouldBeEmpty() =>
-            Assert.IsNull(Session.Character.InventoryService.LoadBySlotAndType((short)EquipmentType.Fairy, NoscorePocketType.Wear));
+            Assert.IsNull(Session.Character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear));
 
         private void ShouldBeToldTheBoostedFairyCannotComeOff() =>
             PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUnequipWhileFairyBoosted),
@@ -208,7 +208,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             var worn = InventoryItemInstance.Create(card, Session.Character.CharacterId);
             worn.Type = NoscorePocketType.Wear;
             worn.Slot = (short)EquipmentType.Sp;
-            Session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            Session.Character.Inventory[worn.ItemInstanceId] = worn;
             Session.Character.UseSp = true;
         }
 
@@ -227,8 +227,8 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void SpecialistCardShouldStillBeWorn()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(
-                (short)EquipmentType.Sp, NoscorePocketType.Wear);
+            var item = Session.Character.Inventory.LoadBySlotAndType(
+                EquipmentType.Sp, NoscorePocketType.Wear);
             Assert.IsNotNull(item);
             Assert.AreEqual(912, item.ItemInstance.ItemVNum);
         }
@@ -241,7 +241,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void CharacterHasWeaponEquipped()
         {
             var item = ItemProvider.Create(1, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, Session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.MainWeapon);
         }
@@ -249,7 +249,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         private void CharacterHasArmorEquipped()
         {
             var item = ItemProvider.Create(1, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, Session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.Armor);
         }
@@ -259,7 +259,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             for (short i = 0; i < World.WorldConfiguration.Value.BackpackSize; i++)
             {
                 var item = ItemProvider.Create(1, 1);
-                Session.Character.InventoryService.AddItemToPocket(
+                World.InventoryService.AddItemToPocket(Session.Character,
                     InventoryItemInstance.Create(item, Session.Character.CharacterId),
                     NoscorePocketType.Equipment, i);
             }
@@ -283,7 +283,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void WeaponShouldBeInEquipmentPocket()
         {
-            var item = Session.Character.InventoryService.FirstOrDefault(i =>
+            var item = Session.Character.Inventory.FirstOrDefault(i =>
                 i.Value.Type == NoscorePocketType.Equipment);
             Assert.IsNotNull(item.Value);
             Assert.AreEqual(1, item.Value.ItemInstance.ItemVNum);
@@ -291,7 +291,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void ArmorShouldBeInEquipmentPocket()
         {
-            var item = Session.Character.InventoryService.FirstOrDefault(i =>
+            var item = Session.Character.Inventory.FirstOrDefault(i =>
                 i.Value.Type == NoscorePocketType.Equipment);
             Assert.IsNotNull(item.Value);
             Assert.AreEqual(1, item.Value.ItemInstance.ItemVNum);
@@ -299,15 +299,15 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void WeaponSlotShouldBeEmpty()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(
-                (short)EquipmentType.MainWeapon, NoscorePocketType.Wear);
+            var item = Session.Character.Inventory.LoadBySlotAndType(
+                EquipmentType.MainWeapon, NoscorePocketType.Wear);
             Assert.IsNull(item);
         }
 
         private void WeaponShouldStillBeEquipped()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(
-                (short)EquipmentType.MainWeapon, NoscorePocketType.Wear);
+            var item = Session.Character.Inventory.LoadBySlotAndType(
+                EquipmentType.MainWeapon, NoscorePocketType.Wear);
             Assert.IsNotNull(item);
             Assert.AreEqual(1, item.ItemInstance.ItemVNum);
         }

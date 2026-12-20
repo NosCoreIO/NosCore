@@ -325,7 +325,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private void CharacterGoldIs_(long gold) => _session.Character.Gold = gold;
 
         private void TheCharacterHas_RunePieces(short amount) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 _itemProvider.Create(RunePiece, amount), _session.Character.CharacterId));
 
         private Task Option_IsPickedAtNpc_(short type, int npcId)
@@ -338,7 +338,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private void CharacterGoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 
         private void TheCharacterShouldHave_RunePieces(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(RunePiece));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(RunePiece));
 
         private void PlayerShouldBeSentTo_At_(short mapId, short x, short y) =>
             _mapChangeService.Verify(s => s.ChangeMapAsync(_session, mapId, x, y), Times.Once);

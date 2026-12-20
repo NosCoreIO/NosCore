@@ -308,7 +308,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _bead = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bead.Slot = 0;
             _bead.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_bead.ItemInstanceId] = _bead;
+            _session.Character.Inventory[_bead.ItemInstanceId] = _bead;
             return instance;
         }
 
@@ -344,7 +344,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _bead = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bead.Slot = 0;
             _bead.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_bead.ItemInstanceId] = _bead;
+            _session.Character.Inventory[_bead.ItemInstanceId] = _bead;
         }
 
         private Task UseAsync(byte mode) => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _bead, new UseItemPacket
@@ -356,7 +356,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Mode = mode,
         }));
 
-        private int Remaining() => _session.Character.InventoryService.CountItem(BeadVNum);
+        private int Remaining() => _session.Character.Inventory.CountItem(BeadVNum);
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

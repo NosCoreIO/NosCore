@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ChangeGender)]
-    public sealed class ChangeGenderHandler
+    public sealed class ChangeGenderHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -35,7 +35,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (character.InventoryService.Values.Any(v => v.Type == NoscorePocketType.Wear))
+            if (character.Inventory.Values.Any(v => v.Type == NoscorePocketType.Wear))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RemoveEquipment));
                 return;
@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await session.ChangeGenderAsync();
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.GenderChanged));
         }
     }

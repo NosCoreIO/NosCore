@@ -222,7 +222,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         private void TheBoxIsAStackOf_(short boxes) => _boxes = boxes;
 
         private void TheBagAlreadyHolds_Of_(short amount, short vNum) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vNum, amount), _session.Character.CharacterId));
 
         private void AStackOf_BoxesStillLiesWhereItLay(short boxes)
@@ -271,8 +271,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             _mapSessions.Setup(s => s.Broadcast(It.Is<IPacket[]>(p => p.OfType<GroundEffectPacket>().Any())))
                 .Callback(() =>
                 {
-                    var inventory = _session.Character.InventoryService;
-                    while (inventory.AddItemToPocket(InventoryItemInstance.Create(
+                    while (World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                                World.GenerateItemProvider().Create(Filler, 999), _session.Character.CharacterId)) is { Count: > 0 })
                     {
                     }
@@ -281,7 +280,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         }
 
         private void TheBagHolds_WithRarity_(short vNum, sbyte rare) =>
-            Assert.AreEqual((short)rare, _session.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == vNum).ItemInstance.Rare);
+            Assert.AreEqual((short)rare, _session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == vNum).ItemInstance.Rare);
 
         private void ABoxHolding_LiesNextToTheCharacter(short vNum)
         {
@@ -350,10 +349,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 _session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void TheBagHolds_(short vNum) =>
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(vNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(vNum));
 
         private void TheBagDoesNotHold_(short vNum) =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(vNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(vNum));
 
         private void TheBoxStaysOnTheMap() =>
             Assert.IsNotNull(_session.Character.MapInstance.TryGetMapItem(_boxId));

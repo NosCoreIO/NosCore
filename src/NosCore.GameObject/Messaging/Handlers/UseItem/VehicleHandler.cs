@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 }
 
                 var drawn = scrollMounts[random.Next(0, scrollMounts.Count)];
-                if (item.ConsumedOnMount && !character.InventoryService.TryConsume(itemInstance, 1))
+                if (item.ConsumedOnMount && !character.Inventory.TryConsume(itemInstance, 1))
                 {
                     return;
                 }
@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 await transformationService.ChangeVehicleAsync(session, item.Speed > 0 ? item : drawn, drawn);
                 if (item.ConsumedOnMount)
                 {
-                    await session.SendPacketAsync(character.InventoryService.LoadBySlotAndType(itemInstance.Slot, itemInstance.Type)
+                    await session.SendPacketAsync(character.Inventory.LoadBySlotAndType(itemInstance.Slot, itemInstance.Type)
                         .GeneratePocketChange(itemInstance.Type.ToPocketType(), itemInstance.Slot));
                 }
 

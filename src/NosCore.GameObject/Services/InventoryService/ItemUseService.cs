@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Services.InventoryService
     {
         public Task UseAsync(ClientSession session, UseItemPacket useItemPacket)
         {
-            var inv = session.Character.InventoryService.LoadBySlotAndType(
+            var inv = session.Character.Inventory.LoadBySlotAndType(
                 useItemPacket.Slot, useItemPacket.Type.ToNoscorePocketType());
             if (inv?.ItemInstance?.Item == null
                 || buffService.HasEffect(session.Character, BCardEffect.TimeCircleSkillsItemCannotBeUsed))

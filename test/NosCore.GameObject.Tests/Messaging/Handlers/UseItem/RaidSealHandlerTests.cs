@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _raids = World.Freeze<Mock<IRaidService>>();
             _seal = InventoryItemInstance.Create(new SealInstance(), _session.Character.CharacterId);
             _seal.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_seal.ItemInstanceId] = _seal;
+            _session.Character.Inventory[_seal.ItemInstanceId] = _seal;
         }
 
         [TestMethod]

@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SpecialistSkin)]
-    public sealed class SpecialistSkinHandler
+    public sealed class SpecialistSkinHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var character = evt.ClientSession.Character;
-            if (character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
+            if (character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                 is not SpecialistInstance card)
             {
                 await SendAsync(evt, Game18NConstString.NoSpecialistCardEquipped);
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             card.Skin = skin.Morph;
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             if (!character.UseSp || character.IsVehicled)
             {
                 return;

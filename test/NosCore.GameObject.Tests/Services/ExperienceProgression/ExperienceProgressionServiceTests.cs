@@ -302,8 +302,8 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
 
         private void TheCharacterWearsASpecialistOfLevel_(int level)
         {
-            var card = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), Session.Character.CharacterId)).NotNull()
+            var card = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(912, 1), Session.Character.CharacterId)).NotNull()
                 .First();
             card.Type = NoscorePocketType.Wear;
             card.Slot = (byte)EquipmentType.Sp;
@@ -334,7 +334,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
             var worn = InventoryItemInstance.Create(Fairy, Session.Character.CharacterId);
             worn.Slot = (short)EquipmentType.Fairy;
             worn.Type = NoscorePocketType.Wear;
-            Session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            Session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
 
         private async Task TheCharacterEarns_SpecialistExperience(long experience)

@@ -37,11 +37,11 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // tier offers; landing on a type the jewel already carries is the failure, so the odds fall as
 // the jewel fills up.
 [UsedImplicitly]
-public sealed class CellonOperation(
+public sealed class CellonOperation(IInventoryService inventoryService,
     IRandomProvider random,
     IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
     ICellonService cellonService)
-    : UpgradeOperation(random)
+    : UpgradeOperation(inventoryService, random)
 {
     public override UpgradePacketType Kind => UpgradePacketType.CellonItem;
 
@@ -125,7 +125,7 @@ public sealed class CellonOperation(
 
     protected override void ConsumeFixedSlots(ClientSession session, UpgradeContext ctx)
     {
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, ctx.RequiredTarget.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, ctx.RequiredTarget.ItemInstanceId);
     }
 
     protected override IEnumerable<IPacket> BuildPocketRefresh(UpgradeContext ctx, UpgradeOutcome outcome)
@@ -148,7 +148,7 @@ public sealed class CellonOperation(
         }
 
         var jewel = LoadSource(session, packet);
-        var cellon = session.Character.InventoryService
+        var cellon = session.Character.Inventory
             .LoadBySlotAndType(packet.CellonSlot.Value, (NoscorePocketType)packet.CellonInventoryType.Value);
         if (jewel?.ItemInstance is not WearableInstance { Item.MaxCellon: > 0 }
             || cellon?.ItemInstance?.Item is not { ItemType: ItemType.Upgrade, EffectValue: > 0 and <= byte.MaxValue } cellonItem

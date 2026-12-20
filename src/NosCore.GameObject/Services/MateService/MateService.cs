@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Services.MateService
                     continue;
                 }
 
-                foreach (var item in owner.InventoryService.Values.Where(s => s.Type == source))
+                foreach (var item in owner.Inventory.Values.Where(s => s.Type == source))
                 {
                     item.Type = target;
                 }
@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Services.MateService
         }
 
         public static IEnumerable<NosCore.Packets.Interfaces.IPacket> GenerateScPackets(
-            IEnumerable<Mate> mates, InventoryService.IInventoryService inventory,
+            IEnumerable<Mate> mates, InventoryService.Inventory inventory,
             IPartnerSkillCatalog partnerSkills)
         {
             return mates.Select(mate => mate.MateType == MateType.Pet

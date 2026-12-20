@@ -45,10 +45,12 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Concurrency: per-session packet handling is already serialized in WorldPacketHandlingStrategy
 // (see AcquirePacketLockAsync), so two upgrade packets from the same client cannot run in
 // parallel. No additional locking is needed at this layer.
-public abstract class UpgradeOperation(IRandomProvider random)
+public abstract class UpgradeOperation(IInventoryService inventoryService, IRandomProvider random)
     : IUpgradeOperation
 {
     protected IRandomProvider Random => random;
+
+    protected IInventoryService InventoryService { get; } = inventoryService;
 
     public abstract UpgradePacketType Kind { get; }
 
@@ -217,7 +219,7 @@ public abstract class UpgradeOperation(IRandomProvider random)
 
         foreach (var cost in ctx.MaterialCosts)
         {
-            if (session.Character.InventoryService.CountItem(cost.VNum) < cost.Amount)
+            if (session.Character.Inventory.CountItem(cost.VNum) < cost.Amount)
             {
                 rejection = I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients);
                 return false;
@@ -227,12 +229,12 @@ public abstract class UpgradeOperation(IRandomProvider random)
         return true;
     }
 
-    private static void ConsumeMaterials(ClientSession session, UpgradeContext ctx, UpgradeOutcome outcome,
+    private void ConsumeMaterials(ClientSession session, UpgradeContext ctx, UpgradeOutcome outcome,
         List<IPacket> outPackets)
     {
         foreach (var cost in ctx.MaterialCosts.Where(c => !c.OnSuccessOnly || outcome == UpgradeOutcome.Success))
         {
-            outPackets.AddRange(session.Character.InventoryService.RemoveItemAmountByVNum(cost.VNum, cost.Amount));
+            outPackets.AddRange(InventoryService.RemoveItemAmountByVNum(session.Character, cost.VNum, cost.Amount));
         }
     }
 
@@ -241,19 +243,19 @@ public abstract class UpgradeOperation(IRandomProvider random)
         wearable.Item.EquipmentSlot is EquipmentType.MainWeapon or EquipmentType.SecondaryWeapon or EquipmentType.Armor;
 
     protected static InventoryItemInstance? LoadSource(ClientSession session, UpgradePacket packet) =>
-        session.Character.InventoryService.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType);
+        session.Character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType);
 
     protected static IPacket RefreshSource(UpgradeContext ctx, bool destroyed = false) =>
         (destroyed ? null : ctx.Source).GeneratePocketChange(ctx.Source.Type.ToPocketType(), ctx.Source.Slot);
 
     protected static InventoryItemInstance? WornAmulet(ClientSession session, params ItemEffectType[] effects) =>
-        session.Character.InventoryService.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear) is { } amulet
+        session.Character.Inventory.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear) is { } amulet
         && Array.IndexOf(effects, amulet.ItemInstance.Item.Effect) >= 0
             ? amulet
             : null;
 
     // Spends one of a worn amulet's uses and takes it off with the last one; true when it expired.
-    protected static bool SpendAmuletUse(ClientSession session, InventoryItemInstance amulet)
+    protected bool SpendAmuletUse(ClientSession session, InventoryItemInstance amulet)
     {
         amulet.ItemInstance.DurabilityPoint--;
         if (amulet.ItemInstance.DurabilityPoint > 0)
@@ -261,7 +263,7 @@ public abstract class UpgradeOperation(IRandomProvider random)
             return false;
         }
 
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, amulet.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, amulet.ItemInstanceId);
         return true;
     }
 

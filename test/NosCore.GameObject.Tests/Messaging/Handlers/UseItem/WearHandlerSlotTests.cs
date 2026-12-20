@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _session.Character.MapInstance = World.GetBaseMap(1);
             _session.Character.Level = 50;
             _session.Character.JobLevel = 50;
-            _handler = new WearHandler(
+            _handler = new WearHandler(World.InventoryService, 
                 World.Clock,
                 World.WorldConfiguration,
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
             return wearable;
         }
 
@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var worn = InventoryItemInstance.Create(sp, _session.Character.CharacterId);
             worn.Slot = (short)EquipmentType.Sp;
             worn.Type = NoscorePocketType.Wear;
-            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            _session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
 
         private Task WearingAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _item, new UseItemPacket
@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Parameter = 0,
         }));
 
-        private bool WasWorn => _session.Character.InventoryService.LoadBySlotAndType((short)_item.ItemInstance.Item.EquipmentSlot,
+        private bool WasWorn => _session.Character.Inventory.LoadBySlotAndType((short)_item.ItemInstance.Item.EquipmentSlot,
             NoscorePocketType.Wear)?.ItemInstanceId == _item.ItemInstanceId;
 
         private void TheWearerShouldBeTold(Game18NConstString message)

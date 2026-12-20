@@ -190,7 +190,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void CharacterClassIs_(CharacterClassType characterClass) => _session.Character.Class = characterClass;
 
         private void InventoryShouldNotContain_(short vnum) =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(vnum));
 
         private void RdiPacketsShouldBeSent_(int count) =>
             Assert.AreEqual(count, _session.LastPackets.OfType<RdiPacket>().Count());
@@ -207,7 +207,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void RollPoolIs_(List<RollGeneratedItemDto> pool) =>
@@ -229,10 +229,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void BoxStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(BoxVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(BoxVNum));
 
         private void InventoryShouldContain_(short vnum) =>
-            Assert.IsTrue(_session.Character.InventoryService.CountItem(vnum) > 0);
+            Assert.IsTrue(_session.Character.Inventory.CountItem(vnum) > 0);
 
         private void RollTableShouldNotHaveBeenConsulted() =>
             _rollDao.Verify(x => x.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()),

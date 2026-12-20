@@ -12,14 +12,15 @@ using NosCore.Algorithm.SpUpgradeService;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
 [UsedImplicitly]
-public sealed class SpUpgradeOperation(IRandomProvider random,
+public sealed class SpUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements, familyLog)
+    : SpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpNoProtection;
 
@@ -29,10 +30,10 @@ public sealed class SpUpgradeOperation(IRandomProvider random,
 }
 
 [UsedImplicitly]
-public sealed class SpUpgradeProtectedOperation(IRandomProvider random,
+public sealed class SpUpgradeProtectedOperation(IInventoryService inventoryService, IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements, familyLog)
+    : SpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected;
 
@@ -42,10 +43,10 @@ public sealed class SpUpgradeProtectedOperation(IRandomProvider random,
 }
 
 [UsedImplicitly]
-public sealed class SpUpgradeProtected2Operation(IRandomProvider random,
+public sealed class SpUpgradeProtected2Operation(IInventoryService inventoryService, IRandomProvider random,
         ISpUpgradeService spUpgradeService, IItemCatalog itemCatalog, IUpgradeAnnouncementService announcements,
         IFamilyLogService familyLog)
-    : SpUpgradeOperationBase(random, spUpgradeService, itemCatalog, announcements, familyLog)
+    : SpUpgradeOperationBase(inventoryService, random, spUpgradeService, itemCatalog, announcements, familyLog)
 {
     public override UpgradePacketType Kind => UpgradePacketType.UpgradeSpProtected2;
 

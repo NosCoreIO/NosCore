@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void TheCharacterHolds_InSlot_(short vnum, short slot)
         {
             _item = InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, 1), _session.Character.CharacterId);
-            _session.Character.InventoryService.AddItemToPocket(_item, NoscorePocketType.Main, slot);
+            World.InventoryService.AddItemToPocket(_session.Character, _item, NoscorePocketType.Main, slot);
         }
 
         private void TheCharacterAlreadyHasTheTitle() =>
@@ -182,10 +182,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         private void TheItemIsUsedUp() => TheSlot_IsEmpty(0);
 
         private void TheSlot_IsEmpty(short slot) =>
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Main));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Main));
 
         private void TheItemIsKept() =>
-            Assert.IsNotNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main));
+            Assert.IsNotNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main));
 
         private void TheOwnerReceivesOneTitleList() => Assert.AreEqual(1, _session.LastPackets.OfType<TitlePacket>().Count());
 

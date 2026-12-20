@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         {
             // While transformed the job slots carry the worn specialist card's level instead.
             var sp = player.UseSp
-                ? player.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance as SpecialistInstance
+                ? player.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance as SpecialistInstance
                 : null;
             return new LevPacket
             {

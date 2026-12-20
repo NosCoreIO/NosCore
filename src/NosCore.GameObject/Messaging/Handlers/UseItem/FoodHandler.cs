@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Food)]
-    public sealed class FoodHandler(IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
+    public sealed class FoodHandler(IInventoryService inventoryService, IClock clock, ICardCatalog cardCatalog, IRecoveryBonusService recoveryBonus)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.MapInstance.SendPacketAsync(character.GenerateEff(DigestionService.EatEffect));
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
             var hpPerTick = recoveryBonus.Boost(character, item.Hp, item.ItemType) / DigestionSchedule.TickCount;
             var mpPerTick = recoveryBonus.Boost(character, item.Mp, item.ItemType) / DigestionSchedule.TickCount;

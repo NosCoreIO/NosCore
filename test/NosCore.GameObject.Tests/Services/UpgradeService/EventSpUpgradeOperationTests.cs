@@ -73,9 +73,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Select(vnum => (ItemDto)ScrollItem(vnum)).ToList());
             _operations = new EventSpUpgradeOperationBase[]
             {
-                new ChickenSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
-                new PyjamaSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
-                new PirateSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
+                new ChickenSpUpgradeOperation(World.InventoryService, _random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
+                new PyjamaSpUpgradeOperation(World.InventoryService, _random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
+                new PirateSpUpgradeOperation(World.InventoryService, _random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
             };
             CharacterHasGold(1_000);
         }
@@ -193,7 +193,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var inst = InventoryItemInstance.Create(_card, Session.Character.CharacterId);
             inst.Slot = 0;
             inst.Type = NoscorePocketType.Equipment;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void Scrolls_(short vnum, short amount)
@@ -203,7 +203,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Session.Character.CharacterId);
             inst.Slot = ScrollSlot;
             inst.Type = NoscorePocketType.Main;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private static Item ScrollItem(short vnum) => new()
@@ -227,7 +227,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private Task UsingTheScrollIn_(short slot)
         {
-            var scroll = Session.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Main).NotNull();
+            var scroll = Session.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Main).NotNull();
             return new UpgradeWindowItemHandler(_operations, World.NpcDialogService)
                 .HandleRoutedAsync(new ItemUsedEvent(Session, scroll, new UseItemPacket
                 {
@@ -244,7 +244,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreNotEqual(SpUpgradeOperationBase.DestroyedSoulRare, _card.Rare);
 
         private void ScrollsLeftShouldBe_(short vnum, int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(vnum));
 
         private void TheMessageShouldBe_(Game18NConstString message) =>
             Assert.AreEqual(message, _result.OfType<MsgiPacket>().Single().Message);

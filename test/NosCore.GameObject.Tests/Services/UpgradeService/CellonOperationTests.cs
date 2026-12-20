@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                     return Task.FromResult(dto);
                 });
 
-            _operation = new CellonOperation(_random.Object,
+            _operation = new CellonOperation(World.InventoryService, _random.Object,
                 _optionDao.Object, new CellonService());
         }
 
@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _jewel = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
             _jewel.Slot = 0;
             _jewel.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_jewel.ItemInstanceId] = _jewel;
+            _session.Character.Inventory[_jewel.ItemInstanceId] = _jewel;
             _existingOptions.AddRange(existing.Select(t =>
                 new EquipmentOptionDto { Type = (byte)t, WearableInstanceId = _jewel.ItemInstanceId }));
         }
@@ -224,7 +224,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _cellon = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _cellon.Slot = 3;
             _cellon.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_cellon.ItemInstanceId] = _cellon;
+            _session.Character.Inventory[_cellon.ItemInstanceId] = _cellon;
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;
@@ -270,11 +270,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 
         private void CellonSlotShouldBeEmpty() =>
-            Assert.IsNull(_session.Character.InventoryService
+            Assert.IsNull(_session.Character.Inventory
                 .LoadBySlotAndType(3, NoscorePocketType.Main));
 
         private void CellonsLeftShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService
+            Assert.AreEqual(expected, _session.Character.Inventory
                 .LoadBySlotAndType(3, NoscorePocketType.Main)?.ItemInstance?.Amount ?? 0);
 
         private void MessageShouldBe_(Game18NConstString expected) =>

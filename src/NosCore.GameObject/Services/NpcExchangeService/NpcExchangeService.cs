@@ -24,7 +24,7 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.NpcExchangeService
 {
-    public class NpcExchangeService(List<NpcExchangeDto> exchanges, List<NpcExchangeMaterialDto> materials,
+    public class NpcExchangeService(IInventoryService inventoryService, List<NpcExchangeDto> exchanges, List<NpcExchangeMaterialDto> materials,
             IItemCatalog itemCatalog, IItemGenerationService itemProvider, INpcTalkButtonCatalog npcTalkButtons,
             ICardCatalog cardCatalog, IBuffService buffService)
         : INpcExchangeService, ISingletonService
@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 return;
             }
 
-            if (cost.Any(s => character.InventoryService.CountItem(s.ItemVNum) < s.Amount))
+            if (cost.Any(s => character.Inventory.CountItem(s.ItemVNum) < s.Amount))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RawMaterialsMissing));
                 return;
@@ -59,7 +59,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
                 return;
             }
 
-            var received = character.InventoryService.AddItemToPocket(
+            var received = inventoryService.AddItemToPocket(character,
                 InventoryItemInstance.Create(itemProvider.Create(exchange.ItemVNum, exchange.Amount), character.CharacterId));
             if (received == null || received.Count == 0)
             {
@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Services.NpcExchangeService
             var packets = new List<IPacket>();
             foreach (var material in cost)
             {
-                packets.AddRange(character.InventoryService.RemoveItemAmountByVNum(material.ItemVNum, material.Amount));
+                packets.AddRange(inventoryService.RemoveItemAmountByVNum(character, material.ItemVNum, material.Amount));
             }
 
             if (exchange.Gold > 0)

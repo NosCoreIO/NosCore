@@ -12,13 +12,14 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // Priestess Serizad's trip to Grenigas Temple; each trip uses one Rune Piece.
     [UsedImplicitly]
-    public sealed class GrenigasTempleTeleporterHandler(IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
-        : NpcTeleportHandler(mapChangeService, teleporters)
+    public sealed class GrenigasTempleTeleporterHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
+        : NpcTeleportHandler(inventoryService, mapChangeService, teleporters)
     {
         public override NrunRunnerType Runner => NrunRunnerType.GoToGrenigasTemple;
 

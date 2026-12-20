@@ -54,8 +54,8 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
                 Type = NoscorePocketType.Equipment, VNum = PetBeadVNum, ItemType = ItemType.Box, ItemSubType = 0
             });
             await base.SetupAsync();
-            _service = new GameObject.Services.SpecialistHolderService.SpecialistHolderService(ItemProvider);
-            _takeOut = new SpecialistHolderHandler(_service, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
+            _service = new GameObject.Services.SpecialistHolderService.SpecialistHolderService(World.InventoryService, ItemProvider);
+            _takeOut = new SpecialistHolderHandler(World.InventoryService, _service, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
         }
 
         [TestMethod]
@@ -168,7 +168,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
             card.SlDefence = 30;
             card.SlElement = 20;
             card.SlHp = 10;
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(card, Session.Character.CharacterId), pocket, slot);
             return card;
         }
@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
 
         private void PlaceHolder(short vnum)
         {
-            _holder = Session.Character.InventoryService.AddItemToPocket(
+            _holder = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(vnum, 1), Session.Character.CharacterId),
                 NoscorePocketType.Equipment, HolderSlot).NotNull().Single();
         }
@@ -219,7 +219,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
             }));
 
         private InventoryItemInstance? CardIn(NoscorePocketType pocket) =>
-            Session.Character.InventoryService.Values.FirstOrDefault(i => i.Type == pocket && i.ItemInstance.ItemVNum == CardVNum);
+            Session.Character.Inventory.Values.FirstOrDefault(i => i.Type == pocket && i.ItemInstance.ItemVNum == CardVNum);
 
         private void TheCardIsGone() => Assert.IsNull(CardIn(NoscorePocketType.Equipment));
 
@@ -236,7 +236,7 @@ namespace NosCore.GameObject.Tests.Services.SpecialistHolderService
         }
 
         private void TheHolderIsGone() =>
-            Assert.IsFalse(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
 
         private void TheHolderKeepsTheCard()
         {

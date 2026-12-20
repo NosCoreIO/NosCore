@@ -11,10 +11,11 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.FairyBeadService;
 
-public sealed class FairyBeadService(IItemGenerationService itemProvider) : IFairyBeadService
+public sealed class FairyBeadService(IInventoryService inventoryService, IItemGenerationService itemProvider) : IFairyBeadService
 {
     public bool IsFairyBead(IItemInstance? item) =>
         item is BoxInstance { Item: { Effect: ItemEffectType.Holder } bead }
@@ -27,7 +28,7 @@ public sealed class FairyBeadService(IItemGenerationService itemProvider) : IFai
             return null;
         }
 
-        var inventory = character.InventoryService;
+        var inventory = character.Inventory;
         var beadItem = inventory.LoadBySlotAndType(beadSlot, NoscorePocketType.Equipment);
         var fairyItem = inventory.LoadBySlotAndType(fairySlot, fairyPocket);
         if (beadItem?.ItemInstance is not BoxInstance { HoldingVNum: null or 0 } bead
@@ -40,7 +41,7 @@ public sealed class FairyBeadService(IItemGenerationService itemProvider) : IFai
         bead.HoldingVNum = fairy.ItemVNum;
         bead.ElementRate = fairy.ElementRate;
         bead.BoundCharacterId = fairy.BoundCharacterId;
-        var remaining = inventory.RemoveItemAmountFromInventory(1, fairyItem.ItemInstanceId);
+        var remaining = inventoryService.RemoveItemAmountFromInventory(character, 1, fairyItem.ItemInstanceId);
         return new FairyStored(fairyItem, remaining, beadItem);
     }
 

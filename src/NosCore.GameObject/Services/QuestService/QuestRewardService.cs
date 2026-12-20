@@ -36,7 +36,7 @@ using NosCore.GameObject.Services.PenaltyService;
 
 namespace NosCore.GameObject.Services.QuestService;
 
-public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQuestRewardDto> questQuestRewards,
+public class QuestRewardService(IInventoryService inventoryService, List<QuestRewardDto> questRewards, List<QuestQuestRewardDto> questQuestRewards,
         IItemCatalog itemCatalog, IItemGenerationService itemGenerationService,
         IExperienceProgressionService experienceProgression, IExperienceService experienceService,
         IJobExperienceService jobExperienceService, IHeroExperienceService heroExperienceService, ILevelService levelService,
@@ -201,7 +201,7 @@ public class QuestRewardService(List<QuestRewardDto> questRewards, List<QuestQue
         var vnum = candidates[random.Next(0, candidates.Count)];
         var amount = (short)Math.Max(1, reward.Amount);
         var created = itemGenerationService.Create(vnum, amount);
-        var added = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(created, character.VisualId));
+        var added = inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(created, character.VisualId));
         if (added == null || added.Count == 0)
         {
             // A full bag sends the prize to the parcel box; the quest window still lists it.

@@ -109,7 +109,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void TheItemIsStillThere()
         {
-            Assert.AreEqual(999, Session.Character.InventoryService.Values.Single().ItemInstance.Amount);
+            Assert.AreEqual(999, Session.Character.Inventory.Values.Single().ItemInstance.Amount);
         }
 
         private void NothingIsSent() => Assert.AreEqual(0, Session.LastPackets.Count);

@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Services.MinilandService
             await generator.AddMapInstanceAsync(miniland);
             await miniland.StartLifeAsync();
 
-            var listobjects = player.InventoryService.Values.Where(s => s.Type == NoscorePocketType.Miniland).ToArray();
+            var listobjects = player.Inventory.Values.Where(s => s.Type == NoscorePocketType.Miniland).ToArray();
             var idlist = listobjects.Select(s => s.Id).ToList();
             var minilandObjectsDto = minilandObjectsDao.Where(s => idlist.Contains((Guid)s.InventoryItemInstanceId))?
                 .ToList() ?? new List<MinilandObjectDto>();

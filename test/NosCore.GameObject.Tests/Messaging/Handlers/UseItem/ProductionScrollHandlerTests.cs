@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void TheCharacterHas_(short vnum) =>
-            _item = _session.Character.InventoryService.AddItemToPocket(
+            _item = World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, 1), _session.Character.CharacterId)).NotNull()[0];
 
         private Task UsingTheItem() =>

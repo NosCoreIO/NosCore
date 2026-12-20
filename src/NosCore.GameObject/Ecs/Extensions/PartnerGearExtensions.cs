@@ -23,7 +23,7 @@ public static class PartnerGearExtensions
     /// What a partner's worn gear adds, and its specialist card while it is transformed. A partner fights with its
     /// one weapon whatever its attack class, so the weapon feeds both the melee and the ranged profile.
     /// </summary>
-    public static EquipmentStats GearStats(this Mate partner, IInventoryService ownerInventory)
+    public static EquipmentStats GearStats(this Mate partner, Inventory ownerInventory)
     {
         if (partner.EquipmentPocket is not { } pocket)
         {
@@ -98,7 +98,7 @@ public static class PartnerGearExtensions
         DarkResistance = stats.DarkResistance + Sum(piece.DarkResistance, item?.DarkResistance),
     };
 
-    private static WearableInstance? Worn(IInventoryService inventory, NoscorePocketType pocket, EquipmentType slot) =>
+    private static WearableInstance? Worn(Inventory inventory, NoscorePocketType pocket, EquipmentType slot) =>
         inventory.LoadBySlotAndType(slot, pocket)?.ItemInstance as WearableInstance;
 
     private static int Sum(short? instanceValue, short? itemValue) =>

@@ -35,10 +35,15 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
             ?.ToList() ?? new List<InventoryItemInstanceDto>();
         var ids = inventories.Select(o => o.ItemInstanceId).ToList();
         var itemInstances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>().ToList();
-        var inventory = player.InventoryService;
+        var inventory = player.Inventory;
         inventories.ForEach(k => inventory[k.ItemInstanceId] =
             InventoryItemInstance.Create(itemProvider.Convert(itemInstances.First(s => s.Id == k.ItemInstanceId)),
                 characterId, k));
+        foreach (var (pocket, slot) in inventory.SharedSlots())
+        {
+            logger.LogError(logLanguage[LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS], slot, pocket);
+        }
+
         return Task.CompletedTask;
     }
 
@@ -46,7 +51,7 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
     {
         var characterId = player.CharacterId;
         // One copy taken under the inventory's lock, so a batch being placed or undone is never half saved.
-        var held = player.InventoryService.Snapshot();
+        var held = player.Inventory.Snapshot();
 
         var storedItems = (inventoryItemInstanceDao
                 .Where(i => i.CharacterId == characterId) ?? []).ToList();

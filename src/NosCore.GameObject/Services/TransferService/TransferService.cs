@@ -25,7 +25,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.TransferService
 {
-    public class TransferService(IOptions<WorldConfiguration> worldConfiguration, ILogger<TransferService> logger,
+    public class TransferService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, ILogger<TransferService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IDaoTransactionScope daoTransactionScope,
             IDao<CharacterDto, long> characterDao, IDao<AccountDto, long> accountDao,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao,
@@ -95,12 +95,12 @@ namespace NosCore.GameObject.Services.TransferService
             }
 
             return offer.Items.All(item => item.Value > 0
-                && side.Giver.InventoryService.TryGetValue(item.Key.ItemInstanceId, out var live)
+                && side.Giver.Inventory.TryGetValue(item.Key.ItemInstanceId, out var live)
                 && ReferenceEquals(live, item.Key)
                 && live.ItemInstance.Amount >= item.Value);
         }
 
-        private static bool Apply(IReadOnlyList<Side> sides, IReadOnlyDictionary<Guid, List<EquipmentOptionDto>> options,
+        private bool Apply(IReadOnlyList<Side> sides, IReadOnlyDictionary<Guid, List<EquipmentOptionDto>> options,
             Changes changes)
         {
             foreach (var side in sides)
@@ -116,7 +116,7 @@ namespace NosCore.GameObject.Services.TransferService
                 foreach (var (item, amount) in side.Offer.Items)
                 {
                     var whole = amount == item.ItemInstance.Amount;
-                    if (!giver.InventoryService.TryConsume(item, amount))
+                    if (!giver.Inventory.TryConsume(item, amount))
                     {
                         return false;
                     }
@@ -124,7 +124,7 @@ namespace NosCore.GameObject.Services.TransferService
                     var moved = new MovedItem(side, item, item.ItemInstance.ItemVNum, amount);
                     changes.Moved.Add(moved);
                     (whole ? changes.Deleted : changes.Upserted).Add(item);
-                    var remaining = giver.InventoryService.TryGetValue(item.ItemInstanceId, out var left) ? left : null;
+                    var remaining = giver.Inventory.TryGetValue(item.ItemInstanceId, out var left) ? left : null;
                     changes.Packets.Add(new KeyValuePair<long, IvnPacket>(giver.VisualId,
                         remaining.GeneratePocketChange(item.Type.ToPocketType(), item.Slot)));
                 }
@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Services.TransferService
             {
                 var (side, item, _, amount) = moved;
                 var clone = CloneForReceiver(item.ItemInstance, amount);
-                var placed = side.Receiver.InventoryService.PlaceItem(InventoryItemInstance.Create(clone, side.Receiver.VisualId)) ?? [];
+                var placed = inventoryService.PlaceItem(side.Receiver, InventoryItemInstance.Create(clone, side.Receiver.VisualId)) ?? [];
                 moved.Placed = placed;
                 if (placed.Sum(p => p.Added) != amount)
                 {
@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Services.TransferService
             var returnable = new List<MovedItem>();
             foreach (var moved in Enumerable.Reverse(changes.Moved))
             {
-                if (moved.Side.Receiver.InventoryService.TryUndoPlacement(moved.Placed))
+                if (moved.Side.Receiver.Inventory.TryUndoPlacement(moved.Placed))
                 {
                     returnable.Add(moved);
                     continue;
@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Services.TransferService
 
             foreach (var moved in returnable)
             {
-                moved.Side.Giver.InventoryService.RestoreConsumed(moved.Item, moved.Amount);
+                inventoryService.RestoreConsumed(moved.Side.Giver, moved.Item, moved.Amount);
             }
 
             foreach (var side in Enumerable.Reverse(changes.Gold))

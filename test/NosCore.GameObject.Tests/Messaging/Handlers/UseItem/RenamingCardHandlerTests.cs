@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void CharacterIsAlreadyFlagged() => _session.Character.ShouldRename = true;
@@ -123,7 +123,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(expected, _session.Character.ShouldRename);
 
         private void ItemStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(RenamingCardVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(RenamingCardVNum));
 
         private void Message_ShouldBeSent(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == message));

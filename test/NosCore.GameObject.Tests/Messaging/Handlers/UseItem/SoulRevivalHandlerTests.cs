@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _stone = InventoryItemInstance.Create(stone, _session.Character.CharacterId);
             _stone.Slot = 0;
             _stone.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_stone.ItemInstanceId] = _stone;
+            _session.Character.Inventory[_stone.ItemInstanceId] = _stone;
         }
 
         private void PlaceCard(sbyte rare)
@@ -138,10 +138,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var inst = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
             inst.Slot = CardSlot;
             inst.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            _session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
-        private int StonesLeft() => _session.Character.InventoryService.CountItem(_stone.ItemInstance.ItemVNum);
+        private int StonesLeft() => _session.Character.Inventory.CountItem(_stone.ItemInstance.ItemVNum);
 
         private Task UseAsync(short mode, PocketType? targetType, short? targetSlot) =>
             _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _stone, new UseItemPacket

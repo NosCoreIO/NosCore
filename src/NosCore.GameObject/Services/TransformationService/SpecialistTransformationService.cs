@@ -69,7 +69,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
             return SpecialistTransformationOutcome.Ignored;
         }
 
-        if (character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
+        if (character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
             is not SpecialistInstance specialistInstance)
         {
             return SpecialistTransformationOutcome.NoSpecialistCardEquipped;
@@ -149,7 +149,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
     {
         var character = session.Character;
         if (!character.UseSp
-            || character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
+            || character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                 is not SpecialistInstance specialist
             || transportId != specialist.TransportId)
         {
@@ -170,7 +170,7 @@ public sealed class SpecialistTransformationService(IClock clock, ITransformatio
         var character = session.Character;
         var now = clock.GetCurrentInstant();
         var specialist = character.UseSp && character.IsAlive && !character.IsVehicled && now - character.LastAttack <= CombatWindow
-            ? character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
+            ? character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                 as SpecialistInstance
             : null;
         var draining = specialist is { Item.SpType: > 0 };

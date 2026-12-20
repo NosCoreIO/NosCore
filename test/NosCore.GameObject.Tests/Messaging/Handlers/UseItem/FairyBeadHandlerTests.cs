@@ -133,7 +133,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 bead.ElementRate = 30;
             }
 
-            _bead = Session.Character.InventoryService.AddItemToPocket(
+            _bead = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(bead, Session.Character.CharacterId),
                 NoscorePocketType.Equipment, BeadSlot).NotNull().Single();
         }
@@ -142,7 +142,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         {
             var item = (WearableInstance)ItemProvider.Create(vnum, 1);
             item.ElementRate = elementRate;
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, Session.Character.CharacterId),
                 NoscorePocketType.Equipment, FairySlot);
         }
@@ -189,16 +189,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheBeadKeepsElementRate_(short rate) => Assert.AreEqual(rate, Bead().ElementRate);
 
         private void No_IsInTheBag(short vnum) =>
-            Assert.IsFalse(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == vnum));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == vnum));
 
         private void TheBeadIsGone() => No_IsInTheBag(FairyBeadVNum);
 
         private void ExactlyOneFairyIsInTheBag() =>
-            Assert.AreEqual(1, Session.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == FairyVNum));
+            Assert.AreEqual(1, Session.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == FairyVNum));
 
         private void TheFairyIsBackAt_Percent(short rate)
         {
-            var fairy = Session.Character.InventoryService.Values.Select(i => i.ItemInstance)
+            var fairy = Session.Character.Inventory.Values.Select(i => i.ItemInstance)
                 .OfType<WearableInstance>().FirstOrDefault(i => i.ItemVNum == FairyVNum);
             Assert.IsNotNull(fairy);
             Assert.AreEqual(rate, fairy.ElementRate);

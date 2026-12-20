@@ -68,7 +68,7 @@ public static class PlayerBundleExtensions
 
     // The worn amulet's effect replays on its wearer for as long as it stays on.
     public static void RefreshWornEffect(this PlayerComponentBundle player) =>
-        player.Effect = player.InventoryService.LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear)
+        player.Effect = player.Inventory.LoadBySlotAndType((short)EquipmentType.Amulet, NoscorePocketType.Wear)
             ?.ItemInstance.Item.WornEffect ?? 0;
 
     // Back on their feet where they fell, either with full HP and MP or with one of each. In a run with lives,
@@ -115,9 +115,9 @@ public static class PlayerBundleExtensions
     }
 
     // An emptied stack is gone from the inventory, and the client then needs the slot cleared.
-    public static Task UseUpOneAsync(this PlayerComponentBundle player, InventoryItemInstance item)
+    public static Task UseUpOneAsync(this PlayerComponentBundle player, IInventoryService inventoryService, InventoryItemInstance item)
     {
-        var left = player.InventoryService.RemoveItemAmountFromInventory(1, item.ItemInstanceId);
+        var left = inventoryService.RemoveItemAmountFromInventory(player, 1, item.ItemInstanceId);
         return player.SendPacketAsync(left.GeneratePocketChange(item.Type.ToPocketType(), item.Slot));
     }
 
@@ -252,7 +252,7 @@ public static class PlayerBundleExtensions
     /// </summary>
     public static InPacket GenerateIn(this PlayerComponentBundle player, string prefix)
     {
-        var fairy = player.InventoryService.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
+        var fairy = player.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
         return new InPacket
         {
             VisualType = VisualType.Player,
@@ -413,7 +413,7 @@ public static class PlayerBundleExtensions
     public static TcInfoPacket GenerateReqInfo(this PlayerComponentBundle player,
         IGameLanguageLocalizer localizer, RegionType viewerLanguage)
     {
-        var inv = player.InventoryService;
+        var inv = player.Inventory;
         var weapon = (inv.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear)
             ?.ItemInstance) as WearableInstance;
         var secondary = (inv.LoadBySlotAndType(EquipmentType.SecondaryWeapon, NoscorePocketType.Wear)

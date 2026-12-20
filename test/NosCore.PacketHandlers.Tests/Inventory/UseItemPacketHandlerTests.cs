@@ -155,7 +155,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         {
             var box = ItemProvider.Create(BoxVNum, 1);
             box.Item = new Item { VNum = BoxVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.BoxEffect };
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(box, Session.Character.CharacterId), NoscorePocketType.Main, 0);
         }
 
@@ -175,6 +175,6 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         };
 
         private void TheCharacterHolds__(short vnum, int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(vnum));
     }
 }

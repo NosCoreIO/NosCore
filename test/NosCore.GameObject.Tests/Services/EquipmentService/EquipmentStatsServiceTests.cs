@@ -200,7 +200,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private IItemInstance Wear(EquipmentType slot, short vnum)
         {
             var item = _items.Create(vnum, 1);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(item, _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)slot);
             return item;
@@ -363,7 +363,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AWeaponInTheBagCountsForNothing()
         {
             var item = _items.Create(MainWeaponVnum, 1);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(item, _session.Character.CharacterId),
                 NoscorePocketType.Equipment);
 
@@ -441,7 +441,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             card.SpWater = 5;
             card.ElementRate = 10;
             card.SpElement = 7;
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.Sp);
             return card;
@@ -525,7 +525,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AJewelInTheBagGivesNoOption()
         {
             var necklace = _items.Create(NecklaceVnum, 1);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(necklace, _session.Character.CharacterId),
                 NoscorePocketType.Equipment);
             AddOption(necklace, CellonType.Hp, 300);
@@ -759,7 +759,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         public void AShellInTheBagGivesNoOption()
         {
             var weapon = _items.Create(MainWeaponVnum, 1);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(weapon, _session.Character.CharacterId),
                 NoscorePocketType.Equipment);
             AddOption(weapon, WeaponShellOptionType.EnhancedDamage, 80);

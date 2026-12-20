@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.ShellIdentification)]
-    public sealed class ShellIdentificationHandler(IShellOptionService shellOptionService, IShellService shellService)
+    public sealed class ShellIdentificationHandler(IInventoryService inventoryService, IShellOptionService shellOptionService, IShellService shellService)
     {
         [UsedImplicitly]
         public async Task Handle(GuriPacketReceivedEvent evt)
@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var session = evt.ClientSession;
-            var inventory = session.Character.InventoryService;
+            var inventory = session.Character.Inventory;
             if (inventory.LoadBySlotAndType((short)slot, NoscorePocketType.Equipment)?.ItemInstance
                 is not WearableInstance { Item.ItemType: ItemType.Shell } shell)
             {
@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 }
 
                 var taken = (short)Math.Min(cost, pearl.ItemInstance.Amount);
-                inventory.RemoveItemAmountFromInventory(taken, pearl.ItemInstanceId);
+                inventoryService.RemoveItemAmountFromInventory(session.Character, taken, pearl.ItemInstanceId);
                 cost -= taken;
                 packets.Add((pearl.ItemInstance.Amount > 0 ? pearl : null).GeneratePocketChange(pearl.Type.ToPocketType(), pearl.Slot));
             }

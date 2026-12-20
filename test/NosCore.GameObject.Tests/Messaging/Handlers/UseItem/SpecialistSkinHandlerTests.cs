@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _skin = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _skin.Slot = 0;
             _skin.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_skin.ItemInstanceId] = _skin;
+            _session.Character.Inventory[_skin.ItemInstanceId] = _skin;
         }
 
         private void TheCard_WithMorph_IsWorn(short vnum, short morph)
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var worn = InventoryItemInstance.Create(_card, _session.Character.CharacterId);
             worn.Type = NoscorePocketType.Wear;
             worn.Slot = (byte)EquipmentType.Sp;
-            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            _session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
 
         private void TheCardAlreadyWearsTheSkin() => _card.Skin = MasterchefLook;
@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .SelectMany(a => a is IEnumerable<IPacket> many ? many : a is IPacket one ? new[] { one } : []);
 
         private void SkinCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(MasterchefSkinVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(MasterchefSkinVNum));
 
         private void Message_ShouldBeSent(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == message));

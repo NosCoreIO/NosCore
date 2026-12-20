@@ -169,7 +169,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             var item = World.ItemList.Single(i => i.VNum == vnum);
             _weapon = (WearableInstance)World.GenerateItemProvider().Create(vnum);
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(_weapon, _session.Character.CharacterId),
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(_weapon, _session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)item.EquipmentSlot);
         }
 
@@ -188,7 +188,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             };
 
         private void TheCharacterCarries_Of_(short amount, short vnum) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vnum, amount), _session.Character.CharacterId), NoscorePocketType.Etc, 0);
 
         private void TheCastIsChecked() => _refusal = _service.Check(_session.Character, _skill, out _);
@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheCastShouldBe_(SkillCastRefusal refusal) => Assert.AreEqual(refusal, _refusal);
 
         private void TheCharacterShouldCarry_Of_(int amount, short vnum) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
         private void TheWeaponShouldHold_Shots(int shots) => Assert.AreEqual((byte)shots, _weapon.Ammo ?? 0);
 

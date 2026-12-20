@@ -231,10 +231,10 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
                 new Dictionary<long, long> { [_joiner.Character.CharacterId] = 1 });
 
         private void TheFighterShouldHold_(int amount) =>
-            Assert.AreEqual(amount, _joiner.Character.InventoryService.CountItem(PrizeVNum));
+            Assert.AreEqual(amount, _joiner.Character.Inventory.CountItem(PrizeVNum));
 
         private void TheIdlePlayerShouldHoldNothing() =>
-            Assert.AreEqual(0, _absent.Character.InventoryService.CountItem(PrizeVNum));
+            Assert.AreEqual(0, _absent.Character.Inventory.CountItem(PrizeVNum));
 
         private void TheIdlePlayerShouldBeToldTheyLackActionPoints() =>
             PacketAssert.AreEqual(new SayiPacket
@@ -247,8 +247,8 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
 
         private void EachPlayerShouldHold_(int amount)
         {
-            Assert.AreEqual(amount, _joiner.Character.InventoryService.CountItem(PrizeVNum));
-            Assert.AreEqual(amount, _absent.Character.InventoryService.CountItem(PrizeVNum));
+            Assert.AreEqual(amount, _joiner.Character.Inventory.CountItem(PrizeVNum));
+            Assert.AreEqual(amount, _absent.Character.Inventory.CountItem(PrizeVNum));
         }
 
         private void EachPlayerShouldBeToldOfThePrize()

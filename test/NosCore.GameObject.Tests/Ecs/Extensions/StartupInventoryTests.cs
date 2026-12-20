@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Upgrade = 7,
                 SpStoneUpgrade = 3,
             };
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId), NoscorePocketType.Equipment, 1);
 
             var listed = Pocket(PocketType.Equipment).IvnSubPackets.NotNull().Single();
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 HoldingVNum = 901,
                 Upgrade = 5,
             };
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(holder, _session.Character.CharacterId), NoscorePocketType.Equipment, 0);
 
             var listed = Pocket(PocketType.Equipment).IvnSubPackets.NotNull().Single();
@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Amount = 1,
                 Rare = 7,
             };
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(box, _session.Character.CharacterId), NoscorePocketType.Equipment, 0);
 
             var listed = Pocket(PocketType.Equipment).IvnSubPackets.NotNull().Single();
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void AMountIsListedWithOnlyItsSlotVnumAndAmount()
         {
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 new ItemInstance(new Item { VNum = 9149, Type = NoscorePocketType.Mount }) { Amount = 1 },
                 _session.Character.CharacterId), NoscorePocketType.Mount, 0);
 
@@ -159,7 +159,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void AnEtcItemIsListedWithThreeFields()
         {
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 new ItemInstance(new Item { VNum = 2025, Type = NoscorePocketType.Etc }) { Amount = 1 },
                 _session.Character.CharacterId), NoscorePocketType.Etc, 0);
 
@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         private void Hold(IItemInstance item, NoscorePocketType pocket, short slot) =>
-            Assert.AreEqual(1, _session.Character.InventoryService.AddItemToPocket(
+            Assert.AreEqual(1, World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(item, _session.Character.CharacterId), pocket, slot)?.Count);
 
         [TestMethod]
@@ -326,7 +326,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Amount = 1,
                 IsLimited = true,
             };
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(costume, _session.Character.CharacterId), NoscorePocketType.Costume, 0);
 
             var listed = Pocket(PocketType.Costume).IvnSubPackets.NotNull().Single();
@@ -338,10 +338,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void ALimitedMainItemIsListedAsLimitedAndAnOrdinaryOneIsNot()
         {
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 new ItemInstance(new Item { VNum = 1012, Type = NoscorePocketType.Main }) { Amount = 3, IsLimited = true },
                 _session.Character.CharacterId), NoscorePocketType.Main, 0);
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 new ItemInstance(new Item { VNum = 1013, Type = NoscorePocketType.Main }) { Amount = 2 },
                 _session.Character.CharacterId), NoscorePocketType.Main, 1);
 
@@ -378,7 +378,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Amount = 1,
                 IsLimited = true,
             };
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(hat, _session.Character.CharacterId), NoscorePocketType.Wear, (short)EquipmentType.CostumeHat);
 
             var worn = _session.Character.GenerateEquipment().CostumeHat;
@@ -399,7 +399,7 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 Upgrade = 13,
                 SpStoneUpgrade = 8,
             };
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId), NoscorePocketType.Wear, (short)EquipmentType.Sp);
 
             PacketAssert.AreEqual(new EquipmentSubPacket

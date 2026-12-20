@@ -29,10 +29,12 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // The roll both tattoo upgrade windows share: success raises the tattoo a level, a major failure lowers
 // it one unless a Tattoo Safeguard Scroll is spent on the attempt, and a failure leaves it. Nothing is
 // allowed while a skill is cooling down.
-public abstract class TattooUpgradeOperationBase(IRandomProvider random, ISkillService skillService,
+public abstract class TattooUpgradeOperationBase(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
     : IUpgradeOperation
 {
+    protected IInventoryService InventoryService { get; } = inventoryService;
+
     protected const byte SkillArgument = 5;
 
     protected ISkillService SkillService => skillService;
@@ -74,7 +76,7 @@ public abstract class TattooUpgradeOperationBase(IRandomProvider random, ISkillS
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughGold), .. Close()];
         }
 
-        if (materials.Any(m => character.InventoryService.CountItem(m.VNum) < m.Amount))
+        if (materials.Any(m => character.Inventory.CountItem(m.VNum) < m.Amount))
         {
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
         }
@@ -87,10 +89,10 @@ public abstract class TattooUpgradeOperationBase(IRandomProvider random, ISkillS
             : level;
 
         await skillService.SetTattooLevelAsync(tattoo, newLevel);
-        var spent = materials.SelectMany(m => character.InventoryService.RemoveItemAmountByVNum(m.VNum, m.Amount)).ToList();
+        var spent = materials.SelectMany(m => InventoryService.RemoveItemAmountByVNum(character, m.VNum, m.Amount)).ToList();
         if (safeguardVNum is { } scroll)
         {
-            spent.AddRange(character.InventoryService.RemoveItemAmountByVNum(scroll, 1));
+            spent.AddRange(InventoryService.RemoveItemAmountByVNum(character, scroll, 1));
         }
 
         await character.SpendGoldAsync(gold);
