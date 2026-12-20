@@ -12,7 +12,6 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
-using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Shared.Enumerations;
@@ -23,6 +22,8 @@ using System.Threading.Tasks;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Rooms;
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Spawning;
+using NosCore.Data.StaticEntities;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
@@ -34,29 +35,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private const int EscortJoinedEffect = 5004;
         private const byte EscortJoinedAction = 3;
 
-        public void SummonWave(int room, byte wave)
-        {
-            var mapInstance = _rooms[room];
-            foreach (var line in _host.WaveMonsters(wave))
-            {
-                if (_npcMonsters.GetNpcMonster(line.VNum) is not { } npcMonster)
-                {
-                    _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, line.VNum);
-                    continue;
-                }
-
-                for (var i = 0; i < line.Amount; i++)
-                {
-                    var (x, y) = mapInstance.Map.RandomWalkableCell(_random, 100) ?? (0, 0);
-                    Counted(room);
-                    _pending.Add(() => OnRoom(mapInstance, () =>
-                    {
-                        var monster = mapInstance.SpawnMonster(npcMonster, x, y, line.IsMoving, isHostile: true);
-                        return mapInstance.SendPacketAsync(monster.GenerateIn());
-                    }));
-                }
-            }
-        }
+        public void SummonWave(int room, byte wave) => Do(new SummonWaveVerb(room, wave));
 
         public void DropWave(int room, byte wave) => Do(new DropWaveVerb(room, wave));
 
@@ -89,128 +68,42 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 .Where(s => s.HasPlayerEntity)
                 .Select(s => s.Character);
 
-        private void Counted(int room)
+        internal NpcMonsterDto? MonsterOrLog(short vNum)
+        {
+            var npcMonster = _npcMonsters.GetNpcMonster(vNum);
+            if (npcMonster == null)
+            {
+                _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, vNum);
+            }
+
+            return npcMonster;
+        }
+
+        internal bool TakeAwaitedMark(int room) => _markAwaited.TryRemove(room, out _);
+
+        internal void BossAppeared(MapInstance room, MonsterComponentBundle monster, short vNum)
+        {
+            _bosses.TryAdd((room, (int)monster.VisualId), 0);
+            BossVNum ??= vNum;
+        }
+
+        internal void AddEscort(MapInstance room, int npcId) => _escorts.Add((room, npcId));
+
+        internal void AddLivingNpc(MapInstance room, long npcId) => _livingNpcs.TryAdd((room.MapInstanceId, npcId), 0);
+
+        internal long? NewestArrival(int room) => _newestArrival.TryGetValue(room, out var characterId) ? characterId : null;
+
+        internal void Counted(int room)
         {
             MonstersSummoned++;
             _aliveByRoom[room] = _aliveByRoom.GetValueOrDefault(room) + 1;
         }
 
-        public void Summon(int room, params MonsterSpawn[] monsters)
-        {
-            var mapInstance = _rooms[room];
-            foreach (var spawn in monsters)
-            {
-                if (_npcMonsters.GetNpcMonster(spawn.VNum) is not { } npcMonster)
-                {
-                    _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, spawn.VNum);
-                    continue;
-                }
+        public void Summon(int room, params MonsterSpawn[] monsters) => Do(new SummonVerb(room, monsters));
 
-                Counted(room);
-                _pending.Add(() => OnRoom(mapInstance, () =>
-                {
-                    var monster = mapInstance.SummonMonster(npcMonster, spawn.At.X, spawn.At.Y, spawn.IsHostile);
-                    monster.DeathStep = spawn.OnDeath;
-                    monster.IsTarget = spawn.IsTarget;
-                    if (spawn.Dialog != 0)
-                    {
-                        monster.Dialog = spawn.Dialog;
-                    }
+        
 
-                    if (spawn.OnHit != null || spawn.OnHpBelow is { Count: > 0 })
-                    {
-                        monster.HitStep = spawn.OnHit;
-                        monster.HpThresholds = spawn.OnHpBelow ?? [];
-                    }
-
-                    if (spawn.Hatches is { } hatching)
-                    {
-                        Hatch(mapInstance, monster, hatching, spawn.IsHostile);
-                    }
-
-                    var markAwaited = _markAwaited.TryRemove(room, out _);
-                    if (spawn.IsBonus || markAwaited)
-                    {
-                        Mark(monster);
-                    }
-
-                    List<IPacket> appearing = [monster.GenerateIn()];
-                    if (spawn.IsBoss)
-                    {
-                        _bosses.TryAdd((mapInstance, (int)monster.VisualId), 0);
-                        BossVNum ??= spawn.VNum;
-                        appearing.Add(monster.GenerateRboss());
-                    }
-
-                    if (spawn.Says is { } line)
-                    {
-                        appearing.Add(monster.GenerateSayi(SayColorType.Default, line));
-                    }
-
-                    return mapInstance.SendPacketsAsync(appearing);
-                }));
-            }
-        }
-
-        private void Hatch(MapInstance mapInstance, MonsterComponentBundle monster, Hatching hatching, bool isHostile)
-        {
-            if (_npcMonsters.GetNpcMonster(hatching.Into) is not { } into)
-            {
-                _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, hatching.Into);
-                return;
-            }
-
-            Later(Duration.FromTimeSpan(hatching.After), () => _pending.Add(() => OnRoom(mapInstance, async () =>
-            {
-                if (!monster.IsAlive)
-                {
-                    return;
-                }
-
-                monster.IsAlive = false;
-                _aggroService.Clear(monster);
-                await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
-                MonstersSummoned++;
-                var hatched = mapInstance.SummonMonster(into, monster.PositionX, monster.PositionY, isHostile);
-                hatched.IsTarget = monster.IsTarget;
-                await mapInstance.SendPacketAsync(hatched.GenerateIn());
-            })));
-        }
-
-        public void SummonNpcs(int room, params NpcSpawn[] npcs)
-        {
-            var mapInstance = _rooms[room];
-            foreach (var spawn in npcs)
-            {
-                if (_npcMonsters.GetNpcMonster(spawn.VNum) is not { } npcMonster)
-                {
-                    _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, spawn.VNum);
-                    continue;
-                }
-
-                NpcsSummoned++;
-                _pending.Add(() => OnRoom(mapInstance, () =>
-                {
-                    var npc = mapInstance.SummonNpc(npcMonster, spawn.At.X, spawn.At.Y);
-                    npc.IsHostile |= spawn.IsAlly;
-                    npc.DeathStep = spawn.OnDeath;
-                    npc.IsProtected = spawn.IsProtected;
-                    if (spawn.IsEscort)
-                    {
-                        npc.IsEscort = true;
-                        _escorts.Add((mapInstance, (int)npc.VisualId));
-                    }
-                    else
-                    {
-                        _livingNpcs.TryAdd((mapInstance.MapInstanceId, npc.VisualId), 0);
-                    }
-
-                    return spawn.Says is { } line
-                        ? mapInstance.SendPacketsAsync([npc.GenerateIn(), npc.GenerateSayi(SayColorType.Default, line)])
-                        : mapInstance.SendPacketAsync(npc.GenerateIn());
-                }));
-            }
-        }
+        public void SummonNpcs(int room, params NpcSpawn[] npcs) => Do(new SummonNpcsVerb(room, npcs));
 
         private async Task RecruitEscortsAsync()
         {
@@ -316,32 +209,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             });
         }
 
-        public void Hunt(int room, short vNum)
-        {
-            if (_npcMonsters.GetNpcMonster(vNum) is not { } npcMonster)
-            {
-                _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, vNum);
-                return;
-            }
-
-            MonstersSummoned++;
-            var mapInstance = _rooms[room];
-            var preyId = _newestArrival.TryGetValue(room, out var characterId) ? characterId : (long?)null;
-            _pending.Add(() => OnRoom(mapInstance, () =>
-            {
-                var prey = PlayersOf(mapInstance).FirstOrDefault(p => p.CharacterId == preyId && p.IsAlive);
-                var (x, y) = prey is { } target
-                    ? (target.PositionX, target.PositionY)
-                    : mapInstance.Map.RandomWalkableCell(_random, 100) ?? ((short)0, (short)0);
-                var monster = mapInstance.SpawnMonster(npcMonster, x, y, true, isHostile: true);
-                if (prey is { } hunted)
-                {
-                    _aggroService.AddThreat(monster, hunted, 1);
-                }
-
-                return mapInstance.SendPacketAsync(monster.GenerateIn());
-            }));
-        }
+        public void Hunt(int room, short vNum) => Do(new HuntVerb(room, vNum));
 
         public void Dismiss(int room, short vNum) => Do(new DismissVerb(room, vNum));
 
@@ -363,22 +231,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return FirstRoom is { } room ? RandomCell(room, start, StartSpread) : start;
         }
 
-        public void PlaceNpc(int room, short vNum, Spot at)
-        {
-            if (_npcMonsters.GetNpcMonster(vNum) is not { } npcMonster)
-            {
-                _logger.LogError(_logLanguage[LogLanguageKey.SCRIPTED_INSTANCE_MONSTER_MISSING], Name, vNum);
-                return;
-            }
-
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, async () =>
-            {
-                var npc = mapInstance.PlaceNpc(npcMonster, at.X, at.Y);
-                await mapInstance.SendPacketAsync(npc.GenerateIn());
-                await _host.NpcPlacedAsync(this, mapInstance, npc);
-            }));
-        }
+        public void PlaceNpc(int room, short vNum, Spot at) => Do(new PlaceNpcVerb(room, vNum, at));
 
         public void PlaceItem(int room, short vNum, Spot at) => Do(new PlaceItemVerb(room, vNum, at));
     }

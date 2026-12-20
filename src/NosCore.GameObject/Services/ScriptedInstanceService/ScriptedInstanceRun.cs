@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Bouts;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -153,11 +154,11 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private int? FirstRoom => _script.Definition.Rooms is [var first, ..] ? first.Key : null;
 
-        public int MonstersSummoned { get; private set; }
+        public int MonstersSummoned { get; internal set; }
 
         public int MonstersKilled { get; private set; }
 
-        public int NpcsSummoned { get; private set; }
+        public int NpcsSummoned { get; internal set; }
 
         public int NpcsLost { get; private set; }
 
@@ -403,7 +404,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
-        private static void Mark(MonsterComponentBundle monster)
+        internal static void Mark(MonsterComponentBundle monster)
         {
             monster.IsBonus = true;
             monster.Effect = BonusEffect;
@@ -727,7 +728,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         // Work the engine or its host holds back for a while, timed from now rather than from the script's start.
         // It is checked on each tick, and dropped once the run is over.
-        private void Later(Duration delay, Action work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
+        internal void Later(Duration delay, Action work) => _delayed.Add((_clock.GetCurrentInstant().Plus(delay), work));
 
         // For a host's hooks: packets sent once the delay is over, if the run is still going.
         public void SendLater(TimeSpan delay, Func<Task> send) => Later(Duration.FromTimeSpan(delay), () => _pending.Add(send));
@@ -739,13 +740,13 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             _scheduled.Insert(index < 0 ? _scheduled.Count : index, (at, step));
         }
 
-        public bool CallFighters(int room) => _host.CallFighters(this, _rooms[room]);
+        public bool CallFighters(int room) => Ask<CallFightersQuery, bool>(new CallFightersQuery(room));
 
-        public void OpenBout(int room) => _host.OpenBout(this, _rooms[room]);
+        public void OpenBout(int room) => Do(new OpenBoutVerb(room));
 
-        public int FightersStanding(int room) => _host.FightersStanding(this, _rooms[room]);
+        public int FightersStanding(int room) => Ask<FightersStandingQuery, int>(new FightersStandingQuery(room));
 
-        public void EndBout(int room) => _host.EndBout(this, _rooms[room]);
+        public void EndBout(int room) => Do(new EndBoutVerb(room));
 
         public void CompleteKillAll()
         {
@@ -879,7 +880,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        // Work left on a room's queue by an abandoned run must not land after the failure.
         private void Do<TVerb>(TVerb verb) => _verbs.Verb<TVerb>().Handle(this, verb);
 
         private TResult Ask<TQuery, TResult>(TQuery query) => _verbs.Query<TQuery, TResult>().Handle(this, query);
@@ -891,6 +891,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Runs once the current trigger returns, on the room's own executor.
         internal void OnRoomLater(MapInstance room, Func<Task> action) => _pending.Add(() => OnRoom(room, action));
 
+        // Work left on a room's queue by an abandoned run must not land after the failure.
         private Task OnRoom(MapInstance room, Func<Task> action) =>
             room.Executor.RunAsync(() => _abandoned ? Task.CompletedTask : action());
 
