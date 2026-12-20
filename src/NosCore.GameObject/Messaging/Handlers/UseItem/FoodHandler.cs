@@ -40,6 +40,17 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             // Set rather than toggled: two meals handled at once must not stand the character back up.
             if (!character.IsSitting)
             {
+                if (character.IsVehicled)
+                {
+                    await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseInVehicle));
+                    return;
+                }
+
+                if (!character.CanSitDown(clock.GetCurrentInstant()))
+                {
+                    return;
+                }
+
                 character.IsSitting = true;
                 await character.MapInstance.SendPacketAsync(character.GenerateRest());
             }

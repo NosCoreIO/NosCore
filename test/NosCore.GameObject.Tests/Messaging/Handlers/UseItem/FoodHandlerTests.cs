@@ -25,6 +25,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Player;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
@@ -79,6 +80,46 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await new Spec("Eating while already resting does not toggle the character back up")
                 .Given(A_Restoring_Hp_Mp, ItemType.Food, 700, 700)
                 .And(TheCharacterIsSitting)
+                .WhenAsync(EatingIt)
+                .Then(TheCharacterShouldBeSitting)
+                .And(ItemCountShouldBe_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FoodOnAMountIsRefused()
+        {
+            await new Spec("A rider can't sit down, so the meal stays in the bag and the vehicle refusal is shown")
+                .Given(A_Restoring_Hp_Mp, ItemType.Food, 700, 700)
+                .And(TheCharacterIsStanding)
+                .And(TheCharacterIsRiding)
+                .WhenAsync(EatingIt)
+                .Then(TheCharacterShouldBeStanding)
+                .And(ItemCountShouldBe_, 1)
+                .And(TheVehicleRefusalShouldBeShown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FoodRightAfterAttackingIsRefused()
+        {
+            await new Spec("Just after an attack the character can't sit, so the meal stays in the bag")
+                .Given(A_Restoring_Hp_Mp, ItemType.Food, 700, 700)
+                .And(TheCharacterIsStanding)
+                .And(TheCharacterAttacked_SecondAgo, 1)
+                .WhenAsync(EatingIt)
+                .Then(TheCharacterShouldBeStanding)
+                .And(ItemCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task FoodWhileSittingOnceTheAttackLockIsOver()
+        {
+            await new Spec("Once the sit lock after an attack is over, food sits the character down again")
+                .Given(A_Restoring_Hp_Mp, ItemType.Food, 700, 700)
+                .And(TheCharacterIsStanding)
+                .And(TheCharacterAttacked_SecondAgo, 3)
                 .WhenAsync(EatingIt)
                 .Then(TheCharacterShouldBeSitting)
                 .And(ItemCountShouldBe_, 0)
@@ -200,6 +241,16 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheCharacterIsSitting() => _session.Character.IsSitting = true;
 
         private void TheCharacterShouldBeSitting() => Assert.IsTrue(_session.Character.IsSitting);
+
+        private void TheCharacterShouldBeStanding() => Assert.IsFalse(_session.Character.IsSitting);
+
+        private void TheCharacterIsRiding() => _session.Character.IsVehicled = true;
+
+        private void TheCharacterAttacked_SecondAgo(int seconds) =>
+            _session.Character.LastAttack = World.Clock.GetCurrentInstant() - NodaTime.Duration.FromSeconds(seconds);
+
+        private void TheVehicleRefusalShouldBeShown() =>
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.CantUseInVehicle));
 
         private void TheItemDeclaresABuff() =>
             _cards.Setup(c => c.GetItemBCards(FoodVNum)).Returns(new List<BCardDto> { new() { ItemVNum = FoodVNum } });

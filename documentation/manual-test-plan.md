@@ -276,6 +276,10 @@ same damage means only one of the two is being read.
 - [ ] A team pet or partner below max HP, with its owner standing out of combat, regains the owner's own standing
       amount every 2 seconds (MP every 4 seconds); with the owner sitting it regains 20
 - [ ] A mate that attacked or was hit, or whose owner attacked or was hit, in the last 4 seconds regains nothing
+- [ ] Eating a meal (food, not a snack) while standing sits the character down and uses the meal up
+- [ ] A meal used on a mount says "Not possible while mounted.", the rider stays mounted and the meal stays in the bag
+- [ ] A meal used within 3 seconds of an attack does nothing and stays in the bag; once that time is over it sits the
+      character down
 
 ### A player's hit on a monster
 
