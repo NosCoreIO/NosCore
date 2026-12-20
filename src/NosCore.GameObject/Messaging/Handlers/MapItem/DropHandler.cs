@@ -82,7 +82,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 if (mapInstance.MapInstanceType == MapInstanceType.LodInstance)
                 {
                     await mapInstance.SendPacketAsync(session.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.CharacterHasReceivedItem, 13,
-                        $"{session.Character.Name} {inv.ItemInstance.Item.VNum}"));
+                        session.Character.Name, inv.ItemInstance.Item.VNum));
                 }
 
                 await gameEvents.RaiseAsync(new ItemsReceivedEvent(session.Character, inv.ItemInstance.ItemVNum, amount));
