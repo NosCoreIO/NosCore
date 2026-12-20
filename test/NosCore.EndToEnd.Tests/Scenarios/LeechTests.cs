@@ -22,6 +22,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 61, 59, c => c.Hp = 100);
             await Harness.GiveBuffAsync(player, WorldData.LeechCard, 600);
+            await Harness.GiveBuffAsync(player, WorldData.NoRestCard, 600);
             await using var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
 
@@ -34,7 +35,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task WithoutALeechingCardDealingDamageGivesNoHp()
         {
-            await using var alice = await Harness.EnterAsync("Alice", WorldData.Meadow, 59, 61, c => c.Hp = 100);
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 59, 61, c => c.Hp = 100);
+            await Harness.GiveBuffAsync(player, WorldData.NoRestCard, 600);
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
 
             var (_, cast) = await Steps.HitUntilAsync(alice, alice, WorldData.SturdyMonster, hit => hit.Damage != 0);
 

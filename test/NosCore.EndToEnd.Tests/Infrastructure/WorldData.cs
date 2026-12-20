@@ -335,6 +335,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const int VigourHp = 100;
         public const short LeechCard = 74;
         public const int LeechPercent = 50;
+        // Takes resting recovery below nothing, so only a hit can change its bearer's HP.
+        public const short NoRestCard = 86;
         public const short FleetingCard = 75;
         public const short ManaShieldCard = 76;
         public const int ManaShieldPercent = 50;
@@ -769,6 +771,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new BCard { CardId = VigourCard, Type = BCardType.CardType.MaxHpmp, SubType = 11, FirstData = VigourHp });
             context.Add(new BCard { CardId = LeechCard, Type = BCardType.CardType.Reflection, SubType = 11, FirstData = LeechPercent });
+            context.Add(new Card { CardId = NoRestCard, Name = "no rest", Duration = 600, BuffType = BuffType.Bad });
+            context.Add(new BCard { CardId = NoRestCard, Type = BCardType.CardType.Recovery, SubType = 12, FirstData = 10000 });
             context.Add(new Card { CardId = ManaShieldCard, Name = "manashield", Duration = 600, BuffType = BuffType.Good });
             context.Add(new Card { CardId = WardCard, Name = "ward", Duration = 600, BuffType = BuffType.Good });
             context.Add(new Card { CardId = HealBlockCard, Name = "healblock", Duration = 600, BuffType = BuffType.Bad });
