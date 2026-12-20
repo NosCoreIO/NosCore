@@ -1468,6 +1468,16 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       more than without the upgrade
 - [ ] The same hit on a monster of another race does the same damage as without the upgrade
 - [ ] A weapon whose card raises damage against a race (757) adds its attack the same way while worn
+- [ ] With "Kovolt Attack" (319, an upgrade of skill 223) learned, skill 223 on a Kovolt lands a
+      critical hit far more often than on a Catsy
+
+### Race, low-HP and dragon damage cards — BCard types 50/41, 71/11 and 132/11
+
+- [ ] Under Rudi's Blessing (card 377), hits on a low-level monster-type monster grow by 15%, and a
+      monster of another race takes the usual numbers
+- [ ] With the Dragon Hunter title (item 9440) active, hits on a high-level dragon grow by 3%
+- [ ] Under a Pumpkin blessing (cards 4449-4451), hits on a monster with less than 20% of its HP left
+      grow by 5%, and hits on a healthier one do not
 
 ### Ambush from hiding — BCard type 43 subtype 4
 
