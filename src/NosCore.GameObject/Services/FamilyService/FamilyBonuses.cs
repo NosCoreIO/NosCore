@@ -11,6 +11,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.ItemGenerationService;
 using System.Collections.Generic;
 using System.Linq;
 
@@ -53,6 +54,14 @@ namespace NosCore.GameObject.Services.FamilyService
         /// <summary>A teleporter's or ship's fare once the family's reduced teleportation costs apply.</summary>
         public static long FamilyFare(this PlayerComponentBundle player, long fare) =>
             fare * (100 - (player.Family?.TeleportCostReductionPercent ?? 0)) / 100;
+
+        /// <summary>The number a won bonus line with no BCard gives, held by its prize item; 0 when not won.</summary>
+        public static int BonusValue(this Family? family, FamilyBonus bonus, IItemCatalog items) =>
+            family?.Quests
+                .Where(s => s.Progress.CompletedAt != null && s.Quest.Bonus == bonus)
+                .MaxBy(s => s.Quest.BonusLevel)?.Quest.BonusItemVNum is { } vnum
+                ? items.GetItem(vnum)?.EffectValue ?? 0
+                : 0;
 
         private static IEnumerable<BCardDto> AttackAndDefenceBCards(short percent) =>
         [

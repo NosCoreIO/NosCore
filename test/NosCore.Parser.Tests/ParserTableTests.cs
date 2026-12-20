@@ -65,6 +65,20 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        [DataRow((byte)0, 10)]
+        [DataRow((byte)1, 20)]
+        public void TheAngelPreservationBonusGivesItsChanceAsTheItemsEffectValue(byte level, int percent)
+        {
+            Assert.AreEqual(percent, FamilyBonusCards.EffectValueOf(FamilyBonus.GuardianAngelPreservation, level));
+        }
+
+        [TestMethod]
+        public void AFamilyBonusWithCardsHasNoEffectValue()
+        {
+            Assert.IsNull(FamilyBonusCards.EffectValueOf(FamilyBonus.MaxHp, 0));
+        }
+
+        [TestMethod]
         public void AFamilyBonusWithNoCardsGrantsNothing()
         {
             Assert.IsFalse(FamilyBonusCards.Of(FamilyBonus.DamageToDemons, 0).Any());

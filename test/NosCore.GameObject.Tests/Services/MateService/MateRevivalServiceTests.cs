@@ -11,6 +11,8 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
@@ -19,6 +21,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ServerPackets.Mates;
 using NosCore.Packets.Enumerations;
@@ -40,6 +43,8 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private MateRevivalService _service;
         private Mock<IPartnerSpecialistService> _specialists;
         private Mock<IMateBlessingService> _blessings;
+        private Mock<IRandomProvider> _random;
+        private const short PreservationPrizeVNum = 13846;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -50,7 +55,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _session.Character.Mates[_pet.MateTransportId] = _pet;
             _session.Character.PetAutoRelive = true;
             await _pet.SpawnAsync(_session.Character, _session.Character.MapInstance, 7, 9, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
-            World.Inject(UpgradeMaterials.Catalog());
+            var items = UpgradeMaterials.Catalog();
+            Mock.Get(items).Setup(c => c.GetItem(PreservationPrizeVNum))
+                .Returns(new Item { VNum = PreservationPrizeVNum, EffectValue = 20 });
+            World.Inject(items);
+            _random = World.Freeze<Mock<IRandomProvider>>();
             _specialists = World.Freeze<Mock<IPartnerSpecialistService>>();
             _blessings = World.Freeze<Mock<IMateBlessingService>>();
             World.Inject(new List<SkillDto> { new() { SkillVNum = PetSkill, SkillType = 5 } });
@@ -211,6 +220,60 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .And(TheOwnerHas_SeedsLeft, 0)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TheFamilyBonusCanKeepTheAngel()
+        {
+            await new Spec("The family's angel preservation bonus can keep the guardian angel from being used up")
+                .Given(TheOwnersFamilyWonTheAngelPreservationBonus)
+                .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
+                .And(TheChanceRolls_, 19)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateIsBackWith_PercentHealth, 50)
+                .And(TheOwnerStillHasA_Angel, ItemEffectType.PetGuardianAngel)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheAngelIsUsedUpWhenTheFamilyBonusMisses()
+        {
+            await new Spec("The guardian angel is used up when the family bonus's chance misses")
+                .Given(TheOwnersFamilyWonTheAngelPreservationBonus)
+                .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
+                .And(TheChanceRolls_, 20)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateIsBackWith_PercentHealth, 50)
+                .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WithoutTheFamilyBonusTheAngelIsAlwaysUsedUp()
+        {
+            await new Spec("Without the family bonus the guardian angel is always used up")
+                .Given(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
+                .And(TheChanceRolls_, 0)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
+                .ExecuteAsync();
+        }
+
+        private void TheOwnersFamilyWonTheAngelPreservationBonus() =>
+            _session.Character.Family = new GameObject.Services.FamilyService.Family
+            {
+                Quests =
+                [
+                    new FamilyQuestStatus(
+                        new FamilyQuestDto { QuestId = 1, Bonus = FamilyBonus.GuardianAngelPreservation, BonusLevel = 1, BonusItemVNum = PreservationPrizeVNum },
+                        new FamilyQuestProgressDto { QuestId = 1, CompletedAt = World.Clock.GetCurrentInstant() })
+                ]
+            };
+
+        private void TheChanceRolls_(int roll) =>
+            _random.Setup(r => r.Next(0, 100)).Returns(roll);
+
+        private void TheOwnerStillHasA_Angel(ItemEffectType effect) =>
+            Assert.IsTrue(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0));
 
         private void TheOwnerHoldsA_Angel_(ItemEffectType effect, int share)
         {

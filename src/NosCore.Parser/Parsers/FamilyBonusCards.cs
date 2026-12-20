@@ -65,6 +65,16 @@ namespace NosCore.Parser.Parsers
             [FamilyBonus.ExplorerAttack] = [new(BCardEffect.ItemAttackIncreased, [3, 5, 7])],
         };
 
+        // Bonuses no BCard line describes: the number the service reads, kept as the prize item's effect value.
+        public static readonly IReadOnlyDictionary<FamilyBonus, int[]> EffectValues = new Dictionary<FamilyBonus, int[]>
+        {
+            // "Increases the chance to resurrect without using a Guardian Angel by 10%", 20% at Level 2.
+            [FamilyBonus.GuardianAngelPreservation] = [10, 20],
+        };
+
+        public static int? EffectValueOf(FamilyBonus bonus, byte level) =>
+            EffectValues.TryGetValue(bonus, out var values) && level < values.Length ? values[level] : null;
+
         /// <summary>A single value holds at every level; a level past the end of a longer list grants nothing.</summary>
         public static IEnumerable<(BCardEffect Effect, int FirstData, int SecondData)> Of(FamilyBonus bonus, byte level) =>
             (All.TryGetValue(bonus, out var cards) ? cards : [])
