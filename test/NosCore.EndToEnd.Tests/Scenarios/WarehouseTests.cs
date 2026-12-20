@@ -448,7 +448,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task AnOccupiedSlotTakesNothingMore()
+        public async Task TheSameItemStacksOntoAnOccupiedSlot()
         {
             var player = await OwnerAsync(5);
             await using var alice = await EnterWithWarehouseOpenAsync(player);
@@ -456,12 +456,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await alice.SendAsync(Deposit(0, 2, 0));
             await alice.ExpectSinceAsync(deposited, Stored(0, 2), "the two in the warehouse");
             await alice.ExpectSinceAsync(deposited, Bag(0, 3), "the three left in the bag");
-            var asked = alice.Mark();
+            var stacked = alice.Mark();
 
             await alice.SendAsync(Deposit(0, 3, 0));
 
-            Assert.IsTrue(await alice.NoneSinceAsync<IPacket>(asked, MovesAnything, TimeSpan.FromSeconds(1)));
-            CollectionAssert.AreEqual(new[] { ((short)0, (short)2) }, await StoredInWarehouseAsync(player.CharacterId));
+            await alice.ExpectSinceAsync(stacked, Stored(0, 5), "the five stacked in the warehouse");
+            await alice.ExpectSinceAsync(stacked, EmptyBagSlot(0), "the emptied bag slot");
+            CollectionAssert.AreEqual(new[] { ((short)0, (short)5) }, await StoredInWarehouseAsync(player.CharacterId));
         }
 
         [TestMethod]
