@@ -306,6 +306,23 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AMastersPartyLeavesWhenOneMemberWalksOut()
+        {
+            _otherTimers = World.Clock.ArmedTimers;
+            Assert.IsTrue(_service.TryStartMasters());
+            TheThreeAreGrouped();
+            EveryoneHasATicketBut_(-1);
+            await _RegistersForTheArenaOfMastersAsync(0);
+            _StandsOnABaseMap(1);
+
+            await TicksAsync(2);
+
+            EveryoneShouldLeaveTheMastersSearch();
+            _ShouldBeTold_(0, Game18NConstString.ParticipantCancelledRegistration);
+            _ShouldBeTold_(2, Game18NConstString.ParticipantCancelledRegistration);
+        }
+
+        [TestMethod]
         public async Task ClosingTheArenaEndsEverySearch()
         {
             _otherTimers = World.Clock.ArmedTimers;

@@ -11,7 +11,12 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Event;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Map;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.GroupService;
+using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -316,6 +321,69 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         }
 
         [TestMethod]
+        public async Task AMastersMatchSpendsOneTicketPerFighter()
+        {
+            await TheMastersMatchIsMadeAsync();
+
+            Assert.IsTrue(_players.All(p => p.Character.MasterTicket == 1));
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(It.IsAny<ClientSession>(), _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()),
+                Times.Exactly(6));
+        }
+
+        [TestMethod]
+        public async Task ATalentsMatchSpendsNoTicket()
+        {
+            foreach (var session in _players)
+            {
+                session.Character.MasterTicket = 2;
+            }
+
+            await TheMatchIsMadeAsync();
+
+            Assert.IsTrue(_players.All(p => p.Character.MasterTicket == 2));
+        }
+
+        [TestMethod]
+        public async Task WatchingAnArenaFindsOnlyItsOwnMatches()
+        {
+            await TheMastersMatchIsMadeAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+
+            await _service.WatchAsync(spectator, ArenaKind.Talents);
+
+            Assert.AreEqual(Game18NConstString.NoBattleCurrently, spectator.LastPackets.OfType<MsgiPacket>().Last().Message);
+
+            await _service.WatchAsync(spectator, ArenaKind.Masters);
+            await FlushAsync();
+
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(spectator, _arena.MapInstanceId, It.IsAny<int?>(), It.IsAny<int?>()), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task SomeoneOutsideTheArenaCannotWatch()
+        {
+            await TheMatchIsMadeAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+            _arena.MapInstanceType = MapInstanceType.BaseMapInstance;
+
+            await _service.WatchAsync(spectator, (string?)null);
+
+            Assert.IsFalse(spectator.LastPackets.OfType<MsgiPacket>().Any());
+            _mapChange.Verify(m => m.ChangeMapInstanceAsync(spectator, It.IsAny<Guid>(), It.IsAny<int?>(), It.IsAny<int?>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ARegisteredPlayerCannotWatch()
+        {
+            Assert.IsTrue(_service.TryStart());
+            await _service.RegisterAsync(_players[0], null);
+
+            await _service.WatchAsync(_players[0], (string?)null);
+
+            Assert.AreEqual(Game18NConstString.CanNotWatchWhileRegistered, _players[0].LastPackets.OfType<MsgiPacket>().Last().Message);
+        }
+
+        [TestMethod]
         public async Task ABoutThatRunsOutOfTimeBenchesBothFightersWithoutAWin()
         {
             await TheBoutIsOpenAsync();
@@ -440,6 +508,33 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             {
                 await _service.RegisterAsync(session, null);
             }
+
+            for (var i = 0; i < 300 && _run == null; i++)
+            {
+                World.Clock.AdvanceSeconds(1);
+                await Task.Delay(10);
+            }
+
+            await UntilAsync(() => _players.All(p => p.LastPackets.OfType<SayiPacket>()
+                .Any(s => s.Message is Game18NConstString.Zenas or Game18NConstString.Erenia)));
+        }
+
+        private async Task TheMastersMatchIsMadeAsync()
+        {
+            Assert.IsTrue(_service.TryStartMasters());
+            foreach (var party in new[] { _players.Take(3), _players.Skip(3) })
+            {
+                var group = new Group(GroupType.Group, World.SessionGroupFactory);
+                foreach (var member in party)
+                {
+                    member.Character.MasterArenaResetAt = World.Clock.GetCurrentInstant();
+                    member.Character.MasterTicket = 2;
+                    member.Character.JoinGroup(group);
+                }
+            }
+
+            await _service.RegisterMastersAsync(_players[0]);
+            await _service.RegisterMastersAsync(_players[3]);
 
             for (var i = 0; i < 300 && _run == null; i++)
             {
