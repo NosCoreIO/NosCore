@@ -54,6 +54,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short Hat = 4001;
         public const short Fairy = 4002;
         public const short FairyElementRate = 30;
+        public const short FairyMaxElementRate = 70;
         public const short CostumeHat = 4003;
 
         // Lasts an hour from when it is first worn.
@@ -651,7 +652,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Item
             {
                 VNum = Fairy, Name = "fairy", Type = NoscorePocketType.Equipment, ItemType = ItemType.Jewelery,
-                EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Fire, ElementRate = FairyElementRate
+                EquipmentSlot = EquipmentType.Fairy, Element = ElementType.Fire, ElementRate = FairyElementRate, MaxElementRate = FairyMaxElementRate
             });
             context.Add(new Item
             {
