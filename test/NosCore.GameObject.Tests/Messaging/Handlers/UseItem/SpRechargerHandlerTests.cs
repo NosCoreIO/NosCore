@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ABasicRechargerFillsBasicPointsAndLeavesAdditionalOnes()
         {
-            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.BasicSpRecharger, 10_000);
+            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.CraftedSpRecharger, 10_000);
             var character = _session.Character;
             character.SpPoint = 2_500;
             character.SpAdditionPoint = 10_000;
@@ -119,7 +119,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ABasicRechargerIsRefusedWhenBasicPointsAreFull()
         {
-            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.BasicSpRecharger, 10_000);
+            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.CraftedSpRecharger, 10_000);
             var character = _session.Character;
             character.SpPoint = World.WorldConfiguration.Value.MaxSpPoints;
             character.SpAdditionPoint = 0;

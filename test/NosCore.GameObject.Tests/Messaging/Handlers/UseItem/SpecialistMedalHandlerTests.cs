@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task OtherItemIsIgnored()
         {
             await new Spec("An item that is not a specialist medal is ignored")
-                .Given(MedalInInventoryWith_Effect_, ItemEffectType.BasicSpRecharger)
+                .Given(MedalInInventoryWith_Effect_, ItemEffectType.CraftedSpRecharger)
                 .And(CharacterHasSpPoint_AndSpAdditionPoint_, 1_000, 10_000)
                 .WhenAsync(UsingTheMedal)
                 .Then(MedalStackCountShouldBe_, (short)1)

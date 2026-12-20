@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var item = evt.InventoryItem.ItemInstance.Item;
             if (item.Effect < ItemEffectType.DroppedSpRecharger
-                || item.Effect > ItemEffectType.BasicSpRecharger)
+                || item.Effect > ItemEffectType.CraftedSpRecharger)
             {
                 return;
             }
@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var session = evt.ClientSession;
             var character = session.Character;
             var configuration = worldConfiguration.Value;
-            var basic = item.Effect == ItemEffectType.BasicSpRecharger;
+            var basic = item.Effect == ItemEffectType.CraftedSpRecharger;
             if (basic ? character.SpPoint >= configuration.MaxSpPoints
                     : character.SpAdditionPoint >= configuration.MaxAdditionalSpPoints)
             {
