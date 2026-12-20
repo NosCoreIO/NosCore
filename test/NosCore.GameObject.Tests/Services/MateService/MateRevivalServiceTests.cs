@@ -174,6 +174,70 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AHeldGuardianAngelBringsThePetStraightBackWithHalfItsHealth()
+        {
+            await new Spec("A held guardian angel brings the pet straight back with half its health")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 50)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateIsBackWith_PercentHealth, 50)
+                .And(TheOwnerHasNo_Angel, ItemEffectType.PetGuardianAngel)
+                .And(TheOwnerHas_SeedsLeft, 5)
+                .And(TheOwnerWasTold_, Game18NConstString.GuardianProtectPet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AGuardianAngelWorksWithAutomaticRevivalOff()
+        {
+            await new Spec("A guardian angel still saves the pet with automatic revival off")
+                .Given(TheOwnerTurnedPetRevivalOff)
+                .And(TheOwnerHoldsA_Angel_, ItemEffectType.PetGuardianAngel, 100)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateIsBackWith_PercentHealth, 100)
+                .And(TheNosMateIsStillInTheTeam)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APartnersAngelDoesNotSaveAPet()
+        {
+            await new Spec("A partner's guardian angel does not save a pet")
+                .Given(TheOwnerHas_Seeds, (short)5)
+                .And(TheOwnerHoldsA_Angel_, ItemEffectType.PartnerGuardianAngel, 50)
+                .WhenAsync(TheNosMateDies)
+                .Then(TheNosMateLeftTheMap)
+                .And(TheOwnerHas_SeedsLeft, 0)
+                .ExecuteAsync();
+        }
+
+        private void TheOwnerHoldsA_Angel_(ItemEffectType effect, int share)
+        {
+            var item = new Item
+            {
+                VNum = 2089,
+                Type = NoscorePocketType.Etc,
+                ItemType = ItemType.Teacher,
+                Effect = effect,
+                EffectValue = share,
+            };
+            var stack = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
+            stack.Slot = 0;
+            stack.Type = NoscorePocketType.Etc;
+            _session.Character.InventoryService[stack.ItemInstanceId] = stack;
+        }
+
+        private void TheOwnerHasNo_Angel(ItemEffectType effect) =>
+            Assert.IsFalse(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0));
+
+        private void TheNosMateIsBackWith_PercentHealth(int share)
+        {
+            Assert.IsNotNull(_pet.Entity);
+            Assert.IsNull(_pet.RevivesAt);
+            Assert.AreEqual(_pet.MaxHp * share / 100, _pet.Entity.NotNull().Hp);
+        }
+
         private void TheOwnerTurnedPetRevivalOff() => _session.Character.PetAutoRelive = false;
 
         private void TheOwnerHas_Seeds(short amount)

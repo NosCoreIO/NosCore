@@ -706,6 +706,9 @@ namespace NosCore.Parser.Parsers
                 1271 => 500,
                 1904 => 5,
                 5369 => 61,
+                // The HP share each guardian angel's description gives.
+                2089 or 10016 or 2329 or 10050 => 50,
+                2664 or 2665 => 100,
                 _ => item.EffectValue
             };
 
@@ -778,6 +781,8 @@ namespace NosCore.Parser.Parsers
                 9578 or 9583 => ItemEffectType.LoaSwitchCrystal,
                 9579 or 9584 => ItemEffectType.TattooSwitchScroll,
                 9580 or 9585 => ItemEffectType.RandomTattooSwitchScroll,
+                2089 or 10016 or 2664 => ItemEffectType.PetGuardianAngel,
+                2329 or 10050 or 2665 => ItemEffectType.PartnerGuardianAngel,
                 _ when item.ItemType == ItemType.Event && item.EffectValue > 1 => ItemEffectType.PlayEffect,
                 _ => item.Effect,
             };

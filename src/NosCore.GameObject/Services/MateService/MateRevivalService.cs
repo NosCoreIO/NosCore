@@ -50,6 +50,11 @@ namespace NosCore.GameObject.Services.MateService
             await partnerSpecialistService.UntransformAsync(owner, mate);
             await petSkillBarService.RefreshAsync(owner);
 
+            if (await TryGuardianAngelAsync(owner, mate))
+            {
+                return;
+            }
+
             if (!(mate.MateType == MateType.Pet ? owner.PetAutoRelive : owner.PartnerAutoRelive))
             {
                 await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadMiniland);
@@ -130,6 +135,39 @@ namespace NosCore.GameObject.Services.MateService
             await owner.SendPacketAsync(mate.GeneratePst());
             await petSkillBarService.RefreshAsync(owner);
             await mateBlessingService.BlessAsync(owner);
+        }
+
+        // A held guardian angel is spent before anything else, the weakest first, and the mate comes back beside
+        // its owner with the share of HP the angel gives.
+        private async Task<bool> TryGuardianAngelAsync(PlayerComponentBundle owner, Mate mate)
+        {
+            var effect = mate.MateType == MateType.Pet ? ItemEffectType.PetGuardianAngel : ItemEffectType.PartnerGuardianAngel;
+            var angel = owner.InventoryService.Values
+                .Where(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0)
+                .OrderBy(s => s.ItemInstance.Item?.EffectValue)
+                .FirstOrDefault();
+            if (angel?.ItemInstance.Item is not { } item || owner.MapInstance is not { } mapInstance || owner.IsVehicled)
+            {
+                return false;
+            }
+
+            await owner.UseUpOneAsync(angel);
+            mate.Refill();
+            mate.Hp = Math.Max(1, mate.MaxHp * item.EffectValue / 100);
+            if (mate.IsTeamMember)
+            {
+                var (_, x, y) = MatePlacement.Arrange(owner.PositionX, owner.PositionY, mapInstance.Map, new[] { mate })[0];
+                await mate.SpawnAsync(owner, mapInstance, x, y, partnerSkillCatalog);
+                await owner.SendPacketAsync(mate.GenerateCond());
+            }
+
+            await owner.SendPacketAsync(mate.GeneratePst());
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, mate.MateType == MateType.Pet
+                ? Game18NConstString.GuardianProtectPet
+                : Game18NConstString.GuardianSaved));
+            await petSkillBarService.RefreshAsync(owner);
+            await mateBlessingService.BlessAsync(owner);
+            return true;
         }
 
         private async Task SendHomeAsync(PlayerComponentBundle owner, Mate mate, Game18NConstString message)
