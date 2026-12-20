@@ -22,6 +22,8 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.FamilyService;
+using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 
 namespace NosCore.GameObject.Services.UpgradeService;
 
@@ -33,11 +35,15 @@ public abstract class SpUpgradeOperationBase(
     IRandomProvider random,
     ISpUpgradeService spUpgradeService,
     IItemCatalog itemCatalog,
-    IUpgradeAnnouncementService announcements)
+    IUpgradeAnnouncementService announcements,
+    IFamilyLogService familyLog)
     : SpecialistCardOperation(random)
 {
     // Every player is told of a card reaching this level or above.
     private const byte AnnouncedFrom = 15;
+
+    // The family history records a card reaching this level or above.
+    private const byte FamilyLoggedFrom = 9;
 
     protected abstract bool IsProtected { get; }
 
@@ -142,6 +148,12 @@ public abstract class SpUpgradeOperationBase(
             if (card.Upgrade >= AnnouncedFrom)
             {
                 await announcements.AnnounceAsync(session, card, card.Upgrade);
+            }
+
+            if (card.Upgrade >= FamilyLoggedFrom && session.Character.Family is { } family)
+            {
+                await familyLog.AddAsync(family.FamilyId, FamilyLogType.ItemUpgraded, session.Character.Name,
+                    card.ItemVNum, card.Upgrade);
             }
         }
     }

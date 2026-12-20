@@ -12,6 +12,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Algorithm.SpUpgradeService;
 using NosCore.Data.Enumerations;
+using FamilyLogType = NosCore.Data.Enumerations.Family.FamilyLogType;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
@@ -24,6 +25,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.FamilyService;
 
 namespace NosCore.GameObject.Tests.Services.UpgradeService
 {
@@ -34,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
         private Mock<IUpgradeAnnouncementService> _announcements;
+        private Mock<IFamilyLogService> _familyLog;
         private SpUpgradeOperation _unprotected;
         private SpUpgradeProtectedOperation _protected;
         private SpecialistInstance _card;
@@ -46,10 +49,11 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
             _announcements = new Mock<IUpgradeAnnouncementService>();
+            _familyLog = new Mock<IFamilyLogService>();
             _unprotected = new SpUpgradeOperation(_random.Object,
-                new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
+                new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
             _protected = new SpUpgradeProtectedOperation(_random.Object,
-                new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object);
+                new SpUpgradeService(), UpgradeMaterials.Catalog(), _announcements.Object, _familyLog.Object);
             _session.Character.Gold = 10_000_000;
         }
 
@@ -241,6 +245,36 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
             Assert.AreEqual((byte)14, _card.Upgrade);
             _announcements.VerifyNoOtherCalls();
+        }
+
+        [TestMethod]
+        public async Task ACardReachingNineIsRecordedInTheFamilyHistory()
+        {
+            _session.Character.Family = new Family { FamilyId = 7, Name = "Upgraders" };
+            PlaceCard(upgrade: 8, spLevel: 60);
+            AddMaterials();
+            Roll(0.999);
+
+            await UpgradeAsync(_unprotected);
+
+            Assert.AreEqual((byte)9, _card.Upgrade);
+            var expected = new object[] { _session.Character.Name, _card.ItemVNum, (byte)9 };
+            _familyLog.Verify(l => l.AddAsync(7, FamilyLogType.ItemUpgraded,
+                It.Is<object[]>(a => Enumerable.SequenceEqual(a, expected))), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ACardBelowNineIsNotRecordedInTheFamilyHistory()
+        {
+            _session.Character.Family = new Family { FamilyId = 7, Name = "Upgraders" };
+            PlaceCard(upgrade: 7, spLevel: 60);
+            AddMaterials();
+            Roll(0.999);
+
+            await UpgradeAsync(_unprotected);
+
+            Assert.AreEqual((byte)8, _card.Upgrade);
+            _familyLog.VerifyNoOtherCalls();
         }
 
         [TestMethod]
