@@ -96,7 +96,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private const short WeakVNum = 2;
         public const short SturdyVNum = 3;
 
-        // Takes several hits to fall, so two players can both hit it before it does.
+        // Takes several hits to fall, so two players can both hit it before it does, and leaves seeds.
+        public const int ContestedDrop = 3;
         public static readonly int ContestedMonster = CellId(Meadow, 20, 50);
         private const short ContestedVNum = 20;
 
@@ -1012,6 +1013,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = ContestedVNum, Name = "contested", Level = 1, MaxHp = 150, Xp = 90, JobXp = 10 });
             await context.SaveChangesAsync();
             context.Add(MonsterOn(ContestedMonster, ContestedVNum));
+            context.Add(new Drop { MonsterVNum = ContestedVNum, VNum = Seed, Amount = ContestedDrop, DropChance = 100000 });
 
             context.Add(new NpcMonster { NpcMonsterVNum = PreyVNum, Name = "prey", Level = 1, MaxHp = 1, Xp = 40, JobXp = 10 });
             await context.SaveChangesAsync();
