@@ -93,6 +93,7 @@
 | FireResistance | Int16 | DATA[7] or DATA[15] | Fire resistance; SP uses DATA[15], others DATA[7] |
 | HealsNpcsWithin | Byte | NpcHealingItems | Cells around the user within which every NPC gets EffectValue HP back |
 | Height | Byte | DATA[4] (miniland only) | Miniland object footprint height |
+| HiddenTimeSpaceMapId | Int16 | DATA[5] on hidden time-space stones | Map whose energy field the stone rises on |
 | HitRate | Int16 | DATA[varies] | Hit rate |
 | Hp | Int16 | DATA[varies] | Hp bonus on equip |
 | IsHardcoreRaidSeal | Boolean | DATA[5] on raid seals | 1 on the seals that open a raid's hardcore version |

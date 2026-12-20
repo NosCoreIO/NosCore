@@ -29,7 +29,8 @@ namespace NosCore.GameObject.Ecs;
     typeof(RespawnComponent),
     typeof(EscortComponent),
     typeof(ScriptedNpcComponent),
-    typeof(SignpostComponent)
+    typeof(SignpostComponent),
+    typeof(HiddenTimeSpaceStoneComponent)
 )]
 public readonly partial struct NpcComponentBundle : INonPlayableEntity
 {
@@ -48,6 +49,12 @@ public readonly partial struct NpcComponentBundle : INonPlayableEntity
         {
             signpost.Title = Game18NConstString.UserMiniland;
             signpost.TitleArguments = new Game18NArguments(1) { SignpostOwnerName ?? string.Empty };
+        }
+
+        if (HiddenStoneVNum != 0 && packet.InNonPlayerSubPacket is { } stone)
+        {
+            stone.Title = Game18NConstString.HiddenTimeSpaceOf;
+            stone.TitleArguments = new Game18NArguments(1) { HiddenStoneOwnerName ?? string.Empty };
         }
 
         return packet;

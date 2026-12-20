@@ -98,6 +98,8 @@ namespace NosCore.Parser.Parsers
                     source: "DATA[varies] per ItemType", description: "Effect numeric argument")
                 .Field(x => x.IsHardcoreRaidSeal, chunk => ImportIsHardcoreRaidSeal(chunk),
                     source: "DATA[5] on raid seals", description: "1 on the seals that open a raid's hardcore version")
+                .Field(x => x.HiddenTimeSpaceMapId, chunk => ImportHiddenTimeSpaceMapId(chunk),
+                    source: "DATA[5] on hidden time-space stones", description: "Map whose energy field the stone rises on")
                 .Field(x => x.FireResistance, chunk => ImportResistance(chunk, ElementType.Fire),
                     source: "DATA[7] or DATA[15]", description: "Fire resistance; SP uses DATA[15], others DATA[7]")
                 .Field(x => x.DarkResistance, chunk => ImportResistance(chunk, ElementType.Dark),
@@ -334,6 +336,14 @@ namespace NosCore.Parser.Parsers
         {
             var row = Row(chunk);
             return row.ItemType == ItemType.Special && row.Effect == ItemEffectType.RaidSeal && row.Data[5] == "1";
+        }
+
+        private short ImportHiddenTimeSpaceMapId(Dictionary<string, string[][]> chunk)
+        {
+            var row = Row(chunk);
+            return row.ItemType == ItemType.Special && row.Effect == ItemEffectType.HiddenTimeSpaceStone
+                ? Convert.ToInt16(row.Data[5])
+                : (short)0;
         }
 
         private int ImportEffectValue(Dictionary<string, string[][]> chunk)

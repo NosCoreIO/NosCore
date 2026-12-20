@@ -6,6 +6,7 @@
 
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
+using System;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
@@ -19,8 +20,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Asks the gold the stone's record button costs; the answer enters it as a record challenge.
         Task AskRecordChallengeAsync(ClientSession session, ScriptedInstance entrance);
 
+        // onEntering runs once the entry is paid, just before the move into the first room.
         Task EnterAsync(ClientSession session, ScriptedInstance entrance, bool loserMode = false,
-            bool recordChallenge = false);
+            bool recordChallenge = false, Func<Task>? onEntering = null);
 
         Task JoinAsync(ClientSession session, ScriptedInstance entrance, long memberId);
 

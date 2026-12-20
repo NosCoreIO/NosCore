@@ -66,6 +66,7 @@ namespace NosCore.GameObject.Ecs;
     typeof(FalconComponent),
     typeof(FollowUpSkillComponent),
     typeof(TeleportMarkComponent),
+    typeof(EnergyFieldSearchComponent),
     typeof(EntityLocationComponent),
     typeof(Act4RecordComponent),
     typeof(ArenaRecordComponent),

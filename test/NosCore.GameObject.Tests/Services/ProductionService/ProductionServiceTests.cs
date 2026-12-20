@@ -13,6 +13,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
@@ -66,7 +67,8 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
                     new() { RecipeId = 3, ItemVNum = Material, Amount = 5 }
                 },
                 (_gameEvents = new Mock<IGameEventDispatcher>()).Object,
-                (_quests = new Mock<IQuestService>()).Object);
+                (_quests = new Mock<IQuestService>()).Object,
+                new ItemCatalog(World.ItemList), new Mock<IHiddenTimeSpaceService>().Object);
         }
 
         [TestMethod]

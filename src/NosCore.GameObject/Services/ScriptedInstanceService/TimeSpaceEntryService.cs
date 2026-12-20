@@ -22,6 +22,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using System;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -91,7 +92,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         public async Task EnterAsync(ClientSession session, ScriptedInstance entrance, bool loserMode = false,
-            bool recordChallenge = false)
+            bool recordChallenge = false, Func<Task>? onEntering = null)
         {
             var character = session.Character;
             if (!await scriptedInstanceService.LoadAsync(entrance))
@@ -156,6 +157,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             await character.SpendGoldAsync(recordCost);
 
             await character.TakeRequiredItemsAsync(entrance);
+            if (onEntering != null)
+            {
+                await onEntering();
+            }
 
             var firstRoom = run.Rooms[definition.Rooms[0].Key];
             var start = run.StartCell();

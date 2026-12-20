@@ -410,7 +410,8 @@ public class MapWorld : IDisposable
             new RespawnComponent(null, respawns),
             new EscortComponent(false, 0),
             new ScriptedNpcComponent(null, false),
-            new SignpostComponent(0, null, Instant.MinValue)
+            new SignpostComponent(0, null, Instant.MinValue),
+            new HiddenTimeSpaceStoneComponent(0, 0, null)
         );
         return entity;
     }
@@ -517,6 +518,7 @@ public class MapWorld : IDisposable
         _world.Add(entity, FalconComponent.Fresh);
         _world.Add(entity, new FollowUpSkillComponent(0, Instant.MinValue));
         _world.Add(entity, TeleportMarkComponent.Fresh);
+        _world.Add(entity, EnergyFieldSearchComponent.Fresh);
         _world.Add(entity, new EntityLocationComponent(new EntityLocation(this, entity)));
         _world.Add(entity, default(Act4RecordComponent));
         _world.Add(entity, default(ArenaRecordComponent));
