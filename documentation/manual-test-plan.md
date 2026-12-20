@@ -7431,6 +7431,8 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] Play a game to the end: the reward level matches the score, and choosing a reward gives one
       item; a second choice for the same game gives nothing
 - [ ] Quit a game within its first ten seconds with a score: no reward level is offered
+- [ ] With a second player watching in the miniland: they see the player take the busy pose when
+      the game starts, and stand normally again after Stop or after the reward level is shown
 - [ ] Management window: restoring durability takes 100 gold per point; a restore past the
       object's maximum durability, or costing more gold than you hold, changes nothing
 - [ ] Yield opens the gifts window with each level's box count; opening a box batch there gives

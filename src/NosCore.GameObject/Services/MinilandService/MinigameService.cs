@@ -290,6 +290,18 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public Task BroadcastEffectAsync(MinigameTable table)
         {
+            return table.Session.Character.MapInstance.SendPacketAsync(new GuriPacket
+            {
+                Type = GuriPacketType.CharacterAnimation,
+                Argument = (uint)VisualType.Player,
+                EntityId = table.Session.Character.CharacterId,
+                Value = 0,
+                SecondValue = 0
+            });
+        }
+
+        private static Task StartAnimationAsync(MinigameTable table)
+        {
             return table.Session.Character.MapInstance.SendPacketAsync(new GuriDancePacket
             {
                 VisualType = VisualType.Player,
@@ -323,7 +335,7 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            await BroadcastEffectAsync(table);
+            await StartAnimationAsync(table);
             table.Session.Character.StartMinigame(table.Object.MinilandObjectId, clock.GetCurrentInstant());
             await table.Session.SendPacketAsync(new MloStPacket { Game = (short)table.Game });
         }

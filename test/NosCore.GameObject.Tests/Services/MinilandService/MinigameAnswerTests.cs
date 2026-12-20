@@ -413,15 +413,54 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
-        public async Task TheMinigameEffectDancesForTheWholeMap()
+        public async Task PlayingShowsTheMapThePlayerIsBusy()
         {
-            MinigameObjectExistsAndPlaced();
+            await new Spec("Playing shows the map the player is busy")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints)
+                .WhenAsync(PlayingMinigame)
+                .Then(TheMapShouldSeeThePlayerBusy)
+                .ExecuteAsync();
+        }
 
-            await Send_(MinigamePacketType.BroadcastEffect, null);
+        [TestMethod]
+        public async Task StoppingEndsTheBusyAnimationForTheMap()
+        {
+            await new Spec("Stopping ends the busy animation for the map")
+                .Given(MinigameObjectExistsAndPlaced)
+                .WhenAsync(StoppingTheGame)
+                .Then(TheMapShouldSeeTheAnimationEnd)
+                .ExecuteAsync();
+        }
 
+        [TestMethod]
+        public async Task FinishingEndsTheBusyAnimationForTheMap()
+        {
+            await new Spec("Finishing ends the busy animation for the map")
+                .Given(MinigameObjectExistsAndPlaced)
+                .And(MinilandHasPoints)
+                .AndAsync(PlayingMinigame)
+                .And(GameRunsForSeconds_, 60)
+                .WhenAsync(Scoring_, 12000)
+                .Then(TheMapShouldSeeTheAnimationEnd)
+                .ExecuteAsync();
+        }
+
+        private Task StoppingTheGame() => Send_(MinigamePacketType.BroadcastEffect, null);
+
+        private void TheMapShouldSeeThePlayerBusy()
+        {
             var dance = _session.Character.MapInstance.LastPackets.OfType<GuriDancePacket>().Single();
             Assert.AreEqual(VisualType.Player, dance.VisualType);
             Assert.AreEqual(_session.Character.CharacterId, dance.VisualId);
+        }
+
+        private void TheMapShouldSeeTheAnimationEnd()
+        {
+            var end = _session.Character.MapInstance.LastPackets.OfType<GuriPacket>()
+                .Single(p => p.Type == GuriPacketType.CharacterAnimation);
+            Assert.AreEqual((uint)VisualType.Player, end.Argument);
+            Assert.AreEqual(_session.Character.CharacterId, end.EntityId);
         }
 
         private void SetBoxes(int tier, byte amount)
