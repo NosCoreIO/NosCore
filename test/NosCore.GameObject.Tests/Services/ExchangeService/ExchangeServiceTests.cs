@@ -144,6 +144,58 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
 
         [TestMethod]
+        public async Task ValidateExchangeFailsWhenTheSessionOffersMoreGoldThanItHas()
+        {
+            await new Spec("Validate returns Failure + NotEnoughGold to the session when it offers more gold than it holds")
+                .GivenAsync(SessionAndTargetAreSetUp)
+                .And(SessionCharacterGoldIs_, 1_000L)
+                .And(ExchangeOfferSessionsGoldIs_, 1_001L)
+                .WhenAsync(ValidatingExchange)
+                .Then(ResultTypeShouldBe_, ExchangeResultType.Failure)
+                .And(DictionaryShouldContainPacketFor_WithMessage_, false, Game18NConstString.NotEnoughGold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ValidateExchangeFailsWhenTheSessionOffersMoreBankGoldThanItHas()
+        {
+            await new Spec("Validate returns Failure + NotEnoughFounds to the session when it offers more bank gold than it holds")
+                .GivenAsync(SessionAndTargetAreSetUp)
+                .And(SessionBankGoldIs_, 1_000L)
+                .And(ExchangeOfferSessionsBankGoldIs_, 1_001L)
+                .WhenAsync(ValidatingExchange)
+                .Then(ResultTypeShouldBe_, ExchangeResultType.Failure)
+                .And(DictionaryShouldContainPacketFor_WithMessage_, false, Game18NConstString.NotEnoughFounds)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ValidateExchangeFailsWhenTheTargetOffersMoreGoldThanItHas()
+        {
+            await new Spec("Validate returns Failure + NotEnoughGold to the target when it offers more gold than it holds")
+                .GivenAsync(SessionAndTargetAreSetUp)
+                .And(TargetCharacterGoldIs_, 1_000L)
+                .And(ExchangeOfferTargetsGoldIs_, 1_001L)
+                .WhenAsync(ValidatingExchange)
+                .Then(ResultTypeShouldBe_, ExchangeResultType.Failure)
+                .And(DictionaryShouldContainPacketFor_WithMessage_, true, Game18NConstString.NotEnoughGold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ValidateExchangeFailsWhenTheTargetOffersMoreBankGoldThanItHas()
+        {
+            await new Spec("Validate returns Failure + NotEnoughFounds to the target when it offers more bank gold than it holds")
+                .GivenAsync(SessionAndTargetAreSetUp)
+                .And(TargetBankGoldIs_, 1_000L)
+                .And(ExchangeOfferTargetsBankGoldIs_, 1_001L)
+                .WhenAsync(ValidatingExchange)
+                .Then(ResultTypeShouldBe_, ExchangeResultType.Failure)
+                .And(DictionaryShouldContainPacketFor_WithMessage_, true, Game18NConstString.NotEnoughFounds)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ValidateExchangeFailsWhenSessionsGoldWouldExceedCap()
         {
             await new Spec("Validate returns Failure + MaxGoldReached to the session when the target's gold would push it past MaxGoldAmount")
