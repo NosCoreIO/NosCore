@@ -72,24 +72,9 @@ public class TimeSpace529 : TimeSpaceScript
         var (_, eastBendBack) = crossing.Connect(new(41, 24), eastBend, new(4, 15), locked: false, backLocked: true);
         var (crossingOut, lairBack) = crossing.Connect(new(24, 4), lair, new(14, 42));
 
-        // The crossing stands empty on the way through and holds its fight once every other one is won.
-        var otherFights = new[] { westDen, westPassage, northBend, eastBend, eastPassage, siege };
-        OnAllCleared(otherFights, r => r.In(crossing).Spawn(
-            Monster(484).At(37, 23).OnDeath(s => s.Spawn(Monster(470).At(22, 22))),
-            Monster(470).At(23, 18).OnDeath(s => s.Spawn(
-                Monster(484).At(15, 23),
-                Monster(484).At(21, 28)))));
-        crossing
-            .OnEnter(r =>
-            {
-                if (Array.TrueForAll(otherFights, r.WasCleared) && !r.WasCleared(crossing))
-                {
-                    r.Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES);
-                }
-            })
-            .OnCleared(r => r
-                .OpenDoor(crossingOut)
-                .Say(Game18NConstString.QuickMissionComplete));
+        crossing.OnCleared(r => r
+            .OpenDoor(crossingOut)
+            .Say(Game18NConstString.QuickMissionComplete));
 
         var (eastBendOut, eastPassageBack) = eastBend.Connect(new(29, 35), eastPassage, new(14, 4));
         eastBend.Spawn(
@@ -117,6 +102,7 @@ public class TimeSpace529 : TimeSpaceScript
                 .OpenDoor(eastPassageBack, eastPassageOut)
                 .Say(Game18NConstString.QuickMissionComplete));
 
+        var killFights = new[] { westDen, westPassage, northBend, eastBend, eastPassage };
         // Holding out until the clock runs down is the fight: the basilisk's fall does not end it.
         var (_, siegeBack) = eastHall.Connect(new(41, 24), siege, new(4, 14), locked: false, backLocked: true);
         siege.Spawn(Monster(493).At(23, 13))
@@ -124,10 +110,37 @@ public class TimeSpace529 : TimeSpaceScript
             .Every(HalfMinute, r => Reinforce(r, 476), times: 5)
             .Every(HalfMinute, r => Reinforce(r, 467), from: TimeSpan.FromSeconds(180), times: 4)
             .Every(HalfMinute, r => Reinforce(r, 467, 484), from: TimeSpan.FromSeconds(300), times: 1)
-            .OnClockOut(r => r
-                .OpenDoor(siegeBack)
-                .Say(Game18NConstString.QuickMissionComplete)
-                .Dismiss());
+            .OnClockOut(r =>
+            {
+                r.OpenDoor(siegeBack)
+                    .Say(Game18NConstString.QuickMissionComplete)
+                    .Dismiss();
+                if (Array.TrueForAll(killFights, r.WasCleared))
+                {
+                    HoldCrossingFightOnceAllWon(r.In(crossing));
+                }
+            });
+
+        // The crossing stands empty on the way through and holds its fight once every other one is won;
+        // the siege is won when its clock runs out, which opens its door back.
+        void HoldCrossingFightOnceAllWon(RoomEvent atCrossing)
+        {
+            atCrossing
+                .Spawn(
+                    Monster(484).At(37, 23).OnDeath(s => s.Spawn(Monster(470).At(22, 22))),
+                    Monster(470).At(23, 18).OnDeath(s => s.Spawn(
+                        Monster(484).At(15, 23),
+                        Monster(484).At(21, 28))))
+                .Objective(LanguageKey.TIMESPACE_GOAL_KILL_ALL_ENEMIES);
+        }
+
+        OnAllCleared(killFights, r =>
+        {
+            if (r.In(crossing).IsOpen(siegeBack))
+            {
+                HoldCrossingFightOnceAllWon(r.In(crossing));
+            }
+        });
 
         var exit = lair.Exit(new(14, 4));
         lair.Spawn(Monster(495).At(14, 19))

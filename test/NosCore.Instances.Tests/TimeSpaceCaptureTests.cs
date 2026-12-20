@@ -2368,16 +2368,14 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        public async Task TheBasiliskCrossingHoldsItsFightOnceEveryOtherFightIsWon()
+        public async Task TheBasiliskCrossingHoldsItsFightOnceTheKillFightsAreWonAfterTheSiege()
         {
             await LoadAsync("timespace-529");
             var crossing = Room(4637, 5, 7);
-            var lair = Room(4631, 5, 6);
-            var fights = new[]
-            {
-                Room(4630, 3, 9), Room(4631, 4, 8), Room(4634, 4, 7), Room(4635, 6, 7), Room(4631, 6, 8), Room(4630, 7, 9)
-            };
-
+            var siege = Room(4630, 7, 9);
+            _script.OnRoomEntered(_run, siege);
+            RunTimers();
+            var fights = KillFightsOfTheBasilisk();
             foreach (var fight in fights[..^1])
             {
                 _script.OnRoomCleared(_run, fight);
@@ -2388,9 +2386,38 @@ namespace NosCore.Instances.Tests
             var before = _run.Calls.Count;
             _script.OnRoomCleared(_run, fights[^1]);
             _run.Cleared.Add(fights[^1]);
-            _script.OnRoomEntered(_run, crossing);
-            _script.OnRoomCleared(_run, crossing);
 
+            TheCrossingFightShouldBeHeldSince(before);
+        }
+
+        [TestMethod]
+        public async Task TheBasiliskCrossingHoldsItsFightWhenTheSiegeClockRunsOutLast()
+        {
+            await LoadAsync("timespace-529");
+            var crossing = Room(4637, 5, 7);
+            var siege = Room(4630, 7, 9);
+            foreach (var fight in KillFightsOfTheBasilisk())
+            {
+                _script.OnRoomCleared(_run, fight);
+                _run.Cleared.Add(fight);
+            }
+
+            CollectionAssert.DoesNotContain(_run.Calls, $"summon({crossing},484,470)");
+            var before = _run.Calls.Count;
+            _script.OnRoomEntered(_run, siege);
+            RunTimers();
+
+            TheCrossingFightShouldBeHeldSince(before);
+        }
+
+        private int[] KillFightsOfTheBasilisk() =>
+            [Room(4630, 3, 9), Room(4631, 4, 8), Room(4634, 4, 7), Room(4635, 6, 7), Room(4631, 6, 8)];
+
+        private void TheCrossingFightShouldBeHeldSince(int before)
+        {
+            var crossing = Room(4637, 5, 7);
+            var lair = Room(4631, 5, 6);
+            _script.OnRoomCleared(_run, crossing);
             var calls = CallsSince(before);
             CollectionAssert.Contains(calls, $"summon({crossing},484,470)");
             CollectionAssert.Contains(calls, $"objective({crossing},TIMESPACE_GOAL_KILL_ALL_ENEMIES)");
