@@ -525,6 +525,8 @@
   "TIMESPACE_SORROW_ROOM": "Salle du chagrin",
   "TIMESPACE_SORROW_ROOM_DONE": "Tu as terminé la mission dans la salle du chagrin.",
   "TIMESPACE_CHOOSE_ONE_OF_THREE_KEYS": "Choisis une des 3 clés.",
+  "TIMESPACE_INJURED_KOVOLTS": "Ce sont des Kovolts blessés...",
+  "TIMESPACE_KORRKOAREN_HAS_FALLEN": "Korrkoaren est tombé...",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Élimine tous les monstres en 2 minutes pour gagner du temps bonus.",
   "TIMESPACE_BONUS_THREE_MINUTES": "Tu as gagné 3 minutes de temps bonus.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Élimine tous les démons pour ouvrir la sortie.",

@@ -693,6 +693,8 @@
   "TIMESPACE_SORROW_ROOM": "Room of sorrow",
   "TIMESPACE_SORROW_ROOM_DONE": "You have completed the mission in the room of sorrow.",
   "TIMESPACE_CHOOSE_ONE_OF_THREE_KEYS": "Choose one of the 3 keys.",
+  "TIMESPACE_INJURED_KOVOLTS": "These are injured Kovolts...",
+  "TIMESPACE_KORRKOAREN_HAS_FALLEN": "Korrkoaren has fallen...",
   "TIMESPACE_GOAL_KILL_ALL_IN_TWO_MINUTES_FOR_BONUS": "Defeat all the monsters within 2 minutes to earn bonus time.",
   "TIMESPACE_BONUS_THREE_MINUTES": "You have earned 3 minutes of bonus time.",
   "TIMESPACE_GOAL_KILL_ALL_DEMONS_TO_OPEN_EXIT": "Defeat all the demons to open the exit.",
