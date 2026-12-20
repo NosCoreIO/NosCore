@@ -3928,6 +3928,12 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
 - [ ] Use a wing while a monster is hitting you: the client drops the bar on the hit, sends no
       follow-up, and you stay with the wing
 
+### Reputation shop equipment
+
+- [ ] Buy a piece of equipment priced in reputation (the "Honourable" weapons of the Reputation Shop)
+      and open its info: it has a rarity from 1 to 7, different from one purchase to the next. Equipment
+      bought with gold keeps rarity 0
+
 ### NPC services need the NPC
 
 NPC menus, shops, the bank, the NosBazaar and the upgrade windows only answer while the character

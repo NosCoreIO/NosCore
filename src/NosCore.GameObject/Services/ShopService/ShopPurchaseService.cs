@@ -16,6 +16,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -30,8 +31,12 @@ namespace NosCore.GameObject.Services.ShopService
 {
     public sealed class ShopPurchaseService(IOptions<WorldConfiguration> worldConfiguration,
         IItemGenerationService itemProvider, IDignityService dignityService, IShellOptionService shellOptionService,
-        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService) : IShopPurchaseService
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random)
+        : IShopPurchaseService
     {
+        // Equipment bought with reputation gets rarity i when a roll of 0-99 is at most the i-th entry.
+        private static readonly int[] ReputationRarityThresholds = [100, 100, 70, 50, 30, 15, 5, 1];
+
         public async Task BuyAsync(PlayerComponentBundle characterEntity, Shop shop, short slot, short amount)
         {
             if (amount <= 0)
@@ -90,7 +95,9 @@ namespace NosCore.GameObject.Services.ShopService
 
             var bought = item.ItemInstance.Item.Type is NoscorePocketType.Main or NoscorePocketType.Etc
                 ? [itemProvider.Create(item.ItemInstance.ItemVNum, amount)]
-                : Enumerable.Range(0, amount).Select(_ => itemProvider.Create(item.ItemInstance.ItemVNum, 1)).ToList();
+                : Enumerable.Range(0, amount).Select(_ => reputprice > 0 && item.ItemInstance.Item.Type == NoscorePocketType.Equipment
+                    ? itemProvider.Create(item.ItemInstance.ItemVNum, 1, RollReputationRarity())
+                    : itemProvider.Create(item.ItemInstance.ItemVNum, 1)).ToList();
             var inv = characterEntity.InventoryService.AddItemsToPocket(bought
                 .Select(it => InventoryItemInstance.Create(it, characterEntity.CharacterId)).ToList());
 
@@ -120,6 +127,12 @@ namespace NosCore.GameObject.Services.ShopService
             {
                 await characterEntity.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
             }
+        }
+
+        private sbyte RollReputationRarity()
+        {
+            var roll = random.Next(0, 100);
+            return (sbyte)Array.FindLastIndex(ReputationRarityThresholds, threshold => roll <= threshold);
         }
 
         private async Task BuyFromPlayerShopAsync(PlayerComponentBundle buyer, Shop shop, PlayerComponentBundle owner, short slot,
