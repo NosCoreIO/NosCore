@@ -30,11 +30,15 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private const string OtherChannelKey = "world-channel-3";
         private string? Result;
         private WorldEntryGrant? Grant;
+        private FakeClock Clock;
+        private string? SessionIp;
+        private Exception? Failure;
 
         [TestInitialize]
         public void Setup()
         {
-            AuthCodeService = new AuthCodeService(new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0)));
+            Clock = new FakeClock(Instant.FromUtc(2026, 1, 1, 0, 0));
+            AuthCodeService = new AuthCodeService(Clock);
             var masterClientList = new MasterClientList();
             masterClientList.Channels[ChannelKey] = new ChannelInfo { Host = "127.0.0.1", Id = 2 };
             masterClientList.Channels[OtherChannelKey] = new ChannelInfo { Host = "127.0.0.1", Id = 3 };
@@ -193,6 +197,192 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Then(EntryShouldBeRefused)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task SessionIpIsKnownOnceTheWorldRegistersIt()
+        {
+            await new Spec("Session ip is known once the world registers it")
+                .GivenAsync(TheWorldRegistersTheSessionIp)
+                .WhenAsync(TheSessionIpIsAsked)
+                .Then(TheSessionIpShouldBe, "10.0.0.7")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SessionIpIsForgottenOnceTheWorldUnregistersIt()
+        {
+            await new Spec("Session ip is forgotten once the world unregisters it")
+                .GivenAsync(TheWorldRegistersTheSessionIp)
+                .AndAsync(TheWorldUnregistersTheSessionIp)
+                .WhenAsync(TheSessionIpIsAsked)
+                .Then(NoSessionIpShouldBeKnown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAccountThatNeverEnteredHasNoSessionIp()
+        {
+            await new Spec("An account that never entered has no session ip")
+                .WhenAsync(TheSessionIpIsAsked)
+                .Then(NoSessionIpShouldBeKnown)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ALaterEntryReplacesTheSessionIp()
+        {
+            await new Spec("A later entry replaces the session ip")
+                .GivenAsync(TheWorldRegistersTheSessionIp)
+                .AndAsync(TheWorldRegistersAnotherSessionIp)
+                .WhenAsync(TheSessionIpIsAsked)
+                .Then(TheSessionIpShouldBe, "10.0.0.8")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AuthCodeIsRefusedOnceItHasExpired()
+        {
+            await new Spec("Auth code is refused once it has expired")
+                .Given(AuthCodeIsStored)
+                .And(TheAuthCodeLifetimePasses)
+                .And(AnotherAuthCodeIsStored)
+                .WhenAsync(GettingAwaitingConnectionWithValidAuthCode)
+                .Then(ShouldReturnNull)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AuthCodeIsAcceptedJustBeforeItExpires()
+        {
+            await new Spec("Auth code is accepted just before it expires")
+                .Given(AuthCodeIsStored)
+                .And(AlmostTheAuthCodeLifetimePasses)
+                .WhenAsync(GettingAwaitingConnectionWithValidAuthCode)
+                .Then(ShouldReturnAccountName)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task WorldEntryIsRefusedOnceTheLoginHasExpired()
+        {
+            await new Spec("World entry is refused once the login has expired")
+                .Given(AuthCodeIsStored)
+                .AndAsync(AuthCodeWasRedeemed)
+                .And(TheReadyForAuthLifetimePasses)
+                .WhenAsync(RedeemingWorldEntry)
+                .Then(EntryShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChannelChangeIsRefusedOnceItHasExpired()
+        {
+            await new Spec("Channel change is refused once it has expired")
+                .GivenAsync(AccountIsMovingToChannel2)
+                .And(TheChannelChangeLifetimePasses)
+                .WhenAsync(RedeemingChannelChangeOnChannel2)
+                .Then(EntryShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChannelChangeIsRefusedOnAnUnknownChannel()
+        {
+            await new Spec("Channel change is refused on an unknown channel")
+                .GivenAsync(AccountIsMovingToChannel2)
+                .WhenAsync(RedeemingChannelChangeOnAnUnknownChannel)
+                .Then(EntryShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ChannelChangeKeepsTheMfaState()
+        {
+            await new Spec("Channel change keeps the mfa state")
+                .GivenAsync(AccountIsMovingToChannel2WithoutMfa)
+                .WhenAsync(RedeemingChannelChangeOnChannel2)
+                .Then(EntryShouldBeGrantedWithoutMfa)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMalformedAuthCodeIsRefused()
+        {
+            await new Spec("A malformed auth code is refused")
+                .Given(AuthCodeIsStored)
+                .WhenAsync(GettingAwaitingConnectionWithAMalformedAuthCode)
+                .Then(ShouldReturnNull)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARawGuidAuthCodeIsAccepted()
+        {
+            await new Spec("A raw guid auth code is accepted")
+                .Given(AuthCodeIsStored)
+                .WhenAsync(GettingAwaitingConnectionWithTheRawAuthCode)
+                .Then(ShouldReturnAccountName)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMasterCannotRedeemAChannelChangeForItself()
+        {
+            await new Spec("The master cannot redeem a channel change for itself")
+                .WhenAsync(TheMasterRedeemsAChannelChangeWithoutAChannel)
+                .Then(TheMasterShouldRefuseToActAsAChannel)
+                .ExecuteAsync();
+        }
+
+        private Task TheWorldRegistersTheSessionIp() => Hub.RegisterSessionIpAsync(AccountName, "10.0.0.7");
+
+        private Task TheWorldRegistersAnotherSessionIp() => Hub.RegisterSessionIpAsync(AccountName, "10.0.0.8");
+
+        private Task TheWorldUnregistersTheSessionIp() => Hub.UnregisterSessionIpAsync(AccountName);
+
+        private async Task TheSessionIpIsAsked() => SessionIp = await Hub.GetSessionIpAsync(AccountName);
+
+        private void TheSessionIpShouldBe(string ip) => Assert.AreEqual(ip, SessionIp);
+
+        private void NoSessionIpShouldBeKnown() => Assert.IsNull(SessionIp);
+
+        private void AnotherAuthCodeIsStored() => AuthCodeService.StoreAuthCode(Guid.NewGuid().ToString(), "Other");
+
+        private void TheAuthCodeLifetimePasses() => Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.AuthCodeLifetime);
+
+        private void AlmostTheAuthCodeLifetimePasses() =>
+            Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.AuthCodeLifetime - Duration.FromSeconds(1));
+
+        private void TheReadyForAuthLifetimePasses() => Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.ReadyForAuthLifetime);
+
+        private void TheChannelChangeLifetimePasses() => Clock.Advance(NosCore.GameObject.Services.AuthService.AuthCodeService.ChannelChangeLifetime);
+
+        private Task AccountIsMovingToChannel2WithoutMfa() => Hub.SetAwaitingChannelChangeAsync(AccountName, 2, false);
+
+        private async Task RedeemingChannelChangeOnAnUnknownChannel() =>
+            Grant = await Hub.RedeemChannelChangeAsync("world-channel-9", AccountName);
+
+        private void EntryShouldBeGrantedWithoutMfa() => Assert.AreEqual(new WorldEntryGrant(false), Grant);
+
+        private async Task GettingAwaitingConnectionWithAMalformedAuthCode() =>
+            Result = await Hub.GetAwaitingConnectionAsync(AccountName, "ABC", 1);
+
+        private async Task GettingAwaitingConnectionWithTheRawAuthCode() =>
+            Result = await Hub.GetAwaitingConnectionAsync(AccountName, TokenGuid, 1);
+
+        private async Task TheMasterRedeemsAChannelChangeWithoutAChannel()
+        {
+            try
+            {
+                Grant = await Hub.RedeemChannelChangeAsync(AccountName);
+            }
+            catch (InvalidOperationException e)
+            {
+                Failure = e;
+            }
+        }
+
+        private void TheMasterShouldRefuseToActAsAChannel() => Assert.IsInstanceOfType<InvalidOperationException>(Failure);
 
         private void AuthCodeIsStored()
         {
