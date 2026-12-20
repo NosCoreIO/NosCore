@@ -213,6 +213,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Победи ангела Израэля, одного из мистических рыцарей!",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Победи ангела Ридванеля, одного из мистических рыцарей!",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Победи Эчекаруэля Мистикарона.",
+  "TIMESPACE_NOT_THIS_WAY": "Не сюда?",
+  "TIMESPACE_TRAPPED_FOREVER": "В ловушке навсегда?",
+  "TIMESPACE_THE_DOOR_OPENED": "Дверь открылась?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Испытай удачу. Выбери один из 3 запечатанных ключей.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "Получилось! В награду ты получаешь ещё {0} секунд.",
+  "TIMESPACE_BACK_HERE_SOON": "Думаю, я скоро сюда вернусь.",
   "HELP_COMMAND_HEADER": "-------------Справка по командам-------------",
   "WARNING_GIVEN": "{0} получил предупреждение. Предупреждений на этом аккаунте: {1}.",
   "WARNINGS_ON_ACCOUNT": "Ваш аккаунт получил предупреждений от модераторов: {0}."

@@ -160,6 +160,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "¡Derrota al ángel Israel, uno de los caballeros místicos!",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "¡Derrota al ángel Reedwhanel, uno de los caballeros místicos!",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Derrota a Echekaruel Mysticaron.",
+  "TIMESPACE_NOT_THIS_WAY": "¿No es por aquí?",
+  "TIMESPACE_TRAPPED_FOREVER": "¿Atrapado para siempre?",
+  "TIMESPACE_THE_DOOR_OPENED": "¡¿La puerta se ha abierto?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Prueba suerte. Elige una de las 3 llaves selladas.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "¡Lo has conseguido! Como recompensa, obtienes {0} segundos más.",
+  "TIMESPACE_BACK_HERE_SOON": "Creo que volveré aquí pronto.",
   "HELP_COMMAND_HEADER": "-------------Ayuda de comandos-------------",
   "WARNING_GIVEN": "{0} ha recibido una advertencia. Advertencias en esta cuenta: {1}.",
   "WARNINGS_ON_ACCOUNT": "Tu cuenta ha recibido {0} advertencia(s) de los moderadores."

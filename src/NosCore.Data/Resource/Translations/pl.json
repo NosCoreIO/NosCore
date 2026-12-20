@@ -157,6 +157,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Pokonaj anioła Israela, jednego z mistycznych rycerzy!",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Pokonaj anioła Reedwhanela, jednego z mistycznych rycerzy!",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Pokonaj Echekaruela Mysticarona.",
+  "TIMESPACE_NOT_THIS_WAY": "Nie tędy?",
+  "TIMESPACE_TRAPPED_FOREVER": "Uwięziony na zawsze?",
+  "TIMESPACE_THE_DOOR_OPENED": "Drzwi się otworzyły?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Spróbuj szczęścia. Wybierz jeden z 3 zapieczętowanych kluczy.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "Udało się! W nagrodę dostajesz {0} sekund więcej.",
+  "TIMESPACE_BACK_HERE_SOON": "Chyba niedługo tu wrócę.",
   "HELP_COMMAND_HEADER": "-------------Pomoc dotycząca komend-------------",
   "WARNING_GIVEN": "{0} otrzymał ostrzeżenie. Ostrzeżenia na tym koncie: {1}.",
   "WARNINGS_ON_ACCOUNT": "Twoje konto otrzymało {0} ostrzeżenie(-ń) od moderatorów."
