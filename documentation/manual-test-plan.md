@@ -1993,6 +1993,9 @@ with Volcanic Roar on the quicklist:
 - [ ] Run off: it follows, then gives up; a monster that gave up walks home at the pace it
       chased at and wanders around its spawn point from there
 - [ ] A monster that is not hostile ignores you until you hit it, then fights back
+- [ ] In a time-space, monsters of a peaceful kind come for you all the same: in The Kovolt
+      Riot (time-space 9) the Happy Miners of the first room notice you and attack before you
+      hit them, while the Happy Miners of Western Mine 1 leave you alone
 - [ ] Hit one miner among several (Chicken Farm Path or Mine 1): the other miners within their
       notice range join the fight. Wolves do the same for their pack, but a fox next to them
       does not
@@ -7713,8 +7716,7 @@ Recorded so nobody spends time hunting for them:
   `IsHostile: false`, so this is only reachable from a script written for it. Copy
   `timespace-sample.csx` and give one of the first room's monsters `IsHostile: false`
   (`new MonsterSpawn(58, new Spot(24, 31), IsHostile: false)`): that monster lets you walk up to it
-  while the other two come for you, and fights back once you hit it. `IsHostile: true`, the
-  default, never makes a peaceful monster attack on sight.
+  while the other two come for you, and fights back once you hit it.
 
 ## Mount activation
 

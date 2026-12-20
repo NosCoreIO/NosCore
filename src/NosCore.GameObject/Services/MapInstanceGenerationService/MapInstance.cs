@@ -335,9 +335,10 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _monsters = new ConcurrentDictionary<int, MonsterComponentBundle>(entries);
         }
 
-        // A monster brought in while the map runs; it stays down once killed.
+        // A monster brought in while the map runs; it stays down once killed. It notices players as its kind does
+        // unless told otherwise.
         public MonsterComponentBundle SpawnMonster(NpcMonsterDto npcMonster, short positionX, short positionY, bool isMoving,
-            bool isHostile = true)
+            bool? isHostile = null)
         {
             lock (_spawnLock)
             {
@@ -348,7 +349,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                     this,
                     positionX, positionY, 0,
                     positionX, positionY,
-                    isMoving && npcMonster.CanWalk, isHostile, false, respawns: false);
+                    isMoving && npcMonster.CanWalk, isHostile ?? npcMonster.IsHostile, false, respawns: false);
                 var monster = new MonsterComponentBundle(entity, EcsWorld);
                 _monsters[monsterId] = monster;
                 return monster;
