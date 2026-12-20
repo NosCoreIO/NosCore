@@ -294,13 +294,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
 
         private void TheCharacterIsRiding() => Session.Character.IsVehicled = true;
 
-        private void TheCharacterUsedASkill() =>
-            Session.Character.Skills[200] = new NosCore.GameObject.Services.BattleService.CharacterSkill
-            {
-                SkillVNum = 200,
-                Skill = new SkillDto { SkillVNum = 200 },
-                LastUse = World.Clock.GetCurrentInstant(),
-            };
+        private void TheCharacterUsedASkill() => Session.Character.LastSkillUse = World.Clock.GetCurrentInstant();
 
         private void TheMapSweepsItsOldItems() =>
             new MapItemDespawnSystem().TakeExpired(Session.Character.MapInstance.EcsWorld, World.Clock.GetCurrentInstant(), []);

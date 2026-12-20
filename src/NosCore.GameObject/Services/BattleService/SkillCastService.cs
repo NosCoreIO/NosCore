@@ -80,6 +80,7 @@ public sealed class SkillCastService(IClock clock, IEquipmentStatsService equipm
     {
         var now = clock.GetCurrentInstant();
         skill.LastUse = now;
+        character.LastSkillUse = now;
         skill.CommittedCooldown = skill.Skill is { } cast ? Cooldown(character, cast.Cooldown, cast.Type) : null;
         if (skill.Skill is { } used
             && (used.Kind == SkillKind.Attack && RollsCooldownReset(character)

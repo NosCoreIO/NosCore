@@ -17,7 +17,6 @@ using NosCore.Packets.Enumerations;
 using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
-using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 
@@ -36,9 +35,8 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
 
         public async Task PickUpAsync(ClientSession clientSession, GetPacket getPacket)
         {
-            var now = clock.GetCurrentInstant();
             if (clientSession.Character.IsVehicled
-                || clientSession.Character.Skills.Values.Any(s => s.LastUse is { } used && now - used < PickUpLockAfterSkill))
+                || clock.GetCurrentInstant() < clientSession.Character.LastSkillUse.Plus(PickUpLockAfterSkill))
             {
                 return;
             }

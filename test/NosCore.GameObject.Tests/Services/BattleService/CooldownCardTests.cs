@@ -95,6 +95,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACooldownFreeCastStillCountsAsTheLastSkillUse()
+        {
+            await new Spec("A cast without cooldown still marks when the character last used a skill")
+                .GivenAsync(TheCharacterHolds_, Card(BCardEffect.UsesWithoutCooldown, 2))
+                .And(TheSkillIsA_, SkillKind.Support)
+                .WhenAsync(CastingTheSkillAndCheckingItAgainAsync)
+                .Then(TheLastSkillUseShouldBeASecondAgo)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheLastCooldownFreeUseEndsTheCard()
         {
             await new Spec("The last use without cooldown ends the card and the next cast waits again")
@@ -307,6 +318,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private void TheCooldownFreeCardShouldStillBeHeld_(bool held) =>
             Assert.AreEqual(held, Buffs.HasEffect(Session.Character, BCardEffect.UsesWithoutCooldown));
+
+        private void TheLastSkillUseShouldBeASecondAgo() =>
+            Assert.AreEqual(World.Clock.GetCurrentInstant() - Duration.FromSeconds(1), Session.Character.LastSkillUse);
 
         private void TheSkillShouldBe_(SkillCastRefusal refusal) => Assert.AreEqual(refusal, Refusal);
 
