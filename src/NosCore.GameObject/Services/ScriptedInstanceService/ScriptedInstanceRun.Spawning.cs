@@ -20,6 +20,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Rooms;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
@@ -55,42 +58,31 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        public void DropWave(int room, byte wave)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => _host.DropWaveAsync(mapInstance, wave)));
-        }
+        public void DropWave(int room, byte wave) => Do(new DropWaveVerb(room, wave));
 
-        public void Throw(int room, Spot around, int spread, params ItemPile[] piles)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => _itemThrowService.ThrowAsync(mapInstance, around, spread, piles)));
-        }
+        public void Throw(int room, Spot around, int spread, params ItemPile[] piles) => Do(new ThrowVerb(room, around, spread, piles));
 
-        public int MonstersAlive(int room) => _aliveByRoom.GetValueOrDefault(room);
+        public int MonstersAlive(int room) => Ask<MonstersAliveQuery, int>(new MonstersAliveQuery(room));
 
-        public bool WasCleared(int room) => _cleared.Contains(room);
+        public bool WasCleared(int room) => Ask<WasClearedQuery, bool>(new WasClearedQuery(room));
 
-        public int PlayersIn(int room) => PlayersOf(_rooms[room]).Count();
+        public int PlayersIn(int room) => Ask<PlayersInQuery, int>(new PlayersInQuery(room));
 
-        public int KillsIn(int room) => _killedByRoom.GetValueOrDefault(room);
+        public int KillsIn(int room) => Ask<KillsInQuery, int>(new KillsInQuery(room));
 
-        public bool OneSideStanding(int room)
-        {
-            var standing = PlayersOf(_rooms[room]).Where(p => !_down.Contains(p.CharacterId)).ToList();
-            return standing.All(p => standing.All(o => o.CharacterId == p.CharacterId
-                || p.Group.ContainsKey(new Tuple<VisualType, long>(VisualType.Player, o.VisualId))));
-        }
+        public bool OneSideStanding(int room) => Ask<OneSideStandingQuery, bool>(new OneSideStandingQuery(room));
 
-        public void SetPvp(int room, bool isPvp)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () =>
-            {
-                mapInstance.IsPvp = isPvp;
-                return Task.CompletedTask;
-            }));
-        }
+        public void SetPvp(int room, bool isPvp) => Do(new SetPvpVerb(room, isPvp));
+
+        internal Dictionary<int, int> AliveByRoom => _aliveByRoom;
+
+        internal HashSet<int> Cleared => _cleared;
+
+        internal Dictionary<int, int> KilledByRoom => _killedByRoom;
+
+        internal IItemThrowService ItemThrow => _itemThrowService;
+
+        internal IAggroService Aggro => _aggroService;
 
         internal IEnumerable<PlayerComponentBundle> PlayersOf(MapInstance room) =>
             _sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
@@ -351,68 +343,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
-        public void Dismiss(int room, short vNum)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, async () =>
-            {
-                foreach (var monster in mapInstance.EnumerateMonsters().Where(m => m.VNum == vNum && m.IsAlive).ToList())
-                {
-                    monster.IsAlive = false;
-                    _aggroService.Clear(monster);
-                    await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
-                }
-            }));
-        }
+        public void Dismiss(int room, short vNum) => Do(new DismissVerb(room, vNum));
 
-        public void Dismiss(int room)
-        {
-            var mapInstance = _rooms[room];
-            _aliveByRoom[room] = 0;
-            _pending.Add(() => OnRoom(mapInstance, async () =>
-            {
-                foreach (var monster in mapInstance.EnumerateMonsters().Where(m => m.IsAlive).ToList())
-                {
-                    monster.IsAlive = false;
-                    _aggroService.Clear(monster);
-                    await mapInstance.SendPacketAsync(new OutPacket { VisualType = VisualType.Monster, VisualId = monster.VisualId });
-                }
-            }));
-        }
+        public void Dismiss(int room) => Do(new DismissVerb(room));
 
-        public void SetRates(int room, int experience, int drops)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () =>
-            {
-                mapInstance.XpRate = experience;
-                mapInstance.DropRate = drops;
-                return Task.CompletedTask;
-            }));
-        }
+        public void SetRates(int room, int experience, int drops) => Do(new SetRatesVerb(room, experience, drops));
 
-        private const short DoorMargin = 3;
+        public Spot RandomCell(int room) => Ask<RandomCellQuery, Spot>(new RandomCellQuery(room));
 
-        public Spot RandomCell(int room)
-        {
-            var map = _rooms[room].Map;
-            var cells = WalkableCells(map, DoorMargin);
-            if (cells.Count == 0)
-            {
-                cells = WalkableCells(map, 0);
-            }
-
-            var (x, y) = cells.Count == 0 ? ((short)0, (short)0) : cells[_random.Next(0, cells.Count)];
-            return new Spot(x, y);
-        }
-
-        public Spot RandomCell(int room, Spot around, short radius)
-        {
-            var side = (short)(2 * radius + 1);
-            return _rooms[room].Map.RandomWalkableCell(_random, (short)(around.X - radius), (short)(around.Y - radius), side, side) is { } cell
-                ? new Spot(cell.X, cell.Y)
-                : around;
-        }
+        public Spot RandomCell(int room, Spot around, short radius) => Ask<RandomCellQuery, Spot>(new RandomCellQuery(room, around, radius));
 
         // How far from the script's start cell a player can land in the first room.
         public const short StartSpread = 4;
@@ -422,23 +361,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         {
             var start = new Spot(_script.Definition.StartX, _script.Definition.StartY);
             return FirstRoom is { } room ? RandomCell(room, start, StartSpread) : start;
-        }
-
-        private static List<(short X, short Y)> WalkableCells(GameObject.Map.Map map, short margin)
-        {
-            var cells = new List<(short X, short Y)>();
-            for (var y = margin; y < map.Height - margin; y++)
-            {
-                for (var x = margin; x < map.Width - margin; x++)
-                {
-                    if (map.IsWalkable(x, y))
-                    {
-                        cells.Add((x, y));
-                    }
-                }
-            }
-
-            return cells;
         }
 
         public void PlaceNpc(int room, short vNum, Spot at)
@@ -458,10 +380,6 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
-        public void PlaceItem(int room, short vNum, Spot at)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () => _itemThrowService.PlaceAsync(mapInstance, at, vNum)));
-        }
+        public void PlaceItem(int room, short vNum, Spot at) => Do(new PlaceItemVerb(room, vNum, at));
     }
 }
