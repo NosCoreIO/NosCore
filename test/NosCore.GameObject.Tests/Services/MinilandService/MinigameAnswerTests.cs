@@ -379,6 +379,18 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task AFullGiftBatchGivesEveryItemItDrew()
+        {
+            MinigameObjectExistsAndPlaced();
+            ObjectHasLevel1Boxes_(200);
+
+            await OpeningGiftBatch();
+
+            Level1BoxesShouldBe_(0);
+            CharacterShouldHold_Of_(400, 1269);
+        }
+
+        [TestMethod]
         public async Task AGiftBatchOutsideTheFiveLevelsOpensNothing()
         {
             MinigameObjectExistsAndPlaced();

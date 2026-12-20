@@ -7436,6 +7436,8 @@ Give yourself the quest through its script, or by walking the quest line that le
 - [ ] Yield opens the gifts window with each level's box count; opening a box batch there gives
       the items, the chat line names each item with its real amount, and that level's count
       drops to 0
+- [ ] With 200 level-1 boxes on the object (set its Level1BoxAmount), opening that batch gives
+      every item drawn: the totals in the gifts window and the chat lines add up past 255
 - [ ] A visitor can play and earn rewards but cannot open the management or gifts window of the
       owner's object
 - [ ] Choosing a reward takes durability from the object: 10, 15, 20, 25 or 30 for reward

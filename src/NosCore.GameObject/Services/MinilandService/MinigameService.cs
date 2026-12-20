@@ -17,7 +17,6 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
-using NosCore.GameObject.Services.MailService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Miniland;
@@ -180,7 +179,8 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            var gifts = new List<Gift>();
+            // Up to 255 boxes, each drawing several of an item: more than a byte counts.
+            var gifts = new Dictionary<short, int>();
             for (var i = 0; i < amount; i++)
             {
                 var reward = minigameRewards.DrawReward(table.MinigameVNum, tier);
@@ -189,24 +189,16 @@ namespace NosCore.GameObject.Services.MinilandService
                     return;
                 }
 
-                var existing = gifts.FirstOrDefault(o => o.VNum == reward.ItemVNum);
-                if (existing != null)
-                {
-                    existing.Amount += (byte)reward.Amount;
-                }
-                else
-                {
-                    gifts.Add(new Gift(reward.ItemVNum, (byte)reward.Amount));
-                }
+                gifts[reward.ItemVNum] = gifts.GetValueOrDefault(reward.ItemVNum) + reward.Amount;
             }
 
             table.Object.SetBoxAmount(tier, 0);
 
             var opened = new List<MloPmgSubPacket>();
-            foreach (var gift in gifts.Take(GiftSlots))
+            foreach (var (vnum, total) in gifts.Take(GiftSlots))
             {
-                await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(gift.VNum, gift.Amount));
-                opened.Add(new MloPmgSubPacket { BoxVNum = gift.VNum, BoxAmount = gift.Amount });
+                await itemDelivery.DeliverAsync(table.Session.Character, itemProvider.Create(vnum, (short)total));
+                opened.Add(new MloPmgSubPacket { BoxVNum = vnum, BoxAmount = total });
             }
 
             await SendGiftsAsync(table, opened);
