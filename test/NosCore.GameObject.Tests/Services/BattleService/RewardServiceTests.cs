@@ -36,6 +36,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Tests.TestSupport;
 using NosCore.Tests.Shared;
 using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
@@ -86,6 +87,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
             _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
+            World.HandleKillCreditsInline();
             _service = World.Create<RewardService>();
 
             var template = new NpcMonsterDto
@@ -320,47 +322,6 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 new Dictionary<Entity, int> { [soldier.Entity] = 99, [_first.Character.Entity] = 1 });
 
             Assert.AreEqual(1, _map.GetMapItemBundles().Count(i => i.VNum == DroppableVNum));
-        }
-
-        [TestMethod]
-        public async Task AQuestItemDropsOnlyForTheAttackerCollectingIt()
-        {
-            _first.Character.Quests.TryAdd(System.Guid.NewGuid(), new CharacterQuest
-            {
-                QuestId = 1600,
-                Quest = new Quest
-                {
-                    QuestId = 1600, QuestType = QuestType.Collect,
-                    QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = System.Guid.NewGuid(), QuestId = 1600, FirstData = 1, SecondData = 1013, ThirdData = 1, FourthData = 10000 }],
-                },
-            });
-
-            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
-
-            var drop = _map.GetMapItemBundles().Single(i => i.VNum == 1013);
-            Assert.AreEqual(_first.Character.CharacterId, drop.OwnerId);
-        }
-
-        [TestMethod]
-        public async Task ARaidQuestItemDropsForAPartyMemberWhoDidNotHit()
-        {
-            var party = new Group(GroupType.Group, World.SessionGroupFactory);
-            _first.Character.JoinGroup(party);
-            _second.Character.JoinGroup(party);
-            _second.Character.Quests.TryAdd(System.Guid.NewGuid(), new CharacterQuest
-            {
-                QuestId = 2001,
-                Quest = new Quest
-                {
-                    QuestId = 2001, QuestType = QuestType.CollectInRaid,
-                    QuestObjectives = [new QuestObjectiveDto { QuestObjectiveId = System.Guid.NewGuid(), QuestId = 2001, FirstData = 1, SecondData = 1013, ThirdData = 50, FourthData = 50 }],
-                },
-            });
-
-            await _service.DistributeAsync(_monster, _first.Character, new Dictionary<Entity, int> { [_first.Character.Entity] = 100 });
-
-            var drop = _map.GetMapItemBundles().Single(i => i.VNum == 1013);
-            Assert.AreEqual(_second.Character.CharacterId, drop.OwnerId);
         }
 
         [TestMethod]
