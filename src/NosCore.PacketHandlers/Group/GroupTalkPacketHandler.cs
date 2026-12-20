@@ -22,7 +22,8 @@ namespace NosCore.PacketHandlers.Group
     {
         public override async Task ExecuteAsync(GroupTalkPacket groupTalkPacket, ClientSession clientSession)
         {
-            if (clientSession.Character.Group.Count == 1 || await penaltyService.RefuseMutedSpeakerAsync(clientSession))
+            if (clientSession.Character.Group.Count == 1 || string.IsNullOrWhiteSpace(groupTalkPacket.Message)
+                || await penaltyService.RefuseMutedSpeakerAsync(clientSession))
             {
                 return;
             }
