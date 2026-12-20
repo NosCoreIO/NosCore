@@ -494,7 +494,7 @@ public sealed class RewardService(
         }
 
         var (minGold, maxGold) = monsterGoldService.GetGoldDrop(mob.Level);
-        var goldAmount = random.Next(minGold, maxGold + 1);
+        var goldAmount = random.Next(minGold, maxGold + 1) * catalog.GetGoldMultiplier(mapInstance.Map.MapId);
         if (lootOwner is { } owner
             && random.Next(0, 100) >= levelPenaltyService.GetGoldPenalty(owner.Level, mob.Level) * 100)
         {

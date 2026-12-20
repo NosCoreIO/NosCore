@@ -79,6 +79,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .Returns(Task.CompletedTask);
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
+            catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
             catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _buffs = World.Create<BuffService>();
             World.Inject(catalog.Object);

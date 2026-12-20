@@ -1934,12 +1934,16 @@ with Volcanic Roar on the quicklist:
 
 ### Gold from kills
 
-- [ ] A monster at your level drops 4 to 12 gold per monster level on every kill
+- [ ] On a map without a gold multiplier (Act 1 or Act 2, for instance), a monster at your
+      level drops 4 to 12 gold per monster level on every kill
+- [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
+      that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
+      per level
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
       one kill in twenty
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
-      level 30 monster still drops at most 359 gold on the ground; picking it up adds the
-      bonus and the chat reads "You have received: <dropped> + <bonus> Gold"
+      level 30 monster in Act 1 still drops at most 359 gold on the ground; picking it up adds
+      the bonus and the chat reads "You have received: <dropped> + <bonus> Gold"
 - [ ] Without a gold bonus the line reads "You have received: <amount> Gold"
 
 ### Items left on the ground

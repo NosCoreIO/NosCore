@@ -22,6 +22,9 @@ public interface INpcCombatCatalog
     // Drops every monster on the map can leave, from the map's types.
     IReadOnlyList<DropDto> GetMapDrops(short mapId);
 
+    // What kill gold on the map is multiplied by, from the map's types; 1 when none sets one.
+    int GetGoldMultiplier(short mapId);
+
     IReadOnlyList<BCardDto> GetNpcBCards(short npcMonsterVnum);
 
     IReadOnlyList<BCardDto> GetDeathBCards(short npcMonsterVnum);
