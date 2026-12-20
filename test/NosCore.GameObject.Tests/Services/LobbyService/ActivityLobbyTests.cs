@@ -1,0 +1,204 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
+using NosCore.GameObject.Services.LobbyService;
+using NosCore.Packets.Enumerations;
+using NosCore.Tests.Shared;
+
+namespace NosCore.GameObject.Tests.Services.LobbyService
+{
+    [TestClass]
+    public class ActivityLobbyTests
+    {
+        private sealed class Activity : ILobbyActivity<string, string>
+        {
+            public bool Prepares { get; init; } = true;
+
+            public string? Refuses { get; init; }
+
+            public bool Throws { get; init; }
+
+            public List<string> Calls { get; } = [];
+
+            public TimeSpan SignUpTime => TimeSpan.FromSeconds(30);
+
+            public Task<bool> PrepareAsync() => Task.FromResult(Prepares);
+
+            public Task AnnounceAsync(Game18NConstString delay, int amount)
+            {
+                Calls.Add($"announce {amount}");
+                return Task.CompletedTask;
+            }
+
+            public Task<bool> OpenAsync(DateTimeOffset closesAt)
+            {
+                Calls.Add("open");
+                return Task.FromResult(true);
+            }
+
+            public Task<IReadOnlyList<string>> MatchAsync(IReadOnlyCollection<string> entrants)
+            {
+                if (Throws)
+                {
+                    throw new InvalidOperationException();
+                }
+
+                return Task.FromResult<IReadOnlyList<string>>(entrants.Order().ToList());
+            }
+
+            public Task<bool> LaunchAsync(string match)
+            {
+                Calls.Add($"launch {match}");
+                return Task.FromResult(match != Refuses);
+            }
+
+            public void Failed(Exception exception) => Calls.Add("failed");
+
+            public void Ended() => Calls.Add("ended");
+        }
+
+        private readonly TestClock _clock = new(Instant.FromUtc(2026, 1, 1, 12, 0));
+
+        private static async Task UntilAsync(Func<bool> condition)
+        {
+            for (var i = 0; i < 300 && !condition(); i++)
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.IsTrue(condition());
+        }
+
+        private async Task CloseAsync(ActivityLobby<string, string> lobby)
+        {
+            for (var i = 0; i < 300 && lobby.IsRunning; i++)
+            {
+                _clock.AdvanceSeconds(30);
+                await Task.Delay(10);
+            }
+
+            Assert.IsFalse(lobby.IsRunning);
+        }
+
+        [TestMethod]
+        public void NobodySignsUpBeforeTheLobbyOpens()
+        {
+            var lobby = new ActivityLobby<string, string>(new Activity(), _clock);
+
+            Assert.IsFalse(lobby.TrySignUp(1, "a"));
+            Assert.AreEqual(LobbyPhase.Idle, lobby.Phase);
+        }
+
+        [TestMethod]
+        public async Task EntrantsOfTheSignUpAreMatchedAndLaunchedOnceItCloses()
+        {
+            var activity = new Activity();
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+
+            Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => lobby.IsOpen);
+            Assert.IsTrue(lobby.TrySignUp(2, "b"));
+            Assert.IsTrue(lobby.TrySignUp(1, "a"));
+            Assert.IsFalse(lobby.TrySignUp(1, "a"));
+            Assert.AreEqual(_clock.GetUtcNow() + activity.SignUpTime, lobby.ClosesAt);
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, launch a, launch b, ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual(LobbyPhase.Idle, lobby.Phase);
+            Assert.IsFalse(lobby.IsSignedUp(1));
+        }
+
+        [TestMethod]
+        public async Task AWithdrawnEntrantIsLeftOut()
+        {
+            var activity = new Activity();
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => lobby.IsOpen);
+            lobby.TrySignUp(1, "a");
+            lobby.TrySignUp(2, "b");
+
+            Assert.IsTrue(lobby.TryWithdraw(1));
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, launch b, ended", string.Join(", ", activity.Calls));
+        }
+
+        [TestMethod]
+        public async Task OnlyOneRunGoesAtATime()
+        {
+            var lobby = new ActivityLobby<string, string>(new Activity(), _clock);
+
+            Assert.IsTrue(lobby.TryStart(false));
+            Assert.IsFalse(lobby.TryStart(false));
+            await CloseAsync(lobby);
+            Assert.IsTrue(lobby.TryStart(false));
+        }
+
+        [TestMethod]
+        public async Task TheCountdownComesBeforeTheSignUp()
+        {
+            var activity = new Activity();
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+
+            Assert.IsTrue(lobby.TryStart(true));
+            await UntilAsync(() => activity.Calls.Count == 1);
+
+            Assert.AreEqual(LobbyPhase.Announcing, lobby.Phase);
+            Assert.IsFalse(lobby.TrySignUp(1, "a"));
+            await CloseAsync(lobby);
+            Assert.AreEqual("announce 5, announce 1, announce 30, announce 10, open, ended", string.Join(", ", activity.Calls));
+        }
+
+        [TestMethod]
+        public async Task AnActivityThatCannotRunNeverOpens()
+        {
+            var activity = new Activity { Prepares = false };
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+
+            Assert.IsTrue(lobby.TryStart(true));
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("ended", string.Join(", ", activity.Calls));
+        }
+
+        [TestMethod]
+        public async Task AFailedLaunchLeavesTheOtherMatchesUnlaunched()
+        {
+            var activity = new Activity { Refuses = "a" };
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => lobby.IsOpen);
+            lobby.TrySignUp(1, "a");
+            lobby.TrySignUp(2, "b");
+
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, launch a, ended", string.Join(", ", activity.Calls));
+        }
+
+        [TestMethod]
+        public async Task AFailureIsReportedAndTheLobbyShuts()
+        {
+            var activity = new Activity { Throws = true };
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            Assert.IsTrue(lobby.TryStart(false));
+            await UntilAsync(() => lobby.IsOpen);
+            lobby.TrySignUp(1, "a");
+
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, failed, ended", string.Join(", ", activity.Calls));
+            Assert.IsFalse(lobby.IsSignedUp(1));
+        }
+    }
+}

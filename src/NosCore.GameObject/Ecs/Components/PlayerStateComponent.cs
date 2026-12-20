@@ -20,7 +20,6 @@ public record struct PlayerStateComponent(
     Instant ConnectedAt,
     string? SpeechBubble = null,
     Instant SpeechBubbleExpiresAt = default,
-    bool IsWaitingForEvent = false,
     Instant ReviveAskedAt = default,
     ArenaTeamType? TalentArenaTeam = null,
     bool InTalentArenaRing = false,
