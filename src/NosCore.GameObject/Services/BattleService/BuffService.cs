@@ -542,7 +542,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     public IReadOnlyCollection<BuffInstance> GetActiveBuffs(IAliveEntity target)
     {
         var buffs = target.BuffState();
-        if (buffs == null)
+        if (buffs == null || buffs.IsEmpty)
         {
             return EmptyBuffs;
         }
