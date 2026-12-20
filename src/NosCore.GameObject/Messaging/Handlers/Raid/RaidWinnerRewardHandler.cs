@@ -1,0 +1,77 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Linq;
+using System.Threading.Tasks;
+using JetBrains.Annotations;
+using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging.Events;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.PenaltyService;
+using NosCore.GameObject.Services.ScriptedInstanceService;
+using NosCore.GameObject.Services.SkillService;
+using NosCore.Packets.Enumerations;
+using NosCore.Shared.I18N;
+
+namespace NosCore.GameObject.Messaging.Handlers.Raid
+{
+    // A winner gets the raid's reputation, then its raid box, and a second box when an extra box chance rolls.
+    // A winner above the raid's level range gets neither box.
+    [UsedImplicitly]
+    public sealed class RaidWinnerRewardHandler(IPenaltyService penaltyService, IBuffService buffService,
+        IPassiveSkillService passiveSkillService, IEquipmentStatsService equipmentStatsService, IRandomProvider random,
+        IItemDeliveryService itemDelivery, IItemGenerationService itemProvider, ILogger<RaidWinnerRewardHandler> logger,
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    {
+        [UsedImplicitly]
+        public async Task Handle(RaidMemberWonEvent evt)
+        {
+            var character = evt.Character;
+            var raid = evt.Raid;
+            if (raid.Definition is { Reputation: > 0 } paying)
+            {
+                await character.GainReputationAsync(penaltyService, paying.Reputation);
+            }
+
+            if (character.Level > raid.EffectiveLevelMaximum)
+            {
+                return;
+            }
+
+            await GiveRaidBoxAsync(character, raid);
+            var extraBoxChance = buffService.GetActiveBuffs(character).SelectMany(b => b.BCards)
+                .Concat(passiveSkillService.GetBCards(character))
+                .Concat(equipmentStatsService.Resolve(character).BCards ?? [])
+                .Where(b => b.Effect() == BCardEffect.ExtraRaidBoxChance)
+                .Sum(b => b.FirstData);
+            if (random.RollsPercent(extraBoxChance))
+            {
+                await GiveRaidBoxAsync(character, raid);
+            }
+        }
+
+        private async Task GiveRaidBoxAsync(PlayerComponentBundle character, ScriptedInstance raid)
+        {
+            foreach (var gift in raid.Definition?.GiftItems ?? [])
+            {
+                if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
+                        ItemOverflow.Refuse, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived))
+                    != DeliveryResult.Inventory)
+                {
+                    logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
+                        raid.ScriptedInstanceId, gift.VNum, character.CharacterId);
+                }
+            }
+        }
+    }
+}
