@@ -52,6 +52,10 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
     // Packets of one walk arrive well within this of each other.
     private static readonly Duration SameWalk = Duration.FromMilliseconds(1500);
 
+    // How long after a walk at full speed the client may still claim that speed: its packets sent
+    // before the cond with a lower speed reached it are still arriving.
+    private static readonly Duration SpeedDropGrace = Duration.FromSeconds(1);
+
     public async Task<WalkResult> WalkAsync(ClientSession session, short x, short y, short speed, byte checksum)
     {
         var character = session.Character;
@@ -62,7 +66,11 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
 
         var distance = (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (x, y)) - 1;
 
-        if (character.Speed < speed)
+        var now = clock.GetCurrentInstant();
+        var sentBeforeSpeedDrop = speed > character.Speed && speed <= character.EarlierSpeed
+            && now < character.EarlierSpeedUntil;
+        var walkSpeed = sentBeforeSpeedDrop ? (byte)speed : character.Speed;
+        if (walkSpeed < speed)
         {
             logger.LogWarning(
                 logLanguage[LogLanguageKey.WALK_DROPPED_SPEED],
@@ -71,11 +79,11 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
             return WalkResult.Refused;
         }
 
-        if (distance > character.Speed / 2)
+        if (distance > walkSpeed / 2)
         {
             logger.LogWarning(
                 logLanguage[LogLanguageKey.WALK_DROPPED_DISTANCE],
-                distance, character.Speed / 2, character.VisualId,
+                distance, walkSpeed / 2, character.VisualId,
                 character.PositionX, character.PositionY, x, y, speed);
             return WalkResult.Refused;
         }
@@ -101,7 +109,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         }
 
         var previousMove = character.LastMove;
-        if (!walkService.TryStep(character, x, y))
+        if (!walkService.TryStep(character, x, y, walkSpeed))
         {
             logger.LogWarning(
                 logLanguage[LogLanguageKey.WALK_DROPPED_UNREACHABLE],
@@ -109,9 +117,16 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
             return WalkResult.Refused;
         }
 
+        // Only a walk at the character's own speed opens the grace, so it cannot renew itself.
+        if (!sentBeforeSpeedDrop)
+        {
+            character.EarlierSpeed = character.Speed;
+            character.EarlierSpeedUntil = now + SpeedDropGrace;
+        }
+
         // The position is written before `mv` is broadcast: GenerateMove and every observer
         // read it from the ECS.
-        var (fromX, fromY) = clock.GetCurrentInstant() - previousMove < SameWalk
+        var (fromX, fromY) = now - previousMove < SameWalk
             ? (character.PreviousWalkX, character.PreviousWalkY)
             : (character.PositionX, character.PositionY);
         character.Direction = Facing.Towards(x - fromX, y - fromY, character.Direction);
@@ -131,7 +146,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
             character.PositionX, character.PositionY,
             character.MapX, character.MapY);
 
-        await character.CancelDelayByMovingAsync(clock.GetCurrentInstant());
+        await character.CancelDelayByMovingAsync(now);
 
         await character.MapInstance.SendPacketAsync(character.GenerateMove(),
             new EveryoneBut(session.ConnectedChannel.Id));
