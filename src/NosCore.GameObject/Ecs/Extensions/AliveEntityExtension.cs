@@ -247,6 +247,13 @@ namespace NosCore.GameObject.Ecs.Extensions
             return packet;
         }
 
+        public static RevivePacket GenerateRevive(this IAliveEntity aliveEntity, int livesLeft = 0) => new()
+        {
+            VisualType = aliveEntity.VisualType,
+            VisualId = aliveEntity.VisualId,
+            Data = livesLeft,
+        };
+
         public static Sayi2Packet GenerateSayi2(this IAliveEntity aliveEntity, SayColorType type,
             Game18NConstString message, byte argumentType, params object[] arguments)
         {

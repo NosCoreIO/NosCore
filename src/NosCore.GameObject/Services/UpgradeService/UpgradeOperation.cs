@@ -282,13 +282,8 @@ public abstract class UpgradeOperation(IRandomProvider random)
         Math.Min((int)(random.NextDouble() * exclusiveUpperBound), exclusiveUpperBound - 1);
 
     protected virtual SayiPacket? BuildSay(ClientSession session, UpgradeContext ctx,
-        UpgradeOutcome outcome, Game18NConstString message) => new()
-    {
-        VisualType = VisualType.Player,
-        VisualId = session.Character.CharacterId,
-        Type = outcome == UpgradeOutcome.Success ? SayColorType.Green : SayColorType.Red,
-        Message = message,
-    };
+        UpgradeOutcome outcome, Game18NConstString message) =>
+        session.Character.GenerateSayi(outcome == UpgradeOutcome.Success ? SayColorType.Green : SayColorType.Red, message);
 
     // Default MsgiPacket has no args; subclasses override for i18n messages that take a
     // parameter (e.g. Rarify's GambleSuccessful passes the new rare as %d).

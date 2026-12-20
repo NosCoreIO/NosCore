@@ -87,12 +87,7 @@ public static class PlayerBundleExtensions
         await player.TeleportAsync(player.PositionX, player.PositionY);
         if (player.MapInstance is { } mapInstance)
         {
-            await mapInstance.SendPacketAsync(new RevivePacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = player.VisualId,
-                Data = livesLeft,
-            });
+            await mapInstance.SendPacketAsync(player.GenerateRevive(livesLeft));
         }
 
         await player.SendPacketAsync(player.GenerateStat());
@@ -112,12 +107,7 @@ public static class PlayerBundleExtensions
         });
         if (player.MapInstance is { } mapInstance)
         {
-            await mapInstance.SendPacketAsync(new RevivePacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = player.VisualId,
-                Data = 0,
-            });
+            await mapInstance.SendPacketAsync(player.GenerateRevive());
         }
 
         await player.SendPacketAsync(player.GenerateStat());
