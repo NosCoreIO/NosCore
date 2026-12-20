@@ -289,6 +289,40 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         [TestMethod]
+        public async Task AMissionWithoutTextEmptiesThePanelThenMarksTheMissionStartedAsync()
+        {
+            var inside = await PlayerInFirstRoomAsync();
+            var elsewhere = await PlayerInRoomAsync(_second);
+            var run = Run(new Script(3) { Enter = r => r.Objective(1) });
+
+            await run.StartAsync();
+
+            var packets = inside.LastPackets.ToList();
+            var text = packets.FindIndex(p => p is SinfoPacket);
+            var started = packets.FindIndex(p => p is RsfmPacket);
+            PacketAssert.AreEqual(new SinfoPacket { Message = string.Empty }, (SinfoPacket?)packets[text]);
+            Assert.IsTrue(started > text);
+            PacketAssert.AreEqual(new RsfmPacket { TimeSpaceId = 3, Type = RsfmPacketType.RoomMissionStarted, Width = 0, Height = 0 },
+                (RsfmPacket?)packets[started]);
+            Assert.IsFalse(elsewhere.LastPackets.OfType<RsfmPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AMissionWithoutTextLeavesNothingToShowOnReturnAsync()
+        {
+            var session = await PlayerInFirstRoomAsync();
+            var run = Run(new Script { Enter = r => r.Objective(1) });
+            await run.EnteredAsync(session, _first.MapInstanceId);
+
+            Move(session, _second);
+            await run.EnteredAsync(session, _second.MapInstanceId);
+            Move(session, _first);
+            await run.EnteredAsync(session, _first.MapInstanceId);
+
+            Assert.AreEqual(1, session.LastPackets.OfType<SinfoPacket>().Count());
+        }
+
+        [TestMethod]
         public async Task ClearingTheRoomEmptiesTheObjectivePanelAsync()
         {
             var session = await PlayerInFirstRoomAsync();

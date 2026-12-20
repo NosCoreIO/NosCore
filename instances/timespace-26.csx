@@ -42,7 +42,8 @@ public class TimeSpace26 : TimeSpaceScript
                         Monster(148).At(30, 31))))),
                 Monster(145).At(30, 16).Bonus(),
                 Monster(145).At(30, 25),
-                Monster(145).At(30, 32)))
+                Monster(145).At(30, 32))
+                .Objective())
             .OnCleared(r => r
                 .Unlock(battlefieldToPassage)
                 .AddTime(TimeSpan.FromSeconds(240))

@@ -151,6 +151,7 @@ or its exit act in that room; `After` and `OnTimeout` steps reach a room with `r
 | `Spawn(monsters…)` | Brings monsters into the room |
 | `Dialog(id)` | Opens that NPC dialog for the players in the room |
 | `Objective(key)` | The room's line in the mission panel until it is cleared |
+| `Objective()` | Starts the room's mission with an empty panel, for a fight that comes with no line |
 | `StartRoomClock(length)` | The room's red clock, which drives `Every` and `OnClockOut` |
 | `StopRoomClock()` | Takes the room's clock down early, so its waves and `OnClockOut` steps do not come |
 | `SayToRoom(message)` | A line for the players standing in the room only |

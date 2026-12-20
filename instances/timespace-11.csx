@@ -94,7 +94,8 @@ public class TimeSpace11 : TimeSpaceScript
                 .Spawn(
                     Monster(109).At(20, 14),
                     Monster(109).At(20, 12),
-                    Monster(109).At(20, 9)))
+                    Monster(109).At(20, 9))
+                .Objective())
             .OnCleared(r => r.OpenDoor(room4Exit).Dialog(6066));
     }
 }

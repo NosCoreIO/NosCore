@@ -150,6 +150,13 @@ namespace NosCore.Instances.Abstractions
             return this;
         }
 
+        // Starts the room's mission with an empty panel, for a fight that comes with no line.
+        public RoomEvent Objective()
+        {
+            Run.Objective(_room.Key);
+            return this;
+        }
+
         // The room's red clock, which runs the room's Every and OnClockOut steps.
         public RoomEvent StartRoomClock(TimeSpan length)
         {

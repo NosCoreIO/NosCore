@@ -50,6 +50,7 @@ public class TimeSpace10 : TimeSpaceScript
                     Monster(57).At(11, 10),
                     Monster(57).At(20, 10).OnDeath(r => r.Spawn(Monster(57).At(15, 17))))))));
         hub.Spawn(Npc(317).At(14, 7).Protected());
+        hub.OnEnter(r => r.Objective());
         hub.OnCleared(r => r
             .Unlock(hubToEast, hubToWest, hubToLower)
             .AddTime(TimeSpan.FromSeconds(100))
@@ -222,7 +223,8 @@ public class TimeSpace10 : TimeSpaceScript
                 Monster(130).At(13, 15).Bonus(),
                 Monster(130).At(11, 19),
                 Monster(130).At(11, 17),
-                Monster(130).At(10, 11)))
+                Monster(130).At(10, 11))
+                .Objective())
             .OnCleared(r => r
                 .Unlock(exit)
                 .OpenDoor(wayToLastSculpture)

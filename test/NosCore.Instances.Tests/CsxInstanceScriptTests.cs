@@ -264,6 +264,8 @@ namespace NosCore.Instances.Tests
 
         public void Objective(int room, LanguageKey objective) => Calls.Add($"objective({room},{objective})");
 
+        public void Objective(int room) => Calls.Add($"objective({room})");
+
         public void CompleteKillAll() => Calls.Add("killedAll");
 
         public void Succeed() => Calls.Add("succeed");

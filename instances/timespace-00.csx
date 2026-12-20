@@ -44,7 +44,7 @@ public class TimeSpace0 : TimeSpaceScript
 
         var (leverToTimed, _) = leverRoom.Connect(new(14, 1), timedRoom, new(14, 28));
         leverRoom.Lever(new(14, 18))
-            .OnUse(r => r.Spawn(Monster(333).At(20, 15), Monster(333).At(8, 15)));
+            .OnUse(r => r.Spawn(Monster(333).At(20, 15), Monster(333).At(8, 15)).Objective());
         leverRoom.OnEnter(r => r.Dialog(8008))
             .OnCleared(r => r
                 .OpenDoor(leverToTimed)
@@ -76,7 +76,7 @@ public class TimeSpace0 : TimeSpaceScript
 
         var exit = way.Exit(new(14, 1));
         way.OnEnter(r => r.Dialog(8011))
-            .OnDialogClosed(8011, r => r.Spawn(Monster(24).At(19, 12), Monster(333).At(15, 17)))
+            .OnDialogClosed(8011, r => r.Spawn(Monster(24).At(19, 12), Monster(333).At(15, 17)).Objective())
             .OnCleared(r => r
                 .OpenDoor(exit)
                 .Dialog(8012));

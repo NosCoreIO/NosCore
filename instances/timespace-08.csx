@@ -110,7 +110,8 @@ public class TimeSpace8 : TimeSpaceScript
                 Monster(72).At(19, 15).OnDeath(r => r.Spawn(
                     Monster(129).At(10, 15).OnDeath(r => r.Spawn(Monster(130).At(19, 7))),
                     Monster(129).At(16, 8))),
-                Monster(72).At(19, 10).Bonus()))
+                Monster(72).At(19, 10).Bonus())
+                .Objective())
             .OnCleared(r => r
                 .Dismiss(ImpGuards)
                 .Unlock(fourthToHallway)

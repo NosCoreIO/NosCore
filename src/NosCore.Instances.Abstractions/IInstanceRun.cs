@@ -225,6 +225,9 @@ namespace NosCore.Instances.Abstractions
         // The room's line in the mission panel, shown to whoever is in it until the room is cleared.
         void Objective(int room, LanguageKey objective);
 
+        // Starts the room's mission with an empty panel, for a fight that comes with no line.
+        void Objective(int room);
+
         // Marks the run's kill-everything objective met, so the mission window shows it done and the exit
         // no longer waits on it. Scripts do so as the last fight's room clears.
         void CompleteKillAll();
