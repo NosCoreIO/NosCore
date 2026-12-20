@@ -52,7 +52,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Action<Character> RaidLevel => c => c.Level = WorldData.RaidLevel;
 
-        private static Action<Character> GlacerusLevel => c => c.Level = WorldData.GlacerusLevel;
+        // At full health: a raider made at this level starts with a few percent of it, which one blow can take.
+        private static Action<Character> GlacerusLevel => c =>
+        {
+            c.Level = WorldData.GlacerusLevel;
+            c.Hp = 999999;
+            c.Mp = 99999;
+        };
 
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
