@@ -8,7 +8,9 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -26,10 +28,21 @@ namespace NosCore.EndToEnd.Tests.Scenarios
     public class SoundFlowerTests
     {
         // The flower is put on the ground from the bag, the one way a scenario can lay a drop at its feet.
-        private static async Task<(TestClient Client, DropPacket Flower)> AFlowerAtTheFeetOfAsync(byte level)
+        private static async Task<(TestClient Client, DropPacket Flower)> AFlowerAtTheFeetOfAsync(byte level, bool flowerQuestAwaitsItsReward = false)
         {
             var player = await Harness.AddPlayerAsync("Alice", configure: c => c.Level = level);
             await Harness.GiveAsync(player, WorldData.WildSoundFlower, 1, pocket: NoscorePocketType.Main);
+            if (flowerQuestAwaitsItsReward)
+            {
+                await using var context = Harness.Database.CreateContext();
+                context.Add(new CharacterQuest
+                {
+                    Id = Guid.NewGuid(), CharacterId = player.CharacterId, QuestId = WorldData.FlowerQuest,
+                    ObjectivesCompletedOn = SystemClock.Instance.GetCurrentInstant()
+                });
+                await context.SaveChangesAsync();
+            }
+
             var client = Harness.Client(player);
             try
             {
@@ -70,6 +83,20 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "the flower quest in the quest window");
             await alice.ExpectSinceAsync(picked, PickedUp(alice, flower), "the flower gone from the ground");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(picked, FlowerInTheBag, TimeSpan.FromSeconds(1)), "the bag is unchanged");
+        }
+
+        [TestMethod]
+        public async Task AFlowerQuestAwaitingItsRewardIsNotHandedOutAgain()
+        {
+            var (alice, flower) = await AFlowerAtTheFeetOfAsync(WorldData.FlowerQuestLevel, flowerQuestAwaitsItsReward: true);
+            await using var _ = alice;
+
+            var picked = alice.Mark();
+            await PickUpAsync(alice, flower);
+
+            Assert.IsTrue(await alice.NoneSinceAsync(picked, PickedUp(alice, flower), TimeSpan.FromSeconds(1)), "the flower stays on the ground");
+            Assert.IsFalse(alice.Since<QstlistPacket>(picked).Any(p => p.QuestSubPackets.Count(q => q.QuestId == WorldData.FlowerQuest) > 1),
+                "the quest window never holds the flower quest twice");
         }
 
         [TestMethod]
