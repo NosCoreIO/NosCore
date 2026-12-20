@@ -4457,6 +4457,12 @@ Two characters, A and B, on the same map, both with exchange allowed in the opti
 - [ ] Complete a trade of gold and an item, then stop the WorldServer process straight away (before
       the next save). After a restart both characters show the traded gold and items, and neither
       has both or neither copy
+- [ ] With a trade window open between A and B, A requests a trade with a third character C: A
+      sees "You are already trading." and C gets no dialog
+- [ ] A, in a raid team, requests a trade with B: A sees "Raid members cannot trade." and B gets
+      no dialog
+- [ ] A, outside any raid, requests a trade with B while B is in a raid team: A sees "You cannot
+      trade with a raid member." and B gets no dialog
 
 ### Miniland invite
 
