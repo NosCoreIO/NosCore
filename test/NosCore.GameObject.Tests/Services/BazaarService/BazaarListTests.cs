@@ -75,6 +75,26 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         }
 
         [TestMethod]
+        public void ListingsCanBeSortedByNameThenByAmount()
+        {
+            new Spec("Listings are sorted by name then by amount")
+                .Given(ListingsOfDifferentAmounts)
+                .When(SearchingWithOrder_, (byte)2)
+                .Then(PageShouldBe_, new long[] { 2, 1, 3, 4 })
+                .Execute();
+        }
+
+        [TestMethod]
+        public void ListingsCanBeSortedByNameThenByDescendingAmount()
+        {
+            new Spec("Listings are sorted by name then by descending amount")
+                .Given(ListingsOfDifferentAmounts)
+                .When(SearchingWithOrder_, (byte)3)
+                .Then(PageShouldBe_, new long[] { 3, 1, 2, 4 })
+                .Execute();
+        }
+
+        [TestMethod]
         public void NamesFollowTheSearchersLanguage()
         {
             new Spec("Names follow the searcher's language")
@@ -143,6 +163,20 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             List(2, Armor, 30);
             List(3, Armor, 20);
             List(4, Boots, 5);
+        }
+
+        private void ListingsOfDifferentAmounts()
+        {
+            List(1, Armor, 10, amount: 5);
+            List(2, Armor, 30, amount: 2);
+            List(3, Armor, 20, amount: 9);
+            List(4, Boots, 5, amount: 1);
+        }
+
+        private void SearchingWithOrder_(byte order)
+        {
+            Search.OrderFilter = order;
+            Page = Service.SearchBazaar(Search);
         }
 
         private void AnExpiredListing()
