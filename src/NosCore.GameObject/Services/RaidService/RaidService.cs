@@ -515,7 +515,7 @@ namespace NosCore.GameObject.Services.RaidService
 
                 if (team.IsHardcore && run.BossVNum is { } boss && team.Leader is { Name: { } leaderName })
                 {
-                    await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Notification, Game18NConstString.STeamHasCompletedTheHardcore,
+                    await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.STeamHasCompletedTheHardcore,
                         14, leaderName, boss));
                 }
 
