@@ -23,9 +23,10 @@ public class BCardEffectGenerator : IIncrementalGenerator
 
     private static readonly Part[] Parts =
     [
-        new("NosCore.GameObject.BCardEffects.IBCardStatEffect", "ApplyStat", "BCardStatContext", "Apply"),
+        new("NosCore.GameObject.BCardEffects.IBCardStatEffect", PartShape.Apply, "ApplyStat", "BCardStatContext", "Apply"),
         // Reached through BCardLandedEvent, which HandlesBCard keys, so it needs no switch here.
-        new("NosCore.GameObject.BCardEffects.IBCardLandingEffect", null, null, null),
+        new("NosCore.GameObject.BCardEffects.IBCardLandingEffect", PartShape.Event, "", "", ""),
+        new("NosCore.GameObject.BCardEffects.IBCardOnHitEffect", PartShape.Lookup, "OnHitTriggerOf", "OnHitTrigger", "Trigger"),
     ];
 
     private static readonly DiagnosticDescriptor ClaimedTwice = new(
@@ -139,9 +140,22 @@ public class BCardEffectGenerator : IIncrementalGenerator
         sb.AppendLine("{");
         sb.AppendLine("    public static class BCardEffectDispatch");
         sb.AppendLine("    {");
-        foreach (var part in Parts.Where(p => p.Method is not null))
+        foreach (var part in Parts.Where(p => p.Shape == PartShape.Lookup))
         {
-            sb.AppendLine($"        public static bool {part.Method}(in {part.Context} context)");
+            sb.AppendLine($"        public static global::{Namespace}.{part.Type}? {part.Method}(global::NosCore.Data.Enumerations.Buff.BCardEffect effect) => effect switch");
+            sb.AppendLine("        {");
+            foreach (var claim in claims.Where(c => c.Parts.Contains(part)))
+            {
+                sb.AppendLine($"            global::NosCore.Data.Enumerations.Buff.BCardEffect.{claim.Effect} => {claim.Type}.{part.Member},");
+            }
+
+            sb.AppendLine("            _ => null,");
+            sb.AppendLine("        };");
+        }
+
+        foreach (var part in Parts.Where(p => p.Shape == PartShape.Apply))
+        {
+            sb.AppendLine($"        public static bool {part.Method}(in {part.Type} context)");
             sb.AppendLine("        {");
             sb.AppendLine("            switch (global::NosCore.Data.Enumerations.Buff.BCardEffectExtensions.Effect(context.Card))");
             sb.AppendLine("            {");
@@ -149,8 +163,8 @@ public class BCardEffectGenerator : IIncrementalGenerator
             {
                 sb.AppendLine($"                case global::NosCore.Data.Enumerations.Buff.BCardEffect.{claim.Effect}:");
                 sb.AppendLine(claim.Reduces
-                    ? $"                    {claim.Type}.{part.Call}(context with {{ Reduces = true }});"
-                    : $"                    {claim.Type}.{part.Call}(context);");
+                    ? $"                    {claim.Type}.{part.Member}(context with {{ Reduces = true }});"
+                    : $"                    {claim.Type}.{part.Member}(context);");
                 sb.AppendLine("                    return true;");
             }
 
@@ -165,7 +179,17 @@ public class BCardEffectGenerator : IIncrementalGenerator
         return sb.ToString();
     }
 
-    private sealed record Part(string Interface, string? Method, string? Context, string? Call);
+    // Apply: a switch calling the class's static method with the context. Lookup: a switch reading the
+    // class's static property. Event: routed by the game events, nothing generated here.
+    private enum PartShape
+    {
+        Apply,
+        Lookup,
+        Event,
+    }
+
+    // Type is the context type of an Apply part and the value type of a Lookup part.
+    private sealed record Part(string Interface, PartShape Shape, string Method, string Type, string Member);
 
     private sealed record Claim(string Effect, string Type, bool Reduces, ImmutableArray<Part> Parts);
 
