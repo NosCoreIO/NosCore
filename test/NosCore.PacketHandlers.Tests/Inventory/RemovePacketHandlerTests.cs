@@ -13,6 +13,11 @@ using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.TransformationService;
+using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.BattleService.Model;
+using NosCore.Data.Enumerations.Buff;
+using NodaTime;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -35,6 +40,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         [TestInitialize]
         public override async Task SetupAsync()
         {
+            DefaultItems.Add(new Item { Type = NoscorePocketType.Equipment, VNum = FairyVNum, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.Fairy });
             await base.SetupAsync();
             World.UseReal<IUnequipService, UnequipService>();
             RemovePacketHandler = World.Create<RemovePacketHandler>();
@@ -115,6 +121,73 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .And(ShouldBeToldTheCardIsLockedFor_Seconds, 20)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task RemovingTheFairyDuringAFairyBoosterShouldKeepItWorn()
+        {
+            await new Spec("Removing the fairy during a Fairy Booster should keep it worn")
+                .Given(CharacterHasAFairyEquipped)
+                .And(CharacterHoldsTheFairyBooster)
+                .WhenAsync(RemovingTheFairy)
+                .Then(FairyShouldStillBeWorn)
+                .And(ShouldBeToldTheBoostedFairyCannotComeOff)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RemovingTheFairyUnderAnotherBuffShouldTakeItOff()
+        {
+            await new Spec("Removing the fairy under another buff should take it off")
+                .Given(CharacterHasAFairyEquipped)
+                .And(CharacterHoldsAnotherBuff)
+                .WhenAsync(RemovingTheFairy)
+                .Then(FairySlotShouldBeEmpty)
+                .ExecuteAsync();
+        }
+
+        private const short FairyBoosterCardId = 131;
+        private const short FairyVNum = 254;
+
+        private void CharacterHasAFairyEquipped()
+        {
+            var fairy = ItemProvider.Create(FairyVNum, 1);
+            Session.Character.InventoryService.AddItemToPocket(
+                InventoryItemInstance.Create(fairy, Session.Character.CharacterId),
+                NoscorePocketType.Wear, (short)EquipmentType.Fairy);
+        }
+
+        private void CharacterHoldsTheFairyBooster() => CharacterHoldsBuff(FairyBoosterCardId);
+
+        private void CharacterHoldsAnotherBuff() => CharacterHoldsBuff(FairyBoosterCardId + 1);
+
+        private void CharacterHoldsBuff(short cardId)
+        {
+            World.Freeze<Mock<IBuffService>>()
+                .Setup(s => s.GetActiveBuffs(It.IsAny<IAliveEntity>()))
+                .Returns([new BuffInstance(cardId, BuffType.Good, null, Instant.MinValue, Instant.MaxValue, [])]);
+            World.Freeze<Mock<ICardCatalog>>()
+                .Setup(c => c.IsGrantedBy(FairyBoosterCardId, ItemEffectType.FairyBooster)).Returns(true);
+            World.UseReal<IUnequipService, UnequipService>();
+            RemovePacketHandler = World.Create<RemovePacketHandler>();
+        }
+
+        private async Task RemovingTheFairy()
+        {
+            await RemovePacketHandler.ExecuteAsync(new RemovePacket
+            {
+                InventorySlot = EquipmentType.Fairy
+            }, Session);
+        }
+
+        private void FairyShouldStillBeWorn() =>
+            Assert.IsNotNull(Session.Character.InventoryService.LoadBySlotAndType((short)EquipmentType.Fairy, NoscorePocketType.Wear));
+
+        private void FairySlotShouldBeEmpty() =>
+            Assert.IsNull(Session.Character.InventoryService.LoadBySlotAndType((short)EquipmentType.Fairy, NoscorePocketType.Wear));
+
+        private void ShouldBeToldTheBoostedFairyCannotComeOff() =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUnequipWhileFairyBoosted),
+                Session.LastPackets.OfType<MsgiPacket>().Single());
 
         private void TheSideEffectLocksTheCardForTwentySeconds()
         {

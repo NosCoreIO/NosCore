@@ -13,7 +13,9 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
+using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Messaging.Events;
 
 namespace NosCore.GameObject.Services.EquipmentService
@@ -21,7 +23,9 @@ namespace NosCore.GameObject.Services.EquipmentService
     public class UnequipService(IVitalityService vitalityService,
             IBattleStatsProvider battleStatsProvider,
             IGameEventDispatcher gameEvents,
-            ISpecialistTransformationService specialistTransformationService)
+            ISpecialistTransformationService specialistTransformationService,
+            IBuffService buffService,
+            ICardCatalog cardCatalog)
         : IUnequipService
     {
         public async Task TakeOffAsync(ClientSession clientSession, EquipmentType slot)
@@ -31,6 +35,14 @@ namespace NosCore.GameObject.Services.EquipmentService
                     NoscorePocketType.Wear);
             if (inventory == null)
             {
+                return;
+            }
+
+            if (inventory.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy
+                && buffService.GetActiveBuffs(clientSession.Character)
+                    .Any(b => cardCatalog.IsGrantedBy(b.CardId, ItemEffectType.FairyBooster)))
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotUnequipWhileFairyBoosted));
                 return;
             }
 
