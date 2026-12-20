@@ -21,6 +21,7 @@ using NosCore.Packets.ClientPackets.Parcel;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Parcel;
 using NosCore.Data.WebApi;
+using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Shared.Enumerations;
 using Json.Patch;
@@ -139,6 +140,18 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         }
 
         [TestMethod]
+        public async Task SendingANoteToADeletedCharactersNameIsRefused()
+        {
+            await new Spec("Sending a note to a name only a deleted character holds is refused")
+                .GivenAsync(AnotherPlayerExistsAsync)
+                .AndAsync(TheOtherPlayerIsDeletedAsync)
+                .WhenAsync(SendingANoteTo_With_, "receiver", "hello")
+                .Then(NoNoteIsSent)
+                .And(TheSenderIsTold_In_, Game18NConstString.CanNotFindPlayer, SayColorType.Yellow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task SendingAnEmptyNoteIsIgnored()
         {
             await new Spec("Sending a note without text is ignored")
@@ -157,6 +170,15 @@ namespace NosCore.PacketHandlers.Tests.Parcel
             var dto = CharacterMapping.Save(Receiver.Character);
             dto.Name = "receiver";
             dto.ServerId = (byte)Session.Character.ServerId;
+            await World.CharacterDao.TryInsertOrUpdateAsync(dto).OrThrowAsync();
+        }
+
+        private async Task TheOtherPlayerIsDeletedAsync()
+        {
+            var dto = CharacterMapping.Save(Receiver.Character);
+            dto.Name = "receiver";
+            dto.ServerId = (byte)Session.Character.ServerId;
+            dto.State = CharacterState.Inactive;
             await World.CharacterDao.TryInsertOrUpdateAsync(dto).OrThrowAsync();
         }
 
