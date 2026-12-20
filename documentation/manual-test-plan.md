@@ -1849,13 +1849,16 @@ being used in a row.
 Some skills (Finishing Blow, 816) make the client send `mtlist` with the extra monsters it
 picked, followed by the `u_s` that casts the skill on the main target. That cast also hits
 each listed monster within the skill's range plus one cell of the caster, and costs mana and
-cooldown once.
+cooldown once. For a skill that splashes around its target (Rain of Arrows), a listed monster
+also has to stand within the splash around that target.
 
 - [ ] Line up three monsters, target the nearest and cast the skill: all three take damage,
       and mana drops by one cast's cost
 - [ ] With one listed monster moved out of range, the others are still hit and that one is not
 - [ ] Cast a single-target skill right after: only its target is hit
 - [ ] Recast before the cooldown resets: nothing is hit
+- [ ] As an archer, cast Rain of Arrows on a monster in a pack: the monsters next to it are
+      hit, as before
 
 ### Falcon skills
 
