@@ -12,7 +12,7 @@
 	HP/MP	{monsterMaxHpBonus}	{monsterMaxMpBonus}
 	ITEM	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}	{Drop}
 	LEVEL	{monsterLevel}
-	MODE	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	0	0	0	0	0	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
+	MODE	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{BCards}	{modeUnused1}	{modeUnused2}	{modeUnused3}	{modeUnused4}	{modeUnused5}	{AlwaysActive}	{Limiter}	{HpThreshold}	{RangeThreshold}	{CModeVNum}	{CellMinRange}	{Midgard}
 	NAME	{NameI18NKey}
 	PARTNER	{partnerUnused}
 	PETINFO	{petInfoVal1}	{petInfoVal2}	{PetInfoVal3}	{PetInfoVal4}	{BaseStarRating}
@@ -310,11 +310,11 @@
 | 19 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
 | 20 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
 | 21 | Parsed | BCards | ICollection`1 | BCards from BASIC (10 groups of 5), CARD (4 groups of 5) and MODE (4 groups of 5, taken when the mode engages) |
-| 22 | Unknown |  |  |  |
-| 23 | Unknown |  |  |  |
-| 24 | Unknown |  |  |  |
-| 25 | Unknown |  |  |  |
-| 26 | Unknown |  |  |  |
+| 22 | NonParsed | modeUnused1 |  | 0 on every monster. |
+| 23 | NonParsed | modeUnused2 |  | 0 on every monster. |
+| 24 | NonParsed | modeUnused3 |  | 0 on every monster. |
+| 25 | NonParsed | modeUnused4 |  | 0 on every monster. |
+| 26 | NonParsed | modeUnused5 |  | 0 on every monster. |
 | 27 | Parsed | AlwaysActive | Boolean | Mode always active when non-zero |
 | 28 | Parsed | Limiter | Byte | Mode limiter |
 | 29 | Parsed | HpThreshold | Int16 | HP% threshold that swaps the mode / item vnum |
