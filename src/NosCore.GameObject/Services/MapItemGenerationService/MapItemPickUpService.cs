@@ -18,6 +18,7 @@ using NosCore.PathFinder.Interfaces;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using System.Threading.Tasks;
+using NodaTime;
 
 namespace NosCore.GameObject.Services.MapItemGenerationService
 {
@@ -27,11 +28,19 @@ namespace NosCore.GameObject.Services.MapItemGenerationService
     }
 
     public class MapItemPickUpService(ILogger<MapItemPickUpService> logger, IHeuristic distanceCalculator, IGroupLootService groupLootService,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameEventDispatcher gameEvents, IMapButtonService mapButtonService)
+            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameEventDispatcher gameEvents, IMapButtonService mapButtonService, IClock clock)
         : IMapItemPickUpService
     {
+        private static readonly Duration PickUpLockAfterSkill = Duration.FromSeconds(1);
+
         public async Task PickUpAsync(ClientSession clientSession, GetPacket getPacket)
         {
+            if (clientSession.Character.IsVehicled
+                || clock.GetCurrentInstant() < clientSession.Character.LastSkillUse.Plus(PickUpLockAfterSkill))
+            {
+                return;
+            }
+
             var mapInstance = clientSession.Character.MapInstance;
             var mapItemNullable = mapInstance.TryGetMapItem(getPacket.VisualId);
             if (mapItemNullable == null)

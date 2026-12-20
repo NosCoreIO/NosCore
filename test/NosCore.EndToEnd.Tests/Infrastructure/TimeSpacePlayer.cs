@@ -39,6 +39,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(700);
         private static readonly TimeSpan PortalPause = TimeSpan.FromSeconds(4);
         private static readonly TimeSpan HitPause = TimeSpan.FromMilliseconds(800);
+        private static readonly TimeSpan PickUpLock = TimeSpan.FromSeconds(1);
+        private const int MaxPickUpTries = 3;
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
         private const int RetraceAfter = 6;
 
@@ -50,6 +52,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private readonly HashSet<long> _retried = new();
         private readonly Dictionary<long, InPacket> _objects = new();
         private readonly Dictionary<long, DropPacket> _drops = new();
+        private readonly Dictionary<long, int> _pickUpTries = new();
         private readonly Dictionary<int, GpPacket> _portals = new();
         private readonly List<long> _talks = new();
         private readonly List<DlgiPacket> _questions = new();
@@ -66,6 +69,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private TimeSpan _elapsed;
         private TimeSpan _lastHit = TimeSpan.MinValue;
         private TimeSpan _lastDoor = TimeSpan.MinValue;
+        private TimeSpan _lockWaitedFor = TimeSpan.MinValue;
 
         private Task AdvanceAsync(string what, TimeSpan by)
         {
@@ -83,6 +87,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await Task.Delay(500);
             Read();
             return home;
+        }
+
+        // The server stamps a hit when it handles it, which can be after the clock moved on, so the
+        // whole lock is waited out from the first pick-up after a hit rather than from the hit itself.
+        private async Task WaitOutSkillLockAsync()
+        {
+            if (_lastHit != TimeSpan.MinValue && _lockWaitedFor != _lastHit)
+            {
+                _lockWaitedFor = _lastHit;
+                await AdvanceAsync("skill lock", PickUpLock);
+            }
         }
 
         // Moves the clock only as far as it takes for that much time to have passed since the mark.
@@ -225,6 +240,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     idle = 0;
                     await WalkNextToAsync(thing.PositionX, thing.PositionY);
+                    await WaitOutSkillLockAsync();
                     var asking = client.Mark();
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = thing.VisualId });
                     var delay = await client.WaitAsync<DelayPacket>(_ => true, TimeSpan.FromSeconds(2));
@@ -245,8 +261,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 var drop = _drops.Values.FirstOrDefault(d => wantedDrops.Contains(d.VNum));
                 if (drop != null)
                 {
-                    _drops.Remove(drop.VisualId);
+                    // A pick-up the server handled inside the skill lock is ignored, so the drop stays until it is gone.
+                    var tries = _pickUpTries[drop.VisualId] = _pickUpTries.GetValueOrDefault(drop.VisualId) + 1;
+                    if (tries >= MaxPickUpTries)
+                    {
+                        _drops.Remove(drop.VisualId);
+                    }
+
                     await WalkNextToAsync(drop.PositionX, drop.PositionY);
+                    await WaitOutSkillLockAsync();
+                    if (tries > 1)
+                    {
+                        await AdvanceAsync("skill lock", PickUpLock);
+                    }
+
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = drop.VisualId });
                     await SettleAsync();
                     continue;

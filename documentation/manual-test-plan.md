@@ -1965,6 +1965,9 @@ with Volcanic Roar on the quicklist:
       cannot pick them up
 - [ ] In a time-space room, leave a monster's drop for more than 3 minutes: it stays until
       picked up
+- [ ] On a mount, click an item lying next to you: nothing is picked up until you get off
+- [ ] Cast a skill and click an item next to you within the same second: it stays on the ground; a
+      second later the click picks it up
 
 ### Aggro and chasing
 
