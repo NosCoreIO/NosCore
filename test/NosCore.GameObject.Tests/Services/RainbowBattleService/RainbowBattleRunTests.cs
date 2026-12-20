@@ -290,6 +290,7 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
 
         private async Task TheBattleStartsAsync()
         {
+            var armed = World.Clock.ArmedTimers;
             Assert.IsTrue(_service.TryStart(false));
             await UntilAsync(() => _red.LastPackets.OfType<QnamliPacket>().Any());
             foreach (var session in new[] { _red, _blue, _blueMate })
@@ -297,6 +298,8 @@ namespace NosCore.GameObject.Tests.Services.RainbowBattleService
                 await _service.RegisterAsync(session);
             }
 
+            // The sign-up wait is armed after the question has gone out; a clock moved before that is missed.
+            await World.Clock.WhenArmedAsync(armed);
             World.Clock.AdvanceSeconds((int)RainbowBattle.SignUpTime.TotalSeconds + 1);
             await UntilAsync(() => _blueMate.LastPackets.OfType<FbtWindowPacket>().Any(p => p.IsInBattle));
             _map.MapInstanceType = MapInstanceType.RainbowBattleInstance;
