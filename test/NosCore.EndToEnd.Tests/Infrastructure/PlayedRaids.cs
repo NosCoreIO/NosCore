@@ -46,6 +46,18 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return (byte.Parse(levels.Groups[1].Value), byte.Parse(levels.Groups[2].Value));
         }
 
+        public static short? WornAmulet(string script)
+        {
+            var source = Source(script);
+            var name = Regex.Match(source, @"RequiringWornAmulet\((\w+),").Groups[1].Value;
+            if (name.Length == 0)
+            {
+                return null;
+            }
+
+            return short.TryParse(name, out var vnum) ? vnum : short.Parse(Regex.Match(source, $@"const short {name} = (\d+);").Groups[1].Value);
+        }
+
         public static short Boss(string script)
         {
             var source = Source(script);
