@@ -43,9 +43,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var gained = (short)Math.Min(item.EffectValue, maximum - character.Dignity);
             await character.UseUpOneAsync(evt.InventoryItem);
 
+            var shownBefore = character.ShownIcon;
             character.Dignity += gained;
             await session.SendPacketAsync(character.GenerateFd());
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.DignityIncreased, 4, gained));
+            await character.ShowIconChangeAsync(shownBefore);
         }
     }
 }

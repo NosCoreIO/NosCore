@@ -11,6 +11,7 @@ using NodaTime;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.MateService;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Arch.Core;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -39,6 +40,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.Packets.ServerPackets.Visibility;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
 {
@@ -189,6 +191,34 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await KillAsync((_session, 100));
 
             Assert.AreEqual(before + 12, _session.Character.Reputation);
+        }
+
+        [TestMethod]
+        public async Task AKillThatRaisesTheReputationIconShowsItToTheOthers()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            _session.Character.Reputation = 45;
+            _session.Character.MapInstance.LastPackets.Clear();
+
+            await KillAsync((_session, 100));
+
+            var shown = _session.Character.MapInstance.LastPackets.OfType<InPacket>()
+                .Single(packet => packet.VisualId == _session.Character.VisualId);
+            Assert.AreEqual((short)_session.Character.ShownIcon, shown.InCharacterSubPacket.NotNull().ReputIco);
+        }
+
+        [TestMethod]
+        public async Task AKillThatKeepsTheReputationIconShowsTheOthersNothing()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            _session.Character.Reputation = 200;
+            _session.Character.MapInstance.LastPackets.Clear();
+
+            await KillAsync((_session, 100));
+
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<InPacket>().Any());
         }
 
         [TestMethod]

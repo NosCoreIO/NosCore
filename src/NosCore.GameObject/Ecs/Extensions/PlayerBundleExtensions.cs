@@ -27,6 +27,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Networking;
+using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
@@ -284,7 +285,7 @@ public static class PlayerBundleExtensions
                     ? new FamilySubPacket { FamilyId = family.FamilyId, FamilyRank = player.FamilyRank() }
                     : null,
                 FamilyName = player.Family?.Name,
-                ReputIco = (short)GetIcon(player),
+                ReputIco = (short)player.ShownIcon,
                 Invisible = player.Invisible,
                 MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
                 Faction = player.MapInstance is { IsAct4: true } ? player.Faction switch
@@ -352,9 +353,11 @@ public static class PlayerBundleExtensions
             return;
         }
 
+        var shownBefore = player.ShownIcon;
         player.Dignity -= lost;
         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.DignityReduced, 4, -lost));
         await player.SendPacketAsync(player.GenerateFd());
+        await player.ShowIconChangeAsync(shownBefore);
     }
 
     // The client is sent a gain in the same colour as a loss.
@@ -371,9 +374,11 @@ public static class PlayerBundleExtensions
             return;
         }
 
+        var shownBefore = player.ShownIcon;
         player.Dignity += gained;
         await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.DignityIncreased, 4, gained));
         await player.SendPacketAsync(player.GenerateFd());
+        await player.ShowIconChangeAsync(shownBefore);
     }
 
     // Unlike a gain, a restore is not announced; only the bar moves.
@@ -384,8 +389,21 @@ public static class PlayerBundleExtensions
             return;
         }
 
+        var shownBefore = player.ShownIcon;
         player.Dignity = Math.Max(player.Dignity, maximum);
         await player.SendPacketAsync(player.GenerateFd());
+        await player.ShowIconChangeAsync(shownBefore);
+    }
+
+    // The others on the map only learn of a new reputation or dignity icon from a fresh `in`.
+    public static async Task ShowIconChangeAsync(this PlayerComponentBundle player, ExtendedReputationType shownBefore)
+    {
+        if (player.ShownIcon == shownBefore || player.MapInstance is not { } map || player.Channel is not { } channel)
+        {
+            return;
+        }
+
+        await map.SendPacketAsync(player.GenerateIn(string.Empty), new EveryoneBut(channel.Id));
     }
 
     // The right-click info card for a player: class, level, family, worn gear, faction and PvP stats.
@@ -472,7 +490,7 @@ public static class PlayerBundleExtensions
             HairStyle = player.HairStyle,
             HairColor = player.ShownHairColor,
             Class = player.Class,
-            Icon = GetIcon(player),
+            Icon = player.ShownIcon,
             Compliment = (short)(player.Authority == AuthorityType.Moderator ? 500 : player.Compliment),
             // c_info's morph is a short, too small for a monster look; the c_mode sent after it shows that.
             Morph = player.InMonsterForm ? (short)0 : (short)player.ShownMorph,
@@ -481,16 +499,6 @@ public static class PlayerBundleExtensions
             MorphUpgrade = player.UseSp ? player.MorphUpgrade : (byte)0,
             ArenaWinner = false
         };
-    }
-
-    // The icon slot carries one of the two ladders: the reputation icon while dignity is
-    // untouched, and the negated dignity icon once it drops into a penalty band.
-    private static ExtendedReputationType GetIcon(PlayerComponentBundle player)
-    {
-        var dignity = player.DignityIcon;
-        return dignity == DignityType.Default
-            ? (ExtendedReputationType)player.ReputIcon
-            : (ExtendedReputationType)(-(int)dignity);
     }
 
     // The character window shows what combat uses, worn gear and active effects included. Combat

@@ -131,8 +131,10 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             if (evt.Killer is PlayerComponentBundle killer && killer.CharacterId != player.CharacterId)
             {
                 var transfer = player.PvpDeathReputationLoss(reputationService, equipmentStatsService);
+                var shownBefore = player.ShownIcon;
                 player.Reputation -= transfer;
                 await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.ReputationReduced, 4, transfer));
+                await player.ShowIconChangeAsync(shownBefore);
                 if (transfer > 0 && await killer.MayGainReputationAsync(penaltyService))
                 {
                     await killer.SetReputationAsync(killer.Reputation + transfer);

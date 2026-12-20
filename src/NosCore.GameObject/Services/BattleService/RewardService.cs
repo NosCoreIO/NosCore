@@ -236,8 +236,10 @@ public sealed class RewardService(
         }
         await mateProgression.AddAgilityAsync(player, mob.Level);
 
+        var shownBefore = player.ShownIcon;
         await AwardReputationAsync(player, mob, bonus);
         await AwardDignityAsync(player, mob);
+        await player.ShowIconChangeAsync(shownBefore);
     }
 
     // A drop's chance is in parts per DropChanceScale, scaled by the map's drop rate.
@@ -323,8 +325,7 @@ public sealed class RewardService(
         await player.SendPacketAsync(player.GenerateFd());
     }
 
-    // A kill earns half a point of dignity, so every second one moves the bar. Players nearby are
-    // sent the new look, since the dignity icon can change tier. Which chat line, if any, tells the
+    // A kill earns half a point of dignity, so every second one moves the bar. Which chat line, if any, tells the
     // player is not known yet (#4979), so none is sent.
     private static async Task AwardDignityAsync(PlayerComponentBundle player, NpcMonsterDto mob)
     {
@@ -339,10 +340,6 @@ public sealed class RewardService(
         }
         player.Dignity = (short)(player.Dignity + 1);
         await player.SendPacketAsync(player.GenerateFd());
-        if (player.MapInstance != null)
-        {
-            await player.MapInstance.SendPacketAsync(player.GenerateIn(string.Empty));
-        }
     }
 
     // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.
