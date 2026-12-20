@@ -304,7 +304,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         }
 
         public static UseItemPacket GenerateUseItem(this IAliveEntity aliveEntity, PocketType type, short slot,
-            byte mode, byte parameter)
+            byte mode, short? parameter, PocketType? targetType = null, short? targetSlot = null)
         {
             return new UseItemPacket
             {
@@ -313,7 +313,9 @@ namespace NosCore.GameObject.Ecs.Extensions
                 Type = type,
                 Slot = slot,
                 Mode = mode,
-                Parameter = parameter
+                Parameter = parameter,
+                TargetType = targetType,
+                TargetSlot = targetSlot
             };
         }
 
