@@ -6992,6 +6992,8 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       an item blessing such as a Guardian Angel's Blessing keeps its icon
 - [ ] After the match a fighter buffed during it is back where they registered with no buff icon
       left, while a spectator keeps the buffs they had
+- [ ] A fighter who had a pet and a partner out arrives alone: the mate panel is empty, the pets
+      are back in the Miniland list, out of the team, and stay there after the match
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
       top) and "Zenas" or "Erenia" in the chat
 - [ ] After 15 seconds the first fighter of each team is put in the ring, a countdown and
