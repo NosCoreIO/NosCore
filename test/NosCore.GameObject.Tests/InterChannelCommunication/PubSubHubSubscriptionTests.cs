@@ -17,7 +17,9 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +37,8 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
         private PubSubHub Hub;
         private bool Result;
         private bool[] RaceResults = [];
+        private List<Subscriber> Subscribers = new();
+        private Exception? Failure;
 
         [TestInitialize]
         public void Setup()
@@ -131,6 +135,89 @@ namespace NosCore.GameObject.Tests.InterChannelCommunication
                 .Then(TheSubscriptionShouldBeAccepted)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task SubscribersOfEveryChannelAreListedWithTheirChannel()
+        {
+            await new Spec("Subscribers of every channel are listed with their channel")
+                .Given(AccountIsSubscribed_WithSession_OnChannel_, "Alice", 2L, Channel1)
+                .And(AccountIsSubscribed_WithSession_OnChannel_, "Bob", 4L, Channel2)
+                .WhenAsync(TheSubscribersAreListed)
+                .Then(TheSubscribersShouldBe, "Alice@1,Bob@2")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ASubscriberWithoutAnAccountNameIsRefused()
+        {
+            await new Spec("A subscriber without an account name is refused")
+                .When(SubscribingANamelessSessionOnChannel_, Channel1)
+                .Then(TheSubscriptionShouldBeRefused)
+                .And(Channel_ShouldHoldNoSubscriber, Channel1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SubscribingOnAnUnknownChannelIsRefused()
+        {
+            await new Spec("Subscribing on an unknown channel is refused")
+                .When(SubscribingAccount_WithSession_OnChannel_, "Alice", 2L, "world-9")
+                .Then(TheSubscriptionShouldBeRefused)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMasterCannotSubscribeItself()
+        {
+            await new Spec("The master cannot subscribe itself")
+                .WhenAsync(TheMasterSubscribesThroughTheChannelApi)
+                .Then(TheMasterShouldRefuseToActAsAChannel)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheMasterCannotUnsubscribeItself()
+        {
+            await new Spec("The master cannot unsubscribe itself")
+                .WhenAsync(TheMasterUnsubscribesThroughTheChannelApi)
+                .Then(TheMasterShouldRefuseToActAsAChannel)
+                .ExecuteAsync();
+        }
+
+        private async Task TheSubscribersAreListed() => Subscribers = await Hub.GetSubscribersAsync();
+
+        private void TheSubscribersShouldBe(string expected) =>
+            Assert.AreEqual(expected,
+                string.Join(",", Subscribers.OrderBy(s => s.Name).Select(s => $"{s.Name}@{s.ChannelId}")));
+
+        private void SubscribingANamelessSessionOnChannel_(string channel) =>
+            Result = Hub.Subscribe(channel, new Subscriber { Id = 2 });
+
+        private async Task TheMasterSubscribesThroughTheChannelApi()
+        {
+            try
+            {
+                await Hub.SubscribeAsync(new Subscriber { Id = 2, Name = "Alice" });
+            }
+            catch (InvalidOperationException e)
+            {
+                Failure = e;
+            }
+        }
+
+        private async Task TheMasterUnsubscribesThroughTheChannelApi()
+        {
+            try
+            {
+                await Hub.UnsubscribeAsync(2);
+            }
+            catch (InvalidOperationException e)
+            {
+                Failure = e;
+            }
+        }
+
+        private void TheMasterShouldRefuseToActAsAChannel() => Assert.IsInstanceOfType<InvalidOperationException>(Failure);
 
         private void AccountIsSubscribed_WithSession_OnChannel_(string name, long sessionId, string channel) =>
             Assert.IsTrue(Hub.Subscribe(channel, new Subscriber { Id = sessionId, Name = name }));
