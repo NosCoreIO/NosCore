@@ -405,14 +405,13 @@ namespace NosCore.GameObject.Services.QuestService
                     return isValid;
                 }
 
-                if (!isValid)
+                // Offering a quest still held never hands out a second copy; one whose goal is met is completed instead.
+                if (isValid)
                 {
-                    return false;
+                    await CompleteQuestAsync(character, characterQuest.Value);
                 }
 
-                await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.QuestComplete));
-                await character.SendPacketAsync(characterQuest.Value.GenerateQstiPacket(false));
-                await character.SendPacketAsync(character.GenerateQuestPacket());
+                return false;
             }
 
             var questDto = questCatalog.GetQuest(questId);
