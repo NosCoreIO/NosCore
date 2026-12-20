@@ -41,6 +41,7 @@ using NodaTime;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.Packets.ServerPackets.Chats;
+using NosCore.Packets.ServerPackets.UI;
 using SpecLight;
 
 namespace NosCore.GameObject.Tests.Services.BattleService
@@ -565,6 +566,54 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
             Assert.IsTrue(_first.Character.Gold is >= 40 and <= 120, $"got {_first.Character.Gold}");
             Assert.AreEqual(_first.Character.Gold, _second.Character.Gold);
+        }
+
+        [TestMethod]
+        public async Task GoldStopsAtTheCapWithAWarning()
+        {
+            _map.IsAct4 = true;
+            World.WorldConfiguration.Value.MaxGoldAmount = 1_000;
+            _first.Character.Gold = 990;
+            _second.Character.Gold = 0;
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
+
+            Assert.AreEqual(1_000, _first.Character.Gold);
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.MaxGoldReached },
+                _first.LastPackets.OfType<MsgiPacket>().Single());
+            Assert.IsTrue(_second.Character.Gold is >= 40 and <= 120, $"got {_second.Character.Gold}");
+            Assert.IsFalse(_second.LastPackets.OfType<MsgiPacket>().Any());
+        }
+
+        [TestMethod]
+        public void AGoldPenaltyCardLowersTheGoldEarned()
+        {
+            _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None with
+            {
+                BCards = new[]
+                {
+                    new BCardDto
+                    {
+                        Type = BCardEffect.ItemIncreaseEarnedGoldNegated.Type(),
+                        SubType = BCardEffect.ItemIncreaseEarnedGoldNegated.SubType(),
+                        FirstData = 30,
+                    },
+                },
+            });
+
+            Assert.AreEqual(-30, _service.GoldBonus(_first.Character, 100));
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.RaidInstance)]
+        [DataRow(MapInstanceType.ArenaInstance)]
+        public async Task NoGoldDropsOutsideTheWorldAndTimeSpaces(MapInstanceType type)
+        {
+            _map.MapInstanceType = type;
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == GoldVNum));
         }
 
         [TestMethod]
