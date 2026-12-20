@@ -174,6 +174,7 @@ namespace NosCore.Tests.Shared
             Fixture.Inject(new List<ActPartDto>());
             Fixture.Inject(new List<InstantCombatPrizeRequirementDto>());
             Fixture.UseReal<GameObject.Services.ActProgressService.IActProgressService, GameObject.Services.ActProgressService.ActProgressService>();
+            Fixture.UseReal<GameObject.Services.ScriptedInstanceService.ITimeSpaceRunHostProvider, GameObject.Services.ScriptedInstanceService.TimeSpaceRunHostProvider>();
             Fixture.Inject(new List<HairStyleDyeDto>());
             Fixture.Inject(new List<ItemSummonDto>());
             Fixture.Inject(new List<SkillSummonDto>());
