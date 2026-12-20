@@ -144,6 +144,46 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task DesertWingOutsideTheDesertIsRefused()
+        {
+            await new Spec("Wing of Return (Desert) cannot be used where the place of revival is not the desert's")
+                .Given(ItemInInventory_, TeleportEffectValue.DesertWingOfReturn)
+                .WhenAsync(UsingItemWithMode_, (byte)0)
+                .Then(SayMessageShouldBe_, Game18NConstString.CanNotBeUsedHere)
+                .And(NoMapChange)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task DesertWingInTheDesertSendsToTheDesertRevivalPoint()
+        {
+            await new Spec("In the desert the desert wing is consumed, saves the spot and warps to the desert place of revival")
+                .Given(ItemInInventory_, TeleportEffectValue.DesertWingOfReturn)
+                .And(CharacterIsInTheDesert)
+                .WhenAsync(UsingItemWithMode_, (byte)1)
+                .And(TheBarRuns_Milliseconds, 5000)
+                .AndAsync(UsingItemWithMode_, (byte)3)
+                .Then(ItemShouldBeConsumed)
+                .And(ReturnPointShouldBeSavedAtCurrentPosition)
+                .And(MapChangeShouldBeTo_, (short)170, (short)86, (short)48)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BugleIsNotUsedUp()
+        {
+            await new Spec("The bugle saves the spot and warps to the place of revival but stays in the inventory")
+                .Given(ItemInInventory_, TeleportEffectValue.BugleOfReturn)
+                .WhenAsync(UsingItemWithMode_, (byte)1)
+                .And(TheBarRuns_Milliseconds, 5000)
+                .AndAsync(UsingItemWithMode_, (byte)3)
+                .Then(ItemShouldBeKept)
+                .And(ReturnPointShouldBeSavedAtCurrentPosition)
+                .And(MapChangeShouldBeTo_, (short)1, (short)80, (short)116)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AmuletWithoutReturnPointIsRejected()
         {
             await new Spec("Amulet of Return without a saved point says so and keeps the item")
@@ -280,6 +320,13 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void CharacterIsInsideNonBaseInstance()
         {
             _session.Character.MapInstance.MapInstanceType = MapInstanceType.NormalInstance;
+        }
+
+        private void CharacterIsInTheDesert()
+        {
+            _respawnService.Setup(x => x.ResolveRespawnMapTypeId(It.IsAny<short>())).Returns(RespawnType.DefaultAct5);
+            _respawnService.Setup(x => x.GetRespawnLocation(It.IsAny<PlayerComponentBundle>(), RespawnType.DefaultAct5))
+                .Returns(((short)170, (short)86, (short)48));
         }
 
         private void AReturnPointIsSaved()
