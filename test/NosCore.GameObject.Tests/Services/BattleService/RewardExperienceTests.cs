@@ -321,37 +321,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task KillingAStrongerMonsterCanRaiseDignity()
+        public async Task EverySecondKillOfAStrongerMonsterRaisesDignity()
         {
-            DignityRollIs_(0);
             _session.Character.Level = 25;
             _session.Character.Dignity = 50;
 
             await KillAsync((_session, 100));
+            Assert.AreEqual(50, _session.Character.Dignity);
 
+            await KillAsync((_session, 100));
             Assert.AreEqual(51, _session.Character.Dignity);
         }
 
         [TestMethod]
-        [DataRow(1, (byte)25, (short)50)]
-        [DataRow(0, (byte)20, (short)50)]
-        [DataRow(0, (byte)30, (short)50)]
-        [DataRow(0, (byte)25, (short)100)]
-        public async Task DignityStaysOnAFailedRollAWeakMonsterOrAFullBar(int roll, byte level, short dignity)
+        [DataRow((byte)20, (short)50)]
+        [DataRow((byte)30, (short)50)]
+        [DataRow((byte)25, (short)100)]
+        public async Task DignityStaysOnAWeakMonsterOrAFullBar(byte level, short dignity)
         {
-            DignityRollIs_(roll);
             _session.Character.Level = level;
             _session.Character.Dignity = dignity;
 
             await KillAsync((_session, 100));
+            await KillAsync((_session, 100));
 
             Assert.AreEqual(dignity, _session.Character.Dignity);
-        }
-
-        private void DignityRollIs_(int roll)
-        {
-            World.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(0, 2)).Returns(roll);
-            _service = World.Create<RewardService>();
         }
 
         private void WearSpecialist()

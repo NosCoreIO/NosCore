@@ -3135,6 +3135,15 @@ The maximum comes from the parser, so re-run it on an existing database first.
       icon, for you and for a second player watching;
       restore dignity to 100 and change map again: the reputation icon is back
 
+### Dignity regained from kills
+
+- [ ] At level 25 with dignity 50, kill a monster above your level: the reputation window still
+      shows 50; kill a second one: it shows 51
+- [ ] With dignity just below a rank boundary, a second player standing nearby sees the dignity icon
+      beside your name change on the kill that crosses it, without either of you changing map
+- [ ] At level 20, or against a monster at or below your level, or at dignity 100: kills never move
+      dignity
+
 ### Reputation moved by a player kill
 
 Two players on a PvP map (or two opposing factions in Glacernon), both above level 20.

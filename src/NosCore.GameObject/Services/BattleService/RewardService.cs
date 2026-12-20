@@ -323,18 +323,26 @@ public sealed class RewardService(
         await player.SendPacketAsync(player.GenerateFd());
     }
 
-    private async Task AwardDignityAsync(PlayerComponentBundle player, NpcMonsterDto mob)
+    // A kill earns half a point of dignity, so every second one moves the bar. Players nearby are
+    // sent the new look, since the dignity icon can change tier. Which chat line, if any, tells the
+    // player is not known yet (#4979), so none is sent.
+    private static async Task AwardDignityAsync(PlayerComponentBundle player, NpcMonsterDto mob)
     {
         if (player.Level <= 20 || player.Level >= mob.Level || player.Dignity >= 100)
         {
             return;
         }
-        if (random.Next(0, 2) != 0)
+        player.DignityHalfPoint = !player.DignityHalfPoint;
+        if (player.DignityHalfPoint)
         {
             return;
         }
         player.Dignity = (short)(player.Dignity + 1);
         await player.SendPacketAsync(player.GenerateFd());
+        if (player.MapInstance != null)
+        {
+            await player.MapInstance.SendPacketAsync(player.GenerateIn(string.Empty));
+        }
     }
 
     // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.
