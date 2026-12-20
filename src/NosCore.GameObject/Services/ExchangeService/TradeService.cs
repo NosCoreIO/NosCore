@@ -9,6 +9,7 @@ using NodaTime;
 using NosCore.Algorithm.BankService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Group;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BlackListService;
@@ -46,15 +47,33 @@ namespace NosCore.GameObject.Services.ExchangeService
         public async Task RequestAsync(ClientSession clientSession, long? targetId)
         {
             var hasTarget = FindTarget(clientSession, targetId, out var target);
-            if (clientSession.Character.InExchange || (hasTarget && target.InExchange))
+            if (clientSession.Character.InExchange)
             {
-                await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, hasTarget ? target.Name : ""));
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.AlreadyTrading));
                 return;
             }
 
-            if (!hasTarget || target.ExchangeBlocked || (target.VisualId == clientSession.Character.VisualId))
+            if (hasTarget && target.VisualId == clientSession.Character.VisualId)
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.WantTradeYourself));
+                return;
+            }
+
+            if (hasTarget && target.InExchange)
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.TradingWithSomeoneElse, 1, target.Name));
+                return;
+            }
+
+            if (!hasTarget || target.ExchangeBlocked)
             {
                 await clientSession.SendPacketAsync(I18NPackets.Infoi2(Game18NConstString.BlockingTrades, 1, hasTarget ? target.Name : ""));
+                return;
+            }
+
+            if (RaidRefusal(clientSession.Character, target) is { } raidRefusal)
+            {
+                await clientSession.SendPacketAsync(I18NPackets.Infoi(raidRefusal));
                 return;
             }
 
@@ -127,6 +146,7 @@ namespace NosCore.GameObject.Services.ExchangeService
             }
 
             if (clientSession.Character.ExchangeBlocked || target.ExchangeBlocked
+                || RaidRefusal(clientSession.Character, target) != null
                 || await blacklistCache.HasBlacklistedAsync(clientSession.Character.VisualId, target.VisualId)
                 || await blacklistCache.HasBlacklistedAsync(target.VisualId, clientSession.Character.VisualId))
             {
@@ -335,6 +355,12 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             return true;
         }
+
+        // A raid team is a group of another type; its members trade with no one, inside the team or out.
+        private static Game18NConstString? RaidRefusal(PlayerComponentBundle requester, PlayerComponentBundle target) =>
+            requester.Group.Type != GroupType.Group ? Game18NConstString.RaidMembersCannotTrade
+            : target.Group.Type != GroupType.Group ? Game18NConstString.CantTradeRaidMember
+            : null;
 
         private bool FindTarget(ClientSession clientSession, long? visualId, out PlayerComponentBundle target) =>
             sessionRegistry.TryGetCharacter(s =>
