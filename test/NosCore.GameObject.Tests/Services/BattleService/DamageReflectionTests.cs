@@ -150,5 +150,74 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
         }
+
+        [TestMethod]
+        public async Task AFailedNegatedReflectionRollReflectsNothing()
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Roll = 60;
+            Holding(BCardEffect.ReflectOnDefenceNegated, 50, 100);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task AHealingReflectionGivesTheAttackerHpUpToItsMaximum()
+        {
+            Attacker.Hp = Attacker.MaxHp - 10;
+            Holding(BCardEffect.ReflectionEnemyHpIncreased, 50);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
+            World.Freeze<Mock<IBuffService>>().Verify(b => b.RemoveEffectAsync(Attacker, BCardEffect.SeSpecialistEndsOnDamageTaken), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AManaBurnTakesTheAttackersMpDownToNothing()
+        {
+            Attacker.Mp = 30;
+            Holding(BCardEffect.ReflectionEnemyMpDecreased, 50);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(0, Attacker.Mp);
+        }
+
+        [TestMethod]
+        public async Task ABlowOnItselfIsNotReflected()
+        {
+            Defender.Hp = Defender.MaxHp;
+            Holding(BCardEffect.ReflectionEnemyHpDecreased, 30);
+
+            await World.Create<DamageReflectionService>().ReflectAsync(Defender, Defender, 100);
+
+            Assert.AreEqual(Defender.MaxHp, Defender.Hp);
+        }
+
+        [TestMethod]
+        public async Task ADeadAttackerIsNotHurtAgain()
+        {
+            Attacker.Hp = 0;
+            ((NosCore.GameObject.Ecs.PlayerComponentBundle)Attacker).IsAlive = false;
+            Holding(BCardEffect.ReflectionEnemyHpDecreased, 30);
+
+            await TakeHit(100);
+
+            Assert.AreEqual(0, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task ANothingBlowReflectsNothing()
+        {
+            Attacker.Hp = Attacker.MaxHp;
+            Holding(BCardEffect.ReflectionEnemyHpDecreased, 30);
+
+            await TakeHit(0);
+
+            Assert.AreEqual(Attacker.MaxHp, Attacker.Hp);
+        }
     }
 }

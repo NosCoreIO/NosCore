@@ -70,5 +70,49 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(9, await Hit(10));
             Buffs.Verify(b => b.RemoveAsync(Target, ArmourCard), Times.Once);
         }
+
+        [TestMethod]
+        public async Task AnExpiredArmourTakesNothing()
+        {
+            Target.BuffState().NotNull()[ArmourCard] = new BuffInstance(ArmourCard, BuffType.Good, null, Instant.MinValue,
+                World.Clock.GetCurrentInstant(),
+                new[] { new BCardDto { Type = BCardEffect.MagicArmourFlat.Type(), SubType = BCardEffect.MagicArmourFlat.SubType(), FirstData = 1000 } });
+
+            Assert.AreEqual(400, await Hit(400));
+        }
+
+        [TestMethod]
+        public async Task ABuffWithoutArmourTakesNothing()
+        {
+            Target.BuffState().NotNull()[ArmourCard] = new BuffInstance(ArmourCard, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { new BCardDto { Type = BCardEffect.ReflectionEnemyHpDecreased.Type(), SubType = BCardEffect.ReflectionEnemyHpDecreased.SubType(), FirstData = 1000 } });
+
+            Assert.AreEqual(400, await Hit(400));
+            Buffs.Verify(b => b.RemoveAsync(It.IsAny<IAliveEntity>(), It.IsAny<short>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task ABlowThatDealsNothingLeavesTheArmourWhole()
+        {
+            Armoured(100);
+
+            Assert.AreEqual(0, await Hit(0));
+            Assert.AreEqual(0, await Hit(100));
+            Buffs.Verify(b => b.RemoveAsync(Target, ArmourCard), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task TwoArmoursSpendOneAfterTheOther()
+        {
+            const short second = 1791;
+            Armoured(100);
+            Target.BuffState().NotNull()[second] = new BuffInstance(second, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { new BCardDto { Type = BCardEffect.MagicArmourFlat.Type(), SubType = BCardEffect.MagicArmourFlat.SubType(), FirstData = 100 } });
+
+            Assert.AreEqual(0, await Hit(150));
+            Assert.AreEqual(250, await Hit(300));
+            Buffs.Verify(b => b.RemoveAsync(Target, ArmourCard), Times.Once);
+            Buffs.Verify(b => b.RemoveAsync(Target, second), Times.Once);
+        }
     }
 }
