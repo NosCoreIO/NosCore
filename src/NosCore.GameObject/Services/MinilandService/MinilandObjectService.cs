@@ -135,6 +135,13 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
+            if (session.Character.MapInstance.MapDesignObjects.TryGetValue(minilandobject.Id, out var placed)
+                && Enumerable.Range(0, MapDesignObject.HighestBoxTier + 1).Any(tier => placed.BoxAmount(tier) > 0))
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotDeleteMinigameWithEarnings));
+                return;
+            }
+
             if (!session.Character.MapInstance.MapDesignObjects.ContainsKey(minilandobject.Id)
                 || await minilandProvider.RemoveMinilandObjectAsync(session.Character.CharacterId, minilandobject) is not { } minilandObject)
             {

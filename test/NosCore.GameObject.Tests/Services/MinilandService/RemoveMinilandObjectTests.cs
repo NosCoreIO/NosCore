@@ -108,6 +108,26 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         [TestMethod]
+        public async Task AMinigameHoldingGiftBoxesStays()
+        {
+            await new Spec("A minigame still holding gift boxes cannot be taken away")
+                .Given(MinilandObjectExistsAndPlaced)
+                .And(TheMinigameHoldsAGiftBox)
+                .And(MinilandIsLocked)
+                .WhenAsync(RemovingMinilandObject)
+                .Then(ShouldReceiveEarningsMessage)
+                .And(ObjectShouldStillExist)
+                .ExecuteAsync();
+        }
+
+        private void TheMinigameHoldsAGiftBox() =>
+            _session.Character.MapInstance.MapDesignObjects[_minilandObject.Id].AddBox(2);
+
+        private void ShouldReceiveEarningsMessage() =>
+            Assert.AreEqual(Game18NConstString.CannotDeleteMinigameWithEarnings,
+                _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+
+        [TestMethod]
         public async Task AnObjectTakenAwayIsNoLongerStored()
         {
             await new Spec("An object taken away does not come back with the next visit")

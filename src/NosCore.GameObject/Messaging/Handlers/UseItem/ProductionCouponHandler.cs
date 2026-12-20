@@ -27,7 +27,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var coupon = evt.InventoryItem;
             var character = evt.ClientSession.Character;
             var points = coupon.ItemInstance.Item.EffectValue;
-            minilandService.GetMiniland(character.CharacterId).MinilandPoint += points;
+            var miniland = minilandService.GetMiniland(character.CharacterId);
+            if (miniland.MinilandPoint + points > MinilandPointExtensions.DailyMinilandPoints)
+            {
+                await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ExceedMaxProductionLevel));
+                return;
+            }
+
+            miniland.MinilandPoint += points;
             await character.UseUpOneAsync(inventoryService, coupon);
             await evt.ClientSession.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ProductionPointsToppedUp, 4, points));
         }

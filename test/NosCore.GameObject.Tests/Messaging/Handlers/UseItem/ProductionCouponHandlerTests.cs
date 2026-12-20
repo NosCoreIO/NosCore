@@ -62,6 +62,19 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ACouponThatWouldPassTheMaximumIsKept()
+        {
+            _miniland.MinilandPoint = 1600;
+            Give(ItemEffectType.ProductionCoupon, points: 500);
+
+            await UseAsync();
+
+            Assert.AreEqual(1600, _miniland.MinilandPoint);
+            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(CouponVNum));
+            Assert.AreEqual(Game18NConstString.ExceedMaxProductionLevel, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
         public async Task AnotherEffectIsLeftToItsOwnHandler()
         {
             Give(ItemEffectType.MinigameDurabilityCoupon, points: 300);

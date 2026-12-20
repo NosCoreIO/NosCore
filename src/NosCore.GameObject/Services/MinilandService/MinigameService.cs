@@ -146,7 +146,14 @@ namespace NosCore.GameObject.Services.MinilandService
                 return;
             }
 
-            var point = item.ItemInstance.Item.EffectValue;
+            var missing = table.Instance.Item.MinilandObjectPoint - table.Instance.DurabilityPoint;
+            if (missing < MinilandPointExtensions.MinimumCouponRepair)
+            {
+                await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.CanNotUseCouponNow));
+                return;
+            }
+
+            var point = Math.Min(item.ItemInstance.Item.EffectValue, missing);
             await table.Session.Character.UseUpOneAsync(inventoryService, item);
             table.Instance.DurabilityPoint += point;
             await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ToppedUpPoints, 4, point));

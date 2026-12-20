@@ -18,6 +18,8 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public const int ReputationPerVisit = 2;
 
+        public const int MinimumCouponRepair = 300;
+
         public static int MinigameDurabilityCost(byte rewardLevel) => 10 + 5 * rewardLevel;
 
         public static Instant LastDailyReset(Instant now)
