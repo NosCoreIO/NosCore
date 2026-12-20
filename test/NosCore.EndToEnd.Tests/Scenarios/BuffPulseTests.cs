@@ -22,10 +22,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const int MostMp = 60;
         private static readonly TimeSpan FewPulses = TimeSpan.FromSeconds(10);
 
-        private static async Task<TestClient> BearingAsync(short card, Action<NosCore.Database.Entities.Character>? configure = null)
+        private static async Task<TestClient> BearingAsync(short card, Action<NosCore.Database.Entities.Character>? configure = null,
+            bool regenerating = true)
         {
             var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 40, 75, configure);
             await Harness.GiveBuffAsync(player, card, 600);
+            if (!regenerating)
+            {
+                await Harness.GiveBuffAsync(player, WorldData.NoRestCard, 600);
+            }
+
             var alice = Harness.Client(player);
             await alice.EnterWorldAsync(player.Slot);
             return alice;
@@ -51,7 +57,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         // The card's clock starts when the character loads, so a slow entry lands the pulses
-        // already due together in the first bar.
+        // already due together in the first bar. Regeneration would land in the same bar, so it is held off.
         private static void AssertWholePulses(int taken, int perPulse)
         {
             Assert.IsTrue(taken > 0 && taken % perPulse == 0, $"{taken} is a whole number of {perPulse} pulses");
@@ -60,8 +66,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task ABurnTakesHpEveryPulse()
         {
-            // A full bar keeps regeneration from landing before the first pulse.
-            await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = MostHp);
+            await using var alice = await BearingAsync(WorldData.BurnCard, c => c.Hp = MostHp, regenerating: false);
 
             var burnt = await alice.ExpectAsync<StatPacket>(p => p.Hp < MostHp, "the first pulse", FewPulses);
 
@@ -102,7 +107,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AManaBurnTakesMpEveryPulseAndLeavesTheHp()
         {
-            await using var alice = await BearingAsync(WorldData.ManaBurnCard);
+            await using var alice = await BearingAsync(WorldData.ManaBurnCard, regenerating: false);
 
             var burnt = await alice.ExpectAsync<StatPacket>(p => p.Mp < MostMp, "the first pulse", FewPulses);
 
