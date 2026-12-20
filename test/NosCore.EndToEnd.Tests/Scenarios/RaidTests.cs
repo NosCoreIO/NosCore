@@ -16,6 +16,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets;
 using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Movement;
@@ -118,6 +119,28 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await leader.SendAsync(new MkRaidPacket());
             await leader.ExpectSinceAsync(started, Told(Game18NConstString.TooFewRaidMember), "the leader told the team is too small");
             Assert.IsTrue(await leader.NoneSinceAsync<AtPacket>(started, null, TimeSpan.FromSeconds(1)), "the team stays at the gate");
+        }
+
+        [TestMethod]
+        public async Task ARaidMemberNeitherOffersNorIsOfferedATrade()
+        {
+            var leaderPlayer = await AtTheGateAsync("Lead", WorldData.RaidGateX);
+            await Harness.GiveAsync(leaderPlayer, WorldData.RaidSeal, 1, pocket: NoscorePocketType.Main);
+            await using var leader = await EnterAsync(leaderPlayer);
+            await using var bob = await EnterAsync(await AtTheGateAsync("Bob", 24));
+            await OpenTeamAsync(leader);
+
+            var offering = leader.Mark();
+            var offered = bob.Mark();
+            await leader.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Requested, VisualId = bob.CharacterId });
+            await leader.ExpectSinceAsync<InfoiPacket>(offering, p => p.Message == Game18NConstString.RaidMembersCannotTrade,
+                "the raid member told they cannot trade");
+            Assert.IsTrue(await bob.NoneSinceAsync<Dlgi2Packet>(offered, null, TimeSpan.FromSeconds(1)), "the other is not asked");
+
+            var asking = bob.Mark();
+            await bob.SendAsync(new ExchangeRequestPacket { RequestType = RequestExchangeType.Requested, VisualId = leader.CharacterId });
+            await bob.ExpectSinceAsync<InfoiPacket>(asking, p => p.Message == Game18NConstString.CantTradeRaidMember,
+                "the other told they cannot trade with a raid member");
         }
 
         [TestMethod]
