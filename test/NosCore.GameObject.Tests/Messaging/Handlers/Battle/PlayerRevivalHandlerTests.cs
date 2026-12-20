@@ -29,6 +29,7 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -178,6 +179,37 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .And(ThePlayerShouldBeToldTheDignityChangedBy_, -12)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ADeathThatDropsDignityIntoALowerBandShowsTheNewIconToTheOthers()
+        {
+            await new Spec("A death that crosses a dignity band sends the others a fresh in with the new icon")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)-95)
+                .And(CharacterLevelIs_, (byte)12)
+                .WhenAsync(PlayerDiesWithoutKiller)
+                .Then(TheOthersShouldSeeTheIcon_, (ExtendedReputationType)(-(int)DignityType.Dubious))
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ADeathThatStaysInTheSameDignityBandSendsTheOthersNothing()
+        {
+            await new Spec("A death that keeps the dignity band sends the others no in")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)-120)
+                .And(CharacterLevelIs_, (byte)12)
+                .WhenAsync(PlayerDiesWithoutKiller)
+                .Then(TheOthersShouldNotBeSentAnIn)
+                .ExecuteAsync();
+        }
+
+        private void TheOthersShouldSeeTheIcon_(ExtendedReputationType icon)
+        {
+            var shown = _session.Character.MapInstance.LastPackets.OfType<InPacket>().Single(packet => packet.VisualId == _session.Character.VisualId);
+            Assert.AreEqual((short)icon, shown.InCharacterSubPacket.NotNull().ReputIco);
+        }
+
+        private void TheOthersShouldNotBeSentAnIn() =>
+            Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<InPacket>().Any(packet => packet.VisualId == _session.Character.VisualId));
 
         [TestMethod]
         public async Task DyingBelowLevelTenCostsNoDignity()

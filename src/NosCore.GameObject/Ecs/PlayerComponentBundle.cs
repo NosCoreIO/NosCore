@@ -120,6 +120,12 @@ public readonly partial struct PlayerComponentBundle : IAliveEntity
     public ReputationType ReputIcon => Ladders.FromReputation(CharacterId, Reputation);
     public DignityType DignityIcon => Ladders.FromDignity(Dignity);
 
+    // The icon slot carries one of the two ladders: the reputation icon while dignity is
+    // untouched, and the negated dignity icon once it drops into a penalty band.
+    public ExtendedReputationType ShownIcon => DignityIcon == DignityType.Default
+        ? (ExtendedReputationType)ReputIcon
+        : (ExtendedReputationType)(-(int)DignityIcon);
+
     public int ReputIconValue => (int)ReputIcon;
 
     public StaticBonusDto? BazaarMedal => StaticBonusList.FirstOrDefault(s =>
