@@ -12,6 +12,7 @@ using NosCore.Core.Configuration;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.GameObject.Networking;
+using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
@@ -47,11 +48,24 @@ namespace NosCore.WorldServer
             logger.LogInformation(logLanguage[LogLanguageKey.SAVING_ALL]);
             try
             {
-                await Task.WhenAll(sessionRegistry.GetSessions().Select(saveService.SaveAsync));
+                await Task.WhenAll(sessionRegistry.GetSessions().Select(session => SaveOnStopAsync(session, cancellationToken)));
             }
             finally
             {
                 await base.StopAsync(cancellationToken);
+            }
+        }
+
+        // A packet still running when the host gives up waiting keeps its session unsaved here;
+        // its disconnect saves it once the packet ends.
+        private async Task SaveOnStopAsync(ClientSession session, CancellationToken cancellationToken)
+        {
+            try
+            {
+                await saveService.SaveIfLiveAsync(session, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
             }
         }
     }
