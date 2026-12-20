@@ -456,6 +456,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 players.Add(await Harness.AddPlayerAsync("Raider", WorldData.GlacerusEntrance, (short)(WorldData.GlacerusGateX + 2 * i),
                     WorldData.GlacerusGateY + 1, GlacerusLevel));
+                await Harness.GiveAsync(players[i], new WearableInstance { ItemVNum = WorldData.MysticalGlacierStone, Amount = 1 },
+                    NoscorePocketType.Wear, (short)EquipmentType.Amulet);
             }
 
             await Harness.GiveAsync(players[0], WorldData.GlacerusSeal, 1, pocket: NoscorePocketType.Main);
