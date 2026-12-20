@@ -3872,7 +3872,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                 b.Property<byte>("SkillType")
                     .HasColumnType("smallint");
 
-                b.Property<byte>("TargetRange")
+                b.Property<short>("TargetRange")
                     .HasColumnType("smallint");
 
                 b.Property<byte>("TargetType")

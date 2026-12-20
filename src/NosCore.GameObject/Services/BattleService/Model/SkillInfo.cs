@@ -24,7 +24,7 @@ public sealed record SkillInfo(
     byte Type,
     TargetHitType HitType,
     byte Range,
-    byte TargetRange,
+    short TargetRange,
     byte TargetType,
     byte Element,
     short MpCost,
@@ -69,7 +69,7 @@ public sealed record SkillInfo(
     // A targeted blow that also lands on everything within TargetRange cells of its target.
     public bool SplashesAroundTarget => IsSplashAroundTarget(TargetType, HitType, TargetRange);
 
-    public static bool IsSplashAroundTarget(byte targetType, TargetHitType hitType, byte targetRange) =>
+    public static bool IsSplashAroundTarget(byte targetType, TargetHitType hitType, short targetRange) =>
         targetType == SkillReach.TargetedSkill && hitType == TargetHitType.SingleTargetHitCombo && targetRange > 0;
 
     // Self-cast support for the caster's NosMate team: the caster, its owner and the owner's NosMates.

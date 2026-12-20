@@ -95,7 +95,7 @@ namespace NosCore.Parser.Tests
             byte targetType = 0,
             byte hitType = 0,
             byte range = 0,
-            byte targetRange = 0,
+            short targetRange = 0,
             short upgradeSkill = 0,
             short upgradeType = 0,
             short dataThird = 0,
@@ -201,6 +201,15 @@ namespace NosCore.Parser.Tests
             var card = _savedBCards.Single();
             Assert.AreEqual(60, card.FirstData);
             Assert.IsFalse(card.IsLevelScaled);
+        }
+
+        // Two raid boss skills reach the whole map, which the file writes as an area of 9999.
+        [TestMethod]
+        public async Task AWholeMapSkillIsImported()
+        {
+            var skill = await ParseOneAsync(CreateSkillData(skillVNum: 1678, skillType: 4, classType: 31, targetType: 1, hitType: 1, targetRange: 9999));
+
+            Assert.AreEqual(9999, skill.TargetRange);
         }
 
         [TestMethod]

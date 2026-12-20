@@ -584,7 +584,7 @@ namespace NosCore.GameObject.Services.BattleService
             return team;
         }
 
-        private IReadOnlyList<IAliveEntity> FriendliesAround(IAliveEntity origin, MapInstance mapInstance, byte range)
+        private IReadOnlyList<IAliveEntity> FriendliesAround(IAliveEntity origin, MapInstance mapInstance, short range)
         {
             bool InRange(IAliveEntity entity) =>
                 Math.Abs(entity.PositionX - origin.PositionX) <= range && Math.Abs(entity.PositionY - origin.PositionY) <= range;

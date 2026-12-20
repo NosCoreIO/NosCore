@@ -78,7 +78,7 @@ Columns 5 to 34 continue the CELL area pattern for the few skills whose area doe
 | 2 | Parsed | TargetType | Byte | 0 a target, 1 the caster, 2 an ally, 3 the ground |
 | 3 | Parsed | HitType | Byte | How many it hits, see TargetHitType |
 | 4 | Parsed | Range | Byte | Cast range |
-| 5 | Parsed | TargetRange | Byte | Radius of the area it hits |
+| 5 | Parsed | TargetRange | Int16 | Radius of the area it hits |
 | 6 | Parsed | Kind | SkillKind | 0 attack, 1 debuff without damage, 2 support, 3 emote; the client never reads it |
 
 ## TYPE
