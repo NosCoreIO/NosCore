@@ -71,6 +71,9 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
                 health.Hp = 0;
             });
             player.Mp = 0;
+            // The killing blow leaves a seated player sitting; whoever comes back gets up standing.
+            player.IsSitting = false;
+            await player.ClearMealAsync();
 
             if (player.MapInstance?.MapInstanceType == MapInstanceType.InstantCombatInstance)
             {

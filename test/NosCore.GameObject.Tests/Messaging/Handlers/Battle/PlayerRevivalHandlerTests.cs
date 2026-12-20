@@ -212,6 +212,28 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<InPacket>().Any(packet => packet.VisualId == _session.Character.VisualId));
 
         [TestMethod]
+        public async Task APlayerKilledWhileSittingIsNoLongerSitting()
+        {
+            await new Spec("A player killed while sitting at a meal stands up with the meal gone")
+                .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
+                .And(TheCharacterIsSittingAtAMeal)
+                .WhenAsync(PlayerDiesWithoutKiller)
+                .Then(TheCharacterShouldNotBeSitting)
+                .And(TheMealShouldBeGone)
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterIsSittingAtAMeal()
+        {
+            _session.Character.IsSitting = true;
+            _session.Character.Digestion.Food.Add(50, 50);
+        }
+
+        private void TheMealShouldBeGone() => Assert.IsTrue(_session.Character.Digestion.Food.IsEmpty);
+
+        private void TheCharacterShouldNotBeSitting() => Assert.IsFalse(_session.Character.IsSitting);
+
+        [TestMethod]
         public async Task DyingBelowLevelTenCostsNoDignity()
         {
             await new Spec("A character below level 10 loses no dignity on death")
