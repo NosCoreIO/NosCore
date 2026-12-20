@@ -69,6 +69,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             catalog.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns([]);
             catalog.Setup(c => c.GetItemBCards(BandageVNum)).Returns([StopsBleedingsUpToLevelTwo]);
             World.UseReal<IBuffService, BuffService>();
+            World.UseRealHandlersOf<BCardLandedEvent>();
             _buffs = World.Create<IBuffService>();
         }
 

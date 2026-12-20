@@ -12,6 +12,7 @@ using Moq;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Tests.Shared;
@@ -36,7 +37,9 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             catalog.Setup(c => c.GetCard(It.IsAny<short>())).Returns((short id) => _cards.GetValueOrDefault(id));
             catalog.Setup(c => c.GetCardBCards(It.IsAny<short>())).Returns([]);
             World.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(It.IsAny<int>(), It.IsAny<int>())).Returns(() => _roll);
+            World.UseRealHandlersOf<BCardLandedEvent>();
             _buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(_buffs);
             await ApplyAsync(Card(1, BuffType.Bad, 3));
             await ApplyAsync(Card(2, BuffType.Bad, 5));
             await ApplyAsync(Card(3, BuffType.Good, 2));
