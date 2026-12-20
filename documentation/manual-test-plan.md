@@ -1594,6 +1594,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Kill a monster of type Special: no item and no gold land, and the experience still comes
 - [ ] Kill an elite monster with two characters outside Glacernon: both get its items and gold in
       their bag, and nothing lands on the ground
+- [ ] Kill a monster that drops weapons or armour (`/mnt/project-files/pr-shots/drop-rarity/scene.sh` gives a
+      Baby Dander four Wooden Sticks) and pick them up: their info shows rarities from -2 to 7, about
+      four in ten at 0, while other drops have no rarity
 
 ### Double-drop and no-drop chances
 

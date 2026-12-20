@@ -54,6 +54,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // mode hands them to.
 public sealed class RewardService(
     IItemGenerationService itemGenerationService,
+    IDropRarityService dropRarity,
     IItemCatalog itemCatalog,
     IMapItemGenerationService mapItemGenerationService,
     INpcCombatCatalog catalog,
@@ -363,6 +364,11 @@ public sealed class RewardService(
     private long? NextOwner(IAliveEntity victim, PlayerComponentBundle? lootOwner) =>
         lootOwner is { } dealer ? groupLootService.AssignOwner(dealer, victim) : null;
 
+    private IItemInstance CreateDrop(short vnum, short amount) =>
+        itemCatalog.GetItem(vnum) is { } item
+            ? itemGenerationService.Create(vnum, amount, dropRarity.Roll(item))
+            : itemGenerationService.Create(vnum, amount);
+
     private async Task SpawnDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? lootOwner, int doubleChance)
     {
         foreach (var drop in RolledDrops(mob, mapInstance))
@@ -370,7 +376,7 @@ public sealed class RewardService(
 
             try
             {
-                var item = itemGenerationService.Create(drop.VNum, (short)drop.Amount);
+                var item = CreateDrop(drop.VNum, (short)drop.Amount);
                 // Anyone may pick up what falls in the Land of Death.
                 var owner = mapInstance.MapInstanceType == MapInstanceType.LodInstance ? null : NextOwner(victim, lootOwner);
                 var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
@@ -385,7 +391,7 @@ public sealed class RewardService(
                 if (owner is { } ownerId && ownerId == lootOwner?.CharacterId && random.RollsPercent(doubleChance))
                 {
                     var again = mapItemGenerationService.Create(mapInstance,
-                        itemGenerationService.Create(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
+                        CreateDrop(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
                     if (lootOwner is { } twiceHunter)
                     {
                         await groupLootService.AnnounceDropAsync(twiceHunter, victim, drop.VNum);
