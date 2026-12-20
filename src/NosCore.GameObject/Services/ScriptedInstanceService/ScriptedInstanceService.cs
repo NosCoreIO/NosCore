@@ -44,6 +44,8 @@ using System.Linq;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
+
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public class ScriptedInstanceService : IScriptedInstanceService, ISingletonService
@@ -58,6 +60,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ISessionRegistry _sessionRegistry;
         private readonly IAggroService _aggroService;
         private readonly IItemThrowService _itemThrowService;
+        private readonly IScriptVerbCatalog _verbs;
         private readonly IDao<MapMonsterDto, int> _mapMonsters;
         private readonly IDao<MapNpcDto, int> _mapNpcs;
         private readonly Lazy<IMapChangeService> _mapChangeService;
@@ -93,8 +96,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             ILogger<ScriptedInstanceService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IGameLanguageLocalizer gameLanguage,
-            ITimeSpaceRunHostProvider timeSpaceRunHosts)
+            ITimeSpaceRunHostProvider timeSpaceRunHosts,
+            IScriptVerbCatalog verbs)
         {
+            _verbs = verbs;
             _timeSpaceRunHosts = timeSpaceRunHosts;
             _gameLanguage = gameLanguage;
             _scriptTimeout = worldConfiguration.Value.InstanceScriptTimeout;
@@ -246,7 +251,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
 
             var run = new ScriptedInstanceRun(host, logic, built, _npcMonsters, _random, _clock,
-                _sessionRegistry, _aggroService, _itemThrowService, _logger, _logLanguage, _gameLanguage, _scriptTimeout);
+                _sessionRegistry, _aggroService, _itemThrowService, _logger, _logLanguage, _gameLanguage, _scriptTimeout, _verbs);
             foreach (var id in run.Rooms.Values)
             {
                 _runsByRoom[id] = run;

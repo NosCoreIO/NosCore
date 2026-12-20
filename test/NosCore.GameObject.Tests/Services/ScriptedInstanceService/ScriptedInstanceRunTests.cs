@@ -168,7 +168,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                     new NpcMonsterDto { NpcMonsterVNum = LevelThirtyThreeMonster, MaxHp = 10, IsHostile = true, Level = 33 }]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
                 NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer,
-                timeout ?? TimeSpan.FromSeconds(30));
+                timeout ?? TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         [TestMethod]
         public async Task TheFirstEntryRunsTheScriptOnlyOnceAsync()

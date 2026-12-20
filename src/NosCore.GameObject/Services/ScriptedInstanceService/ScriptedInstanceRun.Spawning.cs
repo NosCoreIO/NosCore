@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }));
         }
 
-        private IEnumerable<PlayerComponentBundle> PlayersOf(MapInstance room) =>
+        internal IEnumerable<PlayerComponentBundle> PlayersOf(MapInstance room) =>
             _sessionRegistry.GetClientSessionsByMapInstance(room.MapInstanceId)
                 .Where(s => s.HasPlayerEntity)
                 .Select(s => s.Character);

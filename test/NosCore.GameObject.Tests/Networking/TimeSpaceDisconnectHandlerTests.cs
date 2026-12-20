@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Networking
                 World.CreateTimeSpaceRunHost(new ScriptedInstance()),
                 new EmptyScript(), new Dictionary<int, MapInstance> { [1] = room },
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]), new RandomProvider(), World.Clock,
-                World.SessionRegistry, World.Create<NosCore.GameObject.Services.BattleService.AggroService>(), World.Create<NosCore.GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                World.SessionRegistry, World.Create<NosCore.GameObject.Services.BattleService.AggroService>(), World.Create<NosCore.GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
             _scriptedInstances.Setup(s => s.GetRun(roomId)).Returns(run);
 
             await World.Create<TimeSpaceDisconnectHandler>().HandleDisconnectAsync(_session);
