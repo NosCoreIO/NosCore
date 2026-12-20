@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.NpcDialogService;
 using NosCore.GameObject.Services.UpgradeService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.ClientPackets.Player;
 using NosCore.Packets.Enumerations;
@@ -72,9 +73,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Select(vnum => (ItemDto)ScrollItem(vnum)).ToList());
             _operations = new EventSpUpgradeOperationBase[]
             {
-                new ChickenSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>()),
-                new PyjamaSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>()),
-                new PirateSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>()),
+                new ChickenSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
+                new PyjamaSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
+                new PirateSpUpgradeOperation(_random.Object, new SpUpgradeService(), catalog, Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>()),
             };
             CharacterHasGold(1_000);
         }
