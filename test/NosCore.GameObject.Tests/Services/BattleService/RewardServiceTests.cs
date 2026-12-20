@@ -267,6 +267,66 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ARiderOfAMountThatForbidsPartyExperienceEarnsNoneInAParty()
+        {
+            await new Spec("A rider of a mount that forbids party experience earns none in a party")
+                .Given(TheFirstPlayerRidesAMountThatForbidsPartyExperience_, true)
+                .And(BothPlayersAreInAParty)
+                .WhenAsync(BothPlayersKillTheMonster)
+                .Then(TheFirstPlayerShouldEarnNoExperience)
+                .And(TheSecondPlayerShouldEarnExperience)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARiderOfAMountThatForbidsPartyExperienceStillEarnsItAlone()
+        {
+            await new Spec("A rider of a mount that forbids party experience still earns it alone")
+                .Given(TheFirstPlayerRidesAMountThatForbidsPartyExperience_, true)
+                .WhenAsync(BothPlayersKillTheMonster)
+                .Then(TheFirstPlayerShouldEarnExperience)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARiderOfAnOrdinaryMountEarnsExperienceInAParty()
+        {
+            await new Spec("A rider of an ordinary mount earns experience in a party")
+                .Given(TheFirstPlayerRidesAMountThatForbidsPartyExperience_, false)
+                .And(BothPlayersAreInAParty)
+                .WhenAsync(BothPlayersKillTheMonster)
+                .Then(TheFirstPlayerShouldEarnExperience)
+                .ExecuteAsync();
+        }
+
+        private void TheFirstPlayerRidesAMountThatForbidsPartyExperience_(bool forbids)
+        {
+            const short mountVNum = 13415;
+            World.ItemList.Add(new ItemDto
+            {
+                VNum = mountVNum, Type = NoscorePocketType.Mount, Speed = 24, Morph = 3758,
+                NoPartyExperienceWhileRidden = forbids,
+            });
+            _service = World.Create<RewardService>();
+            _first.Character.IsVehicled = true;
+            _first.Character.VehicleVNum = mountVNum;
+        }
+
+        private void BothPlayersAreInAParty()
+        {
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            _first.Character.JoinGroup(party);
+            _second.Character.JoinGroup(party);
+        }
+
+        private void TheFirstPlayerShouldEarnExperience()
+        {
+            var firstId = _first.Character.VisualId;
+            _experience.Verify(e => e.AddExperienceAsync(It.Is<PlayerComponentBundle>(p => p.VisualId == firstId),
+                It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()), Times.Once);
+        }
+
+        [TestMethod]
         public async Task ANonPlayerInTheHitListEarnsNothing()
         {
             var damage = Damage(50, 50);

@@ -235,6 +235,7 @@ namespace NosCore.Parser.Parsers
                     item.Speed = mount.Speed;
                     item.WaitDelay = 3000;
                     item.Morph = mount.Morph;
+                    item.NoPartyExperienceWhileRidden = mount.NoPartyExperience;
                     if (mount.RidingCard != 0)
                     {
                         item.BCards = [.. item.BCards ?? [], new BCardDto
