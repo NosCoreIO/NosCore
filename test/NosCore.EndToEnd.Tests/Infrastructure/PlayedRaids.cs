@@ -46,11 +46,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return (byte.Parse(levels.Groups[1].Value), byte.Parse(levels.Groups[2].Value));
         }
 
-        public static short Boss(string script)
+        public static short Boss(string script) => Named(script, @"WithBoss\((\w+)\)") ?? 0;
+
+        public static short? WornAmulet(string script) => Named(script, @"RequiringWornAmulet\((\w+),");
+
+        private static short? Named(string script, string pattern)
         {
             var source = Source(script);
-            var name = Regex.Match(source, @"WithBoss\((\w+)\)").Groups[1].Value;
-            return short.TryParse(name, out var vnum) ? vnum : short.Parse(Regex.Match(source, $@"const short {name} = (\d+);").Groups[1].Value);
+            var name = Regex.Match(source, pattern).Groups[1].Value;
+            return name.Length == 0 ? null
+                : short.TryParse(name, out var vnum) ? vnum
+                : short.Parse(Regex.Match(source, $@"const short {name} = (\d+);").Groups[1].Value);
         }
 
         // Monsters are named by number or by a constant, directly or through a helper that takes the number first.
