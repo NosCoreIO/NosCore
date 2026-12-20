@@ -4082,6 +4082,11 @@ NosVille alchemist, makes potions.
 - [ ] With one material short, produce again: "Raw materials missing." appears and nothing is
       taken
 - [ ] Walk away from him and produce with the window still open: nothing happens
+- [ ] Fill the Main pocket so that the only free room would come from exact material stacks (e.g.
+      exactly 3 Empty Bottles in one slot), then produce: it works, and the potions land in a slot
+      the used-up materials left
+- [ ] Fill it so that no material stack is used up, then produce: "Not enough space" appears and
+      nothing is taken
 
 ### Production scrolls
 
