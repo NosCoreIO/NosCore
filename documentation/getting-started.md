@@ -196,6 +196,9 @@ logs -f world` follows a server's log, and `docker compose down` stops them all;
 its characters on the way out. After pulling, run the `build` and `parser` commands again before
 `up`.
 
+On Windows, `scripts\Docker - Parser.cmd` builds the parser image, starts the database and runs the
+parser; `scripts\Docker - All.cmd` then builds and starts the servers in the foreground.
+
 The `Docker smoke` workflow runs these commands every night, so a change that breaks them shows
 up there.
 

@@ -1,4 +1,4 @@
 cd ..
 
-docker-compose up --force-recreate --build login
+docker compose up --force-recreate --build login
 PAUSE
