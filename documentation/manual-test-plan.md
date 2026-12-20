@@ -6487,6 +6487,12 @@ confirms "Do you want to create the raid map?".
 - [ ] In Jelly Square, Mother Cuby's HP bar appears as she comes into view, and drops within about a
       second of each hit; a member arriving later sees it at once with her current HP
 - [ ] B dies: every member's lives go to 4 of 5, and stay at 4 after B stands up again
+- [ ] Members die until the panel shows 1 of 5 lives, then one more dies: instead of the usual line,
+      that member reads "You will be revived in 20 seconds. If you die again, the raid will be
+      cancelled." and the panel shows 0 of 5
+- [ ] Any member dies once more: the raid fails, nobody gets a box, and everyone is sent back
+- [ ] Not verifiable yet: whether the official raid shows a banner when the team's lives run out;
+      NosCore shows none, as for a raid lost to the clock
 - [ ] Killing Mother Cuby: her bar shows empty once and disappears, then the "boss defeated" banner
       shows for every member
 - [ ] Loot thrown by a Glacernon raid boss flies out of the boss's cell and lands up to 10 cells

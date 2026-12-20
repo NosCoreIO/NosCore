@@ -901,10 +901,48 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         public async Task ASecondFallIsTheLastWarning()
         {
             await new Spec("A member falling a second time is warned the next fall takes them out")
-                .GivenAsync(AStartedRaidOf_Async, 2)
+                .GivenAsync(AStartedRaidOf_Async, 3)
                 .AndAsync(Player_FallsAndStandsUpAsync, 1)
                 .WhenAsync(Player_FallsAsync, 1)
                 .Then(Player_WasInformed_, 1, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheFallThatUsesTheTeamsLastLifeWarnsTheRaidIsAtStake()
+        {
+            await new Spec("A member falling on the team's last life is warned the next fall cancels the raid")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .WhenAsync(Player_FallsAsync, 1)
+                .Then(Player_WasInformed_, 1, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid)
+                .And(TheRaidIsStillRunning)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallWithNoLifeLeftLosesTheRaid()
+        {
+            await new Spec("A fall once the team has used all its lives loses the raid")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .WhenAsync(Player_FallsAsync, 0)
+                .Then(TheRaidEnded_, EndStateType.LivesExhausted)
+                .And(NobodyHasTheBox)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberGoneLeavesTheTeamOneLifeShort()
+        {
+            await new Spec("Once a member has left, the team runs out of lives one fall sooner")
+                .GivenAsync(AStartedRaidOf_Async, 3)
+                .AndAsync(Player_LeavesAsync, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .WhenAsync(Player_FallsAsync, 0)
+                .Then(TheRaidEnded_, EndStateType.LivesExhausted)
                 .ExecuteAsync();
         }
 
