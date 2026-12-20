@@ -29,6 +29,9 @@ using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
+using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Player;
+using NosCore.GameObject.Ecs;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using Mate = NosCore.GameObject.Services.MateService.Mate;
@@ -429,6 +432,77 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(BobSkin, partner.Skin);
             Assert.AreEqual(1, Remaining());
         }
+
+        [TestMethod]
+        public async Task FoodShowsTheLevelUpOnAPetOutOnTheMapAsync()
+        {
+            var pet = Out(Owned(TestMates.Pet(_session.Character.CharacterId, level: 25)));
+            Holding(TeacherItemEffectType.PetLevelUp);
+
+            await UseOnAsync(pet);
+
+            Assert.AreEqual(26, pet.Level);
+            CollectionAssert.AreEqual(new[] { 8, 198 }, MateEffectsShown(pet));
+        }
+
+        [TestMethod]
+        public async Task PetFoodShowsTheMealOnAPetOutOnTheMapAsync()
+        {
+            var pet = Out(Owned(TestMates.Pet(_session.Character.CharacterId, level: 5)));
+            Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetFood, value: 50);
+
+            await UseOnAsync(pet);
+
+            CollectionAssert.AreEqual(new[] { 5, 5002 }, MateEffectsShown(pet));
+        }
+
+        [TestMethod]
+        public async Task PremiumPetFoodShowsTheMealOnAPetOutOnTheMapAsync()
+        {
+            var pet = Out(Owned(TestMates.Pet(_session.Character.CharacterId, level: 29)));
+            pet.Loyalty = 200;
+            Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetLevelUp, value: 1);
+
+            await UseOnAsync(pet);
+
+            Assert.AreEqual(MateItemHandler.MaxLoyalty, pet.Loyalty);
+            CollectionAssert.AreEqual(new[] { 5, 5002 }, MateEffectsShown(pet));
+        }
+
+        [TestMethod]
+        public async Task ACostumeOnAPartnerOutOnTheMapIsShownToTheMapAsync()
+        {
+            var partner = Out(Owned(TestMates.Partner(_session.Character.CharacterId)));
+            Holding(ItemType.Special, ItemEffectType.ApplySkinPartner, PartnerVNum, BobSkin);
+
+            await UseOnAsync(partner);
+
+            var shown = _session.Character.MapInstance.LastPackets.OfType<CModePacket>().Single();
+            Assert.AreEqual((VisualType.Npc, partner.MateTransportId, BobSkin), (shown.VisualType, shown.VisualId, shown.Morph));
+        }
+
+        [TestMethod]
+        public async Task AnItemThatIsNeitherFoodNorCostumeIsLeftAloneAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 25));
+            Holding(ItemType.Special, ItemEffectType.ItemPack);
+
+            await UseOnAsync(pet);
+
+            Assert.AreEqual(25, pet.Level);
+            Assert.AreEqual(1, Remaining());
+            Assert.AreEqual(0, _session.LastPackets.Count);
+        }
+
+        private Mate Out(Mate mate)
+        {
+            var map = _session.Character.MapInstance;
+            mate.Entity = new MateComponentBundle(map.EcsWorld.CreateMate((int)mate.MateTransportId, mate, map, 1, 1, 2), map.EcsWorld);
+            return mate;
+        }
+
+        private int[] MateEffectsShown(Mate mate) => _session.Character.MapInstance.LastPackets.OfType<EffectPacket>()
+            .Where(e => e.EffectType == VisualType.Npc && e.VisualEntityId == mate.MateTransportId).Select(e => e.Id).ToArray();
 
         private Mate Owned(Mate mate)
         {
