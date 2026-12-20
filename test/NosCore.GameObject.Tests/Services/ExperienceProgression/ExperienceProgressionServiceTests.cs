@@ -251,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .Then(TheSpecialistShouldBeLevel_With_Experience, 11, 4L)
                 .And(TheCharacterShouldBeTold_Once, Game18NConstString.SpecialistLevelIncreased)
                 .And(TheCharacterShouldNotBeTold_, Game18NConstString.LevelIncreased)
-                .And(TheLevelUpShouldBeAnnounced)
+                .And(TheLevelUpShouldBeShownToThePlayerOnly)
                 .And(TheCharacterShouldBeFullyHealed)
                 .ExecuteAsync();
         }
@@ -517,8 +517,14 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
 
         private void TheLevelUpShouldBeAnnounced()
         {
-            Assert.AreEqual(Session.Character.CharacterId,
-                Session.LastPackets.Concat(Broadcast).OfType<LevelUpPacket>().Single().CharacterId);
+            Assert.AreEqual(Session.Character.CharacterId, Broadcast.OfType<LevelUpPacket>().Single().CharacterId);
+            Assert.IsInstanceOfType<LevPacket>(Session.LastPackets.Last());
+        }
+
+        private void TheLevelUpShouldBeShownToThePlayerOnly()
+        {
+            Assert.AreEqual(Session.Character.CharacterId, Session.LastPackets.OfType<LevelUpPacket>().Single().CharacterId);
+            Assert.IsFalse(Broadcast.OfType<LevelUpPacket>().Any());
             Assert.IsInstanceOfType<LevPacket>(Session.LastPackets.Last());
         }
 

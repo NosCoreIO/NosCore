@@ -18,7 +18,6 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
-using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
@@ -47,8 +46,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         BattleService.IBattleStatsProvider battleStatsProvider,
         FamilyService.IFamilyContributionService familyContributionService,
         BattleService.ILowLevelBuffService lowLevelBuffService,
-        IPubSubHub pubSubHub,
-        ISessionRegistry sessionRegistry) : IExperienceProgressionService
+        IPubSubHub pubSubHub) : IExperienceProgressionService
     {
         private const byte MaxLevel = 99;
         private const byte MaxJobLevel = 80;
@@ -234,7 +232,6 @@ namespace NosCore.GameObject.Services.ExperienceService
                     await mapInstance.SendPacketAsync(player.GenerateEff(6));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
                     await lowLevelBuffService.RefreshAsync(player);
-                    await RefreshGroupPanelsAsync(player);
                     if (player.Family is { } family)
                     {
                         await familyContributionService.CharacterLevelledUpAsync(family.FamilyId, player.CharacterId, player.Name, previousLevel, player.Level,
@@ -274,6 +271,11 @@ namespace NosCore.GameObject.Services.ExperienceService
                     });
                 }
 
+                if (leveledUp)
+                {
+                    await RefreshGroupPanelsAsync(player);
+                }
+
                 if (spLeveledUp)
                 {
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistLevelIncreased));
@@ -305,12 +307,9 @@ namespace NosCore.GameObject.Services.ExperienceService
                 return;
             }
 
-            foreach (var memberId in group.Keys.Where(k => k.Item1 == VisualType.Player).Select(k => k.Item2).ToList())
+            foreach (var member in group.MembersInJoiningOrder.Where(m => m.World.IsAlive(m.Entity)).ToList())
             {
-                if (sessionRegistry.TryGetCharacter(s => s.VisualId == memberId, out var member))
-                {
-                    await member.SendPacketAsync(member.GeneratePinit());
-                }
+                await member.SendPacketAsync(member.GeneratePinit());
             }
         }
     }
