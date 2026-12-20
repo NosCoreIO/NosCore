@@ -43,7 +43,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await killer.ExpectSinceAsync(since, PreyOnTheMap, "the prey on the map");
             var (_, cast) = await Steps.KillAsync(killer, WorldData.Prey);
-            return await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
+            var drop = await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
+            // Nothing can be picked up within a second of a skill.
+            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(1));
+            return drop;
         }
 
         private static GetPacket PickUp(TestClient picker, DropPacket drop) =>

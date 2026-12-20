@@ -39,6 +39,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(700);
         private static readonly TimeSpan PortalPause = TimeSpan.FromSeconds(4);
         private static readonly TimeSpan HitPause = TimeSpan.FromMilliseconds(800);
+        private static readonly TimeSpan PickUpLock = TimeSpan.FromSeconds(1);
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
 
         private short _map;
@@ -223,6 +224,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     idle = 0;
                     await WalkNextToAsync(thing.PositionX, thing.PositionY);
+                    await WaitOutAsync("skill lock", _lastHit, PickUpLock);
                     var asking = client.Mark();
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = thing.VisualId });
                     var delay = await client.WaitAsync<DelayPacket>(_ => true, TimeSpan.FromSeconds(2));
@@ -245,6 +247,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     _drops.Remove(drop.VisualId);
                     await WalkNextToAsync(drop.PositionX, drop.PositionY);
+                    await WaitOutAsync("skill lock", _lastHit, PickUpLock);
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = drop.VisualId });
                     await SettleAsync();
                     continue;
