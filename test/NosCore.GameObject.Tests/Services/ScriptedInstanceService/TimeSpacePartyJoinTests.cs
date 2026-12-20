@@ -163,6 +163,39 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AStartedRunDoesNotAskAsync()
+        {
+            await new Spec("Once the party member has started their run, the stone opens its window instead of asking")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberIsInTheLeadersParty)
+                .AndAsync(TheLeaderStartsTheRun)
+                .WhenAsync(TheMemberOpensTheStone)
+                .Then(TheMemberShouldSeeTheWindow)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task JoiningAStartedRunIsRefusedAsync()
+        {
+            await new Spec("A join answer that arrives after the run started is refused and costs nothing")
+                .Given(TheLeaderIsInARunOf_, TimeSpaceId)
+                .And(TheMemberIsInTheLeadersParty)
+                .And(TheMemberCarries_Seeds, 2)
+                .AndAsync(TheLeaderStartsTheRun)
+                .WhenAsync(TheMemberJoins)
+                .Then(TheMemberShouldBeMovedToTheFirstRoom_Times, 0)
+                .And(TheMemberShouldCarry_Seeds, 2)
+                .And(TheMemberShouldBeToldTheMissionHasStarted)
+                .ExecuteAsync();
+        }
+
+        private async Task TheLeaderStartsTheRun() => Assert.IsTrue(await _run.ConfirmStartAsync(_leader));
+
+        private void TheMemberShouldBeToldTheMissionHasStarted() =>
+            PacketAssert.AreEqual(_member.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.MissionAlreadyStarted2),
+                _member.LastPackets.OfType<SayiPacket>().Single());
+
         private void TheLeaderIsInARunOf_(short timeSpaceId)
         {
             var script = new Script(timeSpaceId);

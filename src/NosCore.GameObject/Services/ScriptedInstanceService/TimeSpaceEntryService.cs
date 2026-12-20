@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (offerToJoin && PartyRun(session.Character, entrance) is { } partyRun)
+            if (offerToJoin && PartyRun(session.Character, entrance) is { Run.AcceptsJoiners: true } partyRun)
             {
                 await session.SendPacketAsync(new DlgiPacket
                 {
@@ -175,6 +175,12 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 || PartyRun(character, entrance) is not { } partyRun || partyRun.MemberId != memberId
                 || entrance.Definition is not { Rooms: [var first, ..] } definition)
             {
+                return;
+            }
+
+            if (!partyRun.Run.AcceptsJoiners)
+            {
+                await RefuseAsync(session, Game18NConstString.MissionAlreadyStarted2);
                 return;
             }
 
