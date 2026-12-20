@@ -43,7 +43,6 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
-
 using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
