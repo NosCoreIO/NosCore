@@ -379,7 +379,8 @@ public class MapWorld : IDisposable
         short? dialog,
         short effect,
         short effectDelay,
-        Shop? shop)
+        Shop? shop,
+        bool respawns = true)
     {
         var now = _clock.GetCurrentInstant();
         using var scope = _sync.EnterScope();
@@ -406,7 +407,7 @@ public class MapWorld : IDisposable
             new ChasePathComponent(null),
             new SkillCooldownComponent(new ConcurrentDictionary<short, Instant>(), Instant.MinValue),
             new HitListComponent(new ConcurrentDictionary<Entity, int>()),
-            new RespawnComponent(null, true),
+            new RespawnComponent(null, respawns),
             new EscortComponent(false, 0),
             new ScriptedNpcComponent(null, false),
             new SignpostComponent(0, null, Instant.MinValue)

@@ -121,6 +121,34 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
         }
 
         [TestMethod]
+        public async Task ADeadNpcComesBackWholeAtItsSpawnOnceItsTimeHasCome()
+        {
+            var map = NewMap();
+            map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 1, VNum = 1, MapX = 1, MapY = 0 } },
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10, MaxMp = 5 } }));
+            var npc = map.GetNpcById(1).NotNull();
+            npc.Hp = 0;
+            npc.Mp = 0;
+            npc.IsAlive = false;
+            npc.PositionX = 0;
+            npc.RespawnAt = World.Clock.GetCurrentInstant();
+            map.IsSleeping = false;
+            await map.StartLifeAsync();
+
+            for (var waited = 0; !npc.IsAlive && waited < 100; waited++)
+            {
+                await Task.Delay(50);
+            }
+
+            Assert.IsTrue(npc.IsAlive);
+            Assert.AreEqual(10, npc.Hp);
+            Assert.AreEqual(5, npc.Mp);
+            Assert.AreEqual(1, npc.PositionX);
+            Assert.IsNull(npc.RespawnAt);
+            await map.DisposeAsync();
+        }
+
+        [TestMethod]
         public async Task AnItemPastItsLifetimeLeavesTheMap()
         {
             var map = NewMap();

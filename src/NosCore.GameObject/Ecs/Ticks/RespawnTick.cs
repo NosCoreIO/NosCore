@@ -46,7 +46,7 @@ public sealed class RespawnTick(ILogger<RespawnTick> logger, ILogLanguageLocaliz
                 else if (visualType == VisualType.Npc)
                 {
                     var npc = new NpcComponentBundle(entity, world);
-                    npc.IsAlive = true;
+                    npc.Respawn();
                     await map.SendPacketAsync(npc.GenerateIn());
                 }
             }

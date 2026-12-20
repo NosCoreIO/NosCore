@@ -26,6 +26,17 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class NpcBundleExtensions
 {
+    public static void Respawn(this NpcComponentBundle npc)
+    {
+        npc.Hp = npc.MaxHp;
+        npc.Mp = npc.MaxMp;
+        npc.PositionX = npc.FirstX;
+        npc.PositionY = npc.FirstY;
+        npc.HitList.Clear();
+        // Last: whoever sees it alive must already find it whole and at its spawn point.
+        npc.IsAlive = true;
+    }
+
     // Returns the HP actually given back, never past the maximum; a dead NPC gets none.
     public static int RestoreHp(this NpcComponentBundle npc, int hp)
     {
