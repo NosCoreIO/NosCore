@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.GroupService
             _map = World.GetBaseMap(0);
             var catalog = new Mock<INpcCombatCatalog>();
             catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
+            catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
             catalog.Setup(c => c.GetDrops(1)).Returns(new List<DropDto>
             {
                 new() { VNum = DroppableVNum, Amount = 1, DropChance = 100000, MonsterVNum = 1 },
