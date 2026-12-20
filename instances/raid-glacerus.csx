@@ -19,7 +19,7 @@ public class GlacerusRaid : InstanceScript
             .StartingAt(13, 39)
             .WithRoom(2588, out _grotto, 0, 1)
             .WithRoom(2589, out _den, 0, 0)
-            .WithReward(4772, 1)
+            .WithReward(4772, 1, randomRare: true)
             .Build();
     }
 

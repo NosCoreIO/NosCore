@@ -875,15 +875,15 @@ namespace NosCore.Instances.Tests
         }
 
         [TestMethod]
-        [DataRow("raid-mother-cuby", 0, 1127, 30, 49, 4684)]
-        [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685)]
-        [DataRow("raid-castra", 2, 1129, 50, 69, 4686)]
-        [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689)]
-        [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772)]
-        [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698)]
-        [DataRow("raid-zenas", 23, 5883, 85, 99, 9844)]
-        [DataRow("raid-erenia", 24, 5882, 85, 99, 9845)]
-        public async Task EachRaidIsOpenedByItsOwnSeal(string name, int raid, int seal, int minimum, int maximum, int box)
+        [DataRow("raid-mother-cuby", 0, 1127, 30, 49, 4684, true)]
+        [DataRow("raid-ginseng", 1, 1128, 40, 59, 4685, true)]
+        [DataRow("raid-castra", 2, 1129, 50, 69, 4686, true)]
+        [DataRow("raid-chicken-king", 5, 1195, 65, 99, 4689, true)]
+        [DataRow("raid-glacerus", 17, 5512, 80, 99, 4772, true)]
+        [DataRow("raid-grenigas", 15, 5922, 85, 99, 4698, true)]
+        [DataRow("raid-zenas", 23, 5883, 85, 99, 9844, false)]
+        [DataRow("raid-erenia", 24, 5882, 85, 99, 9845, false)]
+        public async Task EachRaidIsOpenedByItsOwnSeal(string name, int raid, int seal, int minimum, int maximum, int box, bool rolledRarity)
         {
             var definition = (await LoadAsync(name)).Definition;
 
@@ -892,6 +892,7 @@ namespace NosCore.Instances.Tests
             Assert.AreEqual(minimum, definition.LevelMinimum);
             Assert.AreEqual(maximum, definition.LevelMaximum);
             Assert.AreEqual(box, definition.GiftItems.Single().VNum);
+            Assert.AreEqual(rolledRarity, definition.GiftItems.Single().RandomRare);
         }
 
         [TestMethod]

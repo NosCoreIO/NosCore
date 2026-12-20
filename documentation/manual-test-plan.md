@@ -6361,6 +6361,8 @@ confirms "Do you want to create the raid map?".
       map they started from
 - [ ] A member with a full inventory gets "Not enough space" instead of the box, and the others
       still get theirs
+- [ ] The box comes at a rarity between -2 and 6: hovering it in the EQUIP tab shows its rarity before the
+      name (e.g. "Excellent: Raid Box of Mother Cuby"), and a weapon or armour opened from it carries that rarity
 - [ ] After that win, A uses another seal: right after the team window opens, A is asked "Do you
       want to invite the members of the last raid again?". Yes sends an invitation to every member of
       the team that just won, and each of them is asked to join A's new team as for a normal invite
