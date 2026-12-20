@@ -14,10 +14,8 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Networking;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.UI;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
@@ -54,17 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 await session.SendPacketAsync(new QnaiPacket
                 {
-                    YesPacket = new UseItemPacket
-                    {
-                        VisualType = VisualType.Player,
-                        VisualId = character.CharacterId,
-                        Type = scroll.Type.ToPocketType(),
-                        Slot = scroll.Slot,
-                        Mode = 1,
-                        Parameter = 0,
-                        TargetType = targetType,
-                        TargetSlot = targetSlot
-                    },
+                    YesPacket = character.GenerateUseItem(scroll.Type.ToPocketType(), scroll.Slot, 1, 0, targetType, targetSlot),
                     Question = Game18NConstString.AskWantToUse,
                     ArgumentType = 2,
                     Game18NArguments = { scroll.ItemInstance.ItemVNum.ToString() }

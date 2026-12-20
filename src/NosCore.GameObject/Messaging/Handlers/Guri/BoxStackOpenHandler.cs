@@ -9,13 +9,12 @@ using JetBrains.Annotations;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.InventoryService;
-using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
-using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
@@ -55,13 +54,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 }
 
                 var amountBefore = box.ItemInstance.Amount;
-                await gameEvents.RaiseAsync(new ItemUsedEvent(session, box, new UseItemPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = session.Character.CharacterId,
-                    Type = pocket.ToPocketType(),
-                    Slot = slot,
-                }));
+                await gameEvents.RaiseAsync(new ItemUsedEvent(session, box,
+                    session.Character.GenerateUseItem(pocket.ToPocketType(), slot, 0, null)));
                 if (inventory.LoadBySlotAndType(slot, pocket)?.ItemInstanceId == box.ItemInstanceId
                     && box.ItemInstance.Amount == amountBefore)
                 {
