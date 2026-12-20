@@ -254,6 +254,13 @@ namespace NosCore.GameObject.Ecs.Extensions
             Data = livesLeft,
         };
 
+        public static RcPacket GenerateRc(this IAliveEntity aliveEntity, int healAmount) => new()
+        {
+            VisualType = aliveEntity.VisualType,
+            VisualId = aliveEntity.VisualId,
+            HealAmount = healAmount,
+        };
+
         public static Sayi2Packet GenerateSayi2(this IAliveEntity aliveEntity, SayColorType type,
             Game18NConstString message, byte argumentType, params object[] arguments)
         {

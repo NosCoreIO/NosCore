@@ -142,13 +142,7 @@ public static class PlayerBundleExtensions
         player.Mp += restored;
         if (healed > 0)
         {
-            await player.MapInstance.SendPacketAsync(new RcPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = player.VisualId,
-                HealAmount = healed,
-                Unknown = 0
-            });
+            await player.MapInstance.SendPacketAsync(player.GenerateRc(healed));
         }
 
         foreach (var mate in mates)
@@ -156,13 +150,7 @@ public static class PlayerBundleExtensions
             var entity = mate.Entity.GetValueOrDefault();
             var mateHealed = Math.Min(entity.MaxHp - entity.Hp, teamHp);
             entity.Hp += mateHealed;
-            await player.MapInstance.SendPacketAsync(new RcPacket
-            {
-                VisualType = VisualType.Npc,
-                VisualId = mate.MateTransportId,
-                HealAmount = mateHealed,
-                Unknown = 0
-            });
+            await player.MapInstance.SendPacketAsync(entity.GenerateRc(mateHealed));
         }
 
         await player.SendPacketAsync(player.GenerateStat());
@@ -365,15 +353,7 @@ public static class PlayerBundleExtensions
         }
 
         player.Dignity -= lost;
-        await player.SendPacketAsync(new SayiPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = player.CharacterId,
-            Type = SayColorType.Red,
-            Message = Game18NConstString.DignityReduced,
-            ArgumentType = 4,
-            Game18NArguments = { -lost }
-        });
+        await player.SendPacketAsync(player.GenerateSayi(SayColorType.Red, Game18NConstString.DignityReduced, 4, -lost));
         await player.SendPacketAsync(player.GenerateFd());
     }
 
