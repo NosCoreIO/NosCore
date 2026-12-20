@@ -461,22 +461,9 @@ namespace NosCore.Parser.Parsers
 
         private short ImportWaitDelay(Dictionary<string, string[][]> chunk) => Row(chunk).ItemType == ItemType.Special ? (short)5000 : (short)0;
 
-        // The client picks a card's upgrade material from its vnum; every card outside these ranges takes souls.
-        private SpecialistUpgradeMaterial ImportSpecialistUpgradeMaterial(Dictionary<string, string[][]> chunk)
-        {
-            if (Row(chunk).ItemType != ItemType.Specialist || chunk["INDEX"][0][4] == "4")
-            {
-                return SpecialistUpgradeMaterial.None;
-            }
-
-            return Convert.ToInt16(chunk["VNUM"][0][2]) switch
-            {
-                (>= 4487 and <= 4489) or (>= 4491 and <= 4493) or (>= 4497 and <= 4502) => SpecialistUpgradeMaterial.DragonParts,
-                (>= 4580 and <= 4583) or (>= 8521 and <= 8524) or (>= 8712 and <= 8715) => SpecialistUpgradeMaterial.HeroSouls,
-                >= 8889 and <= 8892 => SpecialistUpgradeMaterial.HeroSoulsAndShards,
-                _ => SpecialistUpgradeMaterial.Souls,
-            };
-        }
+        private SpecialistUpgradeMaterial ImportSpecialistUpgradeMaterial(Dictionary<string, string[][]> chunk) =>
+            Row(chunk).ItemType != ItemType.Specialist || chunk["INDEX"][0][4] == "4" ? SpecialistUpgradeMaterial.None
+                : SpecialistUpgradeMaterials.ByVNum.GetValueOrDefault(Convert.ToInt16(chunk["VNUM"][0][2]), SpecialistUpgradeMaterial.Souls);
 
         private byte ImportPartnerSkillSet(Dictionary<string, string[][]> chunk)
         {
@@ -661,191 +648,21 @@ namespace NosCore.Parser.Parsers
                     });
             }
 
-            item.EffectValue = item.VNum switch
+            item.EffectValue = item.Effect switch
             {
-                var _ when (item.Effect == ItemEffectType.DroppedSpRecharger || item.Effect == ItemEffectType.PremiumSpRecharger) && item.EffectValue == 1 => 30000,
-                var _ when (item.Effect == ItemEffectType.DroppedSpRecharger || item.Effect == ItemEffectType.PremiumSpRecharger) && item.EffectValue == 2 => 70000,
-                var _ when (item.Effect == ItemEffectType.DroppedSpRecharger || item.Effect == ItemEffectType.PremiumSpRecharger) && item.EffectValue == 3 => 180000,
-                var _ when item.Effect == ItemEffectType.SpecialistMedal => 30_000,
-                var x when x >= 392 && x <= 396 => x - 392,
-                var x when x == 5838 || x == 9118 => 10,
-                5130 or 9072 => 10,
-                5856 or 9113 => 1,
-                var x when x == 5839 || x == 9119 => 30,
-                var x when x == 9031 || x == 1332 => 5108,
-                var x when x == 9032 || x == 1333 => 5109,
-                1334 => 5111,
-                9035 => 5106,
-                var x when x == 9036 || x == 1337 => 5110,
-                var x when x == 9038 || x == 1339 => 5114,
-                9033 => 5111,
-                var x when x == 9034 || x == 1335 => 5107,
-                var x when x == 5119 || x == 9071 => 885,
-                var x when x == 5916 || x == 5927 => 7200,
-                var x when x == 5928 || x == 5929 => 600,
-                1581 => 860,
-                1582 => 861,
-                var x when x == 1585 || x == 9044 => 859,
-                var x when x == 9059 || x == 1983 => 875,
-                var x when x == 9060 || x == 1984 => 876,
-                var x when x == 9061 || x == 1985 => 877,
-                var x when x == 9062 || x == 1986 => 878,
-                var x when x == 9063 || x == 1987 => 879,
-                var x when x == 1988 || x == 9064 => 880,
-                4503 => 4544,
-                5904 => 100,
-                4504 => 4294,
-                var x when x == 4194 || x == 1248 || x == 9022 => 3,
-                var x when x == 287 || x == 1246 || x == 9020 || x == 5062 || x == 9068 => 1,
-                var x when x == 4240 || x == 1247 || x == 9021 => 2,
-                var x when x == 4106 || x == 1249 || x == 9023 => 4,
-                1245 => 10_000,
-                var x when x == 1365 || x == 9039 => 10_000,
-                var x when x == 1272 || x == 1858 || x == 9047 || x == 1278 || x == 1923 || x == 9056 || x == 1275 || x == 1886 || x == 9026 => 10,
-                var x when x == 1273 || x == 9024 || x == 5795 || x == 1279 || x == 9029 || x == 1276 || x == 9027 || x == 5060 || x == 9066 => 30,
-                var x when x == 1274 || x == 9025 || x == 5796 || x == 1280 || x == 9030 || x == 1277 || x == 9028 => 60,
-                var x when x == 5061 || x == 9067 => 7,
-                1336 => 5106,
-                var x when x >= 1894 && x <= 1903 => item.VNum + 2152,
-                1218 => 26,
-                1363 => 27,
-                1364 => 28,
-                var x when x == 5107 || x == 907 => (int)UpgradePacketType.UpgradeSpChiken,
-                var x when x == 5207 || x == 900 => (int)UpgradePacketType.UpgradeSpPyjama,
-                var x when x == 5519 || x == 4099 || x == 4100 => (int)UpgradePacketType.UpgradeSpPirate,
-                // The production coupon's description gives its 500 points. The durability coupon's
-                // 300 matches the client's refusal below 300 missing points, not a stated amount.
-                // The Kenko Bead the Suction Funnel's description promises.
-                1173 => 1174,
-                1269 => 300,
-                1271 => 500,
-                1904 => 5,
-                5369 => 61,
-                // The HP share each guardian angel's description gives.
-                2089 or 10016 or 2329 or 10050 => 50,
-                2664 or 2665 => 100,
-                _ => item.EffectValue
+                ItemEffectType.DroppedSpRecharger or ItemEffectType.PremiumSpRecharger when ItemEffectValues.SpRechargerPoints.TryGetValue(item.EffectValue, out var points) => points,
+                ItemEffectType.SpecialistMedal => ItemEffectValues.SpecialistMedalPoints,
+                _ => ItemEffectValues.ByVNum.GetValueOrDefault(item.VNum, item.EffectValue),
             };
 
-            item.Element = item.VNum switch
-            {
-                901 => ElementType.Fire,
-                903 => ElementType.Water,
-                906 => ElementType.Light,
-                909 => ElementType.Light,
-                _ => item.Element,
-            };
+            item.Element = ItemElements.ByVNum.GetValueOrDefault(item.VNum, item.Element);
 
-            item.Effect = item.VNum switch
-            {
-                var x when item.ItemType == ItemType.Special && ((x > 5891 && x < 5900) || (x > 9100 && x < 9109)) => ItemEffectType.MedalOfHonour,
-                var x when x > 2059 && x < 2070 => ItemEffectType.ApplyHairDie,
-                var x when x >= 392 && x <= 396 => ItemEffectType.MinigameChest,
-                282 or 498 or 8541 => ItemEffectType.RedAmulet,
-                283 or 499 or 8542 => ItemEffectType.BlueAmulet,
-                284 => ItemEffectType.ReinforcementAmulet,
-                257 => ItemEffectType.WeaponBettingProtectionAmulet,
-                258 => ItemEffectType.ArmorBettingProtectionAmulet,
-                260 => ItemEffectType.WeaponReinforcementAmulet,
-                261 => ItemEffectType.ArmorReinforcementAmulet,
-                259 => ItemEffectType.RarityIncreaseAmulet,
-                4261 or 4263 => ItemEffectType.HeroicRarityIncreaseAmulet,
-                4264 or 8544 => ItemEffectType.Heroic,
-                4262 or 8543 => ItemEffectType.RandomHeroic,
-                4574 => ItemEffectType.HeroicProtectionAmulet,
-                var x when x == 287 || x == 4240 || x == 4194 || x == 4106 => ItemEffectType.Undefined,
-                var x when item.ItemType == ItemType.Box && item.ItemSubType == 3 => ItemEffectType.BoxEffect,
-                var x when x == 1246 || x == 9020 || x == 1247 || x == 9021 || x == 1248 || x == 9022 || x == 1249 || x == 9023 => ItemEffectType.BuffPotions,
-                var x when x == 5130 || x == 9072 => ItemEffectType.PetSpaceUpgrade,
-                var x when x == 1275 || x == 1886 || x == 9026 || x == 1276 || x == 9027 || x == 1277 || x == 9028 => ItemEffectType.PetBackpackUpgrade,
-                var x when x == 5060 || x == 9066 => ItemEffectType.GoldNosMerchantUpgrade,
-                var x when x == 5061 || x == 9067 || x == 5062 || x == 9068 => ItemEffectType.SilverNosMerchantUpgrade,
-                5105 => ItemEffectType.ChangeGender,
-                5934 => ItemEffectType.ArenaOfMastersTicket,
-                1086 or 1087 => ItemEffectType.SoundFlower,
-                var x when x == 1366 || x == 1427 || x == 5115 || x == 9040 => ItemEffectType.PointInitialisation,
-                1981 => ItemEffectType.MarriageProposal,
-                1982 => ItemEffectType.MarriageSeparation,
-                var x when x >= 1894 && x <= 1903 => ItemEffectType.SealedTarotCard,
-                1904 => ItemEffectType.TarotCardGame,
-                var x when x >= 4046 && x <= 4055 => ItemEffectType.TarotCard,
-                var x when x == 5119 || x == 9071 => ItemEffectType.SpeedBooster,
-                var x when x == 2160 || x == 2312 || x == 10048 => ItemEffectType.FriendshipWings,
-                180 => ItemEffectType.AttackAmulet,
-                181 => ItemEffectType.DefenseAmulet,
-                var x when x == 5838 || x == 5839 || x == 9118 || x == 9119 => ItemEffectType.CuarryBankVipMedal,
-                5836 => ItemEffectType.CuarryBankSavingsBook,
-                1429 => ItemEffectType.ShellIdentification,
-                1430 => ItemEffectType.ShellOptionRemoval,
-                1428 => ItemEffectType.Perfume,
-                var x when x == 1365 || x == 9039 => ItemEffectType.SoulRevival,
-                1219 or 9130 => ItemEffectType.ReleaseScroll,
-                var x when x == 5107 || x == 5207 || x == 5519 => ItemEffectType.EventSpUpgradeScroll,
-                var x when x == 907 || x == 900 || x == 4099 || x == 4100 => ItemEffectType.EventSpecialist,
-                var x when x == 5874 || x == 9112 => ItemEffectType.CostumeFusion,
-                1269 => ItemEffectType.MinigameDurabilityCoupon,
-                1271 => ItemEffectType.ProductionCoupon,
-                var x when x == 5916 || x == 5927 || x == 5928 || x == 5929 => ItemEffectType.HeatResistance,
-                2087 or 2128 => ItemEffectType.Bandage,
-                1446 => ItemEffectType.AngelBaseFlag,
-                1447 => ItemEffectType.DemonBaseFlag,
-                5931 or 9109 => ItemEffectType.PartnerSkillTicket,
-                5932 or 9110 => ItemEffectType.PartnerSkillTicketAll,
-                5856 or 9113 => ItemEffectType.PartnerSlotExpansion,
-                5815 or 9466 => ItemEffectType.TattooSafeguardScroll,
-                9578 or 9583 => ItemEffectType.LoaSwitchCrystal,
-                9579 or 9584 => ItemEffectType.TattooSwitchScroll,
-                9580 or 9585 => ItemEffectType.RandomTattooSwitchScroll,
-                2089 or 10016 or 2664 => ItemEffectType.PetGuardianAngel,
-                2329 or 10050 or 2665 => ItemEffectType.PartnerGuardianAngel,
-                _ when item.ItemType == ItemType.Event && item.EffectValue > 1 => ItemEffectType.PlayEffect,
-                _ => item.Effect,
-            };
+            item.Effect = ItemEffects.ByVNum.TryGetValue(item.VNum, out var effect) ? effect
+                : item.ItemType == ItemType.Box && item.ItemSubType == 3 ? ItemEffectType.BoxEffect
+                : item.ItemType == ItemType.Event && item.EffectValue > 1 ? ItemEffectType.PlayEffect
+                : item.Effect;
 
-            item.Material = item.VNum switch
-            {
-                1013 => MaterialType.GillionStone,
-                1014 => MaterialType.CellaPowder,
-                1015 => MaterialType.SoulGem,
-                1016 => MaterialType.CompleteSoulGem,
-                2774 => MaterialType.DimensionalForce,
-                2748 => MaterialType.DimensiolithShard,
-                1218 => MaterialType.EquipmentProtectionScroll,
-                5369 => MaterialType.GoldenEquipmentProtectionScroll,
-                2282 => MaterialType.AngelsFeather,
-                1030 => MaterialType.FullMoonCrystal,
-                2283 => MaterialType.GreenSoul,
-                2284 => MaterialType.RedSoul,
-                2285 => MaterialType.BlueSoul,
-                2511 => MaterialType.DragonSkin,
-                2512 => MaterialType.DragonBlood,
-                2513 => MaterialType.DragonHeart,
-                2630 => MaterialType.DragonGem,
-                2622 => MaterialType.OrcSoulstone,
-                2620 => MaterialType.AncientHerosSoul,
-                2621 => MaterialType.GleamingAncientHerosSoul,
-                1363 => MaterialType.LowerSpProtectionScroll,
-                1364 => MaterialType.HigherSpProtectionScroll,
-                1027 => MaterialType.RiverSand,
-                2514 => MaterialType.SmallRubyOfCompletion,
-                2515 => MaterialType.SmallSapphireOfCompletion,
-                2516 => MaterialType.SmallObsidianOfCompletion,
-                2517 => MaterialType.SmallTopazOfCompletion,
-                2518 => MaterialType.RubyOfCompletion,
-                2519 => MaterialType.SapphireOfCompletion,
-                2520 => MaterialType.ObsidianOfCompletion,
-                2521 => MaterialType.TopazOfCompletion,
-                1012 => MaterialType.SeedOfPower,
-                1211 => MaterialType.Saver,
-                2411 => MaterialType.LoaRunicPowder,
-                2416 => MaterialType.MoritiusObsidian,
-                2408 => MaterialType.OccultBonePowder,
-                2410 => MaterialType.Jade,
-                2474 => MaterialType.FernonMagicCrystal,
-                2412 => MaterialType.SpiritKingFragment,
-                5799 => MaterialType.TattooRemover,
-                _ => MaterialType.None,
-            };
+            item.Material = ItemMaterials.ByVNum.GetValueOrDefault(item.VNum, MaterialType.None);
 
             // The production objects keep their minigame in the INDEX slot column, three tiers per game;
             // the typewriter and the memory table leave it 0 like the basic quarry.
@@ -883,11 +700,7 @@ namespace NosCore.Parser.Parsers
                 _ => 0,
             };
 
-            item.EquipmentSlot = item.VNum switch
-            {
-                var x when x >= 4101 && x <= 4105 => EquipmentType.MainWeapon,
-                _ => item.EquipmentSlot
-            };
+            item.EquipmentSlot = ItemSlots.ByVNum.GetValueOrDefault(item.VNum, item.EquipmentSlot);
 
             // These items leave their BUFF row empty, so the card they grant is declared here.
             short grantedCard = item.Effect switch
