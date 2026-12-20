@@ -74,6 +74,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             if (player.MapInstance?.MapInstanceType == MapInstanceType.InstantCombatInstance)
             {
+                await player.SendPacketAsync(player.GenerateStat());
                 playerRevivalService.ReturnFromInstantCombatSoon(player);
                 return;
             }

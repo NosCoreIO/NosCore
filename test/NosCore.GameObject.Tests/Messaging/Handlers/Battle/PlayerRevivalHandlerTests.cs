@@ -27,6 +27,7 @@ using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Map;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
@@ -361,8 +362,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
                 .Then(DignityShouldBe_, (short)0)
                 .And(NoRevivalQuestionShouldBeAsked)
                 .And(TheReturnFromTheInstantCombatShouldBeScheduled)
+                .And(TheFallShouldBeShownWithStat)
                 .ExecuteAsync();
         }
+
+        private void TheFallShouldBeShownWithStat() =>
+            Assert.AreEqual(0, _session.LastPackets.OfType<StatPacket>().Single().Hp);
 
         private void TheReturnFromTheInstantCombatShouldBeScheduled()
         {
