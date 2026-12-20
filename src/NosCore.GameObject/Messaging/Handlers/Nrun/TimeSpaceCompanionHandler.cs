@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         {
             if (player.Mates.Values.Any(s => s.MateType == MateType.Partner && s.VNum == companion.VNum))
             {
-                await player.SendPacketAsync(Say(player, Game18NConstString.AlreadyInYourParty));
+                await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.AlreadyInYourParty));
                 return false;
             }
 
@@ -100,10 +100,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             {
                 Type = VisualType.Npc, PetId = partner.MateTransportId, Action = JoinedAction, Unknown = 0
             });
-            var joined = Say(player, Game18NConstString.SomeoneJoinGroup);
-            joined.ArgumentType = NpcNameArgument;
-            joined.Game18NArguments.Add(companion.VNum);
-            await player.SendPacketAsync(joined);
+            await player.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, Game18NConstString.SomeoneJoinGroup,
+                NpcNameArgument, companion.VNum));
             await player.MapInstance.SendPacketAsync(player.GenerateEff(JoinedEffect));
             await player.MapInstance.SendPacketAsync(new EffectPacket
             {
@@ -112,13 +110,5 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
             await player.SendPacketsAsync(player.GenerateMateRoster(partnerSkillCatalog));
             return true;
         }
-
-        private static SayiPacket Say(PlayerComponentBundle player, Game18NConstString message) => new()
-        {
-            VisualType = VisualType.Player,
-            VisualId = player.CharacterId,
-            Type = SayColorType.Yellow,
-            Message = message
-        };
     }
 }

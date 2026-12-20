@@ -56,13 +56,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await character.UseUpOneAsync(evt.InventoryItem);
             foreach (var (npc, hp) in restored)
             {
-                await map.SendPacketAsync(new RcPacket
-                {
-                    VisualType = VisualType.Npc,
-                    VisualId = npc.VisualId,
-                    HealAmount = hp,
-                    Unknown = 0,
-                });
+                await map.SendPacketAsync(npc.GenerateRc(hp));
                 await map.SendPacketAsync(npc.GenerateStatInfo());
             }
         }

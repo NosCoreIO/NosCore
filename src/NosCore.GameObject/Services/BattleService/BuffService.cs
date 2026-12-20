@@ -1074,13 +1074,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         return hpChange > 0
-            ? map.SendPacketAsync(new RcPacket
-            {
-                VisualType = target.VisualType,
-                VisualId = target.VisualId,
-                HealAmount = hpChange,
-                Unknown = 0
-            })
+            ? map.SendPacketAsync(target.GenerateRc(hpChange))
             : map.SendPacketAsync(new DmPacket
             {
                 VisualType = target.VisualType,

@@ -361,12 +361,7 @@ public sealed class SummonService(INpcMonsterCatalog npcMonsters, IRandomProvide
             return;
         }
 
-        await map.SendPacketAsync(new RcPacket
-        {
-            VisualType = summoner.VisualType,
-            VisualId = summoner.VisualId,
-            HealAmount = healed,
-        });
+        await map.SendPacketAsync(summoner.GenerateRc(healed));
         await ShowHpAsync(summoner);
     }
 
