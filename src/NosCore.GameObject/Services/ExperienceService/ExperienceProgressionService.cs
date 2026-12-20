@@ -271,11 +271,6 @@ namespace NosCore.GameObject.Services.ExperienceService
                     });
                 }
 
-                if (leveledUp)
-                {
-                    await RefreshGroupPanelsAsync(player);
-                }
-
                 if (spLeveledUp)
                 {
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistLevelIncreased));
@@ -297,6 +292,12 @@ namespace NosCore.GameObject.Services.ExperienceService
             }
 
             await player.SendPacketAsync(levelService.GenerateLev(player));
+
+            // Last, so that nothing the panel does can keep the level-up's own steps from running.
+            if (leveledUp)
+            {
+                await RefreshGroupPanelsAsync(player);
+            }
         }
 
         // The group panel lists each member's level, so every member is sent the panel again.
