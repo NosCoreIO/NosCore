@@ -230,7 +230,7 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
     private double? RollCriticalBonus(SkillInfo skill, AttackContext context, CombatStats attacker, CombatStats defender)
     {
         if (context.Kind == AttackKind.Magical || attacker.CriticalChanceOverride == 0 || defender.CriticalReceivedChanceOverride == 0
-            || random.NextDouble() * 100 > CriticalChance(context, attacker, defender))
+            || random.NextDouble() * 100 > CriticalChance(context, attacker, defender) + RaceCriticalBonus(defender, skill))
         {
             return null;
         }
@@ -247,6 +247,25 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             (null, null) => context.MainCritChance + defender.CriticalReceivedChance,
             var (inflicted, received) => Math.Max(inflicted ?? 0, received ?? 0),
         };
+
+    private static int RaceCriticalBonus(CombatStats defender, SkillInfo skill)
+    {
+        if (defender.Race is not { } race)
+        {
+            return 0;
+        }
+
+        var bonus = 0;
+        foreach (var bCard in skill.BCards.Concat(skill.ChargeBCards ?? []))
+        {
+            if (RaceAttack.CriticalFromBCard(bCard) is { } card && card.Matches(race, defender.RaceType))
+            {
+                bonus += card.Value;
+            }
+        }
+
+        return bonus;
+    }
 
     // A hit that lands always does some damage: anything under 5 becomes 1 to 5.
     private DamageResult Land(CombatStats attacker, CombatStats defender, AttackKind kind, byte element, int damage, bool isCritical)
@@ -275,6 +294,14 @@ public sealed class DamageCalculator(IRandomProvider random, IMonsterLevelDamage
             + (defender.IsMonster ? attacker.MonsterDamagePercent : 0)
             + (defender.IsSealedVesselMonster ? attacker.SealedVesselDamagePercent : 0)
             - (attacker.IsMonster ? defender.MonsterDamageTakenReducedPercent : 0);
+        foreach (var bonus in attacker.LowHpTargetDamage ?? [])
+        {
+            if (defender.HpPercent < bonus.HpPercent)
+            {
+                percent += bonus.Percent;
+            }
+        }
+
         if (attacker.RaceDamage != null && defender.Race is { } race)
         {
             foreach (var bonus in attacker.RaceDamage)

@@ -1305,11 +1305,17 @@ Regenerate with `NOSCORE_DAT_FOLDER=<folder> dotnet test --filter BCardVocabular
 | 130 | 42 | no | HeroSummonAndSyncFinalDamagePerSyncBuffLevelNegated |  | |
 | 130 | 51 | no | HeroSummonAndSyncAttackWithDimensionalSynchronisation |  | |
 | 130 | 52 | no | HeroSummonAndSyncDefenceWithDimensionalSynchronisation |  | |
-| 131 | 11 | no | RaidAttackIncreased |  | |
-| 131 | 12 | no | RaidAttackIncreasedNegated |  | |
-| 131 | 21 | no | DurationReducedOnBlackout |  | |
-| 131 | 22 | no | DurationReducedOnBlackoutNegated |  | |
-| 131 | 31 | no | StoredDamageTakenAppliedOnExpiry |  | |
-| 131 | 32 | no | StoredDamageDealtAppliedOnExpiry |  | |
-| 131 | 41 | no | WieldShadowSword |  | |
-| 131 | 42 | no | WieldHolySword |  | |
+| 131 | 11 | yes | RaidAttackIncreased | All attacks in raids are increased by %s%%. | number |
+| 131 | 12 | yes | RaidAttackIncreasedNegated | All attacks in raids are increased by %s%%. | number |
+| 131 | 21 | yes | DurationReducedOnBlackout | The duration is reduced by %s second(s) if a Daze is triggered. | number |
+| 131 | 22 | yes | DurationReducedOnBlackoutNegated | The duration is reduced by %s second(s) if a Daze is triggered. | number |
+| 131 | 31 | yes | StoredDamageTakenAppliedOnExpiry | Stores %s%% of the damage taken while the debuff is active. After the debuff expires, the HP is reduced by this value (up to %s%% of max. HP). | numbers |
+| 131 | 32 | yes | StoredDamageDealtAppliedOnExpiry | Stores %s%% of the damage dealt while the debuff is active. After the debuff expires, the HP is reduced by this value (up to %s%% of max. HP). | numbers |
+| 131 | 41 | yes | WieldShadowSword | You wield the sinister shadow sword which channels the shadow element. | number |
+| 131 | 42 | yes | WieldHolySword | You wield the holy sword which channels the light element. | number |
+| 131 | 51 | yes | RemoveDebuffsUpToLevel | Removes %s debuffs up to level %s. | numbers |
+| 131 | 52 | yes | RemoveDebuffsUpToLevelNegated | Removes %s debuffs up to level %s. | numbers |
+| 132 | 11 | yes | DamageIncreasedOnLowHpTarget | Damage to targets with less than %s%% HP is increased by %s%%. | numbers |
+| 132 | 12 | yes | DamageIncreasedOnLowHpTargetNegated | Damage to targets with less than %s%% HP is increased by %s%%. | numbers |
+| 132 | 21 | yes | RaidBoxRarity7And8ChanceIncreased | Increases the chance to get a raid box of rarity level 7 & 8 upon completing a regular or hardcore raid by %s%%. | number |
+| 132 | 22 | yes | RaidBoxRarity7And8ChanceIncreasedNegated | Increases the chance to get a raid box of rarity level 7 & 8 upon completing a regular or hardcore raid by %s%%. | number |

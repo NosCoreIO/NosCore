@@ -153,6 +153,7 @@ namespace NosCore.Data.Enumerations.Buff
             PvpDodgeAndStacks = 129,
             HeroSummonAndSync = 130,
             RaidAttackAndStoredDamage = 131,
+            LowHpTargetAndRaidBoxRarity = 132,
 
             Spsl = 200
         }

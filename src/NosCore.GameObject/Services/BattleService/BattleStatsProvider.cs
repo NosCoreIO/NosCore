@@ -278,7 +278,7 @@ public sealed class BattleStatsProvider(
         EquipmentService.EquipmentStats gear, IReadOnlyList<BCardDto> passives, IAliveEntity target)
     {
         var equipment = gear.BCards;
-        stats = stats with { Buffs = buffs };
+        stats = stats with { Buffs = buffs, HpPercent = target.MaxHp <= 0 ? 100 : (int)((long)target.Hp * 100 / target.MaxHp) };
         if (buffs.Count == 0 && equipment.Count == 0 && passives.Count == 0) return stats;
 
         var totals = new CardTotals();
@@ -364,6 +364,10 @@ public sealed class BattleStatsProvider(
                 else if (RaceDamage.FromBCard(card) is { } raceDamage)
                 {
                     (totals.RaceDamage ??= []).Add(raceDamage);
+                }
+                else if (effect is BCardEffect.DamageIncreasedOnLowHpTarget)
+                {
+                    (totals.LowHpTargetDamage ??= []).Add(new LowHpTargetDamage(card.FirstData, card.SecondData));
                 }
                 else if (effect is BCardEffect.AllHardcoreRaidsDefence)
                 {
@@ -546,6 +550,7 @@ public sealed class BattleStatsProvider(
             HiddenTargetDamage = stats.HiddenTargetDamage + totals.HiddenTargetDamage,
             HiddenAttackerDamageTakenPercent = stats.HiddenAttackerDamageTakenPercent + totals.HiddenAttackerDamageTaken,
             SkillBonuses = totals.SkillBonuses ?? stats.SkillBonuses,
+            LowHpTargetDamage = totals.LowHpTargetDamage ?? stats.LowHpTargetDamage,
         };
 
         // Type 108 subtype 51: attack raised by a share of the magic defence the other cards leave.
@@ -682,6 +687,7 @@ public sealed class BattleStatsProvider(
         public List<RaceAttack>? RaceAttack;
         public List<RaceDamage>? RaceDamage;
         public List<SkillBonus>? SkillBonuses;
+        public List<LowHpTargetDamage>? LowHpTargetDamage;
     }
 
     private static readonly FrozenDictionary<BCardEffect, (ChanceDamageScope Scope, byte Element, bool Increased)> DamageChances =

@@ -1429,6 +1429,13 @@ namespace NosCore.Data.Enumerations.Buff
         StoredDamageTakenAppliedOnExpiry = 13131,
         StoredDamageDealtAppliedOnExpiry = 13132,
         WieldShadowSword = 13141,
-        WieldHolySword = 13142
+        WieldHolySword = 13142,
+        RemoveDebuffsUpToLevel = 13151,
+        RemoveDebuffsUpToLevelNegated = 13152,
+
+        DamageIncreasedOnLowHpTarget = 13211,
+        DamageIncreasedOnLowHpTargetNegated = 13212,
+        RaidBoxRarity7And8ChanceIncreased = 13221,
+        RaidBoxRarity7And8ChanceIncreasedNegated = 13222
     }
 }
