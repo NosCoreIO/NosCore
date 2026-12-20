@@ -1372,6 +1372,11 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       hit is increased by 30%") on a defenceless monster twenty times: roughly one hit in three
       shows as critical. Its basic attack (220), which carries no critical card, never does
 
+### No HP/MP recovery — BCard type 57 subtype 42
+
+- [ ] Under Illusion (PvP) (card 4032) at low HP and MP, neither bar fills while standing or sitting,
+      a health potion stays in the bag, and both bars start filling again once the card ends
+
 ### Cleansing effects — BCard type 43 subtypes 21 and 22, type 24 subtypes 51 and 52
 
 - [ ] A skill that "removes all bad effects up to level 4" takes a level 2 debuff off its target and

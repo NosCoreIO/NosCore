@@ -46,9 +46,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var itemInstance = evt.InventoryItem;
             var character = session.Character;
             var restoresHp = (item.Hp > 0 || item.RestoresAllHp) && character.Hp < character.MaxHp
-                && !buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery);
+                && !buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery)
+                && !buffService.HasEffect(character, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
             var restoresMp = (item.Mp > 0 || item.RestoresAllMp) && character.Mp < character.MaxMp
-                && !buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpRecovery);
+                && !buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpRecovery)
+                && !buffService.HasEffect(character, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
             if (!character.IsAlive || (!restoresHp && !restoresMp) || !potionCooldown.IsReady(character))
             {
                 return;

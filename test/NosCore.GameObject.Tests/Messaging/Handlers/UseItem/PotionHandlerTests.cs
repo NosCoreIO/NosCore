@@ -114,6 +114,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task ACardThatStopsHpAndMpRecoveryKeepsAPotionInTheBag()
+        {
+            await new Spec("Under a no-HP/MP-recovery card a potion restores nothing and stays in the bag")
+                .Given(APotionRestoring_Hp_Mp, 300, 100)
+                .And(CharacterHas_Hp_Mp, 500, 200)
+                .AndAsync(TheCharacterHolds_, BCardEffect.SummonedMonsterAttackNoHpMpRecovery)
+                .WhenAsync(DrinkingThePotion)
+                .Then(HpShouldBe_, 500)
+                .And(MpShouldBe_, 200)
+                .And(PotionCountShouldBe_, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task ACardThatStopsHpRecoveryLeavesAPotionsMp()
         {
             await new Spec("Under a no-HP-recovery card a potion still restores its MP")

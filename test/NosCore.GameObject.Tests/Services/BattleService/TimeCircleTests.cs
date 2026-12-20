@@ -136,6 +136,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ANoHpMpRecoveryCardStopsBothBarsRegenerating()
+        {
+            await new Spec("Under a no-HP/MP-recovery card neither bar regenerates")
+                .Given(TheCharacterHas_Hp, 1)
+                .And(TheCharacterHas_Mp, 1)
+                .AndAsync(TheCharacterHolds_, TimeCircle(BCardEffect.SummonedMonsterAttackNoHpMpRecovery))
+                .WhenAsync(RegenerationRunsAsync)
+                .Then(TheCharacterShouldHaveLost_Hp, 0)
+                .And(TheCharacterShouldStillHave_Mp, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ANoHpMpRecoveryCardKeepsAHealingCardFromHealing()
+        {
+            await new Spec("A healing card does not heal a character under a no-HP/MP-recovery card")
+                .Given(TheCharacterHas_Hp, 500)
+                .AndAsync(TheCharacterHolds_, TimeCircle(BCardEffect.SummonedMonsterAttackNoHpMpRecovery))
+                .AndAsync(TheCharacterHolds_, PercentHp(BCardEffect.RecoveryAndDamagePercentHpRecovered, 10))
+                .WhenAsync(FourSecondsPassAsync)
+                .Then(TheCharacterShouldHaveLost_Hp, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task NoMpConsumptionMakesSkillsFree()
         {
             await new Spec("Under a no-MP-consumption card a skill costs no MP")
