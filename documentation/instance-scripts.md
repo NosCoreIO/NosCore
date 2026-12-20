@@ -209,6 +209,7 @@ From `instances/raid-ginseng.csx`:
 public GinsengRaid()
 {
     Definition = InstanceDefinitionBuilder.Named(1, "raid-ginseng", "raid-ginseng")
+        .WithBoss(Ginseng)
         .ForLevels(40, 59)
         .ForTeams(5, 15)
         .Requiring(1128, 1)
@@ -216,6 +217,8 @@ public GinsengRaid()
         .WithRoom(2521, out _field, 0, 1)
         .WithRoom(2522, out _farm, 0, 0)
         .WithReward(4685, 1)
+        .WithHelperReward(2320, 1)
+        .WithReputation(1200)
         .Build();
 }
 
@@ -223,7 +226,8 @@ public override void OnFirstEnter(IInstanceRun run)
 {
     run.StartClock(TimeSpan.FromHours(2));
     run.SpawnPortal(_field, new Spot(31, 13), _farm, new Spot(31, 57));
-    run.SetMonsterLocker(_field, MonsterGoal);
+    run.SetTargetLocker(_field, MonsterGoal);
+    run.SetMonsterLocker(_farm, 1, Ginseng);
     // ...
 }
 ```
@@ -248,7 +252,11 @@ from midnight shifted by `Offset`, and announces itself with a countdown first.
 | `Named(id, label, title)` | The instance's id and names |
 | `ForLevels(min, max)`, `ForTeams(min, max)` | Who may enter, and how many together |
 | `Requiring(vnum, n)`, `RequiringCleared(timeSpaceId)` | What entering costs or needs |
-| `StartingAt(x, y)` | Where the players land in the first room |
+| `RequiringWornAmulet(vnum, refusal)` | An amulet every member must wear to take part, and the line a player without it is shown |
+| `StartingAt(x, y)`, `AlsoStartingAt(x, y)` | Where the players land in the first room; a raid deals its members in joining order between the start cells |
+| `WithBoss(vnum)` | The monster a raid team's call for members names the raid by |
+| `WithRaidHudValue(value)` | The last number of the raid's `raidbf` and `raidmbf` banners |
+| `InAct6(raidfPackets)` | An Act 6 raid, which closes its members' team window before moving them in |
 | `WithRoom(map, out key, x, y)` | A room on its own copy of the map, at its place on the mission map |
 | `WithMapRoom(map, out key, npcs…)` | A room that keeps the map's own NPCs listed, such as a ship's deck |
 | `WithReward`, `WithDraw`, `WithSpecialReward`, `WithConsolation`, `WithHelperReward`, `WithGold`, `WithGoldPerKill`, `WithReputation`, `WithFamilyExperience` | What a won run pays, and what a lost one does |
@@ -274,10 +282,10 @@ and `OnTimeout`.
 |---|---|
 | `Summon`, `SummonWave`, `SummonNpcs`, `Hunt`, `Dismiss`, `SetRates` | Monsters and NPCs, including the waves the instance's own data lists |
 | `Throw`, `DropWave`, `PlaceItem` | Loot thrown around a fallen boss, items handed to a room, items on the floor |
-| `SpawnPortal`, `UnlockPortal`, `LockPortal`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
+| `SpawnPortal`, `SpawnTeamPortal`, `UnlockPortal`, `LockPortal`, `IsPortalOpen`, `SpawnExit`, `UnlockExit`, `SpawnWayOut` | Ways between rooms and out |
 | `SetMonsterLocker`, `SetTargetLocker`, `LockerLeft`, `MonstersAlive`, `KillsIn`, `WasCleared`, `PlayersIn` | Counting what is left |
-| `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc` | Levers, switches and fixed NPCs |
-| `StartClock`, `AddClockTime`, `ClockScale`, `StartRoomClock`, `StopRoomClock`, `ShowCountdown` | The run's clock and a room's own |
+| `PlaceButton`, `RemoveButton`, `IsButtonOn`, `TimesSwitchedOn`, `PlaceNpc`, `RandomCell` | Levers, switches, fixed NPCs and the walkable cells to put them on |
+| `StartClock`, `AddClockTime`, `ClockScale`, `StartRoomClock`, `StopRoomClock`, `RoomClockOf`, `ShowCountdown` | The run's clock and a room's own |
 | `SetPvp`, `OneSideStanding`, `CallFighters`, `OpenBout`, `FightersStanding`, `EndBout` | Player against player rooms and bouts |
 | `Message`, `Objective`, `Dialog` | What the players read: a `Game18NConstString` first, a `LanguageKey` only when the client has no text |
 | `CompleteKillAll`, `Succeed`, `Fail` | Ending the run |
