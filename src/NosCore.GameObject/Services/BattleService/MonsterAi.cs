@@ -268,7 +268,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     {
         var npcMonster = entity.NpcMonster;
         var cooldownMs = Math.Max(BasicCooldownStepMs, (npcMonster.BasicCooldown + AttackTimeChange(entity)) * BasicCooldownStepMs);
-        if (catalog.GetSkills(npcMonster.NpcMonsterVNum).FirstOrDefault(s => s.IsBasicAttack) is { } basic
+        if (BasicAttackSkill(catalog.GetSkills(npcMonster.NpcMonsterVNum)) is { } basic
             && skillCatalog.GetSkill(basic.SkillVNum) is { } dto)
         {
             return new ChosenSkill(
@@ -287,6 +287,19 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             CooldownMs: cooldownMs);
     }
 
+    private static NpcMonsterSkillDto? BasicAttackSkill(IReadOnlyList<NpcMonsterSkillDto> skills)
+    {
+        for (var i = 0; i < skills.Count; i++)
+        {
+            if (skills[i].IsBasicAttack)
+            {
+                return skills[i];
+            }
+        }
+
+        return null;
+    }
+
     // The cooldown slot the basic attack is stamped under; no skill has vnum 0.
     private const short BasicAttackKey = 0;
 
@@ -299,12 +312,16 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     private int AttackTimeChange(INonPlayableEntity entity)
     {
         var change = 0;
-        foreach (var bCard in buffService.GetActiveBuffs(entity).SelectMany(b => b.BCards))
+        foreach (var buff in buffService.GetActiveBuffs(entity))
         {
-            switch (bCard.Effect())
+            for (var i = 0; i < buff.BCards.Count; i++)
             {
-                case BCardEffect.ModeAttackTimeIncreased: change += Math.Abs(bCard.FirstData); break;
-                case BCardEffect.ModeAttackTimeDecreased: change -= Math.Abs(bCard.FirstData); break;
+                var bCard = buff.BCards[i];
+                switch (bCard.Effect())
+                {
+                    case BCardEffect.ModeAttackTimeIncreased: change += Math.Abs(bCard.FirstData); break;
+                    case BCardEffect.ModeAttackTimeDecreased: change -= Math.Abs(bCard.FirstData); break;
+                }
             }
         }
 
@@ -481,9 +498,26 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         var cooldowns = map.EcsWorld.TryGetComponent<SkillCooldownComponent>(entity.Entity);
         if (cooldowns == null) return null;
 
-        var now = clock.GetCurrentInstant();
-        foreach (var sk in skills.Where(s => !s.IsBasicAttack && s.Rate > 0).OrderBy(_ => random.Next(0, 100)))
+        Span<int> order = skills.Count <= 32 ? stackalloc int[skills.Count] : new int[skills.Count];
+        var candidates = 0;
+        for (var i = 0; i < skills.Count; i++)
         {
+            if (!skills[i].IsBasicAttack && skills[i].Rate > 0)
+            {
+                order[candidates++] = i;
+            }
+        }
+
+        for (var i = candidates - 1; i > 0; i--)
+        {
+            var j = random.Next(0, i + 1);
+            (order[i], order[j]) = (order[j], order[i]);
+        }
+
+        var now = clock.GetCurrentInstant();
+        foreach (var index in order[..candidates])
+        {
+            var sk = skills[index];
             if (cooldowns.Value.NextUsableAt.TryGetValue(sk.SkillVNum, out var readyAt) && readyAt > now)
             {
                 continue;
@@ -699,5 +733,5 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
         skill.Skill is { } dto && SkillInfo.IsSupportForItsSide(dto.TargetType, (TargetHitType)dto.HitType,
             catalog.GetSkillBCards(dto.SkillVNum));
 
-    private sealed record ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);
+    private readonly record struct ChosenSkill(short SkillVnum, long CastId, int SkillRange, int CooldownMs, int CastTimeMs = 0, SkillDto? Skill = null, int MpCost = 0);
 }
