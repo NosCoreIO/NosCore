@@ -39,6 +39,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private ClientSession _session;
         private ClientSession _partner;
         private ScriptedInstanceRun _run;
+        private ScriptedInstanceDefinition? _definition;
         private readonly Dictionary<int, MapInstance> _rooms = [];
         private readonly Dictionary<int, Mock<ISessionGroup>> _roomSessions = [];
 
@@ -129,6 +130,54 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .ExecuteAsync();
         }
 
+        [TestMethod]
+        public async Task AnInstantCombatClearsTheMarker()
+        {
+            await new Spec("Entering an Instant Combat clears the room marker and draws no room map")
+                .Given(ARunWithoutARoomMapMarking_, RoomMarker.Cleared)
+                .WhenAsync(ThePlayerEntersRoom_, 2)
+                .Then(ThePlayerShouldBeMarkedAt_, 0, -1)
+                .And(ThePlayerShouldBeShownRooms_, "")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidMarksTheRoomWithoutAMap()
+        {
+            await new Spec("Entering a raid room marks that room and draws no room map")
+                .Given(ARunWithoutARoomMapMarking_, RoomMarker.Room)
+                .WhenAsync(ThePlayerEntersRoom_, 2)
+                .Then(ThePlayerShouldBeMarkedAt_, 3, 10)
+                .And(ThePlayerShouldBeShownRooms_, "")
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OtherRunsLeaveTheMarkerAlone()
+        {
+            await new Spec("Entering a room of a run that neither draws nor marks rooms sends no marker")
+                .Given(ARunWithoutARoomMapMarking_, RoomMarker.Unchanged)
+                .WhenAsync(ThePlayerEntersRoom_, 2)
+                .Then(ThePlayerShouldNotBeMarked)
+                .ExecuteAsync();
+        }
+
+        private void ARunWithoutARoomMapMarking_(RoomMarker marker)
+        {
+            AThreeRoomTimeSpace();
+            var host = new Mock<IInstanceRunHost>();
+            host.SetupGet(h => h.RoomMarker).Returns(marker);
+            var script = new Script(_definition.NotNull());
+            _run = new ScriptedInstanceRun(
+                host.Object,
+                script, _rooms, new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
+                new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
+                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+        }
+
+        private void ThePlayerShouldNotBeMarked() => Assert.IsFalse(_session.LastPackets.OfType<RsfpPacket>().Any());
+
         private void AThreeRoomTimeSpace() => AThreeRoomTimeSpaceAt_("3.11 3.10 3.9");
 
         private void AThreeRoomTimeSpaceAt_(string cells)
@@ -153,6 +202,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 _rooms[key] = room;
             }
 
+            _definition = definition;
             var script = new Script(definition);
             _run = new ScriptedInstanceRun(
                 World.CreateTimeSpaceRunHost(new GameObject.Services.ScriptedInstanceService.ScriptedInstance { ScriptedInstanceId = 1, MapId = 1, Logic = script }),

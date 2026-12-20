@@ -252,6 +252,8 @@ namespace NosCore.GameObject.Services.InstantCombatService
 
         private sealed class RoomHost(InstantCombatService service, byte levelMinimum) : IInstanceRunHost
         {
+            public RoomMarker RoomMarker => RoomMarker.Cleared;
+
             // The damage each player has dealt to the room's monsters since the last prize was handed out.
             private readonly ConcurrentDictionary<long, long> _damageDealt = new();
 
