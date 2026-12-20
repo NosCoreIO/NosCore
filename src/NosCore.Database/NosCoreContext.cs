@@ -22,8 +22,6 @@ namespace NosCore.Database
 
         public virtual DbSet<Account>? Account { get; set; }
 
-        public virtual DbSet<AuditLog>? AuditLog { get; set; }
-
         public virtual DbSet<PlayerActionLog>? PlayerActionLog { get; set; }
 
         public virtual DbSet<Script>? Script { get; set; }
