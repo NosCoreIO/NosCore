@@ -236,8 +236,10 @@ public sealed class RewardService(
         }
         await mateProgression.AddAgilityAsync(player, mob.Level);
 
+        var shownBefore = player.ShownIcon;
         await AwardReputationAsync(player, mob, bonus);
         await AwardDignityAsync(player, mob);
+        await player.ShowIconChangeAsync(shownBefore);
     }
 
     // A drop's chance is in parts per DropChanceScale, scaled by the map's drop rate.
@@ -336,10 +338,8 @@ public sealed class RewardService(
         {
             return;
         }
-        var shownBefore = player.ShownIcon;
         player.Dignity = (short)(player.Dignity + 1);
         await player.SendPacketAsync(player.GenerateFd());
-        await player.ShowIconChangeAsync(shownBefore);
     }
 
     // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.
