@@ -1176,6 +1176,9 @@ parser) after a change to how these are read.
 - [ ] Wear a fairy and use a Fairy Booster (1296): the fairy floating behind the character
       switches to its boosted look at once, for you and for anyone on the map
 - [ ] When the booster ends or is removed, the fairy goes back to its normal look
+- [ ] With the booster running, double-click the fairy in Character Info (P): it stays worn and the
+      line "You cannot unequip fairies whilst a Fairy Booster is being used." shows. Once the booster
+      is gone, the same double-click takes it off
 - [ ] When a timed bonus with a bar icon (Fairy Booster, Soulstone Blessing) runs out, the red chat
       line "The effect has ended as the time has run out." shows, then its icon leaves
 - [ ] With a Fairy Booster running, log out and back in, or take a portal: the red line "Remaining time of
