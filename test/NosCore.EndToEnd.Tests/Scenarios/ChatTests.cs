@@ -269,13 +269,26 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "only a moderator can shout");
         }
 
+        // The channel whose clock these scenarios move past the daily ranking.
+        private const int RankedClock = 1;
+
+        // The reputation ranking is rebuilt once a day at 5 AM, so a hero added by a scenario only
+        // ranks once the channel's clock has passed it.
+        private static async Task PassTheDailyRankingAsync(int channel)
+        {
+            var now = (await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.Zero)).ToLocalTime();
+            var untilFive = (TimeSpan.FromHours(5) - now.TimeOfDay + TimeSpan.FromDays(1)).TotalSeconds % 86400;
+            await Harness.Stack.AdvanceClockAsync(channel, TimeSpan.FromSeconds(untilFive + 60));
+        }
+
         [TestMethod]
         public async Task AHerosLineReachesEveryoneButWhoTurnedHeroChatOff()
         {
             var hero = await Harness.AddPlayerAsync("Hero", x: 80, y: 120, configure: c => c.Reput = long.MaxValue / 2);
             await using var listener = await Harness.EnterAsync("Alice", x: 82, y: 120);
             await using var deaf = await Harness.EnterAsync("Bob", x: 84, y: 120, configure: c => c.HeroChatBlocked = true);
-            await using var speaker = Harness.Client(hero);
+            await PassTheDailyRankingAsync(RankedClock);
+            await using var speaker = Harness.Client(hero, channel: RankedClock);
             await speaker.EnterWorldAsync(hero.Slot);
             var heard = listener.Mark();
             var unheard = deaf.Mark();

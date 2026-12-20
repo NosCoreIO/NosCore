@@ -11,7 +11,7 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
-using NosCore.GameObject.Services.ReputationRankingService;
+using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.Packets.ClientPackets.Chat;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -24,9 +24,11 @@ using Character = NosCore.Data.WebApi.Character;
 namespace NosCore.PacketHandlers.Chat
 {
     public class HeroPacketHandler(ISerializer packetSerializer, IPubSubHub pubSubHub,
-            IReputationRankingService reputationRankingService)
+            ICharacterRankingService characterRankingService)
         : PacketHandler<HeroPacket>, IWorldPacketHandler
     {
+        private const int HeroPlaces = 3;
+
         public override async Task ExecuteAsync(HeroPacket heroPacket, ClientSession session)
         {
             if (string.IsNullOrWhiteSpace(heroPacket.Message))
@@ -35,7 +37,8 @@ namespace NosCore.PacketHandlers.Chat
             }
 
             var character = session.Character;
-            if (!await reputationRankingService.IsTopThreeAsync(character.CharacterId, character.Reputation, session.Account.Authority))
+            // The same daily ranking that draws the three hero icons decides who may speak.
+            if (characterRankingService.GetReputationPlace(character.CharacterId) is not <= HeroPlaces)
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.OnlyTheTopThreePlayers));
                 return;
