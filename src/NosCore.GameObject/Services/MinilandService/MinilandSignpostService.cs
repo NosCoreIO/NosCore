@@ -7,7 +7,6 @@
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
-using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -37,7 +36,7 @@ public sealed class MinilandSignpostService(IMapInstanceAccessorService mapInsta
     private const byte Direction = 2;
 
     public bool AllowsSignposts(MapInstance map) =>
-        map is { MapInstanceType: MapInstanceType.BaseMapInstance, Map.MapId: NosVilleMapId };
+        map is { Kind.IsOpenWorld: true, Map.MapId: NosVilleMapId };
 
     public Duration? TimeLeft(long ownerId)
     {

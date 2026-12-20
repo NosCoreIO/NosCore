@@ -7,7 +7,6 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -53,7 +52,7 @@ public sealed class BaseFlagHandler(IInventoryService inventoryService, IBaseCam
             return;
         }
 
-        if (character.MapInstance is not { IsAct4: true, MapInstanceType: MapInstanceType.BaseMapInstance })
+        if (character.MapInstance is not { IsAct4: true, Kind.IsOpenWorld: true })
         {
             await TellAsync(session, Game18NConstString.OnlyGlacernon2);
             return;

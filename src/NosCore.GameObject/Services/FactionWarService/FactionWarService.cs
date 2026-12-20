@@ -312,7 +312,7 @@ public sealed class FactionWarService(IClock clock, ISessionRegistry sessionRegi
         }
 
         return Task.WhenAll(sessionRegistry
-            .GetCharacters(p => p.Faction == side.Faction && p.MapInstance is { MapInstanceType: Data.Enumerations.Map.MapInstanceType.BaseMapInstance } map
+            .GetCharacters(p => p.Faction == side.Faction && p.MapInstance is { Kind.IsOpenWorld: true } map
                 && map.Map.MapId == spot.MapId)
             .Select(p => p.SendPacketAsync(gate)));
     }

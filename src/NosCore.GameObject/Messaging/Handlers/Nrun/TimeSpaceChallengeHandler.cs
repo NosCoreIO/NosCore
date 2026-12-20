@@ -8,7 +8,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Interaction;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -30,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         {
             var character = session.Character;
             if (packet.Type is not { } timeSpaceId
-                || character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
+                || !character.MapInstance.Kind.IsOpenWorld
                 || !character.Quests.Values.Any(q => q.CompletedOn == null && q.ObjectivesCompletedOn == null
                     && q.Quest.QuestType is QuestType.TimesSpace or QuestType.TsPoint
                     && q.Quest.QuestObjectives.Any(o => o.FirstData == timeSpaceId)))

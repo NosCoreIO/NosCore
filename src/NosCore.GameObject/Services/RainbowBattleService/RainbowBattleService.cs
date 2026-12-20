@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 return;
             }
 
-            if (player.MapInstance?.MapInstanceType != MapInstanceType.BaseMapInstance || !player.IsAlive)
+            if (player.MapInstance?.Kind.IsOpenWorld != true || !player.IsAlive)
             {
                 return;
             }
@@ -326,7 +326,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
             }
 
             var ready = registered
-                .Where(s => s.Character.IsAlive && s.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance)
+                .Where(s => s.Character.IsAlive && s.Character.MapInstance?.Kind.IsOpenWorld == true)
                 .ToList();
             var battles = Split(ready.Select(s => (s.Character.CharacterId, s.Character.Level, s.Character.HeroLevel)).ToList(),
                 script.Definition.TeamSizeMinimum, script.Definition.TeamSizeMaximum);

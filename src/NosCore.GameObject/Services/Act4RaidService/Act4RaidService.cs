@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
         public async Task<bool> UseGateAsync(ClientSession session)
         {
             var character = session.Character;
-            if (character.MapInstance is not { MapInstanceType: MapInstanceType.BaseMapInstance } map
+            if (character.MapInstance is not { Kind.IsOpenWorld: true } map
                 || mapSpots.Find(MapSpotType.Act4RaidGate) is not { } gate
                 || map.Map.MapId != gate.MapId
                 || Math.Abs(character.PositionX - gate.MapX) > GateReach

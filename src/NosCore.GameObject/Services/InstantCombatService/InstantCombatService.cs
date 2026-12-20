@@ -92,7 +92,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
         public void SignUp(ClientSession session)
         {
             if (!_signUpOpen || !session.HasPlayerEntity
-                || session.Character.MapInstance?.MapInstanceType != MapInstanceType.BaseMapInstance)
+                || session.Character.MapInstance?.Kind.IsOpenWorld != true)
             {
                 return;
             }
@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Services.InstantCombatService
             var players = sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList();
             var joining = players.Where(s => s.Character.IsWaitingForEvent
                 && s.Character.IsAlive
-                && s.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance).ToList();
+                && s.Character.MapInstance?.Kind.IsOpenWorld == true).ToList();
             foreach (var session in players)
             {
                 if (!session.Character.IsWaitingForEvent)

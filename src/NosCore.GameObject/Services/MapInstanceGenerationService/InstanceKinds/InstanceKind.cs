@@ -1,0 +1,53 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System.Collections.Frozen;
+using System.Linq;
+using NosCore.Data.Enumerations.Map;
+using NosCore.Packets.Enumerations;
+
+namespace NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds
+{
+    // The rules every map instance of one MapInstanceType follows. A map holds its kind from creation,
+    // so a rule is asked of the kind rather than inferred from the type at each call site. The
+    // defaults describe a closed instance; each kind overrides what it does differently.
+    public abstract class InstanceKind
+    {
+        private static readonly FrozenDictionary<MapInstanceType, InstanceKind> Kinds = new InstanceKind[]
+        {
+            new OpenWorldKind(), new NormalInstanceKind(), new LandOfDeathKind(), new TimeSpaceKind(),
+            new RaidKind(), new FamilyRaidKind(), new TalentArenaKind(), new Act4RaidKind(), new IceBreakerKind(),
+            new RainbowBattleKind(), new ArenaKind(), new InstantCombatKind(),
+        }.ToFrozenDictionary(kind => kind.Type);
+
+        public static InstanceKind Of(MapInstanceType type) => Kinds[type];
+
+        public abstract MapInstanceType Type { get; }
+
+        // The persistent world: where activities start from, and the only place a player's map and
+        // position are remembered for the next login.
+        public virtual bool IsOpenWorld => false;
+
+        public virtual bool RespawnsMonsters => true;
+
+        public virtual bool DespawnsDroppedItems => true;
+
+        // Whether a drop is reserved for whoever earned it before anyone else may pick it up.
+        public virtual bool ReservesDrops => true;
+
+        public virtual bool DropsGold => false;
+
+        public virtual bool AllowsCapture => false;
+
+        public virtual bool AnnouncesPickups => false;
+
+        // Whether a scripted run here counts each player's damage to its monsters.
+        public virtual bool CountsRunDamage => false;
+
+        // The map type the client is told, when the kind overrides the map's own.
+        public virtual MapType? ShownMapType => null;
+    }
+}

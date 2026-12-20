@@ -12,7 +12,6 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -193,7 +192,7 @@ namespace NosCore.GameObject.Services.BattleService
         // Capturing only works on the open maps and in time-spaces: not in Glacernon, raids, arenas
         // or event maps. Which dignity is too low to capture is not known yet (#4578).
         private static bool IsCaptureArea(MapInstanceGenerationService.MapInstance map) =>
-            !map.IsAct4 && map.MapInstanceType is MapInstanceType.BaseMapInstance or MapInstanceType.TimeSpaceInstance;
+            !map.IsAct4 && map.Kind.AllowsCapture;
 
         private static async Task ShowCaughtAsync(PlayerComponentBundle owner, MonsterComponentBundle monster, SuPacket caughtAt)
         {

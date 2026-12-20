@@ -10,7 +10,6 @@ using JetBrains.Annotations;
 using NodaTime;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.Messaging;
@@ -88,8 +87,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
-                || friend.Value.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
+            if (!character.MapInstance.Kind.IsOpenWorld
+                || !friend.Value.MapInstance.Kind.IsOpenWorld
                 || (friend.Value.MapInstance.IsAct4 && friend.Value.Faction != character.Faction))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));

@@ -9,7 +9,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
@@ -79,7 +78,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
                 await session.SendPacketAsync(session.Character.GenerateIcon(1, inv.ItemInstance.ItemVNum));
                 await mapInstance.SendPacketAsync(evt.GenerateGet());
 
-                if (mapInstance.MapInstanceType == MapInstanceType.LodInstance)
+                if (mapInstance.Kind.AnnouncesPickups)
                 {
                     await mapInstance.SendPacketAsync(session.Character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.CharacterHasReceivedItem, 13,
                         $"{session.Character.Name} {inv.ItemInstance.Item.VNum}"));

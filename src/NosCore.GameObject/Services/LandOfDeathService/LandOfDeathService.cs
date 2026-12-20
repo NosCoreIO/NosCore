@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Services.LandOfDeathService
                 return false;
             }
 
-            return character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance && character.IsAlive;
+            return character.MapInstance?.Kind.IsOpenWorld == true && character.IsAlive;
         }
 
         public async Task EnterAsync(ClientSession session)

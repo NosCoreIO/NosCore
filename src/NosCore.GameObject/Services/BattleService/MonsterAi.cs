@@ -185,7 +185,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
 
     // Only the monster's own notice is skipped: a player who hits it still draws its aggro.
     private bool IgnoredUntilAttacked(MapInstance map, PlayerComponentBundle player, double distance) =>
-        map.MapInstanceType == MapInstanceType.BaseMapInstance
+        map.Kind.IsOpenWorld
             && buffService.HasEffect(player, BCardEffect.SpecialBehaviourMonstersIgnoreUntilAttacked)
         || distance > UnseenBeyond && buffService.HasEffect(player, BCardEffect.QuestInvisibleBeyondFiveSpaces);
 

@@ -10,7 +10,6 @@ using NodaTime;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -52,7 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance)
+            if (!character.MapInstance.Kind.IsOpenWorld)
             {
                 await SayAsync(session, Game18NConstString.CanNotBeUsedHere);
                 return;

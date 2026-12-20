@@ -11,7 +11,6 @@ using System.Threading.Tasks;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -56,7 +55,7 @@ public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, I
     private const byte StoneDirection = 2;
 
     public bool HidesTimeSpace(PlayerComponentBundle searcher) =>
-        searcher.MapInstance.MapInstanceType == MapInstanceType.BaseMapInstance && Stones(searcher.MapInstance.Map.MapId).Any();
+        searcher.MapInstance.Kind.IsOpenWorld && Stones(searcher.MapInstance.Map.MapId).Any();
 
     public async Task SearchAsync(ClientSession session)
     {
@@ -116,7 +115,7 @@ public sealed class HiddenTimeSpaceService(IInventoryService inventoryService, I
     }
 
     public bool CanRaise(PlayerComponentBundle owner, ItemDto stone) =>
-        owner is { EnergyFieldFound: true, MapInstance.MapInstanceType: MapInstanceType.BaseMapInstance }
+        owner is { EnergyFieldFound: true, MapInstance.Kind.IsOpenWorld: true }
         && stone.Effect == ItemEffectType.HiddenTimeSpaceStone && stone.HiddenTimeSpaceMapId == owner.MapInstance.Map.MapId;
 
     public async Task RaiseAsync(ClientSession session, ItemDto stone, IEnumerable<RecipeItemDto> materials)

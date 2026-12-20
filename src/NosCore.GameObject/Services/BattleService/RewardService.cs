@@ -335,8 +335,7 @@ public sealed class RewardService(
             try
             {
                 var item = itemGenerationService.Create(drop.VNum, (short)drop.Amount);
-                // Anyone may pick up what falls in the Land of Death.
-                var owner = mapInstance.MapInstanceType == MapInstanceType.LodInstance ? null : NextOwner(victim, lootOwner);
+                var owner = mapInstance.Kind.ReservesDrops ? NextOwner(victim, lootOwner) : null;
                 var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
                 if (owner != null && lootOwner is { } hunter)
                 {
@@ -425,8 +424,7 @@ public sealed class RewardService(
 
     private async Task SpawnGoldAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? lootOwner, IReadOnlyDictionary<Entity, int> hitSnapshot)
     {
-        if (mapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
-            && mapInstance.MapInstanceType != MapInstanceType.TimeSpaceInstance)
+        if (!mapInstance.Kind.DropsGold)
         {
             return;
         }

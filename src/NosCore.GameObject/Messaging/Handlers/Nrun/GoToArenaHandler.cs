@@ -38,7 +38,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
         public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet)
         {
             if (target is not NpcComponentBundle
-                || session.Character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance)
+                || !session.Character.MapInstance.Kind.IsOpenWorld)
             {
                 return;
             }
