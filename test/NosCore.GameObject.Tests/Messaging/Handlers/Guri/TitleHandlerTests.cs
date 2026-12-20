@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 .Given(TheCharacterHolds_, TitleVNum)
                 .WhenAsync(ConfirmingTheItemInSlot_, (long?)0)
                 .Then(TheCharacterHasTheTitle)
-                .And(TheyAreTold_, Game18NConstString.TitleChangedOrHidden)
+                .And(TheyAreTold_, Game18NConstString.AddedNewTitle)
                 .And(TheItemIsUsedUp)
                 .ExecuteAsync();
         }
