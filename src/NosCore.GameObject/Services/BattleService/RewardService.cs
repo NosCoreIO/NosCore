@@ -18,6 +18,7 @@ using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.ExperienceService;
@@ -76,7 +77,8 @@ public sealed class RewardService(
     ISpExperienceService spExperienceService,
     IReputationService reputationService,
     IOptions<WorldConfiguration> worldConfiguration,
-    ILogger<RewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random) : IRewardService
+    ILogger<RewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random,
+    ISessionRegistry sessionRegistry) : IRewardService
 {
     // Flat fairy XP granted per qualifying kill.
     private const int FairyXpRate = 1;
@@ -114,7 +116,7 @@ public sealed class RewardService(
             // Kills are rewarded in parallel; each one's experience goes in on the map, so two
             // kills credited to one player at once neither lose experience nor level up twice.
             await mapInstance.Executor.RunAsync(() => AwardExperienceAsync(victim, mob, totalDamage, hitSnapshot, firstHitCharacterId));
-            var lootOwner = FindFirstHitter(victim, hitSnapshot, firstHitCharacterId) ?? FindTopDamageDealer(victim, hitSnapshot);
+            var lootOwner = FindFirstHitter(victim, firstHitCharacterId) ?? FindTopDamageDealer(victim, hitSnapshot);
             var (doubleChance, noDropChance) = lootOwner is { } hunter ? DropChances(hunter) : (0, 0);
             var dropsLoot = mob.MonsterType != MonsterType.Special
                 && hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !random.RollsPercent(noDropChance);
@@ -336,24 +338,11 @@ public sealed class RewardService(
     }
 
     // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.
-    private static PlayerComponentBundle? FindFirstHitter(IAliveEntity victim, IReadOnlyDictionary<Entity, int> hitSnapshot,
-        long? firstHitCharacterId)
-    {
-        if (firstHitCharacterId is not { } firstHit)
-        {
-            return null;
-        }
-
-        foreach (var handle in hitSnapshot.Keys)
-        {
-            if (TryFindPlayer(victim, handle, out var player) && player.CharacterId == firstHit)
-            {
-                return player;
-            }
-        }
-
-        return null;
-    }
+    private PlayerComponentBundle? FindFirstHitter(IAliveEntity victim, long? firstHitCharacterId) =>
+        sessionRegistry.Character(firstHitCharacterId) is { } player
+            && victim.MapInstance is { } map && player.World == map.EcsWorld && player.World.IsAlive(player.Entity)
+                ? player
+                : null;
 
     private static PlayerComponentBundle? FindTopDamageDealer(IAliveEntity victim, IReadOnlyDictionary<Entity, int> hitSnapshot)
     {

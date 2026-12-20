@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     {
         private TestWorld World;
         private const short GoldVNum = 1046;
+        private const long OfflineCharacterId = 999_999;
         private const short DroppableVNum = 1012;
 
         private ClientSession _first;
@@ -458,9 +459,20 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
 
             await _service.DistributeAsync(_monster, _second.Character,
-                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
+                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, OfflineCharacterId);
 
             Assert.AreEqual(_second.Character.CharacterId, _map.GetMapItemBundles().Single(i => i.VNum == DroppableVNum).OwnerId);
+        }
+
+        [TestMethod]
+        public async Task TheFirstHitterStillOnTheMapOwnsTheDropWithoutALaterHit()
+        {
+            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _second.Character,
+                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            Assert.AreEqual(_first.Character.CharacterId, _map.GetMapItemBundles().Single(i => i.VNum == DroppableVNum).OwnerId);
         }
 
         [TestMethod]
