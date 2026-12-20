@@ -10,7 +10,7 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.Data.WebApi;
-using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.FriendService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
@@ -21,10 +21,10 @@ using NosCore.Packets.ServerPackets.Relations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
-namespace NosCore.GameObject.Tests.Ecs.Extensions
+namespace NosCore.GameObject.Tests.Services.FriendService
 {
     [TestClass]
-    public class FriendStatusTests
+    public class FriendStatusServiceTests
     {
         private const long FriendId = 42;
         private TestWorld World;
@@ -51,8 +51,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
                 .Callback((IEnumerable<IPacket> packets) => _posts.Add([.. packets]))
                 .Returns(string.Empty);
             _pubSub = new Mock<IPubSubHub>();
-            _pubSub.Setup(p => p.SendMessageAsync(It.IsAny<IMessage>()))
-                .Callback((IMessage message) => _receivers.Add(((PostedPacket)message).ReceiverCharacter?.Id ?? 0))
+            _pubSub.Setup(p => p.SendMessagesAsync(It.IsAny<List<IMessage>>()))
+                .Callback((List<IMessage> messages) => _receivers.AddRange(messages.Select(m => ((PostedPacket)m).ReceiverCharacter?.Id ?? 0)))
                 .ReturnsAsync(true);
         }
 
@@ -75,10 +75,10 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         }
 
         private Task TheCharacterComesOnline() =>
-            Session.Character.SendFinfoAsync(_friends.Object, _pubSub.Object, _serializer.Object, true);
+            new FriendStatusService(_friends.Object, _pubSub.Object, _serializer.Object).NotifyFriendsAsync(Session.Character, true);
 
         private Task TheCharacterGoesOffline() =>
-            Session.Character.SendFinfoAsync(_friends.Object, _pubSub.Object, _serializer.Object, false);
+            new FriendStatusService(_friends.Object, _pubSub.Object, _serializer.Object).NotifyFriendsAsync(Session.Character, false);
 
         private void TheFriendShouldGetTheChatLineThenTheListUpdateInSeparatePosts()
         {

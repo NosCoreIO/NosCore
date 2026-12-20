@@ -14,6 +14,7 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.FriendHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession.DisconnectHandlers;
+using NosCore.GameObject.Services.FriendService;
 using NosCore.Packets;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Relations;
@@ -44,7 +45,7 @@ namespace NosCore.GameObject.Tests.Networking
             var packetTypes = new[] { typeof(FinfoPacket), typeof(FinfoSubPackets) };
             var serializer = new Serializer(packetTypes);
 
-            await new FriendNotificationDisconnectHandler(friendHub.Object, pubSubHub.Object, serializer)
+            await new FriendNotificationDisconnectHandler(new FriendStatusService(friendHub.Object, pubSubHub.Object, serializer))
                 .HandleDisconnectAsync(session);
 
             var posted = (PostedPacket)sent.NotNull().Single();

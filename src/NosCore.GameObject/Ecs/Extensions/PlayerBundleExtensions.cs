@@ -647,59 +647,6 @@ public static class PlayerBundleExtensions
                .Where(s => s.Skill != null && !s.Skill.IsPassive() && !s.Skill.IsSpecialist())
                .Sum(s => s.Skill.CpCost);
 
-    public static async Task SendFinfoAsync(this PlayerComponentBundle visualEntity, IFriendHub friendHttpClient,
-        IPubSubHub pubSubHub, ISerializer packetSerializer, bool isConnected)
-    {
-        var friendlist = await friendHttpClient.GetFriendsAsync(visualEntity.VisualId);
-        await Task.WhenAll(friendlist.Select(async friend =>
-        {
-            // Each packet is posted on its own: one post carries a single line to the receiver.
-            foreach (var packet in FriendStatusPackets(visualEntity, friend.CharacterId, isConnected))
-            {
-                await pubSubHub.SendMessageAsync(new PostedPacket
-                {
-                    Packet = packetSerializer.Serialize(new[] { packet }),
-                    ReceiverType = ReceiverType.OnlySomeone,
-                    SenderCharacter = new Data.WebApi.Character { Id = visualEntity.VisualId, Name = visualEntity.Name },
-                    ReceiverCharacter = new Data.WebApi.Character
-                    {
-                        Id = friend.CharacterId,
-                        Name = friend.CharacterName
-                    }
-                });
-            }
-        }));
-    }
-
-    private static IEnumerable<IPacket> FriendStatusPackets(PlayerComponentBundle visualEntity, long friendId, bool isConnected)
-    {
-        if (isConnected)
-        {
-            yield return new Sayi2Packet
-            {
-                VisualType = VisualType.Player,
-                VisualId = friendId,
-                Type = SayColorType.Yellow,
-                Message = Game18NConstString.IsOnline,
-                ArgumentType = 1,
-                Game18NArguments = { visualEntity.Name }
-            };
-        }
-
-        yield return new FinfoPacket
-        {
-            FriendList = new List<FinfoSubPackets?>
-            {
-                new()
-                {
-                    CharacterId = visualEntity.VisualId,
-                    IsConnected = isConnected,
-                    CharacterName = visualEntity.Name
-                }
-            }
-        };
-    }
-
     public static void JoinGroup(this PlayerComponentBundle characterEntity, Group group)
     {
         characterEntity.Group = group;
