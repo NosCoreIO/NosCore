@@ -6,10 +6,12 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
@@ -20,6 +22,7 @@ using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -499,6 +502,45 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             SetupLanding(origin, target, MakeSkill(TargetHitType.SingleTargetHit));
 
             Assert.IsTrue(await _service.Hit(origin, target, new HitArguments { SkillId = 1 }));
+        }
+
+        [TestMethod]
+        public async Task AFallingMeteoriteMarksItselfThenHitsEveryoneAroundIt()
+        {
+            var meteorite = Monster(100);
+            var map = meteorite.MapInstance;
+            var near = await PlayerAsync(100);
+            var other = await PlayerAsync(100);
+            var skill = MakeSkill(TargetHitType.ZoneHit);
+            var dto = new SkillDto { SkillVNum = 1 };
+            _skillResolver.Setup(r => r.Describe(dto, It.IsAny<SpPartnerRank>())).Returns(skill);
+            _targetResolver.Setup(r => r.ResolveArea(meteorite, map, meteorite.PositionX, meteorite.PositionY, skill))
+                .Returns(new[] { near, other });
+            _hitQueue.Setup(q => q.EnqueueAsync(It.IsAny<HitRequest>()))
+                .ReturnsAsync(new HitOutcome(HitStatus.Landed, 50, SuPacketHitMode.SuccessAttack, false));
+            map.LastPackets.Clear();
+
+            Assert.IsTrue(await _service.StrikeAroundItselfAsync(meteorite, new HitArguments { Skill = dto }));
+
+            var mark = map.LastPackets.OfType<SuPacket>().First();
+            Assert.AreEqual(meteorite.VisualId, mark.VisualId);
+            Assert.AreEqual(meteorite.VisualId, mark.TargetId);
+            Assert.AreEqual(SuPacketHitMode.NoDamageFail, mark.HitMode);
+            Assert.AreEqual(0U, mark.Damage);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Target == near && h.IsPrimaryTarget)), Times.Once);
+            _hitQueue.Verify(q => q.EnqueueAsync(It.Is<HitRequest>(h => h.Target == other && !h.IsPrimaryTarget)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task AMeteoriteThatCannotAttackDoesNotFall()
+        {
+            var meteorite = Monster(100, noAttack: true);
+            var dto = new SkillDto { SkillVNum = 1 };
+            _skillResolver.Setup(r => r.Describe(dto, It.IsAny<SpPartnerRank>())).Returns(MakeSkill(TargetHitType.ZoneHit));
+
+            Assert.IsFalse(await _service.StrikeAroundItselfAsync(meteorite, new HitArguments { Skill = dto }));
+
+            _hitQueue.Verify(q => q.EnqueueAsync(It.IsAny<HitRequest>()), Times.Never);
         }
 
         private async Task<IAliveEntity> PlayerAsync(int hp)
