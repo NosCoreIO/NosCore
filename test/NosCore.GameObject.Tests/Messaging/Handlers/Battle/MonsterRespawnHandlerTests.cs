@@ -4,7 +4,12 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System.Collections.Generic;
 using System.Threading.Tasks;
+using NodaTime;
+using NosCore.Data.Dto;
+using NosCore.Data.StaticEntities;
+using NosCore.Tests.Shared;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -33,6 +38,33 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             await handler.Handle(new EntityDiedEvent(playerVictim, killer));
 
             aggro.Verify(a => a.Clear(It.IsAny<IAliveEntity>()), Times.Never);
+        }
+
+        [TestMethod]
+        public async Task AnNpcKilledOnABaseMapIsGivenItsRespawnTime()
+        {
+            var world = await TestWorld.CreateAsync();
+            var map = world.GetBaseMap(TestWorld.TestMapId);
+            map.LoadNpcs(new List<MapNpcDto> { new() { MapNpcId = 1, VNum = 1, MapX = 1, MapY = 1 } },
+                new NpcMonsterCatalog(new List<NpcMonsterDto> { new() { NpcMonsterVNum = 1, MaxHp = 10, RespawnTime = 50 } }));
+            var npc = map.GetNpcById(1).NotNull();
+            npc.IsAlive = false;
+
+            await world.Create<MonsterRespawnHandler>().Handle(new EntityDiedEvent(npc, world.SpawnMonster()));
+
+            Assert.AreEqual(world.Clock.GetCurrentInstant().Plus(Duration.FromSeconds(5)), npc.RespawnAt);
+        }
+
+        [TestMethod]
+        public async Task AnNpcPlacedWhileTheMapRunsStaysDown()
+        {
+            var world = await TestWorld.CreateAsync();
+            var npc = world.SpawnNpc();
+            npc.IsAlive = false;
+
+            await world.Create<MonsterRespawnHandler>().Handle(new EntityDiedEvent(npc, world.SpawnMonster()));
+
+            Assert.IsNull(npc.RespawnAt);
         }
     }
 }

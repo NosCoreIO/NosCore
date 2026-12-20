@@ -10,6 +10,7 @@ using JetBrains.Annotations;
 using NodaTime;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 
@@ -18,29 +19,41 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     // Monster kills are driven by the closing SuPacket (alive=0, hp%=0) — the client
     // plays the death animation from that alone and auto-despawns the sprite. Sending
     // an OutPacket here would cut the animation short, so we only clear aggro and
-    // stamp the monster's respawn time; the map's life loop revives it once that passes.
+    // stamp the respawn time; the map's life loop revives the monster or NPC once that passes.
     [UsedImplicitly]
     public sealed class MonsterRespawnHandler(IAggroService aggroService, IClock clock)
     {
         [UsedImplicitly]
         public Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Victim is not MonsterComponentBundle monster) return Task.CompletedTask;
-            if (monster.NpcMonster == null) return Task.CompletedTask;
-            if (monster.MapInstance == null) return Task.CompletedTask;
-
-            aggroService.Clear(monster);
-            if (!monster.Respawns) return Task.CompletedTask;
-
-            // Instance monsters are placed by the instance's script and stay dead.
-            if (monster.MapInstance.MapInstanceType is MapInstanceType.TimeSpaceInstance or MapInstanceType.RaidInstance
-                or MapInstanceType.Act4Instance)
+            switch (evt.Victim)
             {
-                return Task.CompletedTask;
+                case MonsterComponentBundle monster:
+                    Schedule(monster, monster.Respawns, at => monster.RespawnAt = at);
+                    break;
+                case NpcComponentBundle npc:
+                    Schedule(npc, npc.Respawns, at => npc.RespawnAt = at);
+                    break;
             }
 
-            monster.RespawnAt = clock.GetCurrentInstant().Plus(RespawnTiming.For(monster.NpcMonster));
             return Task.CompletedTask;
+        }
+
+        private void Schedule(INonPlayableEntity entity, bool respawns, Action<Instant> setRespawnAt)
+        {
+            if (entity.NpcMonster == null || entity.MapInstance == null) return;
+
+            aggroService.Clear(entity);
+            if (!respawns) return;
+
+            // Instance monsters and NPCs are placed by the instance's script and stay dead.
+            if (entity.MapInstance.MapInstanceType is MapInstanceType.TimeSpaceInstance or MapInstanceType.RaidInstance
+                or MapInstanceType.Act4Instance)
+            {
+                return;
+            }
+
+            setRespawnAt(clock.GetCurrentInstant().Plus(RespawnTiming.For(entity.NpcMonster)));
         }
     }
 }
