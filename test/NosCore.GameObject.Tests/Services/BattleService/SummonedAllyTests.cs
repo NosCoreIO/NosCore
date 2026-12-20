@@ -9,13 +9,11 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
-using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
@@ -35,7 +33,6 @@ using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
-using NosCore.Shared.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -430,11 +427,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private Task TheMonsterTakesItsTurn() => Ai().TickAsync(_enemy);
 
-        private MonsterAi Ai() => new(_battle.Object, World.Create<AggroService>(),
-            World.Create<GameObject.Services.PathfindingService.PathfindingService>(), World.SessionRegistry,
-            World.DistanceCalculator, World.Create<INpcCombatCatalog>(), new Mock<IRandomProvider>().Object,
-            new Mock<IMonsterChatterService>().Object, World.Clock, new GameObject.Services.SkillService.SkillCatalog([]),
-            World.Create<BuffService>(), NullLogger<MonsterAi>.Instance, TestLocalizers.Log);
+        private MonsterAi Ai()
+        {
+            World.Inject(_battle.Object);
+            World.UseReal<IAggroService, AggroService>()
+                .UseReal<IBuffService, BuffService>()
+                .UseReal<GameObject.Services.PathfindingService.IPathfindingService, GameObject.Services.PathfindingService.PathfindingService>();
+            World.Inject(new Mock<IMonsterChatterService>().Object);
+            return World.Create<MonsterAi>();
+        }
 
         private async Task TheAllyDeals_DamageToTheMonster(int damage)
         {
