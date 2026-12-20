@@ -52,7 +52,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Action<Character> RaidLevel => c => c.Level = WorldData.RaidLevel;
 
-        private static Action<Character> GlacerusLevel => c => c.Level = WorldData.GlacerusLevel;
+        // A level 80 character starts on a few hundred HP, which one blow from the boss takes when it strikes first.
+        private static Action<Character> GlacerusLevel => c =>
+        {
+            c.Level = WorldData.GlacerusLevel;
+            c.Hp = 999999;
+        };
 
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
