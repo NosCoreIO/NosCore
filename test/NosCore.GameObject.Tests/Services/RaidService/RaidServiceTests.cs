@@ -61,6 +61,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private const short Box = 1013;
         private const short Certificate = 1015;
         private const short HardcoreSeal = 1016;
+        private const short Amulet = 1017;
         private const short Boss = 282;
         // Leaving clears the leader with an explicit -1, not an empty field.
         private const long NoLeader = -1;
@@ -79,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         {
             private readonly int _room;
 
-            public Raid(bool inAct6 = false, bool raidfPackets = true)
+            public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -94,6 +95,11 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .WithReputation(ReputationWon)
                     .WithRaidHudValue(HudValue)
                     .WithBoss(Boss);
+                if (needsAmulet)
+                {
+                    builder.RequiringWornAmulet(Amulet, Game18NConstString.GlacerusAmuletNeeded);
+                }
+
                 Definition = (inAct6 ? builder.InAct6(raidfPackets) : builder).Build();
             }
 
@@ -511,6 +517,56 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .WhenAsync(TheLeaderStartsAsync)
                 .Then(TheRaidHasNotStarted)
                 .And(TheLeaderWasTold_, Game18NConstString.LevelDoesNotMatch)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWithoutTheAmuletCannotOpenTheRaid()
+        {
+            await new Spec("A raid that needs a worn amulet is not opened by a player without it, and the seal is kept")
+                .Given(TheRaidNeedsTheAmulet)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_HasNoRaid, 0)
+                .And(Player_WasToldTheAmuletIsNeeded, 0)
+                .And(TheSealIsKept)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWearingTheAmuletOpensTheRaid()
+        {
+            await new Spec("A player wearing the raid's amulet opens it with the seal")
+                .Given(TheRaidNeedsTheAmulet)
+                .And(Player_WearsTheAmulet, 0)
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_LeadsTheTeam, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerWithoutTheAmuletCannotJoin()
+        {
+            await new Spec("A player without the raid's amulet is refused when joining the team")
+                .Given(TheRaidNeedsTheAmulet)
+                .And(Player_WearsTheAmulet, 0)
+                .WhenAsync(ATeamOf_Async, 2)
+                .Then(Player_IsNotInTheTeam, 1)
+                .And(Player_WasToldTheAmuletIsNeeded, 1)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberWhoTookOffTheAmuletHoldsTheStart()
+        {
+            await new Spec("The raid does not start while a member no longer wears its amulet, and that member is told")
+                .Given(TheRaidNeedsTheAmulet)
+                .And(Player_WearsTheAmulet, 0)
+                .And(Player_WearsTheAmulet, 1)
+                .AndAsync(ATeamOf_Async, 2)
+                .And(Player_TakesOffTheAmulet, 1)
+                .WhenAsync(TheLeaderStartsAsync)
+                .Then(TheRaidHasNotStarted)
+                .And(Player_WasToldTheAmuletIsNeeded, 1)
                 .ExecuteAsync();
         }
 
@@ -1763,6 +1819,35 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             Assert.IsNotNull(team.Raid);
             Assert.AreEqual(_players[player].Character.CharacterId, team.Leader?.VisualId);
         }
+
+        private void TheRaidNeedsTheAmulet()
+        {
+            _raid = new Raid(needsAmulet: true);
+            World.ItemList.Add(new NosCore.GameObject.Services.ItemGenerationService.Item.Item
+            {
+                Type = NoscorePocketType.Equipment, VNum = Amulet, ItemType = ItemType.Jewelery, EquipmentSlot = EquipmentType.Amulet
+            });
+        }
+
+        private void Player_WearsTheAmulet(int player)
+        {
+            var character = _players[player].Character;
+            var amulet = character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.GenerateItemProvider().Create(Amulet, 1), character.CharacterId)).NotNull().First();
+            amulet.Type = NoscorePocketType.Wear;
+            amulet.Slot = (short)EquipmentType.Amulet;
+        }
+
+        private void Player_TakesOffTheAmulet(int player) =>
+            _players[player].Character.InventoryService.DeleteFromTypeAndSlot(NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+
+        private void Player_WasToldTheAmuletIsNeeded(int player) =>
+            Assert.IsTrue(_players[player].LastPackets.OfType<MsgiPacket>().Any(s => s.Message == Game18NConstString.GlacerusAmuletNeeded));
+
+        private void Player_HasNoRaid(int player) => Assert.IsNull(_players[player].Character.Group.Raid);
+
+        private void TheSealIsKept() =>
+            Assert.AreEqual(1, Leader.Character.InventoryService.CountItem(Seal));
 
         private void TheSealIsUsedUp() =>
             Assert.AreEqual(0, Leader.Character.InventoryService.CountItem(Seal));

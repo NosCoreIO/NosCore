@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using System.Collections.Generic;
 
 namespace NosCore.Instances.Abstractions
@@ -45,6 +46,7 @@ namespace NosCore.Instances.Abstractions
         private bool _isAct6;
         private bool _announcesProtectedNpcFall;
         private bool _usesRaidfPackets;
+        private WornRequirement? _requiredWorn;
 
         public static InstanceDefinitionBuilder Named(short id, string label, string title)
         {
@@ -107,6 +109,13 @@ namespace NosCore.Instances.Abstractions
         public InstanceDefinitionBuilder Requiring(short vNum, short amount)
         {
             _required.Add(new InstanceGift(vNum, amount));
+            return this;
+        }
+
+        // Every member must wear this amulet to take part; refusal is the line a player without it is shown.
+        public InstanceDefinitionBuilder RequiringWornAmulet(short vNum, Game18NConstString refusal)
+        {
+            _requiredWorn = new WornRequirement(vNum, refusal);
             return this;
         }
 
@@ -264,6 +273,7 @@ namespace NosCore.Instances.Abstractions
                 MoreStarts = [.. _moreStarts],
                 RequiredItems = [.. _required],
                 RequiredTimeSpaces = [.. _requiredTimeSpaces],
+                RequiredWorn = _requiredWorn,
                 GiftItems = [.. _gifts],
                 ConsolationItems = [.. _consolations],
                 HelperItems = [.. _helperGifts],

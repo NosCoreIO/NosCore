@@ -1001,6 +1001,16 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Feed Premium Pet Food (2663) to a pet: its loyalty bar is full and its level does not change;
       with loyalty already full the food stays in the bag
 
+### Glacerus raid amulet
+
+- [ ] Without the Mystical Glacier Stone (4504) worn, use a Glacerus raid seal (5512): the client
+      says you cannot take part without the stone, no team opens and the seal stays in the bag
+- [ ] Wear the stone and use the seal: the team opens as usual
+- [ ] Invite a player who does not wear the stone and have them accept: they are told the same line
+      and do not join
+- [ ] With a two-player team that both wear the stone, have the member take it off, then start the
+      raid at the gate: it does not start and the member is told the line
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its
