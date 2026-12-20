@@ -9,7 +9,6 @@ using NosCore.Core.Observability;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.CharacterService.Parts;
@@ -52,7 +51,7 @@ namespace NosCore.GameObject.Services.SaveService
                 // Off a base map the saved position stays the last base-map one, so leaving an
                 // instance or a miniland after a relog still lands there. A player sent to another
                 // channel already holds the destination map and spot.
-                if (character.MapInstance is { MapInstanceType: MapInstanceType.BaseMapInstance } map
+                if (character.MapInstance is { Kind.IsOpenWorld: true } map
                     && map.Map.MapId == character.MapId)
                 {
                     character.MapX = character.PositionX;

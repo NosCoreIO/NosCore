@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.GameObject.Services.MapInstanceGenerationService.InstanceKinds;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.SpeedCalculationService;
@@ -96,7 +97,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             XpRate = 1;
             DropRate = 1;
             ShopAllowed = shopAllowed;
-            MapInstanceType = type;
+            Kind = InstanceKind.Of(type);
             Map = map;
             MapInstanceId = guid;
             Portals = new List<Portal>();
@@ -191,12 +192,15 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
 
         public Guid MapInstanceId { get; set; }
 
-        public MapInstanceType MapInstanceType { get; set; }
+        public InstanceKind Kind { get; private set; }
 
-        // Any map run as a time-space room is one, including ordinary maps a time-space borrows.
-        public MapType MapType => MapInstanceType == MapInstanceType.TimeSpaceInstance
-            ? MapType.TimeSpace
-            : Map.MapType;
+        public MapInstanceType MapInstanceType
+        {
+            get => Kind.Type;
+            set => Kind = InstanceKind.Of(value);
+        }
+
+        public MapType MapType => Kind.ShownMapType ?? Map.MapType;
 
         // Every player on the map may attack any player outside their group.
         public bool IsPvp { get; set; }

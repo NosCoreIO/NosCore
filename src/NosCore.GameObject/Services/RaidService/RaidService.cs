@@ -369,7 +369,7 @@ namespace NosCore.GameObject.Services.RaidService
         }
 
         private ScriptedInstance? Gate(PlayerComponentBundle character) =>
-            character.MapInstance.MapInstanceType == MapInstanceType.BaseMapInstance
+            character.MapInstance.Kind.IsOpenWorld
             && scriptedInstanceService.GetNear(character.MapInstance.Map.MapId, character.PositionX, character.PositionY) is
                 { Type: ScriptedInstanceType.Raid } gate
                 ? gate

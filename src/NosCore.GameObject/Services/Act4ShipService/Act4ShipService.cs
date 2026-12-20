@@ -85,7 +85,7 @@ namespace NosCore.GameObject.Services.Act4ShipService
         public async Task BoardAsync(ClientSession session)
         {
             var character = session.Character;
-            if (character.MapInstance?.MapInstanceType != MapInstanceType.BaseMapInstance || !character.IsAlive)
+            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive)
             {
                 return;
             }

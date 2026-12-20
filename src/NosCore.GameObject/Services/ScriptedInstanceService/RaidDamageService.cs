@@ -8,7 +8,6 @@ using System;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
-using NosCore.Data.Enumerations.Map;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
@@ -19,7 +18,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Landed(IAliveEntity origin, IAliveEntity target, int damage)
         {
             if (origin is PlayerComponentBundle player
-                && target is MonsterComponentBundle { MapInstance: { MapInstanceType: MapInstanceType.RaidInstance or MapInstanceType.InstantCombatInstance } map } monster
+                && target is MonsterComponentBundle { MapInstance: { Kind.CountsRunDamage: true } map } monster
                 && scriptedInstances.Value.GetRun(map.MapInstanceId) is { } raid)
             {
                 raid.MonsterDamaged(map.MapInstanceId, monster.VisualId, monster.MaxHp, player.CharacterId, damage);

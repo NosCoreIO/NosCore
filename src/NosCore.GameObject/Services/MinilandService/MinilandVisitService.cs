@@ -6,7 +6,6 @@
 
 using NodaTime;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.BlackListService;
@@ -118,7 +117,7 @@ public class MinilandVisitService(IInventoryService inventoryService, ISessionRe
         }
 
         // Only from the open world or another miniland: an instance has its own way out.
-        if (character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
+        if (!character.MapInstance.Kind.IsOpenWorld
             && minilandService.GetMinilandFromMapInstanceId(character.MapInstance.MapInstanceId) == null)
         {
             await visitor.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotBeUsedHere));

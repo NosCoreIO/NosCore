@@ -7,7 +7,6 @@
 using NosCore.Algorithm.DignityService;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
@@ -233,7 +232,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public Task EnterWithStoneAsync(ClientSession session, InventoryItemInstance stone)
         {
             var character = session.Character;
-            if (character.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance)
+            if (!character.MapInstance.Kind.IsOpenWorld)
             {
                 return RefuseAsync(session, Game18NConstString.CanNotBeUsedHere);
             }

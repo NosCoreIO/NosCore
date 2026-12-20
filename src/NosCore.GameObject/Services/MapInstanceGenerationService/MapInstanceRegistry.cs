@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.Map;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
@@ -20,7 +19,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             _mapInstances.TryGetValue(mapInstanceId, out var instance) ? instance : null;
 
         public MapInstance? GetBaseMapById(short mapId) =>
-            _mapInstances.Values.FirstOrDefault(s => s.Map.MapId == mapId && s.MapInstanceType == MapInstanceType.BaseMapInstance);
+            _mapInstances.Values.FirstOrDefault(s => s.Map.MapId == mapId && s.Kind.IsOpenWorld);
 
         public IEnumerable<MapInstance> GetAll() => _mapInstances.Values;
 

@@ -8,7 +8,6 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.Data.Enumerations.Battle;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BroadcastService;
@@ -23,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Act4
         [UsedImplicitly]
         public Task Handle(EntityDiedEvent evt)
         {
-            if (evt.Victim is not MonsterComponentBundle { MapInstance: { IsAct4: true, MapInstanceType: MapInstanceType.BaseMapInstance } } monster
+            if (evt.Victim is not MonsterComponentBundle { MapInstance: { IsAct4: true, Kind.IsOpenWorld: true } } monster
                 || monster.NpcMonster.Role == MonsterRole.FactionGuardian)
             {
                 return Task.CompletedTask;

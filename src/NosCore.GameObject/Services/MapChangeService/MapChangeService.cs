@@ -16,7 +16,6 @@ using NosCore.Core.Observability;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Components;
@@ -184,7 +183,7 @@ namespace NosCore.GameObject.Services.MapChangeService
 
                 var characterId = character.CharacterId;
 
-                if (newMapInstance.MapInstanceType == MapInstanceType.BaseMapInstance)
+                if (newMapInstance.Kind.IsOpenWorld)
                 {
                     character.MapId = newMapInstance.Map.MapId;
                     if ((mapX != null) && (mapY != null))
@@ -290,7 +289,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 await session.SendPacketAsync(character.GenerateMinipet());
                 await session.SendPacketsAsync(newMapInstance.MapDesignObjects.Values.Select(mp => mp.GenerateEffect()));
 
-                if (newMapInstance.MapInstanceType == MapInstanceType.BaseMapInstance)
+                if (newMapInstance.Kind.IsOpenWorld)
                 {
                     await session.SendPacketsAsync(scriptedInstanceService.GenerateWp(newMapInstance.Map.MapId, character.Level,
                         character.CompletedTimeSpaces ?? ImmutableHashSet<short>.Empty));

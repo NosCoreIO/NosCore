@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
 using System;
@@ -38,6 +37,6 @@ namespace NosCore.GameObject.Services.EventService
 
         // Players inside an instance are neither told nor asked.
         public static bool OnABaseMap(ClientSession session) => session.HasPlayerEntity
-            && session.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance;
+            && session.Character.MapInstance?.Kind.IsOpenWorld == true;
     }
 }

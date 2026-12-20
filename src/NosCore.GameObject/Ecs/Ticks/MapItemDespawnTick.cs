@@ -8,7 +8,6 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Systems;
 using NosCore.Networking;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
@@ -26,7 +25,7 @@ public sealed class MapItemDespawnTick : IMapTick
 
     public async Task TickAsync(MapInstance map, Instant now)
     {
-        if (map.MapInstanceType == MapInstanceType.TimeSpaceInstance)
+        if (!map.Kind.DespawnsDroppedItems)
         {
             return;
         }

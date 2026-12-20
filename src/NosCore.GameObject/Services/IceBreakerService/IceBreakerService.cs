@@ -137,7 +137,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
                 return;
             }
 
-            if (character.MapInstance?.MapInstanceType != MapInstanceType.BaseMapInstance || !character.IsAlive
+            if (character.MapInstance?.Kind.IsOpenWorld != true || !character.IsAlive
                 || mapInstance.Sessions.Count >= MaxPlayers)
             {
                 return;
@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             _signUpMap = mapInstance;
             foreach (var session in sessionRegistry.GetSessions(s => s.HasPlayerEntity
                          && s.Character.Level >= levelMinimum && s.Character.Level <= levelMaximum
-                         && s.Character.MapInstance?.MapInstanceType == MapInstanceType.BaseMapInstance))
+                         && s.Character.MapInstance?.Kind.IsOpenWorld == true))
             {
                 await session.SendPacketAsync(new QnamliPacket
                 {

@@ -134,7 +134,7 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         character.PreviousWalkY = character.PositionY;
         character.PositionX = x;
         character.PositionY = y;
-        if (character.MapInstance.MapInstanceType == MapInstanceType.BaseMapInstance)
+        if (character.MapInstance.Kind.IsOpenWorld)
         {
             character.MapX = x;
             character.MapY = y;
@@ -167,10 +167,8 @@ public sealed class MovementService(IHeuristic distanceCalculator, ILogger<Movem
         var character = session.Character;
         character.LastPortal = clock.GetCurrentInstant();
 
-        if ((mapInstanceAccessorService.GetMapInstance(portal.SourceMapInstanceId)?.MapInstanceType
-                != MapInstanceType.BaseMapInstance)
-            && (mapInstanceAccessorService.GetMapInstance(portal.DestinationMapInstanceId)?.MapInstanceType
-                == MapInstanceType.BaseMapInstance))
+        if ((mapInstanceAccessorService.GetMapInstance(portal.SourceMapInstanceId)?.Kind.IsOpenWorld != true)
+            && (mapInstanceAccessorService.GetMapInstance(portal.DestinationMapInstanceId)?.Kind.IsOpenWorld == true))
         {
             await mapChangeService.ChangeMapAsync(session, character.MapId, character.MapX, character.MapY);
         }

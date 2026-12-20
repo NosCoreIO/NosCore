@@ -12,7 +12,6 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
 using NosCore.GameObject.InterChannelCommunication.Hubs.ChannelHub;
 using NosCore.Data.Enumerations.I18N;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.SaveService;
@@ -60,7 +59,7 @@ namespace NosCore.GameObject.Services.ChannelService
 
         public async Task<bool> TryMoveToHostAsync(ClientSession clientSession, MapInstance map, short mapX, short mapY)
         {
-            if (map.MapInstanceType != MapInstanceType.BaseMapInstance
+            if (!map.Kind.IsOpenWorld
                 || await GetChannelHostingAsync(map.IsAct4) is not { } channel)
             {
                 return false;

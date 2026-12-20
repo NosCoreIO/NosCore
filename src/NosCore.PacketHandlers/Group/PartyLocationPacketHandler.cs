@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
@@ -40,7 +39,7 @@ namespace NosCore.PacketHandlers.Group
             {
                 var name = member.Name ?? string.Empty;
                 if (sessionRegistry.TryGetCharacter(s => s.VisualId == member.VisualId, out var target)
-                    && target.MapInstance.MapInstanceType == MapInstanceType.BaseMapInstance)
+                    && target.MapInstance.Kind.IsOpenWorld)
                 {
                     await session.SendPacketAsync(character.GenerateSayi2(SayColorType.Yellow, Game18NConstString.MapNo,
                         StringThenNumber, name, target.MapInstance.Map.MapId));

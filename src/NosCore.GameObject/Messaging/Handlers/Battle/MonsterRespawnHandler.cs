@@ -8,7 +8,6 @@ using System;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging.Events;
@@ -46,9 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             aggroService.Clear(entity);
             if (!respawns) return;
 
-            // Instance monsters and NPCs are placed by the instance's script and stay dead.
-            if (entity.MapInstance.MapInstanceType is MapInstanceType.TimeSpaceInstance or MapInstanceType.RaidInstance
-                or MapInstanceType.Act4Instance)
+            if (!entity.MapInstance.Kind.RespawnsMonsters)
             {
                 return;
             }

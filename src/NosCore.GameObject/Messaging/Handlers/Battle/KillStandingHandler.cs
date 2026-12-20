@@ -7,7 +7,6 @@
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.Algorithm.ReputationService;
-using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
@@ -34,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         {
             var player = evt.Character;
             var reputation = reputationService.GetMonsterKillReputation(evt.Monster.Level);
-            if (player.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance || reputation == 0
+            if (!player.MapInstance.Kind.IsOpenWorld || reputation == 0
                 || !await player.MayGainReputationAsync(penaltyService))
             {
                 return;
