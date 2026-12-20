@@ -51,9 +51,6 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             await buffService.ApplyOnceAsync(character, bCards);
         }
 
-        private static bool IsHarmful(BCardDto bCard) => bCard.Effect() is BCardEffect.HealingBurningAndCastingDecreaseHp
-            or BCardEffect.HealingBurningAndCastingDecreaseMp
-            or BCardEffect.RecoveryAndDamagePercentHpReduced
-            or BCardEffect.RecoveryAndDamagePercentMpReduced;
+        private static bool IsHarmful(BCardDto bCard) => BCardVitals.TryGet(bCard.Effect(), out var vital) && !vital.Gain;
     }
 }
