@@ -79,7 +79,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .Returns<MailDto>(mail =>
                 {
                     _savedMails.Add(mail);
-                    return Task.FromResult(mail);
+                    return Task.FromResult<MailDto?>(mail);
                 });
 
             var channels = new Mock<IChannelHub>();

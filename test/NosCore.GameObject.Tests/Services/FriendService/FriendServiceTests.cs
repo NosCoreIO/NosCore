@@ -359,7 +359,7 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 RelatedCharacterId = TargetCharacterId,
                 RelationType = CharacterRelationType.Friend
             };
-            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation1);
+            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation1).OrThrowAsync();
             FriendRelationId = inserted.CharacterRelationId;
 
             var relation2 = new CharacterRelationDto

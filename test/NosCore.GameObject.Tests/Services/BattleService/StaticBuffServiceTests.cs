@@ -53,7 +53,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             cards.Setup(c => c.GetCardBCards(BlessingCardId)).Returns(BlessingBCards);
             _buffs = World.Create<BuffService>();
             World.Inject<IBuffService>(_buffs);
-            _staticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance,
+            _staticBuffDao = new Dao<StaticBuff, StaticBuffDto, long>(NullLogger<Dao<StaticBuff, StaticBuffDto, long>>.Instance, TestLocalizers.DaoLog,
                 World.DbContextBuilder, EntityMapper.Instance);
             World.Inject(_staticBuffDao);
             _service = World.Create<StaticBuffService>();

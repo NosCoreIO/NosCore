@@ -49,11 +49,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             World = await TestWorld.CreateAsync();
             var context = World.DbContextBuilder;
-            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, context, EntityMapper.Instance);
+            _familyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyLogDao = new Dao<Database.Entities.FamilyLog, FamilyLogDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyLog, FamilyLogDto, long>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<Database.Entities.FamilyLog, FamilyLogDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _familyId = (await _familyDao.TryInsertOrUpdateAsync(new FamilyDto
             {
                 Name = "Testers", FamilyLevel = 1, MaxSize = 3, FamilyMessage = string.Empty

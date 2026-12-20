@@ -55,7 +55,7 @@ namespace NosCore.Parser.Tests
         private sealed class Database
         {
             private static IDao<TDto, TPk> Dao<TEntity, TDto, TPk>(Func<NosCoreContext> context) where TEntity : class where TPk : struct =>
-                new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, context, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
+                new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, TestLocalizers.DaoLog, context, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
 
             public Database()
             {

@@ -95,11 +95,11 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
             var context = World.DbContextBuilder;
             _itemInstanceDao = new Dao<DbItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _inventoryDao = new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(
-                NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _optionDao = new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, context, EntityMapper.Instance);
+                NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             _service = Create(new DaoTransactionScope(context), _inventoryDao);
         }
 

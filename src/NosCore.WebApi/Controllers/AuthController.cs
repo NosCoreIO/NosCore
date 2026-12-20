@@ -63,7 +63,11 @@ namespace NosCore.WebApi.Controllers
 
             account.Language = language;
 
-            account = await accountDao.TryInsertOrUpdateAsync(account);
+            if (await accountDao.TryInsertOrUpdateAsync(account) == null)
+            {
+                return Problem();
+            }
+
             var platformGameAccountId = Guid.NewGuid();
             var claims = new ClaimsIdentity(new[]
             {

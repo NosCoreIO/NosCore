@@ -121,8 +121,8 @@ namespace NosCore.GameObject.Services.LoginService
 
                         acc.Language = language;
 
-                        acc = await accountDao.TryInsertOrUpdateAsync(acc);
-                        if (servers.Count <= 0)
+                        var savedAccount = await accountDao.TryInsertOrUpdateAsync(acc);
+                        if (savedAccount == null || servers.Count <= 0)
                         {
                             await clientSession.SendPacketAsync(new FailcPacket
                             {

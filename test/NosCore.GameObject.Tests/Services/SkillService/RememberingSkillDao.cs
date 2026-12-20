@@ -21,19 +21,16 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
         public bool FailWrites { get; set; }
 
-        public Task<CharacterSkillDto> TryInsertOrUpdateAsync(CharacterSkillDto dto)
+        public Task<CharacterSkillDto?> TryInsertOrUpdateAsync(CharacterSkillDto dto)
         {
             if (FailWrites)
             {
-                // The store answers a failed write with null, though its signature does not say so.
-#nullable disable warnings
-                return Task.FromResult<CharacterSkillDto>(null);
-#nullable restore warnings
+                return Task.FromResult<CharacterSkillDto?>(null);
             }
 
             Rows.RemoveAll(r => r.Id == dto.Id);
             Rows.Add(dto);
-            return Task.FromResult(dto);
+            return Task.FromResult<CharacterSkillDto?>(dto);
         }
 
         public Task<bool> TryInsertOrUpdateAsync(IEnumerable<CharacterSkillDto> dtos)
