@@ -1089,6 +1089,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await SeedFishermanAsync(context);
             await context.SaveChangesAsync();
             await SeedCubyFieldAsync(context);
+            await PlayedRaids.SeedAsync(context);
         }
 
         // The Cuby field's other monsters stand in for themselves, unless the world already gives their vnum to another.
@@ -1097,7 +1098,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var seeded = context.Set<NpcMonster>().Select(m => m.NpcMonsterVNum).ToHashSet();
             foreach (var vnum in new short[] { 4, 7, 11, 13, 14, 17, 36, 37, 40, 45, 48, 82, 100, 103, 104, 208, 271, 340 }.Where(v => !seeded.Contains(v)))
             {
-                context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "field" + vnum, Level = 30, MaxHp = 100000 });
+                context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "field" + vnum, Level = 30, MaxHp = 1, NoticeRange = 0 });
             }
 
             await context.SaveChangesAsync();
@@ -1217,7 +1218,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new NpcMonster { NpcMonsterVNum = 2049, Name = "glacerus", Level = 90, MaxHp = 1 });
             foreach (short vnum in new short[] { 283, 167, 168, 169, 170 })
             {
-                context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "jelly" + vnum, Level = 30, MaxHp = 100000 });
+                context.Add(new NpcMonster { NpcMonsterVNum = vnum, Name = "jelly" + vnum, Level = 30, MaxHp = 1, NoticeRange = 0 });
             }
 
             await context.SaveChangesAsync();

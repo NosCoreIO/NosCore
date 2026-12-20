@@ -19,6 +19,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Packets.ServerPackets.Entities;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Movement;
 using NosCore.Packets.ServerPackets.Npcs;
@@ -33,8 +34,15 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     // Plays a time-space as a player who knows nothing of its script: it fights every monster it sees, uses every
     // object, answers every dialog and question, and tries each door it has not been through, the exit once the
     // run lets it. Time only moves when it moves the channel's clock, so a waiting room costs nothing.
-    public sealed class TimeSpacePlayer(TestClient client, int channel)
+    // A raid draws no room map, so there each map is a room, and the run is won when the boss banner shows. Its
+    // boss is left for last: the stand-in maps have no walls, so it could otherwise be reached before the tests
+    // and waves that lead to it, which the real maps keep it behind.
+    public sealed class TimeSpacePlayer(TestClient client, int channel, bool raid = false, short? boss = null)
     {
+        // How long the boss is left alone once seen, so that the timed waves and tests before it come first.
+        private static readonly TimeSpan BossDelay = TimeSpan.FromMinutes(5);
+        private TimeSpan? _bossSeen;
+
         private const int Stride = 4;
         private static readonly TimeSpan StrideTime = TimeSpan.FromMilliseconds(700);
         private static readonly TimeSpan PortalPause = TimeSpan.FromSeconds(4);
@@ -155,10 +163,13 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return true;
         }
 
-        public async Task<IPacket> PlayAsync(short stoneX, short stoneY, ISet<short> wantedDrops, TimeSpan limit, bool loserMode = false)
+        public Task<IPacket> PlayAsync(short stoneX, short stoneY, ISet<short> wantedDrops, TimeSpan limit, bool loserMode = false) =>
+            PlayAsync(loserMode ? new WreqPacket { Value = WreqPacketType.InstanceEntryLoserMode }
+                : new TreqPacket { X = stoneX, Y = stoneY, StartPress = true }, wantedDrops, limit);
+
+        public async Task<IPacket> PlayAsync(IPacket entry, ISet<short> wantedDrops, TimeSpan limit)
         {
-            await EnterAsync(loserMode ? new WreqPacket { Value = WreqPacketType.InstanceEntryLoserMode }
-                : new TreqPacket { X = stoneX, Y = stoneY, StartPress = true });
+            await EnterAsync(entry);
 
             var taken = new HashSet<((long, long), int)>();
             var edges = new Dictionary<((long, long), int), (long, long)>();
@@ -189,8 +200,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     continue;
                 }
 
-                var monster = _monsters.Values.Where(m => !_unreachable.Contains(m.VisualId))
-                    .OrderBy(m => Distance(m.PositionX, m.PositionY)).FirstOrDefault();
+                var bossDue = _elapsed - _bossSeen >= BossDelay;
+                var monster = _monsters.Values.Where(m => !_unreachable.Contains(m.VisualId) && (bossDue || !IsBoss(m)))
+                    .OrderBy(m => bossDue && IsBoss(m) ? 0 : 1).ThenBy(m => Distance(m.PositionX, m.PositionY)).FirstOrDefault();
                 if (monster != null)
                 {
                     if (!_retried.Contains(monster.VisualId))
@@ -260,6 +272,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     ?? Backtrack(open, edges, taken, doors);
                 if (door == null)
                 {
+
                     // A monster that walked off while being hit is worth another try once nothing else is left.
                     _retried.UnionWith(_unreachable);
                     _unreachable.Clear();
@@ -298,7 +311,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 var waited = Stopwatch.StartNew();
                 while (waited.Elapsed < TimeSpan.FromSeconds(3) && !client.Since(asked)
                     .SkipWhile(p => p is not AtPacket at || at.CharacterId != client.CharacterId)
-                    .Any(p => p is RsfpPacket) && !client.Since(asked).Any(p => p is DlgiPacket or ScorePacket or ScoreFailedPacket))
+                    .Any(p => raid || p is RsfpPacket) && !client.Since(asked).Any(p => p is DlgiPacket or ScorePacket or ScoreFailedPacket))
                 {
                     await Task.Delay(100);
                 }
@@ -324,6 +337,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
             return _end;
         }
+
+        private bool IsBoss(InPacket monster) => monster.VNum == boss?.ToString();
 
         private int Distance(short x, short y) => Math.Max(Math.Abs(x - _position.X), Math.Abs(y - _position.Y));
 
@@ -376,6 +391,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         _log.Add($"entered map {at.MapId} at {at.PositionX},{at.PositionY}");
                         _map = at.MapId;
                         _position = (at.PositionX, at.PositionY);
+                        if (raid)
+                        {
+                            _room = (at.MapId, 0);
+                        }
+
                         _monsters.Clear();
                         _unreachable.Clear();
                         _retried.Clear();
@@ -383,7 +403,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         _drops.Clear();
                         _portals.Clear();
                         break;
-                    case RsfpPacket room:
+                    case RsfpPacket room when !raid:
                         _log.Add($"room {room.MapX},{room.MapY}");
                         _room = (room.MapX, room.MapY);
                         break;
@@ -392,6 +412,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         break;
                     case InPacket seen when seen.VisualType == VisualType.Monster:
                         _monsters[seen.VisualId] = seen;
+                        _bossSeen ??= IsBoss(seen) ? _elapsed : null;
                         break;
                     case InPacket seen when seen.VisualType == VisualType.Object:
                         _objects[seen.VisualId] = seen;
@@ -427,6 +448,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         _questions.Add(question);
                         break;
                     case ScorePacket or ScoreFailedPacket:
+                    case RaidbfPacket { Type: RaidBannerType.BossDefeated }:
                         _end ??= received[_read];
                         break;
                 }
