@@ -19,6 +19,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking.SessionGroup;
@@ -62,10 +63,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public override void OnFirstEnter(IInstanceRun run) => run.StartClock(TimeSpan.FromSeconds(60));
         }
 
+        private const short SeedOfPower = 1012;
+
         private sealed class RoomScript : InstanceScript
         {
             public RoomScript() =>
-                Definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithRoom(2004, out _).WithLives(2).Build();
+                Definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithRoom(2004, out _).WithLives(2).Requiring(SeedOfPower, 2).Build();
         }
 
         private sealed class KeyScript : TimeSpaceScript
@@ -83,6 +86,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _instances = World.Freeze<Mock<IScriptedInstanceService>>();
+            World.UseReal<IItemDeliveryService, ItemDeliveryService>();
             _mapChange = new Mock<IMapChangeService>();
             _bus = new Mock<IGameEventDispatcher>();
             World.Inject(new Lazy<IMapChangeService>(_mapChange.Object));
@@ -287,6 +291,29 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .AndAsync(ThePlayerConfirmsTheStart)
                 .WhenAsync(ThePlayerLeaves)
                 .Then(ThePlayerShouldHave_Dignity, (short)-12)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingAtTheStartingPointGivesTheEntryItemsBack()
+        {
+            await new Spec("Leaving before the start question is answered gives back the Seeds of Power the entry took")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldCarry_Seeds, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingAfterTheStartKeepsTheEntryItems()
+        {
+            await new Spec("Leaving once the start was confirmed gives nothing back")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .AndAsync(TheRunHasStarted)
+                .AndAsync(ThePlayerConfirmsTheStart)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldCarry_Seeds, 0)
                 .ExecuteAsync();
         }
 
@@ -523,6 +550,9 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         private Task TheRunHasStarted() => _run.StartAsync();
 
         private Task ATimeSpaceWithRooms() => ATimeSpaceRunOf_(new RoomScript());
+
+        private void ThePlayerShouldCarry_Seeds(int amount) =>
+            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(SeedOfPower));
 
         private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
 
