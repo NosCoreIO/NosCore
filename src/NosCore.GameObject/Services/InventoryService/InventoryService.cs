@@ -51,6 +51,40 @@ namespace NosCore.GameObject.Services.InventoryService
             _ => 0,
         });
 
+        public InventoryItemInstance?[] LoadWornBySlot()
+        {
+            var worn = new InventoryItemInstance?[GetMaxSlots(NoscorePocketType.Wear)];
+            List<short>? shared = null;
+            lock (_gate)
+            {
+                foreach (var (_, item) in this)
+                {
+                    if (item.Type != NoscorePocketType.Wear || item.Slot < 0 || item.Slot >= worn.Length)
+                    {
+                        continue;
+                    }
+
+                    if (worn[item.Slot] != null)
+                    {
+                        (shared ??= []).Add(item.Slot);
+                    }
+
+                    worn[item.Slot] = item;
+                }
+            }
+
+            if (shared != null)
+            {
+                foreach (var slot in shared)
+                {
+                    worn[slot] = null;
+                    logger.LogError(logLanguage[LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS], slot, NoscorePocketType.Wear);
+                }
+            }
+
+            return worn;
+        }
+
         public InventoryItemInstance? LoadBySlotAndType(short slot, NoscorePocketType type)
         {
             // Gear stats read every worn slot on each hit, so this walks the pocket without LINQ.

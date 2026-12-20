@@ -42,6 +42,10 @@ namespace NosCore.GameObject.Services.InventoryService
         InventoryItemInstance? LoadByItemInstanceId(Guid id);
         InventoryItemInstance? LoadBySlotAndType(short slot, NoscorePocketType type);
 
+        // Every worn piece in one pass, indexed by equipment slot; a slot holding several items reads as empty,
+        // as it does through LoadBySlotAndType.
+        InventoryItemInstance?[] LoadWornBySlot();
+
         InventoryItemInstance? MoveInPocket(short sourceSlot, NoscorePocketType sourceType,
             NoscorePocketType targetType);
 
