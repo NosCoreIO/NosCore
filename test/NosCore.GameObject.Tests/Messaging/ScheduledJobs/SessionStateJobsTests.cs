@@ -68,6 +68,26 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         }
 
         [TestMethod]
+        public async Task PeriodicSaveSkipsASessionHandedToAnotherChannel()
+        {
+            await new Spec("Periodic save skips a session handed to another channel")
+                .GivenAsync(TheSessionIsHandedToAnotherChannel)
+                .WhenAsync(ThePeriodicSaveRunsToTheEnd)
+                .Then(NothingShouldBeSavedYet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PeriodicSaveSkipsASessionOnTheCharacterScreen()
+        {
+            await new Spec("Periodic save skips a session on the character screen")
+                .Given(TheSessionIsOnTheCharacterScreen)
+                .WhenAsync(ThePeriodicSaveRunsToTheEnd)
+                .Then(NothingShouldBeSavedYet)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task DisconnectSaveWaitsForThePacketInProgress()
         {
             await new Spec("Disconnect save waits for the packet in progress")
@@ -108,6 +128,16 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         {
             var handler = World.Create<SaveAllSessionsHandler>();
             Job = handler.Handle(new SaveAllSessionsMessage());
+        }
+
+        private Task TheSessionIsHandedToAnotherChannel() => Session.HandOverAsync();
+
+        private void TheSessionIsOnTheCharacterScreen() => Session.ClearPlayerEntity();
+
+        private Task ThePeriodicSaveRunsToTheEnd()
+        {
+            ThePeriodicSaveRuns();
+            return Job.WaitAsync(TimeSpan.FromSeconds(5));
         }
 
         private void TheSessionDisconnects()
