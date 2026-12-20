@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         // Official runs hold the clock while a talk is open, but one left open past about 30 s let it run on.
         private static readonly Duration TalkPauseLimit = Duration.FromSeconds(30);
 
-        private void PauseClock()
+        internal void PauseClock()
         {
             if (_clockEndsAt == null || _clockPausedAt != null || EndState != null)
             {
