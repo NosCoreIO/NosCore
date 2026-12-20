@@ -4,7 +4,6 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
-using NosCore.GameObject.Mapping;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using NodaTime;
@@ -23,7 +22,7 @@ using NosCore.GameObject.Ecs.Components;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
-using NosCore.GameObject.Services.FamilyService;
+using NosCore.GameObject.Services.CharacterService.Parts;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -35,31 +34,23 @@ using NosCore.Shared.I18N;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
-using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.CharacterService
 {
-    public class CharacterLoadService(ILoggerFactory loggerFactory, IItemGenerationService itemProvider,
-            IMapInstanceAccessorService mapInstanceAccessorService, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
-            IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IDao<StaticBonusDto, long> staticBonusDao,
-            IDao<QuicklistEntryDto, Guid> quickListEntriesDao, IDao<TitleDto, Guid> titleDao,
-            IDao<CharacterQuestDto, Guid> characterQuestDao,
-            IDao<CharacterQuestObjectiveDto, Guid> characterQuestObjectiveDao,
-            IDao<RespawnDto, long> respawnDao,
-            IDao<CompletedTimeSpaceDto, Guid> completedTimeSpaceDao,
-            IDao<ScriptDto, Guid> scriptDao, IQuestCatalog questCatalog,
+    public class CharacterLoadService(ILoggerFactory loggerFactory,
+            IMapInstanceAccessorService mapInstanceAccessorService, IDao<ScriptDto, Guid> scriptDao,
             IOptions<WorldConfiguration> configuration, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IItemCatalog itemCatalog, IHpService hpService, IMpService mpService, ISpeedService speedService,
             IVitalityService vitalityService, ISessionGroupFactory sessionGroupFactory,
-            IMateService mateService, IFamilyService familyService, IStaticBuffService staticBuffService,
-            LadderCatalog ladders)
+            IEnumerable<ICharacterPart> parts, LadderCatalog ladders)
         : ICharacterLoadService
     {
+        private readonly ICharacterPart[] _parts = parts.OrderBy(p => p.Order).ToArray();
+
         public async Task<PlayerComponentBundle> LoadAsync(ClientSession session, CharacterDto character)
         {
-            var characterId = character.CharacterId;
             if (mapInstanceAccessorService.GetArenaById(character.MapId)?.Portals.FirstOrDefault() is { } arenaExit)
             {
                 character.MapId = arenaExit.DestinationMapId;
@@ -73,17 +64,8 @@ namespace NosCore.GameObject.Services.CharacterService
                 ? await scriptDao.FirstOrDefaultAsync(s => s.Id == character.CurrentScriptId)
                 : null;
 
-            var inventories = inventoryItemInstanceDao
-                .Where(s => s.CharacterId == characterId)
-                ?.ToList() ?? new List<InventoryItemInstanceDto>();
-            var ids = inventories.Select(o => o.ItemInstanceId).ToList();
-            var itemInstances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>().ToList();
-
             var inventoryService = new InventoryService.InventoryService(itemCatalog, configuration, loggerFactory.CreateLogger<InventoryService.InventoryService>(), logLanguage,
                 () => session.Character.StaticBonusList);
-            inventories.ForEach(k => inventoryService[k.ItemInstanceId] =
-                InventoryItemInstance.Create(itemProvider.Convert(itemInstances.First(s => s.Id == k.ItemInstanceId)),
-                    characterId, k));
 
             var world = mapInstance.EcsWorld;
             var playerEntity = world.CreatePlayer(new PlayerSpawn(
@@ -125,6 +107,11 @@ namespace NosCore.GameObject.Services.CharacterService
             var player = session.Character;
             group.JoinGroup(player);
 
+            foreach (var part in _parts.Where(p => p.Order < 0))
+            {
+                await part.LoadAsync(player);
+            }
+
             vitalityService.Refresh(player);
             if (player.Hp > player.MaxHp)
             {
@@ -136,65 +123,12 @@ namespace NosCore.GameObject.Services.CharacterService
                 player.Mp = player.MaxMp;
             }
 
-            LoadQuests(player);
-            player.QuicklistEntries = quickListEntriesDao
-                .Where(s => s.CharacterId == characterId)?.ToList() ?? new List<QuicklistEntryDto>();
-            player.StaticBonusList = staticBonusDao
-                .Where(s => s.CharacterId == characterId)?.ToList() ?? new List<StaticBonusDto>();
-            player.Titles = titleDao
-                .Where(s => s.CharacterId == characterId)?.ToList() ?? new List<TitleDto>();
-            player.Respawns = respawnDao
-                .Where(s => s.CharacterId == characterId)?.ToList() ?? new List<RespawnDto>();
-            player.CompletedTimeSpaces = completedTimeSpaceDao
-                .Where(s => s.CharacterId == characterId)?.Select(s => s.TimeSpaceId).ToImmutableHashSet();
-            staticBuffService.Load(player);
-
-            foreach (var mate in await mateService.LoadAsync(characterId))
+            foreach (var part in _parts.Where(p => p.Order >= 0))
             {
-                player.Mates[mate.MateTransportId] = mate;
-            }
-
-            player.Family = await familyService.GetFamilyAsync(characterId);
-            if (player.FamilyFactionToFollow(joined: false) is { } faction)
-            {
-                player.SetFaction(faction);
+                await part.LoadAsync(player);
             }
 
             return player;
-        }
-
-        private void LoadQuests(PlayerComponentBundle player)
-        {
-            var characterId = player.CharacterId;
-            var daoQuests = (characterQuestDao
-                .Where(s => s.CharacterId == characterId) ?? new List<CharacterQuestDto>()).ToList();
-            var daoQuestIds = daoQuests.Select(q => q.Id).ToHashSet();
-            var daoObjectives = characterQuestObjectiveDao
-                .Where(o => daoQuestIds.Contains(o.CharacterQuestId))?.ToList()
-                ?? new List<CharacterQuestObjectiveDto>();
-            player.Quests = new ConcurrentDictionary<Guid, CharacterQuest>(daoQuests.ToDictionary(x => x.Id, x =>
-                {
-                    var quest = new Quest { QuestObjectives = questCatalog.GetObjectives(x.QuestId).ToList() };
-                    GameObjectMapper.CopyTo(questCatalog.GetQuest(x.QuestId)
-                        ?? throw new InvalidOperationException(logLanguage[LogLanguageKey.QUEST_NOT_FOUND]), quest);
-                    var charquest = new CharacterQuest { Quest = quest };
-                    GameObjectMapper.CopyTo(x, charquest);
-                    foreach (var progress in daoObjectives.Where(o => o.CharacterQuestId == charquest.Id))
-                    {
-                        charquest.ObjectiveProgress[progress.QuestObjectiveId] = progress.Count;
-                        if (progress.RolledAmount is { } rolled)
-                        {
-                            charquest.RolledAmounts[progress.QuestObjectiveId] = rolled;
-                        }
-                    }
-                    return charquest;
-                }));
-            var slotted = new List<CharacterQuest>();
-            foreach (var open in player.Quests.Values.Where(q => q.CompletedOn == null).OrderBy(q => q.QuestId))
-            {
-                open.Slot = CharacterQuest.FreeSlot(slotted, open.Quest.IsSecondary);
-                slotted.Add(open);
-            }
         }
     }
 }

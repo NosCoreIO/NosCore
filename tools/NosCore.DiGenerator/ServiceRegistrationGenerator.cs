@@ -21,6 +21,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string QuestTypeHandler = "NosCore.GameObject.Services.QuestService.IQuestTypeHandler";
     private const string UpgradeOperation = "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation";
     private const string WorldEntryStep = "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep";
+    private const string CharacterPart = "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart";
     private const string HubClientSuffix = "HubClient";
     private const string AlgorithmAnchor = "NosCore.Algorithm.ExperienceService.IExperienceService";
 
@@ -69,6 +70,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var questHandler = compilation.GetTypeByMetadataName(QuestTypeHandler);
         var upgradeOperation = compilation.GetTypeByMetadataName(UpgradeOperation);
         var worldEntryStep = compilation.GetTypeByMetadataName(WorldEntryStep);
+        var characterPart = compilation.GetTypeByMetadataName(CharacterPart);
 
         var registrations = new List<Registration>();
         var diagnostics = new List<DiagnosticInfo>();
@@ -138,6 +140,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (worldEntryStep is not null && Implements(type, worldEntryStep))
             {
                 registrations.Add(new Registration(Display(worldEntryStep), Display(type), Lifetime.Transient));
+            }
+
+            if (characterPart is not null && Implements(type, characterPart))
+            {
+                registrations.Add(new Registration(Display(characterPart), Display(type), Lifetime.Transient));
             }
 
             if (!matchesSuffix)

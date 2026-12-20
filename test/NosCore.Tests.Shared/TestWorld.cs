@@ -7,6 +7,7 @@
 using NosCore.Database.Mapping;
 using NosCore.Data.Enumerations.Interaction;
 using AutoFixture;
+using AutoFixture.Kernel;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -197,6 +198,13 @@ namespace NosCore.Tests.Shared
             // One instance, as on a channel, so a penalty given by a command is seen by the next reward.
             Fixture.Inject<GameObject.Services.PenaltyService.IPenaltyService>(Fixture.Create<GameObject.Services.PenaltyService.PenaltyService>());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterLoadService, GameObject.Services.CharacterService.CharacterLoadService>();
+            // Every stored piece of a character, built when asked for so a DAO frozen later still reaches it.
+            Fixture.Register<IEnumerable<GameObject.Services.CharacterService.Parts.ICharacterPart>>(() =>
+                typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.CharacterService.Parts.ICharacterPart)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
