@@ -134,6 +134,8 @@ several times.
 - [ ] A quest with several objectives lists each objective once in the quest window
 - [ ] With all five main quest slots taken, take another main quest from an NPC: the chat and
       the centre of the screen say "You cannot accept any more quests." and the quest window is unchanged
+- [ ] Take Priestess Serizad's daily quest (5514), meet its goal without claiming the reward, then press
+      "Daily Quest" and "Yes, I understand." again: the quest window still holds one copy of it
 
 ### Story chapter deliveries and rewards
 
