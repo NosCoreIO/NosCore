@@ -172,7 +172,13 @@ public readonly record struct CombatStats(
     // Type 70 subtypes 4 and 5: damage and critical chance added to one skill of this entity.
     IReadOnlyList<SkillBonus>? SkillBonuses = null,
     // Type 96 subtype 2: each roll that lands adds Percent points to the worn fairy's element for that hit.
-    IReadOnlyList<ChanceDamage>? FairyElementChance = null);
+    IReadOnlyList<ChanceDamage>? FairyElementChance = null,
+    // Share of its maximum HP this entity has left, read by type 132 subtype 1 on the attacker.
+    int HpPercent = 100,
+    IReadOnlyList<LowHpTargetDamage>? LowHpTargetDamage = null);
+
+// Type 132 subtype 1: Percent added to hits on a target with less than HpPercent of its HP.
+public readonly record struct LowHpTargetDamage(int HpPercent, int Percent);
 
 public readonly record struct SkillBonus(short SkillVnum, int DamagePercent, int CriticalChance);
 
@@ -209,6 +215,14 @@ public readonly record struct RaceAttack(MonsterRace Race, byte RaceType, int Va
     };
 
     public bool Matches(MonsterRace race, byte raceType) => Race == race && RaceType == raceType;
+
+    // Type 24 subtype 2: critical chance added to hits on one race, carried by a skill.
+    public static RaceAttack? CriticalFromBCard(BCardDto card) => card.Effect() switch
+    {
+        BCardEffect.SpecialisationBuffResistanceIncreaseCriticalAgainst => FromCard(card.FirstData, card.SecondData),
+        BCardEffect.SpecialisationBuffResistanceReduceCriticalAgainst => FromCard(card.FirstData, -card.SecondData),
+        _ => null,
+    };
 }
 
 // Percent added to hits on monsters of a race, or of one subtype of it when RaceType is set.
@@ -217,6 +231,7 @@ public readonly record struct RaceDamage(MonsterRace Race, byte? RaceType, int P
     public bool Matches(MonsterRace race, byte raceType) =>
         Race == race && (RaceType == null || RaceType == raceType);
 
+    // Type 71 subtype 1 names the race as Race * 10 + RaceType; type 50 subtype 4 names the high-level dragon.
     // Types 99 and 100 name one subtype each: low-level plants, animals and monsters, Kovolts and Catsies, the angel,
     // the demon among the people, and the low-level undead and spirit.
     public static RaceDamage? FromBCard(BCardDto card) => card.Effect() switch
@@ -239,6 +254,9 @@ public readonly record struct RaceDamage(MonsterRace Race, byte? RaceType, int P
         BCardEffect.DecreaseDamageToDemon => new(MonsterRace.People, 3, -card.FirstData),
         BCardEffect.IncreaseDamageToLowLevelUndead => new(MonsterRace.Undead, 0, card.FirstData),
         BCardEffect.DecreaseDamageToLowLevelUndead => new(MonsterRace.Undead, 0, -card.FirstData),
+        BCardEffect.LeonaPassiveSkillIncreaseDamageAgainst =>
+            new((MonsterRace)(card.FirstData / 10), (byte)(card.FirstData % 10), card.SecondData),
+        BCardEffect.HugeSnowmanHighLevelDragonDamageIncreased => new(MonsterRace.HighLevel, (byte)MonsterRaceType.Dragon, card.FirstData),
         _ => null,
     };
 }
