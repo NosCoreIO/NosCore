@@ -5,6 +5,7 @@
 //
 
 using System.Collections.Generic;
+using NosCore.Data.Enumerations.Map;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -236,6 +237,43 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             Assert.IsFalse(_counted);
             Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<CtPacket>().Any());
+        }
+
+        [TestMethod]
+        [DataRow(MapInstanceType.RaidInstance)]
+        [DataRow(MapInstanceType.ArenaInstance)]
+        [DataRow(MapInstanceType.Act4Instance)]
+        [DataRow(MapInstanceType.IceBreakerInstance)]
+        public async Task NothingIsCaughtOutsideTheOpenMapsAndTimeSpaces(MapInstanceType type)
+        {
+            _session.Character.MapInstance.MapInstanceType = type;
+
+            await Catching();
+
+            Assert.IsNull(Caught);
+            Assert.AreEqual(Game18NConstString.CanNotCaptureHere, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+            Assert.IsTrue(_monster.IsAlive);
+        }
+
+        [TestMethod]
+        public async Task NothingIsCaughtInGlacernon()
+        {
+            _session.Character.MapInstance.IsAct4 = true;
+
+            await Catching();
+
+            Assert.IsNull(Caught);
+            Assert.AreEqual(Game18NConstString.CanNotCaptureHere, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task AMonsterIsCaughtInATimeSpace()
+        {
+            _session.Character.MapInstance.MapInstanceType = MapInstanceType.TimeSpaceInstance;
+
+            await Catching();
+
+            Assert.IsNotNull(Caught);
         }
 
         [TestMethod]

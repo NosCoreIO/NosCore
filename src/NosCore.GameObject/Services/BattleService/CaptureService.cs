@@ -12,6 +12,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -85,6 +86,13 @@ namespace NosCore.GameObject.Services.BattleService
 
             // A refused attempt still costs its mana and cooldown; the cancel naming the skill
             // rather than the cast ends the client's cast.
+            if (!IsCaptureArea(monster.MapInstance))
+            {
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotCaptureHere));
+                await owner.SendPacketAsync(Cancel(skill.SkillVnum));
+                return true;
+            }
+
             if (!monster.NpcMonster.CanCatch)
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CanNotCaptureMonster1));
@@ -181,6 +189,11 @@ namespace NosCore.GameObject.Services.BattleService
 
             return true;
         }
+
+        // Capturing only works on the open maps and in time-spaces: not in Glacernon, raids, arenas
+        // or event maps. Which dignity is too low to capture is not known yet (#4578).
+        private static bool IsCaptureArea(MapInstanceGenerationService.MapInstance map) =>
+            !map.IsAct4 && map.MapInstanceType is MapInstanceType.BaseMapInstance or MapInstanceType.TimeSpaceInstance;
 
         private static async Task ShowCaughtAsync(PlayerComponentBundle owner, MonsterComponentBundle monster, SuPacket caughtAt)
         {
