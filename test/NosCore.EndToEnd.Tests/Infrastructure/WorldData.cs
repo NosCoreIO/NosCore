@@ -317,6 +317,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MasterchefSkin = 9227;
         public const short MasterchefLook = 37;
 
+        // A potion that tops up the basic specialist bar, and one that adds to the additional bar.
+        public const short BasicSpPotion = 1245;
+        public const short SpecialistPointPotion = 1244;
+        public const int SpPotionPoints = 10_000;
+
         // Wings for a transformed specialist from +1, with the card they give.
         public const short WingsChanger = 5002;
         public const short SpecialistWingsDesign = 3;
@@ -731,6 +736,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = MasterchefSkin, Name = "masterchefskin", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
                 Effect = ItemEffectType.SpecialistSkin, EffectValue = ChefLook, Morph = MasterchefLook
+            });
+            context.Add(new Item
+            {
+                VNum = BasicSpPotion, Name = "basicsppotion", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.CraftedSpRecharger, EffectValue = SpPotionPoints
+            });
+            context.Add(new Item
+            {
+                VNum = SpecialistPointPotion, Name = "specialistpointpotion", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.DroppedSpRecharger, EffectValue = SpPotionPoints
             });
             context.Add(new Item
             {
