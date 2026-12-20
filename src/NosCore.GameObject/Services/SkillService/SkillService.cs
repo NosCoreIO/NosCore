@@ -276,8 +276,7 @@ namespace NosCore.GameObject.Services.SkillService
 
         private Game18NConstString? DeletionRefusal(PlayerComponentBundle character, SkillDto skill)
         {
-            var (primary, secondary) = character.BasicSkills();
-            if (skill.SkillVNum == primary || skill.SkillVNum == secondary)
+            if (skill.IsBasicAttackOf(character.Class))
             {
                 return Game18NConstString.SkillCanNotBeDelleted;
             }

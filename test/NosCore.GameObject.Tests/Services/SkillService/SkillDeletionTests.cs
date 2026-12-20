@@ -15,6 +15,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.SkillService;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -36,6 +37,8 @@ namespace NosCore.GameObject.Tests.Services.SkillService
         private static readonly SkillDto Combo = new() { SkillVNum = 222, SkillType = 1, Class = 1, CastId = 2, LevelMinimum = 1, CpCost = 5 };
         private static readonly SkillDto ComboPlus = new()
             { SkillVNum = 330, SkillType = 2, Class = 1, CastId = 2, UpgradeSkill = 222, UpgradeType = 1, LevelMinimum = 10, CpCost = 2 };
+        private static readonly SkillDto Strike = new() { SkillVNum = 1525, SkillType = 1, Class = 4, CastId = 0 };
+        private static readonly SkillDto Kick = new() { SkillVNum = 1529, SkillType = 1, Class = 4, CastId = 1 };
         private static readonly SkillDto Passive = new() { SkillVNum = 20, SkillType = 0, CastId = 0 };
 
         [TestInitialize]
@@ -47,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             _session.Character.JobLevel = 20;
             _session.Character.Gold = 1000;
             _dao = new RememberingSkillDao();
-            var skills = new List<SkillDto> { Slash, Combo, ComboPlus, Passive };
+            var skills = new List<SkillDto> { Slash, Combo, ComboPlus, Passive, Strike, Kick };
             _service = new NosCore.GameObject.Services.SkillService.SkillService(_dao, skills,
                 new NosCore.GameObject.Services.SkillService.SkillCatalog(skills), new Mock<IVitalityService>().Object,
                 new Mock<IBattleStatsProvider>().Object, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(),
@@ -87,6 +90,31 @@ namespace NosCore.GameObject.Tests.Services.SkillService
 
             Assert.IsTrue(_session.Character.Skills.ContainsKey(Slash.SkillVNum));
             Assert.AreEqual(Game18NConstString.SkillCanNotBeDelleted, LastMessage());
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistsBasicAttackCannotBeDeleted()
+        {
+            _session.Character.Class = CharacterClassType.MartialArtist;
+            Know(Strike);
+
+            await _service.DeleteAsync(_session.Character, Strike.SkillVNum);
+
+            Assert.IsTrue(_session.Character.Skills.ContainsKey(Strike.SkillVNum));
+            Assert.AreEqual(Game18NConstString.SkillCanNotBeDelleted, LastMessage());
+        }
+
+        [TestMethod]
+        public void TheSkillBarLeadsWithTheClassBasicAttacks()
+        {
+            _session.Character.Class = CharacterClassType.MartialArtist;
+            Know(Strike);
+            Know(Kick);
+
+            var ski = _session.Character.GenerateSki(useSpecialist: false);
+
+            Assert.AreEqual(Strike.SkillVNum, ski.PrimarySkillVnum);
+            Assert.AreEqual(Kick.SkillVNum, ski.SecondarySkillVnum);
         }
 
         [TestMethod]

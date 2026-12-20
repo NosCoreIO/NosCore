@@ -5,6 +5,7 @@
 //
 
 using NosCore.Data.StaticEntities;
+using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.SkillService
 {
@@ -28,5 +29,9 @@ namespace NosCore.GameObject.Services.SkillService
 
         // Specialist card skills start at the pyjama card's class.
         public static bool IsSpecialist(this SkillDto skill) => skill.Class >= 32;
+
+        // A class's two basic attacks are its active skills with cast ids 0 and 1.
+        public static bool IsBasicAttackOf(this SkillDto skill, CharacterClassType @class) =>
+            skill.SkillType == 1 && skill.Class == (byte)@class && skill.CastId is 0 or 1;
     }
 }
