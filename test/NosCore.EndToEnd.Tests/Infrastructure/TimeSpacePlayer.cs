@@ -40,6 +40,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan PortalPause = TimeSpan.FromSeconds(4);
         private static readonly TimeSpan HitPause = TimeSpan.FromMilliseconds(800);
         private static readonly TimeSpan PickUpLock = TimeSpan.FromSeconds(1);
+        private const int MaxPickUpTries = 3;
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
 
         private short _map;
@@ -50,6 +51,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private readonly HashSet<long> _retried = new();
         private readonly Dictionary<long, InPacket> _objects = new();
         private readonly Dictionary<long, DropPacket> _drops = new();
+        private readonly Dictionary<long, int> _pickUpTries = new();
         private readonly Dictionary<int, GpPacket> _portals = new();
         private readonly List<long> _talks = new();
         private readonly List<DlgiPacket> _questions = new();
@@ -245,9 +247,20 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 var drop = _drops.Values.FirstOrDefault(d => wantedDrops.Contains(d.VNum));
                 if (drop != null)
                 {
-                    _drops.Remove(drop.VisualId);
+                    // A pick-up the server handled inside the skill lock is ignored, so the drop stays until it is gone.
+                    var tries = _pickUpTries[drop.VisualId] = _pickUpTries.GetValueOrDefault(drop.VisualId) + 1;
+                    if (tries >= MaxPickUpTries)
+                    {
+                        _drops.Remove(drop.VisualId);
+                    }
+
                     await WalkNextToAsync(drop.PositionX, drop.PositionY);
                     await WaitOutAsync("skill lock", _lastHit, PickUpLock);
+                    if (tries > 1)
+                    {
+                        await AdvanceAsync("skill lock", PickUpLock);
+                    }
+
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = drop.VisualId });
                     await SettleAsync();
                     continue;
