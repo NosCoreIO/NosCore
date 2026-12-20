@@ -25,7 +25,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     {
         public const short Hall = 2191;
         public const short GateY = 20;
-        private const short RoomSize = 260;
+        private const short RoomSize = 300;
 
         public static readonly string[] Scripts =
         [
