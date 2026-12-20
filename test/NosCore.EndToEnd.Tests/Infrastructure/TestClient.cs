@@ -14,12 +14,12 @@ using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Packets.ClientPackets;
-using NosCore.Packets.ClientPackets.Battle;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Packets.ClientPackets.Infrastructure;
 using NosCore.Packets.ClientPackets.Login;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.ClientPackets.Player;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.CharacterSelectionScreen;
 using NosCore.Packets.ServerPackets.Entities;
@@ -208,12 +208,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         });
 
         // Returns once the server has handled every packet sent before this call: it handles one
-        // client's packets in order, and answers a request for the client's own stats.
+        // client's packets in order, and a character's info card is only ever sent when asked for.
         public async Task HandledAsync()
         {
             var asked = Mark();
-            await SendAsync(new NcifPacket { Type = VisualType.Player, TargetId = CharacterId });
-            await ExpectSinceAsync<StPacket>(asked, p => p.Type == VisualType.Player && p.VisualId == CharacterId, "own stats");
+            await SendAsync(new ReqInfoPacket { ReqType = ReqInfoType.PlayerInfo, TargetVNum = CharacterId });
+            await ExpectSinceAsync<TcInfoPacket>(asked, null, "own info card");
         }
 
         public Task SendAsync(IPacket packet) => SendLineAsync(Wire.Serialize(packet));
