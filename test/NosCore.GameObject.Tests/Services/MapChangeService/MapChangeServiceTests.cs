@@ -295,6 +295,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             var pet = TestMates.Pet(Session.Character.CharacterId);
             Session.Character.Mates[pet.MateTransportId] = pet;
+            AlreadyOnAMap();
 
             await ChangingToBaseMap1();
 
@@ -315,10 +316,41 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var sent = Session.LastPackets.ToList();
             PacketAssert.AreEqual(new CtlPacket { Type = VisualType.Npc, PetId = pet.MateTransportId, Action = 3, Unknown = 0 },
                 sent.OfType<CtlPacket>().Single());
-            Assert.IsTrue(sent.FindIndex(p => p is CtlPacket) < sent.FindIndex(p => p is PinitPacket),
-                "the ctl goes out before the panel that follows the mate's arrival");
             Assert.IsTrue(World.GetBaseMap(1).LastPackets.OfType<InPacket>()
                 .Any(p => p.VisualType == VisualType.Npc && p.VisualId == pet.MateTransportId));
+        }
+
+        [TestMethod]
+        public async Task EnteringTheGameLeavesThePartyPanelToTheWorldEntry()
+        {
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsFalse(Session.LastPackets.OfType<PinitPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task EnteringTheGameResetsTheCharacterInfoRightAfterIt()
+        {
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var sent = Session.LastPackets.ToList();
+            Assert.AreEqual(sent.FindIndex(p => p is CInfoPacket) + 1, sent.FindIndex(p => p is CInfoResetPacket));
+        }
+
+        [TestMethod]
+        public async Task ChangingMapInGameNeitherResetsTheCharacterInfoNorSkipsThePanel()
+        {
+            AlreadyOnAMap();
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            Assert.IsFalse(Session.LastPackets.OfType<CInfoResetPacket>().Any());
+            Assert.AreEqual(1, Session.LastPackets.OfType<PinitPacket>().Count());
         }
 
         [TestMethod]
@@ -326,9 +358,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
         {
             var pet = TestMates.Pet(Session.Character.CharacterId);
             Session.Character.Mates[pet.MateTransportId] = pet;
-            var sessions = new Mock<ISessionGroup>();
-            sessions.Setup(s => s.Remove(It.IsAny<IChannel>())).Returns(true);
-            World.GetBaseMap(0).Sessions = sessions.Object;
+            AlreadyOnAMap();
             Session.LastPackets.Clear();
 
             await ChangingToBaseMap1();
@@ -363,6 +393,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             home.MapX = 4;
             home.MapY = 1;
             Session.Character.Mates[home.MateTransportId] = home;
+            AlreadyOnAMap();
 
             await ChangingToMinilandInstance();
 
@@ -390,6 +421,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var group = new Group(GroupType.Group, World.SessionGroupFactory);
             Session.Character.JoinGroup(group);
             other.Character.JoinGroup(group);
+            AlreadyOnAMap();
             Session.LastPackets.Clear();
 
             await ChangingToBaseMap1();
@@ -572,6 +604,13 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             var portals = Session.LastPackets.OfType<GpPacket>().ToList();
             Assert.IsTrue(portals.Any(p => p.PortalId == 9001));
             Assert.IsFalse(portals.Any(p => p.PortalId == 9002), "that portal stands on another map");
+        }
+
+        private void AlreadyOnAMap()
+        {
+            var sessions = new Mock<ISessionGroup>();
+            sessions.Setup(s => s.Remove(It.IsAny<IChannel>())).Returns(true);
+            World.GetBaseMap(0).Sessions = sessions.Object;
         }
 
         private async Task ChangingToBaseMap1()

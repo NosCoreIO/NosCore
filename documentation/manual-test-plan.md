@@ -102,6 +102,8 @@ compute and will mask a regression.
 - [ ] Keep a weapon in the bag only: the character list shows the character without it
 - [ ] Wear a weapon skin over the weapon: the character list shows the skin, not the weapon
 - [ ] Start the game: the inventory is full as it was, after the character appears on the map
+- [ ] Start the game in a group with a pet and a partner out: the party panel lists the group,
+      the pet and the partner with their bars, as it does after a map change
 
 ### NPCs after an import
 

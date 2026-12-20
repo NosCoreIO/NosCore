@@ -34,6 +34,7 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.Mates;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
@@ -264,6 +265,11 @@ namespace NosCore.GameObject.Services.MapChangeService
                 var authority = character.Authority;
 
                 await session.SendPacketAsync(character.GenerateCInfo(gameLanguageLocalizer));
+                if (!wasOnMap)
+                {
+                    await session.SendPacketAsync(new CInfoResetPacket());
+                }
+
                 await session.SendPacketAsync(character.GenerateCMode());
                 character.RefreshWornEffect();
                 await session.SendPacketAsync(character.GenerateEq());
@@ -426,7 +432,12 @@ namespace NosCore.GameObject.Services.MapChangeService
                     }
                 }
 
-                await session.SendPacketAsync(character.GeneratePinit());
+                // On entering the game the panel is rebuilt after its p_clear by the world entry steps.
+                if (wasOnMap)
+                {
+                    await session.SendPacketAsync(character.GeneratePinit());
+                }
+
                 await session.SendPacketsAsync(character.GenerateLastingEffects(arrivedAt));
                 await session.SendPacketsAsync(character.GenerateShadows(arrivedAt));
                 if (group is { IsEmpty: false })
