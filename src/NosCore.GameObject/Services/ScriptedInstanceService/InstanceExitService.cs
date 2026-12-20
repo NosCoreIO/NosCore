@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 return;
             }
 
-            if (run.Host is TimeSpaceRunHost host && run.HasStarted && run.EndState == null)
+            if (run.Host is TimeSpaceRunHost host && run.IsUnderWay && run.EndState == null)
             {
                 var gaveUp = false;
                 await run.RunHostAsync(() =>

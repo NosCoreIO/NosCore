@@ -162,6 +162,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         public bool HasStarted => _started;
 
+        // Started and, where the host asks first, confirmed: what giving up the run is measured against.
+        public bool IsUnderWay => _started && !AwaitsStart;
+
         private bool AwaitsStart => _host.AsksToStart && !_startConfirmed && FirstRoom != null;
 
         // Others may join the run only until its start is confirmed.

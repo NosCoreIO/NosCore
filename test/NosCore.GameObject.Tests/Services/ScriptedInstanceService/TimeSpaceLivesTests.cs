@@ -62,6 +62,12 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
             public override void OnFirstEnter(IInstanceRun run) => run.StartClock(TimeSpan.FromSeconds(60));
         }
 
+        private sealed class RoomScript : InstanceScript
+        {
+            public RoomScript() =>
+                Definition = InstanceDefinitionBuilder.Named(1, "timespace", "timespace").WithRoom(2004, out _).WithLives(2).Build();
+        }
+
         private sealed class KeyScript : TimeSpaceScript
         {
             public KeyScript() : base(1, "timespace")
@@ -254,6 +260,33 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 .Then(ThePlayerShouldHave_Dignity, (short)0)
                 .And(TheRunShouldStillBeGoing)
                 .And(ThePlayerShouldBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingBeforeAnsweringTheStartQuestionCostsNothing()
+        {
+            await new Spec("Leaving a time-space whose start question was never answered costs nothing")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .And(ThePlayerIsLevel_, (byte)12)
+                .AndAsync(TheRunHasStarted)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldHave_Dignity, (short)0)
+                .And(TheRunShouldStillBeGoing)
+                .And(ThePlayerShouldBeSentBack)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task LeavingAfterAnsweringTheStartQuestionCostsDignity()
+        {
+            await new Spec("Leaving a time-space once its start was confirmed costs the player's level in dignity")
+                .GivenAsync(ATimeSpaceWithRooms)
+                .And(ThePlayerIsLevel_, (byte)12)
+                .AndAsync(TheRunHasStarted)
+                .AndAsync(ThePlayerConfirmsTheStart)
+                .WhenAsync(ThePlayerLeaves)
+                .Then(ThePlayerShouldHave_Dignity, (short)-12)
                 .ExecuteAsync();
         }
 
@@ -488,6 +521,10 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
         }
 
         private Task TheRunHasStarted() => _run.StartAsync();
+
+        private Task ATimeSpaceWithRooms() => ATimeSpaceRunOf_(new RoomScript());
+
+        private async Task ThePlayerConfirmsTheStart() => Assert.IsTrue(await _run.ConfirmStartAsync(_session));
 
         private void TheRunIsOnADoubledClock() => _run.ClockScale = 2;
 
