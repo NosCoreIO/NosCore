@@ -294,7 +294,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     idle = 0;
                 }
-                else if (door.PortalType == PortalType.TsEnd && _end == null)
+                else if (door.PortalType == PortalType.TsEnd && _end == null
+                    && client.Since<MsgiPacket>(asked).Any(m => m.Message == Game18NConstString.HaveIncompleteMission))
                 {
                     exitRefused = Rooms.Count + 1;
                     _log.Add("the exit refused");
@@ -321,18 +322,34 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private Task WalkNextToAsync(short x, short y) =>
             Distance(x, y) <= 1 ? Task.CompletedTask : WalkToAsync((short)(x + Math.Sign(_position.X - x)), (short)(y + Math.Sign(_position.Y - y)));
 
+        // A step the server refuses, such as one sent while the map change is still being applied, is answered
+        // with a tp to where the character really stands, so the walk starts again from there.
         private async Task WalkToAsync(short x, short y)
         {
-            while (_position != (x, y))
+            for (var attempt = 0; attempt < 3; attempt++)
             {
-                _position = ((short)(_position.X + Math.Clamp(x - _position.X, -Stride, Stride)),
-                    (short)(_position.Y + Math.Clamp(y - _position.Y, -Stride, Stride)));
-                await AdvanceAsync("walking", StrideTime);
-                await client.WalkAsync(_position.X, _position.Y);
-            }
+                Read();
+                var walking = client.Mark();
+                while (_position != (x, y))
+                {
+                    _position = ((short)(_position.X + Math.Clamp(x - _position.X, -Stride, Stride)),
+                        (short)(_position.Y + Math.Clamp(y - _position.Y, -Stride, Stride)));
+                    await AdvanceAsync("walking", StrideTime);
+                    await client.WalkAsync(_position.X, _position.Y);
+                }
 
-            await SettleAsync();
+                await SettleAsync();
+                if (client.Since<TpPacket>(walking).LastOrDefault(IsMine) is not { } refused)
+                {
+                    return;
+                }
+
+                _position = (refused.X, refused.Y);
+                _log.Add($"step refused at {refused.X},{refused.Y}");
+            }
         }
+
+        private bool IsMine(TpPacket tp) => tp.VisualType == VisualType.Player && tp.VisualId == client.CharacterId;
 
         private void Read()
         {
@@ -354,7 +371,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     case RsfpPacket room:
                         _room = (room.MapX, room.MapY);
                         break;
-                    case TpPacket tp when tp.VisualType == VisualType.Player && tp.VisualId == client.CharacterId:
+                    case TpPacket tp when IsMine(tp):
                         _position = (tp.X, tp.Y);
                         break;
                     case InPacket seen when seen.VisualType == VisualType.Monster:
