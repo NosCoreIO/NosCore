@@ -11,11 +11,13 @@ using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Event;
+using NosCore.Packets.ClientPackets.Groups;
 using NosCore.Packets.ClientPackets.Instance;
 using NosCore.Packets.ClientPackets.Movement;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.Groups;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.TimeSpaces;
 using NosCore.Packets.ServerPackets.UI;
@@ -103,6 +105,44 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 Message = Game18NConstString.DignityReduced, ArgumentType = 4, Game18NArguments = { -1 }
             }, await quitter.ExpectSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced));
             Assert.IsTrue(await quitter.NoneSinceAsync<ScorePacket>(entering, null, TimeSpan.Zero), "a run given up is not scored");
+        }
+
+        [TestMethod]
+        public async Task APartyMemberCannotJoinARunWhoseClockIsRunning()
+        {
+            await using var buddy = await Harness.EnterAsync("Buddy", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                (short)(WorldData.SampleTimeSpaceY + 1));
+            var player = await Harness.AddPlayerAsync("Leader", WorldData.Meadow, WorldData.SampleTimeSpaceX,
+                (short)(WorldData.SampleTimeSpaceY + 1));
+            await using var leader = Harness.Client(player);
+            await leader.EnterWorldAsync(player.Slot);
+            await leader.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Invited, CharacterId = buddy.CharacterId });
+            await buddy.ExpectAsync<Dlgi2Packet>(p => p.YesPacket is PjoinPacket { RequestType: GroupRequestType.Accepted }, "the invitation");
+            var grouped = leader.Mark();
+            await buddy.SendAsync(new PjoinPacket { RequestType = GroupRequestType.Accepted, CharacterId = leader.CharacterId });
+            await leader.ExpectSinceAsync<PinitPacket>(grouped, p => p.GroupSize == 2, "the group of two");
+
+            var entering = leader.Mark();
+            await leader.SendAsync(new TreqPacket { X = WorldData.SampleTimeSpaceX, Y = WorldData.SampleTimeSpaceY, StartPress = true });
+            var arrived = await leader.ExpectSinceAsync<AtPacket>(entering, p => p.CharacterId == leader.CharacterId,
+                "the leader in the first room");
+            await StartTheClockAsync(leader, arrived, entering);
+
+            await buddy.WalkAsync(WorldData.SampleTimeSpaceX, WorldData.SampleTimeSpaceY);
+            var stepping = buddy.Mark();
+            await buddy.SendAsync(new WreqPacket());
+
+            await buddy.ExpectSinceAsync<RbrPacket>(stepping, description: "the stone's own card");
+            Assert.IsFalse(buddy.Since<DlgiPacket>(stepping).Any(p => p.Question == Game18NConstString.WantJoinParty),
+                "no offer to join the party");
+
+            var joining = buddy.Mark();
+            await buddy.SendAsync(new WreqPacket { Value = WreqPacketType.TeamTimeSpaceEntry, Param = leader.CharacterId });
+
+            await buddy.ExpectSinceAsync<SayiPacket>(joining, p => p.VisualId == buddy.CharacterId
+                && p.Message == Game18NConstString.MissionAlreadyStarted2, "the refusal");
+            Assert.IsTrue(await buddy.NoneSinceAsync<AtPacket>(joining, p => p.CharacterId == buddy.CharacterId, TimeSpan.FromSeconds(1)),
+                "Buddy stays outside");
         }
 
         // Clears the first room, walks to the way out and says yes to starting the clock.
