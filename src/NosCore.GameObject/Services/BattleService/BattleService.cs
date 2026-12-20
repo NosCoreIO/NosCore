@@ -991,7 +991,7 @@ namespace NosCore.GameObject.Services.BattleService
                     || AreRainbowBattleOpponents(attacker, defender) || AreOpponentsOnPvpMap(attacker, defender) || AreAct4Opponents(attacker, defender);
             }
             if (AreAllies(origin, target)) return false;
-            return !IsOwnSidesBuilding(origin, target);
+            return !AreOnTheSameSide(origin, target);
         }
 
         // Only the two fighters in the ring hit each other, and only once their round has started.
@@ -1054,13 +1054,17 @@ namespace NosCore.GameObject.Services.BattleService
                 || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailed)
                 || buffService.HasEffect(origin, BCardEffect.CastingCastingSkillFailedNegated));
 
-        // A side's base camp stands in Glacernon for its enemies to tear down, not for its own players.
-        private static bool IsOwnSidesBuilding(IAliveEntity origin, IAliveEntity target) =>
-            target is MonsterComponentBundle { Faction: not FactionType.Neutral } building
-            && origin switch
+        // A monster of an Act 4 side, its base camp or a guardian, neither fights that side's players
+        // and NosMates nor is fought by them.
+        public static bool AreOnTheSameSide(IAliveEntity origin, IAliveEntity target) =>
+            SidesWith(target, origin) || SidesWith(origin, target);
+
+        private static bool SidesWith(IAliveEntity monster, IAliveEntity other) =>
+            monster is MonsterComponentBundle { Faction: not FactionType.Neutral } sided
+            && other switch
             {
-                PlayerComponentBundle player => player.Faction == building.Faction,
-                MateComponentBundle mate => mate.Faction == building.Faction,
+                PlayerComponentBundle player => player.Faction == sided.Faction,
+                MateComponentBundle mate => mate.Faction == sided.Faction,
                 _ => false,
             };
 

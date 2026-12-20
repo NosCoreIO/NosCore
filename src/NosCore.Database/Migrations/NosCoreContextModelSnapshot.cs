@@ -17,7 +17,7 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220002839_GuardianAngelItemEffects";
+    public override string LastMigrationId => "20261220023739_AddNpcMonsterFaction";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2756,6 +2756,9 @@ partial class NosCoreContextModelSnapshot : ModelSnapshot
                     .HasColumnType("smallint");
 
                 b.Property<short>("ElementRate")
+                    .HasColumnType("smallint");
+
+                b.Property<byte>("Faction")
                     .HasColumnType("smallint");
 
                 b.Property<short>("FireResistance")
