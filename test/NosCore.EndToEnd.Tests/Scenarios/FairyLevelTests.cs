@@ -46,11 +46,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public Task AFairyLevellingUpIsNamedInItsLine() =>
-            FairyLevelsUpOnTheKillAsync(0, Game18NConstString.HasLevelledUp);
+        public async Task AFairyLevellingUpIsNamedInItsLine() =>
+            await FairyLevelsUpOnTheKillAsync(0, Game18NConstString.HasLevelledUp);
 
         [TestMethod]
-        public Task AFairyReachingItsMaximumIsNamedInItsLine() =>
-            FairyLevelsUpOnTheKillAsync(WorldData.FairyMaxElementRate - WorldData.FairyElementRate - 1, Game18NConstString.ReachedMaxLeve);
+        public async Task AFairyReachingItsMaximumIsNamedInItsLine() =>
+            await FairyLevelsUpOnTheKillAsync(WorldData.FairyMaxElementRate - WorldData.FairyElementRate - 1, Game18NConstString.ReachedMaxLeve);
     }
 }
