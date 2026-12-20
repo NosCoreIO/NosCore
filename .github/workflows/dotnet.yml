@@ -5,6 +5,10 @@ on:
     branches: [ master ]
   pull_request:
     branches: [ master ]
+  # Nightly, the only run that plays the time-space sweep.
+  schedule:
+    - cron: '17 15 * * *'
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -37,7 +41,7 @@ jobs:
   tests:
     name: tests (${{ matrix.shard }}/${{ strategy.job-total }})
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 90 || 45 }}
     strategy:
       fail-fast: false
       matrix:
@@ -146,11 +150,15 @@ jobs:
 
     - name: End-to-end scenarios
       if: ${{ !cancelled() && steps.build.outcome == 'success' && steps.lanes.outputs.e2e == 'true' }}
+      env:
+        EVENT: ${{ github.event_name }}
       run: |
         tests=$(awk '/\[TestMethod/ { test = 1 } test && match($0, /public async Task [A-Za-z0-9_]+\(/) { name = substr($0, RSTART + 18, RLENGTH - 19); f = FILENAME; sub(".*/", "", f); sub("\\.cs$", "", f); print f "." name; test = 0 }' \
           $(find test/NosCore.EndToEnd.Tests/Scenarios -name '*.cs') | LC_ALL=C sort)
         declared=$(grep -r --include='*.cs' '\[TestMethod' test/NosCore.EndToEnd.Tests/Scenarios | wc -l)
         if [ "$(wc -l <<< "$tests")" -ne "$declared" ]; then echo "::error::Found $(wc -l <<< "$tests") of $declared scenarios; each must be a public async Task."; exit 1; fi
+        # Playing every time-space takes about 18 minutes a worker, so pushes and pull requests leave it to the nightly run.
+        if [ "$EVENT" != schedule ] && [ "$EVENT" != workflow_dispatch ]; then tests=$(grep -v '^TimeSpaceSweepTests\.' <<< "$tests"); fi
         mine=$(awk -v s="$SHARD" -v slots="$E2E_SLOTS" 'BEGIN { n = split(slots, slot, " ") } slot[(NR - 1) % n + 1] == s' <<< "$tests")
         # Each worker runs its share against a database and servers of its own, alongside the others.
         pids=()
@@ -180,7 +188,7 @@ jobs:
       run: test "${{ needs.tests.result }}" = success
 
   docker:
-    if: github.ref == 'refs/heads/master'
+    if: github.ref == 'refs/heads/master' && github.event_name == 'push'
     needs: [build]
     runs-on: ubuntu-latest
     timeout-minutes: 45
