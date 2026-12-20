@@ -419,18 +419,31 @@ namespace NosCore.PacketHandlers.Tests.Game
         {
             await new Spec("Game start sends one skill list with the class attacks in order")
                 .Given(CharacterIsReadyToStart)
+                .And(TheCharacterKnowsItsClassAttacks)
                 .WhenAsync(ExecutingGameStart)
                 .Then(TheSkillListShouldStartWithTheClassAttacks)
                 .ExecuteAsync();
+        }
+
+        private static readonly SkillDto ClassAttack = new() { SkillVNum = 1525, SkillType = 1, Class = 4, CastId = 0 };
+        private static readonly SkillDto ClassSecondAttack = new() { SkillVNum = 1529, SkillType = 1, Class = 4, CastId = 1 };
+
+        private void TheCharacterKnowsItsClassAttacks()
+        {
+            Session.Character.Class = CharacterClassType.MartialArtist;
+            foreach (var skill in new[] { ClassSecondAttack, ClassAttack })
+            {
+                Session.Character.Skills[skill.SkillVNum] = new CharacterSkill
+                    { Id = Guid.NewGuid(), CharacterId = Session.Character.VisualId, SkillVNum = skill.SkillVNum, Skill = skill };
+            }
         }
 
         private void TheSkillListShouldStartWithTheClassAttacks()
         {
             var lists = Session.LastPackets.OfType<SkiPacket>().ToList();
             Assert.AreEqual(1, lists.Count);
-            var classAttack = (short)(200 + 20 * (byte)Session.Character.Class);
-            Assert.AreEqual(classAttack, lists[0].PrimarySkillVnum);
-            Assert.AreEqual((short)(classAttack + 1), lists[0].SecondarySkillVnum);
+            Assert.AreEqual(ClassAttack.SkillVNum, lists[0].PrimarySkillVnum);
+            Assert.AreEqual(ClassSecondAttack.SkillVNum, lists[0].SecondarySkillVnum);
         }
 
         [TestMethod]
