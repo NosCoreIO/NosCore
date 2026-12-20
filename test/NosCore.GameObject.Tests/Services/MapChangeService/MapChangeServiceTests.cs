@@ -46,6 +46,10 @@ using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.GameObject.Services.ChannelService;
+using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
+using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.GameObject.Tests.Services.MapChangeService
 {
@@ -555,6 +559,69 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
             await ChangingToBaseMap1();
 
             Assert.IsTrue(Session.LastPackets.OfType<InPacket>().Any(p => p.VisualType == VisualType.Npc && p.VisualId == pet.MateTransportId));
+        }
+
+        private static readonly CardDto Wings = new() { CardId = 4002, Duration = 3000, HasLastingEffect = true };
+
+        private static readonly BCardDto[] Shadows =
+        [
+            new()
+            {
+                Type = BCardEffect.SpecialEffectsShadowAppears.Type(),
+                SubType = BCardEffect.SpecialEffectsShadowAppears.SubType(),
+                FirstData = 3,
+            },
+        ];
+
+        private async Task WearsWingsAndShadowsAsync(ClientSession wearer)
+        {
+            World.Freeze<Mock<IGameEventDispatcher>>();
+            await World.Create<NosCore.GameObject.Services.BattleService.BuffService>()
+                .ApplyAsync(wearer.Character, Wings, Shadows, null);
+        }
+
+        [TestMethod]
+        public async Task ANewcomerSeesTheLastingEffectsAndShadowsOfThePlayersThere()
+        {
+            var other = await World.CreateSessionAsync();
+            await Service.ChangeMapInstanceAsync(other, World.GetBaseMap(1).MapInstanceId, 12, 12);
+            await WearsWingsAndShadowsAsync(other);
+            Session.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var otherId = other.Character.VisualId;
+            Assert.IsTrue(Session.LastPackets.OfType<BfePacket>().Any(p => p.VisualId == otherId && p.CardId == Wings.CardId && p.RemainingTime > 0));
+            Assert.AreEqual(3U, Session.LastPackets.OfType<GuriPacket>().Single(p => p.Type == GuriPacketType.Shadow && p.EntityId == otherId).Value);
+        }
+
+        [TestMethod]
+        public async Task AnArrivalShowsItsLastingEffectsAndShadowsToThePlayersThere()
+        {
+            await WearsWingsAndShadowsAsync(Session);
+            var map = World.GetBaseMap(1);
+            map.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var me = Session.Character.VisualId;
+            Assert.IsTrue(map.LastPackets.OfType<BfePacket>().Any(p => p.VisualId == me && p.CardId == Wings.CardId && p.RemainingTime > 0));
+            Assert.IsTrue(map.LastPackets.OfType<GuriPacket>().Any(p => p.Type == GuriPacketType.Shadow && p.EntityId == me && p.Value == 3));
+        }
+
+        [TestMethod]
+        public async Task AnInvisibleArrivalKeepsItsLastingEffectsAndShadowsHidden()
+        {
+            await WearsWingsAndShadowsAsync(Session);
+            Session.Character.Invisible = true;
+            var map = World.GetBaseMap(1);
+            map.LastPackets.Clear();
+
+            await ChangingToBaseMap1();
+
+            var me = Session.Character.VisualId;
+            Assert.IsFalse(map.LastPackets.OfType<BfePacket>().Any(p => p.VisualId == me));
+            Assert.IsFalse(map.LastPackets.OfType<GuriPacket>().Any(p => p.Type == GuriPacketType.Shadow && p.EntityId == me));
         }
 
         [TestMethod]
