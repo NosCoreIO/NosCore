@@ -13,6 +13,7 @@ using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
+using NosCore.Data.Enumerations;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -118,8 +119,10 @@ namespace NosCore.GameObject.Services.ProductionService
                 return;
             }
 
-            var produced = character.InventoryService.AddItemToPocket(
-                InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId));
+            var inventory = character.InventoryService;
+            var consumed = Consumption(inventory, recipe);
+            var produced = inventory.ConsumeAndAdd(consumed,
+                [InventoryItemInstance.Create(itemProvider.Create(recipe.ItemVNum, recipe.Amount), character.CharacterId)]);
             if (produced == null || produced.Count == 0)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
@@ -127,9 +130,11 @@ namespace NosCore.GameObject.Services.ProductionService
             }
 
             var packets = new List<IPacket>();
-            foreach (var material in recipe.Items)
+            foreach (var stack in consumed.Select(c => c.Source).DistinctBy(c => c.ItemInstanceId))
             {
-                packets.AddRange(character.InventoryService.RemoveItemAmountByVNum(material.ItemVNum, material.Amount));
+                var left = inventory.LoadBySlotAndType(stack.Slot, stack.Type);
+                packets.Add((left?.ItemInstanceId == stack.ItemInstanceId ? left : null)
+                    .GeneratePocketChange(stack.Type.ToPocketType(), stack.Slot));
             }
 
             packets.AddRange(produced.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
@@ -154,6 +159,31 @@ namespace NosCore.GameObject.Services.ProductionService
             packets.Add(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ItemProduced, 1, (int)item.ItemVNum));
             await session.SendPacketsAsync(packets);
             await gameEvents.RaiseAsync(new ItemProducedEvent(character, item.ItemVNum, recipe.Amount));
+        }
+
+        // The materials are taken before the product is placed, so a slot they empty can hold it.
+        private static List<(InventoryItemInstance Source, short Amount)> Consumption(IInventoryService inventory, Recipe recipe)
+        {
+            var consumed = new List<(InventoryItemInstance Source, short Amount)>();
+            foreach (var material in recipe.Items)
+            {
+                int amount = material.Amount;
+                foreach (InventoryItemInstance stack in inventory.Values
+                    .Where(s => s.Type != NoscorePocketType.Wear && s.ItemInstance?.ItemVNum == material.ItemVNum)
+                    .OrderBy(s => s.Type).ThenBy(s => s.Slot))
+                {
+                    if (amount <= 0)
+                    {
+                        break;
+                    }
+
+                    var taken = (short)Math.Min(amount, stack.ItemInstance.Amount);
+                    consumed.Add((stack, taken));
+                    amount -= taken;
+                }
+            }
+
+            return consumed;
         }
 
         private static async Task<bool> HasMaterialsAsync(ClientSession session, Recipe recipe)

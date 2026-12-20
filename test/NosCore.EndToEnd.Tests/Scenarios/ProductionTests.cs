@@ -134,7 +134,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task NothingIsMadeIntoAFullBagAndTheMaterialsStay()
         {
             var player = await CrafterAsync("Alice");
-            await Harness.GiveAsync(player, WorldData.Gem, WorldData.GemsPerCharm);
+            await Harness.GiveAsync(player, WorldData.Gem, (short)(WorldData.GemsPerCharm + 1));
             for (short slot = 1; slot < BagSlots; slot++)
             {
                 await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
@@ -150,8 +150,29 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await alice.ExpectSinceAsync<MsgiPacket>(made, null, "the full bag notice"));
             Assert.IsTrue(await alice.NoneSinceAsync<PdtiPacket>(made, null, TimeSpan.FromSeconds(1)), "a charm was made");
             Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(made, null, TimeSpan.Zero), "the bag changed");
-            Assert.AreEqual(WorldData.GemsPerCharm, await StoredAsync(player.CharacterId, WorldData.Gem));
+            Assert.AreEqual(WorldData.GemsPerCharm + 1, await StoredAsync(player.CharacterId, WorldData.Gem));
             Assert.AreEqual(0, await StoredAsync(player.CharacterId, WorldData.Charm));
+        }
+
+        [TestMethod]
+        public async Task TheCharmTakesTheSlotItsGemsFreed()
+        {
+            var player = await CrafterAsync("Alice");
+            await Harness.GiveAsync(player, WorldData.Gem, WorldData.GemsPerCharm);
+            for (short slot = 1; slot < BagSlots; slot++)
+            {
+                await Harness.GiveAsync(player, WorldData.Pebble, 1, slot);
+            }
+
+            await using var alice = Harness.Client(player);
+            await alice.EnterWorldAsync(player.Slot);
+            var made = alice.Mark();
+
+            await alice.SendAsync(Produce(PdtsePacketType.Produce));
+
+            await alice.ExpectSinceAsync<PdtiPacket>(made, null, "the charm being made");
+            await alice.ExpectSinceAsync<IvnPacket>(made, p => p.IvnSubPackets?.Any(i => i.Slot == 0 && i.VNum == WorldData.Charm && i.RareAmount == 1) == true,
+                "the charm in the gems' slot");
         }
 
         [TestMethod]
