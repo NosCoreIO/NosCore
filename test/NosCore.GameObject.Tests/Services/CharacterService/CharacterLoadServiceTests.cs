@@ -19,6 +19,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.CharacterService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.MinilandService;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -42,6 +43,8 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         private ClientSession Session;
         private CharacterDto Stored;
         private CharacterDto? Saved;
+        private IDao<CharacterQuestDto, Guid> _quests;
+        private IDao<CharacterQuestObjectiveDto, Guid> _objectives;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -51,8 +54,10 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
             Session.ClearPlayerEntity();
 
             World.Inject(Dao<Database.Entities.Title, TitleDto, Guid>());
-            World.Inject(Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>());
-            World.Inject(Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>());
+            _quests = Dao<Database.Entities.CharacterQuest, CharacterQuestDto, Guid>();
+            _objectives = Dao<Database.Entities.CharacterQuestObjective, CharacterQuestObjectiveDto, Guid>();
+            World.Inject(_quests);
+            World.Inject(_objectives);
             World.Inject(Dao<Database.Entities.Respawn, RespawnDto, long>());
             World.Freeze<Mock<IMinilandService>>().Setup(s => s.GetMiniland(It.IsAny<long>()))
                 .Returns(new GameObject.Services.MinilandService.Miniland());
@@ -71,6 +76,98 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .WhenAsync(LoadingAndSavingIt)
                 .Then(TheStoredRowShouldBeUnchangedExceptFor_, Array.Empty<string>())
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task SavedQuestsComeBackWithTheirProgress()
+        {
+            var questId = Guid.NewGuid();
+            await StoreQuestAsync(questId, 1000, completed: false);
+            await _objectives.TryInsertOrUpdateAsync(new CharacterQuestObjectiveDto
+            {
+                Id = Guid.NewGuid(), CharacterQuestId = questId, QuestObjectiveId = KillObjective, Count = 3, RolledAmount = 7
+            }).OrThrowAsync();
+
+            var player = await LoadAsync();
+
+            var quest = player.Quests[questId];
+            Assert.AreEqual((short)1000, quest.QuestId);
+            Assert.AreEqual(3, quest.ObjectiveProgress[KillObjective]);
+            Assert.AreEqual(7, quest.RolledAmounts[KillObjective]);
+            Assert.AreEqual(1, quest.Quest.QuestObjectives.Count);
+        }
+
+        [TestMethod]
+        public async Task AnObjectiveWithNoRolledAmountKeepsTheDataAmount()
+        {
+            var questId = Guid.NewGuid();
+            await StoreQuestAsync(questId, 1000, completed: false);
+            await _objectives.TryInsertOrUpdateAsync(new CharacterQuestObjectiveDto
+            {
+                Id = Guid.NewGuid(), CharacterQuestId = questId, QuestObjectiveId = KillObjective, Count = 2
+            }).OrThrowAsync();
+
+            var player = await LoadAsync();
+
+            Assert.IsEmpty(player.Quests[questId].RolledAmounts);
+            Assert.AreEqual(2, player.Quests[questId].ObjectiveProgress[KillObjective]);
+        }
+
+        [TestMethod]
+        public async Task OpenQuestsTakeTheirWindowSlotsInQuestOrder()
+        {
+            var second = Guid.NewGuid();
+            var first = Guid.NewGuid();
+            var side = Guid.NewGuid();
+            var done = Guid.NewGuid();
+            await StoreQuestAsync(second, 1001, completed: false);
+            await StoreQuestAsync(first, 1000, completed: false);
+            await StoreQuestAsync(side, 2000, completed: false);
+            await StoreQuestAsync(done, 1002, completed: true);
+
+            var player = await LoadAsync();
+
+            Assert.AreEqual((byte)0, player.Quests[first].Slot);
+            Assert.AreEqual((byte)1, player.Quests[second].Slot);
+            Assert.AreEqual((byte)(CharacterQuest.StorySlot + 1), player.Quests[side].Slot, "a secondary quest sits after the story slot");
+            Assert.IsTrue(player.Quests.ContainsKey(done), "a finished quest is kept so it is not offered again");
+        }
+
+        [TestMethod]
+        public async Task AQuestTheDataNoLongerHasStopsTheLoad()
+        {
+            await StoreQuestAsync(Guid.NewGuid(), 4242, completed: false);
+
+            await Assert.ThrowsExactlyAsync<InvalidOperationException>(LoadAsync);
+        }
+
+        private static readonly Guid KillObjective = Guid.NewGuid();
+
+        private async Task StoreQuestAsync(Guid id, short questId, bool completed)
+        {
+            await _quests.TryInsertOrUpdateAsync(new CharacterQuestDto
+            {
+                Id = id,
+                CharacterId = (await OwnRowAsync()).CharacterId,
+                QuestId = questId,
+                CompletedOn = completed ? World.Clock.GetCurrentInstant() : null,
+            }).OrThrowAsync();
+        }
+
+        private async Task<CharacterDto> OwnRowAsync() =>
+            (await World.CharacterDao.FirstOrDefaultAsync(c => c.AccountId == Session.Account.AccountId)).NotNull();
+
+        private async Task<PlayerComponentBundle> LoadAsync()
+        {
+            World.Inject<IQuestCatalog>(new QuestCatalog(
+                [
+                    new QuestDto { QuestId = 1000 },
+                    new QuestDto { QuestId = 1001 },
+                    new QuestDto { QuestId = 1002 },
+                    new QuestDto { QuestId = 2000, IsSecondary = true },
+                ],
+                [new QuestObjectiveDto { QuestObjectiveId = KillObjective, QuestId = 1000 }]));
+            return await World.Create<CharacterLoadService>().LoadAsync(Session, await OwnRowAsync());
         }
 
         private async Task ACharacterWithEveryColumnSet()
