@@ -11,10 +11,14 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NodaTime;
+using NosCore.Data.StaticEntities;
+using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Event;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.TalentArenaService;
 using NosCore.GameObject.Networking.ClientSession;
@@ -49,6 +53,9 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
         private MapInstance _arena;
         private readonly List<ClientSession> _players = [];
         private ScriptedInstanceRun? _run;
+        private BuffService _buffs;
+        private static readonly CardDto Fortune = new() { CardId = 151, BuffType = BuffType.Good, Duration = 3000 };
+        private static readonly CardDto Shield = new() { CardId = 154, BuffType = BuffType.Good, Duration = 6001 };
 
         private sealed class OneRingArena : InstanceScript
         {
@@ -89,6 +96,8 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
                     return _run;
                 });
             scripts.Setup(s => s.GetRun(It.IsAny<Guid>())).Returns(() => _run);
+            _buffs = World.Create<BuffService>();
+            World.Inject<IBuffService>(_buffs);
             _service = World.Create<TalentArena>();
 
             for (var i = 0; i < 6; i++)
@@ -464,6 +473,47 @@ namespace NosCore.GameObject.Tests.Services.TalentArenaService
             Assert.IsTrue(fighter.Character.IsAlive);
             Assert.AreEqual(fighter.Character.MaxHp, fighter.Character.Hp);
             Assert.IsNull(fighter.Character.TalentArenaTeam);
+        }
+
+        [TestMethod]
+        public async Task FightersEnterTheRingWithoutTheBuffsTheyHadBefore()
+        {
+            foreach (var session in _players)
+            {
+                await _buffs.ApplyAsync(session.Character, Fortune, new List<BCardDto>(), null);
+            }
+
+            await TheMatchIsMadeAsync();
+
+            Assert.IsTrue(_players.All(p => !_buffs.HasBuff(p.Character, Fortune.CardId)));
+        }
+
+        [TestMethod]
+        public async Task AFighterSentBackLeavesTheirArenaBuffsBehindButKeepsItemBlessings()
+        {
+            await TheBoutIsOpenAsync();
+            var fighter = FirstOf(ArenaTeamType.Zenas);
+            await _buffs.ApplyAsync(fighter.Character, Fortune, new List<BCardDto>(), null);
+            await _buffs.ApplyStaticAsync(fighter.Character, Shield, new List<BCardDto>(), Duration.FromHours(1));
+
+            await Host.ReturnAsync(fighter);
+
+            Assert.IsFalse(_buffs.HasBuff(fighter.Character, Fortune.CardId));
+            Assert.IsTrue(_buffs.HasBuff(fighter.Character, Shield.CardId));
+        }
+
+        [TestMethod]
+        public async Task ASpectatorLeavingKeepsTheirBuffs()
+        {
+            await TheBoutIsOpenAsync();
+            var spectator = await ASpectatorInTheArenaAsync();
+            await _service.WatchAsync(spectator, (string?)null);
+            await FlushAsync();
+            await _buffs.ApplyAsync(spectator.Character, Fortune, new List<BCardDto>(), null);
+
+            await Host.ReturnAsync(spectator);
+
+            Assert.IsTrue(_buffs.HasBuff(spectator.Character, Fortune.CardId));
         }
 
         [TestMethod]
