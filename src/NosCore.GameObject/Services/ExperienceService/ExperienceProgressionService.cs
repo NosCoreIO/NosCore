@@ -263,6 +263,10 @@ namespace NosCore.GameObject.Services.ExperienceService
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistLevelIncreased));
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
+                    if (spInstance != null)
+                    {
+                        await skillService.LearnSpecialistSkillsAsync(player, spInstance.Item.Morph, spInstance.SpLevel);
+                    }
                 }
             }
 

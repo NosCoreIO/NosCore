@@ -17,7 +17,9 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Quicklist;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.SkillService
@@ -84,6 +86,47 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 60);
 
             CollectionAssert.Contains(_session.Character.Skills.Keys.ToList(), (short)902);
+        }
+
+        [TestMethod]
+        public async Task ALevelUpWhileTransformedTeachesTheUnlockedSkills()
+        {
+            WearTheCard();
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+            _session.LastPackets.Clear();
+
+            var learned = await _service.LearnSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 50);
+
+            Assert.IsTrue(learned);
+            CollectionAssert.Contains(_session.Character.Skills.Keys.ToList(), (short)902);
+            Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == Game18NConstString.SkillLearned));
+            Assert.IsTrue(_session.LastPackets.OfType<SkiPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task ALevelUpWhileTransformedKeepsTheCooldownsOfKnownSkills()
+        {
+            WearTheCard();
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+            var lastUse = World.Clock.GetCurrentInstant();
+            _session.Character.Skills[901].LastUse = lastUse;
+
+            await _service.LearnSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 50);
+
+            Assert.AreEqual(lastUse, _session.Character.Skills[901].LastUse);
+        }
+
+        [TestMethod]
+        public async Task ALevelUpThatUnlocksNothingSaysNothing()
+        {
+            WearTheCard();
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+            _session.LastPackets.Clear();
+
+            var learned = await _service.LearnSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 11);
+
+            Assert.IsFalse(learned);
+            Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
         }
 
         [TestMethod]
