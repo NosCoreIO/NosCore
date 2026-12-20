@@ -1919,7 +1919,11 @@ with Volcanic Roar on the quicklist:
 
 ### Gold from kills
 
-- [ ] A monster at your level drops 4 to 12 gold per monster level on every kill
+- [ ] On a map without a gold multiplier (Act 1 to Act 5.1), a monster at your level drops 4 to
+      12 gold per monster level on every kill
+- [ ] On an Act 3.2, Act 5.2, Act 6 or Oasis map the same monster level's band is five times
+      that, 20 to 60 gold per level, in steps of 5; on an Act 4.2 map it is twice that, 8 to 24
+      per level
 - [ ] A monster 30 levels below you never drops gold, and one 20 levels below drops it about
       one kill in twenty
 - [ ] Wearing amulet 4361 ("Increases Gold earned by 40%") and costume hat 4259 (+20%), a
@@ -1939,8 +1943,6 @@ with Volcanic Roar on the quicklist:
       cannot pick them up
 - [ ] In a time-space room, leave a monster's drop for more than 3 minutes: it stays until
       picked up
-- [ ] Kill a monster on an Act 5.2 map and note its gold: five times what a monster of the same
-      level leaves in Act 1; in Act 4.2 (Glacernon's second part) it is twice as much
 
 ### Aggro and chasing
 
