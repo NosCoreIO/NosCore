@@ -99,7 +99,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             buffs.Setup(b => b.GetActiveBuffs(It.IsAny<IAliveEntity>())).Returns(new List<BuffInstance>());
             var equipment = new Mock<IEquipmentStatsService>();
             equipment.Setup(s => s.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
-            var catalog = new NpcCombatCatalog(new List<NpcMonsterSkillDto>(), new List<DropDto>(), cards.ToList(), new List<MapTypeMapDto>());
+            var catalog = new NpcCombatCatalog(new List<NpcMonsterSkillDto>(), new List<DropDto>(), cards.ToList(), new List<MapTypeMapDto>(), new List<MapTypeDto>());
 
             return BattleStats.Provider(buffs.Object, equipment.Object, npcCombatCatalog: catalog).GetStats(monster.Object);
         }

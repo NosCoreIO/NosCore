@@ -34,6 +34,9 @@ namespace NosCore.Database.Entities
 
         public short PotionDelay { get; set; }
 
+        // Kill gold on a map of this type is multiplied by this; 0 leaves it as it is.
+        public byte GoldMultiplier { get; set; }
+
         public short? ZoneCardId { get; set; }
 
         public virtual RespawnMapType? RespawnMapType { get; set; }

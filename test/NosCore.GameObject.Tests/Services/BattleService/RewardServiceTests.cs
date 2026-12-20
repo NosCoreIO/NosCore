@@ -72,6 +72,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _map = World.GetBaseMap(0);
             _experience = new Mock<IExperienceProgressionService>();
             _catalog = new Mock<INpcCombatCatalog>();
+            _catalog.Setup(c => c.GetGoldMultiplier(It.IsAny<short>())).Returns(1);
             _catalog.Setup(c => c.GetMapDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             _catalog.Setup(c => c.GetDrops(It.IsAny<short>())).Returns(new List<DropDto>());
             World.Inject(_catalog.Object);
@@ -402,6 +403,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
+        }
+
+        [TestMethod]
+        public async Task GoldIsMultipliedOnAMapWhoseTypeSetsAMultiplier()
+        {
+            _catalog.Setup(c => c.GetGoldMultiplier(_map.Map.MapId)).Returns(5);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            var gold = _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum);
+            Assert.IsTrue(gold.Amount is >= 200 and <= 600 && gold.Amount % 5 == 0, $"got {gold.Amount}");
         }
 
         [TestMethod]

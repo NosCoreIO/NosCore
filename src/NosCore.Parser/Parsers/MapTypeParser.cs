@@ -64,6 +64,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act52,
+                    GoldMultiplier = 5,
                     MapTypeName = "Act5.2",
                     PotionDelay = 300,
                     ZoneCardId = 339,
@@ -73,6 +74,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act61,
+                    GoldMultiplier = 5,
                     MapTypeName = "Act6.1",
                     PotionDelay = 300,
                     RespawnMapTypeId = RespawnType.DefaultAct6,
@@ -81,6 +83,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act62,
+                    GoldMultiplier = 5,
                     MapTypeName = "Act6.2",
                     PotionDelay = 300,
                     RespawnMapTypeId = RespawnType.DefaultAct6,
@@ -89,6 +92,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act61A,
+                    GoldMultiplier = 5,
                     MapTypeName = "Act6.1a", // angel camp
                     PotionDelay = 300,
                     RespawnMapTypeId = RespawnType.DefaultAct6,
@@ -97,6 +101,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act61D,
+                    GoldMultiplier = 5,
                     MapTypeName = "Act6.1d", // demon camp
                     PotionDelay = 300,
                     RespawnMapTypeId = RespawnType.DefaultAct6,
@@ -175,6 +180,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act32,
+                    GoldMultiplier = 5,
                     MapTypeName = "Act 3.2",
                     PotionDelay = 300
                 },
@@ -199,6 +205,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Oasis,
+                    GoldMultiplier = 5,
                     MapTypeName = "Oasis",
                     PotionDelay = 300,
                     RespawnMapTypeId = RespawnType.DefaultOasis,
@@ -231,6 +238,7 @@ namespace NosCore.Parser.Parsers
                 new()
                 {
                     MapTypeId = MapTypeType.Act42,
+                    GoldMultiplier = 2,
                     MapTypeName = "Act42",
                     PotionDelay = 5000
                 }

@@ -29,12 +29,14 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _deathBCardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _modeBCardsByMob;
     private readonly IReadOnlyDictionary<short, IReadOnlyList<BCardDto>> _bcardsBySkill;
+    private readonly IReadOnlyDictionary<short, byte> _goldMultiplierByMap;
 
     public NpcCombatCatalog(
         List<NpcMonsterSkillDto> npcMonsterSkills,
         List<DropDto> drops,
         List<BCardDto> bCards,
-        List<MapTypeMapDto> mapTypeMaps)
+        List<MapTypeMapDto> mapTypeMaps,
+        List<MapTypeDto> mapTypes)
     {
         _skillsByMob = npcMonsterSkills
             .GroupBy(s => s.NpcMonsterVNum)
@@ -70,6 +72,11 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
             .Where(b => b.SkillVNum.HasValue)
             .GroupBy(b => b.SkillVNum.GetValueOrDefault())
             .ToDictionary(g => g.Key, g => (IReadOnlyList<BCardDto>)g.ToArray());
+
+        var goldMultipliers = mapTypes.ToDictionary(t => t.MapTypeId, t => t.GoldMultiplier);
+        _goldMultiplierByMap = mapTypeMaps
+            .GroupBy(m => m.MapId)
+            .ToDictionary(g => g.Key, g => g.Select(m => goldMultipliers.GetValueOrDefault(m.MapTypeId)).Max());
     }
 
     public IReadOnlyList<NpcMonsterSkillDto> GetSkills(short npcMonsterVnum)
@@ -80,6 +87,9 @@ public sealed class NpcCombatCatalog : INpcCombatCatalog, ISingletonService
 
     public IReadOnlyList<DropDto> GetMapDrops(short mapId)
         => _dropsByMap.TryGetValue(mapId, out var list) ? list : EmptyDrops;
+
+    public int GetGoldMultiplier(short mapId)
+        => _goldMultiplierByMap.TryGetValue(mapId, out var multiplier) ? Math.Max((byte)1, multiplier) : 1;
 
     public IReadOnlyList<BCardDto> GetNpcBCards(short npcMonsterVnum)
         => _bcardsByMob.TryGetValue(npcMonsterVnum, out var list) ? list : EmptyBCards;

@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                     new NosCore.GameObject.Services.SpecialistCardService.SpecialistCardService(
                         new NosCore.Algorithm.SpecialistPointService.SpecialistPointService()),
                     new NosCore.Algorithm.SpPerfectionService.SpPerfectionService()),
-                buffs.Object, new NosCore.GameObject.Services.SkillService.PassiveSkillService(new NpcCombatCatalog([], [], [], [])));
+                buffs.Object, new NosCore.GameObject.Services.SkillService.PassiveSkillService(new NpcCombatCatalog([], [], [], [], [])));
         }
 
         private static BCardDto Card(BCardEffect effect, int first, int second = 0, bool levelScaled = false, bool levelDivided = false) => new()

@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 [100] = new SkillDto { SkillVNum = 100, CastId = 1, UpgradeSkill = 0, Cooldown = 50, HitType = (byte)TargetHitType.SingleTargetHit, SkillType = 1 },
                 [200] = new SkillDto { SkillVNum = 200, CastId = 2, UpgradeSkill = 0, Cooldown = 50, HitType = (byte)TargetHitType.AoeTargetHit, SkillType = 1 },
             };
-            _catalog = new NpcCombatCatalog(new(), new(), new(), new());
+            _catalog = new NpcCombatCatalog(new(), new(), new(), new(), new());
             _cards = new Mock<ICardCatalog>();
             _cards.Setup(c => c.GetCard(It.IsAny<short>())).Returns<short>(id => new CardDto { CardId = id, GroupId = (short)(id / 10) });
         }
@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         public void AMonstersBasicAttackIsNotItsSkillThatSharesCastIdZero()
         {
             var skills = new Dictionary<short, SkillDto>(_skills) { [300] = new SkillDto { SkillVNum = 300, CastId = 0, Cooldown = 400, SkillType = 1 } };
-            var catalog = new NpcCombatCatalog(new() { new NpcMonsterSkillDto { NpcMonsterVNum = 111, SkillVNum = 300, Rate = 100 } }, new(), new(), new());
+            var catalog = new NpcCombatCatalog(new() { new NpcMonsterSkillDto { NpcMonsterVNum = 111, SkillVNum = 300, Rate = 100 } }, new(), new(), new(), new());
             var monster = new Mock<INonPlayableEntity>();
             monster.Setup(m => m.NpcMonster).Returns(new NpcMonsterDto { NpcMonsterVNum = 111, BasicCooldown = 20 });
             var resolver = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(skills.Values.ToList()), catalog, _cards.Object, new PartnerSkillMultiplierService());
@@ -75,7 +75,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private SkillResolver ResolverWithAFireballThatParalyses() => new(
             new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = FireballVnum, CastId = 0, Cooldown = 50, Range = 9, Effect = 1029, AttackAnimation = 12, SkillType = 1 }]),
-            new NpcCombatCatalog(new(), new(), [Causes(FireballVnum, 194, 80)], []),
+            new NpcCombatCatalog(new(), new(), [Causes(FireballVnum, 194, 80)], [], []),
             _cards.Object, new PartnerSkillMultiplierService());
 
         private static INonPlayableEntity AFireVampie()
@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
         private SkillResolver ResolverWithRuthlessAxeAttack() => new(
             new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = RuthlessAxeAttack, CastId = 0, SkillType = 5 }]),
-            new NpcCombatCatalog(new(), new(), [Causes(RuthlessAxeAttack, HeavyBleedingF, 80), Causes(RuthlessAxeAttack, Blackout, 20), LevelScaled(MeleeAttack(RuthlessAxeAttack, 75))], []),
+            new NpcCombatCatalog(new(), new(), [Causes(RuthlessAxeAttack, HeavyBleedingF, 80), Causes(RuthlessAxeAttack, Blackout, 20), LevelScaled(MeleeAttack(RuthlessAxeAttack, 75))], [], []),
             _cards.Object, new PartnerSkillMultiplierService());
 
         [TestMethod]
@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             new NpcCombatCatalog(new(), new(), [
                 new BCardDto { SkillVNum = BloodSucking, Type = BCardType.CardType.OwnerTriggersAndRaidRewards, SubType = 11, FirstData = 100, SecondData = BloodSuckingF },
                 new BCardDto { SkillVNum = BloodSucking, Type = BCardType.CardType.Summons, SubType = 21, FirstData = 1, SecondData = SummonedMonster },
-            ], []),
+            ], [], []),
             _cards.Object, new PartnerSkillMultiplierService());
 
         [TestMethod]
@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await pet.SpawnAsync(owner, owner.MapInstance, 5, 5, world.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
             var resolver = new SkillResolver(
                 new NosCore.GameObject.Services.SkillService.SkillCatalog([new SkillDto { SkillVNum = 790, CastId = 0, Cooldown = 80, Range = 3, Effect = 791 }]),
-                new NpcCombatCatalog([new NpcMonsterSkillDto { NpcMonsterVNum = 709, SkillVNum = 790 }], new(), [Causes(790, 1, 100)], []),
+                new NpcCombatCatalog([new NpcMonsterSkillDto { NpcMonsterVNum = 709, SkillVNum = 790 }], new(), [Causes(790, 1, 100)], [], []),
                 _cards.Object, new PartnerSkillMultiplierService());
 
             var basic = resolver.ResolveBasic(pet.Entity.NotNull());
@@ -353,7 +353,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 });
             }
 
-            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), new NpcCombatCatalog(new(), new(), bCards, new()), _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1);
+            var resolved = new SkillResolver(new NosCore.GameObject.Services.SkillService.SkillCatalog(_skills.Values.ToList()), new NpcCombatCatalog(new(), new(), bCards, new(), new()), _cards.Object, new PartnerSkillMultiplierService()).Resolve(character, 1);
             return resolved?.BCards.ToList() ?? throw new InvalidOperationException();
         }
 

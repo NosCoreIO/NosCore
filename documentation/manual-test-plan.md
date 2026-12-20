@@ -1939,6 +1939,8 @@ with Volcanic Roar on the quicklist:
       cannot pick them up
 - [ ] In a time-space room, leave a monster's drop for more than 3 minutes: it stays until
       picked up
+- [ ] Kill a monster on an Act 5.2 map and note its gold: five times what a monster of the same
+      level leaves in Act 1; in Act 4.2 (Glacernon's second part) it is twice as much
 
 ### Aggro and chasing
 
