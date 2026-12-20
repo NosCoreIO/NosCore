@@ -43,11 +43,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         {
             await killer.ExpectSinceAsync(since, PreyOnTheMap, "the prey on the map");
             var (_, cast) = await Steps.KillAsync(killer, WorldData.Prey);
-            var drop = await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
-            // Nothing can be picked up within a second of a skill.
-            await Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(1));
-            return drop;
+            return await killer.ExpectSinceAsync<DropPacket>(cast, p => p.VNum == WorldData.Pebble, "what it left");
         }
+
+        // Nothing can be picked up within a second of a skill.
+        private static Task WaitOutTheSkillLockAsync() => Harness.Stack.AdvanceClockAsync(0, TimeSpan.FromSeconds(1));
 
         private static GetPacket PickUp(TestClient picker, DropPacket drop) =>
             new() { PickerType = VisualType.Player, PickerId = picker.CharacterId, VisualId = drop.VisualId, IsDelayed = 0 };
@@ -92,6 +92,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             await bob.ExpectSinceAsync(refused, Refused(bob), "the refusal");
             Assert.IsFalse(bob.Since<IvnPacket>(refused).Any(), "nothing reaches the bystander's bag");
             Assert.IsFalse(alice.Since<ServerGetPacket>(watched).Any(PickedUpBy(bob)), "nothing is picked up");
+            await WaitOutTheSkillLockAsync();
             var picked = alice.Mark();
 
             await alice.SendAsync(PickUp(alice, drop));
@@ -114,6 +115,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             CollectionAssert.AreEquivalent(new long?[] { alice.CharacterId, bob.CharacterId },
                 new[] { first.OwnerId, second.OwnerId }, "one drop each, whoever killed");
 
+            await WaitOutTheSkillLockAsync();
             var owner = second.OwnerId == bob.CharacterId ? bob : alice;
             var other = owner == bob ? alice : bob;
             var refused = other.Mark();
