@@ -28,7 +28,8 @@ namespace NosCore.Tests.Shared
             return localizer.Object;
         }
 
-        private static IGameLanguageLocalizer CreateGame()
+        // A test that adds its own lines to the localizer needs one no other test shares.
+        public static IGameLanguageLocalizer CreateGame()
         {
             var localizer = new Mock<IGameLanguageLocalizer>();
             localizer.Setup(x => x[It.IsAny<LanguageKey>(), It.IsAny<RegionType>()])
