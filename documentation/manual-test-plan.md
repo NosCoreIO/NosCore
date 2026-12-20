@@ -89,6 +89,8 @@ compute and will mask a regression.
 - [ ] Set `ConnectedAccountLimit` to 2 in one channel's `world.yml`, keep one client in the world on it and
       open the server list from a second client: that channel's colour has moved off the empty
       one, and the server's other channels still show empty
+- [ ] With `ConnectedAccountLimit` at 1 and one account already in that channel, pick the channel from a
+      second (non-moderator) account: it is sent back to the login screen; a moderator account still gets in
 - [ ] Log in with an account that has characters on the server: the server list shows the server
       as `S1-NosCore (n)`, n being its number of characters; a server where it has none shows no count
 - [ ] Change the character's level, job level, hero level and experience, gold, reputation,
@@ -109,6 +111,7 @@ compute and will mask a regression.
       no character is added
 - [ ] Level up next to another player: their client shows your level-up as yours does
 - [ ] Level up in a group: the other members' party panel shows your new level at once
+- [ ] A character flagged for a rename can take a name that only a character on another server holds
 
 ### NPCs after an import
 
