@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
 
             Assert.IsNull(Worn(EquipmentType.Gloves));
-            Assert.AreEqual(Game18NConstString.PartnerCanNotUseThatEquipment,
+            Assert.AreEqual(Game18NConstString.PartnerLevelInsufficient,
                 _session.LastPackets.OfType<SayiPacket>().Single().Message);
         }
 
@@ -204,6 +204,60 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual(RangedPartnerCard, Worn(EquipmentType.Sp)?.ItemInstance.ItemVNum);
             Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Specialist));
+        }
+
+        [TestMethod]
+        public async Task ASpecialistCardIsRefusedToAPartnerLeftAtHome()
+        {
+            _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
+            _partner.IsTeamMember = false;
+            InEquipment(RangedPartnerCard, 0);
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+
+            Assert.IsNull(Worn(EquipmentType.Sp));
+            Assert.AreEqual(Game18NConstString.SpecialistCardEquippedOnlyIfParterAccompanyingPlayer,
+                _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ASpecialistCardCannotBePutOnInCombat()
+        {
+            _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
+            InEquipment(RangedPartnerCard, 0);
+            _session.Character.LastAttack = World.Clock.GetCurrentInstant();
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+
+            Assert.IsNull(Worn(EquipmentType.Sp));
+            Assert.AreEqual(Game18NConstString.SpecialistParterCardCannotBeChangedWhileCombact,
+                _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task ASpecialistCardCannotBeTakenOffInCombat()
+        {
+            _partner.NpcMonster.AttackClass = (byte)AttackType.Ranged;
+            InEquipment(RangedPartnerCard, 0);
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+            _session.Character.LastDamaged = World.Clock.GetCurrentInstant();
+
+            await _service.RemoveAsync(_session.Character, EquipmentType.Sp, 1);
+
+            Assert.IsNotNull(Worn(EquipmentType.Sp));
+            Assert.AreEqual(Game18NConstString.SpecialistParterCardCannotBeChangedWhileCombact,
+                _session.LastPackets.OfType<SayiPacket>().Single().Message);
+        }
+
+        [TestMethod]
+        public async Task OtherGearCanBeChangedInCombat()
+        {
+            InEquipment(PartnerWeapon, 0);
+            _session.Character.LastAttack = World.Clock.GetCurrentInstant();
+
+            await _service.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+
+            Assert.AreEqual(PartnerWeapon, Worn(EquipmentType.MainWeapon)?.ItemInstance.ItemVNum);
         }
 
         [TestMethod]

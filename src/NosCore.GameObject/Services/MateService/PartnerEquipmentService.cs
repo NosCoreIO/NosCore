@@ -7,6 +7,7 @@
 using NosCore.GameObject.Services.InventoryService;
 using System.Linq;
 using System.Threading.Tasks;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Character;
 using NosCore.Data.Enumerations.Items;
@@ -21,7 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.MateService
 {
     public sealed class PartnerEquipmentService(IInventoryService inventoryService, IPartnerSpecialistService partnerSpecialistService,
-            IPartnerSkillCatalog partnerSkillCatalog)
+            IPartnerSkillCatalog partnerSkillCatalog, IClock clock)
         : IPartnerEquipmentService, ISingletonService
     {
         private const byte PartnerWeaponSubType = 12;
@@ -39,10 +40,9 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var item = inventoryItem.ItemInstance.Item;
-            if (!CanWear(item.EquipmentSlot, item.ItemType, item.ItemSubType) || item.LevelMinimum > mate.Level
-                || !FitsAttackType(item, mate))
+            if (WearRefusal(character, mate, item) is { } refusal)
             {
-                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PartnerCanNotUseThatEquipment));
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, refusal));
                 return;
             }
 
@@ -68,6 +68,13 @@ namespace NosCore.GameObject.Services.MateService
                 return;
             }
 
+            if (slot == EquipmentType.Sp && character.IsInCombat(clock.GetCurrentInstant()))
+            {
+                await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow,
+                    Game18NConstString.SpecialistParterCardCannotBeChangedWhileCombact));
+                return;
+            }
+
             var removed = inventoryService.MoveInPocket(character, (short)slot, pocket.Value, NoscorePocketType.Equipment);
             if (removed == null)
             {
@@ -82,6 +89,33 @@ namespace NosCore.GameObject.Services.MateService
 
             await character.SendPacketAsync(removed.GeneratePocketChange(PocketType.Equipment, removed.Slot));
             await character.SendPacketAsync(mate.GenerateScn(character.Inventory, partnerSkillCatalog));
+        }
+
+        private Game18NConstString? WearRefusal(PlayerComponentBundle character, Mate mate, ItemDto item)
+        {
+            if (!CanWear(item.EquipmentSlot, item.ItemType, item.ItemSubType) || !FitsAttackType(item, mate))
+            {
+                return Game18NConstString.PartnerCanNotUseThatEquipment;
+            }
+
+            if (item.LevelMinimum > mate.Level)
+            {
+                return Game18NConstString.PartnerLevelInsufficient;
+            }
+
+            if (item.EquipmentSlot != EquipmentType.Sp)
+            {
+                return null;
+            }
+
+            if (!mate.IsTeamMember)
+            {
+                return Game18NConstString.SpecialistCardEquippedOnlyIfParterAccompanyingPlayer;
+            }
+
+            return character.IsInCombat(clock.GetCurrentInstant())
+                ? Game18NConstString.SpecialistParterCardCannotBeChangedWhileCombact
+                : null;
         }
 
         private static Mate? FindPartner(PlayerComponentBundle character, byte partnerSlot) =>

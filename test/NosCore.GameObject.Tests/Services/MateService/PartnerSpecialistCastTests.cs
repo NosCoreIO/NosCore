@@ -243,7 +243,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            await new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>()).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+            await new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>(), World.Clock).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private async Task ThePartnerIsTransformed()
