@@ -64,6 +64,9 @@ public sealed class RegenerationService(
         return (hp, hpPercent, mp, mpPercent);
     }
 
+    private bool NoRecovery(PlayerComponentBundle character) =>
+        buffService.HasEffect(character, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
+
     public void NotifyDamaged(PlayerComponentBundle character)
     {
         character.LastDamaged = clock.GetCurrentInstant();
@@ -103,12 +106,12 @@ public sealed class RegenerationService(
             mpRate = (mpRate + mpBonus) * (100 + mpPercent) / 100;
         }
 
-        if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery))
+        if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableHpRecovery) || NoRecovery(character))
         {
             hpRate = 0;
         }
 
-        if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpRecovery))
+        if (buffService.HasEffect(character, BCardEffect.TimeCircleSkillsDisableMpRecovery) || NoRecovery(character))
         {
             mpRate = 0;
         }

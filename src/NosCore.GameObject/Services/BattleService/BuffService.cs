@@ -175,9 +175,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
-        hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0 : hpGain;
+        hpGain = BlocksHpRecovery(target) ? 0 : hpGain;
         hpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpConsumption) ? 0 : hpLoss;
-        mpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) ? 0 : mpGain;
+        mpGain = BlocksMpRecovery(target) ? 0 : mpGain;
         mpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption) ? 0 : mpLoss;
         var newHp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
         var newMp = (int)Math.Clamp(target.Mp + mpGain - mpLoss, 0, target.MaxMp);
@@ -824,7 +824,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
 
         var noHpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpConsumption);
         var noMpLoss = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpConsumption);
-        var hpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) ? 0
+        var hpGain = BlocksHpRecovery(target) ? 0
             : target.MaxHp * hpGainPercent / 100 + hpGainFixed + (long)Math.Round((target.MaxHp - target.Hp) * (1 - hpLostKept));
         var oneOffHpLoss = target.MaxHp * oneOffHpLossPercent / 100 + oneOffHpLossFixed + (long)Math.Round(target.Hp * hpLeftKept * (1 - oneOffHpLeftKept));
         var hpLoss = noHpLoss ? 0 : target.MaxHp * hpLossPercent / 100 + hpLossFixed + (long)Math.Round(target.Hp * (1 - hpLeftKept))
@@ -837,7 +837,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             _ => 0,
         });
         hpLoss = noHpLoss ? 0 : Math.Max(0, hpLoss * (100 + debuffDamagePercent) / 100) + oneOffHpLoss;
-        var mpGain = HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) ? 0
+        var mpGain = BlocksMpRecovery(target) ? 0
             : target.MaxMp * mpGainPercent / 100 + mpGainFixed + (long)Math.Round((target.MaxMp - target.Mp) * (1 - mpLostKept));
         var mpLoss = noMpLoss ? 0 : target.MaxMp * mpLossPercent / 100 + mpLossFixed + (long)Math.Round(target.Mp * (1 - mpLeftKept));
         var hp = (int)Math.Clamp(target.Hp + hpGain - hpLoss, Math.Min(1, target.Hp), target.MaxHp);
@@ -890,8 +890,15 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    private int Held(IAliveEntity target, int current, int next, BCardEffect noLoss, BCardEffect noGain) =>
-        next < current && HasEffect(target, noLoss) || next > current && HasEffect(target, noGain) ? current : next;
+    private int Held(IAliveEntity target, int current, int next, BCardEffect noLoss, bool noGain) =>
+        next < current && HasEffect(target, noLoss) || next > current && noGain ? current : next;
+
+    // Type 57 subtype 42 holds both bars the way the Time Circle's two cards hold one each.
+    private bool BlocksHpRecovery(IAliveEntity target) =>
+        HasEffect(target, BCardEffect.TimeCircleSkillsDisableHpRecovery) || HasEffect(target, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
+
+    private bool BlocksMpRecovery(IAliveEntity target) =>
+        HasEffect(target, BCardEffect.TimeCircleSkillsDisableMpRecovery) || HasEffect(target, BCardEffect.SummonedMonsterAttackNoHpMpRecovery);
 
     private async Task GiveAsync(IAliveEntity entity, int hp, int mp)
     {
@@ -901,9 +908,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
 
         var newHp = Held(entity, entity.Hp, Math.Min(entity.MaxHp, entity.Hp + hp),
-            BCardEffect.TimeCircleSkillsDisableHpConsumption, BCardEffect.TimeCircleSkillsDisableHpRecovery);
+            BCardEffect.TimeCircleSkillsDisableHpConsumption, BlocksHpRecovery(entity));
         var newMp = Held(entity, entity.Mp, Math.Min(entity.MaxMp, entity.Mp + mp),
-            BCardEffect.TimeCircleSkillsDisableMpConsumption, BCardEffect.TimeCircleSkillsDisableMpRecovery);
+            BCardEffect.TimeCircleSkillsDisableMpConsumption, BlocksMpRecovery(entity));
         var hpChange = newHp - entity.Hp;
         if (hpChange == 0 && newMp == entity.Mp)
         {
