@@ -179,14 +179,13 @@ jobs:
         # Playing every time-space takes about 18 minutes a worker, so pushes and pull requests leave it to the nightly run.
         if [ "$EVENT" != schedule ] && [ "$EVENT" != workflow_dispatch ]; then tests=$(grep -v '^TimeSpaceSweepTests\.' <<< "$tests"); fi
         # Every shard works out the same plan: one "process test" line per scenario, process = shard * E2E_WORKERS + worker.
-        # The head starts stand for the unit tests, so they count only when that lane runs.
-        head="$E2E_HEAD_START"
-        if [ "${{ steps.lanes.outputs.unit }}" != true ]; then head=""; fi
+        # The plan must not depend on anything a shard works out on its own, such as its lanes,
+        # or two shards could each leave a scenario to the other; so the head starts always count.
         plan=$(awk -v table="$E2E_SECONDS" -v other="$E2E_DEFAULT_SECONDS" \
             'BEGIN { n = split(table, row, "\n"); for (i = 1; i <= n; i++) if (split(row[i], f, " ") == 2) known[f[1]] = f[2] }
              { print (($0 in known) ? known[$0] : other), $0 }' <<< "$tests" \
           | LC_ALL=C sort -k1,1nr -k2,2 \
-          | awk -v shards="$SHARDS" -v workers="$E2E_WORKERS" -v head="$head" \
+          | awk -v shards="$SHARDS" -v workers="$E2E_WORKERS" -v head="$E2E_HEAD_START" \
             'BEGIN { split(head, h, " "); for (p = 0; p < shards * workers; p++) load[p] = h[int(p / workers) + 1] + 0 }
              { best = 0; for (p = 1; p < shards * workers; p++) if (load[p] < load[best]) best = p; load[best] += $1; print best, $2 }')
         if [ "$(grep -c . <<< "$plan")" -ne "$declared" ]; then echo "::error::The plan deals $(grep -c . <<< "$plan") of $declared scenarios."; exit 1; fi
