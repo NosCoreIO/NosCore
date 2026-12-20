@@ -45,6 +45,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private RefinerHandler _handler;
         private InventoryItemInstance _refiner;
         private readonly Queue<int> _draws = new();
+        private Mock<IDao<RollGeneratedItemDto, short>> _rolls;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -62,7 +63,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             // Two slots more than the test backpack, which the refiner and the stone take.
             World.WorldConfiguration.Value.BackpackSize += 2;
 
-            var rolls = World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>();
+            var rolls = _rolls = World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>();
             short id = 1;
             var rows = Enumerable.Range(5, CellaRolls)
                 .Select(amount => Row(id++, 0, CellaPowder, (short)amount, 1))
@@ -143,6 +144,56 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .And(TheCharacterHolds__, GillionStone, 1)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task ARefinerOutsideTheMainTypeIsNotUsed()
+        {
+            await new Spec("An item with the refiner effect that is not a Main item refines nothing")
+                .Given(TheCharacterHolds_GillionStones, 1)
+                .And(TheRefinerIsOfType_, ItemType.Box)
+                .WhenAsync(UsingTheRefiner)
+                .Then(TheCharacterHolds__, RefinerVNum, 3)
+                .And(TheCharacterHolds__, GillionStone, 1)
+                .And(NothingIsSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARefinerWithNoContentsIsNotUsedUp()
+        {
+            await new Spec("A refiner the data gives no contents keeps the refiner and the stone")
+                .Given(TheCharacterHolds_GillionStones, 1)
+                .And(TheRefinerHasNoContents)
+                .WhenAsync(UsingTheRefiner)
+                .Then(TheCharacterHolds__, RefinerVNum, 3)
+                .And(TheCharacterHolds__, GillionStone, 1)
+                .And(NothingIsSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARefinerWhoseEveryDrawIsEmptyIsNotUsedUp()
+        {
+            await new Spec("A refine where every group lands on a row with no amount keeps the refiner and the stone")
+                .Given(TheCharacterHolds_GillionStones, 1)
+                .And(OnlyEmptyRowsAreLeft)
+                .And(TheDrawsAre__, 0, 0)
+                .WhenAsync(UsingTheRefiner)
+                .Then(TheCharacterHolds__, RefinerVNum, 3)
+                .And(TheCharacterHolds__, GillionStone, 1)
+                .ExecuteAsync();
+        }
+
+        private void TheRefinerIsOfType_(ItemType type) => _refiner.ItemInstance.Item.ItemType = type;
+
+        private void TheRefinerHasNoContents() =>
+            _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns([]);
+
+        private void OnlyEmptyRowsAreLeft() =>
+            _rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
+                .Returns([Row(1, 0, CellaPowder, 0, 1), Row(2, 1, SoulGem, 0, 1)]);
+
+        private void NothingIsSent() => Assert.AreEqual(0, _session.LastPackets.Count);
 
         private static RollGeneratedItemDto Row(short id, short group, short vnum, short amount, short probability) => new()
         {
