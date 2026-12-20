@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.Act4RaidService
                 new NpcMonsterCatalog([]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
             return _run;
         }
 

@@ -17,6 +17,7 @@ using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs;
 using NosCore.Instances.Abstractions;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
@@ -50,6 +51,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly ILogger _logger;
         private readonly ILogLanguageLocalizer<LogLanguageKey> _logLanguage;
         private readonly IGameLanguageLocalizer _gameLanguage;
+        private readonly IScriptVerbCatalog _verbs;
 
         private static readonly AsyncLocal<ScriptedInstanceRun?> Running = new();
         private readonly Lock _queueLock = new();
@@ -104,9 +106,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public ScriptedInstanceRun(IInstanceRunHost host, IInstanceScript script,
             IReadOnlyDictionary<int, MapInstance> rooms, INpcMonsterCatalog npcMonsters,
             IRandomProvider random, IClock clock, ISessionRegistry sessionRegistry, IAggroService aggroService,
-            IItemThrowService itemThrowService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguage, TimeSpan stepTimeout)
+            IItemThrowService itemThrowService, ILogger logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IGameLanguageLocalizer gameLanguage, TimeSpan stepTimeout, IScriptVerbCatalog verbs)
         {
             _stepTimeout = stepTimeout;
+            _verbs = verbs;
             _host = host;
             _script = script;
             _rooms = rooms;
@@ -877,6 +880,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         }
 
         // Work left on a room's queue by an abandoned run must not land after the failure.
+        private void Do<TVerb>(TVerb verb) => _verbs.Verb<TVerb>().Handle(this, verb);
+
+        private TResult Ask<TQuery, TResult>(TQuery query) => _verbs.Query<TQuery, TResult>().Handle(this, query);
+
+        internal MapInstance Room(int room) => _rooms[room];
+
+        internal IRandomProvider Random => _random;
+
+        // Runs once the current trigger returns, on the room's own executor.
+        internal void OnRoomLater(MapInstance room, Func<Task> action) => _pending.Add(() => OnRoom(room, action));
+
         private Task OnRoom(MapInstance room, Func<Task> action) =>
             room.Executor.RunAsync(() => _abandoned ? Task.CompletedTask : action());
 

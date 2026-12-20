@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.MapChangeService
                 new GameObject.Services.BattleService.NpcMonsterCatalog([]),
                 new GameObject.Services.BattleService.RandomProvider(), World.Clock, World.SessionRegistry,
                 World.Create<GameObject.Services.BattleService.AggroService>(),
-                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, System.TimeSpan.FromSeconds(30));
+                World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, System.TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         [TestMethod]
         public async Task WalkingIntoTheNextRoomKeepsTheTimeSpaceRunning()

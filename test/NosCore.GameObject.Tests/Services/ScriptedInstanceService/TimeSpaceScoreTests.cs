@@ -638,7 +638,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 ]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
             _outside = _session.Character.MapInstance;
             GameObject.Services.MapChangeService.MapChangeService.MovePlayer(_session, _outside, _room, null, null);
             World.SessionRegistry.UpdateCharacter(_session.Channel?.Id ?? string.Empty, _session.Character.CharacterId, _room.MapInstanceId);

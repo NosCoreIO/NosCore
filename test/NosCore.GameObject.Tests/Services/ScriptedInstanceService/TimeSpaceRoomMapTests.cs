@@ -173,7 +173,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 script, _rooms, new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
         }
 
         private void ThePlayerShouldNotBeMarked() => Assert.IsFalse(_session.LastPackets.OfType<RsfpPacket>().Any());
@@ -209,7 +209,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 script, _rooms, new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
         }
 
         private Task ThePlayerEntersRoom_(int room) => Enter(_session, room);

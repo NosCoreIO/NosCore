@@ -318,7 +318,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog([]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(), NullLogger.Instance,
-                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
             _session.Character.MapInstance = _room;
             _room.Sessions = _roomSessions.Object;
             _session.Character.PositionX = 2;

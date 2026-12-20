@@ -205,6 +205,13 @@ namespace NosCore.Tests.Shared
                         && typeof(GameObject.Services.CharacterService.Parts.ICharacterPart).IsAssignableFrom(t))
                     .Select(t => (GameObject.Services.CharacterService.Parts.ICharacterPart)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
+            Fixture.Register<IEnumerable<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler>>(() =>
+                typeof(GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
+            Fixture.UseReal<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbCatalog, GameObject.Services.ScriptedInstanceService.Verbs.ScriptVerbCatalog>();
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
@@ -477,6 +484,10 @@ namespace NosCore.Tests.Shared
         ];
 
         public NpcServiceCatalog NpcServiceCatalog => new(ShopTypeServices);
+
+        // Every script verb's real handler, for a test that builds a ScriptedInstanceRun itself.
+        public GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbCatalog ScriptVerbs =>
+            Fixture.Create<GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbCatalog>();
 
         public List<MapSpotDto> MapSpots { get; } =
         [

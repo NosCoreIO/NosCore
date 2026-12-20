@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
                 _script, new Dictionary<int, MapInstance> { [1] = _room }, catalog, new RandomProvider(), World.Clock,
                 World.SessionRegistry, World.Create<AggroService>(),
                 World.Create<GameObject.Services.MapItemGenerationService.ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
             World.Freeze<Mock<IScriptedInstanceService>>()
                 .Setup(s => s.GetRun(_room.MapInstanceId)).Returns(_run);
 

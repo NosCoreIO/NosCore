@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Services.ScriptedInstanceService
                 new NpcMonsterCatalog([new NpcMonsterDto { NpcMonsterVNum = Grunt, MaxHp = 10, IsHostile = true },
                     new NpcMonsterDto { NpcMonsterVNum = Villager, MaxHp = 10 }]),
                 new RandomProvider(), World.Clock, World.SessionRegistry, World.Create<AggroService>(), World.Create<ItemThrowService>(),
-                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30));
+                NullLogger.Instance, World.LogLanguageLocalizer, World.GameLanguageLocalizer, TimeSpan.FromSeconds(30), World.ScriptVerbs);
 
         [TestMethod]
         public async Task APlacedNpcStandsOnItsCellOfThatRoomOnlyAsync()
