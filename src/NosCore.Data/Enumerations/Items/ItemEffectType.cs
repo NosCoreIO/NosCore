@@ -199,6 +199,11 @@ namespace NosCore.Data.Enumerations.Items
         TattooSwitchScroll = 1035,
         RandomTattooSwitchScroll = 1036,
 
+        // Held, not used: brings a knocked-out pet, or the second a partner, straight back; EffectValue is the
+        // share of its HP it returns with.
+        PetGuardianAngel = 1037,
+        PartnerGuardianAngel = 1038,
+
         BuffPotions = 6600,
         MarriageSeparation = 6969
     }
