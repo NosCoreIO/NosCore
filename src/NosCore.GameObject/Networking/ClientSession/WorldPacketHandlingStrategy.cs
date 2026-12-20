@@ -108,7 +108,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             return false;
         }
 
-        if (session.LastKeepAliveIdentity is { } last && number != NextKeepAlive(last))
+        if (session.KeepAlive.LastIdentity is { } last && number != NextKeepAlive(last))
         {
             logger.LogError(logLanguage[LogLanguageKey.CORRUPTED_KEEPALIVE], session.SessionId);
             Refused("keepalive");
@@ -116,7 +116,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             return false;
         }
 
-        session.LastKeepAliveIdentity = number;
+        session.KeepAlive.LastIdentity = number;
         return true;
     }
 
@@ -125,32 +125,32 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
 
     private Task<bool> HandleInitialConnectionAsync(IPacket packet, ClientSession session)
     {
-        if (session.WaitForPacketsAmount.HasValue || session.LastKeepAliveIdentity != null)
+        if (session.EntryPoint.Expected.HasValue || session.KeepAlive.LastIdentity != null)
         {
             return Task.FromResult(false);
         }
 
         session.SessionId = sessionRefHolder[session.SessionKey].SessionId;
         logger.LogDebug(logLanguage[LogLanguageKey.CLIENT_ARRIVED], session.SessionId);
-        session.WaitForPacketsAmount = 2;
+        session.EntryPoint.Begin(2);
         return Task.FromResult(true);
     }
 
     private Task<IPacket?> HandleEntryPointSequenceAsync(IPacket packet, ClientSession session)
     {
-        if (!session.WaitForPacketsAmount.HasValue)
+        if (!session.EntryPoint.Expected.HasValue)
         {
             return Task.FromResult<IPacket?>(packet);
         }
 
-        session.WaitForPacketList.Add(packet);
+        session.EntryPoint.Add(packet);
         var dacIdentification = session.GetPacketAttribute(typeof(DacPacket))?.Identification;
 
         if (packet.Header != dacIdentification)
         {
-            if (session.WaitForPacketList.Count != session.WaitForPacketsAmount)
+            if (!session.EntryPoint.IsComplete)
             {
-                session.LastKeepAliveIdentity = packet.KeepAliveId;
+                session.KeepAlive.LastIdentity = packet.KeepAliveId;
                 return Task.FromResult<IPacket?>(null);
             }
 
@@ -158,18 +158,16 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             {
                 Header = "EntryPoint",
                 KeepAliveId = packet.KeepAliveId,
-                Name = session.WaitForPacketList[0].Header ?? string.Empty,
+                Name = session.EntryPoint.Received[0].Header ?? string.Empty,
                 // A launcher client sends thisisgfmode in place of the password.
-                Password = session.WaitForPacketList[1].Header,
+                Password = session.EntryPoint.Received[1].Header,
             };
 
-            session.WaitForPacketsAmount = null;
-            session.WaitForPacketList.Clear();
+            session.EntryPoint.End();
             return Task.FromResult<IPacket?>(entryPointPacket);
         }
 
-        session.WaitForPacketsAmount = null;
-        session.WaitForPacketList.Clear();
+        session.EntryPoint.End();
         return Task.FromResult<IPacket?>(packet);
     }
 
@@ -188,7 +186,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
         }
 
         var isMfa = packet is GuriPacket guri && guri.Type == GuriPacketType.TextInput && guri.Argument == 3 && guri.VisualId == 0;
-        if (session.IsAuthenticated && !session.MfaValidated && session.HasAccount && session.Account.MfaSecret != null && !isMfa)
+        if (session.IsAuthenticated && !session.Auth.MfaValidated && session.HasAccount && session.Account.MfaSecret != null && !isMfa)
         {
             logger.LogWarning(logLanguage[LogLanguageKey.PACKET_REFUSED_BEFORE_MFA], packet.Header);
             Refused("before_mfa");
@@ -286,7 +284,7 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
     {
         if (isFromNetwork)
         {
-            using (await session.AcquirePacketLockAsync())
+            using (await session.PacketLock.AcquireAsync())
             {
                 if (session.IsClosing)
                 {

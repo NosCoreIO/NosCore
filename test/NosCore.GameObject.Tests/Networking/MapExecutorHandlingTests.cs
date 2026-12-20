@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Networking
                 new DelegateHandler<GboxPacket>(s => OnGbox(s)),
                 new DelegateHandler<PulsePacket>(s => OnPulse(s)),
             });
-            Session.LastKeepAliveIdentity = 1;
+            Session.KeepAlive.LastIdentity = 1;
         }
 
         [TestMethod]
@@ -264,7 +264,7 @@ namespace NosCore.GameObject.Tests.Networking
 
         private Task FromNetwork(IPacket packet)
         {
-            packet.KeepAliveId = (ushort)((Session.LastKeepAliveIdentity ?? 0) + 1);
+            packet.KeepAliveId = (ushort)((Session.KeepAlive.LastIdentity ?? 0) + 1);
             return Session.HandlePacketsAsync(new[] { packet }, true);
         }
 

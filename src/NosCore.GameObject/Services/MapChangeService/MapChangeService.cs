@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Services.MapChangeService
             // player's packet lock there.
             if (MapExecutor.IsInsideAny)
             {
-                if (MapExecutor.CanStepAway && session.HoldsPacketLock)
+                if (MapExecutor.CanStepAway && session.PacketLock.IsHeld)
                 {
                     await MapExecutor.StepAwayAsync(() => ChangeMapInstanceAsync(session, mapInstanceId, mapX, mapY),
                         () => session.HasPlayerEntity ? session.Character.MapInstance?.Executor : null);
@@ -106,9 +106,9 @@ namespace NosCore.GameObject.Services.MapChangeService
                 return;
             }
 
-            using (await session.AcquirePacketLockUnlessHeldAsync())
+            using (await session.PacketLock.AcquireUnlessHeldAsync())
             {
-                if (!session.TryBeginMapChange())
+                if (!session.Player.TryBeginMapChange())
                 {
                     return;
                 }
@@ -119,7 +119,7 @@ namespace NosCore.GameObject.Services.MapChangeService
                 }
                 finally
                 {
-                    session.EndMapChange();
+                    session.Player.EndMapChange();
                 }
             }
         }

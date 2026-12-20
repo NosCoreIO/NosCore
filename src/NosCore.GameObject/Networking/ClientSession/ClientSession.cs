@@ -5,10 +5,8 @@
 //
 
 using Arch.Core;
-using NosCore.Core.Concurrency;
 using NosCore.Core.Observability;
 using NosCore.Data.Dto;
-using NosCore.Data.WebApi;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
@@ -45,81 +43,30 @@ namespace NosCore.GameObject.Networking.ClientSession
         IAuthHub authHub)
         : NetworkClient(logger, networkingLogLanguage, encoder), IPacketSender
     {
-        private static readonly AsyncLocal<PacketLockHold?> HeldPacketLocks = new();
-
-        public static readonly TimeSpan DisconnectLockTimeout = TimeSpan.FromSeconds(10);
-
-        private readonly AsyncLock _handlingPacketLock = new();
-        private long? _subscribedSessionId;
-        private Task? _accountRelease;
         private readonly ILogger<ClientSession> _logger = logger;
-        private PlayerSlot? _player;
-        private int _changingMap;
 
         private readonly TaskCompletionSource _disconnected = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        public bool HasPlayerEntity => LivePlayer() != null;
+        public SessionPacketLock PacketLock { get; } = new();
 
-        // Still readable once a disconnect step has taken the entity down with its map.
-        public long SelectedCharacterId { get; private set; }
+        public SessionPlayer Player { get; } = new();
+
+        public SessionAuth Auth { get; } = new(pubSubHub, authHub, logger, logLanguage);
+
+        public SessionKeepAlive KeepAlive { get; } = new();
+
+        public EntryPointSequence EntryPoint { get; } = new();
 
         // Completes once every disconnect step has run and the entity is gone.
         public Task Disconnected => _disconnected.Task;
 
-        public ref PlayerComponentBundle Character
-        {
-            get
-            {
-                var slot = LivePlayer();
-                if (slot == null)
-                {
-                    throw Volatile.Read(ref _player) == null
-                        ? new InvalidOperationException("Character entity not initialized")
-                        : new InvalidOperationException("Character entity handle is stale (destroyed or in a disposed world)");
-                }
+        public bool HasPlayerEntity => Player.IsAlive;
 
-                return ref slot.Bundle;
-            }
-        }
+        public ref PlayerComponentBundle Character => ref Player.Bundle;
 
-        // Resolves the player once, so a disconnect between a check and a read cannot throw.
-        public bool TryGetCharacter(out PlayerComponentBundle character)
-        {
-            var slot = LivePlayer();
-            character = slot?.Bundle ?? default;
-            return slot != null;
-        }
-
-        // A map change puts the new entity in place before it destroys the old one, both under
-        // the worlds' locks. A dead entity in the slot just read therefore means either that the
-        // slot has moved on, and is read again, or that the character really is gone.
-        private PlayerSlot? LivePlayer()
-        {
-            while (true)
-            {
-                var slot = Volatile.Read(ref _player);
-                if (slot == null)
-                {
-                    return null;
-                }
-
-                if (slot.Bundle.At is var (entity, world) && world != null && world.IsAlive(entity))
-                {
-                    return slot;
-                }
-
-                if (ReferenceEquals(Volatile.Read(ref _player), slot))
-                {
-                    return null;
-                }
-            }
-        }
+        public bool TryGetCharacter(out PlayerComponentBundle character) => Player.TryGet(out character);
 
         public bool GameStarted { get; set; }
-
-        public bool MfaValidated { get; set; }
-
-        public int FailedMfaAttempts { get; set; }
 
         public bool IsClosing { get; private set; }
 
@@ -127,27 +74,17 @@ namespace NosCore.GameObject.Networking.ClientSession
         // session does afterwards is handled or written.
         public bool IsHandedOver { get; private set; }
 
-        public ushort? LastKeepAliveIdentity { get; set; }
-
-        public IList<IPacket> WaitForPacketList { get; } = new List<IPacket>();
-
-        public int LastPulse { get; set; }
-
-        private AccountDto? _account;
-
         [AllowNull]
         public AccountDto Account
         {
-            get => _account ?? throw new InvalidOperationException("Account not initialized");
-            set => _account = value;
+            get => Auth.Account;
+            set => Auth.Account = value;
         }
 
-        public bool HasAccount => _account != null;
+        public bool HasAccount => Auth.HasAccount;
 
         // A session's channel is registered before its first packet is handled.
         public IChannel ConnectedChannel => Channel ?? throw new InvalidOperationException("Channel not registered");
-
-        public int? WaitForPacketsAmount { get; set; }
 
         public IPacketHandler? GetHandler(Type packetType)
         {
@@ -162,76 +99,6 @@ namespace NosCore.GameObject.Networking.ClientSession
         public IReadOnlyList<RefusedWhileAttribute> GetRefusals(Type packetType)
         {
             return packetHandlerRegistry.GetRefusals(packetType);
-        }
-
-        // Not async on purpose: the hold has to be recorded in the caller's flow, which an
-        // async method's own changes to an AsyncLocal never reach.
-        public ValueTask<PacketLockScope> AcquirePacketLockAsync(CancellationToken ct = default)
-        {
-            var parent = HeldPacketLocks.Value;
-            while (parent is { Released: true })
-            {
-                parent = parent.Parent;
-            }
-
-            var hold = new PacketLockHold(this, parent);
-            HeldPacketLocks.Value = hold;
-            return WaitForPacketLockAsync(hold, ct);
-        }
-
-        private async ValueTask<PacketLockScope> WaitForPacketLockAsync(PacketLockHold hold, CancellationToken ct)
-        {
-            try
-            {
-                return new PacketLockScope(await _handlingPacketLock.AcquireAsync(ct), hold);
-            }
-            catch
-            {
-                hold.Released = true;
-                throw;
-            }
-        }
-
-        // Whether the current flow is the one handling this session's packets.
-        public bool HoldsPacketLock
-        {
-            get
-            {
-                for (var hold = HeldPacketLocks.Value; hold != null; hold = hold.Parent)
-                {
-                    if (!hold.Released && ReferenceEquals(hold.Session, this))
-                    {
-                        return true;
-                    }
-                }
-
-                return false;
-            }
-        }
-
-        // For work that runs both from this session's packet handlers and from elsewhere.
-        public ValueTask<PacketLockScope> AcquirePacketLockUnlessHeldAsync() =>
-            HoldsPacketLock ? ValueTask.FromResult(default(PacketLockScope)) : AcquirePacketLockAsync();
-
-        // Only one map change at a time per session; the loser of a race simply does nothing.
-        public bool TryBeginMapChange() => Interlocked.CompareExchange(ref _changingMap, 1, 0) == 0;
-
-        public void EndMapChange() => Volatile.Write(ref _changingMap, 0);
-
-        public async Task<bool> ClaimAccountAsync(AccountDto account)
-        {
-            var claimed = await pubSubHub.SubscribeAsync(new Subscriber
-            {
-                Id = SessionId,
-                Name = account.Name,
-                Language = account.Language,
-            });
-            if (claimed)
-            {
-                _subscribedSessionId = SessionId;
-            }
-
-            return claimed;
         }
 
         public void InitializeAccount(AccountDto accountDto)
@@ -249,34 +116,27 @@ namespace NosCore.GameObject.Networking.ClientSession
                     Disconnect = DisconnectAsync
                 });
 
-                var remoteAddress = Channel.RemoteAddress;
-                if (remoteAddress != null)
+                if (Channel.RemoteAddress is { } remoteAddress)
                 {
-                    _ = authHub.RegisterSessionIpAsync(accountDto.Name, remoteAddress);
+                    Auth.RegisterIp(remoteAddress);
                 }
             }
         }
 
         public void SetPlayerEntity(Entity entity, MapWorld world)
         {
-            var slot = new PlayerSlot(new PlayerComponentBundle(entity, world));
-            Volatile.Write(ref _player, slot);
-            SelectedCharacterId = slot.Bundle.CharacterId;
+            var bundle = Player.Set(entity, world);
             HasSelectedCharacter = true;
 
             if (Channel != null)
             {
-                sessionRegistry.UpdateCharacter(Channel.Id, slot.Bundle.CharacterId, slot.Bundle.MapInstance?.MapInstanceId ?? Guid.Empty);
+                sessionRegistry.UpdateCharacter(Channel.Id, bundle.CharacterId, bundle.MapInstance?.MapInstanceId ?? Guid.Empty);
             }
         }
 
         public void ClearPlayerEntity()
         {
-            var slot = Interlocked.Exchange(ref _player, null);
-            if (slot?.Bundle.At is var (entity, world) && entity != default && world != null)
-            {
-                world.DestroyEntity(entity);
-            }
+            Player.Clear();
             HasSelectedCharacter = false;
         }
 
@@ -320,11 +180,11 @@ namespace NosCore.GameObject.Networking.ClientSession
 
         public async Task OnDisconnectedAsync()
         {
-            PacketLockScope? packetLock = null;
+            SessionPacketLock.Scope? packetLock = null;
             try
             {
-                using var timeout = new CancellationTokenSource(DisconnectLockTimeout);
-                packetLock = await AcquirePacketLockAsync(timeout.Token);
+                using var timeout = new CancellationTokenSource(SessionPacketLock.DisconnectTimeout);
+                packetLock = await PacketLock.AcquireAsync(timeout.Token);
             }
             catch (OperationCanceledException)
             {
@@ -358,24 +218,21 @@ namespace NosCore.GameObject.Networking.ClientSession
                     }
                     catch (Exception ex)
                     {
-                        CountDisconnectFailure();
+                        NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
                         _logger.LogError(ex, logLanguage[LogLanguageKey.DISCONNECT_STEP_FAILED], handler.GetType().Name, SessionId);
                     }
                 }
             }
             finally
             {
-                // Destroy the ECS entity so it doesn't linger in the map world as a
-                // zombie bundle. Without this the session's Arch.Entity handle stays
-                // live in memory — any later lookup produces a bundle whose
-                // PlayerStateComponent resolves to default (CharacterDto = null) and
-                // NREs on the first property read.
+                // A player entity left in its world would be found later as a bundle with no
+                // character behind it.
                 await ClearPlayerEntityAsync();
                 if (Channel != null)
                 {
                     sessionRegistry.Unregister(Channel.Id);
                 }
-                await ReleaseAccountAsync();
+                await Auth.ReleaseAsync();
 
                 packetLock?.Dispose();
                 _disconnected.TrySetResult();
@@ -389,75 +246,13 @@ namespace NosCore.GameObject.Networking.ClientSession
         {
             IsHandedOver = true;
             IsClosing = true;
-            return ReleaseAccountAsync();
+            return Auth.ReleaseAsync();
         }
-
-        // Runs once; a caller arriving while it runs waits for the same release.
-        private Task ReleaseAccountAsync()
-        {
-            var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            return Interlocked.CompareExchange(ref _accountRelease, pending.Task, null) ?? ReleaseAccountOnceAsync(pending);
-        }
-
-        private async Task ReleaseAccountOnceAsync(TaskCompletionSource done)
-        {
-            try
-            {
-                if (_account is { } account)
-                {
-                    try { await authHub.UnregisterSessionIpAsync(account.Name); }
-                    catch (Exception ex) { CountDisconnectFailure(); _logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
-                }
-                if (_subscribedSessionId is { } subscribedSessionId)
-                {
-                    _subscribedSessionId = null;
-                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
-                    catch (Exception ex) { CountDisconnectFailure(); _logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
-                }
-            }
-            finally
-            {
-                done.TrySetResult();
-            }
-        }
-
-        private static void CountDisconnectFailure() =>
-            NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
 
         public Task HandlePacketsAsync(IEnumerable<IPacket> packetConcatenated, bool isFromNetwork = false)
         {
             return Task.WhenAll(packetConcatenated.Select(packet =>
                 packetHandlingStrategy.HandlePacketAsync(packet, this, isFromNetwork)));
-        }
-
-        private sealed class PlayerSlot(PlayerComponentBundle bundle)
-        {
-            public PlayerComponentBundle Bundle = bundle;
-        }
-
-        public sealed class PacketLockHold(ClientSession session, PacketLockHold? parent)
-        {
-            public ClientSession Session { get; } = session;
-
-            public PacketLockHold? Parent { get; } = parent;
-
-            // Work started inside the handling inherits the hold; once the handling is over,
-            // such work has to take the lock like anyone else.
-            public volatile bool Released;
-        }
-
-        public readonly struct PacketLockScope(AsyncLock.Releaser releaser, PacketLockHold? hold) : IDisposable
-        {
-            public void Dispose()
-            {
-                if (hold == null)
-                {
-                    return;
-                }
-
-                hold.Released = true;
-                releaser.Dispose();
-            }
         }
     }
 }

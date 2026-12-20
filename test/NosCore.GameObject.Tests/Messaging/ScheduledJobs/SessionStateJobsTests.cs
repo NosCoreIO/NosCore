@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
         private Mock<ISaveService> SaveService;
         private Mock<ISessionRegistry> SessionRegistry;
         private FakeClock Clock;
-        private ClientSession.PacketLockScope? HeldLock;
+        private SessionPacketLock.Scope? HeldLock;
         private Task Job = Task.CompletedTask;
         private int Saves;
 
@@ -114,7 +114,7 @@ namespace NosCore.GameObject.Tests.Messaging.ScheduledJobs
 
         private async Task APacketIsBeingHandled()
         {
-            HeldLock = await Session.AcquirePacketLockAsync();
+            HeldLock = await Session.PacketLock.AcquireAsync();
         }
 
         private async Task ThePacketFinishes()

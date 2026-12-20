@@ -17,7 +17,7 @@ namespace NosCore.GameObject.Services.SaveService
         public static async Task SaveIfLiveAsync(this ISaveService saveService, ClientSession session,
             CancellationToken cancellationToken = default)
         {
-            using (await session.AcquirePacketLockAsync(cancellationToken))
+            using (await session.PacketLock.AcquireAsync(cancellationToken))
             {
                 if (!session.HasPlayerEntity || session.IsHandedOver)
                 {

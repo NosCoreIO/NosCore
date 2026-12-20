@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             foreach (var session in sessionRegistry.GetSessions())
             {
                 bool cleared;
-                using (await session.AcquirePacketLockAsync())
+                using (await session.PacketLock.AcquireAsync())
                 {
                     if (!session.HasPlayerEntity)
                     {

@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Tests.Networking
                 new RecordingHandler<ClientSayPacket>(Handled),
                 new RecordingHandler<PulsePacket>(Handled),
             });
-            Session.LastKeepAliveIdentity = 1;
+            Session.KeepAlive.LastIdentity = 1;
         }
 
         [TestMethod]
@@ -362,7 +362,7 @@ namespace NosCore.GameObject.Tests.Networking
 
         private Task A_Arrives(string packet) => FromNetwork(PacketNamed(packet));
 
-        private void TheLastPacketWasNumbered_(ushort id) => Session.LastKeepAliveIdentity = id;
+        private void TheLastPacketWasNumbered_(ushort id) => Session.KeepAlive.LastIdentity = id;
 
         private Task APulseNumbered_(ushort id)
         {
@@ -403,10 +403,10 @@ namespace NosCore.GameObject.Tests.Networking
         private void AccountHasMfaAndItIsNotValidated()
         {
             Session.Account.MfaSecret = new TwoFactorAuth().CreateSecret();
-            Session.MfaValidated = false;
+            Session.Auth.MfaValidated = false;
         }
 
-        private void MfaIsValidated() => Session.MfaValidated = true;
+        private void MfaIsValidated() => Session.Auth.MfaValidated = true;
 
         private Task AGameMasterCommandArrives() =>
             FromNetwork(new SetMaintenancePacket { Header = "$SetMaintenance" });
@@ -424,9 +424,9 @@ namespace NosCore.GameObject.Tests.Networking
 
         private Task FromNetwork(IPacket packet)
         {
-            packet.KeepAliveId = Session.LastKeepAliveIdentity == ushort.MaxValue - 1
+            packet.KeepAliveId = Session.KeepAlive.LastIdentity == ushort.MaxValue - 1
                 ? (ushort)0
-                : (ushort)((Session.LastKeepAliveIdentity ?? 0) + 1);
+                : (ushort)((Session.KeepAlive.LastIdentity ?? 0) + 1);
             return Session.HandlePacketsAsync(new[] { packet }, true);
         }
 

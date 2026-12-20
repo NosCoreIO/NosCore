@@ -412,7 +412,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
             var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             _ = Task.Run(async () =>
             {
-                using (await Session.AcquirePacketLockAsync())
+                using (await Session.PacketLock.AcquireAsync())
                 {
                     held.SetResult();
                     await PacketDone.Task;
@@ -425,7 +425,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         {
             try
             {
-                await Task.Run(SailingToTheAngelCitadel).WaitAsync(ClientSession.DisconnectLockTimeout + TimeSpan.FromSeconds(10));
+                await Task.Run(SailingToTheAngelCitadel).WaitAsync(SessionPacketLock.DisconnectTimeout + TimeSpan.FromSeconds(10));
             }
             finally
             {
@@ -451,7 +451,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         {
             Session = await World.CreateSessionAsync(new List<IPacketHandler> { new CountingPulseHandler(() => Pulses++) });
             Session.Character.MapInstance = World.GetBaseMap(1);
-            Session.LastKeepAliveIdentity = 1;
+            Session.KeepAlive.LastIdentity = 1;
         }
 
         private void TheSaveIsSlow()
@@ -507,7 +507,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
         private async Task TheSessionClaimedItsAccount()
         {
             World.PubSubHub.Setup(h => h.SubscribeAsync(It.IsAny<Subscriber>())).ReturnsAsync(true);
-            Assert.IsTrue(await Session.ClaimAccountAsync(Session.Account));
+            Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
         }
 
         private void TheReleaseAndTheAwaitAreRecorded()
@@ -667,7 +667,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelService
 
         private void MfaIsValidated()
         {
-            Session.MfaValidated = true;
+            Session.Auth.MfaValidated = true;
         }
 
         private void NoChannelsExist()

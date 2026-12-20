@@ -225,7 +225,7 @@ namespace NosCore.GameObject.Services.ExchangeService
                 if (partnerSession != null)
                 {
                     using var timeout = new CancellationTokenSource(ExchangeService.PartnerLockWait);
-                    using (await partnerSession.AcquirePacketLockAsync(timeout.Token))
+                    using (await partnerSession.PacketLock.AcquireAsync(timeout.Token))
                     {
                         result = await SettleAsync(clientSession, exchangeTarget, claim);
                     }

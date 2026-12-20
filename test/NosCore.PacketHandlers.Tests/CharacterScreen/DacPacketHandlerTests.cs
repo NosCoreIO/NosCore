@@ -197,7 +197,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
         private void MfaShouldBeValidated()
         {
-            Assert.IsTrue(Session.MfaValidated);
+            Assert.IsTrue(Session.Auth.MfaValidated);
         }
 
         private void AccountShouldBeSet()

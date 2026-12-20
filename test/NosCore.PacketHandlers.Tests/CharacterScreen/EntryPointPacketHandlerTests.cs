@@ -460,19 +460,19 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
         private void MfaShouldNotBeValidated()
         {
-            Assert.IsFalse(Session.MfaValidated);
+            Assert.IsFalse(Session.Auth.MfaValidated);
         }
 
         private void MfaShouldBeValidated()
         {
-            Assert.IsTrue(Session.MfaValidated);
+            Assert.IsTrue(Session.Auth.MfaValidated);
         }
 
         private async Task GuriPacketShouldBeSent()
         {
             await Task.CompletedTask;
             Assert.IsTrue(Session.HasAccount);
-            Assert.IsFalse(Session.MfaValidated);
+            Assert.IsFalse(Session.Auth.MfaValidated);
         }
 
         private async Task CharacterListShouldBeSent()

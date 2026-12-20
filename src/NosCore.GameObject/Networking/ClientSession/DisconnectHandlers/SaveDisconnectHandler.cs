@@ -20,7 +20,7 @@ public class SaveDisconnectHandler(ISaveService saveService) : ISessionDisconnec
             return;
         }
 
-        using (await session.AcquirePacketLockUnlessHeldAsync())
+        using (await session.PacketLock.AcquireUnlessHeldAsync())
         {
             await saveService.SaveAsync(session);
         }

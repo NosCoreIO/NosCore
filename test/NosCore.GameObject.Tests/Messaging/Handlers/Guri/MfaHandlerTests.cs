@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         [TestMethod]
         public async Task AlreadyValidatedSessionIsIgnored()
         {
-            await new Spec("When session.MfaValidated is already true, re-entering a code is a no-op")
+            await new Spec("When session.Auth.MfaValidated is already true, re-entering a code is a no-op")
                 .Given(AccountHasMfaSecret)
                 .And(SessionIsAlreadyValidated)
                 .WhenAsync(HandlingGuri_, GuriPacketType.TextInput, 3, 0L, "wrong!")
@@ -153,7 +153,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _session.Account.MfaSecret = null;
 
         private void SessionIsAlreadyValidated() =>
-            _session.MfaValidated = true;
+            _session.Auth.MfaValidated = true;
 
         private async Task HandlingGuri_(GuriPacketType type, int argument, long visualId, string value)
         {
@@ -191,6 +191,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
         }
 
         private void SessionShouldStillBeUnvalidated() =>
-            Assert.IsFalse(_session.MfaValidated);
+            Assert.IsFalse(_session.Auth.MfaValidated);
     }
 }

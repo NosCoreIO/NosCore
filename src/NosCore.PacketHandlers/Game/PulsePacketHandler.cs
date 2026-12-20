@@ -15,8 +15,8 @@ namespace NosCore.PacketHandlers.Game
     {
         public override async Task ExecuteAsync(PulsePacket pulsePacket, ClientSession session)
         {
-            session.LastPulse += 60;
-            if (pulsePacket.Tick != session.LastPulse)
+            session.KeepAlive.LastPulse += 60;
+            if (pulsePacket.Tick != session.KeepAlive.LastPulse)
             {
                 await session.DisconnectAsync();
             }
