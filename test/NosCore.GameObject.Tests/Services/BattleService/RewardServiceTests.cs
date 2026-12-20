@@ -7,6 +7,8 @@
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Algorithm.DropRarityService;
 using NosCore.GameObject.Services.MateService;
 using System.Collections.Generic;
 using System.Linq;
@@ -54,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short GoldVNum = 1046;
         private const long OfflineCharacterId = 999_999;
         private const short DroppableVNum = 1012;
+        private const short RingVNum = 9100;
 
         private ClientSession _first;
         private ClientSession _second;
@@ -62,6 +65,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private Mock<INpcCombatCatalog> _catalog;
         private RewardService _service;
         private Mock<IEquipmentStatsService> _equipment;
+        private Mock<IDropRarityService> _dropRarity;
         private MonsterComponentBundle _monster;
 
         [TestInitialize]
@@ -69,6 +73,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         {
             World = await TestWorld.CreateAsync();
             World.ItemList.Add(new ItemDto { Type = NoscorePocketType.Main, VNum = GoldVNum, Effect = ItemEffectType.Gold });
+            World.ItemList.Add(new ItemDto { Type = NoscorePocketType.Equipment, VNum = RingVNum, ItemType = ItemType.Jewelery });
             _first = await World.CreateSessionAsync();
             _second = await World.CreateSessionAsync();
             _map = World.GetBaseMap(0);
@@ -88,6 +93,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _equipment = World.Freeze<Mock<IEquipmentStatsService>>();
             _equipment.Setup(e => e.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             World.HandleKillCreditsInline();
+            _dropRarity = World.Freeze<Mock<IDropRarityService>>();
+            _dropRarity.Setup(d => d.RollRange).Returns(100);
             _service = World.Create<RewardService>();
 
             var template = new NpcMonsterDto
@@ -282,6 +289,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(1, drops.Count);
             Assert.AreEqual((short)5, drops[0].PositionX);
             Assert.AreEqual((short)4, drops[0].PositionY);
+        }
+
+        [TestMethod]
+        public async Task ADroppedWeaponLandsWithTheRarityItRolled()
+        {
+            _dropRarity.Setup(d => d.GetRarity(It.IsAny<double>())).Returns(-1);
+            MonsterDrops(1, chance: RewardService.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            var drop = _map.GetMapItemBundles().Single(i => i.VNum == 1);
+            Assert.AreEqual((sbyte)-1, ((WearableInstance?)drop.ItemInstance)?.Rare);
+        }
+
+        [TestMethod]
+        public async Task ADroppedRingRollsNoRarity()
+        {
+            MonsterDrops(RingVNum, chance: RewardService.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _first.Character, Damage(1, 1));
+
+            _dropRarity.Verify(d => d.GetRarity(It.IsAny<double>()), Times.Never);
         }
 
         [TestMethod]
