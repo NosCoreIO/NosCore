@@ -68,6 +68,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private TimeSpan _elapsed;
         private TimeSpan _lastHit = TimeSpan.MinValue;
         private TimeSpan _lastDoor = TimeSpan.MinValue;
+        private TimeSpan _lockWaitedFor = TimeSpan.MinValue;
 
         private Task AdvanceAsync(string what, TimeSpan by)
         {
@@ -85,6 +86,17 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             await Task.Delay(500);
             Read();
             return home;
+        }
+
+        // The server stamps a hit when it handles it, which can be after the clock moved on, so the
+        // whole lock is waited out from the first pick-up after a hit rather than from the hit itself.
+        private async Task WaitOutSkillLockAsync()
+        {
+            if (_lastHit != TimeSpan.MinValue && _lockWaitedFor != _lastHit)
+            {
+                _lockWaitedFor = _lastHit;
+                await AdvanceAsync("skill lock", PickUpLock);
+            }
         }
 
         // Moves the clock only as far as it takes for that much time to have passed since the mark.
@@ -226,7 +238,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 {
                     idle = 0;
                     await WalkNextToAsync(thing.PositionX, thing.PositionY);
-                    await WaitOutAsync("skill lock", _lastHit, PickUpLock);
+                    await WaitOutSkillLockAsync();
                     var asking = client.Mark();
                     await client.SendAsync(new GetPacket { PickerType = VisualType.Player, PickerId = client.CharacterId, VisualId = thing.VisualId });
                     var delay = await client.WaitAsync<DelayPacket>(_ => true, TimeSpan.FromSeconds(2));
@@ -255,7 +267,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     }
 
                     await WalkNextToAsync(drop.PositionX, drop.PositionY);
-                    await WaitOutAsync("skill lock", _lastHit, PickUpLock);
+                    await WaitOutSkillLockAsync();
                     if (tries > 1)
                     {
                         await AdvanceAsync("skill lock", PickUpLock);
