@@ -7,7 +7,10 @@
 using NosCore.GameObject.Ecs;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.WebApi;
+using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.InterChannelCommunication.Hubs.BlacklistHub;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
@@ -99,7 +102,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             await new Spec("Requesting exchange with self should fail")
                 .Given(TargetIsSelf)
                 .WhenAsync(RequestingExchangeWithSelf)
-                .Then(ShouldReceiveBlockingTradesMessage)
+                .Then(ShouldBeTold_, Game18NConstString.WantTradeYourself)
                 .ExecuteAsync();
         }
 
@@ -280,6 +283,59 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
 
             NoExchangeShouldBeOpened();
         }
+
+        [TestMethod]
+        public async Task AskingToTradeWhileAlreadyTradingIsRefused()
+        {
+            await new Spec("Asking to trade while already trading is refused")
+                .Given(ExchangeIsOpen)
+                .WhenAsync(RequestingExchange)
+                .Then(ShouldBeTold_, Game18NConstString.AlreadyTrading)
+                .And(TargetShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARaidMemberCannotAskToTrade()
+        {
+            await new Spec("A raid member cannot ask to trade")
+                .Given(TargetAllowsExchange)
+                .And(TheRequesterIsInARaidTeam)
+                .WhenAsync(RequestingExchange)
+                .Then(ShouldBeTold_, Game18NConstString.RaidMembersCannotTrade)
+                .And(TargetShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NoOneCanAskARaidMemberToTrade()
+        {
+            await new Spec("No one can ask a raid member to trade")
+                .Given(TargetAllowsExchange)
+                .And(TheTargetIsInARaidTeam)
+                .WhenAsync(RequestingExchange)
+                .Then(ShouldBeTold_, Game18NConstString.CantTradeRaidMember)
+                .And(TargetShouldNotBeAsked)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AcceptingAfterJoiningARaidOpensNothing()
+        {
+            TargetAllowsExchange();
+            TheRequesterIsInARaidTeam();
+            ExchangeService.Setup(x => x.TakeRequest(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>())).Returns(true);
+
+            await Trade.AcceptAsync(Session, TargetSession.Character.VisualId);
+
+            NoExchangeShouldBeOpened();
+        }
+
+        private void TheRequesterIsInARaidTeam() =>
+            Session.Character.JoinGroup(new Group(GroupType.Team, World.SessionGroupFactory));
+
+        private void TheTargetIsInARaidTeam() =>
+            TargetSession.Character.JoinGroup(new Group(GroupType.Team, World.SessionGroupFactory));
 
         [TestMethod]
         public async Task AcceptingWhileBlockingTradesOpensNothing()
