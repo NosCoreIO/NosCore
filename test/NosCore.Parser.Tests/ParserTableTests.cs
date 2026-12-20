@@ -6,8 +6,10 @@
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.Enumerations.Family;
+using NosCore.Data.Enumerations.Items;
 using NosCore.Parser.Parsers;
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 
@@ -16,6 +18,24 @@ namespace NosCore.Parser.Tests
     [TestClass]
     public class ParserTableTests
     {
+        [TestMethod]
+        public void EverySealedTarotCardOpensIntoATarotCard()
+        {
+            var sealedCards = ItemEffects.ByVNum.Where(e => e.Value == ItemEffectType.SealedTarotCard).Select(e => e.Key).ToList();
+
+            Assert.AreEqual(10, sealedCards.Count);
+            foreach (var vnum in sealedCards)
+            {
+                Assert.AreEqual(ItemEffectType.TarotCard, ItemEffects.ByVNum[(short)ItemEffectValues.ByVNum[vnum]]);
+            }
+        }
+
+        [TestMethod]
+        public void ARangeOverlappingAListedItemIsRefused()
+        {
+            Assert.ThrowsExactly<ArgumentException>(() => new Dictionary<short, int> { [3] = 1 }.WithRange(1, 5, 0));
+        }
+
         [TestMethod]
         public void EveryRaidGateRunsAScriptThatExists()
         {
