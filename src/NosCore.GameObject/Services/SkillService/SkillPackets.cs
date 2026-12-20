@@ -15,8 +15,9 @@ public static class SkillPackets
     /// <summary>The class's two basic attacks, which every character of the class holds.</summary>
     public static (short Primary, short Secondary) BasicSkills(this PlayerComponentBundle character)
     {
-        var classByte = (byte)character.Class;
-        return ((short)(200 + 20 * classByte), (short)(201 + 20 * classByte));
+        var basics = character.Skills.Values.Where(s => s.Skill.IsBasicAttackOf(character.Class)).ToList();
+        short Find(short castId) => basics.FirstOrDefault(s => s.Skill.CastId == castId)?.SkillVNum ?? 0;
+        return (Find(0), Find(1));
     }
 
     public static SkiPacket GenerateSki(this PlayerComponentBundle characterEntity, bool useSpecialist)
