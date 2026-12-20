@@ -9,12 +9,14 @@ using Moq;
 using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.Enumerations.Group;
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.TimeSpace;
@@ -335,6 +337,77 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .And(TheLeaderWalksAwayFromTheGate)
                 .WhenAsync(TheLeaderStartsAsync)
                 .Then(TheRaidHasNotStarted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APlayerInAPartyCannotOpenARaid()
+        {
+            await new Spec("A player in a party cannot open a raid team, and keeps the seal")
+                .Given(Players_AreInAParty, new[] { 0, 1 })
+                .WhenAsync(Player_UsesTheSealAsync, 0)
+                .Then(Player_WasTold_, 0, Game18NConstString.CannotCreateRaidWhileInGroup)
+                .And(Player_StillHasTheSeal, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task APartyMemberCannotJoinFromTheBoard()
+        {
+            await new Spec("A player in a party cannot join a listed team")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .And(Players_AreInAParty, new[] { 2, 3 })
+                .WhenAsync(Player_JoinsFromTheBoardAsync, 2)
+                .Then(Player_IsNotInTheTeam, 2)
+                .And(Player_WasTold_, 2, Game18NConstString.PartyMembersNotAllowedToBeTeamMembers)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberOfAnotherTeamCannotJoinFromTheBoard()
+        {
+            await new Spec("A player already in a raid team cannot join another one")
+                .GivenAsync(Player_UsesTheSealAsync, 0)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .AndAsync(Player_UsesTheSealAsync, 3)
+                .WhenAsync(Player_JoinsFromTheBoardAsync, 3)
+                .Then(Player_WasTold_, 3, Game18NConstString.AlreadyMemberOfAnotherTeam)
+                .And(Player_LeadsTheTeam, 3)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NobodyIsInvitedIntoARaidUnderWay()
+        {
+            await new Spec("The leader cannot invite anyone once the raid has started")
+                .GivenAsync(AStartedRaidOf_Async, 2)
+                .WhenAsync(TheLeaderInvites_Async, 2)
+                .Then(Player_IsNotAskedToJoin, 2)
+                .And(TheLeaderSaidInTheChat_, Game18NConstString.RaidAlreadyStarted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheNextMemberLeadsWhenTheLeaderLeaves()
+        {
+            await new Spec("When the leader leaves, the next member leads and the team is told")
+                .GivenAsync(ATeamOf_Async, 3)
+                .WhenAsync(Player_LeavesAsync, 0)
+                .Then(Player_LeadsTheTeamOf_, 1, 2)
+                .And(Player_WasToldOfTheNewLeader, 2)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task OnlyTheLeaderTakesTheTeamOffTheBoard()
+        {
+            await new Spec("A member who is not the leader cannot take the team off the board")
+                .GivenAsync(ATeamOf_Async, 2)
+                .AndAsync(TheLeaderListsTheTeamAsync)
+                .WhenAsync(Player_UnlistsTheTeamAsync, 1)
+                .Then(Player_WasTold_, 1, Game18NConstString.OnlyLeaderCanDeleteRaid)
+                .And(TheTeamIsStillListed)
                 .ExecuteAsync();
         }
 
@@ -1001,6 +1074,35 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .Any(s => s.Question == Game18NConstString.AskCreateRaidMap && s.YesPacket is MkRaidPacket));
 
         private Task TheLeaderListsTheTeamAsync() => _raids.ListAsync(Leader);
+
+        private Task Player_UnlistsTheTeamAsync(int player) => _raids.UnlistAsync(_players[player]);
+
+        private void TheTeamIsStillListed() => Assert.IsTrue(Team.Listed);
+
+        private void Players_AreInAParty(int[] players)
+        {
+            var party = new Group(GroupType.Group, World.SessionGroupFactory);
+            foreach (var player in players)
+            {
+                _players[player].Character.JoinGroup(party);
+            }
+        }
+
+        private void Player_StillHasTheSeal(int player) =>
+            Assert.AreEqual(1, _players[player].Character.InventoryService.CountItem(Seal));
+
+        private void TheLeaderSaidInTheChat_(Game18NConstString message) =>
+            Assert.IsTrue(Leader.LastPackets.OfType<SayiPacket>().Any(s => s.Message == message));
+
+        private void Player_LeadsTheTeamOf_(int player, int members)
+        {
+            Player_LeadsTheTeam(player);
+            Assert.AreEqual(members, _players[player].Character.Group.Count);
+        }
+
+        private void Player_WasToldOfTheNewLeader(int player) =>
+            Assert.IsTrue(_players[player].LastPackets.OfType<Msgi2Packet>().Any(s => s.Message == Game18NConstString.PlayerBecameNewRaidLeader
+                && s.Game18NArguments.Contains(_players[1].Character.Name)));
 
         private Task TheLeaderUnlistsTheTeamAsync() => _raids.UnlistAsync(Leader);
 
