@@ -55,6 +55,7 @@ public sealed class EquipmentStatsService(
         }
 
         var stats = EquipmentStats.None;
+        var worn = inventory.LoadWornBySlot() ?? [];
 
         // The effects are gathered along the way and handed over whole: the fold by type and
         // subtype already exists in BattleStatsProvider, and a second copy would drift from it.
@@ -62,7 +63,7 @@ public sealed class EquipmentStatsService(
         var raceDamage = new List<RaceDamage>();
         var debuffResistances = new List<DebuffFamilyResistance>();
 
-        var main = Worn(character, EquipmentType.MainWeapon);
+        var main = Worn(worn, EquipmentType.MainWeapon);
         if (main != null)
         {
             stats = stats with
@@ -76,7 +77,7 @@ public sealed class EquipmentStatsService(
             };
         }
 
-        var secondary = Worn(character, EquipmentType.SecondaryWeapon);
+        var secondary = Worn(worn, EquipmentType.SecondaryWeapon);
         if (secondary != null)
         {
             stats = stats with
@@ -92,7 +93,7 @@ public sealed class EquipmentStatsService(
             };
         }
 
-        var armour = Worn(character, EquipmentType.Armor);
+        var armour = Worn(worn, EquipmentType.Armor);
         if (armour != null)
         {
             stats = stats with
@@ -107,7 +108,7 @@ public sealed class EquipmentStatsService(
             };
         }
 
-        var fairy = Worn(character, EquipmentType.Fairy);
+        var fairy = Worn(worn, EquipmentType.Fairy);
         if (fairy != null)
         {
             stats = stats with
@@ -119,16 +120,14 @@ public sealed class EquipmentStatsService(
         }
 
         if (character.UseSp
-            && inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
-                is SpecialistInstance specialist)
+            && Piece(worn, EquipmentType.Sp) is SpecialistInstance specialist)
         {
-            stats = AddSpecialist(stats, specialist, SpecialistLevelBoost(character));
+            stats = AddSpecialist(stats, specialist, SpecialistLevelBoost(character, worn));
         }
 
         foreach (var slot in Slots)
         {
-            var piece = inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
-                as WearableInstance;
+            var piece = Worn(worn, slot);
             if (piece?.Item == null)
             {
                 continue;
@@ -278,20 +277,22 @@ public sealed class EquipmentStatsService(
     }
 
     // Weapon shells and the effects of any worn piece both raise the card's skill points.
-    public SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character)
+    public SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character) =>
+        SpecialistLevelBoost(character, character.InventoryService?.LoadWornBySlot() ?? []);
+
+    private SpecialistLevelBoost SpecialistLevelBoost(PlayerComponentBundle character, InventoryItemInstance?[] worn)
     {
-        var inventory = character.InventoryService;
-        IReadOnlyList<BCardDto> titleBCards = character.Titles.FirstOrDefault(t => t.Active) is { } worn
-            ? cardCatalog.GetItemBCards(worn.TitleType)
+        IReadOnlyList<BCardDto> titleBCards = character.Titles.FirstOrDefault(t => t.Active) is { } title
+            ? cardCatalog.GetItemBCards(title.TitleType)
             : [];
-        var options = new[] { Worn(character, EquipmentType.MainWeapon), Worn(character, EquipmentType.SecondaryWeapon) }
+        var options = new[] { Worn(worn, EquipmentType.MainWeapon), Worn(worn, EquipmentType.SecondaryWeapon) }
             .OfType<WearableInstance>().SelectMany(Options).ToList();
         int Sum(WeaponShellOptionType type) =>
             options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
         var all = Sum(WeaponShellOptionType.IncreasedSlAll);
 
         var effects = Slots
-            .Select(slot => inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance)
+            .Select(slot => Piece(worn, slot))
             .OfType<IItemInstance>()
             .SelectMany(piece => cardCatalog.GetItemBCards(piece.ItemVNum))
             .Concat(titleBCards)
@@ -490,9 +491,11 @@ public sealed class EquipmentStatsService(
 
     // The equipment slot is the index in the pocket, which is why a weapon in the bag does
     // not count.
-    private static WearableInstance? Worn(PlayerComponentBundle character, EquipmentType slot) =>
-        character.InventoryService?
-            .LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
+    private static IItemInstance? Piece(InventoryItemInstance?[] worn, EquipmentType slot) =>
+        (int)slot < worn.Length ? worn[(int)slot]?.ItemInstance : null;
+
+    private static WearableInstance? Worn(InventoryItemInstance?[] worn, EquipmentType slot) =>
+        Piece(worn, slot) as WearableInstance;
 
     private static int Sum(short? instanceValue, short? itemValue) =>
         (instanceValue ?? 0) + (itemValue ?? 0);
