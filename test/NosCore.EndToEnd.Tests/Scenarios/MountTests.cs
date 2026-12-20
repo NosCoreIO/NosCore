@@ -14,6 +14,7 @@ using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.UI;
@@ -136,13 +137,47 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 "still on foot");
         }
 
-        private static async Task<TestClient> RiderAsync(string name, short boosters, Action<Character>? configure = null)
+        [TestMethod]
+        public async Task AMealIsRefusedOnAMountAndKeptInTheBag()
+        {
+            await using var alice = await RiderAsync("Alice", boosters: 0, meals: 2);
+            await MountAsync(alice);
+            var eaten = alice.Mark();
+
+            await alice.SendAsync(Use(alice, PocketType.Etc));
+
+            await alice.ExpectSinceAsync<MsgiPacket>(eaten, p => p.Type == MessageType.Default
+                && p.Message == Game18NConstString.CantUseInVehicle, "the line saying it can't be done on a mount");
+            Assert.IsTrue(await alice.NoneSinceAsync<RestPacket>(eaten, null, TimeSpan.FromSeconds(1)), "the rider does not sit down");
+            Assert.IsTrue(await alice.NoneSinceAsync<IvnPacket>(eaten, p => p.Type == PocketType.Etc, TimeSpan.Zero), "the meal stays in the bag");
+        }
+
+        [TestMethod]
+        public async Task AMealOnFootSitsTheCharacterDownAndIsEaten()
+        {
+            await using var alice = await RiderAsync("Alice", boosters: 0, meals: 2);
+            var eaten = alice.Mark();
+
+            await alice.SendAsync(Use(alice, PocketType.Etc));
+
+            await alice.ExpectSinceAsync<RestPacket>(eaten, p => p.VisualType == VisualType.Player && p.VisualId == alice.CharacterId
+                && p.IsSitting, "Alice sitting down to eat");
+            await alice.ExpectSinceAsync<IvnPacket>(eaten, p => p.Type == PocketType.Etc
+                && p.IvnSubPackets?.Single() is { Slot: 0 } item && item.VNum == WorldData.Kebab && item.RareAmount == 1, "one meal left");
+        }
+
+        private static async Task<TestClient> RiderAsync(string name, short boosters, Action<Character>? configure = null, short meals = 0)
         {
             var player = await Harness.AddPlayerAsync(name, configure: configure);
             await Harness.GiveAsync(player, WorldData.Steed, 1, pocket: NoscorePocketType.Mount);
             if (boosters > 0)
             {
                 await Harness.GiveAsync(player, WorldData.Booster, boosters, pocket: NoscorePocketType.Main);
+            }
+
+            if (meals > 0)
+            {
+                await Harness.GiveAsync(player, WorldData.Kebab, meals, pocket: NoscorePocketType.Etc);
             }
 
             var client = Harness.Client(player);

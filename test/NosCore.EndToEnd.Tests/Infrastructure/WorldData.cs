@@ -625,7 +625,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new MinigameScore { MinigameScoreId = 3, MinigameType = MinigameType.Quarry, Level = 2, MaximumScore = 2999 });
             context.Add(new MinigameReward { MinigameRewardId = 1, MinigameVNum = Quarry, Level = 0, ItemVNum = Seed, Amount = QuarrySeeds });
             context.Add(new MinigameReward { MinigameRewardId = 2, MinigameVNum = Quarry, Level = 1, ItemVNum = Pebble, Amount = QuarryPebbles });
-            context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food });
+            context.Add(new Item { VNum = Kebab, Name = "kebab", Type = NoscorePocketType.Etc, ItemType = ItemType.Food, Hp = 300, Mp = 300 });
             // A weapon that may change hands, unlike what an adventurer starts with.
             context.Add(new Item
             {
