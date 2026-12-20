@@ -70,7 +70,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             SideEffectsAt = now.Plus(Duration.FromMilliseconds(card.Delay * 100)),
         };
 
-        await CleanseAsync(target, bCards);
+        await LandAsync(target, bCards);
         await ReplaceSameGroupAsync(target, buffs, card);
         var alreadyRunning = buffs.TryGetValue(card.CardId, out var running) && running.ExpiresAt > now;
         buffs.AddOrUpdate(card.CardId, buff, (_, current) => Refresh(current, buff, now));
@@ -143,33 +143,23 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             }
         }
 
-        long hpGain = 0, hpLoss = 0, mpGain = 0, mpLoss = 0, drained = 0, casterShare = 0;
+        var totals = new VitalTotals();
+        long drained = 0, casterShare = 0;
         foreach (var bCard in buff.BCards.Where(b => b.ThirdData <= 0))
         {
-            var amount = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
-            var fixedAmount = BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
-            switch (bCard.Effect())
+            var effect = bCard.Effect();
+            if (BCardVitals.TryGet(effect, out var vital))
             {
-                case BCardEffect.HpmpHpRestored or BCardEffect.HealingBurningAndCastingRestoreHp: hpGain += fixedAmount; break;
-                case BCardEffect.HpmpHpReduced or BCardEffect.HealingBurningAndCastingDecreaseHp: hpLoss += fixedAmount; break;
-                case BCardEffect.HpmpMpRestored or BCardEffect.HealingBurningAndCastingRestoreMp: mpGain += fixedAmount; break;
-                case BCardEffect.HpmpMpReduced or BCardEffect.HealingBurningAndCastingDecreaseMp: mpLoss += fixedAmount; break;
-                case BCardEffect.RecoveryAndDamagePercentHpRecovered: hpGain += (long)target.MaxHp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentHpReduced: hpLoss += (long)target.MaxHp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentMpRecovered: mpGain += (long)target.MaxMp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentMpReduced: mpLoss += (long)target.MaxMp * amount / 100; break;
-                case BCardEffect.HpmpRestoreDecreasedHp: hpGain += (long)(target.MaxHp - target.Hp) * amount / 100; break;
-                case BCardEffect.HpmpDecreaseRemainingHp: hpLoss += (long)target.Hp * amount / 100; break;
-                case BCardEffect.HpmpRestoreDecreasedMp: mpGain += (long)(target.MaxMp - target.Mp) * amount / 100; break;
-                case BCardEffect.HpmpDecreaseRemainingMp: mpLoss += (long)target.Mp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentEnemyHpDrained:
-                    drained += fixedAmount;
-                    casterShare = Math.Max(casterShare, bCard.SecondData);
-                    break;
+                totals.Add(vital, vital.AmountOnce(bCard, target, buff.CasterLevel));
+            }
+            else if (effect == BCardEffect.RecoveryAndDamagePercentEnemyHpDrained)
+            {
+                drained += BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
+                casterShare = Math.Max(casterShare, bCard.SecondData);
             }
         }
 
-        hpLoss += drained;
+        var (hpGain, hpLoss, mpGain, mpLoss) = (totals.HpGain, totals.HpLoss + drained, totals.MpGain, totals.MpLoss);
         if ((hpGain == 0 && hpLoss == 0 && mpGain == 0 && mpLoss == 0) || !target.IsAlive)
         {
             return;
@@ -229,7 +219,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             Level = card.Level,
         };
 
-        await CleanseAsync(target, bCards);
+        await LandAsync(target, bCards);
         await ReplaceSameGroupAsync(target, buffs, card);
         buffs.AddOrUpdate(card.CardId, buff, (_, _) => buff);
         await NotifyMovementAsync(target, buff);
@@ -355,8 +345,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    // Type 131 subtype 5: up to count debuffs at or below maxLevel, picked at random.
-    private async Task RemoveSomeBadAsync(IAliveEntity target, int count, int maxLevel)
+    public async Task RemoveSomeBadAsync(IAliveEntity target, int count, int maxLevel)
     {
         var buffs = target.BuffState();
         if (buffs == null)
@@ -379,11 +368,11 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    private Task RemoveUpToLevelAsync(IAliveEntity target, BuffType buffType, int maxLevel) =>
+    public Task RemoveUpToLevelAsync(IAliveEntity target, BuffType buffType, int maxLevel) =>
         RemoveWhereAsync(target, (buff, card) =>
             buff.BuffType == buffType && !(buff.Static && buffType == BuffType.Good) && card.Level <= maxLevel);
 
-    private async Task RemoveWhereAsync(IAliveEntity target, Func<BuffInstance, CardDto, bool> removes)
+    public async Task RemoveWhereAsync(IAliveEntity target, Func<BuffInstance, CardDto, bool> removes)
     {
         var buffs = target.BuffState();
         if (buffs == null)
@@ -401,43 +390,14 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
-    // Effects that strip cards off the entity they land on, whether a skill casts them or a card carries them.
-    // A skill's effect lands either on its caster or on its targets, never on both.
-    private async Task CleanseAsync(IAliveEntity target, IReadOnlyList<BCardDto> bCards, bool onCaster = false)
+    // A skill's line lands either on its caster or on its targets, never on both.
+    private async Task LandAsync(IAliveEntity target, IReadOnlyList<BCardDto> bCards, bool onCaster = false)
     {
         foreach (var bCard in bCards)
         {
-            if (bCard.AppliesToCaster != onCaster)
+            if (bCard.AppliesToCaster == onCaster)
             {
-                continue;
-            }
-
-            switch (bCard.Effect())
-            {
-                case BCardEffect.LightAndShadowRemoveBadEffects:
-                    await RemoveUpToLevelAsync(target, BuffType.Bad, bCard.FirstData);
-                    break;
-                case BCardEffect.LightAndShadowRemoveGoodEffects:
-                    await RemoveUpToLevelAsync(target, BuffType.Good, bCard.FirstData);
-                    break;
-                case BCardEffect.SpecialisationBuffResistanceRemoveBadEffects when randomProvider.RollsPercent(bCard.FirstData):
-                    await RemoveUpToLevelAsync(target, BuffType.Bad, bCard.SecondData);
-                    break;
-                case BCardEffect.SpecialisationBuffResistanceRemoveBuffBelowLevel when randomProvider.RollsPercent(bCard.FirstData):
-                    await RemoveUpToLevelAsync(target, BuffType.Good, bCard.SecondData - 1);
-                    break;
-                case BCardEffect.BuffCancelGroupOfEffects:
-                    await RemoveWhereAsync(target, (buff, card) =>
-                        !buff.Static && card.GroupId == bCard.FirstData && card.Level <= bCard.SecondData);
-                    break;
-                case BCardEffect.RemoveDebuffsUpToLevel:
-                    await RemoveSomeBadAsync(target, bCard.FirstData, bCard.SecondData);
-                    break;
-                // Every skill carrying it has 3 as its first value, which nothing explains yet.
-                case BCardEffect.BuffCounteractPoison:
-                    await RemoveWhereAsync(target, (buff, card) =>
-                        buff.BuffType == BuffType.Bad && card.Kind == CardKind.Toxic && card.Level <= bCard.SecondData);
-                    break;
+                await gameEvents.RaiseAsync(new BCardLandedEvent(target, bCard));
             }
         }
     }
@@ -769,43 +729,21 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                     return;
                 }
 
-                var amount = times * BattleStatsProvider.ScaleByLevel(bCard, target.Level);
-                var fixedAmount = times * BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level);
-                switch (bCard.Effect())
+                var effect = bCard.Effect();
+                if (BCardVitals.TryGet(effect, out var vital))
                 {
-                    case BCardEffect.RecoveryAndDamagePercentHpRecovered: hpGainPercent += amount; break;
+                    AccumulateVital(vital, bCard, times);
+                    return;
+                }
+
+                switch (effect)
+                {
                     case BCardEffect.RecoveryAndDamagePercentHpPerDebuffStackIncreased:
                         hpGainPercent += times * Math.Min((long)bCard.FirstData * debuffs, bCard.SecondData);
                         break;
-                    case BCardEffect.RecoveryAndDamagePercentHpReduced: hpLossPercent += amount; break;
-                    case BCardEffect.RecoveryAndDamagePercentMpRecovered: mpGainPercent += amount; break;
-                    case BCardEffect.RecoveryAndDamagePercentMpReduced: mpLossPercent += amount; break;
-                    case BCardEffect.HealingBurningAndCastingRestoreHp: hpGainFixed += fixedAmount; break;
-                    case BCardEffect.HealingBurningAndCastingDecreaseHp: hpLossFixed += fixedAmount; break;
-                    case BCardEffect.HealingBurningAndCastingRestoreMp: mpGainFixed += fixedAmount; break;
-                    case BCardEffect.HealingBurningAndCastingDecreaseMp: mpLossFixed += fixedAmount; break;
-                    case BCardEffect.HpmpHpRestored: hpGainFixed += fixedAmount; break;
                     case BCardEffect.TeamArenaBuffRestoreHpPercent: hpGainFixed += times * Math.Max((long)target.MaxHp * bCard.FirstData / 100, bCard.SecondData); break;
                     case BCardEffect.TeamArenaBuffRestoreMpPercent: mpGainFixed += times * Math.Max((long)target.MaxMp * bCard.FirstData / 100, bCard.SecondData); break;
-                    case BCardEffect.HpmpHpReduced: hpLossFixed += fixedAmount; break;
-                    case BCardEffect.HpmpMpRestored: mpGainFixed += fixedAmount; break;
-                    case BCardEffect.HpmpMpReduced: mpLossFixed += fixedAmount; break;
-                    case BCardEffect.HpmpRestoreDecreasedHp: hpLostKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
-                    case BCardEffect.HpmpDecreaseRemainingHp:
-                        var leftKept = Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times);
-                        if (oneOff)
-                        {
-                            oneOffHpLeftKept *= leftKept;
-                        }
-                        else
-                        {
-                            hpLeftKept *= leftKept;
-                        }
-
-                        break;
-                    case BCardEffect.HpmpRestoreDecreasedMp: mpLostKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
-                    case BCardEffect.HpmpDecreaseRemainingMp: mpLeftKept *= Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times); break;
-                    case BCardEffect.DrainTransferEnemyHp: drainedHp += fixedAmount; break;
+                    case BCardEffect.DrainTransferEnemyHp: drainedHp += times * BattleStatsProvider.ScaleByLevel(bCard, buff.CasterLevel ?? target.Level); break;
                     case var spread when IsSpread(spread): (spreads ??= []).Add((bCard, times)); break;
                     case var chance when IsCardChance(chance): (cardChances ??= []).Add((buff, bCard, times)); break;
                     case BCardEffect.DrainAndStealLeechEnemyMp: drainedMp += Successes(times, bCard.FirstData) * bCard.SecondData; break;
@@ -816,6 +754,39 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                         }
 
                         break;
+                }
+            }
+
+            // Shares of what is missing or left compound over the intervals due, the rest adds up.
+            void AccumulateVital(VitalEffect vital, BCardDto bCard, long times)
+            {
+                if (vital.Basis is VitalBasis.Missing or VitalBasis.Remaining)
+                {
+                    var kept = Kept(BattleStatsProvider.ScaleByLevel(bCard, target.Level), times);
+                    switch (vital.Bar, vital.Basis)
+                    {
+                        case (VitalBar.Hp, VitalBasis.Missing): hpLostKept *= kept; break;
+                        case (VitalBar.Mp, VitalBasis.Missing): mpLostKept *= kept; break;
+                        case (VitalBar.Hp, _) when oneOff: oneOffHpLeftKept *= kept; break;
+                        case (VitalBar.Hp, _): hpLeftKept *= kept; break;
+                        default: mpLeftKept *= kept; break;
+                    }
+
+                    return;
+                }
+
+                var percent = vital.Basis == VitalBasis.Maximum;
+                var amount = times * BattleStatsProvider.ScaleByLevel(bCard, percent ? target.Level : buff.CasterLevel ?? target.Level);
+                switch (vital.Bar, vital.Gain, percent)
+                {
+                    case (VitalBar.Hp, true, true): hpGainPercent += amount; break;
+                    case (VitalBar.Hp, false, true): hpLossPercent += amount; break;
+                    case (VitalBar.Mp, true, true): mpGainPercent += amount; break;
+                    case (VitalBar.Mp, false, true): mpLossPercent += amount; break;
+                    case (VitalBar.Hp, true, false): hpGainFixed += amount; break;
+                    case (VitalBar.Hp, false, false): hpLossFixed += amount; break;
+                    case (VitalBar.Mp, true, false): mpGainFixed += amount; break;
+                    default: mpLossFixed += amount; break;
                 }
             }
         }
@@ -1021,23 +992,17 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
             return;
         }
 
-        long hpChange = 0, mpChange = 0;
+        var totals = new VitalTotals();
         foreach (var bCard in bCards)
         {
-            var amount = BattleStatsProvider.ScaleByLevel(bCard, target.Level);
-            switch (bCard.Effect())
+            if (BCardVitals.TryGet(bCard.Effect(), out var vital))
             {
-                case BCardEffect.RecoveryAndDamagePercentHpRecovered: hpChange += target.MaxHp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentHpReduced: hpChange -= target.MaxHp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentMpRecovered: mpChange += target.MaxMp * amount / 100; break;
-                case BCardEffect.RecoveryAndDamagePercentMpReduced: mpChange -= target.MaxMp * amount / 100; break;
-                case BCardEffect.HealingBurningAndCastingRestoreHp: hpChange += amount; break;
-                case BCardEffect.HealingBurningAndCastingDecreaseHp: hpChange -= amount; break;
-                case BCardEffect.HealingBurningAndCastingRestoreMp: mpChange += amount; break;
-                case BCardEffect.HealingBurningAndCastingDecreaseMp: mpChange -= amount; break;
+                totals.Add(vital, vital.AmountOnce(bCard, target, null));
             }
         }
 
+        var hpChange = totals.HpGain - totals.HpLoss;
+        var mpChange = totals.MpGain - totals.MpLoss;
         var hp = (int)Math.Clamp(target.Hp + hpChange, Math.Min(1, target.Hp), target.MaxHp);
         var mp = (int)Math.Clamp(target.Mp + mpChange, 0, target.MaxMp);
         if (hp == target.Hp && mp == target.Mp)
@@ -1096,7 +1061,7 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
     private async Task InflictAsync(IAliveEntity target, IAliveEntity? caster, IReadOnlyList<BCardDto> skillBCards,
         bool onCaster)
     {
-        await CleanseAsync(target, skillBCards, onCaster);
+        await LandAsync(target, skillBCards, onCaster);
         for (var i = 0; i < skillBCards.Count; i++)
         {
             var bCard = skillBCards[i];

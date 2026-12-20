@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using NosCore.GameObject.Ecs;
 using System.Threading.Tasks;
@@ -46,6 +47,14 @@ public interface IBuffService
     Task<bool> SpendCooldownFreeUseAsync(IAliveEntity target, IReadOnlySet<short> exceptCards);
 
     Task RemoveBadAsync(IAliveEntity target, byte maxLevel);
+
+    // Ends the cards of that kind up to maxLevel; a static good card stays.
+    Task RemoveUpToLevelAsync(IAliveEntity target, BuffType buffType, int maxLevel);
+
+    Task RemoveWhereAsync(IAliveEntity target, Func<BuffInstance, CardDto, bool> removes);
+
+    // Ends up to count bad cards at or below maxLevel, picked at random.
+    Task RemoveSomeBadAsync(IAliveEntity target, int count, int maxLevel);
 
     // 57/21: each hit taken may strip one random debuff up to the card's level.
     Task ShakeOffDebuffAsync(IAliveEntity target);
