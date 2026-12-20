@@ -947,6 +947,65 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         }
 
         [TestMethod]
+        public async Task TheTeamIsToldAJoinerAboveTheLevelRangeBringsNoLife()
+        {
+            await new Spec("The team is told that a member joining above the level range counts in neither lives nor rewards")
+                .Given(Player_IsLevel_, 1, (byte)91)
+                .WhenAsync(ATeamOf_Async, 2)
+                .Then(Player_LastSawInTheChat_, 0, new Sayi2Packet
+                {
+                    VisualType = VisualType.Player,
+                    VisualId = _players[0].Character.CharacterId,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveReward,
+                    ArgumentType = 1,
+                    Game18NArguments = { _players[1].Character.Name },
+                })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberAboveTheLevelRangeBringsNoLife()
+        {
+            await new Spec("A member above the level range adds no life, so the team runs out one fall sooner")
+                .Given(Player_IsLevel_, 2, (byte)91)
+                .AndAsync(AStartedRaidOf_Async, 3)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .WhenAsync(Player_FallsAsync, 0)
+                .Then(TheRaidEnded_, EndStateType.LivesExhausted)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallAboveTheLevelRangeCostsTheTeamNoLife()
+        {
+            await new Spec("A member above the level range who falls costs the team none of its lives")
+                .Given(Player_IsLevel_, 1, (byte)91)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .AndAsync(Player_FallsAndStandsUpAsync, 1)
+                .WhenAsync(Player_FallsAsync, 0)
+                .Then(Player_WasInformed_, 0, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid)
+                .And(TheRaidIsStillRunning)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMemberAboveTheLevelRangeLeavingCostsTheTeamNoLife()
+        {
+            await new Spec("A member above the level range who leaves takes no life with them")
+                .Given(Player_IsLevel_, 2, (byte)91)
+                .AndAsync(AStartedRaidOf_Async, 3)
+                .AndAsync(Player_LeavesAsync, 2)
+                .AndAsync(Player_FallsAndStandsUpAsync, 0)
+                .WhenAsync(Player_FallsAsync, 1)
+                .Then(Player_WasInformed_, 1, Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid)
+                .And(TheRaidIsStillRunning)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AThirdFallTakesAMemberOutOfTheRaid()
         {
             await new Spec("A member falling a third time has used all their lives and leaves the team and the raid")
