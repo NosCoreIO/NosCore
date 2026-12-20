@@ -21,6 +21,8 @@ using NosCore.Database.Entities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.CharacterService.Parts;
+using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.GameObject.Services.SaveService;
@@ -89,28 +91,29 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             minilandService.Setup(s => s.GetMiniland(It.IsAny<long>()))
                 .Returns(new NosCore.GameObject.Services.MinilandService.Miniland { MinilandMessage = "Test" });
 
+            var mates = new NosCore.GameObject.Services.MateService.MateService(World.MateDao,
+                new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>()),
+                new NosCore.Core.Services.IdService.IdService<NosCore.GameObject.Services.MateService.Mate>(2000000),
+                World.Create<NosCore.GameObject.Services.MateService.MateStatsService>(),
+                NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new()));
             Build = titles => new GameObject.Services.SaveService.SaveService(
                 World.CharacterDao,
-                itemInstanceDao,
-                inventoryItemInstanceDao,
                 World.AccountDao,
-                staticBonusDao,
-                quicklistEntriesDao,
-                World.MinilandDao,
-                minilandService.Object,
-                titles,
-                characterQuestDao,
-                characterQuestObjectiveDao,
-                respawnDao,
-                NullLogger<NosCore.GameObject.Services.SaveService.SaveService>.Instance,
-                World.LogLanguageLocalizer,
-                new NosCore.GameObject.Services.MateService.MateService(World.MateDao,
-                    new NosCore.GameObject.Services.BattleService.NpcMonsterCatalog(new List<NpcMonsterDto>()),
-                    new NosCore.Core.Services.IdService.IdService<NosCore.GameObject.Services.MateService.Mate>(2000000),
-                    World.Create<NosCore.GameObject.Services.MateService.MateStatsService>(),
-                    NullLogger<NosCore.GameObject.Services.MateService.MateService>.Instance, TestLocalizers.Log, new NosCore.GameObject.Services.MateService.PartnerSkillCatalog(new())),
+                [
+                    new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider,
+                        NullLogger<InventoryPart>.Instance, World.LogLanguageLocalizer),
+                    new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), World.LogLanguageLocalizer),
+                    new QuicklistPart(quicklistEntriesDao),
+                    new StaticBonusPart(staticBonusDao),
+                    new TitlePart(titles),
+                    new RespawnPart(respawnDao),
+                    new StaticBuffPart(StaticBuffs),
+                    new MatePart(mates),
+                    new MinilandPart(World.MinilandDao, minilandService.Object),
+                ],
                 new DaoTransactionScope(contextBuilder),
-                StaticBuffs);
+                NullLogger<NosCore.GameObject.Services.SaveService.SaveService>.Instance,
+                World.LogLanguageLocalizer);
             Service = Build(titleDao);
         }
 

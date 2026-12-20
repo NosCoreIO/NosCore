@@ -1,0 +1,88 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.Extensions.Logging;
+using NosCore.Dao.Interfaces;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.Shared.I18N;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Services.CharacterService.Parts;
+
+public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
+        IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IItemGenerationService itemProvider,
+        ILogger<InventoryPart> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    : ICharacterPart
+{
+    // Max HP/MP depend on what is worn.
+    public int Order => -100;
+
+    public Task LoadAsync(PlayerComponentBundle player)
+    {
+        var characterId = player.CharacterId;
+        var inventories = inventoryItemInstanceDao
+            .Where(s => s.CharacterId == characterId)
+            ?.ToList() ?? new List<InventoryItemInstanceDto>();
+        var ids = inventories.Select(o => o.ItemInstanceId).ToList();
+        var itemInstances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>().ToList();
+        var inventory = player.InventoryService;
+        inventories.ForEach(k => inventory[k.ItemInstanceId] =
+            InventoryItemInstance.Create(itemProvider.Convert(itemInstances.First(s => s.Id == k.ItemInstanceId)),
+                characterId, k));
+        return Task.CompletedTask;
+    }
+
+    public async Task SaveAsync(PlayerComponentBundle player)
+    {
+        var characterId = player.CharacterId;
+        // One copy taken under the inventory's lock, so a batch being placed or undone is never half saved.
+        var held = player.InventoryService.Snapshot();
+
+        var storedItems = (inventoryItemInstanceDao
+                .Where(i => i.CharacterId == characterId) ?? []).ToList();
+        var itemsToDelete = storedItems
+            .Where(i => held.All(o => o.Id != i.Id)).ToList();
+        // Rows that changed place are written again from scratch: updating them in place
+        // breaks the unique (CharacterId, Slot, Type) index as soon as two of them swap.
+        var heldPlaces = held.ToDictionary(i => i.Id, i => (i.Slot, i.Type));
+        var movedItems = storedItems
+            .Where(i => heldPlaces.TryGetValue(i.Id, out var place) && place != (i.Slot, i.Type))
+            .Select(i => i.Id).ToArray();
+
+        // Child rows go first, then their ItemInstance rows.
+        await inventoryItemInstanceDao.TryDeleteAsync(itemsToDelete.Select(s => s.Id).Concat(movedItems).ToArray())
+            .OrFailAsync("InventoryItemInstance delete");
+        var instancesToDelete = itemsToDelete.Select(s => s.ItemInstanceId).ToHashSet();
+        var deletedRows = itemsToDelete.Select(s => s.Id).ToHashSet();
+        var stillHeld = (inventoryItemInstanceDao
+                .Where(i => instancesToDelete.Contains(i.ItemInstanceId))?.ToList() ?? new List<InventoryItemInstanceDto>())
+            .Where(i => !deletedRows.Contains(i.Id))
+            .Select(i => i.ItemInstanceId)
+            .Concat(held.Select(i => i.ItemInstanceId))
+            .Where(instancesToDelete.Contains)
+            .ToHashSet();
+        foreach (var shared in stillHeld)
+        {
+            logger.LogError(logLanguage[LogLanguageKey.ITEM_INSTANCE_STILL_HELD], shared, characterId);
+        }
+
+        await itemInstanceDao.TryDeleteAsync(instancesToDelete.Except(stillHeld).ToArray())
+            .OrFailAsync("ItemInstance delete");
+
+        // ItemInstance rows go in first so the FK on InventoryItemInstance.ItemInstanceId resolves.
+        await itemInstanceDao.TryInsertOrUpdateAsync(held.Select(s => s.ItemInstance).ToArray())
+            .OrFailAsync("ItemInstance upsert");
+        await inventoryItemInstanceDao.TryInsertOrUpdateAsync(held.ToArray())
+            .OrFailAsync("InventoryItemInstance upsert");
+    }
+}

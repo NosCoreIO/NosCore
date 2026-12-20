@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.CharacterService.Parts;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.Algorithm.ExperienceService;
@@ -73,6 +74,7 @@ namespace NosCore.GameObject.Tests
             var expected = new[]
             {
                 "NosCore.GameObject.Messaging.Handlers.Nrun.INrunEventHandler",
+                "NosCore.GameObject.Services.CharacterService.Parts.ICharacterPart",
                 "NosCore.GameObject.Services.QuestService.IQuestTypeHandler",
                 "NosCore.GameObject.Services.UpgradeService.IUpgradeOperation",
                 "NosCore.GameObject.Services.WorldEntryService.IWorldEntryStep"
@@ -134,6 +136,13 @@ namespace NosCore.GameObject.Tests
                 .Where(t => typeof(IWorldEntryStep).IsAssignableFrom(t)))
             {
                 results.Add(new Descriptor(Name(typeof(IWorldEntryStep)), Name(impl), ServiceLifetime.Transient));
+            }
+
+            foreach (var impl in gameObjectAssembly.GetTypes()
+                .Where(t => t.IsClass && !t.IsAbstract && t.IsPublic)
+                .Where(t => typeof(ICharacterPart).IsAssignableFrom(t)))
+            {
+                results.Add(new Descriptor(Name(typeof(ICharacterPart)), Name(impl), ServiceLifetime.Transient));
             }
 
             foreach (var impl in gameObjectAssembly.GetTypes()
