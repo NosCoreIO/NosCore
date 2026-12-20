@@ -164,6 +164,9 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private bool AwaitsStart => _host.AsksToStart && !_startConfirmed && FirstRoom != null;
 
+        // Others may join the run only until its start is confirmed.
+        public bool AcceptsJoiners => AwaitsStart && EndState == null && !_abandoned;
+
         private int? FirstRoom => _script.Definition.Rooms is [var first, ..] ? first.Key : null;
 
         public int MonstersSummoned { get; private set; }

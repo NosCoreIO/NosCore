@@ -5342,6 +5342,10 @@ each). The leader enters it and stays in the first room.
       the usual panel
 - [ ] Yes without two Seeds of Power says which item is missing and leaves the member where they
       stand
+- [ ] Once the leader has answered Yes to the start question, the member walking onto the stone
+      gets the usual panel, not the join question
+- [ ] A Yes to the join question given after the leader started says "The mission has already
+      started so you cannot join anymore.", keeps the member's Seeds of Power and leaves them outside
 
 A clock waiting for the start is not drawn, for the member as for the leader, though the traces
 draw it held (`evnt 1 -1`).
