@@ -25,6 +25,7 @@ using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapItemGenerationService;
@@ -335,6 +336,8 @@ public sealed class RewardService(
         }
         player.Dignity = (short)(player.Dignity + 1);
         await player.SendPacketAsync(player.GenerateFd());
+        await player.MapInstance.SendPacketAsync(player.GenerateIn(string.Empty));
+        await player.MapInstance.SendPacketAsync(player.GenerateGidx());
     }
 
     // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.

@@ -3149,6 +3149,14 @@ Lower dignity first by dying a few times.
       "Dignity increased" line appears
 - [ ] Relog — the restored dignity is still there
 
+### Dignity regained from kills
+
+Scene: `/mnt/project-files/pr-shots/dignity-refresh/scene.sh` (a second player at dignity -100 kills monsters one
+level above them next to Tester).
+
+- [ ] When the second player's dignity climbs from -100 to -99, Tester sees the question-mark icon next to their name
+      turn into the basic icon without either of them leaving the map
+
 ### Compliments
 
 Needs two characters on the same channel. The commending one must be level 31 or higher

@@ -11,7 +11,12 @@ using NodaTime;
 using NosCore.Algorithm.MateExperienceService;
 using NosCore.GameObject.Services.MateService;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Networking.SessionGroup;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Families;
+using NosCore.Packets.ServerPackets.Visibility;
 using Arch.Core;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -329,6 +334,28 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await KillAsync((_session, 100));
 
             Assert.AreEqual(51, _session.Character.Dignity);
+        }
+
+        [TestMethod]
+        public async Task ARaisedDignityIsShownToTheMap()
+        {
+            DignityRollIs_(0);
+            _session.Character.Level = 25;
+            _session.Character.Dignity = 50;
+            var shown = new List<IPacket>();
+            var sessions = new Mock<ISessionGroup>();
+            sessions.Setup(group => group.Broadcast(It.IsAny<IPacket[]>()))
+                .Returns<IPacket[]>(packets =>
+                {
+                    shown.AddRange(packets);
+                    return Task.CompletedTask;
+                });
+            _session.Character.MapInstance.Sessions = sessions.Object;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(_session.Character.VisualId, shown.OfType<InPacket>().Single().VisualId);
+            Assert.AreEqual(1, shown.OfType<GidxPacket>().Count());
         }
 
         [TestMethod]
