@@ -39,6 +39,7 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapItemGenerationService;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Tests.TestSupport;
 using NosCore.Tests.Shared;
 using NosCore.Packets.ServerPackets.Visibility;
 
@@ -89,6 +90,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             World.UseReal<IGroupLootService, GroupLootService>();
             World.UseReal<IMateProgressionService, MateProgressionService>();
             World.Inject<IBuffService>(_buffs);
+            World.HandleKillCreditsInline();
             _service = World.Create<RewardService>();
         }
 

@@ -22,14 +22,11 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Services.ExperienceService;
-using NosCore.GameObject.Services.MateService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.GameObject.Services.MapItemGenerationService;
-using NosCore.GameObject.Services.QuestService;
-using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.GameObject.Services.EquipmentService;
@@ -38,7 +35,6 @@ using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.MonsterGoldService;
 using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
-using NosCore.Algorithm.ReputationService;
 using NosCore.Algorithm.SpExperienceService;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -64,18 +60,14 @@ public sealed class RewardService(
     IMonsterGoldService monsterGoldService,
     ILowLevelBoostService lowLevelBoostService,
     IGroupLootService groupLootService,
-    IMateProgressionService mateProgression,
     IBuffService buffService,
     IEquipmentStatsService equipmentStatsService,
     ICardCatalog cardCatalog,
     SkillService.IPassiveSkillService passiveSkillService,
-    IQuestDropService questDropService,
-    IScriptedInstanceService scriptedInstanceService,
     IItemDeliveryService itemDeliveryService,
     IGameEventDispatcher gameEvents,
     IPenaltyService penaltyService,
     ISpExperienceService spExperienceService,
-    IReputationService reputationService,
     IOptions<WorldConfiguration> worldConfiguration,
     ILogger<RewardService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRandomProvider random,
     ISessionRegistry sessionRegistry) : IRewardService
@@ -129,7 +121,6 @@ public sealed class RewardService(
                 await SpawnDropsAsync(victim, mob, mapInstance, lootOwner, doubleChance);
             }
 
-            await SpawnQuestDropsAsync(victim, mob, mapInstance, hitSnapshot);
             if (dropsLoot)
             {
                 await SpawnGoldAsync(victim, mob, mapInstance, lootOwner, hitSnapshot);
@@ -229,17 +220,14 @@ public sealed class RewardService(
             fairyXp = bonus.ApplyToFairyExperience(FairyXpRate);
         }
 
+        var gained = 0L;
         if (!bonus.NoExperience && !await penaltyService.IsRunningAsync(player.AccountId, PenaltyType.BlockExp))
         {
             await experienceProgression.AddExperienceAsync(player, levelXp, jobXp, heroXp, spXp, fairyXp);
-            await mateProgression.AddExperienceAsync(player, levelXp);
+            gained = levelXp;
         }
-        await mateProgression.AddAgilityAsync(player, mob.Level);
 
-        var shownBefore = player.ShownIcon;
-        await AwardReputationAsync(player, mob, bonus);
-        await AwardDignityAsync(player, mob);
-        await player.ShowIconChangeAsync(shownBefore);
+        await gameEvents.RaiseAsync(new MonsterKillCreditedEvent(player, mob, gained, bonus));
     }
 
     // A drop's chance is in parts per DropChanceScale, scaled by the map's drop rate.
@@ -313,35 +301,6 @@ public sealed class RewardService(
         return percent;
     }
 
-    private async Task AwardReputationAsync(PlayerComponentBundle player, NpcMonsterDto mob, ExperienceBonus bonus)
-    {
-        var reputation = reputationService.GetMonsterKillReputation(mob.Level);
-        if (player.MapInstance.MapInstanceType != MapInstanceType.BaseMapInstance || reputation == 0
-            || !await player.MayGainReputationAsync(penaltyService))
-        {
-            return;
-        }
-        player.Reputation += bonus.ApplyToReputation(reputation);
-        await player.SendPacketAsync(player.GenerateFd());
-    }
-
-    // A kill earns half a point of dignity, so every second one moves the bar. Which chat line, if any, tells the
-    // player is not known yet (#4979), so none is sent.
-    private static async Task AwardDignityAsync(PlayerComponentBundle player, NpcMonsterDto mob)
-    {
-        if (player.Level <= 20 || player.Level >= mob.Level || player.Dignity >= 100)
-        {
-            return;
-        }
-        player.DignityHalfPoint = !player.DignityHalfPoint;
-        if (player.DignityHalfPoint)
-        {
-            return;
-        }
-        player.Dignity = (short)(player.Dignity + 1);
-        await player.SendPacketAsync(player.GenerateFd());
-    }
-
     // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.
     private PlayerComponentBundle? FindFirstHitter(IAliveEntity victim, long? firstHitCharacterId) =>
         sessionRegistry.Character(firstHitCharacterId) is { } player
@@ -402,32 +361,6 @@ public sealed class RewardService(
             catch (System.Exception ex)
             {
                 logger.LogWarning(ex, logLanguage[LogLanguageKey.DROP_SPAWN_FAILED], drop.VNum, mob.NpcMonsterVNum);
-            }
-        }
-    }
-
-    // A quest item drops for each attacker still collecting it, and for each member of their party on the
-    // map, and only the one it fell for may pick it up.
-    private async Task SpawnQuestDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, IReadOnlyDictionary<Entity, int> hitSnapshot)
-    {
-        var timeSpaceId = scriptedInstanceService.GetRun(mapInstance.MapInstanceId) is { Host: TimeSpaceRunHost host }
-            ? host.Entrance.Definition?.Id
-            : null;
-        var collectors = Attackers(victim, hitSnapshot)
-            .SelectMany(attacker => attacker.PartyOn(mapInstance.EcsWorld).Prepend(attacker))
-            .DistinctBy(player => player.CharacterId)
-            .ToList();
-        foreach (var (vNum, collector) in questDropService.RollDrops(collectors, mob, mapInstance.DropRate, timeSpaceId))
-        {
-            try
-            {
-                var dropped = mapItemGenerationService.Create(mapInstance, itemGenerationService.Create(vNum, 1),
-                    victim.PositionX, victim.PositionY, collector.CharacterId);
-                await mapInstance.SendPacketAsync(dropped.GenerateDrop());
-            }
-            catch (System.Exception ex)
-            {
-                logger.LogWarning(ex, logLanguage[LogLanguageKey.DROP_SPAWN_FAILED], vNum, mob.NpcMonsterVNum);
             }
         }
     }

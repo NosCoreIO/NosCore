@@ -21,14 +21,15 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
 using NosCore.Core.Observability;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace NosCore.GameObject.Messaging.Handlers.Quest
 {
     // Bumps kill-count quests (Hunt / NumberOfKill) for each character that contributed damage to the
     // dead NPC and for their party members on its map, whether they hit it or not. It runs after the
-    // rewards for the kill.
+    // rewards and the quest drops for the kill.
     [UsedImplicitly]
-    [GameEventOrder(1)]
+    [GameEventOrder(2)]
     public sealed class OnEntityDiedHandler(IQuestService questService, ILogger<OnEntityDiedHandler> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     {
         [UsedImplicitly]
@@ -61,37 +62,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Quest
             }
         }
 
-        private static List<PlayerComponentBundle> Credited(EntityDiedEvent evt)
-        {
-            var credited = new List<PlayerComponentBundle>();
-            foreach (var (handle, _) in evt.HitSnapshot)
-            {
-                if (TryFindCharacter(evt.Victim, handle, out var character))
-                {
-                    credited.AddRange(character.PartyOn(character.World));
-                }
-            }
-
-            return credited;
-        }
-
-        private static bool TryFindCharacter(IAliveEntity victim, Entity handle, out PlayerComponentBundle character)
-        {
-            if (victim.MapInstance is not null)
-            {
-                var world = victim.MapInstance.EcsWorld;
-                if (world.IsAlive(handle))
-                {
-                    var identity = world.TryGetComponent<EntityIdentityComponent>(handle);
-                    if (identity is { VisualType: VisualType.Player })
-                    {
-                        character = new PlayerComponentBundle(handle, world);
-                        return true;
-                    }
-                }
-            }
-            character = default;
-            return false;
-        }
+        private static IEnumerable<PlayerComponentBundle> Credited(EntityDiedEvent evt) =>
+            evt.Attackers().SelectMany(character => character.PartyOn(character.World));
     }
 }
