@@ -138,6 +138,9 @@ namespace NosCore.Database.Entities
         // A raid seal that opens the hardcore version of the raid its EffectValue names.
         public bool IsHardcoreRaidSeal { get; set; }
 
+        // On a hidden time-space stone, the map whose energy field the stone rises on.
+        public short HiddenTimeSpaceMapId { get; set; }
+
         public bool IsSoldable { get; set; }
 
         public bool IsTradable { get; set; }

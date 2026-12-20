@@ -160,6 +160,12 @@ namespace NosCore.Parser.Parsers
                 }
             }
 
+            foreach (var (scroll, itemVNum, amount, materials) in ScrollRecipes.All)
+            {
+                recipes.TryAdd((null, scroll, itemVNum), (amount, false,
+                    materials.Select(s => new RecipeItemDto { ItemVNum = s.VNum, Amount = s.Amount }).ToList()));
+            }
+
             var desired = recipes
                 .Where(s => (s.Key.MapNpcId == null || npcIds.Contains(s.Key.MapNpcId.Value)) && items.ContainsKey(s.Key.ItemVNum)
                     && s.Value.Items.Count > 0 && s.Value.Items.All(m => items.ContainsKey(m.ItemVNum)))

@@ -10,10 +10,13 @@ using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -30,7 +33,8 @@ using System.Threading.Tasks;
 namespace NosCore.GameObject.Services.ProductionService
 {
     public class ProductionService(IItemGenerationService itemProvider, IHeuristic distanceCalculator,
-            List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService)
+            List<RecipeDto> recipes, List<RecipeItemDto> recipeItems, IGameEventDispatcher gameEvents, IQuestService questService,
+            IItemCatalog itemCatalog, IHiddenTimeSpaceService hiddenTimeSpaceService)
         : IProductionService, ISingletonService
     {
         private const int MaxDistance = 5;
@@ -55,7 +59,16 @@ namespace NosCore.GameObject.Services.ProductionService
 
         public Task OpenScrollAsync(ClientSession session, short scrollSlot, short scrollVNum)
         {
-            return OpenAsync(session, _scrollRecipes.GetValueOrDefault(scrollVNum) ?? new List<Recipe>(),
+            var scrollRecipes = _scrollRecipes.GetValueOrDefault(scrollVNum) ?? new List<Recipe>();
+            // A time-space piece only opens on the energy field of the stone it makes.
+            var stones = scrollRecipes.Select(s => itemCatalog.GetItem(s.ItemVNum))
+                .OfType<ItemDto>().Where(s => s.Effect == ItemEffectType.HiddenTimeSpaceStone).ToList();
+            if (stones.Count > 0 && !stones.Any(s => hiddenTimeSpaceService.CanRaise(session.Character, s)))
+            {
+                return session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CantUseIt));
+            }
+
+            return OpenAsync(session, scrollRecipes,
                 new WopenPacket { Type = WindowType.Production2, Argument = (byte)scrollSlot, Argument2 = scrollVNum });
         }
 
@@ -107,6 +120,12 @@ namespace NosCore.GameObject.Services.ProductionService
             var recipe = FindRecipe(session, itemVNum);
             if (recipe == null || !await HasMaterialsAsync(session, recipe))
             {
+                return;
+            }
+
+            if (itemCatalog.GetItem(recipe.ItemVNum) is { Effect: ItemEffectType.HiddenTimeSpaceStone } stone)
+            {
+                await hiddenTimeSpaceService.RaiseAsync(session, stone, recipe.Items);
                 return;
             }
 

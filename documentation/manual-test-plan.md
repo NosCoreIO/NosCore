@@ -5540,6 +5540,27 @@ where its user stands, with no panel. Gate 1, Gate 2 and Gate 3 (vnums 1184-1186
 - [ ] Not verifiable yet: the other effect 140 items (partner and specialist time-space stones,
       Tombstone Gate and so on) have no script yet, so they say the time-space does not exist
 
+### Hidden time-spaces found with a Dowsing Rod
+
+A map that a hidden time-space stone's data names (DATA[5] of an effect 930 item) hides an energy
+field. On Earth Tunnel -3 (map 115) that is the Basilisk stone (1833, time-space 529). Give a level
+65+ character `$CreateItem 2155 10` (Dowsing Rod), `$CreateItem 1317` (Basilisk Time-Space Piece)
+and 10 Seeds of Power (1012), then go to Earth Tunnel -3.
+
+- [ ] Double-clicking the rod draws a 2 s bar; a step cancels it and keeps the rod
+- [ ] When the bar ends one rod is gone and, away from the field, an arrow points towards it
+- [ ] Walking the way the arrows point, a search within about five cells of the field says
+      "You have discovered an energy field." and lights it up
+- [ ] Double-clicking the piece before finding the field says it cannot be used; after, it opens
+      the Combine window listing the Basilisk stone
+- [ ] Producing the stone takes the piece, puts the stone up on the field titled with your
+      name, and says the Hidden Time-Space Stone has been created
+- [ ] Clicking the stone opens time-space 529's window; START takes the seeds, says the dowsing
+      data was reset, takes the stone down and enters the Basilisk entrance room
+- [ ] Another player clicking your stone gets nothing
+- [ ] Not verifiable yet: what the rod says on a map with no hidden time-space, how long a stone
+      stays up, whether party members can enter with its owner, and the other pieces (1318-1320)
+
 ### Powerless Dust King time-spaces
 
 `timespace-519`, `-520` and `-521` are the three time-spaces of the level 36 Soulstone quests

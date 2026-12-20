@@ -10,6 +10,8 @@ namespace NosCore.Data.Enumerations.Items
     {
         NoEffect = 0,
         Teleport = 1,
+        // Points its user towards the energy field of the map's hidden time-space.
+        DowsingRod = 4,
         ApplyHairDie = 10,
         // On a Main item: refines a Gillion Stone. EffectValue is the RefinerType.
         Refiner = 10,
@@ -31,6 +33,8 @@ namespace NosCore.Data.Enumerations.Items
         PassiveSkillBook = 99,
         // EffectValue is the time-space the item opens where its user stands.
         TimeSpaceStone = 140,
+        // EffectValue is the time-space the stone opens; it rises on the energy field its user found.
+        HiddenTimeSpaceStone = 930,
         MateCapture = 100,
         OpenProduction = 100,
         // A special item's EffectValue is the NPC the signpost puts up.

@@ -7,6 +7,7 @@
 using NosCore.Data.Enumerations.Interaction;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.HiddenTimeSpaceService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Packets.ClientPackets.Event;
 using System;
@@ -15,10 +16,18 @@ using System.Threading.Tasks;
 namespace NosCore.PacketHandlers.Game
 {
     public class TreqPacketHandler(IScriptedInstanceService scriptedInstanceService,
-            ITimeSpaceEntryService timeSpaceEntryService)
+            ITimeSpaceEntryService timeSpaceEntryService, IHiddenTimeSpaceService hiddenTimeSpaceService)
         : PacketHandler<TreqPacket>, IWorldPacketHandler
     {
-        public override Task ExecuteAsync(TreqPacket packet, ClientSession session)
+        public override async Task ExecuteAsync(TreqPacket packet, ClientSession session)
+        {
+            if (!await hiddenTimeSpaceService.TryRequestAsync(session, packet))
+            {
+                await RequestEntranceAsync(packet, session);
+            }
+        }
+
+        private Task RequestEntranceAsync(TreqPacket packet, ClientSession session)
         {
             var character = session.Character;
 
