@@ -6130,6 +6130,9 @@ character so they kill you.
       dignity, at most 50 (never below -1000), the client says dignity was reduced, the party loses a life, and a
       party with no life left fails the run. Leaving before the run starts or after it ends
       costs nothing
+- [ ] Enter a time-space that takes Seeds of Power and press the exit button in the first room
+      before answering the start question: the exit question says you can cancel without Seeds of
+      Power at the starting point, and after Yes the seeds are back in the bag and dignity is unchanged
 - [ ] Not verifiable yet: the lives counter on the time-space HUD. The packet that draws it
       (`minfo`) freezes this client
 

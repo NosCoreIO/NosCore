@@ -15,11 +15,14 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Shared.Enumerations;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
     public sealed class InstanceExitService(IScriptedInstanceService scriptedInstanceService, IRaidService raidService,
-            IDignityService dignityService, IEquipmentStatsService equipmentStatsService)
+            IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
+            IItemDeliveryService itemDeliveryService, IItemGenerationService itemGenerationService)
         : IInstanceExitService, ISingletonService
     {
         public async Task LeaveAsync(ClientSession session)
@@ -49,6 +52,15 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 if (gaveUp && run.EndState == null)
                 {
                     await session.Character.LoseDignityAsync(dignityService, session.Character.DignityPenalty(dignityService, equipmentStatsService));
+                }
+            }
+
+            // The client's exit question promises the entry items back to whoever leaves at the starting point.
+            if (run.Host is TimeSpaceRunHost { Entrance.Definition: { } definition } && !run.IsUnderWay && run.EndState == null)
+            {
+                foreach (var item in definition.RequiredItems)
+                {
+                    await itemDeliveryService.DeliverAsync(session.Character, itemGenerationService.Create(item.VNum, item.Amount));
                 }
             }
 
