@@ -183,9 +183,14 @@ public static class PlayerBundleExtensions
     public static async Task StandUpAsync(this PlayerComponentBundle player)
     {
         player.IsSitting = false;
+        await player.ClearMealAsync();
+        await player.MapInstance.SendPacketAsync(player.GenerateRest());
+    }
 
-        // Cleared here as well as on the tick, or standing and sitting back down within one
-        // tick would keep the meal.
+    // Cleared on every stand-up as well as on the tick, or standing and sitting back down within
+    // one tick would keep the meal.
+    public static async Task ClearMealAsync(this PlayerComponentBundle player)
+    {
         var digestion = player.Digestion;
         await digestion.Lock.WaitAsync();
         try
@@ -196,8 +201,6 @@ public static class PlayerBundleExtensions
         {
             digestion.Lock.Release();
         }
-
-        await player.MapInstance.SendPacketAsync(player.GenerateRest());
     }
 
     public static BubblePacket GenerateBubble(this PlayerComponentBundle player, string message) => new()

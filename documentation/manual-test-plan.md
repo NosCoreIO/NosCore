@@ -424,8 +424,9 @@ same damage means only one of the two is being read.
 - [ ] With a second character watching, die often enough for the dignity to cross into a lower
       band (the bar's icon changes): the watcher sees your new dignity icon without
       leaving the map. A death that stays inside the band sends the watcher nothing
-- [ ] Sit down and let a monster kill you, then revive on the spot: pressing sit once sits you
-      down again, it does not first stand up a character that is already standing
+- [ ] With 10 Seeds of Power (or at level 20 or below), sit down and let a monster kill you, then
+      revive on the spot: pressing sit once sits you down again, it does not first stand up a
+      character that is already standing
 - [ ] Not verifiable yet: what effect 4269, sent at the death as in the packet trace, draws. The
       client already darkens the screen for a dead character, and nothing more shows with it
 

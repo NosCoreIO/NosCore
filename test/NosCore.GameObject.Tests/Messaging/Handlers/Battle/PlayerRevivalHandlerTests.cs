@@ -214,15 +214,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task APlayerKilledWhileSittingIsNoLongerSitting()
         {
-            await new Spec("A player killed while sitting no longer counts as sitting")
+            await new Spec("A player killed while sitting at a meal stands up with the meal gone")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
-                .And(TheCharacterIsSitting)
+                .And(TheCharacterIsSittingAtAMeal)
                 .WhenAsync(PlayerDiesWithoutKiller)
                 .Then(TheCharacterShouldNotBeSitting)
+                .And(TheMealShouldBeGone)
                 .ExecuteAsync();
         }
 
-        private void TheCharacterIsSitting() => _session.Character.IsSitting = true;
+        private void TheCharacterIsSittingAtAMeal()
+        {
+            _session.Character.IsSitting = true;
+            _session.Character.Digestion.Food.Add(50, 50);
+        }
+
+        private void TheMealShouldBeGone() => Assert.IsTrue(_session.Character.Digestion.Food.IsEmpty);
 
         private void TheCharacterShouldNotBeSitting() => Assert.IsFalse(_session.Character.IsSitting);
 
