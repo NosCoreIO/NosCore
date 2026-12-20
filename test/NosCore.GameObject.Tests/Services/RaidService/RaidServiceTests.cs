@@ -43,6 +43,7 @@ using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.Helpers;
+using NosCore.GameObject.Messaging.Handlers.Raid;
 using NosCore.Tests.Shared;
 using SpecLight;
 using System;
@@ -168,6 +169,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 new() { NpcMonsterVNum = Boss, MaxHp = BossMaxHp },
                 new() { NpcMonsterVNum = Cuby, MaxHp = 10 }
             });
+            World.Inject(new InlineGameEvents<RaidMemberWonEvent>(won => World.Create<RaidWinnerRewardHandler>().Handle(won)).Object);
             World.Inject(new Lazy<IMapInstanceGeneratorService>(World.MapInstanceGeneratorService));
             World.Inject(new Lazy<IMapChangeService>(World.MapChangeService));
             World.Inject<ScriptedInstances.IScriptedInstanceService>(World.Create<ScriptedInstances.ScriptedInstanceService>());

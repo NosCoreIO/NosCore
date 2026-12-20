@@ -54,11 +54,9 @@ namespace NosCore.GameObject.Services.RaidService
 {
     public class RaidService(IScriptedInstanceService scriptedInstanceService, IMapChangeService mapChangeService,
             ISessionRegistry sessionRegistry, ISessionGroupFactory sessionGroupFactory, IIdService<Group> groupIdService,
-            IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents, ILogger<RaidService> logger,
-            ILogLanguageLocalizer<LogLanguageKey> logLanguage, IPassiveSkillService passiveSkillService, IBuffService buffService,
-            IRandomProvider random, IPenaltyService penaltyService, IRaidHelpService raidHelpService,
-            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache,
-            IEquipmentStatsService equipmentStatsService)
+            IItemGenerationService itemProvider, IClock clock, Wolverine.IMessageBus messageBus, IGameEventDispatcher gameEvents,
+            IRaidHelpService raidHelpService,
+            IItemDeliveryService itemDelivery, IItemCatalog itemCatalog, IBlacklistCacheService blacklistCache)
         : IRaidService
     {
         private const byte InTeam = 1;
@@ -541,12 +539,7 @@ namespace NosCore.GameObject.Services.RaidService
                 foreach (var member in winners)
                 {
                     member.Character.HasWonRaid = true;
-                    if (raid.Definition is { Reputation: > 0 } paying)
-                    {
-                        await member.Character.GainReputationAsync(penaltyService, paying.Reputation);
-                    }
-
-                    await RewardAsync(member, raid);
+                    await gameEvents.RaiseAsync(new RaidMemberWonEvent(member.Character, raid));
                     if (raid.Definition is { } definition)
                     {
                         await gameEvents.RaiseAsync(new ScriptedInstanceSucceededEvent(member.Character, raid.Type, definition.Id));
@@ -829,25 +822,6 @@ namespace NosCore.GameObject.Services.RaidService
             await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
 
-        private async Task RewardAsync(ClientSession member, ScriptedInstance raid)
-        {
-            if (member.Character.Level > raid.EffectiveLevelMaximum)
-            {
-                return;
-            }
-
-            await GiveRaidBoxAsync(member, raid);
-            var extraBoxChance = buffService.GetActiveBuffs(member.Character).SelectMany(b => b.BCards)
-                .Concat(passiveSkillService.GetBCards(member.Character))
-                .Concat(equipmentStatsService.Resolve(member.Character).BCards ?? [])
-                .Where(b => b.Effect() == BCardEffect.ExtraRaidBoxChance)
-                .Sum(b => b.FirstData);
-            if (random.RollsPercent(extraBoxChance))
-            {
-                await GiveRaidBoxAsync(member, raid);
-            }
-        }
-
         // The winners above the recommended level who helped in this raid for the first time today.
         private async Task<HashSet<long>> HelpersAsync(ScriptedInstance raid, IReadOnlyCollection<ClientSession> winners)
         {
@@ -879,21 +853,6 @@ namespace NosCore.GameObject.Services.RaidService
             }
 
             return helped;
-        }
-
-        private async Task GiveRaidBoxAsync(ClientSession member, ScriptedInstance raid)
-        {
-            var character = member.Character;
-            foreach (var gift in raid.Definition?.GiftItems ?? [])
-            {
-                if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
-                        ItemOverflow.Refuse, character.GenerateSayi(SayColorType.Red, Game18NConstString.RaidBoxReceived))
-                    != DeliveryResult.Inventory)
-                {
-                    logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],
-                        raid.ScriptedInstanceId, gift.VNum, character.CharacterId);
-                }
-            }
         }
 
         // Takes the member out of that team only, so a decision made before an await cannot reach
