@@ -29,7 +29,7 @@ public static class SkillReach
     // A targeted or ally skill reaches its range; any other skill is centred on the caster, so the
     // target it names has to stand inside its area. A monster's body area widens the reach,
     // so a large monster can be hit from its edge.
-    public static bool IsInReach(byte targetType, byte range, byte targetRange, int distance, byte targetArea = 0,
+    public static bool IsInReach(byte targetType, byte range, short targetRange, int distance, byte targetArea = 0,
         int rangeBonus = 0)
     {
         var reach = targetType is TargetedSkill or AllySkill ? Reach(range, rangeBonus) : targetRange;
@@ -44,7 +44,7 @@ public static class SkillReach
     }
 
     // An entity a client lists for a splash has to stand within the splash around the skill's target.
-    public static bool IsInSplash(byte targetRange, int distanceFromTarget, byte targetArea = 0)
+    public static bool IsInSplash(short targetRange, int distanceFromTarget, byte targetArea = 0)
     {
         return distanceFromTarget <= targetRange + LatencyCells + targetArea;
     }

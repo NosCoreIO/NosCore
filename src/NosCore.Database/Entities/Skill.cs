@@ -100,7 +100,7 @@ namespace NosCore.Database.Entities
         [DatabaseGenerated(DatabaseGeneratedOption.None)]
         public short SkillVNum { get; set; }
 
-        public byte TargetRange { get; set; }
+        public short TargetRange { get; set; }
 
         public byte TargetType { get; set; }
 
