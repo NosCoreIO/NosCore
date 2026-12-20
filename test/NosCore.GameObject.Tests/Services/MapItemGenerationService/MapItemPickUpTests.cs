@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
                 await spChargerHandler.Handle(evt);
             });
             PickUp = new NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService(NullLogger<NosCore.GameObject.Services.MapItemGenerationService.MapItemPickUpService>.Instance, World.DistanceCalculator,
-                World.GroupLootService, World.LogLanguageLocalizer, GameEvents.Object, World.Create<MapButtonService>());
+                World.GroupLootService, World.LogLanguageLocalizer, GameEvents.Object, World.Create<MapButtonService>(), World.Clock);
         }
 
         [TestMethod]
@@ -86,6 +86,40 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
                 .Given(AnItemLiesNextToTheCharacter)
                 .WhenAsync(TheSamePickUpIsSentTwiceConcurrently)
                 .Then(TheHeldItemHasANewInstanceId)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task ARiderCannotPickUp()
+        {
+            await new Spec("A mounted character leaves the item on the ground")
+                .Given(AnItemLiesNextToTheCharacter)
+                .And(TheCharacterIsRiding)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHolds_Items, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task NoPickUpRightAfterASkill()
+        {
+            await new Spec("Within a second of a skill the item stays on the ground")
+                .Given(AnItemLiesNextToTheCharacter)
+                .And(TheCharacterUsedASkill)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHolds_Items, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task PickUpASecondAfterASkill()
+        {
+            await new Spec("A second after a skill the item can be picked up")
+                .Given(AnItemLiesNextToTheCharacter)
+                .And(TheCharacterUsedASkill)
+                .And(_SecondsPass, 1)
+                .WhenAsync(TheCharacterPicksItUp)
+                .Then(TheCharacterHolds_Items, 1)
                 .ExecuteAsync();
         }
 
@@ -257,6 +291,16 @@ namespace NosCore.GameObject.Tests.Services.MapItemGenerationService
         }
 
         private void _SecondsPass(int seconds) => World.Clock.AdvanceSeconds(seconds);
+
+        private void TheCharacterIsRiding() => Session.Character.IsVehicled = true;
+
+        private void TheCharacterUsedASkill() =>
+            Session.Character.Skills[200] = new NosCore.GameObject.Services.BattleService.CharacterSkill
+            {
+                SkillVNum = 200,
+                Skill = new SkillDto { SkillVNum = 200 },
+                LastUse = World.Clock.GetCurrentInstant(),
+            };
 
         private void TheMapSweepsItsOldItems() =>
             new MapItemDespawnSystem().TakeExpired(Session.Character.MapInstance.EcsWorld, World.Clock.GetCurrentInstant(), []);
