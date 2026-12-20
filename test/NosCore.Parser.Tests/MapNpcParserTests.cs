@@ -274,5 +274,27 @@ namespace NosCore.Parser.Tests
 
             Assert.AreEqual(0, _savedNpcs.Count);
         }
+    
+
+        [TestMethod]
+        public async Task MapNpcParser_OnlyAnNpcSeenWalkingWanders()
+        {
+            var packets = new List<IPacket>
+            {
+                Captured.Arrival(1),
+                Captured.Npc(1, 100, 50, 60),
+                Captured.Npc(2, 101, 70, 80),
+                Captured.NpcWalk(100, 51, 60),
+                Captured.Arrival(2),
+                Captured.NpcWalk(101, 71, 80)
+            };
+
+            var parser = new MapNpcParser(_mapNpcDaoMock.Object, _npcMonsterDaoMock.Object, _npcTalkDaoMock.Object, new Mock<IDao<ShopDto, int>>().Object,
+                new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, new Mock<IDao<TeleporterDto, short>>().Object,
+                new Mock<IDao<RecipeDto, short>>().Object, new Mock<IDao<RecipeItemDto, short>>().Object, _loggerMock.Object, _logLanguageMock.Object);
+            await parser.InsertMapNpcsAsync(packets);
+
+            CollectionAssert.AreEqual(new[] { true, false }, _savedNpcs.OrderBy(s => s.MapNpcId).Select(s => s.IsMoving).ToList());
+        }
     }
 }

@@ -10,6 +10,7 @@ using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Visibility;
 using NosCore.Shared.Enumerations;
@@ -45,6 +46,7 @@ namespace NosCore.Parser.Parsers
             short map = 0;
             var npcs = new List<MapNpcDto>();
             var npcTalks = npcTalkDao.LoadAll().ToDictionary(s => s.DialogId, s => s);
+            var walking = WalkingNpcs(packets);
             foreach (var packet in packets)
             {
                 if (ShownMaps.Follow(packet, ref map))
@@ -67,7 +69,7 @@ namespace NosCore.Parser.Parsers
                     MapNpcId = (int)inPacket.VisualId,
                     Effect = npcMonster.EffectIdConstantly,
                     EffectDelay = 4750,
-                    IsMoving = npcMonster.CanWalk,
+                    IsMoving = npcMonster.CanWalk && walking.Contains((map, inPacket.VisualId)),
                     Direction = inPacket.Direction ?? 0,
                     Dialog = npcTalks.ContainsKey(npc.Dialog) ? npc.Dialog : null,
                     IsSitting = npc.IsSitting,
@@ -91,6 +93,23 @@ namespace NosCore.Parser.Parsers
             var changed = npcs.Where(s => !stored.TryGetValue(s.MapNpcId, out var row) || !Fields(row).Equals(Fields(s))).ToList();
             await mapNpcDao.TryInsertOrUpdateAsync(changed).OrThrowAsync();
             logger.LogInformation(logLanguage[LogLanguageKey.NPCS_PARSED], changed.Count);
+        }
+
+        // An NPC whose type can walk may still keep to its spot, as stall keepers do: only the
+        // ones the capture shows walking wander.
+        private static HashSet<(short Map, long Id)> WalkingNpcs(IReadOnlyList<IPacket> packets)
+        {
+            var walking = new HashSet<(short, long)>();
+            short map = 0;
+            foreach (var packet in packets)
+            {
+                if (!ShownMaps.Follow(packet, ref map) && packet is MovePacket { VisualType: VisualType.Npc } move)
+                {
+                    walking.Add((map, move.VisualEntityId));
+                }
+            }
+
+            return walking;
         }
 
         private static object Fields(MapNpcDto npc) => (npc.MapId, npc.VNum, npc.MapX, npc.MapY, npc.Effect, npc.EffectDelay,

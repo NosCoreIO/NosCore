@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.Linq;
 using NosCore.Packets.ClientPackets.Npcs;
 using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Entities;
 using NosCore.Packets.ServerPackets.MiniMap;
 using NosCore.Packets.ServerPackets.Npcs;
 using NosCore.Packets.ServerPackets.Player;
@@ -180,6 +181,10 @@ namespace NosCore.Parser.Parsers
                         break;
                     case NrunPacket { VisualType: { } type, VisualId: { } id } run:
                         run.VisualId = Resolve(type, id);
+                        break;
+                    case MovePacket { VisualType: VisualType.Npc } move
+                        when currentIds.TryGetValue((VisualType.Npc, map, move.VisualEntityId), out var walker):
+                        move.VisualEntityId = walker;
                         break;
                 }
             }
