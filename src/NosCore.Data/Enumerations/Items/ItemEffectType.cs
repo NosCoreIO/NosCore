@@ -43,7 +43,7 @@ namespace NosCore.Data.Enumerations.Items
         SpCharger = 71,
         DroppedSpRecharger = 150,
         PremiumSpRecharger = 151,
-        CraftedSpRecharger = 152,
+        BasicSpRecharger = 152,
         InventoryUpgrade = 207,
         PetBasketUpgrade = 252,
         PermanentInventoryUpgrade = 601,

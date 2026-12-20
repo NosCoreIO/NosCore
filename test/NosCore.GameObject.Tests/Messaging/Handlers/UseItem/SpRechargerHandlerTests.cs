@@ -16,6 +16,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Networking;
@@ -64,7 +65,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task RechargerBelowCapIsConsumedAndAddsSpPoints()
         {
             await new Spec("A recharger consumed below the SP-addition cap debits one item and increases SpAdditionPoint by EffectValue")
-                .Given(RechargerInInventoryWith_EffectAndValue_, ItemEffectType.CraftedSpRecharger, 30_000)
+                .Given(RechargerInInventoryWith_EffectAndValue_, ItemEffectType.DroppedSpRecharger, 30_000)
                 .And(CharacterHasSpAdditionPoint_, 10_000)
                 .WhenAsync(UsingTheRecharger)
                 .Then(RechargerStackCountShouldBe_, (short)0)
@@ -76,13 +77,58 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task RechargerAtCapIsRejectedWithMessageAndNotConsumed()
         {
             await new Spec("At SP-addition cap the recharger emits CannotBeUsedExceedsCapacity and is not consumed")
-                .Given(RechargerInInventoryWith_EffectAndValue_, ItemEffectType.CraftedSpRecharger, 30_000)
+                .Given(RechargerInInventoryWith_EffectAndValue_, ItemEffectType.DroppedSpRecharger, 30_000)
                 .And(CharacterHasSpAdditionPoint_, MaxAdditionalSp)
                 .WhenAsync(UsingTheRecharger)
                 .Then(RechargerStackCountShouldBe_, (short)1)
                 .And(SpAdditionPointShouldBe_, MaxAdditionalSp)
                 .And(CannotBeUsedExceedsCapacityMessageShouldBeSent)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnAdditionalPointsRechargerSaysHowManyPointsItGave()
+        {
+            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.PremiumSpRecharger, 30_000);
+            _session.Character.SpAdditionPoint = 0;
+
+            await UsingTheRecharger();
+
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceiveSpecialistPoints, 4, 30_000),
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ABasicRechargerFillsBasicPointsAndLeavesAdditionalOnes()
+        {
+            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.BasicSpRecharger, 10_000);
+            var character = _session.Character;
+            character.SpPoint = 2_500;
+            character.SpAdditionPoint = 10_000;
+
+            await UsingTheRecharger();
+
+            character = _session.Character;
+            Assert.AreEqual(World.WorldConfiguration.Value.MaxSpPoints, character.SpPoint);
+            Assert.AreEqual(10_000, character.SpAdditionPoint);
+            Assert.AreEqual(0, character.InventoryService.CountItem(RechargerVNum));
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, Game18NConstString.AddedTenThousandSpecialistPoint),
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+        }
+
+        [TestMethod]
+        public async Task ABasicRechargerIsRefusedWhenBasicPointsAreFull()
+        {
+            RechargerInInventoryWith_EffectAndValue_(ItemEffectType.BasicSpRecharger, 10_000);
+            var character = _session.Character;
+            character.SpPoint = World.WorldConfiguration.Value.MaxSpPoints;
+            character.SpAdditionPoint = 0;
+
+            await UsingTheRecharger();
+
+            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(RechargerVNum));
+            Assert.AreEqual(0, _session.Character.SpAdditionPoint);
+            CannotBeUsedExceedsCapacityMessageShouldBeSent();
         }
 
         [TestMethod]
@@ -101,7 +147,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         public async Task RechargerAddsCappedAtMaxEvenIfEffectValueWouldOverflow()
         {
             await new Spec("AddAdditionalSpPoints clamps the result so the cap is never exceeded")
-                .Given(RechargerInInventoryWith_EffectAndValue_, ItemEffectType.CraftedSpRecharger, 50_000)
+                .Given(RechargerInInventoryWith_EffectAndValue_, ItemEffectType.DroppedSpRecharger, 50_000)
                 .And(CharacterHasSpAdditionPoint_, MaxAdditionalSp - 10)
                 .WhenAsync(UsingTheRecharger)
                 .Then(RechargerStackCountShouldBe_, (short)0)

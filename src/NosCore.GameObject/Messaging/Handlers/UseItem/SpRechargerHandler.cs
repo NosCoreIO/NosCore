@@ -28,34 +28,47 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         {
             var item = evt.InventoryItem.ItemInstance.Item;
             if (item.Effect < ItemEffectType.DroppedSpRecharger
-                || item.Effect > ItemEffectType.CraftedSpRecharger)
+                || item.Effect > ItemEffectType.BasicSpRecharger)
             {
                 return;
             }
 
             var session = evt.ClientSession;
             var character = session.Character;
-
-            if (character.SpAdditionPoint < worldConfiguration.Value.MaxAdditionalSpPoints)
+            var configuration = worldConfiguration.Value;
+            var basic = item.Effect == ItemEffectType.BasicSpRecharger;
+            if (basic ? character.SpPoint >= configuration.MaxSpPoints
+                    : character.SpAdditionPoint >= configuration.MaxAdditionalSpPoints)
             {
-                var itemInstance = evt.InventoryItem;
-                await character.UseUpOneAsync(itemInstance);
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotBeUsedExceedsCapacity));
+                return;
+            }
 
-                character = session.Character;
-                character.AddAdditionalSpPoints(itemInstance.ItemInstance.Item.EffectValue, worldConfiguration);
-                await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
-                if (item.RemovesDebuffsUpToLevel > 0)
-                {
-                    await buffService.RemoveBadAsync(character, item.RemovesDebuffsUpToLevel);
-                }
+            var itemInstance = evt.InventoryItem;
+            await character.UseUpOneAsync(itemInstance);
 
-                await character.HealAsync(item.RestoresAllHp ? character.MaxHp : character.MaxHp * item.RestoresPercent / 100,
-                    item.RestoresAllMp ? character.MaxMp : character.MaxMp * item.RestoresPercent / 100);
+            character = session.Character;
+            var points = itemInstance.ItemInstance.Item.EffectValue;
+            if (basic)
+            {
+                character.AddSpPoints(points, worldConfiguration);
             }
             else
             {
-                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.CannotBeUsedExceedsCapacity));
+                character.AddAdditionalSpPoints(points, worldConfiguration);
             }
+
+            await session.SendPacketAsync(character.GenerateSpPoint(worldConfiguration));
+            await session.SendPacketAsync(basic
+                ? I18NPackets.Msgi(MessageType.Default, Game18NConstString.AddedTenThousandSpecialistPoint)
+                : I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReceiveSpecialistPoints, 4, points));
+            if (item.RemovesDebuffsUpToLevel > 0)
+            {
+                await buffService.RemoveBadAsync(character, item.RemovesDebuffsUpToLevel);
+            }
+
+            await character.HealAsync(item.RestoresAllHp ? character.MaxHp : character.MaxHp * item.RestoresPercent / 100,
+                item.RestoresAllMp ? character.MaxMp : character.MaxMp * item.RestoresPercent / 100);
         }
     }
 }
