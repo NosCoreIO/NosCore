@@ -1170,6 +1170,9 @@ parser) after a change to how these are read.
       line "The effect has ended as the time has run out." shows, then its icon leaves
 - [ ] With a Fairy Booster running, log out and back in, or take a portal: the red line "Remaining time of
       Fairy Booster is N minutes." shows on arrival, and again every 10 minutes
+- [ ] Wear a fairy one kill short of its next element point and kill a monster near your level: the
+      line in the middle of the screen reads "<fairy name> has levelled up." with the fairy's own name.
+      On the kill that takes it to its maximum it reads "<fairy name> has reached the maximum level."
 - [ ] Right-click a player whose fairy has grown past its base element: the info card shows the
       base element plus what the fairy has grown, the same figure as the fairy's tooltip
 - [ ] Put on a specialist card and right-click your portrait: the info card's portrait is the

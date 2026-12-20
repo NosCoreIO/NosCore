@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
+using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.InventoryService;
@@ -260,6 +261,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .WhenAsync(TheCharacterEarns_FairyExperience, _fairyLevels.GetFairyExperience(FairyBaseElement + 30) + 2)
                 .Then(TheFairyShouldBeGrownBy_With_Experience, 31, 2L)
                 .And(TheCharacterShouldBeTold_Once, Game18NConstString.HasLevelledUp)
+                .And(TheFairyShouldBeNamedIn_, Game18NConstString.HasLevelledUp)
                 .And(TheFairyShouldBeRefreshed)
                 .And(NoCharacterLevelUpShouldBeAnnounced)
                 .ExecuteAsync();
@@ -273,6 +275,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .WhenAsync(TheCharacterEarns_FairyExperience, _fairyLevels.GetFairyExperience(FairyMaxElement - 1) * 3)
                 .Then(TheFairyShouldBeGrownBy_With_Experience, FairyMaxElement - FairyBaseElement, 0L)
                 .And(TheCharacterShouldBeTold_Once, Game18NConstString.ReachedMaxLeve)
+                .And(TheFairyShouldBeNamedIn_, Game18NConstString.ReachedMaxLeve)
                 .And(TheCharacterShouldNotBeTold_, Game18NConstString.HasLevelledUp)
                 .ExecuteAsync();
         }
@@ -445,6 +448,10 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
 
         private void TheCharacterShouldBeTold_Once(Game18NConstString message) =>
             Assert.AreEqual(1, Session.LastPackets.OfType<MsgiPacket>().Count(p => p.Message == message));
+
+        private void TheFairyShouldBeNamedIn_(Game18NConstString message) =>
+            PacketAssert.AreEqual(I18NPackets.Msgi(MessageType.Default, message, 2, (int)FairyVNum),
+                Session.LastPackets.OfType<MsgiPacket>().Single(p => p.Message == message));
 
         private void TheCharacterShouldNotBeTold_(Game18NConstString message) =>
             Assert.IsFalse(Session.LastPackets.OfType<MsgiPacket>().Any(p => p.Message == message));

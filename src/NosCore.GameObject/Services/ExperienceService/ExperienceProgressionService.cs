@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Services.ExperienceService
         private const byte MaxJobLevel = 80;
         private const byte MaxHeroLevel = 60;
         private const byte MaxSpLevel = 99;
+        private const byte ItemNameArgument = 2;
         private const byte HeroicStartLevel = 88;
 
         public async Task AddExperienceAsync(PlayerComponentBundle player,
@@ -270,14 +271,11 @@ namespace NosCore.GameObject.Services.ExperienceService
                 }
             }
 
-            if (fairyLeveledUp)
+            if (fairyLeveledUp && fairy != null)
             {
-                // Fairy level-up is cosmetic — no stat/levelup/full-heal; refresh `pairy` and
-                // push a per-fairy toast. %s is the item name (using vnum for now, client
-                // resolves).
-                var fairyName = fairy?.Item?.VNum.ToString() ?? string.Empty;
+                // Fairy level-up is cosmetic: no stat refresh, level-up or full heal.
                 await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, fairyMaxed ? Game18NConstString.ReachedMaxLeve : Game18NConstString.HasLevelledUp,
-                    10, fairyName));
+                    ItemNameArgument, (int)fairy.ItemVNum));
                 await player.SendPacketAsync(player.GeneratePairy(fairy));
             }
 
