@@ -71,6 +71,33 @@ namespace NosCore.GameObject.Services.SkillService
             await character.SendPacketsAsync(character.GenerateQuicklist());
         }
 
+        public async Task<bool> LearnSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel)
+        {
+            var learned = false;
+            foreach (var skill in skills.Where(s => s.IsSpecialist()
+                                                    && s.UpgradeType == morph
+                                                    && s.LevelMinimum <= spLevel))
+            {
+                learned |= character.Skills.TryAdd(skill.SkillVNum, new CharacterSkill
+                {
+                    SkillVNum = skill.SkillVNum,
+                    CharacterId = character.VisualId,
+                    Skill = skill
+                });
+            }
+
+            if (!learned)
+            {
+                return false;
+            }
+
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.SkillLearned));
+            await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SkillLearned));
+            await SendSkillListAsync(character, useSpecialist: true);
+            await character.SendPacketsAsync(character.GenerateQuicklist());
+            return true;
+        }
+
         public async Task UnloadSpecialistSkillsAsync(PlayerComponentBundle character)
         {
             RemoveSpecialistSkills(character);

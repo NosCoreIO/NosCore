@@ -207,6 +207,17 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         }
 
         [TestMethod]
+        public async Task ASpecialistLevelUpTeachesTheSkillsItUnlocks()
+        {
+            await new Spec("A specialist level up while transformed teaches the card skills the new level allows")
+                .Given(TheCharacterWearsASpecialistOfLevel_, 10)
+                .And(TheCharacterIsTransformed)
+                .WhenAsync(TheCharacterEarns_SpecialistExperience, _spLevels.GetSpExperience(10, isSecondarySp: false))
+                .Then(TheSkillsOfASpecialistOfLevel_ShouldBeLearned, 11)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AnUntransformedPlayerDoesNotLevelTheirSpecialist()
         {
             await new Spec("A player who is not transformed earns no specialist experience")
@@ -442,6 +453,13 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         {
             Assert.AreEqual(Session.Character.MaxHp, Session.Character.Hp);
             Assert.AreEqual(Session.Character.MaxMp, Session.Character.Mp);
+        }
+
+        private void TheSkillsOfASpecialistOfLevel_ShouldBeLearned(int level)
+        {
+            var characterId = Session.Character.CharacterId;
+            Skills.Verify(s => s.LearnSpecialistSkillsAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == characterId),
+                Specialist.Item.Morph, (byte)level), Times.Once);
         }
 
         private void TheClassSkillsShouldBeLearned()

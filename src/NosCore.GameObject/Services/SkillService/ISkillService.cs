@@ -12,6 +12,12 @@ namespace NosCore.GameObject.Services.SkillService
 
         Task LoadSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel);
 
+        /// <summary>
+        /// Adds the skills of the worn specialist that its level now allows, keeping the cooldowns of
+        /// those already known, and announces them; false when there was none to add.
+        /// </summary>
+        Task<bool> LearnSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel);
+
         /// <summary>Removes the specialist skills and sends the class list back.</summary>
         Task UnloadSpecialistSkillsAsync(PlayerComponentBundle character);
 

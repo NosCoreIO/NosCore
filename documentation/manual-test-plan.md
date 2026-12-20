@@ -2287,6 +2287,10 @@ item already bound in the bag, with the delete time of both set a minute ahead i
 - [ ] Give a worn card attack, defence and HP/MP perfection points (20 each), transform and open
       the Character window (P): attack goes up by 200, all three defences by 200, and the HP and MP
       maximums by 2000; untransform and they drop back
+- [ ] Transform with a card one kill short of the level that unlocks its next skill (set the
+      card's level and experience in the database), use a card skill, then kill a monster: the
+      level-up line, "skill learned" in the chat and across the screen, and the new skill on the
+      skill bar all appear without untransforming, and the skill used before is still cooling down
 - [ ] With a job level different from the card's level, open the Character window (P): while
       transformed "Job level" shows the card's level and its experience, and the job level again
       after untransforming
