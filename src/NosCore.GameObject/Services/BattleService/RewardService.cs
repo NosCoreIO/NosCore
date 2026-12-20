@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Services.BattleService;
 
 // Reward distribution runs after a kill, exactly once. Monster XP is split among
 // character attackers proportional to damage dealt. Gold and drops are rolled once per kill
-// and spawned as map items owned by the top damage dealer, or by whoever the group's looting
+// and spawned as map items owned by the first player to hit, or by whoever the group's looting
 // mode hands them to.
 public sealed class RewardService(
     IItemGenerationService itemGenerationService,
@@ -114,8 +114,8 @@ public sealed class RewardService(
             // Kills are rewarded in parallel; each one's experience goes in on the map, so two
             // kills credited to one player at once neither lose experience nor level up twice.
             await mapInstance.Executor.RunAsync(() => AwardExperienceAsync(victim, mob, totalDamage, hitSnapshot, firstHitCharacterId));
-            var topDamageDealer = FindTopDamageDealer(victim, hitSnapshot);
-            var (doubleChance, noDropChance) = topDamageDealer is { } hunter ? DropChances(hunter) : (0, 0);
+            var lootOwner = FindFirstHitter(victim, hitSnapshot, firstHitCharacterId) ?? FindTopDamageDealer(victim, hitSnapshot);
+            var (doubleChance, noDropChance) = lootOwner is { } hunter ? DropChances(hunter) : (0, 0);
             var dropsLoot = mob.MonsterType != MonsterType.Special
                 && hitSnapshot.Keys.Any(h => FightsForAPlayer(mapInstance.EcsWorld, h)) && !random.RollsPercent(noDropChance);
             if (dropsLoot && SharesLoot(victim, mob, mapInstance, hitSnapshot))
@@ -124,13 +124,13 @@ public sealed class RewardService(
             }
             else if (dropsLoot)
             {
-                await SpawnDropsAsync(victim, mob, mapInstance, topDamageDealer, doubleChance);
+                await SpawnDropsAsync(victim, mob, mapInstance, lootOwner, doubleChance);
             }
 
             await SpawnQuestDropsAsync(victim, mob, mapInstance, hitSnapshot);
             if (dropsLoot)
             {
-                await SpawnGoldAsync(victim, mob, mapInstance, topDamageDealer, hitSnapshot);
+                await SpawnGoldAsync(victim, mob, mapInstance, lootOwner, hitSnapshot);
             }
             _ = killer;
         }
@@ -335,6 +335,26 @@ public sealed class RewardService(
         await player.SendPacketAsync(player.GenerateFd());
     }
 
+    // The first player to land a hit owns the loot; the top damage dealer stands in once they are gone.
+    private static PlayerComponentBundle? FindFirstHitter(IAliveEntity victim, IReadOnlyDictionary<Entity, int> hitSnapshot,
+        long? firstHitCharacterId)
+    {
+        if (firstHitCharacterId is not { } firstHit)
+        {
+            return null;
+        }
+
+        foreach (var handle in hitSnapshot.Keys)
+        {
+            if (TryFindPlayer(victim, handle, out var player) && player.CharacterId == firstHit)
+            {
+                return player;
+            }
+        }
+
+        return null;
+    }
+
     private static PlayerComponentBundle? FindTopDamageDealer(IAliveEntity victim, IReadOnlyDictionary<Entity, int> hitSnapshot)
     {
         PlayerComponentBundle? topDamageDealer = null;
@@ -351,10 +371,10 @@ public sealed class RewardService(
         return topDamageDealer;
     }
 
-    private long? NextOwner(IAliveEntity victim, PlayerComponentBundle? topDamageDealer) =>
-        topDamageDealer is { } dealer ? groupLootService.AssignOwner(dealer, victim) : null;
+    private long? NextOwner(IAliveEntity victim, PlayerComponentBundle? lootOwner) =>
+        lootOwner is { } dealer ? groupLootService.AssignOwner(dealer, victim) : null;
 
-    private async Task SpawnDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? topDamageDealer, int doubleChance)
+    private async Task SpawnDropsAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? lootOwner, int doubleChance)
     {
         foreach (var drop in RolledDrops(mob, mapInstance))
         {
@@ -363,9 +383,9 @@ public sealed class RewardService(
             {
                 var item = itemGenerationService.Create(drop.VNum, (short)drop.Amount);
                 // Anyone may pick up what falls in the Land of Death.
-                var owner = mapInstance.MapInstanceType == MapInstanceType.LodInstance ? null : NextOwner(victim, topDamageDealer);
+                var owner = mapInstance.MapInstanceType == MapInstanceType.LodInstance ? null : NextOwner(victim, lootOwner);
                 var dropped = mapItemGenerationService.Create(mapInstance, item, victim.PositionX, victim.PositionY, owner);
-                if (owner != null && topDamageDealer is { } hunter)
+                if (owner != null && lootOwner is { } hunter)
                 {
                     await groupLootService.AnnounceDropAsync(hunter, victim, drop.VNum);
                 }
@@ -373,11 +393,11 @@ public sealed class RewardService(
                 await mapInstance.SendPacketAsync(dropped.GenerateDrop());
 
                 // Only a drop assigned to the hunter, not one shared out to the group, can come twice.
-                if (owner is { } ownerId && ownerId == topDamageDealer?.CharacterId && random.RollsPercent(doubleChance))
+                if (owner is { } ownerId && ownerId == lootOwner?.CharacterId && random.RollsPercent(doubleChance))
                 {
                     var again = mapItemGenerationService.Create(mapInstance,
                         itemGenerationService.Create(drop.VNum, (short)drop.Amount), victim.PositionX, victim.PositionY, owner);
-                    if (topDamageDealer is { } twiceHunter)
+                    if (lootOwner is { } twiceHunter)
                     {
                         await groupLootService.AnnounceDropAsync(twiceHunter, victim, drop.VNum);
                     }
@@ -476,7 +496,7 @@ public sealed class RewardService(
         await player.SendPacketAsync(player.GenerateGold());
     }
 
-    private async Task SpawnGoldAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? topDamageDealer, IReadOnlyDictionary<Entity, int> hitSnapshot)
+    private async Task SpawnGoldAsync(IAliveEntity victim, NpcMonsterDto mob, Services.MapInstanceGenerationService.MapInstance mapInstance, PlayerComponentBundle? lootOwner, IReadOnlyDictionary<Entity, int> hitSnapshot)
     {
         if (mapInstance.MapInstanceType != MapInstanceType.BaseMapInstance
             && mapInstance.MapInstanceType != MapInstanceType.TimeSpaceInstance)
@@ -486,7 +506,7 @@ public sealed class RewardService(
 
         var (minGold, maxGold) = monsterGoldService.GetGoldDrop(mob.Level);
         var goldAmount = random.Next(minGold, maxGold + 1);
-        if (topDamageDealer is { } owner
+        if (lootOwner is { } owner
             && random.Next(0, 100) >= levelPenaltyService.GetGoldPenalty(owner.Level, mob.Level) * 100)
         {
             return;
@@ -508,7 +528,7 @@ public sealed class RewardService(
         {
             var goldItem = itemGenerationService.Create(gold.VNum, (short)System.Math.Min(goldAmount, short.MaxValue));
             var dropped = mapItemGenerationService.Create(mapInstance, goldItem, victim.PositionX, victim.PositionY,
-                NextOwner(victim, topDamageDealer));
+                NextOwner(victim, lootOwner));
             await mapInstance.SendPacketAsync(dropped.GenerateDrop());
         }
         catch (System.Exception ex)

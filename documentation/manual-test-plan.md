@@ -1923,6 +1923,9 @@ with Volcanic Roar on the quicklist:
       watching
 - [ ] Kill a monster and leave its drop: it vanishes 3 minutes after it fell; another
       character can still not pick it up during the first 30 seconds, then can
+- [ ] Hit a monster once, then let a second character (not in your party) deal the rest of the damage and
+      kill it: the drop and the gold are yours for 30 seconds, and the second character is told they
+      cannot pick them up
 - [ ] In a time-space room, leave a monster's drop for more than 3 minutes: it stays until
       picked up
 

@@ -35,12 +35,12 @@ namespace NosCore.GameObject.Services.GroupService
                 ? GroupSharingType.Everyone
                 : GroupSharingType.ByOrder;
 
-        public long AssignOwner(PlayerComponentBundle topDamageDealer, IAliveEntity victim)
+        public long AssignOwner(PlayerComponentBundle lootOwner, IAliveEntity victim)
         {
-            var group = topDamageDealer.Group;
+            var group = lootOwner.Group;
             if (!IsParty(group) || GetSharingType(group) == GroupSharingType.Everyone)
             {
-                return topDamageDealer.CharacterId;
+                return lootOwner.CharacterId;
             }
 
             var world = victim.MapInstance.EcsWorld;
@@ -51,7 +51,7 @@ namespace NosCore.GameObject.Services.GroupService
                 .ToList();
 
             return eligible.Count == 0
-                ? topDamageDealer.CharacterId
+                ? lootOwner.CharacterId
                 : eligible[group.NextLootTurn() % eligible.Count].CharacterId;
         }
 
