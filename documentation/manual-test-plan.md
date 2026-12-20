@@ -1684,6 +1684,12 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
       30 000 SP points
 - [ ] With the SP points bar full, each of them shows "Cannot be used as it exceeds the capacity."
       and stays in the bag
+- [ ] Each of them, and the Specialist Point Potion (1078), shows "You receive N specialist points."
+      with the amount it added
+- [ ] A Basic SP Recovery Potion (1245) with the basic SP bar low fills that bar to 10 000, leaves the
+      additional SP bar as it was and shows "10000 basic SP have been added."
+- [ ] With the basic SP bar full, the Basic SP Recovery Potion shows "Cannot be used as it exceeds the
+      capacity." and stays in the bag, even when the additional SP bar has room
 
 ### Stun, root and speed buffs
 
