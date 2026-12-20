@@ -85,6 +85,10 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         await Harness.GiveAsync(player, PlayedRaids.Seal(script), 1, pocket: NoscorePocketType.Main);
                     }
 
+                    // Glacerus lets in only those wearing this amulet; the other raids ignore it.
+                    await Harness.GiveAsync(player, new WearableInstance { ItemVNum = WorldData.MysticalGlacierStone, Amount = 1 },
+                        NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+
                     var client = Harness.Client(player, channel: OwnClock);
                     team.Add(client);
                     await client.EnterWorldAsync(player.Slot);
