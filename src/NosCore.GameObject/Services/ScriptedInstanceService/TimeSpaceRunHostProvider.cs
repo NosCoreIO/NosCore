@@ -1,0 +1,41 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using System;
+using Microsoft.Extensions.Logging;
+using NosCore.Algorithm.LowLevelBoostService;
+using NosCore.Algorithm.TimeSpaceExperienceService;
+using NosCore.Algorithm.TimeSpacePenaltyService;
+using NosCore.Algorithm.TimeSpaceScoreService;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Services.ActProgressService;
+using NosCore.GameObject.Services.ExperienceService;
+using NosCore.GameObject.Services.MapChangeService;
+using NosCore.Shared.I18N;
+
+namespace NosCore.GameObject.Services.ScriptedInstanceService
+{
+    public interface ITimeSpaceRunHostProvider
+    {
+        TimeSpaceRunHost For(ScriptedInstance entrance);
+    }
+
+    public sealed class TimeSpaceRunHostProvider(Lazy<IMapChangeService> mapChangeService, IGameEventDispatcher gameEvents,
+        ITimeSpacePenaltyService timeSpacePenaltyService, ITimeSpaceExperienceService timeSpaceExperienceService,
+        ITimeSpaceScoreService timeSpaceScoreService, ILowLevelBoostService lowLevelBoostService,
+        IExperienceBonusService experienceBonusService, IExperienceProgressionService experienceProgression,
+        ITimeSpaceRecordService timeSpaceRecordService, ITimeSpaceClearRewardService clearRewardService,
+        IActProgressService actProgressService, ILogger<TimeSpaceRunHost> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        : ITimeSpaceRunHostProvider, ISingletonService
+    {
+        public TimeSpaceRunHost For(ScriptedInstance entrance) =>
+            new(entrance, mapChangeService, gameEvents, timeSpacePenaltyService, timeSpaceExperienceService, timeSpaceScoreService,
+                lowLevelBoostService, experienceBonusService, experienceProgression, timeSpaceRecordService, clearRewardService,
+                actProgressService, logger, logLanguage);
+    }
+}

@@ -64,15 +64,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         private readonly IClock _clock;
         private readonly IRandomProvider _random;
         private readonly IGameEventDispatcher _gameEvents;
-        private readonly ITimeSpacePenaltyService _timeSpacePenaltyService;
-        private readonly ITimeSpaceExperienceService _timeSpaceExperienceService;
-        private readonly ITimeSpaceScoreService _timeSpaceScoreService;
-        private readonly ILowLevelBoostService _lowLevelBoostService;
-        private readonly IExperienceBonusService _experienceBonusService;
-        private readonly IExperienceProgressionService _experienceProgression;
-        private readonly ITimeSpaceRecordService _timeSpaceRecordService;
-        private readonly IActProgressService _actProgressService;
-        private readonly ITimeSpaceClearRewardService _clearRewardService;
+        private readonly ITimeSpaceRunHostProvider _timeSpaceRunHosts;
 
         private readonly ConcurrentDictionary<Guid, ScriptedInstanceRun> _runsByRoom = new();
         private readonly Dictionary<short, MapDto> _mapsByVNum;
@@ -101,25 +93,10 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             ILogger<ScriptedInstanceService> logger,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IGameLanguageLocalizer gameLanguage,
-            ITimeSpacePenaltyService timeSpacePenaltyService,
-            ITimeSpaceExperienceService timeSpaceExperienceService,
-            ITimeSpaceScoreService timeSpaceScoreService,
-            ILowLevelBoostService lowLevelBoostService,
-            IExperienceBonusService experienceBonusService,
-            IExperienceProgressionService experienceProgression,
-            ITimeSpaceRecordService timeSpaceRecordService, IActProgressService actProgressService,
-            ITimeSpaceClearRewardService clearRewardService)
+            ITimeSpaceRunHostProvider timeSpaceRunHosts)
         {
-            _clearRewardService = clearRewardService;
+            _timeSpaceRunHosts = timeSpaceRunHosts;
             _gameLanguage = gameLanguage;
-            _timeSpacePenaltyService = timeSpacePenaltyService;
-            _timeSpaceExperienceService = timeSpaceExperienceService;
-            _timeSpaceScoreService = timeSpaceScoreService;
-            _lowLevelBoostService = lowLevelBoostService;
-            _experienceBonusService = experienceBonusService;
-            _experienceProgression = experienceProgression;
-            _timeSpaceRecordService = timeSpaceRecordService;
-            _actProgressService = actProgressService;
             _scriptTimeout = worldConfiguration.Value.InstanceScriptTimeout;
             _gameEvents = gameEvents;
             _mapInstanceGeneratorService = mapInstanceGeneratorService;
@@ -203,8 +180,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 ? MapInstanceType.TimeSpaceInstance
                 : MapInstanceType.RaidInstance;
 
-            return await InstantiateAsync(logic, instanceType, new TimeSpaceRunHost(entrance, _mapChangeService, _gameEvents, _timeSpacePenaltyService,
-                _timeSpaceExperienceService, _timeSpaceScoreService, _lowLevelBoostService, _experienceBonusService, _experienceProgression, _timeSpaceRecordService, _clearRewardService, _actProgressService, _logger, _logLanguage));
+            return await InstantiateAsync(logic, instanceType, _timeSpaceRunHosts.For(entrance));
         }
 
         public async Task<IInstanceScript?> LoadScriptAsync(string script)
