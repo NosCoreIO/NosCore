@@ -5,12 +5,13 @@
 //
 
 using System;
+using System.Collections.Generic;
 using NosCore.GameObject.Ecs;
-using System.Linq;
 using System.Threading.Tasks;
 using NodaTime;
 using NosCore.Algorithm.RecoveryRateService;
 using NosCore.Data.Enumerations.Buff;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
 
@@ -43,21 +44,30 @@ public sealed class RegenerationService(
             mp += gear.RestingMpRecovery;
         }
 
-        var cards = gear.BCards
-            .Concat(buffService.GetActiveBuffs(character).SelectMany(b => b.BCards))
-            .Concat(passiveSkillService.GetBCards(character));
-        foreach (var card in cards)
+        Add(gear.BCards ?? []);
+        foreach (var buff in buffService.GetActiveBuffs(character))
         {
-            switch (card.Effect())
+            Add(buff.BCards);
+        }
+
+        Add(passiveSkillService.GetBCards(character));
+
+        void Add(IReadOnlyList<BCardDto> cards)
+        {
+            for (var i = 0; i < cards.Count; i++)
             {
-                case BCardEffect.RecoveryHpRecoveryIncreased: hp += BattleStatsProvider.ScaleByLevel(card, character.Level); break;
-                case BCardEffect.RecoveryHpRecoveryDecreased: hp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
-                case BCardEffect.RecoveryMpRecoveryIncreased: mp += BattleStatsProvider.ScaleByLevel(card, character.Level); break;
-                case BCardEffect.RecoveryMpRecoveryDecreased: mp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
-                case BCardEffect.RecoveryMpRecoveryPercentIncreased: mpPercent += card.FirstData; break;
-                case BCardEffect.RecoveryMpRecoveryPercentReduced: mpPercent -= card.FirstData; break;
-                case BCardEffect.DamageConvertingSkillHpRecoveryIncreased: hpPercent += card.FirstData; break;
-                case BCardEffect.DamageConvertingSkillHpRecoveryDecreased: hpPercent -= card.FirstData; break;
+                var card = cards[i];
+                switch (card.Effect())
+                {
+                    case BCardEffect.RecoveryHpRecoveryIncreased: hp += BattleStatsProvider.ScaleByLevel(card, character.Level); break;
+                    case BCardEffect.RecoveryHpRecoveryDecreased: hp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
+                    case BCardEffect.RecoveryMpRecoveryIncreased: mp += BattleStatsProvider.ScaleByLevel(card, character.Level); break;
+                    case BCardEffect.RecoveryMpRecoveryDecreased: mp -= BattleStatsProvider.ScaleByLevel(card, character.Level); break;
+                    case BCardEffect.RecoveryMpRecoveryPercentIncreased: mpPercent += card.FirstData; break;
+                    case BCardEffect.RecoveryMpRecoveryPercentReduced: mpPercent -= card.FirstData; break;
+                    case BCardEffect.DamageConvertingSkillHpRecoveryIncreased: hpPercent += card.FirstData; break;
+                    case BCardEffect.DamageConvertingSkillHpRecoveryDecreased: hpPercent -= card.FirstData; break;
+                }
             }
         }
 

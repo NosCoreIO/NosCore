@@ -6,7 +6,6 @@
 
 using System.Collections.Generic;
 using NosCore.GameObject.Ecs;
-using System.Linq;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.GameObject.Infrastructure;
@@ -24,11 +23,30 @@ namespace NosCore.GameObject.Services.SkillService
 
     public sealed class PassiveSkillService(INpcCombatCatalog catalog) : IPassiveSkillService, ISingletonService
     {
-        public IReadOnlyList<BCardDto> GetBCards(PlayerComponentBundle character) =>
-            character.Skills.Values
-                .Where(s => s.Skill.IsPassive())
-                .SelectMany(s => catalog.GetSkillBCards(s.SkillVNum))
-                .Concat(character.FamilyBonusBCards())
-                .ToList();
+        // Read on every regeneration step and every hit, so it walks the skills without copying them.
+        public IReadOnlyList<BCardDto> GetBCards(PlayerComponentBundle character)
+        {
+            var family = character.FamilyBonusBCards();
+            List<BCardDto>? cards = null;
+            foreach (var (_, skill) in character.Skills)
+            {
+                if (skill.Skill.IsPassive())
+                {
+                    var skillCards = catalog.GetSkillBCards(skill.SkillVNum);
+                    if (skillCards.Count > 0)
+                    {
+                        (cards ??= new List<BCardDto>(skillCards.Count + family.Count)).AddRange(skillCards);
+                    }
+                }
+            }
+
+            if (cards == null)
+            {
+                return family;
+            }
+
+            cards.AddRange(family);
+            return cards;
+        }
     }
 }

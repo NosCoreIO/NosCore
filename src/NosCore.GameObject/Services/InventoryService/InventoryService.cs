@@ -53,17 +53,24 @@ namespace NosCore.GameObject.Services.InventoryService
 
         public InventoryItemInstance? LoadBySlotAndType(short slot, NoscorePocketType type)
         {
+            // Gear stats read every worn slot on each hit, so this walks the pocket without LINQ.
             lock (_gate)
             {
-                InventoryItemInstance? retItem = default;
-                try
+                InventoryItemInstance? retItem = null;
+                foreach (var (_, item) in this)
                 {
-                    retItem = this.Select(s => s.Value)
-                        .SingleOrDefault(i => (i.Slot == slot) && (i.Type == type));
-                }
-                catch (InvalidOperationException ex)
-                {
-                    logger.LogError(ex, logLanguage[LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS], slot, type);
+                    if (item.Slot != slot || item.Type != type)
+                    {
+                        continue;
+                    }
+
+                    if (retItem != null)
+                    {
+                        logger.LogError(logLanguage[LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS], slot, type);
+                        return null;
+                    }
+
+                    retItem = item;
                 }
 
                 return retItem;
