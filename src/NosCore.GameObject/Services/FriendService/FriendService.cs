@@ -28,6 +28,8 @@ namespace NosCore.GameObject.Services.FriendService
             IPubSubHub pubSubHub, IChannelHub channelHub, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
         : IFriendService
     {
+        private const int MaxFriends = 50;
+
         public async Task<LanguageKey> AddFriendAsync(long characterId, long secondCharacterId, FinsPacketType friendsPacketType)
         {
             var accounts = await pubSubHub.GetWorldSubscribersAsync(channelHub);
@@ -45,7 +47,7 @@ namespace NosCore.GameObject.Services.FriendService
                 }
 
                 var relations = characterRelationDao.Where(s => s.CharacterId == characterId)?.ToList() ?? new List<CharacterRelationDto>();
-                if (relations.Count(s => s.RelationType == CharacterRelationType.Friend) >= 80)
+                if (relations.Count(s => s.RelationType == CharacterRelationType.Friend) >= MaxFriends)
                 {
                     return LanguageKey.FRIENDLIST_FULL;
                 }
