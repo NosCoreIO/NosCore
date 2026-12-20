@@ -354,23 +354,20 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
         [TestMethod]
         public async Task AFallInAnInstantCombatIsOutOfIt()
         {
-            await new Spec("Falling in an Instant Combat revives at 1 HP without asking, and costs no dignity")
+            await new Spec("Falling in an Instant Combat takes the player out of it without asking, and costs no dignity")
                 .Given(CharacterHasHpMpAndDignity_, 1000, 500, (short)0)
                 .And(TheCharacterIsInAnInstantCombat)
                 .WhenAsync(PlayerDiesWithoutKiller)
-                .Then(HpShouldBe_, 1)
-                .And(MpShouldBe_, 1)
-                .And(DignityShouldBe_, (short)0)
+                .Then(DignityShouldBe_, (short)0)
                 .And(NoRevivalQuestionShouldBeAsked)
-                .And(TheReturnToVillageLineShouldBeShown)
+                .And(TheReturnFromTheInstantCombatShouldBeScheduled)
                 .ExecuteAsync();
         }
 
-        private void TheReturnToVillageLineShouldBeShown()
+        private void TheReturnFromTheInstantCombatShouldBeScheduled()
         {
-            var line = _session.LastPackets.OfType<MsgiPacket>().Single();
-            Assert.AreEqual(Game18NConstString.ReturningToVillageDiedDuringQuickMission, line.Message);
-            Assert.AreEqual(EventPacketType.ClearTimeSpaceUI, _session.LastPackets.OfType<EventPacket>().Single().Type);
+            var player = _session.Character;
+            _revival.Verify(r => r.ReturnFromInstantCombatSoon(player), Times.Once);
         }
 
         private void TheCharacterIsInAnInstantCombat() =>

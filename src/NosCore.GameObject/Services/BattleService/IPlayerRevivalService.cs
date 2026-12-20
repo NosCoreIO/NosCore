@@ -23,4 +23,7 @@ public interface IPlayerRevivalService
 
     // A revive question left unanswered sends the fallen player to the save point once it times out.
     void ReviveAtSavePointUnlessAnswered(PlayerComponentBundle player);
+
+    // A fall in an Instant Combat takes the player out of it, back where they came from with 1 HP, a moment later.
+    void ReturnFromInstantCombatSoon(PlayerComponentBundle player);
 }
