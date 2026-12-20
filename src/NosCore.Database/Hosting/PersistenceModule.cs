@@ -24,6 +24,8 @@ using NosCore.Database.Mapping;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
+using DaoLocalizedResources = NosCore.Dao.Resource.LocalizedResources;
+using DaoLogLanguageKey = NosCore.Dao.Resource.LogLanguageKey;
 
 namespace NosCore.Database.Hosting;
 
@@ -53,6 +55,9 @@ public sealed class PersistenceModule : Autofac.Module
             });
         }
 
+        // AddI18NLogs only finds the Dao's log keys when its assembly happens to be loaded already.
+        builder.RegisterType<LogLanguageLocalizer<DaoLogLanguageKey, DaoLocalizedResources>>()
+            .As<ILogLanguageLocalizer<DaoLogLanguageKey>>();
         builder.RegisterInstance(EntityMapper.Instance).AsImplementedInterfaces();
         builder.Register(c =>
             {
@@ -89,6 +94,7 @@ public sealed class PersistenceModule : Autofac.Module
     public static void MirrorTo(IServiceCollection services)
     {
         services.AddTransient<DbContext, NosCoreContext>();
+        services.AddTransient<ILogLanguageLocalizer<DaoLogLanguageKey>, LogLanguageLocalizer<DaoLogLanguageKey, DaoLocalizedResources>>();
         foreach (var mapperInterface in typeof(EntityMapper).GetInterfaces())
         {
             services.AddSingleton(mapperInterface, EntityMapper.Instance);
