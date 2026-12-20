@@ -151,6 +151,31 @@ namespace NosCore.GameObject.Tests
         }
 
         [TestMethod]
+        [DataRow(0, 7)]
+        [DataRow(2, 6)]
+        [DataRow(50, 3)]
+        [DataRow(70, 2)]
+        [DataRow(99, 1)]
+        public async Task EquipmentBoughtWithReputationGetsARolledRarity(int roll, int rarity)
+        {
+            await new Spec("Equipment bought with reputation gets a rolled rarity")
+                .Given(TheRarityRollIs_, roll)
+                .WhenAsync(BuyingAWeaponFor_ReputationAndGoldAsync, 1000L, 0L)
+                .Then(TheBoughtWeaponShouldHaveRarity_, rarity)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task EquipmentBoughtWithGoldKeepsNoRarity()
+        {
+            await new Spec("Equipment bought with gold keeps no rarity")
+                .Given(TheRarityRollIs_, 0)
+                .WhenAsync(BuyingAWeaponFor_ReputationAndGoldAsync, 0L, 1000L)
+                .Then(TheBoughtWeaponShouldHaveRarity_, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task BuyingRejectsWhenPriceTimesAmountWouldOverflowLong()
         {
             await new Spec("Buying at extreme unit price * amount rejects silently instead of wrapping to a negative total")
@@ -191,7 +216,8 @@ namespace NosCore.GameObject.Tests
         }
 
         private ShopPurchaseService Purchases(IItemGenerationService items) => new(World.WorldConfiguration, items,
-            World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao, new Moq.Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
+            World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao, new Moq.Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
+            World.Random.Object);
 
         private Shop CreateShop(ItemGenerationService itemBuilder, short amount = -1, long? price = null, byte slot = 0)
         {
@@ -403,6 +429,33 @@ namespace NosCore.GameObject.Tests
                 .Where(i => i.Type == NoscorePocketType.Equipment).ToList();
             Assert.AreEqual(count, weapons.Count);
             Assert.IsTrue(weapons.All(w => w.ItemInstance.Amount == 1));
+        }
+
+        private void TheRarityRollIs_(int roll)
+        {
+            World.Random.Setup(r => r.Next(0, 100)).Returns(roll);
+        }
+
+        private async Task BuyingAWeaponFor_ReputationAndGoldAsync(long reputPrice, long price)
+        {
+            Session.Character.Reputation = 5000;
+            CharacterHasGold(5000);
+            var itemBuilder = World.CreateItemGenerator(new List<ItemDto>
+                {
+                    new Item
+                    {
+                        Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon, VNum = 1, IsSoldable = true,
+                        Price = price, ReputPrice = reputPrice
+                    }
+                });
+            var shop = CreateShop(itemBuilder);
+            await Purchases(itemBuilder).BuyAsync(Session.Character, shop, 0, 1);
+        }
+
+        private void TheBoughtWeaponShouldHaveRarity_(int rarity)
+        {
+            var weapon = Session.Character.InventoryService.Values.Single(i => i.Type == NoscorePocketType.Equipment);
+            Assert.AreEqual((sbyte)rarity, weapon.ItemInstance.Rare);
         }
 
         private void ReputationShouldBeDeducted()

@@ -312,7 +312,8 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.WorldConfiguration, _items,
-            World.Create<DignityService>(), options ?? _options, _itemInstanceDao, new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
+            World.Create<DignityService>(), options ?? _options, _itemInstanceDao, new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
+            World.Random.Object);
 
         private Task TheBuyerBuysTheWeapon() =>
             Purchases(_options).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
