@@ -11,6 +11,8 @@ using NodaTime;
 using NosCore.Data.Enumerations.Buff;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Interfaces;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
@@ -117,6 +119,57 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await HoldAsync(BCardEffect.RecoveryAndDamagePercentMpReduced, 10);
 
             Assert.AreEqual(900, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task AShareOfMaxHpReducedLandsOnce()
+        {
+            await HoldAsync(BCardEffect.RecoveryAndDamagePercentHpReduced, 10);
+
+            Assert.AreEqual(900, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task AShareOfMaxMpRecoveredLandsOnce()
+        {
+            Session.Character.Mp = 100;
+
+            await HoldAsync(BCardEffect.RecoveryAndDamagePercentMpRecovered, 7);
+
+            Assert.AreEqual(170, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task ACardTakesAShareOfTheHpLeftWhenItLands()
+        {
+            Session.Character.Hp = 800;
+
+            await HoldAsync(BCardEffect.HpmpDecreaseRemainingHp, 25);
+
+            Assert.AreEqual(600, Session.Character.Hp);
+        }
+
+        [TestMethod]
+        public async Task ACardRestoresAShareOfTheMpLostWhenItLands()
+        {
+            Session.Character.Mp = 500;
+
+            await HoldAsync(BCardEffect.HpmpRestoreDecreasedMp, 10);
+
+            Assert.AreEqual(550, Session.Character.Mp);
+        }
+
+        [TestMethod]
+        public async Task EmptyingTheMpIsAnnouncedOnce()
+        {
+            var events = World.Freeze<Mock<IGameEventDispatcher>>();
+            Buffs = World.Create<BuffService>();
+            Session.Character.Mp = 100;
+
+            await HoldAsync(BCardEffect.HpmpMpReduced, 500);
+
+            Assert.AreEqual(0, Session.Character.Mp);
+            events.Verify(e => e.RaiseAsync(It.IsAny<MpDepletedEvent>()), Times.Once);
         }
 
         [TestMethod]
