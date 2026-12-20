@@ -4517,6 +4517,11 @@ warehouse (3005) placed in the miniland; `mates.sh` adds a pet and a partner out
 - [ ] Deposit a weapon with shell options and withdraw it again: right-clicking it shows the same
       options, and still does after a relog. With a full bag, the withdrawal leaves it in the
       warehouse, and taking it out later still shows them
+- [ ] Drag a stack of potions onto a stack of the same potion in the warehouse, the partner's
+      backpack or the family warehouse: the two add up in that slot and the bag slot empties. Drag
+      one warehouse stack onto another of the same potion: they add up too. Near 999, only what
+      fits moves and the rest stays where it was. Onto a different item, the deposit does nothing
+      and a move swaps the two
 
 ### Invite cooldown and blacklist
 
