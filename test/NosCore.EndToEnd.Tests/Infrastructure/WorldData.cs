@@ -960,7 +960,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new Skill
             {
                 SkillVNum = ListSkill, IsAdventurerSkill = true, Name = "skill" + ListSkill, CastId = ListSkillCastId, SkillType = 1,
-                Type = 0, TargetType = 0, HitType = 1, Range = ListSkillReach, TargetRange = 1, Cooldown = 6,
+                Type = 0, TargetType = 0, HitType = 3, Range = ListSkillReach, TargetRange = 0, Cooldown = 6,
                 Effect = -1, AttackAnimation = -1, CastAnimation = -1, CastEffect = -1
             });
 

@@ -43,6 +43,12 @@ public static class SkillReach
         return distance <= Reach(range, rangeBonus) + LatencyCells + targetArea;
     }
 
+    // An entity a client lists for a splash has to stand within the splash around the skill's target.
+    public static bool IsInSplash(byte targetRange, int distanceFromTarget, byte targetArea = 0)
+    {
+        return distanceFromTarget <= targetRange + LatencyCells + targetArea;
+    }
+
     // Type 72 subtype 3: cells the bearer's cards add to or take from the range of its attacks.
     public static int RangeBonus(IBuffService buffs, IAliveEntity entity) =>
         buffs.GetActiveBuffs(entity).SelectMany(b => b.BCards).Sum(b => b.Effect() switch

@@ -67,8 +67,10 @@ public sealed record SkillInfo(
     public bool HitsSeveral => IsAoe || TargetRange > 0;
 
     // A targeted blow that also lands on everything within TargetRange cells of its target.
-    public bool SplashesAroundTarget => TargetType == SkillReach.TargetedSkill
-                                        && HitType == TargetHitType.SingleTargetHitCombo && TargetRange > 0;
+    public bool SplashesAroundTarget => IsSplashAroundTarget(TargetType, HitType, TargetRange);
+
+    public static bool IsSplashAroundTarget(byte targetType, TargetHitType hitType, byte targetRange) =>
+        targetType == SkillReach.TargetedSkill && hitType == TargetHitType.SingleTargetHitCombo && targetRange > 0;
 
     // Self-cast support for the caster's NosMate team: the caster, its owner and the owner's NosMates.
     public bool SupportsTeam => TargetType == SkillReach.SelfSkill && HitType == TargetHitType.ZoneHit;
