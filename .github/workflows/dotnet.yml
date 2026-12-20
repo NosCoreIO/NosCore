@@ -56,6 +56,8 @@ env:
     Act4Tests.ACharacterLeftInGlacernonIsHandedOnToTheAct4Channel 25
     StartupTests.AServerOnADatabaseThatIsBehindSaysSoInsteadOfStarting 25
   E2E_DEFAULT_SECONDS: 2
+  # Each time-space of the nightly sweep, on average.
+  E2E_SWEEP_SECONDS: 110
   # Seconds each shard spends on its unit test projects first, so its processes start that far behind.
   E2E_HEAD_START: 140 95 100 55
   # End-to-end processes each shard runs at once, each with its own database and servers.
@@ -189,14 +191,14 @@ jobs:
         # Every shard works out the same plan: one "process test" line per scenario, process = shard * E2E_WORKERS + worker.
         # The plan must not depend on anything a shard works out on its own, such as its lanes,
         # or two shards could each leave a scenario to the other; so the head starts always count.
-        plan=$(awk -v table="$E2E_SECONDS" -v other="$E2E_DEFAULT_SECONDS" \
+        plan=$(awk -v table="$E2E_SECONDS" -v other="$E2E_DEFAULT_SECONDS" -v sweep="$E2E_SWEEP_SECONDS" \
             'BEGIN { n = split(table, row, "\n"); for (i = 1; i <= n; i++) if (split(row[i], f, " ") == 2) known[f[1]] = f[2] }
-             { print (($0 in known) ? known[$0] : other), $0 }' <<< "$tests" \
+             { print (($0 in known) ? known[$0] : /^TimeSpaceSweepTests\./ ? sweep : other), $0 }' <<< "$tests" \
           | LC_ALL=C sort -k1,1nr -k2,2 \
           | awk -v shards="$SHARDS" -v workers="$E2E_WORKERS" -v head="$E2E_HEAD_START" \
             'BEGIN { split(head, h, " "); for (p = 0; p < shards * workers; p++) load[p] = h[int(p / workers) + 1] + 0 }
              { best = 0; for (p = 1; p < shards * workers; p++) if (load[p] < load[best]) best = p; load[best] += $1; print best, $2 }')
-        if [ "$(grep -c . <<< "$plan")" -ne "$declared" ]; then echo "::error::The plan deals $(grep -c . <<< "$plan") of $declared scenarios."; exit 1; fi
+        if [ "$(grep -c . <<< "$plan")" -ne "$(grep -c . <<< "$tests")" ]; then echo "::error::The plan deals $(grep -c . <<< "$plan") of $(grep -c . <<< "$tests") scenarios."; exit 1; fi
         # Each worker runs its share against a database and servers of its own, alongside the others.
         pids=()
         for worker in $(seq 0 $((E2E_WORKERS - 1))); do
