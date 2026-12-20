@@ -216,6 +216,8 @@ confirms it. The server log line `walk dropped` names every refused packet.
 - [ ] Use a pet skill, change map at once: the skill stays on cooldown
 - [ ] A watching second client sees the mates leave the old map and appear beside you on the new one
 - [ ] In your Miniland, the mates outside the team stay there when you leave
+- [ ] In Glacernon, a second client on the other side sees your pet and partner without a name,
+      as it sees you; your own side still sees "<owner>'s <mate>" over them
 
 ### Arriving on a map
 

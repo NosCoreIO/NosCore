@@ -5,6 +5,7 @@
 //
 
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 
@@ -12,6 +13,17 @@ namespace NosCore.GameObject.Ecs.Extensions;
 
 public static class FactionExtensions
 {
+    // Only Glacernon shows sides: a player and a player's mates there carry theirs, everyone elsewhere none.
+    public static InFactionType ShownFaction(this FactionType faction, MapInstance? map) =>
+        map is { IsAct4: true }
+            ? faction switch
+            {
+                FactionType.Angel => InFactionType.Angel,
+                FactionType.Demon => InFactionType.Demon,
+                _ => InFactionType.None,
+            }
+            : InFactionType.None;
+
     // A new Power of Protection starts its contribution points and battle history again.
     public static void SetFaction(this PlayerComponentBundle character, FactionType faction)
     {

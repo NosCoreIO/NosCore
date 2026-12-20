@@ -222,6 +222,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             packet.Direction = mate.Direction;
             if (packet.InNonPlayerSubPacket is { } npc)
             {
+                npc.Faction = entity.Faction.ShownFaction(entity.MapInstance);
                 npc.GroupEffect = 3;
                 npc.Owner = mate.CharacterId;
                 npc.IsSitting = false;

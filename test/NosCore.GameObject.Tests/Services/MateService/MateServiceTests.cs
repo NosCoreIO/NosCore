@@ -38,6 +38,7 @@ using MateServiceImpl = NosCore.GameObject.Services.MateService.MateService;
 using NosCore.Tests.Shared;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using FactionType = NosCore.Packets.Enumerations.FactionType;
 
 namespace NosCore.GameObject.Tests.Services.MateService
 {
@@ -179,6 +180,35 @@ namespace NosCore.GameObject.Tests.Services.MateService
             Assert.AreEqual("@", partner.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
             Assert.AreEqual("@", pet.GenerateSubPinit().Name);
             Assert.AreEqual("@", (await OutAsync(pet)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
+        }
+
+        [TestMethod]
+        public async Task AMateInGlacernonShowsItsOwnersSideAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true }
+            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            var entity = await OutAsync((await service.LoadAsync(CharacterId)).Single());
+            entity.MapInstance.IsAct4 = true;
+
+            entity.Faction = FactionType.Demon;
+            Assert.AreEqual(InFactionType.Demon, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+            entity.Faction = FactionType.Angel;
+            Assert.AreEqual(InFactionType.Angel, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
+        }
+
+        [TestMethod]
+        public async Task AMateOutsideGlacernonShowsNoSideAsync()
+        {
+            var service = Build(new[]
+            {
+                new MateDto { MateId = 1, CharacterId = CharacterId, VNum = ChickenVNum, MateType = MateType.Pet, IsTeamMember = true }
+            }, Creature(ChickenVNum, "Chicken", 157, 10));
+            var entity = await OutAsync((await service.LoadAsync(CharacterId)).Single());
+            entity.Faction = FactionType.Demon;
+
+            Assert.AreEqual(InFactionType.None, entity.GenerateIn().InNonPlayerSubPacket.NotNull().Faction);
         }
 
         [TestMethod]

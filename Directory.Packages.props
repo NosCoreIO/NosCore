@@ -42,7 +42,7 @@
     <PackageVersion Include="NosCore.Analyzers" Version="2.9.0" />
     <PackageVersion Include="NosCore.Dao" Version="7.1.1" />
     <PackageVersion Include="NosCore.Networking" Version="21.0.0" />
-    <PackageVersion Include="NosCore.Packets" Version="82.1.0" />
+    <PackageVersion Include="NosCore.Packets" Version="83.0.0" />
     <PackageVersion Include="NosCore.PathFinder" Version="4.0.0" />
     <PackageVersion Include="NosCore.Shared" Version="8.0.0" />
     <PackageVersion Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="11.0.0" />
