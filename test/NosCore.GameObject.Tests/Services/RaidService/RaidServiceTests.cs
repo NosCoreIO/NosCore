@@ -1086,7 +1086,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         private void Player_WasToldTheHardcoreRaidWasCompleted(int player) =>
             PacketAssert.AreEqual(new Msgi2Packet
             {
-                Type = MessageType.Notification,
+                Type = MessageType.Default,
                 Message = Game18NConstString.STeamHasCompletedTheHardcore,
                 ArgumentType = 14,
                 Game18NArguments = { Leader.Character.Name, Boss },
