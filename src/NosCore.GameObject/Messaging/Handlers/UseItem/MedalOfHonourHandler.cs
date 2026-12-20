@@ -36,15 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             character.Reputation += item.EffectValue;
             await session.SendPacketAsync(character.GenerateFd());
-            await session.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = character.CharacterId,
-                Type = SayColorType.Green,
-                Message = Game18NConstString.ReputationIncreased,
-                ArgumentType = 4,
-                Game18NArguments = { item.EffectValue }
-            });
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.ReputationIncreased, 4, item.EffectValue));
         }
     }
 }

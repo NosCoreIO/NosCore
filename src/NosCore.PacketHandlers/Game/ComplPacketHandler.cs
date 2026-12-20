@@ -38,18 +38,12 @@ namespace NosCore.PacketHandlers.Game
                     return;
 
                 case ComplimentOutcome refusal:
-                    await session.SendPacketAsync(new SayiPacket
+                    await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, refusal switch
                     {
-                        VisualType = VisualType.Player,
-                        VisualId = character.CharacterId,
-                        Type = SayColorType.Red,
-                        Message = refusal switch
-                        {
-                            ComplimentOutcome.InGlacernon => Game18NConstString.CannotLeadInGlacernon,
-                            ComplimentOutcome.LevelTooLow => Game18NConstString.OnlyPlayersAboveLevelThirtyLead,
-                            _ => Game18NConstString.CanOnlyLeadOncePerDayAndAccount,
-                        }
-                    });
+                        ComplimentOutcome.InGlacernon => Game18NConstString.CannotLeadInGlacernon,
+                        ComplimentOutcome.LevelTooLow => Game18NConstString.OnlyPlayersAboveLevelThirtyLead,
+                        _ => Game18NConstString.CanOnlyLeadOncePerDayAndAccount,
+                    }));
                     return;
             }
         }

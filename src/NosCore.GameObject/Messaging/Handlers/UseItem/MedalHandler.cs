@@ -87,15 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             {
                 StaticBonusType.MedalOfErenia => I18NPackets.Msgi(MessageType.Default, Game18NConstString.EreniaMedalActivated),
                 StaticBonusType.AdventurersMedal => I18NPackets.Msgi(MessageType.Default, Game18NConstString.AdventurerMedalActivated),
-                _ => new SayiPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = character.CharacterId,
-                    Type = SayColorType.Green,
-                    Message = Game18NConstString.EffectActivated,
-                    ArgumentType = 2,
-                    Game18NArguments = { item.VNum.ToString() }
-                },
+                _ => character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()),
             });
 
             await session.SendPacketAsync(character.GenerateExts(conf));

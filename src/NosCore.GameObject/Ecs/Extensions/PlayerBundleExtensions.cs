@@ -563,17 +563,6 @@ public static class PlayerBundleExtensions
         };
     }
 
-    public static IconPacket GenerateIcon(this PlayerComponentBundle player, byte iconType, short iconParameter)
-    {
-        return new IconPacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = player.VisualId,
-            IconParameter = iconParameter,
-            IconType = iconType
-        };
-    }
-
     public static void AddSpPoints(this PlayerComponentBundle player, int spPointToAdd, IOptions<WorldConfiguration> worldConfiguration)
     {
         var newValue = player.SpPoint + spPointToAdd;

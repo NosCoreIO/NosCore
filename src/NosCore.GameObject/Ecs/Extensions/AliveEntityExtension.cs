@@ -218,6 +218,14 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        public static IconPacket GenerateIcon(this IAliveEntity aliveEntity, byte iconType, short iconParameter) => new()
+        {
+            VisualType = aliveEntity.VisualType,
+            VisualId = aliveEntity.VisualId,
+            IconParameter = iconParameter,
+            IconType = iconType
+        };
+
         public static SayiPacket GenerateSayi(this IAliveEntity aliveEntity, SayColorType type, Game18NConstString message) => new()
         {
             VisualType = aliveEntity.VisualType,

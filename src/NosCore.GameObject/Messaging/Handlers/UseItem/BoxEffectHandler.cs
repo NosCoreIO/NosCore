@@ -88,12 +88,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         }
 
         private static Task SendNotEnoughSpaceAsync(ItemUsedEvent evt) =>
-            evt.ClientSession.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = evt.ClientSession.Character.CharacterId,
-                Type = SayColorType.Yellow,
-                Message = Game18NConstString.NotEnoughSpace
-            });
+            evt.ClientSession.SendPacketAsync(evt.ClientSession.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
     }
 }

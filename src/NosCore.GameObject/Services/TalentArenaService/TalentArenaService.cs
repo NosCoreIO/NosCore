@@ -561,13 +561,7 @@ namespace NosCore.GameObject.Services.TalentArenaService
                 await session.SendPacketAsync(new TaSvPacket { IsHidden = false });
                 await session.SendPacketAsync(new TaStPacket { Type = TaStType.Watch });
                 await session.SendPacketAsync(new TaPnPacket { Position = (byte)(fighter.Order + 1) });
-                await session.SendPacketAsync(new SayiPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = player.VisualId,
-                    Type = SayColorType.Yellow,
-                    Message = fighter.Team == ArenaTeamType.Zenas ? Game18NConstString.Zenas : Game18NConstString.Erenia,
-                });
+                await session.SendPacketAsync(player.GenerateSayi(SayColorType.Yellow, fighter.Team == ArenaTeamType.Zenas ? Game18NConstString.Zenas : Game18NConstString.Erenia));
             }
 
             if (!await scriptedInstanceService.DisposeIfEmptyAsync(run))

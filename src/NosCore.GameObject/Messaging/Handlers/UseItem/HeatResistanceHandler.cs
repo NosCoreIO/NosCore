@@ -52,15 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId), duration, item.VNum);
             await heatService.RefreshAsync(character);
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
-            await session.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = character.CharacterId,
-                Type = SayColorType.Green,
-                Message = Game18NConstString.EffectActivated,
-                ArgumentType = 2,
-                Game18NArguments = { item.VNum.ToString() }
-            });
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
         }
     }
 }
