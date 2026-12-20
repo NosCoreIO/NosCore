@@ -6503,6 +6503,10 @@ confirms "Do you want to create the raid map?".
       that member reads "You will be revived in 20 seconds. If you die again, the raid will be
       cancelled." and the panel shows 0 of 5
 - [ ] Any member dies once more: the raid fails, nobody gets a box, and everyone is sent back
+- [ ] A member above the raid's level range joins: the others read "As <name>'s level does not
+      correspond to that of the raid, the player will not be included in the lives or rewards
+      received.", and once the raid starts the panel counts one life fewer than the team has members
+- [ ] That member dies: the team's lives stay where they were
 - [ ] Not verifiable yet: whether the official raid shows a banner when the team's lives run out;
       NosCore shows none, as for a raid lost to the clock
 - [ ] Killing Mother Cuby: her bar shows empty once and disappears, then the "boss defeated" banner

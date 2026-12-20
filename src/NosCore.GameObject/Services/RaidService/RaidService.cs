@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Services.RaidService
                 });
             }
 
-            await WarnAboveLevelAsync(leader, raid);
+            await WarnAboveLevelAsync(leader, character.Group, raid);
         }
 
         // The client remembers its last team and invites each member itself once told to.
@@ -267,16 +267,27 @@ namespace NosCore.GameObject.Services.RaidService
             await RefreshAsync(team);
             if (team.Raid is { } raid)
             {
-                await WarnAboveLevelAsync(joiner, raid);
+                await WarnAboveLevelAsync(joiner, team, raid);
             }
         }
 
-        // An overlevelled member may still run the raid, but is told up front that the win gives them no box.
-        private static Task WarnAboveLevelAsync(ClientSession member, ScriptedInstance raid) =>
-            member.Character.Level > raid.EffectiveLevelMaximum
-                ? member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
-                    Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox))
-                : Task.CompletedTask;
+        // An overlevelled member may still run the raid, but is told up front that the win gives them no box, and
+        // the team that it brings them no life.
+        private async Task WarnAboveLevelAsync(ClientSession member, Group team, ScriptedInstance raid)
+        {
+            if (!IsAboveLevel(member, raid))
+            {
+                return;
+            }
+
+            await member.SendPacketAsync(member.Character.GenerateSayi(SayColorType.Yellow,
+                Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveBox));
+            await ChatTeamAsync(team, member.Character.CharacterId,
+                Game18NConstString.PlayerLevelDoesNotMatchRaidRequirementsToReceiveReward, member.Character.Name);
+        }
+
+        private static bool IsAboveLevel(ClientSession member, ScriptedInstance raid) =>
+            member.Character.Level > raid.EffectiveLevelMaximum;
 
         public async Task LeaveAsync(ClientSession member)
         {
@@ -288,7 +299,7 @@ namespace NosCore.GameObject.Services.RaidService
 
             if (await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, true))
             {
-                await LeftRunAsync(team);
+                await LeftRunAsync(team, member.Character.CharacterId);
             }
         }
 
@@ -413,7 +424,8 @@ namespace NosCore.GameObject.Services.RaidService
                 {
                     team.RaidRun = run;
                     members = Sessions(team).ToList();
-                    host.Lives = (short)members.Count;
+                    host.Helpers.UnionWith(members.Where(s => IsAboveLevel(s, raid)).Select(s => s.Character.CharacterId));
+                    host.Lives = (short)(members.Count - host.Helpers.Count);
                 }
             }
 
@@ -479,15 +491,15 @@ namespace NosCore.GameObject.Services.RaidService
             var team = member.Character.Group;
             if (team.Raid != null && await RemoveAsync(member, team, Game18NConstString.PlayerHasLeftTeam, false))
             {
-                await LeftRunAsync(team);
+                await LeftRunAsync(team, member.Character.CharacterId);
             }
         }
 
         // A member who leaves a raid under way takes one of the team's lives with them, as a fall does: in
         // Erenia's trace the lives went from 10 to 9 when a member who had never fallen left.
-        private async Task LeftRunAsync(Group team)
+        private async Task LeftRunAsync(Group team, long characterId)
         {
-            if (team.RaidRun is not { EndState: null, Host: RaidHost host } run)
+            if (team.RaidRun is not { EndState: null, Host: RaidHost host } run || host.Helpers.Contains(characterId))
             {
                 return;
             }
@@ -655,7 +667,7 @@ namespace NosCore.GameObject.Services.RaidService
             if (falls <= RevivesPerRun)
             {
                 host.RevivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
-                await player.SendPacketAsync(I18NPackets.Infoi(host.LivesLeft == 0
+                await player.SendPacketAsync(I18NPackets.Infoi(host.LivesLeft == 0 && !host.Helpers.Contains(player.CharacterId)
                     ? Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid
                     : falls < RevivesPerRun
                         ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable
@@ -1209,7 +1221,10 @@ namespace NosCore.GameObject.Services.RaidService
 
             public int Departures { get; set; }
 
-            public int LivesLeft => Lives - Falls.Values.Sum() - Departures;
+            // Members above the level range at the start, who bring the team no life and cost it none.
+            public HashSet<long> Helpers { get; } = [];
+
+            public int LivesLeft => Lives - Falls.Where(f => !Helpers.Contains(f.Key)).Sum(f => f.Value) - Departures;
 
             public Dictionary<long, Instant> RevivesAt { get; } = [];
 
