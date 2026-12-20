@@ -21,6 +21,7 @@ using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.LobbyService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
@@ -36,6 +37,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
@@ -76,29 +78,31 @@ namespace NosCore.GameObject.Services.InstantCombatService
         // A whole room lands on a ten by ten square around the script's start cell.
         public const short ArrivalSpread = 5;
 
-        private readonly EventRunGuard _run = new();
         private IInstanceScript? _script;
-        private volatile bool _signUpOpen;
+        private List<byte> _brackets = [];
 
-        public bool IsRunning => _run.IsRunning;
+        private ActivityLobby<ClientSession, InstantCombatRoom>? _lobby;
+
+        private ActivityLobby<ClientSession, InstantCombatRoom> Lobby => LazyInitializer.EnsureInitialized(ref _lobby,
+            () => new ActivityLobby<ClientSession, InstantCombatRoom>(new Activity(this), time));
+
+        public bool IsRunning => Lobby.IsRunning;
 
         public static TimeSpan CountdownLength => EventCountdown.Length;
 
-        public bool TryStart(bool withCountdown) => _run.TryStart(
-            () => RunAsync(withCountdown),
-            e => logger.LogError(e, logLanguage[LogLanguageKey.INSTANT_COMBAT_FAILED]),
-            () => _signUpOpen = false);
+        public bool TryStart(bool withCountdown) => Lobby.TryStart(withCountdown);
 
         public void SignUp(ClientSession session)
         {
-            if (!_signUpOpen || !session.HasPlayerEntity
-                || session.Character.MapInstance?.Kind.IsOpenWorld != true)
+            if (!session.HasPlayerEntity || session.Character.MapInstance?.Kind.IsOpenWorld != true)
             {
                 return;
             }
 
-            session.Character.IsWaitingForEvent = true;
+            Lobby.TrySignUp(session.Character.CharacterId, session);
         }
+
+        public bool IsSignedUp(ClientSession session) => session.HasPlayerEntity && Lobby.IsSignedUp(session.Character.CharacterId);
 
         public static IEnumerable<InstantCombatRoom> GroupIntoRooms(IEnumerable<ClientSession> players,
             IReadOnlyCollection<byte> brackets)
@@ -111,23 +115,48 @@ namespace NosCore.GameObject.Services.InstantCombatService
                     .Select(chunk => new InstantCombatRoom(g.Key, chunk)));
         }
 
-        private async Task RunAsync(bool withCountdown)
+        private sealed class Activity(InstantCombatService service) : ILobbyActivity<ClientSession, InstantCombatRoom>
         {
-            var brackets = monsters.Select(m => m.LevelMinimum).Distinct().ToList();
+            public TimeSpan SignUpTime => InstantCombatService.SignUpTime;
+
+            public Task<bool> PrepareAsync() => service.PrepareAsync();
+
+            public Task AnnounceAsync(Game18NConstString delay, int amount) => service.AnnounceAsync(delay, amount);
+
+            public Task<bool> OpenAsync(DateTimeOffset closesAt) => service.InviteAsync();
+
+            public Task WhileOpenAsync(ActivityLobby<ClientSession, InstantCombatRoom> lobby, DateTimeOffset closesAt) =>
+                service.RemindAsync(lobby, closesAt);
+
+            public Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<ClientSession> entrants) =>
+                service.MatchAsync(entrants);
+
+            public Task<bool> LaunchAsync(InstantCombatRoom room) => service.LaunchAsync(room);
+
+            public void Failed(Exception exception) => service.Failed(exception);
+        }
+
+        private void Failed(Exception exception) => logger.LogError(exception, logLanguage[LogLanguageKey.INSTANT_COMBAT_FAILED]);
+
+        private async Task<bool> PrepareAsync()
+        {
+            _brackets = monsters.Select(m => m.LevelMinimum).Distinct().ToList();
             _script ??= await scriptedInstanceService.LoadScriptAsync(Script);
-            if (_script is not { } script || brackets.Count == 0)
-            {
-                return;
-            }
+            return _script != null && _brackets.Count > 0;
+        }
 
-            if (withCountdown)
+        private async Task AnnounceAsync(Game18NConstString delay, int amount)
+        {
+            foreach (var type in new[] { MessageType.Notification, MessageType.Default })
             {
-                await EventCountdown.RunAsync(time, AnnounceAsync);
+                await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(type, Game18NConstString.InstantCombatWillBegin,
+                    DelayThenMessage, (int)delay, amount));
             }
+        }
 
-            var signUpOpened = time.GetUtcNow();
+        private async Task<bool> InviteAsync()
+        {
             await sessionRegistry.BroadcastPacketAsync(Started);
-            _signUpOpen = true;
             // Only players on a world map are asked, and reminded; one inside a time-space just sees the start.
             foreach (var session in sessionRegistry.GetSessions(EventCountdown.OnABaseMap).ToList())
             {
@@ -139,51 +168,56 @@ namespace NosCore.GameObject.Services.InstantCombatService
                 });
             }
 
-            // Reminders at 7, 14 and 21 s: none comes less than 7 s before the sign-up closes.
-            for (var reminder = signUpOpened + SignUpReminder; reminder + SignUpReminder <= signUpOpened + SignUpTime; reminder += SignUpReminder)
+            return true;
+        }
+
+        // Reminders at 7, 14 and 21 s: none comes less than 7 s before the sign-up closes.
+        private async Task RemindAsync(ActivityLobby<ClientSession, InstantCombatRoom> lobby, DateTimeOffset closesAt)
+        {
+            for (var reminder = closesAt - SignUpTime + SignUpReminder; reminder + SignUpReminder <= closesAt; reminder += SignUpReminder)
             {
-                await DelayUntilAsync(reminder);
-                foreach (var session in sessionRegistry.GetSessions(s => EventCountdown.OnABaseMap(s) && !s.Character.IsWaitingForEvent).ToList())
+                await lobby.DelayUntilAsync(reminder);
+                foreach (var session in sessionRegistry.GetSessions(s => EventCountdown.OnABaseMap(s)
+                             && !lobby.IsSignedUp(s.Character.CharacterId)).ToList())
                 {
                     await session.SendPacketAsync(Started);
                 }
             }
+        }
 
-            await DelayUntilAsync(signUpOpened + SignUpTime);
-            _signUpOpen = false;
-
+        private async Task<IReadOnlyList<InstantCombatRoom>> MatchAsync(IReadOnlyCollection<ClientSession> entrants)
+        {
             var players = sessionRegistry.GetSessions(s => s.HasPlayerEntity).ToList();
-            var joining = players.Where(s => s.Character.IsWaitingForEvent
-                && s.Character.IsAlive
-                && s.Character.MapInstance?.Kind.IsOpenWorld == true).ToList();
-            foreach (var session in players)
+            var signedUp = players.Where(entrants.Contains).ToList();
+            foreach (var session in players.Except(signedUp))
             {
-                if (!session.Character.IsWaitingForEvent)
-                {
-                    await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
-                }
-
-                session.Character.IsWaitingForEvent = false;
+                await session.SendPacketAsync(new EsfPacket { Event = EsfEventType.AsgobasInstantCombat });
             }
 
-            foreach (var room in GroupIntoRooms(joining, brackets))
-            {
-                var run = await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.InstantCombatInstance,
-                    new RoomHost(this, room.LevelMinimum));
-                if (run == null)
-                {
-                    return;
-                }
+            var joining = signedUp.Where(s => s.Character.IsAlive
+                && s.Character.MapInstance?.Kind.IsOpenWorld == true);
+            return GroupIntoRooms(joining, _brackets).ToList();
+        }
 
-                var arenaKey = script.Definition.Rooms[0].Key;
-                var arena = run.Rooms[arenaKey];
-                var start = new Spot(script.Definition.StartX, script.Definition.StartY);
-                foreach (var player in room.Players)
-                {
-                    var cell = run.RandomCell(arenaKey, start, ArrivalSpread);
-                    await mapChangeService.ChangeMapInstanceAsync(player, arena, cell.X, cell.Y);
-                }
+        private async Task<bool> LaunchAsync(InstantCombatRoom room)
+        {
+            if (_script is not { } script
+                || await scriptedInstanceService.InstantiateAsync(script, MapInstanceType.InstantCombatInstance,
+                    new RoomHost(this, room.LevelMinimum)) is not { } run)
+            {
+                return false;
             }
+
+            var arenaKey = script.Definition.Rooms[0].Key;
+            var arena = run.Rooms[arenaKey];
+            var start = new Spot(script.Definition.StartX, script.Definition.StartY);
+            foreach (var player in room.Players)
+            {
+                var cell = run.RandomCell(arenaKey, start, ArrivalSpread);
+                await mapChangeService.ChangeMapInstanceAsync(player, arena, cell.X, cell.Y);
+            }
+
+            return true;
         }
 
         private IEnumerable<WaveMonster> WaveMonsters(byte levelMinimum, byte wave) => monsters
@@ -315,23 +349,5 @@ namespace NosCore.GameObject.Services.InstantCombatService
         }
 
         private static MsgiPacket Started => new() { Type = MessageType.Notification, Message = Game18NConstString.InstantCombatStarted };
-
-        private async Task DelayUntilAsync(DateTimeOffset due)
-        {
-            var left = due - time.GetUtcNow();
-            if (left > TimeSpan.Zero)
-            {
-                await Task.Delay(left, time);
-            }
-        }
-
-        private async Task AnnounceAsync(Game18NConstString delay, int amount)
-        {
-            foreach (var type in new[] { MessageType.Notification, MessageType.Default })
-            {
-                await sessionRegistry.BroadcastPacketAsync(I18NPackets.Msgi(type, Game18NConstString.InstantCombatWillBegin,
-                    DelayThenMessage, (int)delay, amount));
-            }
-        }
     }
 }

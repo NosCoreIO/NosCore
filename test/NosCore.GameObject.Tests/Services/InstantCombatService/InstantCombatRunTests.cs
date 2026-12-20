@@ -162,9 +162,11 @@ namespace NosCore.GameObject.Tests.Services.InstantCombatService
         [TestMethod]
         public void SigningUpBeforeTheStartDoesNothing()
         {
-            World.Create<InstantCombat>().SignUp(_fighter);
+            var service = World.Create<InstantCombat>();
 
-            Assert.IsFalse(_fighter.Character.IsWaitingForEvent);
+            service.SignUp(_fighter);
+
+            Assert.IsFalse(service.IsSignedUp(_fighter));
         }
 
         [TestMethod]
