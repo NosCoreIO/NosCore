@@ -235,7 +235,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short MarketPortalY = 5;
 
         // Sells a seed, a blade, a token for reputation and a gem on its first shelf, and a
-        // trinket on its second.
+        // trinket and a sword for reputation on its second.
         private const short GrocerVNum = 8;
         public const short GrocerX = 20;
         public const short GrocerY = 20;
@@ -247,6 +247,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const long TokenReputation = 300;
         public const short Trinket = 2030;
         public const long TrinketPrice = 40;
+        public const short ReputSword = 4010;
+        public const long ReputSwordReputation = 500;
 
         // Worth something, yet neither sold to a shop nor handed to another player.
         public const short Keepsake = 2029;
@@ -1142,6 +1144,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 VNum = Trinket, Name = "trinket", Type = NoscorePocketType.Etc, ItemType = ItemType.Main, Price = TrinketPrice,
                 IsDroppable = true, IsSoldable = true, IsTradable = true
             });
+            context.Add(new Item
+            {
+                VNum = ReputSword, Name = "reputsword", Type = NoscorePocketType.Equipment, ItemType = ItemType.Weapon,
+                EquipmentSlot = EquipmentType.MainWeapon, ReputPrice = ReputSwordReputation, IsSoldable = true, IsTradable = true
+            });
             context.Add(new NpcMonster { NpcMonsterVNum = GrocerVNum, Name = "grocer", Level = 1, MaxHp = 100 });
             await context.SaveChangesAsync();
             context.Add(new MapNpc { MapNpcId = Grocer, MapId = Market, MapX = GrocerX, MapY = GrocerY, VNum = GrocerVNum });
@@ -1153,6 +1160,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = Token, Slot = 2, Type = 0 });
             context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = Gem, Slot = 3, Type = 0 });
             context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = Trinket, Slot = 4, Type = 1 });
+            context.Add(new ShopItem { ShopId = shelves.ShopId, ItemVNum = ReputSword, Slot = 5, Type = 1 });
             await context.SaveChangesAsync();
 
             context.Add(new Item { VNum = QuestItem, Name = "questitem", Type = NoscorePocketType.Main, ItemType = ItemType.Quest1 });
