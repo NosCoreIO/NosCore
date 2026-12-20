@@ -13,7 +13,10 @@ using NosCore.PacketHandlers.CharacterScreen;
 using NosCore.Packets.ClientPackets.CharacterSelectionScreen;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using SpecLight;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace NosCore.PacketHandlers.Tests.CharacterScreen
@@ -63,6 +66,18 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
                 .GivenAsync(CharacterIsAlreadyMartialArtistAsync)
                 .WhenAsync(CreatingMartialArtistAsync)
                 .ThenAsync(CharacterShouldNotExistAsync)
+                .AndAsync(OnlyOneMartialArtistShouldBeExplainedAsync)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AMartialArtistOnAnotherServerShouldNotBlockCreation()
+        {
+            await new Spec("A martial artist on another server should not block creation")
+                .GivenAsync(CharacterIsAlreadyMartialArtistAsync)
+                .AndAsync(ExistingCharacterIsOnAnotherServerAsync)
+                .WhenAsync(CreatingMartialArtistOnALevel80AccountAsync)
+                .ThenAsync(CharacterShouldExistAsync)
                 .ExecuteAsync();
         }
 
@@ -77,6 +92,25 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
             ExistingCharacter.Class = CharacterClassType.MartialArtist;
             ExistingCharacter.Level = 80;
             await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
+        }
+
+        private async Task ExistingCharacterIsOnAnotherServerAsync()
+        {
+            ExistingCharacter.ServerId = (byte)(World.WorldConfiguration.Value.ServerId + 1);
+            await World.CharacterDao.TryInsertOrUpdateAsync(ExistingCharacter).OrThrowAsync();
+        }
+
+        private async Task CreatingMartialArtistOnALevel80AccountAsync()
+        {
+            World.WorldConfiguration.Value.AllClassAvailableOnCreate = true;
+            await CreatingMartialArtistAsync();
+        }
+
+        private Task OnlyOneMartialArtistShouldBeExplainedAsync()
+        {
+            Assert.AreEqual(Game18NConstString.YouCanOnlyHaveOneMartialArtist,
+                Session.LastPackets.OfType<InfoiPacket>().Single().Message);
+            return Task.CompletedTask;
         }
 
         private async Task CreatingMartialArtistAsync()

@@ -141,17 +141,18 @@ namespace NosCore.GameObject.Services.CharacterService
             if (request.Class == CharacterClassType.MartialArtist)
             {
                 var accountId = clientSession.Account.AccountId;
+                var serverId = _worldConfiguration.ServerId;
                 var alreadyMartialArtist = await characterDao.FirstOrDefaultAsync(s =>
-                    (s.AccountId == accountId) &&
+                    (s.AccountId == accountId) && (s.ServerId == serverId) &&
                     (s.Class == CharacterClassType.MartialArtist) && (s.State == CharacterState.Active));
                 if (alreadyMartialArtist != null)
                 {
+                    await clientSession.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.YouCanOnlyHaveOneMartialArtist));
                     return;
                 }
 
                 if (!_worldConfiguration.AllClassAvailableOnCreate)
                 {
-                    var serverId = _worldConfiguration.ServerId;
                     var hasLevel80 = await characterDao.FirstOrDefaultAsync(s =>
                         (s.Level >= 80) && (s.AccountId == accountId) && (s.ServerId == serverId) &&
                         (s.State == CharacterState.Active));
@@ -159,7 +160,6 @@ namespace NosCore.GameObject.Services.CharacterService
                     {
                         return;
                     }
-                    //todo add cooldown for recreate 30days
                 }
             }
 
