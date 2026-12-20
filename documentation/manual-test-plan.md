@@ -2245,6 +2245,8 @@ item already bound in the bag, with the delete time of both set a minute ahead i
       rises by 150 straight away; Mental Training does the same for MP
 - [ ] Efficient Attack and Self-defence raise the attack and defence lines in Character Info
 - [ ] **Relog** with those courses known: the maxima and lines keep their bonus
+- [ ] As an Adventurer knowing a few courses, change class (`$ChangeClass 1`): Skill Info >
+      Training still lists them and their HP/MP bonus stays, without a relog
 - [ ] The HP and MP recovery courses make the bars refill faster while standing
 - [ ] With champion level 0, double-click a [Beginner] PvP Damage Boost book: "You cannot
       learn that yet" and the book stays

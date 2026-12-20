@@ -102,7 +102,7 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             {
                 SkillVNum = 200,
                 CharacterId = Session.Character.CharacterId,
-                Skill = new SkillDto { SkillVNum = 200 }
+                Skill = new SkillDto { SkillVNum = 200, SkillType = 1 }
             });
 
         private async Task HandlingStatDataWithClass_(CharacterClassType classType)
