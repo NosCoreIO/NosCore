@@ -544,6 +544,8 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             return;
         }
 
+        aggroService.KeepFighting(entity, target);
+
         entity.Mp = Math.Max(0, entity.Mp - skill.MpCost);
         if (cooldowns != null)
         {
@@ -562,7 +564,10 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
     {
         try
         {
-            await battleService.Hit(entity, target, Arguments(skill));
+            if (await battleService.Hit(entity, target, Arguments(skill)))
+            {
+                aggroService.KeepFighting(entity, target);
+            }
         }
         catch (Exception ex)
         {

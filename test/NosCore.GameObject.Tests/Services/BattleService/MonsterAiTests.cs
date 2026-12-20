@@ -220,6 +220,22 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task AMonsterPoundingAPlayerWhoNeverHitsBackDoesNotNoticeThemAgain()
+        {
+            var monster = SpawnMonster(4, 1);
+            PlacePlayer(4, 2);
+
+            for (var tick = 0; tick < 15; tick++)
+            {
+                await _ai.TickAsync(monster);
+                World.Clock.Advance(Duration.FromSeconds(2));
+            }
+
+            Assert.AreEqual(1, _session.LastPackets.OfType<EffectPacket>().Count());
+            Assert.IsTrue(_aggro.Current(monster).HasTarget);
+        }
+
+        [TestMethod]
         public async Task HostileMonsterIgnoresAPlayerBeyondItsNoticeRange()
         {
             var monster = SpawnMonster(4, 1, m => m.NoticeRange = 2);
