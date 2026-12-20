@@ -19,6 +19,12 @@ using Moq;
 using NosCore.Algorithm.ExperienceShareService;
 using NosCore.Algorithm.LevelPenaltyService;
 using NosCore.Algorithm.LowLevelBoostService;
+using NosCore.Algorithm.SpExperienceService;
+using NosCore.Data.Enumerations;
+using NosCore.Data.Enumerations.Items;
+using NosCore.GameObject.Services.InventoryService;
+using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.Packets.Enumerations;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Group;
 using NosCore.Data.StaticEntities;
@@ -46,6 +52,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private BuffService _buffs;
         private readonly Dictionary<long, (long Xp, long JobXp)> _awarded = new();
         private readonly Dictionary<long, long> _heroAwarded = new();
+        private readonly Dictionary<long, long> _spAwarded = new();
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -63,10 +70,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var progression = new Mock<IExperienceProgressionService>();
             progression.Setup(p => p.AddExperienceAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<long>(),
                     It.IsAny<long>(), It.IsAny<long>(), It.IsAny<long>(), It.IsAny<int>()))
-                .Callback((PlayerComponentBundle player, long xp, long jobXp, long heroXp, long _, int _) =>
+                .Callback((PlayerComponentBundle player, long xp, long jobXp, long heroXp, long spXp, int _) =>
                 {
                     _awarded[player.CharacterId] = (xp, jobXp);
                     _heroAwarded[player.CharacterId] = heroXp;
+                    _spAwarded[player.CharacterId] = spXp;
                 })
                 .Returns(Task.CompletedTask);
             var catalog = new Mock<INpcCombatCatalog>();
@@ -278,6 +286,83 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await KillAsync((_session, 100));
 
             Assert.AreEqual((333L, 33L), _awarded[third.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task AWornSpecialistTakesItsShareOfTheJobExperience()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            var sp = World.Freeze<Mock<ISpExperienceService>>();
+            sp.Setup(s => s.GetKillMultiplier(It.IsAny<byte>())).Returns(2);
+            sp.Setup(s => s.GetJobExperienceDivisor(It.IsAny<byte>())).Returns(4);
+            _service = World.Create<RewardService>();
+            WearSpecialist();
+            _session.Character.UseSp = true;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(200L, _spAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1000L, 25L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task ASpecialistInTheBagEarnsNothing()
+        {
+            _session.Character.Level = 30;
+            _session.Character.JobLevel = 30;
+            WearSpecialist();
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(0L, _spAwarded[_session.Character.CharacterId]);
+            Assert.AreEqual((1000L, 100L), _awarded[_session.Character.CharacterId]);
+        }
+
+        [TestMethod]
+        public async Task KillingAStrongerMonsterCanRaiseDignity()
+        {
+            DignityRollIs_(0);
+            _session.Character.Level = 25;
+            _session.Character.Dignity = 50;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(51, _session.Character.Dignity);
+        }
+
+        [TestMethod]
+        [DataRow(1, (byte)25, (short)50)]
+        [DataRow(0, (byte)20, (short)50)]
+        [DataRow(0, (byte)30, (short)50)]
+        [DataRow(0, (byte)25, (short)100)]
+        public async Task DignityStaysOnAFailedRollAWeakMonsterOrAFullBar(int roll, byte level, short dignity)
+        {
+            DignityRollIs_(roll);
+            _session.Character.Level = level;
+            _session.Character.Dignity = dignity;
+
+            await KillAsync((_session, 100));
+
+            Assert.AreEqual(dignity, _session.Character.Dignity);
+        }
+
+        private void DignityRollIs_(int roll)
+        {
+            World.Freeze<Mock<IRandomProvider>>().Setup(r => r.Next(0, 2)).Returns(roll);
+            _service = World.Create<RewardService>();
+        }
+
+        private void WearSpecialist()
+        {
+            var card = new SpecialistInstance(new Item
+            {
+                VNum = 901, Type = NoscorePocketType.Equipment, ItemType = ItemType.Specialist,
+            }) { SpLevel = 20 };
+            var worn = InventoryItemInstance.Create(card, _session.Character.CharacterId);
+            worn.Type = NoscorePocketType.Wear;
+            worn.Slot = (short)EquipmentType.Sp;
+            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
         }
 
         private void JoinGroup(params ClientSession[] members)
