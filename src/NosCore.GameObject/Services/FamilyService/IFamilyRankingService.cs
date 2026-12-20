@@ -5,12 +5,13 @@
 //
 using NosCore.Packets.Enumerations;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.FamilyService
 {
     public interface IFamilyRankingService
     {
         /// <summary>Families sharing a value share a rank; a tab with nothing to rank on is empty.</summary>
-        IReadOnlyList<FamilyRankingEntry> GetRanking(FamilyRankingType type);
+        Task<IReadOnlyList<FamilyRankingEntry>> GetRankingAsync(FamilyRankingType type);
     }
 }

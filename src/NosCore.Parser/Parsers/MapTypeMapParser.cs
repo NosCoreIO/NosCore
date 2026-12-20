@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -18,12 +19,12 @@ namespace NosCore.Parser.Parsers
     {
         public Task ImportAsync(ImportInput input) => InsertMapTypeMapsAsync();
 
-        public Task InsertMapTypeMapsAsync()
+        public async Task InsertMapTypeMapsAsync()
         {
             var maptypemaps = new List<MapTypeMapDto>();
             var mapTypeId = MapTypeType.Act1;
-            var mapsdb = mapDao.LoadAll().ToList();
-            var maptypemapdb = mapTypeMapDao.LoadAll().ToList();
+            var mapsdb = await mapDao.LoadAllAsync();
+            var maptypemapdb = await mapTypeMapDao.LoadAllAsync();
             // Every stored map, not a fixed range: some map types are on ids far above 300 (the Oasis towers 2615-2620).
             foreach (var i in mapsdb.Select(s => (int)s.MapId).Order())
             {
@@ -211,7 +212,7 @@ namespace NosCore.Parser.Parsers
             }
 
             IEnumerable<MapTypeMapDto> mapDtos = maptypemaps;
-            return mapTypeMapDao.TryInsertOrUpdateAsync(mapDtos);
+            await mapTypeMapDao.TryInsertOrUpdateAsync(mapDtos).OrThrowAsync();
 
             void Add(int mapId, MapTypeType type)
             {

@@ -7,7 +7,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Linq.Expressions;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -45,7 +44,6 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private ClientSession _session;
         private Mock<IRandomProvider> _random;
         private Mock<IDao<EquipmentOptionDto, Guid>> _optionDao;
-        private List<EquipmentOptionDto> _existingOptions;
         private List<EquipmentOptionDto> _persisted;
         private CellonOperation _operation;
         private InventoryItemInstance _jewel;
@@ -58,12 +56,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _existingOptions = new List<EquipmentOptionDto>();
             _persisted = new List<EquipmentOptionDto>();
 
-            _optionDao = new Mock<IDao<EquipmentOptionDto, Guid>>();
-            _optionDao.Setup(d => d.Where(It.IsAny<Expression<Func<EquipmentOptionDto, bool>>>()))
-                .Returns(() => _existingOptions);
+            _optionDao = DaoMock.Create<EquipmentOptionDto, Guid>();
             _optionDao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<EquipmentOptionDto>()))
                 .Returns((EquipmentOptionDto dto) =>
                 {
@@ -207,8 +202,9 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _jewel.Slot = 0;
             _jewel.Type = NoscorePocketType.Equipment;
             _session.Character.Inventory[_jewel.ItemInstanceId] = _jewel;
-            _existingOptions.AddRange(existing.Select(t =>
-                new EquipmentOptionDto { Type = (byte)t, WearableInstanceId = _jewel.ItemInstanceId }));
+            wearable.EquipmentOptions = existing
+                .Select(t => new EquipmentOptionDto { Type = (byte)t, WearableInstanceId = _jewel.ItemInstanceId })
+                .ToList();
         }
 
         private void CellonOfLevel_(int level) => CellonStackOfLevel_(level, 1);

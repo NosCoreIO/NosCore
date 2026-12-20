@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -24,8 +25,8 @@ namespace NosCore.GameObject.Services.MallService
         public async Task DeliverPendingAsync(PlayerComponentBundle player)
         {
             var characterId = player.CharacterId;
-            var pending = mallDeliveryDao.Where(d => d.CharacterId == characterId && d.DeliveredAt == null)?
-                .OrderBy(d => d.CreatedAt).ToList() ?? [];
+            var pending = (await mallDeliveryDao.Where(d => d.CharacterId == characterId && d.DeliveredAt == null).ToListAsync())
+                .OrderBy(d => d.CreatedAt).ToList();
             foreach (var delivery in pending)
             {
                 // Marked before the parcel is sent, so a second sync can never hand the same item out again.

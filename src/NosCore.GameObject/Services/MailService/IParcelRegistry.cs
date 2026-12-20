@@ -6,11 +6,13 @@
 
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using System.Collections.Concurrent;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MailService
 {
     public interface IParcelRegistry
     {
+        Task LoadAsync();
         ConcurrentDictionary<long, MailData> GetMails(long characterId, bool isSenderCopy);
         MailData? GetMail(long characterId, bool isSenderCopy, long mailId);
 

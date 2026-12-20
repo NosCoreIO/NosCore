@@ -74,24 +74,24 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private static FamilyServiceImpl Build(IEnumerable<FamilyDto> families,
             IEnumerable<FamilyCharacterDto> memberships, IEnumerable<CharacterDto> characters)
         {
-            var familyDao = new Mock<IDao<FamilyDto, long>>();
+            var familyDao = DaoMock.Create<FamilyDto, long>();
             familyDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<FamilyDto, bool>>>()))
                 .Returns((Expression<Func<FamilyDto, bool>> p) => Task.FromResult<FamilyDto?>(families.FirstOrDefault(p.Compile())));
 
-            var membershipDao = new Mock<IDao<FamilyCharacterDto, long>>();
+            var membershipDao = DaoMock.Create<FamilyCharacterDto, long>();
             membershipDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<FamilyCharacterDto, bool>>>()))
                 .Returns((Expression<Func<FamilyCharacterDto, bool>> p) => Task.FromResult<FamilyCharacterDto?>(memberships.FirstOrDefault(p.Compile())));
             membershipDao.Setup(s => s.Where(It.IsAny<Expression<Func<FamilyCharacterDto, bool>>>()))
-                .Returns((Expression<Func<FamilyCharacterDto, bool>> p) => memberships.Where(p.Compile()));
+                .Returns((Expression<Func<FamilyCharacterDto, bool>> p) => (memberships.Where(p.Compile()).ToList()).AsAsyncQueryable());
 
-            var characterDao = new Mock<IDao<CharacterDto, long>>();
+            var characterDao = DaoMock.Create<CharacterDto, long>();
             characterDao.Setup(s => s.Where(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
-                .Returns((Expression<Func<CharacterDto, bool>> p) => characters.Where(p.Compile()));
+                .Returns((Expression<Func<CharacterDto, bool>> p) => (characters.Where(p.Compile()).ToList()).AsAsyncQueryable());
             characterDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
                 .Returns((Expression<Func<CharacterDto, bool>> p) => Task.FromResult<CharacterDto?>(characters.FirstOrDefault(p.Compile())));
 
             return new FamilyServiceImpl(familyDao.Object, membershipDao.Object, characterDao.Object,
-                new Mock<IDao<FamilyQuestProgressDto, long>>().Object, [], new Mock<IFamilyHub>().Object, new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)),
+                DaoMock.Create<FamilyQuestProgressDto, long>().Object, [], new Mock<IFamilyHub>().Object, new NodaTime.Testing.FakeClock(NodaTime.Instant.FromUtc(2026, 1, 1, 0, 0)),
                 new Mock<ICardCatalog>().Object, []);
         }
 

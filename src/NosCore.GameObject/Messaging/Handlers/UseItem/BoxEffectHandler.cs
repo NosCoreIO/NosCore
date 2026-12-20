@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var session = evt.ClientSession;
             var character = session.Character;
             var boxRare = source.ItemInstance.Rare;
-            if (boxRoll.Roll(source.ItemInstance, character) is not { } chosen)
+            if (await boxRoll.RollAsync(source.ItemInstance, character) is not { } chosen)
             {
                 return;
             }

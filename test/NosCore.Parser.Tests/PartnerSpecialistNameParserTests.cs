@@ -32,8 +32,8 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var items = new Mock<IDao<ItemDto, short>>();
-            items.Setup(s => s.LoadAll()).Returns(_items);
+            var items = DaoMock.Create<ItemDto, short>();
+            items.Setup(s => s.LoadAllAsync()).ReturnsAsync(_items);
             items.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ItemDto>>()))
                 .Callback<IEnumerable<ItemDto>>(rows => _savedItems.AddRange(rows))
                 .ReturnsAsync(true);

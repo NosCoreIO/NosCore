@@ -4,8 +4,10 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations.Items;
@@ -19,15 +21,14 @@ namespace NosCore.GameObject.Services.BoxService
     public sealed class BoxRollService(IItemCatalog itemCatalog, IDao<RollGeneratedItemDto, short> rollGeneratedItemDao,
         IRandomProvider random) : IBoxRollService
     {
-        public IReadOnlyList<RollGeneratedItemDto>? Roll(IItemInstance box, PlayerComponentBundle opener)
+        public async Task<IReadOnlyList<RollGeneratedItemDto>?> RollAsync(IItemInstance box, PlayerComponentBundle opener)
         {
-            var sets = (rollGeneratedItemDao.Where(r =>
+            var sets = (await rollGeneratedItemDao.Where(r =>
                     r.OriginalItemVNum == box.ItemVNum
                     && r.MinimumOriginalItemRare <= box.Rare
                     && r.MaximumOriginalItemRare >= box.Rare
                     && r.OriginalItemDesign == box.Design
-                    && r.Probability > 0)
-                ?? Enumerable.Empty<RollGeneratedItemDto>())
+                    && r.Probability > 0).ToListAsync())
                 .GroupBy(r => r.RollGroup)
                 .OrderBy(g => g.Key)
                 .Select(g => g.OrderBy(r => r.ItemGeneratedVNum).ToList())

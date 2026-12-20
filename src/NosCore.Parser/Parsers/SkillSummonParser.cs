@@ -22,8 +22,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertSkillSummonsAsync()
         {
-            var skills = skillDao.LoadAll().Select(s => s.SkillVNum).ToHashSet();
-            var monsters = npcMonsterDao.LoadAll().Select(m => m.NpcMonsterVNum).ToHashSet();
+            var skills = (await skillDao.LoadAllAsync()).Select(s => s.SkillVNum).ToHashSet();
+            var monsters = (await npcMonsterDao.LoadAllAsync()).Select(m => m.NpcMonsterVNum).ToHashSet();
             var id = 1;
             var rows = SkillSummons.All
                 .Where(s => skills.Contains(s.Key))

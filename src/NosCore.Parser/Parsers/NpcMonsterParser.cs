@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.Buff;
@@ -315,7 +316,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertNpcMonstersAsync(string folder)
         {
-            _skilldb = _skillDao.LoadAll().ToDictionary(x => x.SkillVNum, x => x);
+            _skilldb = (await _skillDao.LoadAllAsync()).ToDictionary(x => x.SkillVNum, x => x);
             var parser = BuildParser(folder).Build(_loggerFactory, _logLanguage);
             var monsters = (await parser.GetDtosAsync()).GroupBy(p => p.NpcMonsterVNum).Select(g => g.First()).ToList();
             foreach (var monster in monsters)
@@ -326,11 +327,11 @@ namespace NosCore.Parser.Parsers
 
             await _npcMonsterDao.TryInsertOrUpdateAsync(monsters).OrThrowAsync();
             var monsterVNums = monsters.Select(s => s.NpcMonsterVNum).ToHashSet();
-            await _bCardDao.TryDeleteAsync(_bCardDao.Where(s => s.NpcMonsterVNum != null && monsterVNums.Contains(s.NpcMonsterVNum.Value))?.Select(s => s.BCardId).ToList() ?? []).OrThrowAsync();
+            await _bCardDao.TryDeleteAsync(await _bCardDao.Where(s => s.NpcMonsterVNum != null && monsterVNums.Contains(s.NpcMonsterVNum.Value)).Select(s => s.BCardId).ToListAsync()).OrThrowAsync();
             await _bCardDao.TryInsertOrUpdateAsync(monsters.Where(s => s.BCards != null).SelectMany(s => s.BCards)).OrThrowAsync();
-            await DropRows.SyncAsync(_dropDao, _dropDao.LoadAll().Where(s => s.MonsterVNum is { } vnum && monsterVNums.Contains(vnum)),
+            await DropRows.SyncAsync(_dropDao, (await _dropDao.LoadAllAsync()).Where(s => s.MonsterVNum is { } vnum && monsterVNums.Contains(vnum)),
                 monsters.Where(s => s.Drop != null).SelectMany(s => s.Drop));
-            await _npcMonsterSkillDao.TryDeleteAsync(_npcMonsterSkillDao.Where(s => monsterVNums.Contains(s.NpcMonsterVNum))?.Select(s => s.NpcMonsterSkillId).ToList() ?? []).OrThrowAsync();
+            await _npcMonsterSkillDao.TryDeleteAsync(await _npcMonsterSkillDao.Where(s => monsterVNums.Contains(s.NpcMonsterVNum)).Select(s => s.NpcMonsterSkillId).ToListAsync()).OrThrowAsync();
             await _npcMonsterSkillDao.TryInsertOrUpdateAsync(monsters.Where(s => s.NpcMonsterSkill != null).SelectMany(s => s.NpcMonsterSkill)).OrThrowAsync();
             _logger.LogInformation(_logLanguage[LogLanguageKey.NPCMONSTERS_PARSED], monsters.Count);
         }

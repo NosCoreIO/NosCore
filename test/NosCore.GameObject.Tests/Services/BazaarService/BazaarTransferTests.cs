@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .AndAsync(TheListedWeaponHasAnOptionOfValue_, 7)
                 .And(TheBuyerHas_Gold, 1000L)
                 .WhenAsync(TheBuyerBuys_, (short)1)
-                .Then(TheBuyersWeaponShouldHaveAnOptionOfValue_, 7)
+                .ThenAsync(TheBuyersWeaponShouldHaveAnOptionOfValue_Async, 7)
                 .ExecuteAsync();
         }
 
@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .GivenAsync(TheSellerHoldsAWeaponWithAnOptionOfValue_, 7)
                 .And(TheSellerHas_Gold, 1000L)
                 .WhenAsync(TheSellerListsTheWeapon)
-                .Then(TheListedWeaponShouldHaveAnOptionOfValue_, 7)
+                .ThenAsync(TheListedWeaponShouldHaveAnOptionOfValue_Async, 7)
                 .ExecuteAsync();
         }
 
@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 .GivenAsync(AWeaponListingWithMaximumDamage_, (short)123)
                 .AndAsync(TheListedWeaponHasAnOptionOfValue_, 7)
                 .WhenAsync(TheSellerCollects)
-                .Then(TheSellersWeaponShouldHaveAnOptionOfValue_, 7)
+                .ThenAsync(TheSellersWeaponShouldHaveAnOptionOfValue_Async, 7)
                 .ExecuteAsync();
         }
 
@@ -397,20 +397,20 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                     Durability = BazaarListingDuration.OneDay, IsPackage = false, Taxe = 0
                 });
 
-        private void TheListedWeaponShouldHaveAnOptionOfValue_(int value)
+        private async Task TheListedWeaponShouldHaveAnOptionOfValue_Async(int value)
         {
             var listed = _master.Registry.GetBySellerId(_seller.Character.CharacterId).Single().ItemInstance.Id;
-            Assert.AreEqual(value, _options.Load(listed).Single().Value);
+            Assert.AreEqual(value, (await _options.LoadAsync(listed)).Single().Value);
         }
 
-        private void TheBuyersWeaponShouldHaveAnOptionOfValue_(int value) => WeaponShouldHaveAnOptionOfValue(_buyer, value);
+        private Task TheBuyersWeaponShouldHaveAnOptionOfValue_Async(int value) => WeaponShouldHaveAnOptionOfValueAsync(_buyer, value);
 
-        private void TheSellersWeaponShouldHaveAnOptionOfValue_(int value) => WeaponShouldHaveAnOptionOfValue(_seller, value);
+        private Task TheSellersWeaponShouldHaveAnOptionOfValue_Async(int value) => WeaponShouldHaveAnOptionOfValueAsync(_seller, value);
 
-        private void WeaponShouldHaveAnOptionOfValue(ClientSession session, int value)
+        private async Task WeaponShouldHaveAnOptionOfValueAsync(ClientSession session, int value)
         {
             var weapon = session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == 1).ItemInstanceId;
-            Assert.AreEqual(value, _options.Load(weapon).Single().Value);
+            Assert.AreEqual(value, (await _options.LoadAsync(weapon)).Single().Value);
         }
 
         private void TheBuyersWeaponShouldHaveMaximumDamage_(short damage)

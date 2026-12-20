@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -31,13 +32,13 @@ namespace NosCore.GameObject.Services.BlackListService
         public async Task<LanguageKey> BlacklistPlayerAsync(long characterId, long secondCharacterId)
         {
             if (characterId == secondCharacterId
-                || characterDao.Where(s => s.CharacterId == secondCharacterId)?.Any() != true)
+                || await characterDao.Where(s => s.CharacterId == secondCharacterId).AnyAsync() != true)
             {
                 return LanguageKey.USER_NOT_CONNECTED;
             }
 
-            var relations = characterRelationDao.Where(s => s.CharacterId == characterId)?
-                .ToList() ?? new List<CharacterRelationDto>();
+            var relations = (await characterRelationDao.Where(s => s.CharacterId == characterId).ToListAsync())
+                .ToList();
             if (relations.Any(s =>
                 (s.RelatedCharacterId == secondCharacterId) &&
                 (s.RelationType != CharacterRelationType.Blocked)))
@@ -45,7 +46,7 @@ namespace NosCore.GameObject.Services.BlackListService
                 return LanguageKey.CANT_BLOCK_FRIEND;
             }
 
-            if (SameFamily(characterId, secondCharacterId))
+            if (await SameFamilyAsync(characterId, secondCharacterId))
             {
                 return LanguageKey.CANT_BLOCK_FAMILY_MEMBER;
             }
@@ -74,17 +75,16 @@ namespace NosCore.GameObject.Services.BlackListService
 
         }
 
-        private bool SameFamily(long characterId, long secondCharacterId)
+        private async Task<bool> SameFamilyAsync(long characterId, long secondCharacterId)
         {
-            var families = familyCharacterDao.Where(s => s.CharacterId == characterId || s.CharacterId == secondCharacterId)?
-                .Select(s => s.FamilyId).ToList() ?? [];
+            var families = (await familyCharacterDao.Where(s => s.CharacterId == characterId || s.CharacterId == secondCharacterId).ToListAsync())
+                .Select(s => s.FamilyId).ToList();
             return families.Count == 2 && families[0] == families[1];
         }
 
         public async Task<List<CharacterRelationStatus>> GetBlacklistedListAsync(long id)
         {
-            var list = characterRelationDao
-                .Where(s => (s.CharacterId == id) && (s.RelationType == CharacterRelationType.Blocked))?.ToList();
+            var list = await characterRelationDao.Where(s => (s.CharacterId == id) && (s.RelationType == CharacterRelationType.Blocked)).ToListAsync();
             var statuses = await pubSubHub.GetRelationStatusesAsync(channelHub, characterDao, list);
             statuses.ForEach(s => s.CharacterName ??= string.Empty);
             return statuses;

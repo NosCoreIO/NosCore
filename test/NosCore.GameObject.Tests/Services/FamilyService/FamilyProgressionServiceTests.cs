@@ -237,7 +237,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task AFailedSaveReportsNoGain()
         {
-            var familyCharacterDao = new Mock<IDao<FamilyCharacterDto, long>>();
+            var familyCharacterDao = DaoMock.Create<FamilyCharacterDto, long>();
             familyCharacterDao.Setup(s => s.FirstOrDefaultAsync(It.IsAny<System.Linq.Expressions.Expression<System.Func<FamilyCharacterDto, bool>>>()))
                 .ReturnsAsync(new FamilyCharacterDto { CharacterId = MemberId, FamilyId = _familyId });
 #nullable disable
@@ -245,7 +245,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                 .Returns(Task.FromResult<FamilyCharacterDto>(null));
 #nullable restore
             var service = new FamilyProgressionService(_familyDao, familyCharacterDao.Object, _questProgressDao,
-                new Mock<IDao<FamilyQuestContributionDto, long>>().Object, _quests, _curve,
+                DaoMock.Create<FamilyQuestContributionDto, long>().Object, _quests, _curve,
                 new Mock<IDaoTransactionScope> { DefaultValue = DefaultValue.Mock }.Object, World.Clock, _familyLog.Object,
                 World.PubSubHub.Object);
 

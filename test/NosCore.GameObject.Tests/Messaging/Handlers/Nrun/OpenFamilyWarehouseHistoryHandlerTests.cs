@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
             _session = await World.CreateSessionAsync();
             World.UseReal<IFamilyWarehouseService, FamilyWarehouseService>();
             _familyLogService = World.Freeze<Mock<IFamilyLogService>>();
-            _familyLogService.Setup(s => s.GetWarehouseHistory(FamilyId)).Returns(new List<FamilyLogDto>
+            _familyLogService.Setup(s => s.GetWarehouseHistoryAsync(FamilyId)).ReturnsAsync(new List<FamilyLogDto>
             {
                 new()
                 {

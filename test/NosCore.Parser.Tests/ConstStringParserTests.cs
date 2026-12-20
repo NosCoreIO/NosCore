@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
@@ -63,14 +64,14 @@ namespace NosCore.Parser.Tests
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
 
             _reputationSaved = [];
-            _reputationDaoMock = new Mock<IDao<ReputationLevelDto, byte>>();
+            _reputationDaoMock = DaoMock.Create<ReputationLevelDto, byte>();
             _reputationDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ReputationLevelDto>>()))
                 .Callback<IEnumerable<ReputationLevelDto>>(r => _reputationSaved.AddRange(r))
                 .ReturnsAsync(true);
 
             _dignitySaved = [];
-            _dignityDaoMock = new Mock<IDao<DignityLevelDto, byte>>();
+            _dignityDaoMock = DaoMock.Create<DignityLevelDto, byte>();
             _dignityDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DignityLevelDto>>()))
                 .Callback<IEnumerable<DignityLevelDto>>(r => _dignitySaved.AddRange(r))

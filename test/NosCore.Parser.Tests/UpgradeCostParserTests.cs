@@ -32,15 +32,15 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var items = new Mock<IDao<ItemDto, short>>();
-            items.Setup(s => s.LoadAll()).Returns(_items);
-            var costs = new Mock<IDao<UpgradeCostDto, short>>();
-            costs.Setup(s => s.LoadAll()).Returns(() => _costs.ToList());
+            var items = DaoMock.Create<ItemDto, short>();
+            items.Setup(s => s.LoadAllAsync()).ReturnsAsync(_items);
+            var costs = DaoMock.Create<UpgradeCostDto, short>();
+            costs.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _costs.ToList());
             costs.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<UpgradeCostDto>>()))
                 .Callback<IEnumerable<UpgradeCostDto>>(rows => Upsert(_costs, rows, r => r.UpgradeCostId))
                 .ReturnsAsync(true);
-            var materials = new Mock<IDao<UpgradeCostMaterialDto, short>>();
-            materials.Setup(s => s.LoadAll()).Returns(() => _materials.ToList());
+            var materials = DaoMock.Create<UpgradeCostMaterialDto, short>();
+            materials.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _materials.ToList());
             materials.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<UpgradeCostMaterialDto>>()))
                 .Callback<IEnumerable<UpgradeCostMaterialDto>>(rows => Upsert(_materials, rows, r => r.UpgradeCostMaterialId))
                 .ReturnsAsync(true);

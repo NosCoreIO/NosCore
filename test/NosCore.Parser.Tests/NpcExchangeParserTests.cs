@@ -36,15 +36,15 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var items = new Mock<IDao<ItemDto, short>>();
-            items.Setup(s => s.LoadAll()).Returns(_items);
-            var exchanges = new Mock<IDao<NpcExchangeDto, short>>();
-            exchanges.Setup(s => s.LoadAll()).Returns(() => _exchanges.ToList());
+            var items = DaoMock.Create<ItemDto, short>();
+            items.Setup(s => s.LoadAllAsync()).ReturnsAsync(_items);
+            var exchanges = DaoMock.Create<NpcExchangeDto, short>();
+            exchanges.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _exchanges.ToList());
             exchanges.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcExchangeDto>>()))
                 .Callback<IEnumerable<NpcExchangeDto>>(rows => Upsert(_exchanges, rows, r => r.NpcExchangeId))
                 .ReturnsAsync(true);
-            var materials = new Mock<IDao<NpcExchangeMaterialDto, short>>();
-            materials.Setup(s => s.LoadAll()).Returns(() => _materials.ToList());
+            var materials = DaoMock.Create<NpcExchangeMaterialDto, short>();
+            materials.Setup(s => s.LoadAllAsync()).ReturnsAsync(() => _materials.ToList());
             materials.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<NpcExchangeMaterialDto>>()))
                 .Callback<IEnumerable<NpcExchangeMaterialDto>>(rows => Upsert(_materials, rows, r => r.NpcExchangeMaterialId))
                 .ReturnsAsync(true);

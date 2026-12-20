@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using NodaTime;
 using NosCore.GameObject.Ecs;
@@ -18,6 +19,7 @@ using NosCore.Shared.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.TalentArenaService
 {
@@ -32,13 +34,12 @@ namespace NosCore.GameObject.Services.TalentArenaService
         private static readonly CharacterClassType[] Classes =
             [CharacterClassType.Swordsman, CharacterClassType.Archer, CharacterClassType.Mage, CharacterClassType.MartialArtist];
 
-        public TARankPacket GetRanking()
+        public async Task<TARankPacket> GetRankingAsync()
         {
             var serverId = worldConfiguration.Value.ServerId;
             var online = sessionRegistry.GetCharacters().Select(CharacterMapping.Save)
                 .ToDictionary(c => c.CharacterId);
-            var saved = characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0)?
-                .ToList() ?? [];
+            var saved = await characterDao.Where(c => c.ServerId == serverId && c.State == CharacterState.Active && c.MasterPoints > 0).ToListAsync();
             var instant = clock.GetCurrentInstant();
             var characters = saved.Where(c => !online.ContainsKey(c.CharacterId)).Concat(online.Values
                     .Where(c => c.ServerId == serverId && c.State == CharacterState.Active))

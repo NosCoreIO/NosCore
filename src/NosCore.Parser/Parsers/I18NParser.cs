@@ -32,11 +32,11 @@ namespace NosCore.Parser.Parsers
             return string.Format(textfilename, regioncode);
         }
 
-        public Task InsertI18NAsync(string file, LogLanguageKey logLanguageKey)
+        public async Task InsertI18NAsync(string file, LogLanguageKey logLanguageKey)
         {
-            var listoftext = dao.LoadAll().ToDictionary(x => (x.Key, x.RegionType), x => x.Text);
+            var listoftext = (await dao.LoadAllAsync()).ToDictionary(x => (x.Key, x.RegionType), x => x.Text);
 
-            return Task.WhenAll(((RegionType[])Enum.GetValues(typeof(RegionType))).Select(async region =>
+            await Task.WhenAll(((RegionType[])Enum.GetValues(typeof(RegionType))).Select(async region =>
             {
                 var dtos = new Dictionary<string, TDto>();
                 try

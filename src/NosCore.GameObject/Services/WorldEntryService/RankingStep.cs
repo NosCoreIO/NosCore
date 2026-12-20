@@ -16,7 +16,7 @@ public sealed class RankingStep(ICharacterRankingService characterRankingService
 
     public async Task SendAsync(ClientSession session)
     {
-        var rankings = characterRankingService.GetRankings();
+        var rankings = await characterRankingService.GetRankingsAsync();
         await session.SendPacketAsync(rankings.GeneratePopularityList());
         await session.SendPacketAsync(rankings.GenerateReputationList());
         await session.SendPacketAsync(rankings.GenerateCombatPointsList());

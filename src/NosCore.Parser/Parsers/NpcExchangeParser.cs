@@ -26,7 +26,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertNpcExchangesAsync()
         {
-            var items = itemDao.LoadAll().Select(s => s.VNum).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).Select(s => s.VNum).ToHashSet();
             var exchanges = new List<NpcExchangeDto>();
             var materials = new List<NpcExchangeMaterialDto>();
             short exchangeId = 0;
@@ -60,10 +60,10 @@ namespace NosCore.Parser.Parsers
             }
 
             var materialIds = materials.Select(s => s.NpcExchangeMaterialId).ToHashSet();
-            await npcExchangeMaterialDao.TryDeleteAsync(npcExchangeMaterialDao.LoadAll()
+            await npcExchangeMaterialDao.TryDeleteAsync((await npcExchangeMaterialDao.LoadAllAsync())
                 .Where(s => !materialIds.Contains(s.NpcExchangeMaterialId)).Select(s => s.NpcExchangeMaterialId).ToList()).OrThrowAsync();
             var exchangeIds = exchanges.Select(s => s.NpcExchangeId).ToHashSet();
-            await npcExchangeDao.TryDeleteAsync(npcExchangeDao.LoadAll()
+            await npcExchangeDao.TryDeleteAsync((await npcExchangeDao.LoadAllAsync())
                 .Where(s => !exchangeIds.Contains(s.NpcExchangeId)).Select(s => s.NpcExchangeId).ToList()).OrThrowAsync();
             await npcExchangeDao.TryInsertOrUpdateAsync(exchanges).OrThrowAsync();
             await npcExchangeMaterialDao.TryInsertOrUpdateAsync(materials).OrThrowAsync();

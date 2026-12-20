@@ -91,7 +91,7 @@ namespace NosCore.PacketHandlers.Tests.CharacterScreen
 
             await World.Create<SelectPacketHandler>().ExecuteAsync(new SelectPacket { Slot = 1 }, Session);
 
-            staticBuffs.Verify(s => s.Load(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
+            staticBuffs.Verify(s => s.LoadAsync(It.IsAny<NosCore.GameObject.Ecs.PlayerComponentBundle>()), Times.Once);
         }
 
         [TestMethod]

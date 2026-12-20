@@ -10,6 +10,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
@@ -36,8 +37,8 @@ namespace NosCore.Parser.Tests
         {
             _loggerMock = new Mock<ILogger<ActParser>>();
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _actDaoMock = new Mock<IDao<ActDto, byte>>();
-            _actPartDaoMock = new Mock<IDao<ActPartDto, byte>>();
+            _actDaoMock = DaoMock.Create<ActDto, byte>();
+            _actPartDaoMock = DaoMock.Create<ActPartDto, byte>();
             _savedActs = [];
             _savedActParts = [];
 

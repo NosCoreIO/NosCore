@@ -39,7 +39,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task RowsPastTheNewSetAreDeleted()
         {
-            _dao.Setup(d => d.LoadAll()).Returns([Row(1), Row(2), Row(3)]);
+            _dao.Setup(d => d.LoadAllAsync()).ReturnsAsync([Row(1), Row(2), Row(3)]);
 
             await NumberedRows.ReplaceAsync(_dao.Object, [Row(1), Row(2)], r => r.ShopTypeServiceId);
 
@@ -50,7 +50,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task NothingIsDeletedWhenNoRowIsStale()
         {
-            _dao.Setup(d => d.LoadAll()).Returns([Row(1)]);
+            _dao.Setup(d => d.LoadAllAsync()).ReturnsAsync([Row(1)]);
 
             await NumberedRows.ReplaceAsync(_dao.Object, [Row(1), Row(2)], r => r.ShopTypeServiceId);
 
@@ -61,7 +61,7 @@ namespace NosCore.Parser.Tests
         [TestMethod]
         public async Task AFailedDeleteStopsTheImport()
         {
-            _dao.Setup(d => d.LoadAll()).Returns([Row(1), Row(2)]);
+            _dao.Setup(d => d.LoadAllAsync()).ReturnsAsync([Row(1), Row(2)]);
             _dao.Setup(d => d.TryDeleteAsync(It.IsAny<IEnumerable<short>>())).Returns(Task.FromResult<IEnumerable<ShopTypeServiceDto>?>(null));
 
             await Assert.ThrowsExactlyAsync<DaoWriteFailedException>(

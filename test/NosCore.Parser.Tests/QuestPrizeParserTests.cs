@@ -34,7 +34,7 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _daoMock = new Mock<IDao<QuestRewardDto, short>>();
+            _daoMock = DaoMock.Create<QuestRewardDto, short>();
             _saved = [];
             _daoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<QuestRewardDto>>()))

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.StaticEntities;
@@ -12,27 +13,28 @@ using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
+using System.Threading.Tasks;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.Packets.Enumerations;
 
 namespace NosCore.GameObject.Services.MailService
 {
-    public class ParcelRegistry : IParcelRegistry
+    public class ParcelRegistry(IDao<CharacterDto, long> characterDao, IDao<MailDto, long> mailDao, IItemCatalog itemCatalog,
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao) : IParcelRegistry
     {
         private readonly ConcurrentDictionary<(long CharacterId, bool IsSenderCopy), ConcurrentDictionary<long, MailData>> _parcels = new();
 
-        public ParcelRegistry(IDao<CharacterDto, long> characterDao, IDao<MailDto, long> mailDao, IItemCatalog itemCatalog,
-            IDao<IItemInstanceDto?, Guid> itemInstanceDao)
+        public async Task LoadAsync()
         {
-            var mails = mailDao.LoadAll().ToList();
+            var mails = await mailDao.LoadAllAsync();
             var characterIds = mails.Select(s => s.ReceiverId)
                 .Union(mails.Select(s => s.SenderId).OfType<long>())
                 .ToList();
-            var characterNames = (characterDao.Where(s => characterIds.Contains(s.CharacterId)) ?? Enumerable.Empty<CharacterDto>())
+            var characterNames = (await characterDao.Where(s => characterIds.Contains(s.CharacterId)).ToListAsync())
                 .ToDictionary(s => s.CharacterId, s => s.Name);
             var itemInstanceIds = mails.Select(s => s.ItemInstanceId).OfType<Guid>().ToList();
-            var itemInstances = (itemInstanceDao.Where(s => itemInstanceIds.Contains(s.Id)) ?? Enumerable.Empty<IItemInstanceDto?>())
+            var itemInstances = (await itemInstanceDao.Where(s => itemInstanceIds.Contains(s.Id)).ToListAsync())
                 .OfType<IItemInstanceDto>()
                 .ToDictionary(s => s.Id);
 

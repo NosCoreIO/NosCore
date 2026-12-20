@@ -118,8 +118,8 @@ namespace NosCore.PacketHandlers.Tests.Chat
         private void SenderHasReputation_(long reputation) => Session.Character.Reputation = reputation;
 
         private void SetRanking(bool isTopThree) =>
-            Ranking.Setup(x => x.IsTopThree(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<AuthorityType>()))
-                .Returns(isTopThree);
+            Ranking.Setup(x => x.IsTopThreeAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<AuthorityType>()))
+                .ReturnsAsync(isTopThree);
 
         private Task SendingAHeroMessage() =>
             Handler.ExecuteAsync(new HeroPacket { Message = "  Hello heroes  " }, Session);
@@ -146,7 +146,7 @@ namespace NosCore.PacketHandlers.Tests.Chat
         {
             var characterId = Session.Character.CharacterId;
             var authority = Session.Account.Authority;
-            Ranking.Verify(x => x.IsTopThree(characterId, reputation, authority), Times.Once);
+            Ranking.Verify(x => x.IsTopThreeAsync(characterId, reputation, authority), Times.Once);
         }
 
         private void SenderShouldBeRefused()

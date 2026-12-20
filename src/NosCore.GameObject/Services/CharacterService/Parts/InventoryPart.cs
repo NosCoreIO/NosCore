@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -11,6 +12,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.GameObject.Services.ShellOptionService;
 using NosCore.Shared.I18N;
 using System;
 using System.Collections.Generic;
@@ -21,20 +23,19 @@ namespace NosCore.GameObject.Services.CharacterService.Parts;
 
 public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IItemGenerationService itemProvider,
+        IShellOptionService shellOptionService,
         ILogger<InventoryPart> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : ICharacterPart
 {
     // Max HP/MP depend on what is worn.
     public int Order => -100;
 
-    public Task LoadAsync(PlayerComponentBundle player)
+    public async Task LoadAsync(PlayerComponentBundle player)
     {
         var characterId = player.CharacterId;
-        var inventories = inventoryItemInstanceDao
-            .Where(s => s.CharacterId == characterId)
-            ?.ToList() ?? new List<InventoryItemInstanceDto>();
+        var inventories = await inventoryItemInstanceDao.Where(s => s.CharacterId == characterId).ToListAsync();
         var ids = inventories.Select(o => o.ItemInstanceId).ToList();
-        var itemInstances = (itemInstanceDao.Where(s => ids.Contains(s.Id)) ?? []).OfType<IItemInstanceDto>().ToList();
+        var itemInstances = (await itemInstanceDao.Where(s => ids.Contains(s.Id)).ToListAsync()).OfType<IItemInstanceDto>().ToList();
         var inventory = player.Inventory;
         inventories.ForEach(k => inventory[k.ItemInstanceId] =
             InventoryItemInstance.Create(itemProvider.Convert(itemInstances.First(s => s.Id == k.ItemInstanceId)),
@@ -44,7 +45,7 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
             logger.LogError(logLanguage[LogLanguageKey.INVENTORY_SLOT_HOLDS_SEVERAL_ITEMS], slot, pocket);
         }
 
-        return Task.CompletedTask;
+        await shellOptionService.AttachAsync(inventory.Values.Select(i => i.ItemInstance));
     }
 
     public async Task SaveAsync(PlayerComponentBundle player)
@@ -53,8 +54,7 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         // One copy taken under the inventory's lock, so a batch being placed or undone is never half saved.
         var held = player.Inventory.Snapshot();
 
-        var storedItems = (inventoryItemInstanceDao
-                .Where(i => i.CharacterId == characterId) ?? []).ToList();
+        var storedItems = await inventoryItemInstanceDao.Where(i => i.CharacterId == characterId).ToListAsync();
         var itemsToDelete = storedItems
             .Where(i => held.All(o => o.Id != i.Id)).ToList();
         // Rows that changed place are written again from scratch: updating them in place
@@ -69,8 +69,7 @@ public class InventoryPart(IDao<IItemInstanceDto?, Guid> itemInstanceDao,
             .OrFailAsync("InventoryItemInstance delete");
         var instancesToDelete = itemsToDelete.Select(s => s.ItemInstanceId).ToHashSet();
         var deletedRows = itemsToDelete.Select(s => s.Id).ToHashSet();
-        var stillHeld = (inventoryItemInstanceDao
-                .Where(i => instancesToDelete.Contains(i.ItemInstanceId))?.ToList() ?? new List<InventoryItemInstanceDto>())
+        var stillHeld = (await inventoryItemInstanceDao.Where(i => instancesToDelete.Contains(i.ItemInstanceId)).ToListAsync())
             .Where(i => !deletedRows.Contains(i.Id))
             .Select(i => i.ItemInstanceId)
             .Concat(held.Select(i => i.ItemInstanceId))

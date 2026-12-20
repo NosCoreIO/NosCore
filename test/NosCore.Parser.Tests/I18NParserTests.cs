@@ -35,8 +35,8 @@ namespace NosCore.Parser.Tests
         {
             _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_folder);
-            var dao = new Mock<IDao<I18NActDescDto, int>>();
-            dao.Setup(s => s.LoadAll()).Returns(_existing);
+            var dao = DaoMock.Create<I18NActDescDto, int>();
+            dao.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existing);
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<I18NActDescDto>>()))
                 .Callback<IEnumerable<I18NActDescDto>>(rows =>
                 {

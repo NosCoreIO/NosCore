@@ -30,7 +30,6 @@ using NosCore.Packets.ServerPackets.Mates;
 namespace NosCore.GameObject.Services.ItemInfoService;
 
 public sealed class ItemInfoService(
-    IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
     List<SkillDto> skills,
     ISpExperienceService spExperienceService,
     ISpecialistPointService specialistPointService,
@@ -399,18 +398,18 @@ public sealed class ItemInfoService(
     private List<EInfoShellOptionSubPacket> LoadShellOptions(WearableInstance piece)
     {
         var isArmor = piece.Item.EquipmentSlot == EquipmentType.Armor;
-        return equipmentOptionDao.Where(o => o.WearableInstanceId == piece.Id)?
+        return (piece.EquipmentOptions ?? [])
             .OrderBy(o => o.Level)
             .Select(o => new EInfoShellOptionSubPacket { Level = o.Level, Type = o.Type, Value = o.Value, IsArmor = isArmor })
-            .ToList() ?? [];
+            .ToList();
     }
 
     private EInfoJewelryPacket GenerateJewelryInfo(WearableInstance jewel)
     {
-        var options = equipmentOptionDao.Where(o => o.WearableInstanceId == jewel.Id)?
+        var options = (jewel.EquipmentOptions ?? [])
             .OrderBy(o => o.Level)
             .Select(o => new EInfoCellonOptionSubPacket { Type = o.Type, Level = o.Level, Value = o.Value })
-            .ToList() ?? [];
+            .ToList();
         return new EInfoJewelryPacket
         {
             ItemVNum = jewel.ItemVNum,

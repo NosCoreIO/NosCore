@@ -27,7 +27,7 @@ namespace NosCore.Parser.Parsers
         {
             var shopitems = new List<ShopItemDto>();
             byte type = 0;
-            var shopdb = shopDao.LoadAll().ToList();
+            var shopdb = await shopDao.LoadAllAsync();
             foreach (var packet in packets)
             {
                 if (packet is ShoppingPacket shopping)
@@ -80,7 +80,7 @@ namespace NosCore.Parser.Parsers
             // The capture is the whole stock of the shops of the NPCs it shows.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
             var capturedShops = shopdb.Where(s => capturedNpcs.Contains(s.MapNpcId)).Select(s => s.ShopId).ToHashSet();
-            var stored = shopItemDao.LoadAll().ToList();
+            var stored = await shopItemDao.LoadAllAsync();
             var desired = shopitems.Select(s => (s.ShopId, s.ItemVNum)).ToHashSet();
             await shopItemDao.TryDeleteAsync(stored
                 .Where(s => capturedShops.Contains(s.ShopId) && !desired.Contains((s.ShopId, s.ItemVNum)))

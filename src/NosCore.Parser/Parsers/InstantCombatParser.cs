@@ -50,9 +50,9 @@ namespace NosCore.Parser.Parsers
                 Gold = p.Gold,
             }).ToList();
 
-            await monsterDao.TryDeleteAsync(monsterDao.LoadAll().Select(m => m.InstantCombatMonsterId).ToList()).OrThrowAsync();
-            await dropDao.TryDeleteAsync(dropDao.LoadAll().Select(d => d.InstantCombatDropId).ToList()).OrThrowAsync();
-            await prizeDao.TryDeleteAsync(prizeDao.LoadAll().Select(p => p.InstantCombatPrizeRequirementId).ToList()).OrThrowAsync();
+            await monsterDao.TryDeleteAsync((await monsterDao.LoadAllAsync()).Select(m => m.InstantCombatMonsterId).ToList()).OrThrowAsync();
+            await dropDao.TryDeleteAsync((await dropDao.LoadAllAsync()).Select(d => d.InstantCombatDropId).ToList()).OrThrowAsync();
+            await prizeDao.TryDeleteAsync((await prizeDao.LoadAllAsync()).Select(p => p.InstantCombatPrizeRequirementId).ToList()).OrThrowAsync();
             await monsterDao.TryInsertOrUpdateAsync(monsters).OrThrowAsync();
             await dropDao.TryInsertOrUpdateAsync(drops).OrThrowAsync();
             await prizeDao.TryInsertOrUpdateAsync(prizes).OrThrowAsync();

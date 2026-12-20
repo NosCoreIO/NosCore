@@ -102,7 +102,7 @@ public sealed class CellonOperation(IInventoryService inventoryService,
 
         var data = ctx.Data<CellonRollData>();
         var option = data.Option ?? throw new InvalidOperationException("No cellon option was rolled.");
-        await equipmentOptionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
+        data.Added = await equipmentOptionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
         {
             Id = Guid.NewGuid(),
             WearableInstanceId = ctx.Source.ItemInstanceId,
@@ -115,9 +115,10 @@ public sealed class CellonOperation(IInventoryService inventoryService,
     protected override void ApplySuccess(UpgradeContext ctx)
     {
         var jewel = (WearableInstance)ctx.Source.ItemInstance;
-        jewel.Cellon = (byte)(ctx.Data<CellonRollData>().Taken.Count + 1);
-        // Dropped rather than appended to: combat may be reading the list being replaced.
-        jewel.EquipmentOptions = null;
+        var data = ctx.Data<CellonRollData>();
+        jewel.Cellon = (byte)(data.Taken.Count + 1);
+        // Replaced rather than appended to: combat may be reading the current list.
+        jewel.EquipmentOptions = [.. jewel.EquipmentOptions ?? [], data.Added ?? throw new InvalidOperationException("The cellon option was not stored.")];
     }
 
     // The cellon is destroyed either way, so a failed roll leaves the jewel untouched.
@@ -162,12 +163,8 @@ public sealed class CellonOperation(IInventoryService inventoryService,
         return true;
     }
 
-    private HashSet<byte> LoadOptionTypes(InventoryItemInstance jewelSlot)
-    {
-        var jewelId = jewelSlot.ItemInstanceId;
-        return equipmentOptionDao.Where(o => o.WearableInstanceId == jewelId)?
-            .Select(o => o.Type).ToHashSet() ?? new HashSet<byte>();
-    }
+    private static HashSet<byte> LoadOptionTypes(InventoryItemInstance jewelSlot) =>
+        ((jewelSlot.ItemInstance as WearableInstance)?.EquipmentOptions ?? []).Select(o => o.Type).ToHashSet();
 
     private static IPacket[] Reject(Game18NConstString message) =>
         new IPacket[]
@@ -185,5 +182,7 @@ public sealed class CellonOperation(IInventoryService inventoryService,
         public HashSet<byte> Taken { get; } = taken;
 
         public CellonOption? Option { get; set; }
+
+        public EquipmentOptionDto? Added { get; set; }
     }
 }

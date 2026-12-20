@@ -93,11 +93,11 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             var mapInstance = World.GetMap(miniland.MapInstanceId);
             _session.Character.MapInstance = mapInstance;
             _warehouseHubMock = new Mock<IWarehouseHub>();
-            _itemInstanceDaoMock = new Mock<IDao<IItemInstanceDto?, Guid>>();
+            _itemInstanceDaoMock = DaoMock.Create<IItemInstanceDto?, Guid>();
             _itemProvider = World.CreateItemGenerator(MinilandItems);
             _minilandObjects = new MinilandObjectService(_minilandProvider,
                 new PersonalWarehouseService(new WarehouseTransferService(World.InventoryService, _warehouseHubMock.Object, _itemInstanceDaoMock.Object,
-                    new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _itemProvider, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
+                    DaoMock.Create<InventoryItemInstanceDto, Guid>().Object, _itemProvider, new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object,
                     World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                 NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration)),
                 MinigameRewards);

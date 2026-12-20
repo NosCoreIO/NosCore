@@ -56,8 +56,8 @@ namespace NosCore.Parser.Parsers
         public async Task InsertTeamBlessingsAsync(string folder)
         {
             var rows = await BuildParser(folder).Build(loggerFactory, logLanguage).GetDtosAsync();
-            var cards = cardDao.LoadAll().Select(c => c.CardId).ToHashSet();
-            var monsters = npcMonsterDao.LoadAll().Select(m => m.NpcMonsterVNum).ToHashSet();
+            var cards = (await cardDao.LoadAllAsync()).Select(c => c.CardId).ToHashSet();
+            var monsters = (await npcMonsterDao.LoadAllAsync()).Select(m => m.NpcMonsterVNum).ToHashSet();
             var blessings = rows
                 .Where(r => r.Id < FirstPrizeRow && cards.Contains(r.CardId) && r.Members.Length > 0 && r.Members.All(monsters.Contains))
                 .OrderBy(r => r.Id)

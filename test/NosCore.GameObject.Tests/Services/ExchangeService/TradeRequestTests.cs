@@ -20,6 +20,7 @@ using NosCore.Packets.ClientPackets.Exchanges;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Exchanges;
+using NosCore.Packets.ServerPackets.Inventory;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 using Microsoft.Extensions.Logging;
@@ -241,6 +242,11 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         [TestMethod]
         public async Task ATransferThatFailsClosesTheTradeAsFailed()
         {
+            World.Freeze<Mock<ITransferService>>()
+                .Setup(x => x.TransferAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>(),
+                    It.IsAny<PlayerComponentBundle>(), It.IsAny<TransferOffer>()))
+                .ReturnsAsync((List<KeyValuePair<long, IvnPacket>>?)null);
+            Trade = World.Create<TradeService>();
             ExchangeIsOpen();
             TheTradeIsClaimed();
             ExchangeService.Setup(x => x.ValidateExchange(It.IsAny<ClientSession>(), It.IsAny<PlayerComponentBundle>(),

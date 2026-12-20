@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         {
             World = await TestWorld.CreateAsync();
 
-            var characters = new Mock<IDao<CharacterDto, long>>();
+            var characters = DaoMock.Create<CharacterDto, long>();
             characters.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<CharacterDto, bool>>>()))
                 .Returns<Expression<Func<CharacterDto, bool>>>(predicate => Task.FromResult<CharacterDto?>(new[]
                 {
@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
                     new CharacterDto { CharacterId = ReceiverId, Name = "Receiver" }
                 }.AsQueryable().FirstOrDefault(predicate)));
 
-            var itemInstances = new Mock<IDao<IItemInstanceDto?, Guid>>();
+            var itemInstances = DaoMock.Create<IItemInstanceDto?, Guid>();
             itemInstances.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .Returns<IItemInstanceDto?>(item =>
                 {
@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
                     return Task.FromResult(item);
                 });
 
-            var mails = new Mock<IDao<MailDto, long>>();
+            var mails = DaoMock.Create<MailDto, long>();
             mails.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<MailDto>()))
                 .Returns<MailDto>(mail =>
                 {

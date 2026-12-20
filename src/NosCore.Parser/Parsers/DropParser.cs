@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Data.StaticEntities;
@@ -536,7 +537,7 @@ namespace NosCore.Parser.Parsers
                 GenerateDropDto(1211, 1, null, 250, MapTypeType.LandOfTheDead),
                 GenerateDropDto(5119, 1, null, 100, MapTypeType.LandOfTheDead )
             };
-            await DropRows.SyncAsync(dropDao, dropDao.Where(s => s.MonsterVNum == null) ?? [], drops);
+            await DropRows.SyncAsync(dropDao, (await dropDao.Where(s => s.MonsterVNum == null).ToListAsync()), drops);
         }
     }
 }

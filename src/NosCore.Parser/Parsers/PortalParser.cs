@@ -30,8 +30,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertPortalsAsync(IReadOnlyList<IPacket> packets)
         {
-            var portalsdb = portalDao.LoadAll().ToList();
-            var maps = mapDao.LoadAll().ToList();
+            var portalsdb = await portalDao.LoadAllAsync();
+            var maps = await mapDao.LoadAllAsync();
             short map = 0;
             var portals = new List<PortalDto>();
             var lodPortal = new PortalDto

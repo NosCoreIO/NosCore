@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NodaTime;
 using NosCore.Algorithm.FamilyExperienceService;
 using NosCore.Dao.Interfaces;
@@ -94,7 +95,7 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             membership.Experience += experience;
-            var progress = new Progress(family, LoadQuests(familyId), [], null, clock.GetCurrentInstant());
+            var progress = new Progress(family, await LoadQuestsAsync(familyId), [], null, clock.GetCurrentInstant());
             Gain(progress, experience);
             return await SaveAsync(progress, membership);
         }
@@ -137,15 +138,15 @@ namespace NosCore.GameObject.Services.FamilyService
             }
 
             var contributions = characterId is { } id
-                ? (familyQuestContributionDao.Where(s => s.FamilyId == familyId && s.CharacterId == id) ?? []).ToDictionary(s => s.QuestId)
+                ? (await familyQuestContributionDao.Where(s => s.FamilyId == familyId && s.CharacterId == id).ToListAsync()).ToDictionary(s => s.QuestId)
                 : [];
-            var progress = new Progress(family, LoadQuests(familyId), contributions, characterId, clock.GetCurrentInstant());
+            var progress = new Progress(family, await LoadQuestsAsync(familyId), contributions, characterId, clock.GetCurrentInstant());
             Gain(progress, Advance(progress, objective, amount, parameter));
             return await SaveAsync(progress, null);
         }
 
-        private Dictionary<short, FamilyQuestProgressDto> LoadQuests(long familyId) =>
-            (familyQuestProgressDao.Where(s => s.FamilyId == familyId) ?? []).ToDictionary(s => s.QuestId);
+        private async Task<Dictionary<short, FamilyQuestProgressDto>> LoadQuestsAsync(long familyId) =>
+            (await familyQuestProgressDao.Where(s => s.FamilyId == familyId).ToListAsync()).ToDictionary(s => s.QuestId);
 
         private void Gain(Progress progress, int experience)
         {

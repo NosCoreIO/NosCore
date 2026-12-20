@@ -21,7 +21,7 @@ public sealed class AccountWarningStep(IPenaltyService penaltyService, IGameLang
 
     public async Task SendAsync(ClientSession session)
     {
-        var warnings = penaltyService.Count(session.Account.AccountId, PenaltyType.Warning);
+        var warnings = await penaltyService.CountAsync(session.Account.AccountId, PenaltyType.Warning);
         if (warnings > 0)
         {
             await session.SendPacketAsync(session.Character.GenerateSay(

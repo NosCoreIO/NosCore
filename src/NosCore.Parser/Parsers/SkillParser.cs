@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Battle;
@@ -227,9 +228,9 @@ namespace NosCore.Parser.Parsers
 
             await skillDao.TryInsertOrUpdateAsync(skills).OrThrowAsync();
             var skillVNums = skills.Select(s => s.SkillVNum).ToHashSet();
-            await comboDao.TryDeleteAsync(comboDao.Where(s => skillVNums.Contains(s.SkillVNum))?.Select(s => s.ComboId).ToList() ?? []).OrThrowAsync();
+            await comboDao.TryDeleteAsync(await comboDao.Where(s => skillVNums.Contains(s.SkillVNum)).Select(s => s.ComboId).ToListAsync()).OrThrowAsync();
             await comboDao.TryInsertOrUpdateAsync(skills.Where(s => s.Combo != null).SelectMany(s => s.Combo)).OrThrowAsync();
-            await bCardDao.TryDeleteAsync(bCardDao.Where(s => s.SkillVNum != null && skillVNums.Contains(s.SkillVNum.Value))?.Select(s => s.BCardId).ToList() ?? []).OrThrowAsync();
+            await bCardDao.TryDeleteAsync(await bCardDao.Where(s => s.SkillVNum != null && skillVNums.Contains(s.SkillVNum.Value)).Select(s => s.BCardId).ToListAsync()).OrThrowAsync();
             await bCardDao.TryInsertOrUpdateAsync(skills.Where(s => s.BCards != null).SelectMany(s => s.BCards)).OrThrowAsync();
 
             _logger.LogInformation(logLanguage[LogLanguageKey.SKILLS_PARSED], skills.Count);

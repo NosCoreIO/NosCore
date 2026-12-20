@@ -67,7 +67,7 @@ namespace NosCore.Parser.Parsers
         private async Task InsertButtonsAsync(string path, IReadOnlySet<short> dialogs)
         {
             var parsed = (await ReadButtonsAsync(path)).Where(b => dialogs.Contains(b.DialogId)).Distinct().ToList();
-            var stored = npcTalkButtonDao.LoadAll()
+            var stored = (await npcTalkButtonDao.LoadAllAsync())
                 .GroupBy(Key)
                 .ToDictionary(g => g.Key, g => g.First().NpcTalkButtonId);
             var buttons = parsed.Select(b => new NpcTalkButtonDto
@@ -79,7 +79,7 @@ namespace NosCore.Parser.Parsers
                 NextDialogId = b.NextDialogId,
             }).ToList();
             var kept = buttons.Select(b => b.NpcTalkButtonId).ToHashSet();
-            await npcTalkButtonDao.TryDeleteAsync(npcTalkButtonDao.LoadAll()
+            await npcTalkButtonDao.TryDeleteAsync((await npcTalkButtonDao.LoadAllAsync())
                 .Where(b => !kept.Contains(b.NpcTalkButtonId)).Select(b => b.NpcTalkButtonId).ToList()).OrThrowAsync();
             await npcTalkButtonDao.TryInsertOrUpdateAsync(buttons).OrThrowAsync();
 

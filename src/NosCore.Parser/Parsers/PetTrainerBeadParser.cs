@@ -22,7 +22,7 @@ namespace NosCore.Parser.Parsers
         public async Task InsertPetTrainerBeadsAsync()
         {
             var beads = new List<ItemDto>();
-            foreach (var item in itemDao.LoadAll())
+            foreach (var item in (await itemDao.LoadAllAsync()))
             {
                 if (PetTrainerBeads.All.Contains(item.VNum))
                 {

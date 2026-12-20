@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
                 World.CharacterDao,
                 World.AccountDao,
                 [
-                    new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider,
+                    new InventoryPart(itemInstanceDao, inventoryItemInstanceDao, ItemProvider, World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                         NullLogger<InventoryPart>.Instance, World.LogLanguageLocalizer),
                     new QuestPart(characterQuestDao, characterQuestObjectiveDao, World.Create<IQuestCatalog>(), World.LogLanguageLocalizer),
                     new QuicklistPart(quicklistEntriesDao),
@@ -128,7 +128,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         [TestMethod]
         public async Task ARolledBackSaveReportsFailure()
         {
-            var titles = new Mock<IDao<TitleDto, Guid>>();
+            var titles = DaoMock.Create<TitleDto, Guid>();
             titles.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TitleDto>>())).ReturnsAsync(false);
 
             Assert.IsFalse(await Build.NotNull()(titles.Object).SaveAsync(Session));
@@ -137,7 +137,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         [TestMethod]
         public async Task ADatabaseFailureReportsFailure()
         {
-            var titles = new Mock<IDao<TitleDto, Guid>>();
+            var titles = DaoMock.Create<TitleDto, Guid>();
             titles.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TitleDto>>())).ThrowsAsync(new LostConnection());
 
             Assert.IsFalse(await Build.NotNull()(titles.Object).SaveAsync(Session));
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         [TestMethod]
         public async Task AnyOtherFailureReachesTheCaller()
         {
-            var titles = new Mock<IDao<TitleDto, Guid>>();
+            var titles = DaoMock.Create<TitleDto, Guid>();
             titles.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TitleDto>>())).ThrowsAsync(new InvalidOperationException());
 
             await Assert.ThrowsExactlyAsync<InvalidOperationException>(() => Build.NotNull()(titles.Object).SaveAsync(Session));
@@ -177,7 +177,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             await Service.SaveAsync(Session);
 
             var characterId = Session.Character.CharacterId;
-            Assert.AreEqual(1, World.MateDao.Where(s => s.CharacterId == characterId).NotNull().Count());
+            Assert.AreEqual(1, (await World.MateDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Count());
         }
 
         [TestMethod]
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             Assert.AreEqual((short)1, otherRow.MapId);
             Assert.AreNotEqual(other.RespawnId, respawn.RespawnId);
             var characterId = Session.Character.CharacterId;
-            var own = RespawnDao.Where(r => r.CharacterId == characterId).NotNull().Single();
+            var own = (await RespawnDao.Where(r => r.CharacterId == characterId).ToListAsync()).NotNull().Single();
             Assert.AreEqual((short)2550, own.MapId);
         }
 
@@ -218,9 +218,9 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             var characterId = Session.Character.CharacterId;
 
             Assert.IsTrue(await Service.SaveAsync(Session));
-            var first = StaticBonusDao.Where(s => s.CharacterId == characterId).NotNull().Single();
+            var first = (await StaticBonusDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Single();
             Assert.IsTrue(await Service.SaveAsync(Session));
-            var second = StaticBonusDao.Where(s => s.CharacterId == characterId).NotNull().Single();
+            var second = (await StaticBonusDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Single();
 
             Assert.AreEqual(first.StaticBonusId, bonus.StaticBonusId);
             Assert.AreEqual(first.StaticBonusId, second.StaticBonusId);
@@ -253,7 +253,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
             await Service.SaveAsync(Session);
 
             var characterId = Session.Character.CharacterId;
-            var row = StaticBuffDao.Where(s => s.CharacterId == characterId).NotNull().Single();
+            var row = (await StaticBuffDao.Where(s => s.CharacterId == characterId).ToListAsync()).NotNull().Single();
             Assert.AreEqual(121, row.CardId);
             Assert.AreEqual(1800, row.RemainingTime);
         }
@@ -326,8 +326,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private async Task ObjectiveProgressShouldBePersisted()
         {
-            var rows = CharacterQuestObjectiveDao
-                .Where(o => o.CharacterQuestId == _trackedCharacterQuestId).NotNull()
+            var rows = (await CharacterQuestObjectiveDao.Where(o => o.CharacterQuestId == _trackedCharacterQuestId).ToListAsync()).NotNull()
                 .ToList();
             Assert.AreEqual(1, rows.Count);
             Assert.AreEqual(2, rows[0].Count);
@@ -335,8 +334,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private async Task ObjectiveProgressShouldReflectLatestCount()
         {
-            var rows = CharacterQuestObjectiveDao
-                .Where(o => o.CharacterQuestId == _trackedCharacterQuestId).NotNull()
+            var rows = (await CharacterQuestObjectiveDao.Where(o => o.CharacterQuestId == _trackedCharacterQuestId).ToListAsync()).NotNull()
                 .ToList();
             Assert.AreEqual(1, rows.Count);
             Assert.AreEqual(5, rows[0].Count);

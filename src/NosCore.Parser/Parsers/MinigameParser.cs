@@ -128,7 +128,7 @@ namespace NosCore.Parser.Parsers
                 }))
                 .ToList();
 
-            await minigameRewardDao.TryDeleteAsync(minigameRewardDao.LoadAll().Select(s => s.MinigameRewardId).ToList()).OrThrowAsync();
+            await minigameRewardDao.TryDeleteAsync((await minigameRewardDao.LoadAllAsync()).Select(s => s.MinigameRewardId).ToList()).OrThrowAsync();
             await minigameRewardDao.TryInsertOrUpdateAsync(rewards).OrThrowAsync();
             await minigameScoreDao.TryInsertOrUpdateAsync(scores).OrThrowAsync();
         }

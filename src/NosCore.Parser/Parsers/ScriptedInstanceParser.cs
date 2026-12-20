@@ -32,8 +32,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertScriptedInstancesAsync(IReadOnlyList<IPacket> packets)
         {
-            var maps = mapDao.LoadAll().Select(s => s.MapId).ToHashSet();
-            var stored = scriptedInstanceDao.LoadAll()
+            var maps = (await mapDao.LoadAllAsync()).Select(s => s.MapId).ToHashSet();
+            var stored = (await scriptedInstanceDao.LoadAllAsync())
                 .ToDictionary(s => (s.MapId, s.PositionX, s.PositionY), s => s);
             var seen = new HashSet<(short, short, short)>();
             var found = new List<ScriptedInstanceDto>();

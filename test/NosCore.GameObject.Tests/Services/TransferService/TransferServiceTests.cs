@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -342,7 +343,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             _transaction = new Mock<IDaoTransaction>();
             var scope = new Mock<IDaoTransactionScope>();
             scope.Setup(s => s.Begin()).Returns(_transaction.Object);
-            var inventoryDao = new Mock<IDao<InventoryItemInstanceDto, Guid>>();
+            var inventoryDao = DaoMock.Create<InventoryItemInstanceDto, Guid>();
             outcome(inventoryDao.Setup(d => d.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InventoryItemInstanceDto>>())));
             _service = Create(scope.Object, inventoryDao.Object);
         }
@@ -396,8 +397,8 @@ namespace NosCore.GameObject.Tests.Services.TransferService
         {
             var firstId = _first.Character.CharacterId;
             var secondId = _second.Character.CharacterId;
-            var firstRows = _inventoryDao.Where(i => i.CharacterId == firstId).NotNull().ToList();
-            var secondRows = _inventoryDao.Where(i => i.CharacterId == secondId).NotNull().ToList();
+            var firstRows = (await _inventoryDao.Where(i => i.CharacterId == firstId).ToListAsync()).NotNull().ToList();
+            var secondRows = (await _inventoryDao.Where(i => i.CharacterId == secondId).ToListAsync()).NotNull().ToList();
             Assert.AreEqual(2, firstRows.Count, "the rest of the stack and the armor");
             Assert.AreEqual(1, secondRows.Count, "the received part of the stack");
 
@@ -410,7 +411,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             var receivedArmor = _first.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Armor.VNum);
             var receivedId = receivedArmor.ItemInstanceId;
             Assert.IsNotNull(await _itemInstanceDao.FirstOrDefaultAsync(i => i.Id == receivedId));
-            var options = _optionDao.Where(o => o.WearableInstanceId == receivedId).NotNull().ToList();
+            var options = (await _optionDao.Where(o => o.WearableInstanceId == receivedId).ToListAsync()).NotNull().ToList();
             Assert.AreEqual(1, options.Count);
             Assert.AreEqual(3, options[0].Value);
         }

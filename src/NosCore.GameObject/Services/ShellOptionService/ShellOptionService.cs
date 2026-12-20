@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using System;
 using System.Collections.Generic;
@@ -25,9 +26,30 @@ public sealed class ShellOptionService(
 {
     private const byte WeaponShell = 0;
 
-    public IReadOnlyList<EquipmentOptionDto> Load(Guid wearableInstanceId) =>
-        equipmentOptionDao.Where(o => o.WearableInstanceId == wearableInstanceId)?.OrderBy(o => o.Level).ToList()
-        ?? [];
+    public async Task<IReadOnlyList<EquipmentOptionDto>> LoadAsync(Guid wearableInstanceId) =>
+        await equipmentOptionDao.Where(o => o.WearableInstanceId == wearableInstanceId).OrderBy(o => o.Level).ToListAsync();
+
+    public async Task AttachAsync(IEnumerable<IItemInstance?> items)
+    {
+        var wearables = items.OfType<WearableInstance>().Where(w => w.EquipmentOptions == null).ToList();
+        if (wearables.Count == 0)
+        {
+            return;
+        }
+
+        var ids = wearables.Select(w => w.Id).ToHashSet();
+        var options = (await equipmentOptionDao.Where(o => ids.Contains(o.WearableInstanceId)).ToListAsync())
+            .ToLookup(o => o.WearableInstanceId);
+        foreach (var wearable in wearables)
+        {
+            wearable.EquipmentOptions = options[wearable.Id].OrderBy(o => o.Level).ToList();
+        }
+    }
+
+    public async Task ReloadAsync(WearableInstance wearable)
+    {
+        wearable.EquipmentOptions = (await LoadAsync(wearable.Id)).ToList();
+    }
 
     public IReadOnlyList<EquipmentOptionDto> Roll(WearableInstance shell)
     {
@@ -73,14 +95,14 @@ public sealed class ShellOptionService(
 
     public async Task<bool> CopyAsync(Guid fromWearableInstanceId, Guid toWearableInstanceId)
     {
-        var options = Load(fromWearableInstanceId);
+        var options = await LoadAsync(fromWearableInstanceId);
         return options.Count == 0
             || await equipmentOptionDao.TryInsertOrUpdateAsync(options.Select(o => o.CopyFor(toWearableInstanceId)).ToList());
     }
 
     public async Task ClearAsync(Guid wearableInstanceId)
     {
-        var ids = Load(wearableInstanceId).Select(o => o.Id).ToList();
+        var ids = (await LoadAsync(wearableInstanceId)).Select(o => o.Id).ToList();
         if (ids.Count > 0)
         {
             await equipmentOptionDao.TryDeleteAsync(ids).OrThrowAsync();
@@ -89,9 +111,9 @@ public sealed class ShellOptionService(
 
     public async Task MoveAsync(Guid shellInstanceId, Guid wearableInstanceId)
     {
-        var moved = Load(shellInstanceId);
+        var moved = await LoadAsync(shellInstanceId);
         var copies = moved.Select(o => o.CopyFor(wearableInstanceId)).ToList();
-        var replaced = Load(wearableInstanceId).Concat(moved).Select(o => o.Id).ToList();
+        var replaced = (await LoadAsync(wearableInstanceId)).Concat(moved).Select(o => o.Id).ToList();
         await equipmentOptionDao.TryInsertOrUpdateAsync(copies).OrThrowAsync();
         if (await equipmentOptionDao.TryDeleteAsync(replaced) == null)
         {

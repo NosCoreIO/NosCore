@@ -117,7 +117,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var master = new FamilyExtensionService(_familyDao, _familyCharacterDao, familyUpgradeDao, new FamilyUpgradeService());
             var familyHub = new Mock<IFamilyHub>();
             _familyService = new NosCore.GameObject.Services.FamilyService.FamilyService(_familyDao, _familyCharacterDao, World.CharacterDao,
-                new Mock<IDao<FamilyQuestProgressDto, long>>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object,
+                DaoMock.Create<FamilyQuestProgressDto, long>().Object, [], familyHub.Object, World.Clock, new Mock<ICardCatalog>().Object,
                 Upgrades.ToList());
             familyHub.Setup(s => s.PurchaseExtensionAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<short>()))
                 .Returns((long familyId, long characterId, short vnum) => master.PurchaseAsync(familyId, characterId, vnum));

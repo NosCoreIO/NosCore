@@ -14,11 +14,7 @@ public class StaticBuffPart(IStaticBuffService staticBuffService) : ICharacterPa
 {
     public int Order => 600;
 
-    public Task LoadAsync(PlayerComponentBundle player)
-    {
-        staticBuffService.Load(player);
-        return Task.CompletedTask;
-    }
+    public Task LoadAsync(PlayerComponentBundle player) => staticBuffService.LoadAsync(player);
 
     public Task SaveAsync(PlayerComponentBundle player) =>
         staticBuffService.SaveAsync(player).OrFailAsync("StaticBuff save");

@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         public async Task TheMasterArenaRecordsShowTheRanking()
         {
             var ranking = new TARankPacket();
-            World.Freeze<Mock<IMasterArenaRankingService>>().Setup(r => r.GetRanking()).Returns(ranking);
+            World.Freeze<Mock<IMasterArenaRankingService>>().Setup(r => r.GetRankingAsync()).ReturnsAsync(ranking);
 
             await RunAsync(World.Create<MasterArenaRankingHandler>(), NrunRunnerType.ArenaGetRecordMaster);
 

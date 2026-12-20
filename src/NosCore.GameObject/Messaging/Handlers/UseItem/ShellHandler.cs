@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var shellOptions = shellOptionService.Load(shell.Id);
+            var shellOptions = await shellOptionService.LoadAsync(shell.Id);
             var message = shellOptions.Count == 0 ? Game18NConstString.CantInsertUnidentifiedShells
                 : equipment.Item.ItemType != (shell.Item.ItemSubType == WeaponShell ? ItemType.Weapon : ItemType.Armor)
                     ? Game18NConstString.IncorrectEquipmentAndOptionType
@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var replacing = shellOptionService.Load(equipment.Id).Count > 0;
+            var replacing = (await shellOptionService.LoadAsync(equipment.Id)).Count > 0;
             if (packet.Mode == 0)
             {
                 await session.SendPacketAsync(new QnaiPacket
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             await shellOptionService.MoveAsync(shell.Id, equipment.Id);
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
-            equipment.EquipmentOptions = null;
+            await shellOptionService.ReloadAsync(equipment);
             equipment.BoundCharacterId = character.CharacterId;
             equipment.ShellRarity = (byte)shell.Rare;
             await SendAsync(evt, replacing ? Game18NConstString.OptionChanged : Game18NConstString.OptionHasBeenAdded);

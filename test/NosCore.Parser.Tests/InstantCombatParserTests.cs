@@ -35,24 +35,24 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var monsters = new Mock<IDao<InstantCombatMonsterDto, short>>();
-            monsters.Setup(s => s.LoadAll()).Returns(_existingMonsters);
+            var monsters = DaoMock.Create<InstantCombatMonsterDto, short>();
+            monsters.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existingMonsters);
             monsters.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
                 .Callback<IEnumerable<short>>(ids => _deletedMonsters.AddRange(ids))
                 .ReturnsAsync(new List<InstantCombatMonsterDto>());
             monsters.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InstantCombatMonsterDto>>()))
                 .Callback<IEnumerable<InstantCombatMonsterDto>>(rows => _savedMonsters.AddRange(rows))
                 .ReturnsAsync(true);
-            var drops = new Mock<IDao<InstantCombatDropDto, short>>();
-            drops.Setup(s => s.LoadAll()).Returns(_existingDrops);
+            var drops = DaoMock.Create<InstantCombatDropDto, short>();
+            drops.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existingDrops);
             drops.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
                 .Callback<IEnumerable<short>>(ids => _deletedDrops.AddRange(ids))
                 .ReturnsAsync(new List<InstantCombatDropDto>());
             drops.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<InstantCombatDropDto>>()))
                 .Callback<IEnumerable<InstantCombatDropDto>>(rows => _savedDrops.AddRange(rows))
                 .ReturnsAsync(true);
-            var requirements = new Mock<IDao<InstantCombatPrizeRequirementDto, short>>();
-            requirements.Setup(s => s.LoadAll()).Returns(_existingRequirements);
+            var requirements = DaoMock.Create<InstantCombatPrizeRequirementDto, short>();
+            requirements.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existingRequirements);
             requirements.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
                 .Callback<IEnumerable<short>>(ids => _deletedRequirements.AddRange(ids))
                 .ReturnsAsync(new List<InstantCombatPrizeRequirementDto>());

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -231,15 +232,16 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             _isolatedAccessor.Setup(a => a.GetBaseMapById(145)).Returns(_oldNosvilleInstance);
             _isolatedAccessor.Setup(a => a.GetMapInstance(_minilandInstance.MapInstanceId)).Returns(_minilandInstance);
 
+            await World.SeedMinilandEntrancesAsync();
+
             var registry = World.Create<MinilandRegistry>();
             registry.Register(Session.Character.CharacterId, new Miniland
             {
                 MinilandId = Guid.NewGuid(),
                 OwnerId = Session.Character.CharacterId,
                 MapInstanceId = _minilandInstance.MapInstanceId,
+                Entrances = await World.PortalDao.Where(p => p.Type == PortalType.Miniland).ToListAsync(),
             });
-
-            await World.SeedMinilandEntrancesAsync();
 
             _isolatedService = new GameObject.Services.MinilandService.MinilandService(
                 _isolatedAccessor.Object,
@@ -249,7 +251,6 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 World.MinilandObjectDao,
                 World.PortalDao,
                 registry);
-            await Task.CompletedTask;
         }
 
         private void RequestingMinilandPortals()

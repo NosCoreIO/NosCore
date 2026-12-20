@@ -58,7 +58,7 @@ namespace NosCore.PacketHandlers.Tests.Family
             _session.Character.Family = _family;
 
             _familyLogService = World.Freeze<Mock<IFamilyLogService>>();
-            _familyLogService.Setup(s => s.GetHistory(FamilyId)).Returns(() => _logs);
+            _familyLogService.Setup(s => s.GetHistoryAsync(FamilyId)).ReturnsAsync(() => _logs);
             _familyRankingService = World.Freeze<Mock<IFamilyRankingService>>();
             _session.LastPackets.Clear();
         }
@@ -121,8 +121,8 @@ namespace NosCore.PacketHandlers.Tests.Family
         [TestMethod]
         public async Task TheRankingAskedForIsSentForItsTab()
         {
-            _familyRankingService.Setup(s => s.GetRanking(FamilyRankingType.DailyReputation))
-                .Returns(new List<FamilyRankingEntry> { new(1, "Alpha", 3, 700) });
+            _familyRankingService.Setup(s => s.GetRankingAsync(FamilyRankingType.DailyReputation))
+                .ReturnsAsync(new List<FamilyRankingEntry> { new(1, "Alpha", 3, 700) });
 
             await World.Create<FrankCtsPacketHandler>().ExecuteAsync(new FrankCtsPacket { Type = FamilyRankingType.DailyReputation }, _session);
 

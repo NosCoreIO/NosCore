@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Microsoft.Extensions.Logging;
 using Moq;
@@ -55,6 +56,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             World.ChannelHub.Setup(c => c.GetCommunicationChannels()).ReturnsAsync(new List<ChannelInfo>());
             World.Freeze<Mock<IPubSubHub>>().Setup(p => p.GetSubscribersAsync()).ReturnsAsync(new List<Subscriber>());
             _parcels = World.Create<ParcelRegistry>();
+            await _parcels.LoadAsync();
             World.Inject<IParcelRegistry>(_parcels);
             World.Inject<IMailHub>(new MailHub(World.Create<NosCore.GameObject.Services.MailService.MailService>()));
             _delivery = World.Create<ItemDeliveryService>();
@@ -72,7 +74,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
             var back = await ReturnedToAFullBagAndTakenOutAsync(weapon);
 
-            var options = World.EquipmentOptionDao.Where(o => o.WearableInstanceId == back.ItemInstanceId)?.ToList() ?? [];
+            var options = await World.EquipmentOptionDao.Where(o => o.WearableInstanceId == back.ItemInstanceId).ToListAsync();
             Assert.AreEqual((short)WeaponVNum, back.ItemInstance.ItemVNum);
             Assert.AreEqual((3, 2, 40), options.Select(o => ((int)o.Type, (int)o.Level, o.Value)).Single());
         }
@@ -127,7 +129,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
             var mail = await AWeaponWaitingInTheParcelBoxAsync();
             var options = World.Freeze<Mock<IDao<EquipmentOptionDto, Guid>>>();
             options.Setup(o => o.Where(It.IsAny<System.Linq.Expressions.Expression<Func<EquipmentOptionDto, bool>>>()))
-                .Returns([new EquipmentOptionDto { Id = Guid.NewGuid(), Type = 3, Level = 2, Value = 40 }]);
+                .Returns(new[] { new EquipmentOptionDto { Id = Guid.NewGuid(), Type = 3, Level = 2, Value = 40 } }.AsAsyncQueryable());
             options.Setup(o => o.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<EquipmentOptionDto>>()))
                 .ThrowsAsync(new TimeoutException());
 

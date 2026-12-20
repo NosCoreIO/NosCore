@@ -35,7 +35,7 @@ namespace NosCore.PacketHandlers.Chat
             }
 
             var character = session.Character;
-            if (!reputationRankingService.IsTopThree(character.CharacterId, character.Reputation, session.Account.Authority))
+            if (!await reputationRankingService.IsTopThreeAsync(character.CharacterId, character.Reputation, session.Account.Authority))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Red, Game18NConstString.OnlyTheTopThreePlayers));
                 return;

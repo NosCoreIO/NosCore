@@ -48,7 +48,6 @@ namespace NosCore.Parser.Parsers
 
         public FluentParserBuilder<QuestDto> BuildParser(string folder)
         {
-            _questRewards ??= questRewardDao.LoadAll().ToDictionary(x => x.QuestRewardId, x => x);
             return FluentParserBuilder<QuestDto>.Create(folder + _fileQuestDat, "END", 0)
                 .Field(x => x.QuestId, chunk => Convert.ToInt16(chunk["VNUM"][0][1]), [("VNUM", 0, 1)], description: "Quest id")
                 .Field(x => x.QuestType, chunk => (QuestType)Enum.Parse(typeof(QuestType), chunk["VNUM"][0][2]),
@@ -110,9 +109,10 @@ namespace NosCore.Parser.Parsers
 
         public async Task ImportQuestsAsync(string folder)
         {
+            _questRewards = (await questRewardDao.LoadAllAsync()).ToDictionary(x => x.QuestRewardId, x => x);
             var parser = BuildParser(folder).Build(loggerFactory, logLanguage);
             var quests = await parser.GetDtosAsync();
-            KeepExistingIds(quests);
+            await KeepExistingIdsAsync(quests);
             SetQuestLines(quests);
             DropUnknownRequirements(quests);
 
@@ -174,13 +174,13 @@ namespace NosCore.Parser.Parsers
 
         // Child rows have no id in the file, so a re-import reuses the stored row with the same
         // content instead of adding a duplicate that character progress would not point to.
-        private void KeepExistingIds(IEnumerable<QuestDto> quests)
+        private async Task KeepExistingIdsAsync(IEnumerable<QuestDto> quests)
         {
-            var links = questQuestRewardDao.LoadAll()
+            var links = (await questQuestRewardDao.LoadAllAsync())
                 .ToDictionary(l => (l.QuestId, l.QuestRewardId), l => l.Id);
-            var cards = questCardRewardDao.LoadAll()
+            var cards = (await questCardRewardDao.LoadAllAsync())
                 .ToDictionary(c => (c.QuestId, c.CardId), c => c.Id);
-            var objectives = questObjectiveDao.LoadAll()
+            var objectives = (await questObjectiveDao.LoadAllAsync())
                 .ToDictionary(o => (o.QuestId, o.FirstData, o.SecondData, o.ThirdData, o.FourthData), o => o.QuestObjectiveId);
 
             foreach (var quest in quests)

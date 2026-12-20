@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
@@ -46,7 +47,7 @@ namespace NosCore.GameObject.Services.FriendService
                     throw new ArgumentException();
                 }
 
-                var relations = characterRelationDao.Where(s => s.CharacterId == characterId)?.ToList() ?? new List<CharacterRelationDto>();
+                var relations = await characterRelationDao.Where(s => s.CharacterId == characterId).ToListAsync();
                 if (relations.Count(s => s.RelationType == CharacterRelationType.Friend) >= MaxFriends)
                 {
                     return LanguageKey.FRIENDLIST_FULL;
@@ -59,9 +60,9 @@ namespace NosCore.GameObject.Services.FriendService
                     return LanguageKey.BLACKLIST_BLOCKED;
                 }
 
-                if (characterRelationDao.Where(s => (s.CharacterId == secondCharacterId) &&
+                if (await characterRelationDao.Where(s => (s.CharacterId == secondCharacterId) &&
                         (s.RelatedCharacterId == characterId) &&
-                        (s.RelationType == CharacterRelationType.Blocked))?.Any() == true)
+                        (s.RelationType == CharacterRelationType.Blocked)).AnyAsync())
                 {
                     return LanguageKey.BLACKLIST_BLOCKED;
                 }
@@ -128,24 +129,23 @@ namespace NosCore.GameObject.Services.FriendService
 
         public async Task<List<CharacterRelationStatus>> GetFriendsAsync(long id)
         {
-            var list = characterRelationDao
-                .Where(s => (s.CharacterId == id) && (s.RelationType != CharacterRelationType.Blocked))?.ToList();
+            var list = await characterRelationDao.Where(s => (s.CharacterId == id) && (s.RelationType != CharacterRelationType.Blocked)).ToListAsync();
             return await pubSubHub.GetRelationStatusesAsync(channelHub, characterDao, list);
         }
 
         public async Task<bool> MarryAsync(long characterId, long spouseId)
         {
             if (characterId == spouseId
-                || characterRelationDao.Where(s => (s.CharacterId == characterId || s.CharacterId == spouseId)
-                    && s.RelationType == CharacterRelationType.Spouse)?.Any() == true)
+                || await characterRelationDao.Where(s => (s.CharacterId == characterId || s.CharacterId == spouseId)
+                    && s.RelationType == CharacterRelationType.Spouse).AnyAsync())
             {
                 return false;
             }
 
-            var relations = characterRelationDao.Where(s =>
+            var relations = (await characterRelationDao.Where(s =>
                 ((s.CharacterId == characterId && s.RelatedCharacterId == spouseId)
                     || (s.CharacterId == spouseId && s.RelatedCharacterId == characterId))
-                && s.RelationType == CharacterRelationType.Friend)?.ToList() ?? [];
+                && s.RelationType == CharacterRelationType.Friend).ToListAsync());
             if (relations.Count != 2)
             {
                 return false;

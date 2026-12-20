@@ -61,8 +61,8 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _gameEvents = World.Freeze<Mock<IGameEventDispatcher>>();
-            var rolls = new Mock<IDao<RollGeneratedItemDto, short>>();
-            rolls.Setup(x => x.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns(() => _contents);
+            var rolls = DaoMock.Create<RollGeneratedItemDto, short>();
+            rolls.Setup(x => x.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns(() => (_contents).AsAsyncQueryable());
             World.Inject(rolls.Object);
             World.ItemList.Add(new ItemDto
             {

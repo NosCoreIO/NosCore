@@ -54,10 +54,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _services = World.Freeze<Mock<INpcServiceCatalog>>();
             _services.Setup(s => s.Offers(It.IsAny<IAliveEntity>(), NpcService.RelictExamination)).Returns(true);
             var rolls = World.Freeze<Mock<IDao<RollGeneratedItemDto, short>>>();
-            rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns(new List<RollGeneratedItemDto>
+            rolls.Setup(r => r.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>())).Returns((new List<RollGeneratedItemDto>
             {
                 new() { RollGeneratedItemId = 1, OriginalItemVNum = UnknownRelict, ItemGeneratedVNum = Reward, ItemGeneratedAmount = 1, Probability = 1 },
-            });
+            }).AsAsyncQueryable());
             _handler = World.Create<RelictExaminationHandler>();
             _session.WithNpcAt(Archaeologist, 1, 1);
         }

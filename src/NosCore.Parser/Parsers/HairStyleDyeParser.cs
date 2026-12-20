@@ -22,7 +22,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertHairStyleDyesAsync()
         {
-            var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).Select(i => i.VNum).ToHashSet();
             var id = 1;
             var rows = HairStyleDyes.All
                 .Where(d => items.Contains(d.Key))

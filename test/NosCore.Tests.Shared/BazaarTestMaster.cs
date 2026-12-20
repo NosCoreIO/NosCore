@@ -36,7 +36,7 @@ namespace NosCore.Tests.Shared
                 NullLogger<Dao<BazaarItem, BazaarItemDto, long>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
             OperationDao = new Dao<BazaarOperation, BazaarOperationDto, Guid>(
                 NullLogger<Dao<BazaarOperation, BazaarOperationDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance);
-            Registry = new BazaarRegistry(BazaarItemDao, ItemInstanceDao, new Mock<IDao<CharacterDto, long>>().Object,
+            Registry = new BazaarRegistry(BazaarItemDao, ItemInstanceDao, DaoMock.Create<CharacterDto, long>().Object,
                 OperationDao);
             Service = new BazaarService(Registry, BazaarItemDao, ItemInstanceDao, OperationDao,
                 new DaoTransactionScope(context), clock, new ItemCatalog(new List<ItemDto>()),

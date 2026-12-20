@@ -180,14 +180,14 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
                     return true;
                 });
 
-            var instances = new Mock<IDao<IItemInstanceDto?, Guid>>();
+            var instances = DaoMock.Create<IItemInstanceDto?, Guid>();
             instances.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .ReturnsAsync((IItemInstanceDto? i) => _instances[i.NotNull().Id] = i.NotNull());
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
 
             return new FamilyWarehouseService(new WarehouseTransferService(World.InventoryService, hub.Object, instances.Object,
-                new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _items, _saves.Object,
+                DaoMock.Create<InventoryItemInstanceDto, Guid>().Object, _items, _saves.Object,
                 World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                 NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration), _log.Object, World.Clock,
                 new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object);
@@ -406,8 +406,8 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         private void RemovedToday(int byThisMember, int byOthers)
         {
             var name = _session.Character.Name;
-            _log.Setup(s => s.GetWarehouseRemovalsSince(FamilyId, It.IsAny<Instant>()))
-                .Returns(Enumerable.Repeat(name, byThisMember).Concat(Enumerable.Repeat("Other", byOthers))
+            _log.Setup(s => s.GetWarehouseRemovalsSinceAsync(FamilyId, It.IsAny<Instant>()))
+                .ReturnsAsync(Enumerable.Repeat(name, byThisMember).Concat(Enumerable.Repeat("Other", byOthers))
                     .Select(s => new FamilyLogDto { FamilyId = FamilyId, FamilyLogType = FamilyLogType.WareHouseRemoved, FirstArgument = s })
                     .ToList());
         }
@@ -472,7 +472,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await Service().WithdrawAsync(_session, 3, 5);
 
-            _log.Verify(s => s.GetWarehouseRemovalsSince(FamilyId, It.Is<Instant>(since =>
+            _log.Verify(s => s.GetWarehouseRemovalsSinceAsync(FamilyId, It.Is<Instant>(since =>
                 since <= now && since > now - Duration.FromDays(1)
                 && since.InZone(zone).TimeOfDay == new LocalTime(5, 0))), Times.Once);
         }
@@ -563,7 +563,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task TheHistoryWindowsUpdateButtonResendsTheHistory()
         {
-            _log.Setup(s => s.GetWarehouseHistory(FamilyId)).Returns(new List<FamilyLogDto>
+            _log.Setup(s => s.GetWarehouseHistoryAsync(FamilyId)).ReturnsAsync(new List<FamilyLogDto>
             {
                 new()
                 {

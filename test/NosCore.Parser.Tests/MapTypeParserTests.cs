@@ -29,11 +29,11 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public async Task Setup()
         {
-            var mapTypes = new Mock<IDao<MapTypeDto, MapTypeType>>();
+            var mapTypes = DaoMock.Create<MapTypeDto, MapTypeType>();
             mapTypes.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MapTypeDto>>()))
                 .Callback<IEnumerable<MapTypeDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);
-            var respawns = new Mock<IDao<RespawnMapTypeDto, RespawnType>>();
+            var respawns = DaoMock.Create<RespawnMapTypeDto, RespawnType>();
             respawns.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<RespawnMapTypeDto>>()))
                 .Callback<IEnumerable<RespawnMapTypeDto>>(rows => _savedRespawns.AddRange(rows))
                 .ReturnsAsync(true);

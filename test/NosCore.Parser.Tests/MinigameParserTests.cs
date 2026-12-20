@@ -9,6 +9,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Enumerations.Miniland;
 using NosCore.Data.StaticEntities;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -28,15 +29,15 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var rewards = new Mock<IDao<MinigameRewardDto, short>>();
-            rewards.Setup(s => s.LoadAll()).Returns(_existingRewards);
+            var rewards = DaoMock.Create<MinigameRewardDto, short>();
+            rewards.Setup(s => s.LoadAllAsync()).ReturnsAsync(_existingRewards);
             rewards.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<short>>()))
                 .Callback<IEnumerable<short>>(ids => _deletedRewards.AddRange(ids))
                 .ReturnsAsync(new List<MinigameRewardDto>());
             rewards.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MinigameRewardDto>>()))
                 .Callback<IEnumerable<MinigameRewardDto>>(rows => _savedRewards.AddRange(rows))
                 .ReturnsAsync(true);
-            var scores = new Mock<IDao<MinigameScoreDto, short>>();
+            var scores = DaoMock.Create<MinigameScoreDto, short>();
             scores.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<MinigameScoreDto>>()))
                 .Callback<IEnumerable<MinigameScoreDto>>(rows => _savedScores.AddRange(rows))
                 .ReturnsAsync(true);

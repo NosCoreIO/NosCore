@@ -27,7 +27,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertShopsAsync(IReadOnlyList<IPacket> packets)
         {
-            var npcIds = mapNpcDao.LoadAll().Select(s => s.MapNpcId).ToHashSet();
+            var npcIds = (await mapNpcDao.LoadAllAsync()).Select(s => s.MapNpcId).ToHashSet();
             var captured = new Dictionary<int, ShopDto>();
             foreach (var packet in packets.OfType<ShopPacket>().Where(s => s.VisualType == VisualType.Npc))
             {
@@ -45,7 +45,7 @@ namespace NosCore.Parser.Parsers
             // A shop stored on a captured NPC that the capture does not show was put there by an
             // earlier import that mixed up NPC ids.
             var capturedNpcs = CaptureSessions.NpcIds(packets);
-            var stored = shopDao.LoadAll().ToList();
+            var stored = await shopDao.LoadAllAsync();
             await CapturedRows.DeleteShopsAsync(shopDao, shopItemDao, shopSkillDao, stored
                 .Where(s => capturedNpcs.Contains(s.MapNpcId) && !captured.ContainsKey(s.MapNpcId))
                 .Select(s => s.ShopId).ToList());

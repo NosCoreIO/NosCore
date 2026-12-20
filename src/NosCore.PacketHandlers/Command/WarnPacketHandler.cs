@@ -27,7 +27,7 @@ namespace NosCore.PacketHandlers.Command
                 warnPacket.Reason ?? string.Empty, session.Character.Name);
             await session.SendPacketAsync(session.Character.GenerateSay(
                 GameLanguageLocalizer[LanguageKey.WARNING_GIVEN, session.Account.Language,
-                    warnPacket.Name ?? string.Empty, PenaltyService.Count(account.AccountId, PenaltyType.Warning)],
+                    warnPacket.Name ?? string.Empty, await PenaltyService.CountAsync(account.AccountId, PenaltyType.Warning)],
                 SayColorType.Yellow));
         }
     }

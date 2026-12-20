@@ -5,6 +5,7 @@
 //
 
 using System;
+using NosCore.Tests.Shared;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -49,9 +50,11 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             System.Linq.Expressions.Expression<Func<CharacterSkillDto, bool>> predicate) =>
             Task.FromResult<CharacterSkillDto?>(Rows.AsQueryable().FirstOrDefault(predicate));
 
-        public IEnumerable<CharacterSkillDto>? Where(
+        public IQueryable<CharacterSkillDto> Where(
             System.Linq.Expressions.Expression<Func<CharacterSkillDto, bool>> predicate) =>
-            Rows.AsQueryable().Where(predicate).ToList();
+            Rows.AsQueryable().Where(predicate).ToList().AsAsyncQueryable();
+
+        public Task<List<CharacterSkillDto>> LoadAllAsync() => Task.FromResult(Rows.ToList());
 
         public Task<CharacterSkillDto?> TryDeleteAsync(Guid key)
         {

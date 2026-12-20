@@ -34,11 +34,11 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var skills = new Mock<IDao<SkillDto, short>>();
-            skills.Setup(s => s.LoadAll()).Returns(_skills);
-            var monsters = new Mock<IDao<NpcMonsterDto, short>>();
-            monsters.Setup(s => s.LoadAll()).Returns(_monsters);
-            var rows = new Mock<IDao<SkillSummonDto, int>>();
+            var skills = DaoMock.Create<SkillDto, short>();
+            skills.Setup(s => s.LoadAllAsync()).ReturnsAsync(_skills);
+            var monsters = DaoMock.Create<NpcMonsterDto, short>();
+            monsters.Setup(s => s.LoadAllAsync()).ReturnsAsync(_monsters);
+            var rows = DaoMock.Create<SkillSummonDto, int>();
             rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<SkillSummonDto>>()))
                 .Callback<IEnumerable<SkillSummonDto>>(r =>
                 {
@@ -47,7 +47,7 @@ namespace NosCore.Parser.Tests
                     _saved.AddRange(written);
                 })
                 .ReturnsAsync(true);
-            rows.Setup(s => s.LoadAll()).Returns(_saved);
+            rows.Setup(s => s.LoadAllAsync()).ReturnsAsync(_saved);
             rows.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
                 .ReturnsAsync((IEnumerable<int> ids) =>
                 {

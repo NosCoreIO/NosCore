@@ -16,6 +16,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Parser.Parsers;
 using NosCore.Shared.Enumerations;
+using NosCore.Tests.Shared;
 
 namespace NosCore.Parser.Tests
 {
@@ -29,7 +30,7 @@ namespace NosCore.Parser.Tests
         public void Setup()
         {
             _accounts = [];
-            var accountDao = new Mock<IDao<AccountDto, long>>();
+            var accountDao = DaoMock.Create<AccountDto, long>();
             accountDao.Setup(x => x.FirstOrDefaultAsync(It.IsAny<Expression<Func<AccountDto, bool>>>()))
                 .ReturnsAsync((Expression<Func<AccountDto, bool>> predicate) => _accounts.FirstOrDefault(predicate.Compile()));
             accountDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<AccountDto>()))

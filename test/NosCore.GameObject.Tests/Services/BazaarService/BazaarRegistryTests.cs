@@ -10,6 +10,7 @@ using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
 using NosCore.Data.WebApi;
 using NosCore.GameObject.Services.BazaarService;
+using NosCore.Tests.Shared;
 using SpecLight;
 using System;
 using System.Collections.Generic;
@@ -41,18 +42,18 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         [TestInitialize]
         public void Setup()
         {
-            MockBazaarItemDao = new Mock<IDao<BazaarItemDto, long>>();
-            MockItemInstanceDao = new Mock<IDao<IItemInstanceDto?, Guid>>();
-            MockCharacterDao = new Mock<IDao<CharacterDto, long>>();
+            MockBazaarItemDao = DaoMock.Create<BazaarItemDto, long>();
+            MockItemInstanceDao = DaoMock.Create<IItemInstanceDto?, Guid>();
+            MockCharacterDao = DaoMock.Create<CharacterDto, long>();
 
-            MockBazaarItemDao.Setup(d => d.LoadAll()).Returns(new List<BazaarItemDto>());
+            MockBazaarItemDao.Setup(d => d.LoadAllAsync()).ReturnsAsync(new List<BazaarItemDto>());
             MockItemInstanceDao.Setup(d => d.Where(It.IsAny<System.Linq.Expressions.Expression<Func<IItemInstanceDto?, bool>>>()))
-                .Returns(new List<IItemInstanceDto?>());
+                .Returns((new List<IItemInstanceDto?>()).AsAsyncQueryable());
             MockCharacterDao.Setup(d => d.Where(It.IsAny<System.Linq.Expressions.Expression<Func<CharacterDto, bool>>>()))
-                .Returns(new List<CharacterDto>());
+                .Returns((new List<CharacterDto>()).AsAsyncQueryable());
 
             Registry = new BazaarRegistry(MockBazaarItemDao.Object, MockItemInstanceDao.Object, MockCharacterDao.Object,
-                new Mock<IDao<BazaarOperationDto, Guid>>().Object);
+                DaoMock.Create<BazaarOperationDto, Guid>().Object);
         }
 
         [TestMethod]

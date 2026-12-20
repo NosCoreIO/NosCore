@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NosCore.Core.Concurrency;
 using NosCore.Dao;
@@ -86,13 +87,13 @@ namespace NosCore.GameObject.Services.WarehouseService
             WarehouseType warehouseType, byte? slot)
         {
             var result = new List<(WarehouseItemDto, IItemInstanceDto)>();
-            var warehouseIds = warehouseDao.Where(OwnedBy(ownerId, warehouseType))?.Select(w => w.Id).ToList();
+            var warehouseIds = await warehouseDao.Where(OwnedBy(ownerId, warehouseType)).Select(w => w.Id).ToListAsync();
             if (warehouseIds == null || warehouseIds.Count == 0)
             {
                 return result;
             }
 
-            foreach (var warehouseItem in warehouseItemDao.Where(wi => warehouseIds.Contains(wi.WarehouseId)) ?? [])
+            foreach (var warehouseItem in (await warehouseItemDao.Where(wi => warehouseIds.Contains(wi.WarehouseId)).ToListAsync()))
             {
                 if (slot.HasValue && warehouseItem.Slot != slot.Value)
                 {
@@ -155,7 +156,7 @@ namespace NosCore.GameObject.Services.WarehouseService
             // Once its slot row is gone, an instance or an empty warehouse left behind is unreachable.
             _ = await itemInstanceDao.TryDeleteAsync(item.ItemInstanceId);
 
-            var remainingItemsInWarehouse = warehouseItemDao.Where(wi => wi.WarehouseId == item.WarehouseId)?.Any() ?? false;
+            var remainingItemsInWarehouse = await warehouseItemDao.Where(wi => wi.WarehouseId == item.WarehouseId).AnyAsync();
             if (!remainingItemsInWarehouse)
             {
                 _ = await warehouseDao.TryDeleteAsync(item.WarehouseId);

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -44,7 +45,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
             await new Spec("Clearing a time-space records it for the character, in memory and in the database")
                 .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
                 .Then(TheCharacterShouldHaveCompleted_, new short[] { 6 })
-                .And(TheDatabaseShouldHold_, new short[] { 6 })
+                .AndAsync(TheDatabaseShouldHold_Async, new short[] { 6 })
                 .ExecuteAsync();
         }
 
@@ -54,7 +55,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
             await new Spec("A time-space cleared twice is recorded once")
                 .GivenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
                 .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
-                .Then(TheDatabaseShouldHold_, new short[] { 6 })
+                .ThenAsync(TheDatabaseShouldHold_Async, new short[] { 6 })
                 .ExecuteAsync();
         }
 
@@ -65,7 +66,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
                 .GivenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)5)
                 .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.TimeSpace, (short)6)
                 .Then(TheCharacterShouldHaveCompleted_, new short[] { 5, 6 })
-                .And(TheDatabaseShouldHold_, new short[] { 5, 6 })
+                .AndAsync(TheDatabaseShouldHold_Async, new short[] { 5, 6 })
                 .ExecuteAsync();
         }
 
@@ -75,7 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
             await new Spec("Winning a raid records no time-space")
                 .WhenAsync(The_Of_Succeeds, ScriptedInstanceType.Raid, (short)6)
                 .Then(TheCharacterShouldHaveCompleted_, new short[0])
-                .And(TheDatabaseShouldHold_, new short[0])
+                .AndAsync(TheDatabaseShouldHold_Async, new short[0])
                 .ExecuteAsync();
         }
 
@@ -194,10 +195,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.TimeSpace
         private void TheCharacterShouldHaveCompleted_(short[] ids) =>
             CollectionAssert.AreEquivalent(ids, _session.Character.CompletedTimeSpaces?.ToArray() ?? []);
 
-        private void TheDatabaseShouldHold_(short[] ids)
+        private async Task TheDatabaseShouldHold_Async(short[] ids)
         {
             var characterId = _session.Character.CharacterId;
-            var stored = World.CompletedTimeSpaceDao.Where(s => s.CharacterId == characterId)?.Select(s => s.TimeSpaceId).ToArray() ?? [];
+            var stored = (await World.CompletedTimeSpaceDao.Where(s => s.CharacterId == characterId).ToListAsync()).Select(s => s.TimeSpaceId).ToArray();
             CollectionAssert.AreEquivalent(ids, stored);
         }
     }

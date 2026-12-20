@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -605,7 +606,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                 .And(TheMainPocketIsFull)
                 .WhenAsync(SelectingGift_, 1)
                 .Then(RewardsShouldBeGranted_, 1)
-                .And(TheRewardShouldGoToTheParcelBox)
+                .AndAsync(TheRewardShouldGoToTheParcelBoxAsync)
                 .ExecuteAsync();
         }
 
@@ -747,15 +748,18 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         private void NothingShouldGoToTheParcelBox() =>
             _mailHub.Verify(s => s.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
 
-        private void TheRewardShouldGoToTheParcelBox()
+        private async Task TheRewardShouldGoToTheParcelBoxAsync()
         {
             var characterId = _session.Character.CharacterId;
-            _mailHub.Verify(s => s.SendMailAsync(It.Is<MailRequest>(r =>
-                r.Mail.ReceiverId == characterId && IsStored(r.Mail.ItemInstanceId, 1269, 2))), Times.Once);
+            var mail = _mailHub.Invocations
+                .Where(i => i.Method.Name == nameof(IMailHub.SendMailAsync))
+                .Select(i => i.Arguments[0]).OfType<MailRequest>()
+                .Single(r => r.Mail.ReceiverId == characterId);
+            Assert.IsTrue(await IsStoredAsync(mail.Mail.ItemInstanceId, 1269, 2));
         }
 
-        private bool IsStored(Guid? itemInstanceId, short vnum, short amount) =>
-            World.ItemInstanceDao.Where(i => i.Id == itemInstanceId)?.SingleOrDefault() is { } item
+        private async Task<bool> IsStoredAsync(Guid? itemInstanceId, short vnum, short amount) =>
+            (await World.ItemInstanceDao.Where(i => i.Id == itemInstanceId).ToListAsync()).SingleOrDefault() is { } item
             && item.ItemVNum == vnum && item.Amount == amount;
 
         private void TheMainPocketIsFull()

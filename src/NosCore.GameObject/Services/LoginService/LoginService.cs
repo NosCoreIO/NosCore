@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Services.AuthService;
 using Microsoft.Extensions.Options;
 using NosCore.Core;
@@ -168,7 +169,7 @@ namespace NosCore.GameObject.Services.LoginService
                             }
                         }
 
-                        var characterCounts = (characterDao.Where(o => o.AccountId == acc.AccountId && o.State == CharacterState.Active) ?? [])
+                        var characterCounts = (await characterDao.Where(o => o.AccountId == acc.AccountId && o.State == CharacterState.Active).ToListAsync())
                             .GroupBy(o => o.ServerId)
                             .ToDictionary(g => g.Key, g => g.Count());
                         var listed = servers.Select(s => s.ServerId).Distinct()

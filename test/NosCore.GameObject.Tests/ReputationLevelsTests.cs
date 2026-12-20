@@ -11,6 +11,7 @@ using NosCore.GameObject.Services.CharacterRankingService;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Tests
 {
@@ -183,7 +184,7 @@ namespace NosCore.GameObject.Tests
 
         private sealed class FixedRankings(int places) : ICharacterRankingService
         {
-            public CharacterRankings GetRankings() => new([], [], []);
+            public Task<CharacterRankings> GetRankingsAsync() => Task.FromResult(new CharacterRankings([], [], []));
 
             public int? GetReputationPlace(long characterId) =>
                 characterId >= 1 && characterId <= places ? (int)characterId : null;

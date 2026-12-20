@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
             await AddAsync("Bob", compliment: 9, reputation: 50, points: 10);
             await AddAsync("Cid", compliment: 1, reputation: 900, points: 20);
 
-            var rankings = _service.GetRankings();
+            var rankings = await _service.GetRankingsAsync();
 
             CollectionAssert.AreEqual(new[] { "Bob", "Ann", "Cid" }, rankings.Popularity.Select(c => c.Name).ToArray());
             CollectionAssert.AreEqual(new[] { "Cid", "Ann", "Bob" }, rankings.Reputation.Select(c => c.Name).ToArray());
@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         {
             var id = await AddAsync("Ann", reputation: 100, level: 88, heroLevel: 12);
 
-            var entry = _service.GetRankings().Reputation.Single();
+            var entry = (await _service.GetRankingsAsync()).Reputation.Single();
 
             Assert.AreEqual(id, entry.CharacterId);
             Assert.AreEqual(88, entry.Level);
@@ -67,7 +67,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         {
             await AddAsync("Ann", compliment: 0, reputation: 100, points: 0);
 
-            var rankings = _service.GetRankings();
+            var rankings = await _service.GetRankingsAsync();
 
             Assert.AreEqual(0, rankings.Popularity.Count);
             Assert.AreEqual(1, rankings.Reputation.Count);
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
             await AddAsync("Deleted", reputation: 1000, state: CharacterState.Inactive);
             await AddAsync("Elsewhere", reputation: 1000, otherServer: true);
 
-            CollectionAssert.AreEqual(new[] { "Player" }, _service.GetRankings().Reputation.Select(c => c.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "Player" }, (await _service.GetRankingsAsync()).Reputation.Select(c => c.Name).ToArray());
         }
 
         [TestMethod]
@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
                 await AddAsync("C" + i, compliment: (short)i, reputation: i, points: i);
             }
 
-            var rankings = _service.GetRankings();
+            var rankings = await _service.GetRankingsAsync();
 
             Assert.AreEqual(RankingService.PopularityPlaces, rankings.Popularity.Count);
             Assert.AreEqual(RankingService.ReputationPlaces, rankings.Reputation.Count);
@@ -106,14 +106,14 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         public async Task TheListsChangeOnceADay()
         {
             await AddAsync("Ann", reputation: 100);
-            Assert.AreEqual(1, _service.GetRankings().Reputation.Count);
+            Assert.AreEqual(1, (await _service.GetRankingsAsync()).Reputation.Count);
 
             await AddAsync("Bob", reputation: 200);
             World.Clock.Advance(Duration.FromHours(1));
-            Assert.AreEqual(1, _service.GetRankings().Reputation.Count, "an hour later the list is the one built that day");
+            Assert.AreEqual(1, (await _service.GetRankingsAsync()).Reputation.Count, "an hour later the list is the one built that day");
 
             World.Clock.Advance(Duration.FromHours(24));
-            CollectionAssert.AreEqual(new[] { "Bob", "Ann" }, _service.GetRankings().Reputation.Select(c => c.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "Bob", "Ann" }, (await _service.GetRankingsAsync()).Reputation.Select(c => c.Name).ToArray());
         }
 
         [TestMethod]
@@ -123,7 +123,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
             await AddAsync("Ann", points: 30, lastAct4Reset: Instant.FromUtc(2026, 11, 20, 12, 0));
             await AddAsync("Bob", points: 10, lastAct4Reset: Instant.FromUtc(2026, 12, 1, 0, 0));
 
-            CollectionAssert.AreEqual(new[] { "Bob" }, _service.GetRankings().CombatPoints.Select(c => c.Name).ToArray());
+            CollectionAssert.AreEqual(new[] { "Bob" }, (await _service.GetRankingsAsync()).CombatPoints.Select(c => c.Name).ToArray());
         }
 
         [TestMethod]
@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Services.CharacterRankingService
         {
             await AddAsync("Ann", compliment: 5, reputation: 100, points: 30, level: 40, heroLevel: 3);
 
-            var rankings = _service.GetRankings();
+            var rankings = await _service.GetRankingsAsync();
             var popularity = rankings.GeneratePopularityList().SubPackets.NotNull().Single().NotNull();
             var reputation = rankings.GenerateReputationList().SubPackets.NotNull().Single().NotNull();
             var points = rankings.GenerateCombatPointsList().SubPackets.NotNull().Single().NotNull();

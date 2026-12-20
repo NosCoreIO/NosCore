@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -57,7 +58,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var drawn = Draw(refiner.ItemInstance.ItemVNum);
+            var drawn = await DrawAsync(refiner.ItemInstance.ItemVNum);
             if (drawn.Count == 0)
             {
                 return;
@@ -109,8 +110,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
         }
 
-        private List<RollGeneratedItemDto> Draw(short refinerVNum) =>
-            (rollGeneratedItemDao.Where(r => r.OriginalItemVNum == refinerVNum && r.Probability > 0) ?? [])
+        private async Task<List<RollGeneratedItemDto>> DrawAsync(short refinerVNum) =>
+            (await rollGeneratedItemDao.Where(r => r.OriginalItemVNum == refinerVNum && r.Probability > 0).ToListAsync())
                 .GroupBy(r => r.RollGroup)
                 .OrderBy(g => g.Key)
                 .Select(g => Pick(g.OrderBy(r => r.RollGeneratedItemId).ToList()))

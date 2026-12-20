@@ -40,15 +40,15 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            var items = new Mock<IDao<ItemDto, short>>();
-            items.Setup(s => s.LoadAll()).Returns(_items);
-            var monsters = new Mock<IDao<NpcMonsterDto, short>>();
-            monsters.Setup(s => s.LoadAll()).Returns(_monsters);
-            var rows = new Mock<IDao<CostumeMorphDto, int>>();
+            var items = DaoMock.Create<ItemDto, short>();
+            items.Setup(s => s.LoadAllAsync()).ReturnsAsync(_items);
+            var monsters = DaoMock.Create<NpcMonsterDto, short>();
+            monsters.Setup(s => s.LoadAllAsync()).ReturnsAsync(_monsters);
+            var rows = DaoMock.Create<CostumeMorphDto, int>();
             rows.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<CostumeMorphDto>>()))
                 .Callback<IEnumerable<CostumeMorphDto>>(r => _saved.AddRange(r))
                 .ReturnsAsync(true);
-            rows.Setup(s => s.LoadAll()).Returns(_stored);
+            rows.Setup(s => s.LoadAllAsync()).ReturnsAsync(_stored);
             rows.Setup(s => s.TryDeleteAsync(It.IsAny<IEnumerable<int>>()))
                 .Callback<IEnumerable<int>>(ids => _deleted.AddRange(ids))
                 .ReturnsAsync(new List<CostumeMorphDto>());

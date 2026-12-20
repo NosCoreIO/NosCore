@@ -52,7 +52,7 @@ public static class BazaarHubOperations
     public static async Task<bool> CarryOptionsAsync(IShellOptionService shellOptionService,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao, IItemInstanceDto item, Guid fromInstanceId)
     {
-        if (item is not WearableInstance)
+        if (item is not WearableInstance wearable)
         {
             return true;
         }
@@ -60,6 +60,7 @@ public static class BazaarHubOperations
         if ((await itemInstanceDao.TryInsertOrUpdateAsync(item) != null)
             && await shellOptionService.CopyAsync(fromInstanceId, item.Id))
         {
+            await shellOptionService.ReloadAsync(wearable);
             return true;
         }
 

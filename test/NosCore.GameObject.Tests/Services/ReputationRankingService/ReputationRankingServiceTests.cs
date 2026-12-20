@@ -39,7 +39,7 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
         {
             await new Spec("Player with two rivals ahead is top three")
                 .GivenAsync(TwoPlayersHaveMoreReputation)
-                .When(CheckingTheSender)
+                .WhenAsync(CheckingTheSenderAsync)
                 .Then(SenderShouldBeTopThree)
                 .ExecuteAsync();
         }
@@ -49,7 +49,7 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
         {
             await new Spec("Player with three rivals ahead is not top three")
                 .GivenAsync(ThreePlayersHaveMoreReputation)
-                .When(CheckingTheSender)
+                .WhenAsync(CheckingTheSenderAsync)
                 .Then(SenderShouldNotBeTopThree)
                 .ExecuteAsync();
         }
@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
             await new Spec("Staff ahead do not take places")
                 .GivenAsync(TwoPlayersHaveMoreReputation)
                 .AndAsync(AGameMasterHasMoreReputation)
-                .When(CheckingTheSender)
+                .WhenAsync(CheckingTheSenderAsync)
                 .Then(SenderShouldBeTopThree)
                 .ExecuteAsync();
         }
@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
             await new Spec("Deleted characters do not take places")
                 .GivenAsync(TwoPlayersHaveMoreReputation)
                 .AndAsync(ADeletedCharacterHasMoreReputation)
-                .When(CheckingTheSender)
+                .WhenAsync(CheckingTheSenderAsync)
                 .Then(SenderShouldBeTopThree)
                 .ExecuteAsync();
         }
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
         public async Task StaffAreNeverRanked()
         {
             await new Spec("Staff are never ranked")
-                .When(CheckingAGameMaster)
+                .WhenAsync(CheckingAGameMasterAsync)
                 .Then(SenderShouldNotBeTopThree)
                 .ExecuteAsync();
         }
@@ -90,9 +90,9 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
         {
             await new Spec("Repeated checks reuse the ranking")
                 .GivenAsync(TwoPlayersHaveMoreReputation)
-                .And(CheckingTheSender)
+                .AndAsync(CheckingTheSenderAsync)
                 .AndAsync(AThirdPlayerOvertakesTheSender)
-                .When(CheckingTheSender)
+                .WhenAsync(CheckingTheSenderAsync)
                 .Then(SenderShouldBeTopThree)
                 .ExecuteAsync();
         }
@@ -102,10 +102,10 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
         {
             await new Spec("The ranking is refreshed once its interval has passed")
                 .GivenAsync(TwoPlayersHaveMoreReputation)
-                .And(CheckingTheSender)
+                .AndAsync(CheckingTheSenderAsync)
                 .AndAsync(AThirdPlayerOvertakesTheSender)
                 .And(TheRefreshIntervalPasses)
-                .When(CheckingTheSender)
+                .WhenAsync(CheckingTheSenderAsync)
                 .Then(SenderShouldNotBeTopThree)
                 .ExecuteAsync();
         }
@@ -134,11 +134,11 @@ namespace NosCore.GameObject.Tests.Services.ReputationRankingService
         private Task ADeletedCharacterHasMoreReputation() =>
             AddCharacterAsync(AuthorityType.User, SenderReputation * 10, CharacterState.Inactive);
 
-        private void CheckingTheSender() =>
-            Result = Service.IsTopThree(SenderId, SenderReputation, AuthorityType.User);
+        private async Task CheckingTheSenderAsync() =>
+            Result = await Service.IsTopThreeAsync(SenderId, SenderReputation, AuthorityType.User);
 
-        private void CheckingAGameMaster() =>
-            Result = Service.IsTopThree(SenderId, SenderReputation, AuthorityType.GameMaster);
+        private async Task CheckingAGameMasterAsync() =>
+            Result = await Service.IsTopThreeAsync(SenderId, SenderReputation, AuthorityType.GameMaster);
 
         private void SenderShouldBeTopThree() => Assert.IsTrue(Result);
 

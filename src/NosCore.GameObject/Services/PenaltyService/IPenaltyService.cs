@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Services.PenaltyService
         bool MayPunish(AccountDto moderator, AccountDto target);
 
         // Every penalty of that type the account was ever given, finished ones included.
-        int Count(long accountId, PenaltyType penalty);
+        Task<int> CountAsync(long accountId, PenaltyType penalty);
 
         Task GiveAsync(long accountId, PenaltyType penalty, Instant end, string reason, string adminName);
 

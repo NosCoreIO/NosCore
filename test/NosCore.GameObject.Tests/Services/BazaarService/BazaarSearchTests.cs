@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using NosCore.GameObject.Services.ItemGenerationService;
+using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Services.BazaarService
 {
@@ -69,8 +70,8 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
 
             var registry = new Mock<GameObject.Services.BazaarService.IBazaarRegistry>();
             registry.Setup(s => s.GetAll()).Returns(_links);
-            _service = new GameObject.Services.BazaarService.BazaarService(registry.Object, new Mock<IDao<BazaarItemDto, long>>().Object,
-                new Mock<IDao<IItemInstanceDto?, Guid>>().Object, new Mock<IDao<BazaarOperationDto, Guid>>().Object,
+            _service = new GameObject.Services.BazaarService.BazaarService(registry.Object, DaoMock.Create<BazaarItemDto, long>().Object,
+                DaoMock.Create<IItemInstanceDto?, Guid>().Object, DaoMock.Create<BazaarOperationDto, Guid>().Object,
                 new Mock<IDaoTransactionScope>().Object, new Mock<IClock>().Object, new ItemCatalog(_items),
                 new NosCore.Algorithm.BazaarFeeService.BazaarFeeService());
         }

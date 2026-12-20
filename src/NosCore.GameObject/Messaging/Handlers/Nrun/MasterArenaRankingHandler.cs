@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
         public bool RequiresNpc => true;
 
-        public Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
-            session.SendPacketAsync(rankingService.GetRanking());
+        public async Task HandleAsync(ClientSession session, IAliveEntity? target, NrunPacket packet) =>
+            await session.SendPacketAsync(await rankingService.GetRankingAsync());
     }
 }

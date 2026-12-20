@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Database.Mapping;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
@@ -160,13 +161,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task AFailedSaveIsReported()
         {
-            var familyCharacterDao = new Mock<IDao<FamilyCharacterDto, long>>();
+            var familyCharacterDao = DaoMock.Create<FamilyCharacterDto, long>();
             familyCharacterDao.Setup(s => s.Where(It.IsAny<System.Linq.Expressions.Expression<System.Func<FamilyCharacterDto, bool>>>()))
-                .Returns(new[]
+                .Returns((new List<FamilyCharacterDto>
                 {
                     new FamilyCharacterDto { CharacterId = HeadId, FamilyId = _familyId, Authority = FamilyAuthority.Head },
                     new FamilyCharacterDto { CharacterId = DeputyId, FamilyId = _familyId, Authority = FamilyAuthority.Assistant }
-                });
+                }).AsAsyncQueryable());
 #nullable disable
             familyCharacterDao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<FamilyCharacterDto>()))
                 .Returns(Task.FromResult<FamilyCharacterDto>(null));
@@ -370,7 +371,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             var familyId = await _service.CreateAsync("Founders", 50, 10, [11, 12]);
 
             Assert.IsNotNull(familyId);
-            var members = _familyCharacterDao.Where(s => s.FamilyId == familyId).NotNull().ToList();
+            var members = (await _familyCharacterDao.Where(s => s.FamilyId == familyId).ToListAsync()).NotNull().ToList();
             Assert.AreEqual(3, members.Count);
             Assert.AreEqual(FamilyAuthority.Head, members.Single(s => s.CharacterId == 10).Authority);
             Assert.IsTrue(members.Where(s => s.CharacterId != 10).All(s => s.Authority == FamilyAuthority.Assistant));

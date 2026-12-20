@@ -53,9 +53,9 @@ namespace NosCore.PacketHandlers.Tests.Inventory
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             ItemProvider = World.GenerateItemProvider();
-            var rollDao = new Mock<IDao<RollGeneratedItemDto, short>>();
+            var rollDao = DaoMock.Create<RollGeneratedItemDto, short>();
             rollDao.Setup(x => x.Where(It.IsAny<Expression<Func<RollGeneratedItemDto, bool>>>()))
-                .Returns(new List<RollGeneratedItemDto>
+                .Returns((new List<RollGeneratedItemDto>
                 {
                     new()
                     {
@@ -64,7 +64,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                         ItemGeneratedAmount = 1,
                         Probability = 100,
                     },
-                });
+                }).AsAsyncQueryable());
             World.Inject(rollDao.Object);
             var boxHandler = World.Create<BoxEffectHandler>();
             GameEvents = new InlineGameEvents<ItemUsedEvent>(evt =>

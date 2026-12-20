@@ -34,7 +34,7 @@ namespace NosCore.Parser.Tests
         {
             _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_folder);
-            var dao = new Mock<IDao<FamilyQuestDto, short>>();
+            var dao = DaoMock.Create<FamilyQuestDto, short>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<FamilyQuestDto>>()))
                 .Callback<IEnumerable<FamilyQuestDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);

@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.GameObject.Mapping;
 using NodaTime;
 using NosCore.Dao.Interfaces;
@@ -49,15 +50,15 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             MapTickFactory ticks)
         : IMapInstanceGeneratorService
     {
-        public Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true)
+        public async Task AddMapInstanceAsync(MapInstance mapInstance, bool withMapPortals = true)
         {
             mapInstanceRegistry.Register(mapInstance.MapInstanceId, mapInstance);
             if (!withMapPortals)
             {
-                return Task.CompletedTask;
+                return;
             }
 
-            return LoadPortalsAsync(mapInstance, portalDao.Where(s => s.SourceMapId == mapInstance.Map.MapId)?.ToList() ?? new List<PortalDto>());
+            await LoadPortalsAsync(mapInstance, await portalDao.Where(s => s.SourceMapId == mapInstance.Map.MapId).ToListAsync());
         }
 
         public async Task RemoveMapAsync(Guid mapInstanceId)
@@ -74,10 +75,10 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
         public async Task InitializeAsync()
         {
             _logger.LogInformation(logLanguage[LogLanguageKey.LOADING_MAPINSTANCES]);
-            var monsters = mapMonsters.LoadAll().GroupBy(u => u.MapId)
+            var monsters = (await mapMonsters.LoadAllAsync()).GroupBy(u => u.MapId)
                 .ToDictionary(group => group.Key, group => group.ToList());
 
-            var npcs = mapNpcs.LoadAll().GroupBy(u => u.MapId)
+            var npcs = (await mapNpcs.LoadAllAsync()).GroupBy(u => u.MapId)
                 .ToDictionary(group => group.Key, group => group.ToList());
 
             var recipeItems = recipeItemDtos.GroupBy(s => s.RecipeId).ToDictionary(s => s.Key, s => s.ToList());
@@ -101,7 +102,8 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                 shopSkills.Add(shopSkill);
             }
 
-            var portals = portalDao.LoadAll().GroupBy(s => s.SourceMapId).ToDictionary(x => x.Key, x => x.ToList());
+            var shopItemsByShop = (shopItems == null ? [] : await shopItems.LoadAllAsync()).ToLookup(si => si.ShopId);
+            var portals = (await portalDao.LoadAllAsync()).GroupBy(s => s.SourceMapId).ToDictionary(x => x.Key, x => x.ToList());
 
             var mapsdic = maps.ToDictionary(x => x.MapId, x => Guid.NewGuid());
             var act4Maps = mapTypeMaps.Where(m => m.MapTypeId is MapTypeType.Act4 or MapTypeType.Act42)
@@ -147,7 +149,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
                             if (shopsOfNpc.Count > 0)
                             {
                                 var shopIds = shopsOfNpc.Select(sh => sh.ShopId).ToHashSet();
-                                dtoShopItems = shopItems?.Where(si => shopIds.Contains(si.ShopId))?.ToList() ?? new List<ShopItemDto>();
+                                dtoShopItems = shopIds.SelectMany(id => shopItemsByShop[id]).ToList();
                                 dialog = npcTalks.Find(o => o.DialogId == s.Dialog);
                             }
                             bundle.Value.InitializeShop(shopsOfNpc, dialog, dtoShopItems, itemProvider, shopSkills);

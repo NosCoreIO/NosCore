@@ -31,8 +31,8 @@ namespace NosCore.Parser.Parsers
         {
             short map = 0;
             var monsters = new List<MapMonsterDto>();
-            var stored = mapMonsterDao.LoadAll().ToDictionary(s => s.MapMonsterId);
-            var npcMonsterdb = npcMonsterDao.LoadAll().ToDictionary(n => n.NpcMonsterVNum);
+            var stored = (await mapMonsterDao.LoadAllAsync()).ToDictionary(s => s.MapMonsterId);
+            var npcMonsterdb = (await npcMonsterDao.LoadAllAsync()).ToDictionary(n => n.NpcMonsterVNum);
 
             foreach (var packet in packets)
             {

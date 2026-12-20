@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             await new Spec("Buying equipment keeps its options")
                 .GivenAsync(TheOwnerOpensAShopWithAWeaponWithAnOptionOfValue_, 7)
                 .WhenAsync(TheBuyerBuysTheWeapon)
-                .Then(TheBuyersWeaponShouldHaveAnOptionOfValue_, 7)
+                .ThenAsync(TheBuyersWeaponShouldHaveAnOptionOfValue_Async, 7)
                 .ExecuteAsync();
         }
 
@@ -378,11 +378,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private void TheBuyerShouldHoldNoWeapon() =>
             Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == WeaponVNum));
 
-        private void TheBuyersWeaponShouldHaveAnOptionOfValue_(int value)
+        private async Task TheBuyersWeaponShouldHaveAnOptionOfValue_Async(int value)
         {
             var weapon = _buyer.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == WeaponVNum);
             Assert.AreNotEqual(_weaponId, weapon.ItemInstanceId);
-            Assert.AreEqual(value, _options.Load(weapon.ItemInstanceId).Single().Value);
+            Assert.AreEqual(value, (await _options.LoadAsync(weapon.ItemInstanceId)).Single().Value);
         }
 
         private Task TheOwnerOpensTheShop() =>

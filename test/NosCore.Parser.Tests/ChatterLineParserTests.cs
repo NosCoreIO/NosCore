@@ -27,7 +27,7 @@ namespace NosCore.Parser.Tests
         public async Task EveryGroupLineIsSavedOnceWithItsGroup()
         {
             var saved = new List<ChatterLineDto>();
-            var dao = new Mock<IDao<ChatterLineDto, short>>();
+            var dao = DaoMock.Create<ChatterLineDto, short>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ChatterLineDto>>()))
                 .Callback<IEnumerable<ChatterLineDto>>(rows => saved.AddRange(rows))
                 .ReturnsAsync(true);

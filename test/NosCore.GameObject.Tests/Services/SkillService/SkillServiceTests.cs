@@ -37,7 +37,7 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
 
-            CharacterSkillDao = new Mock<IDao<CharacterSkillDto, Guid>>();
+            CharacterSkillDao = DaoMock.Create<CharacterSkillDto, Guid>();
             Skills = new List<SkillDto>
             {
                 new SkillDto { SkillVNum = 1 },
@@ -91,13 +91,13 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             };
 
             CharacterSkillDao.Setup(s => s.Where(It.IsAny<System.Linq.Expressions.Expression<Func<CharacterSkillDto, bool>>>()))
-                .Returns(characterSkills);
+                .Returns((characterSkills).AsAsyncQueryable());
         }
 
         private void CharacterHasNoSkillsInDatabase()
         {
             CharacterSkillDao.Setup(s => s.Where(It.IsAny<System.Linq.Expressions.Expression<Func<CharacterSkillDto, bool>>>()))
-                .Returns(new List<CharacterSkillDto>());
+                .Returns((new List<CharacterSkillDto>()).AsAsyncQueryable());
         }
 
         private async Task LoadingSkills()

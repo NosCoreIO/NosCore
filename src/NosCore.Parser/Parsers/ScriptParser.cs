@@ -32,7 +32,7 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertScriptsAsync(string folder)
         {
-            var stored = scriptDao.LoadAll().ToDictionary(s => (s.ScriptId, s.ScriptStepId), s => s.Id);
+            var stored = (await scriptDao.LoadAllAsync()).ToDictionary(s => (s.ScriptId, s.ScriptStepId), s => s.Id);
             using var stream = new StreamReader(folder + _fileCardDat, Encoding.Default);
             var scripts = new List<ScriptDto>();
             string? line;
@@ -80,9 +80,9 @@ namespace NosCore.Parser.Parsers
 
         private async Task InsertRunRewardsAsync(List<ScriptDto> scripts)
         {
-            var stored = scriptRunRewardDao.LoadAll().ToDictionary(r => (r.ScriptId, r.Order), r => r.Id);
-            var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();
-            var skills = skillDao.LoadAll().Select(s => s.SkillVNum).ToHashSet();
+            var stored = (await scriptRunRewardDao.LoadAllAsync()).ToDictionary(r => (r.ScriptId, r.Order), r => r.Id);
+            var items = (await itemDao.LoadAllAsync()).Select(i => i.VNum).ToHashSet();
+            var skills = (await skillDao.LoadAllAsync()).Select(s => s.SkillVNum).ToHashSet();
             var rewards = new List<ScriptRunRewardDto>();
             foreach (var step in scripts.Where(s => s.StepType == "run" && s.Argument1 is { } run && ScriptRunRewards.All.ContainsKey(run)))
             {

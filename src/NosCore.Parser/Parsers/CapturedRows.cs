@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using NosCore.Dao;
 using System.Collections.Generic;
 using System.Linq;
@@ -25,8 +26,8 @@ namespace NosCore.Parser.Parsers
                 return;
             }
 
-            await shopItemDao.TryDeleteAsync(shopItemDao.Where(s => shopIds.Contains(s.ShopId))?.Select(s => s.ShopItemId).ToList() ?? []).OrThrowAsync();
-            await shopSkillDao.TryDeleteAsync(shopSkillDao.Where(s => shopIds.Contains(s.ShopId))?.Select(s => s.ShopSkillId).ToList() ?? []).OrThrowAsync();
+            await shopItemDao.TryDeleteAsync(await shopItemDao.Where(s => shopIds.Contains(s.ShopId)).Select(s => s.ShopItemId).ToListAsync()).OrThrowAsync();
+            await shopSkillDao.TryDeleteAsync(await shopSkillDao.Where(s => shopIds.Contains(s.ShopId)).Select(s => s.ShopSkillId).ToListAsync()).OrThrowAsync();
             await shopDao.TryDeleteAsync(shopIds).OrThrowAsync();
         }
 
@@ -38,7 +39,7 @@ namespace NosCore.Parser.Parsers
                 return;
             }
 
-            await recipeItemDao.TryDeleteAsync(recipeItemDao.Where(s => recipeIds.Contains(s.RecipeId))?.Select(s => s.RecipeItemId).ToList() ?? []).OrThrowAsync();
+            await recipeItemDao.TryDeleteAsync(await recipeItemDao.Where(s => recipeIds.Contains(s.RecipeId)).Select(s => s.RecipeItemId).ToListAsync()).OrThrowAsync();
             await recipeDao.TryDeleteAsync(recipeIds).OrThrowAsync();
         }
     }

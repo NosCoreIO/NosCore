@@ -26,8 +26,8 @@ namespace NosCore.Parser.Parsers
 
         public async Task InsertCostumeMorphsAsync()
         {
-            var items = itemDao.LoadAll().Select(i => i.VNum).ToHashSet();
-            var monsters = npcMonsterDao.LoadAll().Select(m => m.NpcMonsterVNum).ToHashSet();
+            var items = (await itemDao.LoadAllAsync()).Select(i => i.VNum).ToHashSet();
+            var monsters = (await npcMonsterDao.LoadAllAsync()).Select(m => m.NpcMonsterVNum).ToHashSet();
             var id = 1;
             var rows = CostumeScrolls.All
                 .Where(s => items.Contains(s.Key))

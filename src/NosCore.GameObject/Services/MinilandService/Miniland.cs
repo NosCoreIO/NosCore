@@ -5,9 +5,11 @@
 //
 
 using NosCore.Data.Dto;
+using NosCore.Data.StaticEntities;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Miniland;
 using System;
+using System.Collections.Generic;
 
 namespace NosCore.GameObject.Services.MinilandService
 {
@@ -16,6 +18,9 @@ namespace NosCore.GameObject.Services.MinilandService
         public Guid MapInstanceId { get; set; }
 
         public string? CharacterName { get; set; }
+
+        // The world maps' doors into the miniland.
+        public IReadOnlyList<PortalDto> Entrances { get; set; } = [];
 
         public MlInfoBrPacket GenerateMlinfobr()
         {

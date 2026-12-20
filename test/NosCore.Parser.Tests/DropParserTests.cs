@@ -32,7 +32,7 @@ namespace NosCore.Parser.Tests
         [TestInitialize]
         public void Setup()
         {
-            _dropDaoMock = new Mock<IDao<DropDto, short>>();
+            _dropDaoMock = DaoMock.Create<DropDto, short>();
             _savedDrops = [];
             _dropDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<DropDto>>()))

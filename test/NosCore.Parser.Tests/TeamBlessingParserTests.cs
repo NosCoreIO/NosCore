@@ -49,15 +49,15 @@ namespace NosCore.Parser.Tests
         {
             _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_folder);
-            var cards = new Mock<IDao<CardDto, short>>();
-            cards.Setup(s => s.LoadAll()).Returns(_cards);
-            var monsters = new Mock<IDao<NpcMonsterDto, short>>();
-            monsters.Setup(s => s.LoadAll()).Returns(_monsters);
-            var blessings = new Mock<IDao<TeamBlessingDto, short>>();
+            var cards = DaoMock.Create<CardDto, short>();
+            cards.Setup(s => s.LoadAllAsync()).ReturnsAsync(_cards);
+            var monsters = DaoMock.Create<NpcMonsterDto, short>();
+            monsters.Setup(s => s.LoadAllAsync()).ReturnsAsync(_monsters);
+            var blessings = DaoMock.Create<TeamBlessingDto, short>();
             blessings.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TeamBlessingDto>>()))
                 .Callback<IEnumerable<TeamBlessingDto>>(r => _blessings.AddRange(r))
                 .ReturnsAsync(true);
-            var members = new Mock<IDao<TeamBlessingMemberDto, int>>();
+            var members = DaoMock.Create<TeamBlessingMemberDto, int>();
             members.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TeamBlessingMemberDto>>()))
                 .Callback<IEnumerable<TeamBlessingMemberDto>>(r => _members.AddRange(r))
                 .ReturnsAsync(true);

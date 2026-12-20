@@ -169,8 +169,6 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
         private EquipmentStatsService _service;
         private ClientSession _session;
         private IItemGenerationService _items;
-        private List<EquipmentOptionDto> _options;
-        private int _optionReads;
 
         [TestInitialize]
         public async Task SetupAsync()
@@ -178,16 +176,7 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _items = World.CreateItemGenerator(Catalog);
-            _options = new List<EquipmentOptionDto>();
-            _optionReads = 0;
-            var optionDao = new Mock<IDao<EquipmentOptionDto, Guid>>();
-            optionDao.Setup(d => d.Where(It.IsAny<Expression<Func<EquipmentOptionDto, bool>>>()))
-                .Returns((Expression<Func<EquipmentOptionDto, bool>> filter) =>
-                {
-                    _optionReads++;
-                    return _options.Where(filter.Compile()).ToList();
-                });
-            _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()), optionDao.Object,
+            _service = new EquipmentStatsService(new CardCatalog(new List<CardDto>(), ItemEffects, new List<ItemDto>()),
                 new SpecialistCardService(new SpecialistPointService()), new SpPerfectionService());
 
         }
@@ -206,17 +195,21 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             return item;
         }
 
-        private void AddOption(IItemInstance piece, CellonType type, int value) => AddOption(piece, (byte)type, value);
+        private static void AddOption(IItemInstance piece, CellonType type, int value) => AddOption(piece, (byte)type, value);
 
-        private void AddOption(IItemInstance piece, WeaponShellOptionType type, int value) => AddOption(piece, (byte)type, value);
+        private static void AddOption(IItemInstance piece, WeaponShellOptionType type, int value) => AddOption(piece, (byte)type, value);
 
-        private void AddOption(IItemInstance piece, ArmorShellOptionType type, int value) => AddOption(piece, (byte)type, value);
+        private static void AddOption(IItemInstance piece, ArmorShellOptionType type, int value) => AddOption(piece, (byte)type, value);
 
-        private void AddOption(IItemInstance piece, byte type, int value) =>
-            _options.Add(new EquipmentOptionDto
-            {
-                Id = Guid.NewGuid(), WearableInstanceId = piece.Id, Level = 1, Type = type, Value = value
-            });
+        private static void AddOption(IItemInstance piece, byte type, int value)
+        {
+            var wearable = (WearableInstance)piece;
+            wearable.EquipmentOptions =
+            [
+                .. wearable.EquipmentOptions ?? [],
+                new EquipmentOptionDto { Id = Guid.NewGuid(), WearableInstanceId = piece.Id, Level = 1, Type = type, Value = value },
+            ];
+        }
 
         [TestMethod]
         public void NothingWornMeansNoBonus()
@@ -533,19 +526,6 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             Assert.AreEqual(0, _service.Resolve(_session.Character).BCards.Count);
         }
 
-        // Combat resolves the gear on every hit, so the options must not cost a query each time.
-        [TestMethod]
-        public void AJewelsOptionsAreReadOnce()
-        {
-            var necklace = Wear(EquipmentType.Necklace, NecklaceVnum);
-            AddOption(necklace, CellonType.Hp, 300);
-
-            _service.Resolve(_session.Character);
-            _service.Resolve(_session.Character);
-
-            Assert.AreEqual(1, _optionReads);
-        }
-
         [TestMethod]
         public void ACriticalDamageDecreaseReachesTheCombatStats()
         {
@@ -749,7 +729,6 @@ namespace NosCore.GameObject.Tests.Services.EquipmentService
             var weapon = Wear(EquipmentType.MainWeapon, MainWeaponVnum);
             AddOption(weapon, WeaponShellOptionType.EnhancedDamage, 80);
             var withShell = provider.GetStats(_session.Character).MinHit;
-            _options.Clear();
             ((WearableInstance)weapon).EquipmentOptions = null;
 
             Assert.AreEqual(80, withShell - provider.GetStats(_session.Character).MinHit);

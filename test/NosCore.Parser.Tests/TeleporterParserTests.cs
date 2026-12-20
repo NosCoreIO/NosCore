@@ -41,13 +41,13 @@ namespace NosCore.Parser.Tests
         {
             _existing = [];
             _saved = [];
-            _teleporterDao = new Mock<IDao<TeleporterDto, short>>();
-            _teleporterDao.Setup(x => x.LoadAll()).Returns(() => _existing);
+            _teleporterDao = DaoMock.Create<TeleporterDto, short>();
+            _teleporterDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(() => _existing);
             _teleporterDao.Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<TeleporterDto>>()))
                 .Callback<IEnumerable<TeleporterDto>>(t => _saved.AddRange(t))
                 .ReturnsAsync(true);
-            var mapNpcDao = new Mock<IDao<MapNpcDto, int>>();
-            mapNpcDao.Setup(x => x.LoadAll()).Returns(new List<MapNpcDto>
+            var mapNpcDao = DaoMock.Create<MapNpcDto, int>();
+            mapNpcDao.Setup(x => x.LoadAllAsync()).ReturnsAsync(new List<MapNpcDto>
             {
                 new() { MapNpcId = 1899, MapId = 1, VNum = 330, Dialog = 11 },
                 new() { MapNpcId = 2022, MapId = 1, VNum = 330, Dialog = 11 },

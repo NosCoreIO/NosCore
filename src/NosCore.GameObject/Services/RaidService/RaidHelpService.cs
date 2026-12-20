@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using Microsoft.EntityFrameworkCore;
 using System;
 using System.Linq;
 using System.Threading.Tasks;
@@ -22,7 +23,7 @@ namespace NosCore.GameObject.Services.RaidService
         public async Task<bool> TryRecordAsync(long characterId, short raidId)
         {
             var now = clock.GetCurrentInstant();
-            var help = raidHelpDao.Where(h => h.CharacterId == characterId && h.RaidId == raidId)?.FirstOrDefault();
+            var help = await raidHelpDao.Where(h => h.CharacterId == characterId && h.RaidId == raidId).FirstOrDefaultAsync();
             if (help != null && help.HelpedAt.InUtc().Date == now.InUtc().Date)
             {
                 return false;

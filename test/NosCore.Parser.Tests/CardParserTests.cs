@@ -43,8 +43,8 @@ namespace NosCore.Parser.Tests
         public async Task SetupAsync()
         {
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _cardDaoMock = new Mock<IDao<CardDto, short>>();
-            _bCardDaoMock = new Mock<IDao<BCardDto, int>>();
+            _cardDaoMock = DaoMock.Create<CardDto, short>();
+            _bCardDaoMock = DaoMock.Create<BCardDto, int>();
             _savedCards = [];
             _savedBCards = [];
 

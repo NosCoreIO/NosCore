@@ -12,6 +12,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.StaticEntities;
 using NosCore.Packets.Interfaces;
 using NosCore.Parser.Parsers;
+using NosCore.Tests.Shared;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System.Collections.Generic;
@@ -34,13 +35,13 @@ namespace NosCore.Parser.Tests
         {
             _loggerMock = new Mock<ILogger<ShopParser>>();
             _logLanguageMock = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
-            _shopDaoMock = new Mock<IDao<ShopDto, int>>();
-            _mapNpcDaoMock = new Mock<IDao<MapNpcDto, int>>();
+            _shopDaoMock = DaoMock.Create<ShopDto, int>();
+            _mapNpcDaoMock = DaoMock.Create<MapNpcDto, int>();
             _savedShops = [];
 
             _shopDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<ShopDto>());
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<ShopDto>());
 
             _shopDaoMock
                 .Setup(x => x.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ShopDto>>()))
@@ -48,8 +49,8 @@ namespace NosCore.Parser.Tests
                 .ReturnsAsync(true);
 
             _mapNpcDaoMock
-                .Setup(x => x.LoadAll())
-                .Returns(new List<MapNpcDto>
+                .Setup(x => x.LoadAllAsync())
+                .ReturnsAsync(new List<MapNpcDto>
                 {
                     new() { MapNpcId = 100, VNum = 1 },
                     new() { MapNpcId = 101, VNum = 2 },
@@ -65,7 +66,7 @@ namespace NosCore.Parser.Tests
                 Captured.Shop(100, 1, 0, "Shop Name")
             };
 
-            var parser = new ShopParser(_shopDaoMock.Object, new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertShopsAsync(packets);
 
             Assert.AreEqual(1, _savedShops.Count);
@@ -83,7 +84,7 @@ namespace NosCore.Parser.Tests
                 Captured.Shop(101, 2, 1, "Shop2")
             };
 
-            var parser = new ShopParser(_shopDaoMock.Object, new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertShopsAsync(packets);
 
             Assert.AreEqual(2, _savedShops.Count);
@@ -98,7 +99,7 @@ namespace NosCore.Parser.Tests
                 Captured.Shop(100, 2, 1, "Shop1Duplicate")
             };
 
-            var parser = new ShopParser(_shopDaoMock.Object, new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertShopsAsync(packets);
 
             Assert.AreEqual(1, _savedShops.Count);
@@ -112,7 +113,7 @@ namespace NosCore.Parser.Tests
                 Captured.Shop(999, 1, 0, "UnknownShop")
             };
 
-            var parser = new ShopParser(_shopDaoMock.Object, new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertShopsAsync(packets);
 
             Assert.AreEqual(0, _savedShops.Count);
@@ -123,7 +124,7 @@ namespace NosCore.Parser.Tests
         {
             var packets = new List<IPacket>();
 
-            var parser = new ShopParser(_shopDaoMock.Object, new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertShopsAsync(packets);
 
             Assert.AreEqual(0, _savedShops.Count);
@@ -138,7 +139,7 @@ namespace NosCore.Parser.Tests
                 Captured.Shop(100, 1, 0, "Shop1")
             };
 
-            var parser = new ShopParser(_shopDaoMock.Object, new Mock<IDao<ShopItemDto, int>>().Object, new Mock<IDao<ShopSkillDto, int>>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
+            var parser = new ShopParser(_shopDaoMock.Object, DaoMock.Create<ShopItemDto, int>().Object, DaoMock.Create<ShopSkillDto, int>().Object, _mapNpcDaoMock.Object, _loggerMock.Object, _logLanguageMock.Object);
             await parser.InsertShopsAsync(packets);
 
             Assert.AreEqual(1, _savedShops.Count);

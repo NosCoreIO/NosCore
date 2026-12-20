@@ -34,7 +34,7 @@ namespace NosCore.Parser.Tests
             _folder = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
             Directory.CreateDirectory(_folder);
             _saved = new List<ScriptOfferDto>();
-            var dao = new Mock<IDao<ScriptOfferDto, byte>>();
+            var dao = DaoMock.Create<ScriptOfferDto, byte>();
             dao.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IEnumerable<ScriptOfferDto>>()))
                 .Callback<IEnumerable<ScriptOfferDto>>(rows => _saved.AddRange(rows))
                 .ReturnsAsync(true);

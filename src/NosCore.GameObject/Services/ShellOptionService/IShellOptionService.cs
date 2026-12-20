@@ -14,7 +14,13 @@ namespace NosCore.GameObject.Services.ShellOptionService;
 
 public interface IShellOptionService
 {
-    IReadOnlyList<EquipmentOptionDto> Load(Guid wearableInstanceId);
+    Task<IReadOnlyList<EquipmentOptionDto>> LoadAsync(Guid wearableInstanceId);
+
+    // Stats and item info read a piece's options from memory, so every piece is given them when it is read in.
+    Task AttachAsync(IEnumerable<IItemInstance?> items);
+
+    // After its option rows changed.
+    Task ReloadAsync(WearableInstance wearable);
 
     // Empty when the shell has no kind or rarity a shell table covers.
     IReadOnlyList<EquipmentOptionDto> Roll(WearableInstance shell);

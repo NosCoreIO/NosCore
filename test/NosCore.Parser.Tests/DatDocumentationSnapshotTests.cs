@@ -71,7 +71,7 @@ namespace NosCore.Parser.Tests
 
         private static string Normalize(string text) => text.Replace("\r\n", "\n");
 
-        private static IDao<TDto, TKey> Mock<TDto, TKey>() where TDto : class => new Mock<IDao<TDto, TKey>>().Object;
+        private static IDao<TDto, TKey> Mock<TDto, TKey>() where TDto : class => DaoMock.Create<TDto, TKey>().Object;
         private static ILogLanguageLocalizer<LogLanguageKey> LogLang() => TestLocalizers.Log;
     }
 

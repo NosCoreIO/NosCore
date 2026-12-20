@@ -6,11 +6,13 @@
 
 using NosCore.Data.WebApi;
 using System.Collections.Generic;
+using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
     public interface IBazaarRegistry
     {
+        Task LoadAsync();
         IEnumerable<BazaarLink> GetAll();
         BazaarLink? GetById(long bazaarItemId);
         IEnumerable<BazaarLink> GetBySellerId(long sellerId);
