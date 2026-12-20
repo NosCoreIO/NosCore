@@ -6,7 +6,12 @@
 
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.Packets;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.Interfaces;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
+using NosCore.Shared.Enumerations;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -18,14 +23,27 @@ namespace NosCore.GameObject.Services.ChannelCommunicationService.Handlers
     {
         public override Task Handle(FamilyMemberConnectionData data)
         {
-            var packet = new GconPacket
+            var packets = new List<IPacket>();
+            if (data.IsConnected && data.Name is { } name && data.Rank is { } rank)
+            {
+                packets.Add(new Sayi2Packet
+                {
+                    VisualType = VisualType.Player,
+                    Type = SayColorType.Yellow,
+                    Message = Game18NConstString.UserHasLoggedIn,
+                    ArgumentType = 17,
+                    Game18NArguments = new Game18NArguments(2) { name, (int)rank }
+                });
+            }
+
+            packets.Add(new GconPacket
             {
                 Members = new List<GconSubPacket?> { new() { CharacterId = data.CharacterId, IsConnected = data.IsConnected } }
-            };
+            });
             return Task.WhenAll(sessionRegistry
                 .GetSessions(s => s.HasSelectedCharacter && s.Character.Family?.FamilyId == data.FamilyId
                     && s.Character.CharacterId != data.CharacterId)
-                .Select(session => session.SendPacketAsync(packet)));
+                .Select(session => session.SendPacketsAsync(packets)));
         }
     }
 }
