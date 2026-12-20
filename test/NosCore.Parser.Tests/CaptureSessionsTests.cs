@@ -46,6 +46,16 @@ namespace NosCore.Parser.Tests
         }
 
         [TestMethod]
+        public void AWalkOfAnNpcCapturedAgainNamesItsFirstId()
+        {
+            var walk = Captured.NpcWalk(1907, 91, 45);
+
+            Merge(Captured.Arrival(1), Captured.Npc(915, 1903, 90, 45), Captured.Arrival(1), Captured.Npc(915, 1907, 90, 45), walk);
+
+            Assert.AreEqual(1903, walk.VisualEntityId);
+        }
+
+        [TestMethod]
         public void AnNpcTalkedToWithoutAnInLineIsTheOneOnTheMapWithTheDialogItOpened()
         {
             var talk = Captured.Talk(NrunRunnerType.Teleport, 0, 4321);
