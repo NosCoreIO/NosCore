@@ -52,7 +52,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
         private static Action<Character> RaidLevel => c => c.Level = WorldData.RaidLevel;
 
-        private static Action<Character> GlacerusLevel => c => c.Level = WorldData.GlacerusLevel;
+        // The boss notices whoever stands next to it, so the raiders need more than a level 1 character's health
+        // to outlast its blows while the leader walks up and strikes.
+        private static Action<Character> GlacerusLevel => c =>
+        {
+            c.Level = WorldData.GlacerusLevel;
+            c.Hp = 4000;
+        };
 
         private static Func<MsgiPacket, bool> Told(Game18NConstString message) => p => p.Message == message;
 
