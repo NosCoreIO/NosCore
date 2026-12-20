@@ -8,6 +8,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
+using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
@@ -64,6 +65,30 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
                 .Then(TheMovementConditionShouldBeRefreshed)
                 .ExecuteAsync();
         }
+
+        [TestMethod]
+        public async Task TrainingCoursesAndTattoosAreKept()
+        {
+            await new Spec("A class change drops the adventurer's skills but keeps the training courses and tattoos")
+                .Given(TheCharacterIsAnAdventurerWith_MaxHp, 100)
+                .And(TheCharacterKnowsAnAdventurerSkill_ATrainingCourse_AndATattoo_, (short)200, (short)21, (short)1600)
+                .WhenAsync(ChangingClassTo_, CharacterClassType.Swordsman)
+                .Then(TheCharacterShouldKnow_, new short[] { 21, 1600 })
+                .ExecuteAsync();
+        }
+
+        private void TheCharacterKnowsAnAdventurerSkill_ATrainingCourse_AndATattoo_(short skill, short course, short tattoo)
+        {
+            Learn(new SkillDto { SkillVNum = skill, SkillType = 1, Class = 0 });
+            Learn(new SkillDto { SkillVNum = course, SkillType = 0, Class = 0 });
+            Learn(new SkillDto { SkillVNum = tattoo, SkillType = 1, Class = 27 });
+        }
+
+        private void Learn(SkillDto skill) =>
+            _session.Character.Skills[skill.SkillVNum] = new CharacterSkill { SkillVNum = skill.SkillVNum, Skill = skill };
+
+        private void TheCharacterShouldKnow_(short[] skills) =>
+            CollectionAssert.AreEquivalent(skills, _session.Character.Skills.Keys.ToArray());
 
         private void TheCharacterIsAnAdventurerWith_MaxHp(int maxHp)
         {

@@ -71,8 +71,14 @@ namespace NosCore.GameObject.Services.CharacterService
 
             // The old class's skills are no longer usable and the new one's are not there yet:
             // without this you change job and keep the previous bar, full of icons the client
-            // refuses to cast because they do not belong to the class.
-            character.Skills.Clear();
+            // refuses to cast because they do not belong to the class. Training courses and
+            // tattoos belong to no class and stay.
+            foreach (var classSkill in character.Skills
+                         .Where(s => !s.Value.Skill.IsPassive() && !s.Value.Skill.IsTattoo())
+                         .Select(s => s.Key).ToList())
+            {
+                character.Skills.TryRemove(classSkill, out _);
+            }
 
             // Emptying the list is not enough - the rows behind it survive, and the next login loads
             // them straight back on top of the new class's. LearnClassSkillsAsync then grants what
