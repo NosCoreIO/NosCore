@@ -94,30 +94,11 @@ namespace NosCore.GameObject.Tests.Messaging
         [TestMethod]
         public async Task AFailingHandlerIsCountedAsAGameEventFailure()
         {
-            var counted = 0;
-            using var listener = new MeterListener();
-            listener.InstrumentPublished = (instrument, l) =>
-            {
-                if (instrument == NosCoreMetrics.Failures)
-                {
-                    l.EnableMeasurementEvents(instrument);
-                }
-            };
-            listener.SetMeasurementEventCallback<long>((_, value, tags, _) =>
-            {
-                foreach (var tag in tags)
-                {
-                    if (tag is { Key: "boundary", Value: "game_event" })
-                    {
-                        Interlocked.Add(ref counted, (int)value);
-                    }
-                }
-            });
-            listener.Start();
+            using var failures = new FailureCounter("game_event");
 
             await _dispatcher.RaiseAsync(new Probe("fail", PlayerHasLeft: false));
 
-            Assert.IsGreaterThanOrEqualTo(1, counted);
+            Assert.IsGreaterThanOrEqualTo(1, failures.Count);
         }
 
         [TestMethod]
