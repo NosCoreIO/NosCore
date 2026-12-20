@@ -39,6 +39,8 @@ public sealed class EquipmentStatsService(
     ISpPerfectionService spPerfectionService)
     : IEquipmentStatsService, ISingletonService
 {
+    private static readonly EquipmentType[] Slots = Enum.GetValues<EquipmentType>();
+
     public EquipmentStats Resolve(IAliveEntity entity)
     {
         if (entity is not PlayerComponentBundle character)
@@ -123,7 +125,7 @@ public sealed class EquipmentStatsService(
             stats = AddSpecialist(stats, specialist, SpecialistLevelBoost(character));
         }
 
-        foreach (var slot in Enum.GetValues<EquipmentType>())
+        foreach (var slot in Slots)
         {
             var piece = inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
                 as WearableInstance;
@@ -288,7 +290,7 @@ public sealed class EquipmentStatsService(
             options.Where(o => o.WeaponShell() == type).Sum(o => o.Value);
         var all = Sum(WeaponShellOptionType.IncreasedSlAll);
 
-        var effects = Enum.GetValues<EquipmentType>()
+        var effects = Slots
             .Select(slot => inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance)
             .OfType<IItemInstance>()
             .SelectMany(piece => cardCatalog.GetItemBCards(piece.ItemVNum))
