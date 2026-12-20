@@ -263,25 +263,31 @@ namespace NosCore.GameObject.Tests.Services.MapInstanceGenerationService
             monster.IsAlive = false;
             monster.RespawnAt = World.Clock.GetCurrentInstant();
             map.IsSleeping = false;
-            var respawned = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-
-            await entry.Executor.RunAsync(async () =>
+            var tickedWhileHeld = false;
+            using var stop = new CancellationTokenSource();
+            try
             {
-                await map.StartLifeAsync();
-                await Task.WhenAny(Task.Run(async () =>
+                await entry.Executor.RunAsync(async () =>
                 {
-                    while (!monster.IsAlive)
+                    await map.StartLifeAsync();
+                    var respawned = Task.Run(async () =>
                     {
-                        await Task.Delay(50);
-                    }
+                        while (!monster.IsAlive)
+                        {
+                            await Task.Delay(50, stop.Token);
+                        }
+                    });
+                    tickedWhileHeld = await Task.WhenAny(respawned, Task.Delay(TimeSpan.FromSeconds(5))) == respawned;
+                });
+            }
+            finally
+            {
+                await stop.CancelAsync();
+                await map.DisposeAsync();
+                await entry.DisposeAsync();
+            }
 
-                    respawned.SetResult();
-                }), Task.Delay(TimeSpan.FromSeconds(5)));
-            });
-
-            Assert.IsTrue(respawned.Task.IsCompleted, "the map never ticked while the work that started it ran");
-            await map.DisposeAsync();
-            await entry.DisposeAsync();
+            Assert.IsTrue(tickedWhileHeld, "the map never ticked while the work that started it ran");
         }
 
         [TestMethod]
