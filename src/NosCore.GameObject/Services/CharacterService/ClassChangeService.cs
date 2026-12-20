@@ -13,7 +13,10 @@ using NosCore.Core.Configuration;
 using NosCore.Data.Dto;
 using NosCore.Data.Enumerations;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.GameObject.Messaging;
+using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.ExperienceService;
 using NosCore.GameObject.Services.GroupService;
@@ -30,7 +33,8 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.CharacterService
 {
     public sealed class ClassChangeService(IOptions<WorldConfiguration> worldConfiguration, ILevelService levelService,
-        IItemGenerationService itemProvider, ISkillService skillService) : IClassChangeService
+        IItemGenerationService itemProvider, ISkillService skillService, IVitalityService vitalityService,
+        IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents) : IClassChangeService
     {
         public async Task ChangeClassAsync(ClientSession session, CharacterClassType classType)
         {
@@ -61,6 +65,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
             character = session.Character;
             character.Class = classType;
+            vitalityService.Refresh(character);
             character.Hp = character.MaxHp;
             character.Mp = character.MaxMp;
 
@@ -98,7 +103,6 @@ namespace NosCore.GameObject.Services.CharacterService
             var statPacket = character.GenerateStat();
             var eqPacket = character.GenerateEq();
             var effPacket8 = character.GenerateEff(8);
-            var condPacket = character.GenerateCond();
             var levPacket = levelService.GenerateLev(character);
             var cmodePacket = character.GenerateCMode();
             var msgiPacket = I18NPackets.Msgi(MessageType.Default, Game18NConstString.ClassChanged);
@@ -107,7 +111,8 @@ namespace NosCore.GameObject.Services.CharacterService
             await session.SendPacketAsync(statPacket);
             await mapInstance.SendPacketAsync(eqPacket);
             await mapInstance.SendPacketAsync(effPacket8);
-            await session.SendPacketAsync(condPacket);
+            await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));
+            await gameEvents.RaiseAsync(new MovementConditionChangedEvent(character));
             await session.SendPacketAsync(levPacket);
             await session.SendPacketAsync(cmodePacket);
             await session.SendPacketAsync(msgiPacket);
