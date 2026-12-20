@@ -386,6 +386,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short GlacerusGateY = 43;
         public const short GlacerusSeal = 5512;
         public const short GlacerusReward = 4772;
+        public const short MysticalGlacierStone = 4504;
         public const byte GlacerusLevel = 80;
         public const short GlacerusRaidId = 17;
         public const short RaidMissionId = 9100;
@@ -1218,6 +1219,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             });
             context.Add(new Item { VNum = RaidReward, Name = "raidreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
             context.Add(new Item { VNum = GlacerusReward, Name = "glacerusreward", Type = NoscorePocketType.Etc, ItemType = ItemType.Main });
+            context.Add(Worn(MysticalGlacierStone, EquipmentType.Amulet, ItemType.Jewelery));
             context.Add(new NpcMonster { NpcMonsterVNum = 282, Name = "mothercuby", Level = 40, MaxHp = 1 });
             context.Add(new NpcMonster { NpcMonsterVNum = 2049, Name = "glacerus", Level = 90, MaxHp = 1 });
             foreach (short vnum in new short[] { 283, 167, 168, 169, 170 })

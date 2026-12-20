@@ -4,6 +4,7 @@
 public class GlacerusRaid : InstanceScript
 {
     private const short Glacerus = 2049;
+    private const short MysticalGlacierStone = 4504;
     private const int Lever = 1;
 
     private readonly int _grotto;
@@ -16,6 +17,7 @@ public class GlacerusRaid : InstanceScript
             .ForLevels(80, 99)
             .ForTeams(5, 15)
             .Requiring(5512, 1)
+            .RequiringWornAmulet(MysticalGlacierStone, Game18NConstString.GlacerusAmuletNeeded)
             .StartingAt(13, 39)
             .WithRoom(2588, out _grotto, 0, 1)
             .WithRoom(2589, out _den, 0, 0)

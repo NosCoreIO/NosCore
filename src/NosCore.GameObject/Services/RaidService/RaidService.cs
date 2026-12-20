@@ -6,6 +6,7 @@
 
 using Microsoft.Extensions.Logging;
 using NodaTime;
+using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.StaticEntities;
 using NosCore.Data.Enumerations.I18N;
@@ -91,6 +92,12 @@ namespace NosCore.GameObject.Services.RaidService
             if (raid == null)
             {
                 await MessageAsync(leader, Game18NConstString.RaidDoesNotExist);
+                return;
+            }
+
+            if (WornRefusal(raid, character) is { } unequipped)
+            {
+                await MessageAsync(leader, unequipped);
                 return;
             }
 
@@ -239,7 +246,8 @@ namespace NosCore.GameObject.Services.RaidService
                     return;
                 }
 
-                refusal = team.Raid == null ? Game18NConstString.RaidDoesNotExist : JoinRefusal(team, character.Group);
+                refusal = team.Raid == null ? Game18NConstString.RaidDoesNotExist
+                    : JoinRefusal(team, character.Group) ?? WornRefusal(team.Raid, character);
                 if (refusal == null)
                 {
                     character.Group.LeaveGroup(character);
@@ -370,6 +378,17 @@ namespace NosCore.GameObject.Services.RaidService
             if (StartRefusal(team, leader, raid, definition) is { } early)
             {
                 await MessageAsync(leader, early);
+                return;
+            }
+
+            if (definition.RequiredWorn is { } worn
+                && Sessions(team).Where(s => WornRefusal(raid, s.Character) != null).ToList() is { Count: > 0 } unequipped)
+            {
+                foreach (var member in unequipped)
+                {
+                    await MessageAsync(member, worn.Refusal);
+                }
+
                 return;
             }
 
@@ -1084,6 +1103,12 @@ namespace NosCore.GameObject.Services.RaidService
                 .Select(s => sessionRegistry.GetSessionByCharacterId(s.VisualId))
                 .OfType<ClientSession>()
                 .Where(s => s.HasPlayerEntity);
+
+        private static Game18NConstString? WornRefusal(ScriptedInstance raid, PlayerComponentBundle character) =>
+            raid.Definition?.RequiredWorn is { } worn
+            && character.InventoryService.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear)?.ItemInstance.ItemVNum != worn.VNum
+                ? worn.Refusal
+                : null;
 
         private static Game18NConstString? JoinRefusal(Group team, Group joinerGroup)
         {

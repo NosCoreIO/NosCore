@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -14,6 +15,8 @@ namespace NosCore.Instances.Abstractions
 
     // Where one side of a bout lines up, waits after a fall, and fights. Fighters line up two
     // cells apart below Entry in their fighting order.
+    public record WornRequirement(short VNum, Game18NConstString Refusal);
+
     public record BoutSide(Spot Entry, Spot Bench, Spot Ring);
 
     // The area a side starts in, and comes back to, between two opposite corners.
@@ -75,6 +78,8 @@ namespace NosCore.Instances.Abstractions
 
         // Time-spaces a character has to have cleared before entering this one.
         public IReadOnlyList<short> RequiredTimeSpaces { get; init; } = [];
+
+        public WornRequirement? RequiredWorn { get; init; }
 
         public IReadOnlyList<InstanceGift> GiftItems { get; init; } = [];
 
