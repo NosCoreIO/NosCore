@@ -8,6 +8,7 @@ using System;
 using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NodaTime;
 using NosCore.Data.Enumerations;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -34,6 +35,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             {
                 c.SpPoint = 2_500;
                 c.SpAdditionPoint = 0;
+                // Dated past any day the test clock reaches, so logging in does not refill the points.
+                c.SpPointsRefilledAt = SystemClock.Instance.GetCurrentInstant() + Duration.FromDays(365);
             });
             await Harness.GiveAsync(player, WorldData.BasicSpPotion, 1, pocket: NoscorePocketType.Main);
             await using var alice = Harness.Client(player);
