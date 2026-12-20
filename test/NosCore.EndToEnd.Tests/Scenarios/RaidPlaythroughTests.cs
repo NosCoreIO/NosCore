@@ -85,6 +85,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                         await Harness.GiveAsync(player, PlayedRaids.Seal(script), 1, pocket: NoscorePocketType.Main);
                     }
 
+                    if (PlayedRaids.WornAmulet(script) is { } amulet)
+                    {
+                        await Harness.GiveAsync(player, new WearableInstance { ItemVNum = amulet, Amount = 1 },
+                            NoscorePocketType.Wear, (short)EquipmentType.Amulet);
+                    }
+
                     var client = Harness.Client(player, channel: OwnClock);
                     team.Add(client);
                     await client.EnterWorldAsync(player.Slot);

@@ -38,6 +38,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         public static short Seal(string script) => short.Parse(Regex.Match(Source(script), @"Requiring\((\d+),").Groups[1].Value);
 
+        public static short? WornAmulet(string script)
+        {
+            var source = Source(script);
+            var constant = Regex.Match(source, @"RequiringWornAmulet\((\w+),").Groups[1].Value;
+            return constant.Length == 0 ? null
+                : short.Parse(Regex.Match(source, $@"const short {constant} = (\d+);").Groups[1].Value);
+        }
+
         public static int TeamSize(string script) => int.Parse(Regex.Match(Source(script), @"ForTeams\((\d+),").Groups[1].Value);
 
         public static (byte Minimum, byte Maximum) Levels(string script)
