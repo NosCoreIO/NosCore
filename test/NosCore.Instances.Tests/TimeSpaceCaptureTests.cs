@@ -2330,5 +2330,91 @@ namespace NosCore.Instances.Tests
             CollectionAssert.Contains(_run.Calls, $"exit({hideout},open)");
             CollectionAssert.Contains(_run.Calls, $"dialog({hideout},6288)");
         }
+
+        [TestMethod]
+        public async Task TheBasiliskTimeSpacePaysItsGoldPerKill()
+        {
+            await LoadAsync("timespace-529");
+
+            Assert.AreEqual(9360, _script.Definition.GoldFor(45));
+            Assert.AreEqual(3, _script.Definition.Lives);
+        }
+
+        [TestMethod]
+        public async Task TheBasiliskDenEndsWithTheBasilisksFall()
+        {
+            await LoadAsync("timespace-529");
+            var den = Room(4630, 3, 9);
+
+            CollectionAssert.Contains(_run.Calls, $"monsterLocker({den},1,494)");
+        }
+
+        [TestMethod]
+        public async Task TheBasiliskWestPassageCallsItsReinforcementsOnTheFallOfOneMonsterEach()
+        {
+            await LoadAsync("timespace-529");
+            var passage = Room(4631, 4, 8);
+            var before = _run.Calls.Count;
+
+            Fall(484, 16, 37);
+            Fall(484, 12, 26);
+            Fall(484, 6, 20);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({passage},484,470)",
+                $"summon({passage},470)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheBasiliskCrossingHoldsItsFightOnceEveryOtherFightIsWon()
+        {
+            await LoadAsync("timespace-529");
+            var crossing = Room(4637, 5, 7);
+            var lair = Room(4631, 5, 6);
+            var fights = new[]
+            {
+                Room(4630, 3, 9), Room(4631, 4, 8), Room(4634, 4, 7), Room(4635, 6, 7), Room(4631, 6, 8), Room(4630, 7, 9)
+            };
+
+            foreach (var fight in fights[..^1])
+            {
+                _script.OnRoomCleared(_run, fight);
+                _run.Cleared.Add(fight);
+            }
+
+            CollectionAssert.DoesNotContain(_run.Calls, $"summon({crossing},484,470)");
+            var before = _run.Calls.Count;
+            _script.OnRoomCleared(_run, fights[^1]);
+            _run.Cleared.Add(fights[^1]);
+            _script.OnRoomEntered(_run, crossing);
+            _script.OnRoomCleared(_run, crossing);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"summon({crossing},484,470)");
+            CollectionAssert.Contains(calls, $"objective({crossing},TIMESPACE_GOAL_KILL_ALL_ENEMIES)");
+            CollectionAssert.Contains(calls, $"unlock({crossing}->{lair})");
+        }
+
+        [TestMethod]
+        public async Task TheBasiliskSiegeSendsAMonsterEveryHalfMinuteWithAMinuteOffBeforeTheMummies()
+        {
+            await LoadAsync("timespace-529");
+            var siege = Room(4630, 7, 9);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, siege);
+            RunTimers();
+
+            var summons = CallsSince(before).Where(c => c.StartsWith($"summon({siege},", StringComparison.Ordinal)).ToList();
+            CollectionAssert.AreEqual(new[]
+            {
+                $"summon({siege},476)", $"summon({siege},476)", $"summon({siege},476)", $"summon({siege},476)",
+                $"summon({siege},476)", $"summon({siege},467)", $"summon({siege},467)", $"summon({siege},467)",
+                $"summon({siege},467)", $"summon({siege},467,484)"
+            }, summons);
+            CollectionAssert.Contains(_run.Calls, $"dismiss({siege})");
+        }
     }
 }
