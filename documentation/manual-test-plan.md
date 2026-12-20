@@ -961,6 +961,15 @@ multiplied by the rank instead of a level: x0.3 at F, x0.5, x0.8, x1, x1.2, x1.5
 - [ ] Note the blows a fire monster deals the untransformed partner, then transform it: the blows now
       follow the Shadow element's matchup against fire and the partner's added fire resistance together
 
+### Pet food and the NosMate Summoning Book
+
+- [ ] Capture or receive a new pet: the pet window shows no summoning book symbol, and using a NosMate
+      Summoning Book (2419) on it adds the symbol with the client's "used" line
+- [ ] Use the NosMate Summoning Book Remover (2677) on that pet: the symbol goes and the client names
+      the pet; using a second one says the pet has no book effect and keeps the item
+- [ ] Feed Premium Pet Food (2663) to a pet: its loyalty bar is full and its level does not change;
+      with loyalty already full the food stays in the bag
+
 ### Extra raid box from worn items — BCard type 126 subtype 41
 
 - [ ] Wear a piece or title carrying 126/41 (for example mini pet 8764) and finish a raid: at its
