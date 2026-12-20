@@ -6,6 +6,8 @@
 
 using NosCore.GameObject.Mapping;
 using NodaTime;
+using Microsoft.Extensions.Options;
+using NosCore.Core.Configuration;
 using Microsoft.Extensions.Logging;
 using NosCore.Dao;
 using NosCore.Dao.Interfaces;
@@ -36,7 +38,8 @@ namespace NosCore.GameObject.Services.WarehouseService
     public class WarehouseTransferService(IWarehouseHub warehouseHub, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IItemGenerationService itemProvider,
         ISaveService saveService, IItemDeliveryService itemDelivery, IShellOptionService shellOptionService,
-        ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock)
+        ILogger<WarehouseTransferService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, IClock clock,
+        IOptions<WorldConfiguration> worldConfiguration)
         : IWarehouseTransferService
     {
         private const byte ItemArgument = 2;
@@ -105,10 +108,17 @@ namespace NosCore.GameObject.Services.WarehouseService
             var source = inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
             if (source?.ItemInstance == null
                 || amount <= 0 || amount > source.ItemInstance.Amount
-                || warehouseSlot < 0 || warehouseSlot >= warehouse.Size
-                || (await GetItemsAsync(warehouse.OwnerId, warehouse.Type)).Any(s => s.Slot == warehouseSlot))
+                || warehouseSlot < 0 || warehouseSlot >= warehouse.Size)
             {
                 return null;
+            }
+
+            var occupant = (await GetItemsAsync(warehouse.OwnerId, warehouse.Type)).FirstOrDefault(s => s.Slot == warehouseSlot);
+            if (occupant.Item != null)
+            {
+                return CanStack(source.ItemInstance, occupant.Item)
+                    ? await StackAsync(session, warehouse, source, pocket, slot, amount, occupant)
+                    : null;
             }
 
             var stored = (IItemInstance)source.ItemInstance.Clone();
@@ -197,6 +207,81 @@ namespace NosCore.GameObject.Services.WarehouseService
             await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
                 .GeneratePocketChange(pocket, slot));
             return stored;
+        }
+
+        private static bool CanStack(IItemInstance item, IItemInstance stack) =>
+            item.ItemVNum == stack.ItemVNum && item.IsLimited == stack.IsLimited
+            && item.Item.Type is NoscorePocketType.Main or NoscorePocketType.Etc;
+
+        private async Task<IItemInstance?> StackAsync(ClientSession session, WarehouseSlots warehouse,
+            InventoryItemInstance source, PocketType pocket, short slot, short amount, StoredItem stack)
+        {
+            var maxAmount = worldConfiguration.Value.MaxItemAmount;
+            var moved = (short)Math.Min(amount, maxAmount - stack.Item.Amount);
+            var inventory = session.Character.InventoryService;
+            if (moved <= 0 || !inventory.TryConsume(source, moved))
+            {
+                return null;
+            }
+
+            short stacked;
+            try
+            {
+                stacked = await warehouseHub.StackWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, stack.Slot,
+                    stack.Item.ItemVNum, moved, maxAmount);
+            }
+            catch (Exception e)
+            {
+                // The warehouse may have added to the stack before failing, so only what it reads back decides.
+                var now = await StoredAmountAsync(warehouse, stack.LinkId);
+                if (now == null)
+                {
+                    logger.LogError(e, logLanguage[LogLanguageKey.DEPOSIT_OUTCOME_UNKNOWN], stack.Item.ItemVNum, moved,
+                        session.Character.CharacterId, stack.Slot, stack.Item.Id);
+                    await saveService.SaveAsync(session);
+                    throw;
+                }
+
+                stacked = (short)Math.Clamp(now.Value - stack.Item.Amount, 0, moved);
+            }
+
+            if (stacked < moved)
+            {
+                await itemDelivery.ReturnConsumedAsync(session.Character, source, (short)(moved - stacked));
+            }
+
+            if (stacked == 0)
+            {
+                return null;
+            }
+
+            if (!inventory.ContainsKey(source.ItemInstanceId))
+            {
+                _ = await inventoryItemInstanceDao.TryDeleteAsync(source.Id);
+            }
+
+            await saveService.SaveAsync(session);
+            stack.Item.Amount += stacked;
+            await SendSlotAsync(session, warehouse.Type, stack.Item, stack.Slot);
+            await session.SendPacketAsync(inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket)
+                .GeneratePocketChange(pocket, slot));
+            return stack.Item;
+        }
+
+        private async Task<short?> StoredAmountAsync(WarehouseSlots warehouse, Guid linkId)
+        {
+            try
+            {
+                var link = (await warehouseHub.GetWarehouseItems(null, warehouse.OwnerId, warehouse.Type, null))
+                    .FirstOrDefault(l => l.WarehouseItemId == linkId);
+                var instance = link?.ItemInstance == null ? null
+                    : await itemInstanceDao.FirstOrDefaultAsync(s => s.Id == link.ItemInstance.Id);
+                return instance?.Amount;
+            }
+            catch (Exception)
+            {
+                return null;
+            }
         }
 
         // A family member can move or take the copy before it is read back. Only taking it out of the
@@ -296,6 +381,22 @@ namespace NosCore.GameObject.Services.WarehouseService
             if (source.Item == null || sourceSlot == destinationSlot || amount <= 0 || amount > source.Item.Amount
                 || destinationSlot < 0 || destinationSlot >= warehouse.Size)
             {
+                return;
+            }
+
+            if (destination.Item != null && CanStack(source.Item, destination.Item))
+            {
+                var merged = await warehouseHub.MergeWarehouseItemAsync(warehouse.OwnerId, warehouse.Type, sourceSlot,
+                    destinationSlot, amount, worldConfiguration.Value.MaxItemAmount);
+                if (merged <= 0)
+                {
+                    return;
+                }
+
+                destination.Item.Amount += merged;
+                source.Item.Amount -= merged;
+                await SendSlotAsync(session, warehouse.Type, destination.Item, destinationSlot);
+                await SendSlotAsync(session, warehouse.Type, source.Item.Amount > 0 ? source.Item : null, sourceSlot);
                 return;
             }
 
