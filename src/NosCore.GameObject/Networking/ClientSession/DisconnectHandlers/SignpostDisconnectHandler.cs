@@ -21,6 +21,6 @@ public class SignpostDisconnectHandler(IMinilandSignpostService signpostService)
             return;
         }
 
-        await signpostService.TakeDownAsync(session.SelectedCharacterId);
+        await signpostService.TakeDownAsync(session.Player.SelectedCharacterId);
     }
 }

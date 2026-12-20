@@ -331,7 +331,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             // While B handles a packet, such as accepting another trade, the close of this one waits for it,
             // so it can never arrive after that other trade's window.
             AAndBAreTrading();
-            var handlingAPacket = await _sessionB.AcquirePacketLockAsync();
+            var handlingAPacket = await _sessionB.PacketLock.AcquireAsync();
             var cancel = ExchangeProvider.CancelExchangeAsync(_sessionA);
             Assert.IsFalse(cancel.IsCompleted);
             Assert.IsFalse(_sessionB.LastPackets.OfType<ExcClosePacket>().Any());

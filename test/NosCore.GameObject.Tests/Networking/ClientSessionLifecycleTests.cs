@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Tests.Networking
         private RecordingPulseHandler PulseHandler;
         private Mock<ISessionDisconnectHandler> DisconnectHandler;
         private readonly List<string> Events = new();
-        private ClientSession.PacketLockScope? HeldPacketLock;
+        private SessionPacketLock.Scope? HeldPacketLock;
         private Task DisconnectTask;
         private Task QueuedPacketTask;
         private int ClaimedSessionId;
@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Networking
             Session = await World.CreateSessionAsync(
                 new List<IPacketHandler> { PulseHandler },
                 new List<ISessionDisconnectHandler> { DisconnectHandler.Object });
-            Session.LastKeepAliveIdentity = 1;
+            Session.KeepAlive.LastIdentity = 1;
             ClaimedSessionId = Session.SessionId;
         }
 
@@ -249,7 +249,7 @@ namespace NosCore.GameObject.Tests.Networking
 
         private async Task TheSessionClaimedItsAccount()
         {
-            Assert.IsTrue(await Session.ClaimAccountAsync(Session.Account));
+            Assert.IsTrue(await Session.Auth.ClaimAsync(Session.SessionId, Session.Account));
         }
 
         [TestMethod]
@@ -298,14 +298,14 @@ namespace NosCore.GameObject.Tests.Networking
         private async Task ThePacketLockShouldBeFree()
         {
             using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-            using var packetLock = await Session.AcquirePacketLockAsync(timeout.Token);
+            using var packetLock = await Session.PacketLock.AcquireAsync(timeout.Token);
         }
 
         private void TheDisconnectSaveTakesThePacketLockUnlessHeld() =>
             DisconnectHandler.Setup(h => h.HandleDisconnectAsync(It.IsAny<ClientSession>()))
                 .Returns(async () =>
                 {
-                    using (await Session.AcquirePacketLockUnlessHeldAsync())
+                    using (await Session.PacketLock.AcquireUnlessHeldAsync())
                     {
                         Events.Add("save");
                     }
@@ -333,7 +333,7 @@ namespace NosCore.GameObject.Tests.Networking
         private async Task APulseArrivesFromTheNetwork() =>
             await Session.HandlePacketAsync(new NosPackageInfo { Packets = new[] { Pulse() } });
 
-        private async Task APacketHoldsTheSessionLock() => HeldPacketLock = await Session.AcquirePacketLockAsync();
+        private async Task APacketHoldsTheSessionLock() => HeldPacketLock = await Session.PacketLock.AcquireAsync();
 
         private void TheSessionStartsDisconnecting() => DisconnectTask = Session.OnDisconnectedAsync();
 
@@ -373,7 +373,7 @@ namespace NosCore.GameObject.Tests.Networking
         private PulsePacket Pulse() => new()
         {
             Header = "pulse",
-            KeepAliveId = (ushort)((Session.LastKeepAliveIdentity ?? 0) + 1),
+            KeepAliveId = (ushort)((Session.KeepAlive.LastIdentity ?? 0) + 1),
             Tick = 60,
         };
 

@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Services.AuthService
                         ? async _ =>
                         {
                             var grant = await authHub.RedeemWorldEntryAsync(accountName, clientSession.SessionId);
-                            clientSession.MfaValidated = grant?.MfaValidated ?? false;
+                            clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
                             return grant != null;
                         }
                         : account => Task.FromResult(account.MatchesPassword(hasher, secret)));
@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.AuthService
 
                 logger.LogInformation(logLanguage[LogLanguageKey.ACCOUNT_ARRIVED],
                     clientSession.Account.Name);
-                if (!clientSession.MfaValidated && clientSession.Account.MfaSecret != null)
+                if (!clientSession.Auth.MfaValidated && clientSession.Account.MfaSecret != null)
                 {
                     await clientSession.SendPacketAsync(new GuriPacket
                     {
@@ -74,7 +74,7 @@ namespace NosCore.GameObject.Services.AuthService
             await VerifyConnectionAsync(clientSession, accountName, async _ =>
             {
                 var grant = await authHub.RedeemChannelChangeAsync(accountName);
-                clientSession.MfaValidated = grant?.MfaValidated ?? false;
+                clientSession.Auth.MfaValidated = grant?.MfaValidated ?? false;
                 return grant != null;
             });
             if (!clientSession.HasAccount)
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Services.AuthService
                 return;
             }
 
-            if (!await clientSession.ClaimAccountAsync(account))
+            if (!await clientSession.Auth.ClaimAsync(clientSession.SessionId, account))
             {
                 logger.LogError(logLanguage[LogLanguageKey.ALREADY_CONNECTED], accountName);
                 await clientSession.DisconnectAsync();

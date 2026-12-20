@@ -29,7 +29,7 @@ public class MinilandDisconnectHandler(IMinilandService minilandService, IMapIns
             return;
         }
 
-        var minilandId = await minilandService.DeleteMinilandAsync(session.SelectedCharacterId);
+        var minilandId = await minilandService.DeleteMinilandAsync(session.Player.SelectedCharacterId);
         if (minilandId is not { } mapInstanceId)
         {
             return;

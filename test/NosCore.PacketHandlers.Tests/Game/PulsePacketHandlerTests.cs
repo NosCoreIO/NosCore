@@ -61,7 +61,7 @@ namespace NosCore.PacketHandlers.Tests.Game
 
         private void LastPulseShouldBeUpdated()
         {
-            Assert.IsTrue(Session.LastPulse == LastPulsePacket.Tick);
+            Assert.IsTrue(Session.KeepAlive.LastPulse == LastPulsePacket.Tick);
         }
     }
 }

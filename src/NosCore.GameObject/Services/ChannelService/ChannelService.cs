@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Services.ChannelService
                 try
                 {
                     await clientSession.HandOverAsync();
-                    await authHttpClient.SetAwaitingChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.MfaValidated);
+                    await authHttpClient.SetAwaitingChannelChangeAsync(clientSession.Account.Name, server.Id, clientSession.Auth.MfaValidated);
                     await clientSession.SendPacketAsync(new MzPacket(server.DisplayHost ?? server.Host)
                     {
                         Port = server.DisplayPort ?? server.Port,
@@ -160,20 +160,20 @@ namespace NosCore.GameObject.Services.ChannelService
         // between the save and it. Map work must not wait on the packet lock, and a handler holding
         // it may be waiting on the work that moves the player, so the wait is bounded as on a
         // disconnect; null when it runs out, and the player then stays.
-        private ValueTask<ClientSession.PacketLockScope?> HoldPacketsAsync(ClientSession clientSession)
+        private ValueTask<SessionPacketLock.Scope?> HoldPacketsAsync(ClientSession clientSession)
         {
-            if (clientSession.HoldsPacketLock || MapExecutor.IsInsideAny)
+            if (clientSession.PacketLock.IsHeld || MapExecutor.IsInsideAny)
             {
-                return ValueTask.FromResult<ClientSession.PacketLockScope?>(default(ClientSession.PacketLockScope));
+                return ValueTask.FromResult<SessionPacketLock.Scope?>(default(SessionPacketLock.Scope));
             }
 
             // Taken here rather than in the awaiting method, so the hold is recorded in the mover's flow.
-            var timeout = new CancellationTokenSource(ClientSession.DisconnectLockTimeout);
-            return WaitForPacketsAsync(clientSession, clientSession.AcquirePacketLockAsync(timeout.Token), timeout);
+            var timeout = new CancellationTokenSource(SessionPacketLock.DisconnectTimeout);
+            return WaitForPacketsAsync(clientSession, clientSession.PacketLock.AcquireAsync(timeout.Token), timeout);
         }
 
-        private async ValueTask<ClientSession.PacketLockScope?> WaitForPacketsAsync(ClientSession clientSession,
-            ValueTask<ClientSession.PacketLockScope> acquiring, CancellationTokenSource timeout)
+        private async ValueTask<SessionPacketLock.Scope?> WaitForPacketsAsync(ClientSession clientSession,
+            ValueTask<SessionPacketLock.Scope> acquiring, CancellationTokenSource timeout)
         {
             using (timeout)
             {

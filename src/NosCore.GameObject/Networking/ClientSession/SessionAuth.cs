@@ -1,0 +1,97 @@
+//  __  _  __    __   ___ __  ___ ___
+// |  \| |/__\ /' _/ / _//__\| _ \ __|
+// | | ' | \/ |`._`.| \_| \/ | v / _|
+// |_|\__|\__/ |___/ \__/\__/|_|_\___|
+//
+
+using Microsoft.Extensions.Logging;
+using NosCore.Core.Observability;
+using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.I18N;
+using NosCore.Data.WebApi;
+using NosCore.GameObject.InterChannelCommunication.Hubs.AuthHub;
+using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
+using NosCore.Shared.I18N;
+using System;
+using System.Diagnostics.CodeAnalysis;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace NosCore.GameObject.Networking.ClientSession
+{
+    // The account a session logged in with, its second-factor state and its claims on the
+    // other servers.
+    public sealed class SessionAuth(
+        IPubSubHub pubSubHub,
+        IAuthHub authHub,
+        ILogger logger,
+        ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+    {
+        private AccountDto? _account;
+        private long? _subscribedSessionId;
+        private Task? _release;
+
+        [AllowNull]
+        public AccountDto Account
+        {
+            get => _account ?? throw new InvalidOperationException("Account not initialized");
+            set => _account = value;
+        }
+
+        public bool HasAccount => _account != null;
+
+        public bool MfaValidated { get; set; }
+
+        public int FailedMfaAttempts { get; set; }
+
+        public async Task<bool> ClaimAsync(long sessionId, AccountDto account)
+        {
+            var claimed = await pubSubHub.SubscribeAsync(new Subscriber
+            {
+                Id = sessionId,
+                Name = account.Name,
+                Language = account.Language,
+            });
+            if (claimed)
+            {
+                _subscribedSessionId = sessionId;
+            }
+
+            return claimed;
+        }
+
+        public void RegisterIp(string remoteAddress) =>
+            _ = authHub.RegisterSessionIpAsync(Account.Name, remoteAddress);
+
+        // Runs once; a caller arriving while it runs waits for the same release.
+        public Task ReleaseAsync()
+        {
+            var pending = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            return Interlocked.CompareExchange(ref _release, pending.Task, null) ?? ReleaseOnceAsync(pending);
+        }
+
+        private async Task ReleaseOnceAsync(TaskCompletionSource done)
+        {
+            try
+            {
+                if (_account is { } account)
+                {
+                    try { await authHub.UnregisterSessionIpAsync(account.Name); }
+                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.SESSION_IP_UNREGISTER_FAILED], account.Name); }
+                }
+                if (_subscribedSessionId is { } subscribedSessionId)
+                {
+                    _subscribedSessionId = null;
+                    try { await pubSubHub.UnsubscribeAsync(subscribedSessionId); }
+                    catch (Exception ex) { CountFailure(); logger.LogWarning(ex, logLanguage[LogLanguageKey.ACCOUNT_CLAIM_RELEASE_FAILED], subscribedSessionId); }
+                }
+            }
+            finally
+            {
+                done.TrySetResult();
+            }
+        }
+
+        private static void CountFailure() => NosCoreMetrics.RecordFailure(FailureBoundary.Disconnect);
+    }
+}

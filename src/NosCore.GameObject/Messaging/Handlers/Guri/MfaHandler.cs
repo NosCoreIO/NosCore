@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             var session = evt.ClientSession;
-            if (session.MfaValidated || session.Account.MfaSecret == null)
+            if (session.Auth.MfaValidated || session.Account.MfaSecret == null)
             {
                 return;
             }
@@ -41,14 +41,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var tfa = new TwoFactorAuth();
             if (tfa.VerifyCode(session.Account.MfaSecret, packet.Value))
             {
-                session.MfaValidated = true;
+                session.Auth.MfaValidated = true;
                 await characterList.SendAsync(session);
                 return;
             }
 
-            session.FailedMfaAttempts++;
+            session.Auth.FailedMfaAttempts++;
             await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.IncorrectPassword));
-            if (session.FailedMfaAttempts >= MaxAttempts)
+            if (session.Auth.FailedMfaAttempts >= MaxAttempts)
             {
                 await session.DisconnectAsync();
                 return;

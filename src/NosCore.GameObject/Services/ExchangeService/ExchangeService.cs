@@ -222,13 +222,13 @@ namespace NosCore.GameObject.Services.ExchangeService
 
             // Only the side that claimed the trade waits for the partner's packet lock, so two cancels
             // cannot wait on each other; a partner who cannot be locked in time is told anyway.
-            var partnerLock = default(ClientSession.PacketLockScope);
+            var partnerLock = default(SessionPacketLock.Scope);
             if (sessionRegistry.GetSessionByCharacterId(data.PartnerId) is { } partnerSession)
             {
                 using var timeout = new CancellationTokenSource(PartnerLockWait);
                 try
                 {
-                    partnerLock = await partnerSession.AcquirePacketLockAsync(timeout.Token);
+                    partnerLock = await partnerSession.PacketLock.AcquireAsync(timeout.Token);
                 }
                 catch (OperationCanceledException)
                 {

@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
             var now = clock.GetCurrentInstant();
             foreach (var session in sessionRegistry.GetSessions())
             {
-                using (await session.AcquirePacketLockAsync())
+                using (await session.PacketLock.AcquireAsync())
                 {
                     if (!session.HasPlayerEntity)
                     {
