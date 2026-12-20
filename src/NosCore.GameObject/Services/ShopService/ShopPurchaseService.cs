@@ -26,12 +26,15 @@ using NosCore.Packets.ClientPackets.Shops;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
 using NosCore.Packets.ServerPackets.Shop;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
     public sealed class ShopPurchaseService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration,
         IItemGenerationService itemProvider, IDignityService dignityService, IShellOptionService shellOptionService,
-        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random)
+        IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random,
+        IPlayerActionLogService playerActionLog)
         : IShopPurchaseService
     {
         // Equipment bought with reputation gets rarity i when a roll of 0-99 is at most the i-th entry.
@@ -104,6 +107,8 @@ namespace NosCore.GameObject.Services.ShopService
             if (inv?.Count > 0)
             {
                 inv.ForEach(it => it.CharacterId = characterEntity.CharacterId);
+                playerActionLog.Record(characterEntity, PlayerAction.OfItem(PlayerActionType.NpcShopBought, inv[0].ItemInstance, amount)
+                    with { Gold = reputprice == 0 ? (long)(price * percent) : null });
                 if (reputprice == 0)
                 {
                     await characterEntity.SpendGoldAsync((long)(price * percent));
@@ -243,6 +248,8 @@ namespace NosCore.GameObject.Services.ShopService
                             shop.ShopItems.TryRemove(item.Slot, out _);
                         }
 
+                        playerActionLog.Record(buyer, PlayerAction.OfItem(PlayerActionType.PlayerShopBought, live.ItemInstance, amount)
+                            with { OtherCharacterId = owner.CharacterId, Gold = cost });
                         sellerSlot = wholeStack ? null : live;
                         sellerType = live.Type;
                         sellerSlotIndex = live.Slot;

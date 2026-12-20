@@ -21,12 +21,15 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.ExceptionServices;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.MailService;
 
 public sealed class ParcelClaimService(IInventoryService inventoryService, IMailHub mailHttpClient, IItemGenerationService itemProvider,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
-        ILogger<ParcelClaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
+        ILogger<ParcelClaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
+        IPlayerActionLogService playerActionLog)
     : IParcelClaimService, ISingletonService
 {
     private const bool IsCopy = false;
@@ -104,6 +107,8 @@ public sealed class ParcelClaimService(IInventoryService inventoryService, IMail
             }
         }
 
+        playerActionLog.Record(character, PlayerAction.OfItem(PlayerActionType.ParcelClaimed, placed[0].Stack.ItemInstance, amount)
+            with { OtherCharacterId = mail.MailDto.SenderId });
         return new ParcelClaim(ParcelClaimOutcome.Claimed, placed, item.ItemVNum, amount);
     }
 

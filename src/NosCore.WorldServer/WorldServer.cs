@@ -15,6 +15,7 @@ using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
+using NosCore.GameObject.Services.PlayerActionLogService;
 using NosCore.GameObject.Services.SaveService;
 using NosCore.Networking;
 using NosCore.Shared.Helpers;
@@ -30,7 +31,7 @@ namespace NosCore.WorldServer
             ILogger<WorldServer> logger, IMapInstanceGeneratorService mapInstanceGeneratorService,
             ISaveService saveService,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, Channel channel, IChannelHub channelHubClient,
-            ISessionRegistry sessionRegistry)
+            ISessionRegistry sessionRegistry, IPlayerActionLogService playerActionLog)
         : BackgroundService
     {
         protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -52,6 +53,7 @@ namespace NosCore.WorldServer
             }
             finally
             {
+                await playerActionLog.FlushAsync();
                 await base.StopAsync(cancellationToken);
             }
         }

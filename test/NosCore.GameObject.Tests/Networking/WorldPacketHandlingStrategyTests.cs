@@ -33,6 +33,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using TwoFactorAuthNet;
 using ClientGuriPacket = NosCore.Packets.ClientPackets.UI.GuriPacket;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.GameObject.Tests.Networking
 {
@@ -98,6 +99,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .Given(AccountAuthorityIs_, AuthorityType.GameMaster)
                 .WhenAsync(AGameMasterCommandArrives)
                 .Then(Packet_ShouldHaveRun, nameof(SetMaintenancePacket))
+                .And(TheCommandShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -108,6 +110,7 @@ namespace NosCore.GameObject.Tests.Networking
                 .Given(AccountAuthorityIs_, AuthorityType.User)
                 .WhenAsync(AGameMasterCommandArrives)
                 .Then(Packet_ShouldNotHaveRun, nameof(SetMaintenancePacket))
+                .And(NoCommandShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -397,6 +400,12 @@ namespace NosCore.GameObject.Tests.Networking
             Assert.AreEqual(message, Session.LastPackets.OfType<MsgiPacket>().Single().Message);
 
         private void AccountAuthorityIs_(AuthorityType authority) => Session.Account.Authority = authority;
+
+        private void TheCommandShouldBeRecorded() =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Session.Character.CharacterId
+                && r.Action.Type == PlayerActionType.CommandUsed));
+
+        private void NoCommandShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
 
         private void TheSessionIsOnTheCharacterScreen() => Session.ClearPlayerEntity();
 

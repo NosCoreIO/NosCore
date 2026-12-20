@@ -24,10 +24,13 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Threading.Tasks;
 using NosCore.Core.Observability;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Networking.ClientSession;
 
-public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRefHolder sessionRefHolder)
+public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage, ISessionRefHolder sessionRefHolder,
+        IPlayerActionLogService playerActionLog, ISerializer packetSerializer)
     : IPacketHandlingStrategy
 {
     public async Task HandlePacketAsync(IPacket packet, ClientSession session, bool isFromNetwork)
@@ -92,6 +95,13 @@ public class WorldPacketHandlingStrategy(ILogger<WorldPacketHandlingStrategy> lo
             var header = new KeyValuePair<string, object?>("packet.header", packetHeader);
             NosCoreMetrics.PacketsHandled.Add(1, header);
             NosCoreMetrics.PacketDuration.Record(Stopwatch.GetElapsedTime(started).TotalMilliseconds, header);
+            if (isFromNetwork && attr is CommandPacketHeaderAttribute && session.HasPlayerEntity)
+            {
+                playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.CommandUsed)
+                {
+                    Command = packetSerializer.Serialize(processedPacket)
+                });
+            }
         }
     }
 

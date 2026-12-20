@@ -221,6 +221,7 @@
   "REFINERS_PARSED": "{Refiners} refiners draw from {Rolls} outcomes",
   "RECURRING_PUBLISH_FAILED": "Recurring publish of {Message} failed",
   "GAME_EVENT_HANDLER_FAILED": "{Handler} failed to handle {Event}",
+  "PLAYER_ACTION_LOG_LOST": "{Count} player action log rows could not be written",
   "CLOCK_ADVANCED": "The clock moved forward to {Now}",
   "KILL_QUEST_PROGRESS_FAILED": "Failed to progress kill quest for character {CharacterId}",
   "ITEM_QUEST_PROGRESS_FAILED": "Failed to progress quest {QuestId} for character {CharacterId}",

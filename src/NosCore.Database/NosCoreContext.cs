@@ -24,6 +24,8 @@ namespace NosCore.Database
 
         public virtual DbSet<AuditLog>? AuditLog { get; set; }
 
+        public virtual DbSet<PlayerActionLog>? PlayerActionLog { get; set; }
+
         public virtual DbSet<Script>? Script { get; set; }
 
         public virtual DbSet<ScriptOffer>? ScriptOffer { get; set; }
@@ -262,6 +264,15 @@ namespace NosCore.Database
             modelBuilder.Entity<Account>()
                 .HasIndex(e => new { e.Name })
                 .IsUnique();
+
+            modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => new { e.CharacterId, e.Time });
+
+            modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => e.ItemInstanceId);
+
+            modelBuilder.Entity<PlayerActionLog>()
+                .HasIndex(e => e.OtherCharacterId);
 
             modelBuilder.Entity<Script>()
                 .HasIndex(e => new { e.ScriptId, e.ScriptStepId })

@@ -38,6 +38,8 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Services.BazaarService
 {
@@ -59,7 +61,7 @@ namespace NosCore.GameObject.Services.BazaarService
             ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
             IItemGenerationService itemProvider, IPubSubHub pubSubHub, ISerializer packetSerializer,
-            IBazaarListService bazaarList, IMinilandService minilandService)
+            IBazaarListService bazaarList, IMinilandService minilandService, IPlayerActionLogService playerActionLog)
         : IBazaarTradeService
     {
         private enum TradeState
@@ -207,6 +209,8 @@ namespace NosCore.GameObject.Services.BazaarService
                     break;
 
                 case TradeState.Settled:
+                    playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.BazaarListed, bazar.ItemInstance, listing.Amount)
+                        with { Gold = price });
                     await session.SendPacketAsync(left.GeneratePocketChange(
                         listing.Inventory == 4 ? PocketType.Equipment : (PocketType)listing.Inventory, listing.Slot));
                     await session.SendPacketAsync(session.Character.GenerateGold());
@@ -295,6 +299,8 @@ namespace NosCore.GameObject.Services.BazaarService
             switch (state)
             {
                 case TradeState.Settled when newInv is { Count: > 0 }:
+                    playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.BazaarBought, newInv[0].ItemInstance, purchase.Amount)
+                        with { OtherCharacterId = bz.BazaarItem.SellerId, Gold = price });
                     // The client asks for the list again by itself.
                     await session.SendPacketAsync(newInv.GeneratePocketChange());
                     await session.SendPacketAsync(session.Character.GenerateGold());
@@ -406,6 +412,13 @@ namespace NosCore.GameObject.Services.BazaarService
                 return;
             }
 
+            playerActionLog.Record(session.Character, new PlayerAction(PlayerActionType.BazaarClaimed)
+            {
+                ItemVNum = bz.ItemInstance.ItemVNum,
+                ItemInstanceId = newInv?[0].ItemInstance.Id,
+                Amount = claim.ReturnedAmount,
+                Gold = claim.Gold
+            });
             var listing = claim.Listing;
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.PurchaseCompleted,
                 2, bz.ItemInstance.ItemVNum.ToString(), claim.ReturnedAmount));

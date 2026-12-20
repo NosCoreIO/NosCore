@@ -17,6 +17,7 @@ using NosCore.Tests.Shared.BDD;
 using SpecLight;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.Data.Enumerations.Audit;
 
 namespace NosCore.PacketHandlers.Tests.Inventory
 {
@@ -40,6 +41,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .Given(AnItemWith999QuantityInSlot0)
                 .WhenAsync(ConfirmingDeletionFromMainSlot_, 0)
                 .Then(SlotShouldBeCleared)
+                .And(The_Of_ShouldBeRecorded, PlayerActionType.ItemDestroyed, 999)
                 .ExecuteAsync();
         }
 
@@ -84,6 +86,7 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(SendingTheBinRequestWith_, (RequestDeletionType?)RequestDeletionType.Declined)
                 .Then(NothingIsSent)
                 .And(TheItemIsStillThere)
+                .And(NothingShouldBeRecorded)
                 .ExecuteAsync();
         }
 
@@ -113,6 +116,12 @@ namespace NosCore.PacketHandlers.Tests.Inventory
         }
 
         private void NothingIsSent() => Assert.AreEqual(0, Session.LastPackets.Count);
+
+        private void The_Of_ShouldBeRecorded(PlayerActionType type, int amount) =>
+            Assert.AreEqual(1, World.RecordedActions().Count(r => r.CharacterId == Session.Character.CharacterId
+                && r.Action.Type == type && r.Action.ItemVNum == 1012 && r.Action.Amount == amount && r.Action.ItemInstanceId != null));
+
+        private void NothingShouldBeRecorded() => Assert.AreEqual(0, World.RecordedActions().Count);
 
         private void AnItemWith999QuantityInSlot0()
         {

@@ -20,11 +20,14 @@ using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
+using NosCore.Data.Enumerations.Audit;
+using NosCore.GameObject.Services.PlayerActionLogService;
 
 namespace NosCore.GameObject.Messaging.Handlers.MapItem
 {
     [UsedImplicitly]
-    public sealed class DropHandler(IInventoryService inventoryService, IGameEventDispatcher gameEvents, IQuestService questService)
+    public sealed class DropHandler(IInventoryService inventoryService, IGameEventDispatcher gameEvents, IQuestService questService,
+        IPlayerActionLogService playerActionLog)
     {
         [UsedImplicitly]
         public async Task Handle(MapItemPickedUpEvent evt)
@@ -72,6 +75,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             if (pocketChange != null)
             {
                 var inv = added[0];
+                playerActionLog.Record(session.Character, PlayerAction.OfItem(PlayerActionType.ItemPickedUp, inv.ItemInstance, amount));
                 await session.SendPacketAsync(pocketChange);
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
                     2, inv.ItemInstance.ItemVNum.ToString(), amount));
