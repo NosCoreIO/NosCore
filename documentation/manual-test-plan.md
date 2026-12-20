@@ -322,6 +322,12 @@ same damage means only one of the two is being read.
       MP bar reads 1/31, and it keeps to its basic attack from then on instead of casting again
 - [ ] A monster's MP is full again after it respawns
 
+### An NPC killed by monsters
+
+- [ ] On a field map, let hostile monsters kill an NPC standing among them: it disappears, and
+      after its respawn time it is back at its spawn point with full HP
+- [ ] A cooking station or a signpost a player put down that monsters destroy does not come back
+
 ### A monster's hit on a player
 
 - [ ] A level 80 swordsman with no gear stands next to a level 60 monster (215): each of its
