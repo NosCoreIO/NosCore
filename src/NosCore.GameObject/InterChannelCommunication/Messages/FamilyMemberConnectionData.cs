@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Packets.Enumerations;
 using System;
 
 namespace NosCore.GameObject.InterChannelCommunication.Messages
@@ -15,6 +16,10 @@ namespace NosCore.GameObject.InterChannelCommunication.Messages
         public long CharacterId { get; set; }
 
         public bool IsConnected { get; set; }
+
+        public string? Name { get; set; }
+
+        public Game18NConstString? Rank { get; set; }
 
         public Guid Id { get; set; } = Guid.NewGuid();
     }

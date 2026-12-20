@@ -10,7 +10,11 @@ using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
 using NosCore.GameObject.Services.ChannelCommunicationService.Handlers;
+using NosCore.Packets;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Chats;
 using NosCore.Packets.ServerPackets.Families;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using System;
 using System.Linq;
@@ -61,6 +65,47 @@ namespace NosCore.GameObject.Tests.Services.ChannelCommunicationService.Handlers
             }, _member.LastPackets.OfType<GconPacket>().Single());
             Assert.IsFalse(_subject.LastPackets.OfType<GconPacket>().Any());
             Assert.IsFalse(_outsider.LastPackets.OfType<GconPacket>().Any());
+        }
+
+        [TestMethod]
+        public async Task AMemberLoggingInIsAnnouncedWithTheirRankBeforeTheListUpdate()
+        {
+            await World.Create<FamilyMemberConnectionDataMessageChannelCommunicationMessageHandler>().Handle(new FamilyMemberConnectionData
+            {
+                FamilyId = 42,
+                CharacterId = _subject.Character.CharacterId,
+                IsConnected = true,
+                Name = _subject.Character.Name,
+                Rank = Game18NConstString.Familydeputy
+            });
+
+            PacketAssert.AreEqual(new Sayi2Packet
+            {
+                VisualType = VisualType.Player,
+                Type = SayColorType.Yellow,
+                Message = Game18NConstString.UserHasLoggedIn,
+                ArgumentType = 17,
+                Game18NArguments = new Game18NArguments(2) { _subject.Character.Name ?? string.Empty, (int)Game18NConstString.Familydeputy }
+            }, _member.LastPackets.OfType<Sayi2Packet>().Single());
+            Assert.IsInstanceOfType<GconPacket>(_member.LastPackets.Last());
+            Assert.IsFalse(_subject.LastPackets.OfType<Sayi2Packet>().Any());
+            Assert.IsFalse(_outsider.LastPackets.OfType<Sayi2Packet>().Any());
+        }
+
+        [TestMethod]
+        public async Task AMemberLoggingOutOnlyUpdatesTheList()
+        {
+            await World.Create<FamilyMemberConnectionDataMessageChannelCommunicationMessageHandler>().Handle(new FamilyMemberConnectionData
+            {
+                FamilyId = 42,
+                CharacterId = _subject.Character.CharacterId,
+                IsConnected = false,
+                Name = _subject.Character.Name,
+                Rank = Game18NConstString.Member
+            });
+
+            Assert.IsFalse(_member.LastPackets.OfType<Sayi2Packet>().Any());
+            Assert.IsTrue(_member.LastPackets.OfType<GconPacket>().Any());
         }
 
         [TestMethod]

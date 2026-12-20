@@ -5151,6 +5151,11 @@ same map.
 - [ ] A character with no family has no tag, and nothing in its place
 - [ ] Opening the family window shows the name, the head, the level bar and the notice,
       with the notice's spaces intact
+- [ ] With one member in the game, log the other in: the first sees a yellow chat line that
+      the member has logged in, with their rank (head, deputy, keeper or member), just before
+      the member turns online in the family list. A member who is also a friend gives the
+      friend's online line first, then this one
+- [ ] Logging that member out only greys them in the family list, with no chat line
 
 ### Messenger rankings
 

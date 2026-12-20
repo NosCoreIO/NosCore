@@ -5,8 +5,6 @@
 //
 
 using NosCore.Algorithm.FamilyExperienceService;
-using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
-using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.FamilyService;
 using NosCore.Packets.ServerPackets.Families;
@@ -14,14 +12,14 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
-public sealed class FamilyStep(IFamilyExperienceService familyExperienceService, IPubSubHub pubSubHub) : IWorldEntryStep
+public sealed class FamilyStep(IFamilyExperienceService familyExperienceService) : IWorldEntryStep
 {
     public int Order => 1300;
 
     public async Task SendAsync(ClientSession session)
     {
         var character = session.Character;
-        if (character.Family is not { } family
+        if (character.Family is null
             || character.GenerateGInfo(familyExperienceService) is not { } familyInfo)
         {
             return;
@@ -30,11 +28,5 @@ public sealed class FamilyStep(IFamilyExperienceService familyExperienceService,
         await session.SendPacketAsync(familyInfo);
         await session.SendPacketAsync(character.GenerateFmi());
         await session.SendPacketAsync(new FhisStcPacket());
-        await pubSubHub.SendMessageAsync(new FamilyMemberConnectionData
-        {
-            FamilyId = family.FamilyId,
-            CharacterId = character.CharacterId,
-            IsConnected = true
-        });
     }
 }
