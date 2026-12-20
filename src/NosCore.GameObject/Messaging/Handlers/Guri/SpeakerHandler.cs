@@ -54,8 +54,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
         private const byte SpeakerOratorSlot = 17;
 
-        private Task BroadcastToListenersAsync(IPacket packet, string senderChannelId) =>
-            Task.WhenAll(sessionRegistry.GetCharacters(c => !c.HeroChatBlocked && c.Channel?.Id != senderChannelId)
+        private Task BroadcastToListenersAsync(IPacket packet) =>
+            Task.WhenAll(sessionRegistry.GetCharacters(c => !c.HeroChatBlocked)
                 .Select(async c =>
                 {
                     try
@@ -119,7 +119,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                     VisualName = session.Character.Name,
                     Message = CraftMessage(valueSplit.Skip(2).ToArray()),
                     ItemInfo = itemInfoService.GenerateInfo(item) ?? new IconInfoPacket { IconId = item.ItemVNum },
-                }, session.ConnectedChannel.Id);
+                });
             }
             else
             {
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                     Type = SayColorType.LightPurple,
                     VisualName = session.Character.Name,
                     Message = CraftMessage(valueSplit),
-                }, session.ConnectedChannel.Id);
+                });
             }
 
             await session.Character.UseUpOneAsync(inventoryService, inv);
