@@ -577,6 +577,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-47")]
         [DataRow("timespace-40")]
         [DataRow("timespace-41")]
+        [DataRow("timespace-42")]
         public async Task TheTracedTimeSpacesWithoutAnNpcToProtectDoNotSaySo(string name)
         {
             await LoadAsync(name);
@@ -1672,6 +1673,35 @@ namespace NosCore.Instances.Tests
                 Room(4301, 7, 5),
                 Room(4306, 6, 5),
                 Room(4301, 6, 6),
+            };
+            CollectionAssert.Contains(_run.Calls, $"portal({hub}->{next},locked)");
+
+            foreach (var fight in fights[..^1])
+            {
+                _script.OnRoomCleared(_run, fight);
+                _run.Cleared.Add(fight);
+            }
+
+            CollectionAssert.DoesNotContain(_run.Calls, $"unlock({hub}->{next})");
+            var before = _run.Calls.Count;
+            _script.OnRoomCleared(_run, fights[^1]);
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"unlock({hub}->{next})");
+            CollectionAssert.Contains(calls, "message(NewGoal)");
+        }
+
+        [TestMethod]
+        public async Task FernonsThirdEnergyOpensTheWayToTheLastRoomOnceTheThreeFirstFightsAreWon()
+        {
+            await LoadAsync("timespace-42");
+            var hub = Room(4312, 6, 5);
+            var next = Room(4301, 6, 6);
+            var fights = new[]
+            {
+                Room(4307, 4, 2),
+                Room(4306, 5, 3),
+                Room(4309, 6, 4),
             };
             CollectionAssert.Contains(_run.Calls, $"portal({hub}->{next},locked)");
 
