@@ -68,7 +68,7 @@ namespace NosCore.Tests.Shared.AutoFixture
             }));
 
             this.Inject(TestLocalizers.Log);
-            this.Inject(TestLocalizers.Game);
+            this.Inject(TestLocalizers.CreateGame());
 
             var sessionGroupFactory = new Mock<ISessionGroupFactory>();
             sessionGroupFactory.Setup(x => x.Create()).Returns(new Mock<ISessionGroup>().Object);
