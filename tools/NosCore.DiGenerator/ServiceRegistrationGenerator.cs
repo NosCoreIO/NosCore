@@ -25,6 +25,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
     private const string ScriptVerbHandler = "NosCore.GameObject.Services.ScriptedInstanceService.Verbs.IScriptVerbHandler";
     private const string MonsterBehaviour = "NosCore.GameObject.Services.BattleService.MonsterBehaviours.IMonsterBehaviour";
     private const string QuestReward = "NosCore.GameObject.Services.QuestService.Rewards.IQuestReward";
+    private const string ScheduledEvent = "NosCore.GameObject.Services.EventService.IScheduledEvent";
     private const string HubClientSuffix = "HubClient";
     private const string AlgorithmAnchor = "NosCore.Algorithm.ExperienceService.IExperienceService";
 
@@ -77,6 +78,7 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
         var scriptVerbHandler = compilation.GetTypeByMetadataName(ScriptVerbHandler);
         var monsterBehaviour = compilation.GetTypeByMetadataName(MonsterBehaviour);
         var questReward = compilation.GetTypeByMetadataName(QuestReward);
+        var scheduledEvent = compilation.GetTypeByMetadataName(ScheduledEvent);
 
         var registrations = new List<Registration>();
         var diagnostics = new List<DiagnosticInfo>();
@@ -166,6 +168,11 @@ public class ServiceRegistrationGenerator : IIncrementalGenerator
             if (questReward is not null && Implements(type, questReward))
             {
                 registrations.Add(new Registration(Display(questReward), Display(type), Lifetime.Transient));
+            }
+
+            if (scheduledEvent is not null && Implements(type, scheduledEvent))
+            {
+                registrations.Add(new Registration(Display(scheduledEvent), Display(type), Lifetime.Transient));
             }
 
             if (!matchesSuffix)

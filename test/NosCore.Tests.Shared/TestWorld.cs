@@ -229,6 +229,12 @@ namespace NosCore.Tests.Shared
                         && typeof(GameObject.Services.QuestService.Rewards.IQuestReward).IsAssignableFrom(t))
                     .Select(t => (GameObject.Services.QuestService.Rewards.IQuestReward)new SpecimenContext(Fixture).Resolve(t))
                     .ToList());
+            Fixture.Register<IEnumerable<GameObject.Services.EventService.IScheduledEvent>>(() =>
+                typeof(GameObject.Services.EventService.IScheduledEvent).Assembly.GetTypes()
+                    .Where(t => t is { IsClass: true, IsAbstract: false }
+                        && typeof(GameObject.Services.EventService.IScheduledEvent).IsAssignableFrom(t))
+                    .Select(t => (GameObject.Services.EventService.IScheduledEvent)new SpecimenContext(Fixture).Resolve(t))
+                    .ToList());
             Fixture.UseReal<GameObject.Services.CharacterService.ICharacterCreationService, GameObject.Services.CharacterService.CharacterCreationService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarTradeService, GameObject.Services.BazaarService.BazaarTradeService>();
             Fixture.UseReal<GameObject.Services.BazaarService.IBazaarListService, GameObject.Services.BazaarService.BazaarListService>();
