@@ -17,6 +17,9 @@ namespace NosCore.GameObject.Services.LobbyService
     {
         TimeSpan SignUpTime { get; }
 
+        // Set for a lobby that matches its entrants as they come, this often, instead of once when it closes.
+        TimeSpan? MatchEvery => null;
+
         // Loads what a run needs before anything is announced; false keeps the lobby shut.
         Task<bool> PrepareAsync();
 
@@ -32,6 +35,9 @@ namespace NosCore.GameObject.Services.LobbyService
 
         // False leaves the matches still waiting unlaunched.
         Task<bool> LaunchAsync(TMatch match);
+
+        // The roster as it stands when the lobby shuts, after a failure too.
+        Task ClosedAsync(IReadOnlyCollection<TEntrant> entrants) => Task.CompletedTask;
 
         void Failed(Exception exception);
 

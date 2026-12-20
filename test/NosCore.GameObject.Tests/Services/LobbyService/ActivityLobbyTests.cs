@@ -27,9 +27,15 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
 
             public bool Throws { get; init; }
 
+            public TimeSpan? Every { get; init; }
+
+            public ActivityLobby<string, string>? Lobby { get; set; }
+
             public List<string> Calls { get; } = [];
 
             public TimeSpan SignUpTime => TimeSpan.FromSeconds(30);
+
+            public TimeSpan? MatchEvery => Every;
 
             public Task<bool> PrepareAsync() => Task.FromResult(Prepares);
 
@@ -52,6 +58,14 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
                     throw new InvalidOperationException();
                 }
 
+                if (Every != null)
+                {
+                    foreach (var entrant in entrants)
+                    {
+                        Lobby?.TryWithdraw(entrant[0] - 'a' + 1);
+                    }
+                }
+
                 return Task.FromResult<IReadOnlyList<string>>(entrants.Order().ToList());
             }
 
@@ -59,6 +73,12 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             {
                 Calls.Add($"launch {match}");
                 return Task.FromResult(match != Refuses);
+            }
+
+            public Task ClosedAsync(IReadOnlyCollection<string> entrants)
+            {
+                Calls.Add(string.Join(" ", entrants.Order().Prepend("closed")));
+                return Task.CompletedTask;
             }
 
             public void Failed(Exception exception) => Calls.Add("failed");
@@ -112,7 +132,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             Assert.AreEqual(_clock.GetUtcNow() + activity.SignUpTime, lobby.ClosesAt);
             await CloseAsync(lobby);
 
-            Assert.AreEqual("open, launch a, launch b, ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual("open, launch a, launch b, closed a b, ended", string.Join(", ", activity.Calls));
             Assert.AreEqual(LobbyPhase.Idle, lobby.Phase);
             Assert.IsFalse(lobby.IsSignedUp(1));
         }
@@ -130,7 +150,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             Assert.IsTrue(lobby.TryWithdraw(1));
             await CloseAsync(lobby);
 
-            Assert.AreEqual("open, launch b, ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual("open, launch b, closed b, ended", string.Join(", ", activity.Calls));
         }
 
         [TestMethod]
@@ -156,7 +176,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             Assert.AreEqual(LobbyPhase.Announcing, lobby.Phase);
             Assert.IsFalse(lobby.TrySignUp(1, "a"));
             await CloseAsync(lobby);
-            Assert.AreEqual("announce 5, announce 1, announce 30, announce 10, open, ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual("announce 5, announce 1, announce 30, announce 10, open, closed, ended", string.Join(", ", activity.Calls));
         }
 
         [TestMethod]
@@ -168,7 +188,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
             Assert.IsTrue(lobby.TryStart(true));
             await CloseAsync(lobby);
 
-            Assert.AreEqual("ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual("closed, ended", string.Join(", ", activity.Calls));
         }
 
         [TestMethod]
@@ -183,7 +203,7 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
 
             await CloseAsync(lobby);
 
-            Assert.AreEqual("open, launch a, ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual("open, launch a, closed a b, ended", string.Join(", ", activity.Calls));
         }
 
         [TestMethod]
@@ -197,8 +217,28 @@ namespace NosCore.GameObject.Tests.Services.LobbyService
 
             await CloseAsync(lobby);
 
-            Assert.AreEqual("open, failed, ended", string.Join(", ", activity.Calls));
+            Assert.AreEqual("open, closed a, failed, ended", string.Join(", ", activity.Calls));
             Assert.IsFalse(lobby.IsSignedUp(1));
+        }
+
+        [TestMethod]
+        public async Task ARollingLobbyMatchesItsEntrantsAsTheyCome()
+        {
+            var activity = new Activity { Every = TimeSpan.FromSeconds(10) };
+            var lobby = new ActivityLobby<string, string>(activity, _clock);
+            activity.Lobby = lobby;
+
+            Assert.IsTrue(lobby.TryStart(false));
+            Assert.IsTrue(lobby.TrySignUp(1, "a"));
+            await UntilAsync(() => activity.Calls.Contains("launch a"));
+            Assert.IsTrue(lobby.IsOpen);
+            Assert.IsTrue(lobby.TrySignUp(2, "b"));
+            await UntilAsync(() => _clock.ArmedTimers > 0);
+            _clock.AdvanceSeconds(10);
+            await UntilAsync(() => activity.Calls.Contains("launch b"));
+            await CloseAsync(lobby);
+
+            Assert.AreEqual("open, launch a, launch b, closed, ended", string.Join(", ", activity.Calls));
         }
     }
 }
