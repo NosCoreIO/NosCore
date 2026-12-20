@@ -6855,6 +6855,10 @@ arena) next to Tei Ken, the left NPC on the steps. Learned skills are needed to 
       teammates are told who left and go back to searching
 - [ ] Two full teams whose average levels lie within five are matched: both go through the "Team
       Arena" loading screen into their own copy of map 2015, on their team's bench
+- [ ] A fighter who cast a buff (or wore a debuff) before the match comes in with no buff icon left;
+      an item blessing such as a Guardian Angel's Blessing keeps its icon
+- [ ] After the match a fighter buffed during it is back where they registered with no buff icon
+      left, while a spectator keeps the buffs they had
 - [ ] The HUD shows "Arena of Talents" with Zenas 0 vs 0 Erenia, both teams' fighters (own team on
       top) and "Zenas" or "Erenia" in the chat
 - [ ] After 15 seconds the first fighter of each team is put in the ring, a countdown and
