@@ -33,6 +33,14 @@ env:
   # scenario not listed here is counted as E2E_DEFAULT_SECONDS; the times are from a local run, and only
   # their order of size matters.
   E2E_SECONDS: |
+    RaidPlaythroughTests.CastraCanBePlayedToTheBoss 375
+    RaidPlaythroughTests.GinsengCanBePlayedToTheBoss 345
+    RaidPlaythroughTests.ChickenKingCanBePlayedToTheBoss 280
+    RaidPlaythroughTests.MotherCubyCanBePlayedToTheBoss 277
+    RaidPlaythroughTests.GrenigasCanBePlayedToTheBoss 152
+    RaidPlaythroughTests.EreniaCanBePlayedToTheBoss 92
+    RaidPlaythroughTests.ZenasCanBePlayedToTheBoss 92
+    RaidPlaythroughTests.WitchLaurenaCanBePlayedToTheBoss 21
     TimeSpacePlaythroughTests.TimeSpace50CanBePlayedToMissionClear 180
     TimeSpacePlaythroughTests.TimeSpace37CanBePlayedToMissionClear 155
     TimeSpacePlaythroughTests.TimeSpace48CanBePlayedToMissionClear 145
