@@ -50,6 +50,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
     {
         private TestWorld World;
         private const short GoldVNum = 1046;
+        private const long OfflineCharacterId = 999_999;
         private const short DroppableVNum = 1012;
 
         private ClientSession _first;
@@ -442,7 +443,51 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task OnlyTheTopDamageDealersGearDecidesTheDrops()
+        public async Task TheFirstHitterOwnsTheDropAndTheGold()
+        {
+            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _second.Character, Damage(1, 99), _first.Character.CharacterId);
+
+            Assert.AreEqual(_first.Character.CharacterId, _map.GetMapItemBundles().Single(i => i.VNum == DroppableVNum).OwnerId);
+            Assert.AreEqual(_first.Character.CharacterId, _map.GetMapItemBundles().Single(i => i.VNum == GoldVNum).OwnerId);
+        }
+
+        [TestMethod]
+        public async Task TheTopDamageDealerOwnsTheDropWhenTheFirstHitterIsGone()
+        {
+            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _second.Character,
+                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, OfflineCharacterId);
+
+            Assert.AreEqual(_second.Character.CharacterId, _map.GetMapItemBundles().Single(i => i.VNum == DroppableVNum).OwnerId);
+        }
+
+        [TestMethod]
+        public async Task TheFirstHitterStillOnTheMapOwnsTheDropWithoutALaterHit()
+        {
+            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+
+            await _service.DistributeAsync(_monster, _second.Character,
+                new Dictionary<Entity, int> { [_second.Character.Entity] = 100 }, _first.Character.CharacterId);
+
+            Assert.AreEqual(_first.Character.CharacterId, _map.GetMapItemBundles().Single(i => i.VNum == DroppableVNum).OwnerId);
+        }
+
+        [TestMethod]
+        public async Task TheFirstHittersGearDecidesTheDrops()
+        {
+            MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
+            Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });
+
+            await _service.DistributeAsync(_monster, _second.Character, Damage(1, 99), _first.Character.CharacterId);
+
+            Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum is DroppableVNum or GoldVNum));
+        }
+
+        [TestMethod]
+        public async Task WithNoFirstHitterOnlyTheTopDamageDealersGearDecidesTheDrops()
         {
             MonsterDrops(DroppableVNum, chance: RewardService.DropChanceScale);
             Wear(new BCardDto { Type = BCardType.CardType.DropAndTriggerChance, SubType = 12, FirstData = 100 });

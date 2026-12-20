@@ -16,7 +16,7 @@ namespace NosCore.GameObject.Services.GroupService
     {
         GroupSharingType GetSharingType(Group group);
 
-        long AssignOwner(PlayerComponentBundle topDamageDealer, IAliveEntity victim);
+        long AssignOwner(PlayerComponentBundle lootOwner, IAliveEntity victim);
 
         bool CanPickUp(PlayerComponentBundle picker, MapItemComponentBundle mapItem);
 
