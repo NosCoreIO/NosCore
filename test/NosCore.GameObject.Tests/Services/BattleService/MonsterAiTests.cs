@@ -28,6 +28,7 @@ using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.PathfindingService;
 using NosCore.PathFinder.Interfaces;
 using NosCore.GameObject.Ecs.Extensions;
+using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Player;
 using NosCore.Tests.Shared;
 using NosCore.Data.Enumerations.I18N;
@@ -233,6 +234,31 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(1, _session.LastPackets.OfType<EffectPacket>().Count());
             Assert.IsTrue(_aggro.Current(monster).HasTarget);
+        }
+
+        [TestMethod]
+        public async Task AGuardianDoesNotNoticeAPlayerOfItsOwnSide()
+        {
+            var monster = SpawnMonster(4, 1, m => m.Faction = FactionType.Angel);
+            _session.Character.Faction = FactionType.Angel;
+            PlacePlayer(4, 2);
+
+            await _ai.TickAsync(monster);
+
+            Assert.IsFalse(_aggro.Current(monster).HasTarget);
+            SwingsAtThePlayer(Times.Never());
+        }
+
+        [TestMethod]
+        public async Task AGuardianNoticesAPlayerOfTheOtherSide()
+        {
+            var monster = SpawnMonster(4, 1, m => m.Faction = FactionType.Angel);
+            _session.Character.Faction = FactionType.Demon;
+            PlacePlayer(4, 2);
+
+            await _ai.TickAsync(monster);
+
+            SwingsAtThePlayer(Times.Once());
         }
 
         [TestMethod]

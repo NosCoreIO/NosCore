@@ -326,6 +326,12 @@ same damage means only one of the two is being read.
 - [ ] Let a hostile monster hit you for a full minute without hitting back: it keeps attacking
       you all along and the mark does not show again
 
+### Act 4 Angel and Demon Guardians
+
+- [ ] As an angel, walk up to an Angel Guardian (679): it does not turn on you, and you cannot attack it
+- [ ] As a demon, walk up to the same Angel Guardian: it notices you and shoots; a Demon Guardian (680)
+      does the same to an angel
+
 ### A monster's mana
 
 - [ ] Let a Seedle (31, 31 MP) fight you and target it: once it has cast its skill (30 MP) its

@@ -10,6 +10,7 @@ using NosCore.Data.Enumerations.I18N;
 using NosCore.Data.Enumerations.Map;
 using NosCore.Database.Entities.Base;
 using System.Collections.Generic;
+using NosCore.Packets.Enumerations;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -79,6 +80,9 @@ namespace NosCore.Database.Entities
         public short OwnerBlessingCardId { get; set; }
 
         public MonsterRole Role { get; set; }
+
+        // The Act 4 side a monster fights for; it leaves that side's players alone. Neutral for almost all.
+        public FactionType Faction { get; set; }
 
         public byte AttackUpgrade { get; set; }
 

@@ -349,7 +349,7 @@ public sealed class MonsterAi : IMonsterAi, ISingletonService
             if (!session.HasPlayerEntity) continue;
             var player = session.Character;
             if (!Closer(player, out var d) || !player.IsAlive || IsHiddenFrom(entity, player)
-                || IgnoredUntilAttacked(map, player, d)) continue;
+                || IgnoredUntilAttacked(map, player, d) || BattleService.AreOnTheSameSide(entity, player)) continue;
             bestDistance = d;
             best = player;
         }

@@ -16,6 +16,7 @@ using NosCore.Parser.Parsers.Generic;
 using NosCore.Shared.I18N;
 using Microsoft.Extensions.Logging;
 using System;
+using NosCore.Packets.Enumerations;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -304,6 +305,14 @@ namespace NosCore.Parser.Parsers
             _ => MonsterRole.None,
         };
 
+        // The Angel and Demon Guardians standing on the Act 4 maps.
+        private static FactionType Faction(short vnum) => vnum switch
+        {
+            679 => FactionType.Angel,
+            680 => FactionType.Demon,
+            _ => FactionType.Neutral,
+        };
+
         public async Task InsertNpcMonstersAsync(string folder)
         {
             _skilldb = _skillDao.LoadAll().ToDictionary(x => x.SkillVNum, x => x);
@@ -312,6 +321,7 @@ namespace NosCore.Parser.Parsers
             foreach (var monster in monsters)
             {
                 monster.Role = Role(monster.NpcMonsterVNum);
+                monster.Faction = Faction(monster.NpcMonsterVNum);
             }
 
             await _npcMonsterDao.TryInsertOrUpdateAsync(monsters).OrThrowAsync();
