@@ -41,6 +41,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         private const int PickUpEffect = 5;
         private const int PickUpAura = 5002;
 
+        // The effect value that turns pet food of the level-up kind into food that fills loyalty instead.
+        private const int FullLoyaltyFood = 1;
+
+        // The effect value that turns the summoning book into its remover.
+        private const int SummoningBookRemover = 1;
+
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
         {
@@ -64,12 +70,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 : (TeacherItemEffectType)item.Effect switch
                 {
                     TeacherItemEffectType.PetFood when mate.MateType == MateType.Pet => await FeedAsync(owner, mate, item.EffectValue),
+                    TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet && item.EffectValue == FullLoyaltyFood => await FillLoyaltyAsync(owner, mate),
                     TeacherItemEffectType.PetLevelUp when mate.MateType == MateType.Pet => await LevelUpAsync(owner, mate, FoodLoyalty),
                     TeacherItemEffectType.PartnerLevelUp when mate.MateType == MateType.Partner => await LevelUpAsync(owner, mate, 0),
                     TeacherItemEffectType.PetLevelDown when mate.MateType == MateType.Pet => await LevelDownAsync(owner, mate),
                     TeacherItemEffectType.PartnerLevelDown when mate.MateType == MateType.Partner => await LevelDownAsync(owner, mate),
                     TeacherItemEffectType.PetNameTag when mate.MateType == MateType.Pet => await AskNameAsync(owner, mate),
                     TeacherItemEffectType.PetPickUpTraining when mate.MateType == MateType.Pet => await TeachPickUpAsync(owner, mate),
+                    TeacherItemEffectType.MateSummoningBook when item.EffectValue == SummoningBookRemover => await RemoveSummonableAsync(owner, mate),
                     TeacherItemEffectType.MateSummoningBook => await MakeSummonableAsync(owner, mate),
                     TeacherItemEffectType.ReleasePet when mate.MateType == MateType.Pet => await ReleaseAsync(owner, mate),
                     TeacherItemEffectType.ReleasePartner when mate.MateType == MateType.Partner => await ReleaseAsync(owner, mate),
@@ -156,6 +164,25 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             return true;
         }
 
+        private async Task<bool> FillLoyaltyAsync(PlayerComponentBundle owner, MateModel mate)
+        {
+            if (mate.Loyalty >= MaxLoyalty)
+            {
+                return false;
+            }
+
+            mate.Loyalty = MaxLoyalty;
+            if (mate.Entity is { } entity)
+            {
+                await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpEffect));
+                await owner.MapInstance.SendPacketAsync(entity.GenerateEff(PickUpAura));
+            }
+
+            await RefreshAsync(owner, mate);
+            await owner.SendPacketAsync(owner.GenerateSayi(SayColorType.Yellow, Game18NConstString.PetEatenEverything));
+            return true;
+        }
+
         private async Task<bool> TeachPickUpAsync(PlayerComponentBundle owner, MateModel mate)
         {
             if (mate.CanPickUp)
@@ -187,6 +214,20 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             mate.IsSummonable = true;
             await RefreshAsync(owner, mate);
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.UsedMateSummoningBook, 8, mate.VNum));
+            return true;
+        }
+
+        private async Task<bool> RemoveSummonableAsync(PlayerComponentBundle owner, MateModel mate)
+        {
+            if (!mate.IsSummonable)
+            {
+                await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NosMateWithoutSummoningBookEffect));
+                return false;
+            }
+
+            mate.IsSummonable = false;
+            await RefreshAsync(owner, mate);
+            await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.RemovedNosMateSummoningBookEffect, 8, mate.VNum));
             return true;
         }
 

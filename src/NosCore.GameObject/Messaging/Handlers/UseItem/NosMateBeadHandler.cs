@@ -179,7 +179,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 Loyalty = NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
-                IsSummonable = true,
                 IsTeamMember = false
             });
             if (row == null)

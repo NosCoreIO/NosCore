@@ -294,6 +294,38 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         [TestMethod]
+        public async Task TheSummoningBookRemoverTakesTheSymbolAwayOnceAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId));
+            pet.IsSummonable = true;
+            Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.MateSummoningBook, value: 1, amount: 2);
+
+            await UseOnAsync(pet);
+            Assert.IsFalse(pet.IsSummonable);
+            Assert.AreEqual(Game18NConstString.RemovedNosMateSummoningBookEffect, LastMessage());
+
+            await UseOnAsync(pet);
+            Assert.AreEqual(1, Remaining());
+            Assert.AreEqual(Game18NConstString.NosMateWithoutSummoningBookEffect, LastMessage());
+        }
+
+        [TestMethod]
+        public async Task PremiumPetFoodFillsLoyaltyWithoutRaisingTheLevelAsync()
+        {
+            var pet = Owned(TestMates.Pet(_session.Character.CharacterId, level: 29));
+            pet.Loyalty = 200;
+            Holding(ItemType.Teacher, (ItemEffectType)TeacherItemEffectType.PetLevelUp, value: 1, amount: 2);
+
+            await UseOnAsync(pet);
+            Assert.AreEqual(MateItemHandler.MaxLoyalty, pet.Loyalty);
+            Assert.AreEqual(29, pet.Level);
+            Assert.AreEqual(1, Remaining());
+
+            await UseOnAsync(pet);
+            Assert.AreEqual(1, Remaining(), "a pet at full loyalty must not eat");
+        }
+
+        [TestMethod]
         public async Task APetInTheTeamCannotBeReleasedAsync()
         {
             var pet = Owned(TestMates.Pet(_session.Character.CharacterId));

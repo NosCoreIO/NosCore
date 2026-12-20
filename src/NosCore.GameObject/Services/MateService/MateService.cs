@@ -49,7 +49,6 @@ namespace NosCore.GameObject.Services.MateService
                 Loyalty = NewMateLoyalty,
                 Hp = monster.MaxHp,
                 Mp = monster.MaxMp,
-                IsSummonable = true,
                 IsTeamMember = joins
             });
             if (row == null)
