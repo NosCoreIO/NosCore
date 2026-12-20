@@ -236,6 +236,63 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
         }
 
         [TestMethod]
+        public async Task StackingAddsToTheSameItemUpToTheCap()
+        {
+            await StoreStackAsync(995, 3);
+            Assert.AreEqual<short>(4, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1012, 10, 999));
+            Assert.AreEqual<short?>(999, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task StackingOntoAnotherItemTakesNothing()
+        {
+            await StoreStackAsync(5, 3);
+            Assert.AreEqual<short>(0, await Service.StackItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 1013, 10, 999));
+            Assert.AreEqual<short?>(5, await AmountAtAsync(3));
+        }
+
+        [TestMethod]
+        public async Task MergingMovesTheAmountOntoTheSameItem()
+        {
+            await StoreStackAsync(10, 3);
+            await StoreStackAsync(5, 7);
+            Assert.AreEqual<short>(4, await Service.MergeItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, 4, 999));
+            Assert.AreEqual<short?>(6, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(9, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task MergingAWholeStackFreesItsSlot()
+        {
+            await StoreStackAsync(10, 3);
+            await StoreStackAsync(5, 7);
+            Assert.AreEqual<short>(10, await Service.MergeItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, 10, 999));
+            Assert.IsNull(await AmountAtAsync(3));
+            Assert.AreEqual<short?>(15, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task MergingStopsAtTheCapAndLeavesTheRest()
+        {
+            await StoreStackAsync(10, 3);
+            await StoreStackAsync(995, 7);
+            Assert.AreEqual<short>(4, await Service.MergeItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, 10, 999));
+            Assert.AreEqual<short?>(6, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(999, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
+        public async Task MergingOntoAnotherItemChangesNothing()
+        {
+            await StoreStackAsync(10, 3);
+            Assert.IsTrue(await Service.DepositItemAsync(OwnerId, WarehouseType.FamilyWareHouse,
+                new ItemInstanceDto { Id = Guid.NewGuid(), ItemVNum = 1013, Amount = 5 }, 7));
+            Assert.AreEqual<short>(0, await Service.MergeItemAsync(OwnerId, WarehouseType.FamilyWareHouse, 3, 7, 10, 999));
+            Assert.AreEqual<short?>(10, await AmountAtAsync(3));
+            Assert.AreEqual<short?>(5, await AmountAtAsync(7));
+        }
+
+        [TestMethod]
         public async Task MovingFromAnEmptySlotChangesNothing()
         {
             await StoreStackAsync(4, 3);

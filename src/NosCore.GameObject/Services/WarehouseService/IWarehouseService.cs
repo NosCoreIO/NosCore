@@ -41,5 +41,7 @@ namespace NosCore.GameObject.Services.WarehouseService
         Task<bool> ReturnItemAsync(long ownerId, WarehouseType warehouseType, short slot, ItemInstanceDto itemInstance);
 
         Task<bool> SplitItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, ItemInstanceDto split);
+        Task<short> StackItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum, short amount, short maxAmount);
+        Task<short> MergeItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot, short amount, short maxAmount);
     }
 }

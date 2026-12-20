@@ -361,6 +361,73 @@ namespace NosCore.GameObject.Services.WarehouseService
             return freeSlot.HasValue && await DepositUnlockedAsync(ownerId, warehouseType, itemInstance, freeSlot.Value);
         }
 
+        // Adds to the stack already in the slot, up to the cap; answers how much it took.
+        public async Task<short> StackItemAsync(long ownerId, WarehouseType warehouseType, short slot, short itemVNum,
+            short amount, short maxAmount)
+        {
+            using var held = await Mutations.AcquireAsync();
+            var stack = await GetItemBySlotAsync(ownerId, warehouseType, slot);
+            var instance = stack == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == stack.ItemInstanceId);
+            if (instance == null || instance.ItemVNum != itemVNum || amount <= 0)
+            {
+                return 0;
+            }
+
+            var added = (short)Math.Min(amount, maxAmount - instance.Amount);
+            if (added <= 0)
+            {
+                return 0;
+            }
+
+            instance.Amount += added;
+            return await itemInstanceDao.TryInsertOrUpdateAsync(instance) == null ? (short)0 : added;
+        }
+
+        // Moves part of one stack onto another of the same item, up to the cap; answers how much moved.
+        public async Task<short> MergeItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot,
+            short destinationSlot, short amount, short maxAmount)
+        {
+            using var held = await Mutations.AcquireAsync();
+            if (sourceSlot == destinationSlot || amount <= 0)
+            {
+                return 0;
+            }
+
+            var source = await GetItemBySlotAsync(ownerId, warehouseType, sourceSlot);
+            var destination = await GetItemBySlotAsync(ownerId, warehouseType, destinationSlot);
+            var from = source == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == source.ItemInstanceId);
+            var to = destination == null ? null : await itemInstanceDao.FirstOrDefaultAsync(i => i.Id == destination.ItemInstanceId);
+            if (source == null || from == null || to == null || from.ItemVNum != to.ItemVNum)
+            {
+                return 0;
+            }
+
+            var moved = (short)Math.Min(Math.Min(amount, from.Amount), maxAmount - to.Amount);
+            if (moved <= 0)
+            {
+                return 0;
+            }
+
+            to.Amount += moved;
+            if (await itemInstanceDao.TryInsertOrUpdateAsync(to) == null)
+            {
+                return 0;
+            }
+
+            from.Amount -= moved;
+            var taken = from.Amount == 0
+                ? await WithdrawUnlockedAsync(source.Id)
+                : await itemInstanceDao.TryInsertOrUpdateAsync(from) != null;
+            if (taken)
+            {
+                return moved;
+            }
+
+            to.Amount -= moved;
+            await itemInstanceDao.TryInsertOrUpdateAsync(to).OrThrowAsync();
+            return 0;
+        }
+
         public async Task<bool> SplitItemAsync(long ownerId, WarehouseType warehouseType, short sourceSlot, short destinationSlot,
             ItemInstanceDto split)
         {

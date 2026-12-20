@@ -166,6 +166,32 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                     return true;
                 });
 
+            hub.Setup(s => s.StackWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
+                    It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
+                .ReturnsAsync((long _, WarehouseType type, short slot, short vnum, short amount, short max) =>
+                {
+                    var stack = At(type, slot);
+                    var added = (short)Math.Min(amount, max - stack.Amount);
+                    stack.Amount += added;
+                    return added;
+                });
+            hub.Setup(s => s.MergeWarehouseItemAsync(It.IsAny<long>(), It.IsAny<WarehouseType>(), It.IsAny<short>(),
+                    It.IsAny<short>(), It.IsAny<short>(), It.IsAny<short>()))
+                .ReturnsAsync((long _, WarehouseType type, short from, short to, short amount, short max) =>
+                {
+                    var source = At(type, from);
+                    var destination = At(type, to);
+                    var moved = (short)Math.Min(Math.Min(amount, source.Amount), max - destination.Amount);
+                    destination.Amount += moved;
+                    source.Amount -= moved;
+                    if (source.Amount == 0)
+                    {
+                        _stored.RemoveAll(s => s.Type == type && s.Slot == from);
+                    }
+
+                    return moved;
+                });
+
             var instances = new Mock<IDao<IItemInstanceDto?, Guid>>();
             instances.Setup(s => s.TryInsertOrUpdateAsync(It.IsAny<IItemInstanceDto?>()))
                 .ReturnsAsync((IItemInstanceDto? i) =>
@@ -574,6 +600,78 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
 
             Assert.AreEqual(1012, At(WarehouseType.Warehouse, 4).ItemVNum);
             Assert.AreEqual(1, At(WarehouseType.Warehouse, 3).ItemVNum);
+        }
+
+        [TestMethod]
+        public async Task DepositingOntoTheSameItemAddsToItsStack()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 2);
+            Holds(1012, 10);
+
+            await DepositAsync(4, 2);
+
+            Assert.AreEqual(9, At(WarehouseType.Warehouse, 2).Amount);
+            Assert.AreEqual(1, _stored.Count);
+            Assert.AreEqual(6, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(9, _session.LastPackets.OfType<StashClientPacket>().Single().Items.NotNull().Single().Amount);
+            _saves.Verify(s => s.SaveAsync(_session), Times.Once, "the bag is stored with the deposit");
+        }
+
+        [TestMethod]
+        public async Task DepositingOntoAFullStackOnlyMovesWhatFits()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 995, 2);
+            Holds(1012, 10);
+
+            await DepositAsync(10, 2);
+
+            Assert.AreEqual(999, At(WarehouseType.Warehouse, 2).Amount);
+            Assert.AreEqual(6, _session.Character.InventoryService.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task DepositingOntoAnotherItemLeavesBothWhereTheyAre()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1, 1, 2);
+            Holds(1012, 10);
+
+            await DepositAsync(4, 2);
+
+            Assert.AreEqual(1, At(WarehouseType.Warehouse, 2).ItemVNum);
+            Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1012));
+        }
+
+        [TestMethod]
+        public async Task MovingOntoTheSameItemAddsToItsStack()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+            Store(WarehouseType.Warehouse, 1012, 7, 4);
+
+            await Service().MoveAsync(_session, WarehouseType.Warehouse, 3, 2, 4);
+
+            Assert.AreEqual(3, At(WarehouseType.Warehouse, 3).Amount);
+            Assert.AreEqual(9, At(WarehouseType.Warehouse, 4).Amount);
+        }
+
+        [TestMethod]
+        public async Task MovingAWholeStackOntoTheSameItemEmptiesItsSlot()
+        {
+            OwnsAMinilandWarehouse();
+            Store(WarehouseType.Warehouse, 1012, 5, 3);
+            Store(WarehouseType.Warehouse, 1012, 7, 4);
+
+            await Service().MoveAsync(_session, WarehouseType.Warehouse, 3, 5, 4);
+
+            Assert.AreEqual(12, At(WarehouseType.Warehouse, 4).Amount);
+            Assert.IsFalse(_stored.Any(s => s.Slot == 3));
+            var slots = _session.LastPackets.OfType<StashClientPacket>().Select(p => p.Items.NotNull().Single()).ToList();
+            Assert.AreEqual(2, slots.Count);
+            Assert.AreEqual(3, slots[1].Slot);
+            Assert.AreEqual(0, slots[1].VNum);
         }
 
         [TestMethod]
