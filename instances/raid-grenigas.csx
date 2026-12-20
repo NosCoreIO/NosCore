@@ -25,7 +25,7 @@ public class GrenigasRaid : InstanceScript
             .WithRoom(2537, out _path, 0, 2)
             .WithRoom(2538, out _way, 0, 1)
             .WithRoom(2539, out _temple, 0, 0)
-            .WithReward(4698, 1)
+            .WithReward(4698, 1, randomRare: true)
             .Build();
     }
 

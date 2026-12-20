@@ -22,6 +22,7 @@ using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.MapInstanceGenerationService;
 using NosCore.GameObject.Services.MapSpotService;
+using NosCore.GameObject.Services.RaidService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Instances.Abstractions;
 using NosCore.Packets.ClientPackets.Event;
@@ -58,8 +59,6 @@ namespace NosCore.GameObject.Services.Act4RaidService
         private static readonly Duration ReviveDelay = Duration.FromSeconds(20);
         private static readonly Duration UrgentFrom = Duration.FromMinutes(30);
         private static readonly Duration QuickWin = Duration.FromMinutes(10);
-        private const int LowestRare = -2;
-        private const int HighestRare = 6;
 
         private readonly ConcurrentDictionary<(long FamilyId, FactionType Faction), ScriptedInstanceRun> _runs = new();
         private readonly ConcurrentDictionary<Act4RaidType, IInstanceScript> _scripts = new();
@@ -181,8 +180,7 @@ namespace NosCore.GameObject.Services.Act4RaidService
                 await character.GainReputationAsync(penaltyService, Reputation);
                 foreach (var gift in definition.GiftItems)
                 {
-                    var rare = gift.RandomRare ? (sbyte)random.Next(LowestRare, HighestRare + 1) : (sbyte)0;
-                    if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, rare, 0, gift.Design),
+                    if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
                             ItemOverflow.Refuse) != DeliveryResult.Inventory)
                     {
                         logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM], (int)definition.Id, gift.VNum,

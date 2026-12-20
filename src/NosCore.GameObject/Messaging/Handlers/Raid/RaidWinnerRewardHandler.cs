@@ -18,6 +18,7 @@ using NosCore.GameObject.Services.EquipmentService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
 using NosCore.GameObject.Services.PenaltyService;
+using NosCore.GameObject.Services.RaidService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.GameObject.Services.SkillService;
 using NosCore.Instances.Abstractions;
@@ -79,7 +80,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Raid
 
         private async Task DeliverAsync(PlayerComponentBundle character, ScriptedInstance raid, InstanceGift gift, SayiPacket line)
         {
-            if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, 0, 0, gift.Design),
+            if (await itemDelivery.DeliverAsync(character, itemProvider.Create(gift.VNum, gift.Amount, random.Roll(gift), 0, gift.Design),
                     ItemOverflow.Refuse, line) != DeliveryResult.Inventory)
             {
                 logger.LogWarning(logLanguage[LogLanguageKey.RAID_REWARD_NO_ROOM],

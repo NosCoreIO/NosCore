@@ -62,6 +62,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
     {
         private const short Seal = 1012;
         private const short Box = 1013;
+        private const short EquipmentBox = 4684;
         private const short Certificate = 1015;
         private const short HardcoreSeal = 1016;
         private const short Amulet = 1017;
@@ -85,7 +86,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
             private readonly int _room;
 
             public Raid(bool inAct6 = false, bool raidfPackets = true, bool needsAmulet = false, short map = TestWorld.TestMapId,
-                bool paysClaw = false)
+                bool paysClaw = false, short box = Box)
             {
                 var builder = InstanceDefinitionBuilder.Named(0, "raid", "raid")
                     .ForLevels(30, 49)
@@ -95,7 +96,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                     .AlsoStartingAt(3, 2)
                     .WithRoom(map, out _room)
                     .WithObjective(ObjectiveKind.UseObject, LeverOff, 1)
-                    .WithReward(Box, BoxesWon)
+                    .WithReward(box, BoxesWon, randomRare: true)
                     .WithHelperReward(Certificate, 1)
                     .WithReputation(ReputationWon)
                     .WithRaidHudValue(HudValue)
@@ -145,6 +146,7 @@ namespace NosCore.GameObject.Tests.Services.RaidService
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
+            World.ItemList.Add(new ItemDto { Type = NoscorePocketType.Equipment, VNum = EquipmentBox, ItemType = ItemType.Box });
             for (var i = 0; i < 4; i++)
             {
                 var session = await World.CreateSessionAsync();
@@ -790,6 +792,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                 .AndAsync(TheLeaderStartsAsync)
                 .WhenAsync(TheBossDiesAsync)
                 .Then(Player_Holds_Certificates_, 2, 0)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheBoxComesAtARolledRarity()
+        {
+            await new Spec("The raid's box comes at a rarity rolled between -2 and 6")
+                .Given(TheRaidGivesAnEquipmentBox)
+                .AndAsync(AStartedRaidOf_Async, 2)
+                .And(TheNextBoxRarityIs_, (sbyte)5)
+                .WhenAsync(TheBossDiesAsync)
+                .Then(Player_HoldsABoxOfRarity_, 0, (sbyte)5)
                 .ExecuteAsync();
         }
 
@@ -2253,6 +2267,18 @@ namespace NosCore.GameObject.Tests.Services.RaidService
                         FirstData = CollectorsGuideChance
                     }]
                 });
+        }
+
+        private void TheRaidGivesAnEquipmentBox() => _raid = new Raid(box: EquipmentBox);
+
+        private void TheNextBoxRarityIs_(sbyte rare) =>
+            _random.Setup(r => r.Next(RaidBoxRarity.Lowest, RaidBoxRarity.Highest + 1)).Returns(rare);
+
+        private void Player_HoldsABoxOfRarity_(int player, sbyte rare)
+        {
+            var boxes = _players[player].Character.InventoryService.Values.Where(s => s.ItemInstance.ItemVNum == EquipmentBox).ToList();
+            Assert.IsTrue(boxes.Count > 0);
+            Assert.IsTrue(boxes.All(s => s.ItemInstance.Rare == rare));
         }
 
         private void TheNextRollIs_(int roll) =>

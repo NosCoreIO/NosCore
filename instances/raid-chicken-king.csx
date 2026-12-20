@@ -84,7 +84,7 @@ public class ChickenKingRaid : InstanceScript
             .WithRoom(2552, out _grounds, 0, 0)
             .WithObjective(ObjectiveKind.KillMonster, Gamecock, GamecockCount)
             .WithObjective(ObjectiveKind.UseObject, LeverOff, (short)Levers.Length)
-            .WithReward(4689, 1)
+            .WithReward(4689, 1, randomRare: true)
             .WithReputation(1950)
             .WithRaidHudValue(25)
             .Build();
