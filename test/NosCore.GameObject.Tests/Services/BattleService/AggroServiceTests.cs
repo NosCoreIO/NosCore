@@ -5,6 +5,7 @@
 //
 
 using System.Threading.Tasks;
+using NodaTime;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.Shared.Enumerations;
@@ -43,6 +44,64 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var mob = World.SpawnMonster();
 
             service.AddThreat(mob, session.Character, 0);
+
+            Assert.IsFalse(service.Current(mob).HasTarget);
+        }
+
+        [TestMethod]
+        public async Task AMonsterStillHittingItsTargetKeepsItPastTheLeash()
+        {
+            var session = await World.CreateSessionAsync();
+            var service = World.Create<AggroService>();
+            var mob = World.SpawnMonster();
+            service.AddThreat(mob, session.Character, 1);
+
+            World.Clock.Advance(Duration.FromSeconds(15));
+            service.KeepFighting(mob, session.Character);
+            World.Clock.Advance(Duration.FromSeconds(15));
+
+            Assert.IsTrue(service.Current(mob).HasTarget);
+        }
+
+        [TestMethod]
+        public async Task AMonsterThatStopsHittingItsTargetLetsItGoAfterTheLeash()
+        {
+            var session = await World.CreateSessionAsync();
+            var service = World.Create<AggroService>();
+            var mob = World.SpawnMonster();
+            service.AddThreat(mob, session.Character, 1);
+
+            World.Clock.Advance(Duration.FromSeconds(21));
+
+            Assert.IsFalse(service.Current(mob).HasTarget);
+        }
+
+        [TestMethod]
+        public async Task HittingSomeoneElseDoesNotKeepTheTarget()
+        {
+            var session = await World.CreateSessionAsync();
+            var other = await World.CreateSessionAsync();
+            var service = World.Create<AggroService>();
+            var mob = World.SpawnMonster();
+            service.AddThreat(mob, session.Character, 1);
+
+            World.Clock.Advance(Duration.FromSeconds(15));
+            service.KeepFighting(mob, other.Character);
+            World.Clock.Advance(Duration.FromSeconds(15));
+
+            Assert.IsFalse(service.Current(mob).HasTarget);
+        }
+
+        [TestMethod]
+        public async Task AnExpiredTargetIsNotRevivedByAHit()
+        {
+            var session = await World.CreateSessionAsync();
+            var service = World.Create<AggroService>();
+            var mob = World.SpawnMonster();
+            service.AddThreat(mob, session.Character, 1);
+
+            World.Clock.Advance(Duration.FromSeconds(21));
+            service.KeepFighting(mob, session.Character);
 
             Assert.IsFalse(service.Current(mob).HasTarget);
         }

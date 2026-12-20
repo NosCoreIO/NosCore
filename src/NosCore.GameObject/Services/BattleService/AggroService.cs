@@ -85,6 +85,19 @@ public sealed class AggroService(IClock clock) : IAggroService
         world.SetComponent(handle, new AggroComponent(taunter.VisualType, taunter.VisualId, threat, now.Plus(LeashDuration)));
     }
 
+    public void KeepFighting(IAliveEntity mob, IAliveEntity target)
+    {
+        if (!TryReadAggro(mob, out var aggro, out var world, out var handle)) return;
+
+        var now = clock.GetCurrentInstant();
+        if (aggro.UntilLeash <= now || aggro.TargetVisualId != target.VisualId || aggro.TargetVisualType != target.VisualType)
+        {
+            return;
+        }
+
+        world.SetComponent(handle, aggro with { UntilLeash = now.Plus(LeashDuration) });
+    }
+
     public void Clear(IAliveEntity mob)
     {
         if (!TryReadAggro(mob, out _, out var world, out var handle)) return;
