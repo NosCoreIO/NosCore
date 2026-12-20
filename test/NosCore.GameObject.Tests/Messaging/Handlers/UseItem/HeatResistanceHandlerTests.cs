@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(600, SecondsLeft());
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(OilVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(OilVNum));
         }
 
         [TestMethod]
@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UseAsync();
 
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(OilVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(OilVNum));
         }
 
         [TestMethod]
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.IsFalse(_buffs.HasBuff(_session.Character, OilCardId));
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(OilVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(OilVNum));
         }
 
         private int SecondsLeft() =>
@@ -151,7 +151,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _oil = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _oil.Slot = 5;
             _oil.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_oil.ItemInstanceId] = _oil;
+            _session.Character.Inventory[_oil.ItemInstanceId] = _oil;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _oil, new UseItemPacket

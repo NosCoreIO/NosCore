@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Teleport)]
-    public sealed class MinilandBellHandler(IMinilandService minilandProvider, IMapChangeService mapChangeService, IClock clock)
+    public sealed class MinilandBellHandler(IInventoryService inventoryService, IMinilandService minilandProvider, IMapChangeService mapChangeService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(itemInstance);
+            await character.UseUpOneAsync(inventoryService, itemInstance);
             var characterId = character.CharacterId;
             var miniland = minilandProvider.GetMiniland(characterId);
             await mapChangeService.ChangeMapInstanceAsync(session, miniland.MapInstanceId, 5, 8);

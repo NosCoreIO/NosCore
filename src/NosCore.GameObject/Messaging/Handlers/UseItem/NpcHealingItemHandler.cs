@@ -14,13 +14,14 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.Networking;
 using NosCore.Packets.ServerPackets.Battle;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // Players and pets are not NPCs, so they are never healed. Nothing is used up when no
     // NPC in reach is hurt.
     [UsedImplicitly]
-    public sealed class NpcHealingItemHandler
+    public sealed class NpcHealingItemHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -53,7 +54,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             foreach (var (npc, hp) in restored)
             {
                 await map.SendPacketAsync(npc.GenerateRc(hp));

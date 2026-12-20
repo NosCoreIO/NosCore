@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _random = new Mock<IRandomProvider>();
-            _operation = new UpgradeItemGoldScrollOperation(_random.Object, new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>());
+            _operation = new UpgradeItemGoldScrollOperation(World.InventoryService, _random.Object, new EquipmentUpgradeService(), UpgradeMaterials.Catalog(), Mock.Of<IUpgradeAnnouncementService>(), Mock.Of<IFamilyLogService>());
         }
 
         [TestMethod]
@@ -131,7 +131,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var instance = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
             instance.Slot = 0;
             instance.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[instance.ItemInstanceId] = instance;
+            _session.Character.Inventory[instance.ItemInstanceId] = instance;
         }
 
         private void MaterialsAndBothScrolls()
@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             instance.Slot = slot;
             instance.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[instance.ItemInstanceId] = instance;
+            _session.Character.Inventory[instance.ItemInstanceId] = instance;
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;
@@ -174,19 +174,19 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             Assert.AreEqual(UpgradePacketType.UpgradeItemGoldScroll, _operation.Kind);
 
         private void WearableUpgradeShouldBe_(byte expected) =>
-            Assert.AreEqual(expected, ((WearableInstance)_session.Character.InventoryService
+            Assert.AreEqual(expected, ((WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance).Upgrade);
 
         private void GoldScrollsRemainingShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(GoldScrollVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(GoldScrollVNum));
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 
         private void CellaRemainingShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(CellonVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(CellonVNum));
 
         private void PlainScrollsRemainingShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(ScrollVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(ScrollVNum));
 
         private void MissingIngredientsShouldBeReported() =>
             Assert.AreEqual(Game18NConstString.NotEnoughIngredients,

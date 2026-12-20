@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // A shell dropped on a weapon or armour copies its options onto it and binds it.
     [UsedImplicitly]
     [OnItemType(ItemType.Shell)]
-    public sealed class ShellHandler(IShellOptionService shellOptionService, IRandomProvider random,
+    public sealed class ShellHandler(IInventoryService inventoryService, IShellOptionService shellOptionService, IRandomProvider random,
         IBattleStatsProvider battleStatsProvider)
     {
         private const byte WeaponShell = 0;
@@ -43,7 +43,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            if (character.InventoryService.LoadBySlotAndType(targetSlot, targetType.ToNoscorePocketType())?.ItemInstance
+            if (character.Inventory.LoadBySlotAndType(targetSlot, targetType.ToNoscorePocketType())?.ItemInstance
                 is not WearableInstance equipment || equipment.Id == shell.Id)
             {
                 return;
@@ -87,14 +87,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (replacing && random.NextDouble() >= ReplaceChance)
             {
-                await character.UseUpOneAsync(evt.InventoryItem);
+                await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
                 await shellOptionService.ClearAsync(shell.Id);
                 await SendAsync(evt, Game18NConstString.ShellBroken);
                 return;
             }
 
             await shellOptionService.MoveAsync(shell.Id, equipment.Id);
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             equipment.EquipmentOptions = null;
             equipment.BoundCharacterId = character.CharacterId;
             equipment.ShellRarity = (byte)shell.Rare;

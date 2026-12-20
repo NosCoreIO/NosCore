@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Services.MinilandService
         Task UseCouponAsync(MinigameTable table);
     }
 
-    public class MinigameService(IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
+    public class MinigameService(IInventoryService inventoryService, IItemGenerationService itemProvider, IMinigameRewardService minigameRewards,
         IClock clock, IItemCatalog itemCatalog, IItemDeliveryService itemDelivery, IBuffService buffService,
         IEquipmentStatsService equipmentStatsService, ICardCatalog cardCatalog,
         IPassiveSkillService passiveSkillService,
@@ -137,7 +137,7 @@ namespace NosCore.GameObject.Services.MinilandService
 
         public async Task UseCouponAsync(MinigameTable table)
         {
-            var item = table.Session.Character.InventoryService.Select(s => s.Value)
+            var item = table.Session.Character.Inventory.Select(s => s.Value)
                 .Where(s => s.ItemInstance?.Item.Effect == ItemEffectType.MinigameDurabilityCoupon).OrderBy(s => s.Slot)
                 .FirstOrDefault();
             if (item == null)
@@ -147,7 +147,7 @@ namespace NosCore.GameObject.Services.MinilandService
             }
 
             var point = item.ItemInstance.Item.EffectValue;
-            await table.Session.Character.UseUpOneAsync(item);
+            await table.Session.Character.UseUpOneAsync(inventoryService, item);
             table.Instance.DurabilityPoint += point;
             await table.Session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.ToppedUpPoints, 4, point));
             await ShowManagementAsync(table);

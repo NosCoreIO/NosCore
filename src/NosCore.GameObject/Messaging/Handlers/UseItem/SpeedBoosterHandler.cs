@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SpeedBooster)]
-    public sealed class SpeedBoosterHandler(IBuffService buffService, ICardCatalog cardCatalog,
+    public sealed class SpeedBoosterHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog,
         ISpeedCalculationService speedCalculationService, IItemCatalog itemCatalog, List<MountMapSpeedDto> mountMapSpeeds,
         IRandomProvider random)
     {
@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await character.MapInstance.SendPacketAsync(character.GenerateEff(evt.InventoryItem.ItemInstance.Item.EffectValue));
 
             if (mount.SpeedBoostDuration > 0)

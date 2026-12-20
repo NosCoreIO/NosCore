@@ -9,12 +9,13 @@ using JetBrains.Annotations;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
-    public sealed class WeddingGazeboTeleporterHandler(IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
-        : NpcTeleportHandler(mapChangeService, teleporters)
+    public sealed class WeddingGazeboTeleporterHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
+        : NpcTeleportHandler(inventoryService, mapChangeService, teleporters)
     {
         public override NrunRunnerType Runner => NrunRunnerType.GoToWeddingGazebo;
     }

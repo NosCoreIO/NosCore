@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.CuarryBankVipMedal)]
-    public sealed class CuarryBankVipMedalHandler(IClock clock)
+    public sealed class CuarryBankVipMedalHandler(IInventoryService inventoryService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             });
             await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
 
-            await character.UseUpOneAsync(itemInstance);
+            await character.UseUpOneAsync(inventoryService, itemInstance);
         }
     }
 }

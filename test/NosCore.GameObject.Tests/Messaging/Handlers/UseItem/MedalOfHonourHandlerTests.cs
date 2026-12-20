@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _medal = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _medal.Slot = 0;
             _medal.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_medal.ItemInstanceId] = _medal;
+            _session.Character.Inventory[_medal.ItemInstanceId] = _medal;
         }
 
         private void CharacterHasReputation_(long reputation) => _session.Character.Reputation = reputation;
@@ -104,7 +104,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void ReputationShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Reputation);
 
         private void MedalCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(MedalVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(MedalVNum));
 
         private void TheReputationBarShouldShow_(long reputation)
         {

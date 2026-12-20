@@ -23,7 +23,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.MailService;
 
-public sealed class ParcelClaimService(IMailHub mailHttpClient, IItemGenerationService itemProvider,
+public sealed class ParcelClaimService(IInventoryService inventoryService, IMailHub mailHttpClient, IItemGenerationService itemProvider,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao, IDao<EquipmentOptionDto, Guid> equipmentOptionDao,
         ILogger<ParcelClaimService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage)
     : IParcelClaimService, ISingletonService
@@ -51,11 +51,11 @@ public sealed class ParcelClaimService(IMailHub mailHttpClient, IItemGenerationS
             ? equipmentOptionDao.Where(o => o.WearableInstanceId == item.Id)?.ToList() ?? []
             : [];
         item.Id = Guid.NewGuid();
-        var inventory = character.InventoryService;
+        var inventory = character.Inventory;
         var amount = item.Amount;
         // The parcel is only removed once the item is in the bag with its options stored, so a bag
         // that fills up meanwhile or a failed write leaves the parcel where it was.
-        var placed = inventory.PlaceItem(InventoryItemInstance.Create(item, character.CharacterId));
+        var placed = inventoryService.PlaceItem(character, InventoryItemInstance.Create(item, character.CharacterId));
         if (placed is not { Count: > 0 })
         {
             return ParcelClaim.NotEnoughSpace;
@@ -138,7 +138,7 @@ public sealed class ParcelClaimService(IMailHub mailHttpClient, IItemGenerationS
 
     // The parcel is still there, so what was placed for it comes back out of the bag, all of it or, once
     // the player has used part of it, none.
-    private async Task<bool> TakeBackAsync(IInventoryService inventory, List<PlacedStack> placed, IItemInstance item,
+    private async Task<bool> TakeBackAsync(Inventory inventory, List<PlacedStack> placed, IItemInstance item,
         bool storedOptions)
     {
         if (!inventory.TryUndoPlacement(placed))

@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             var given = Window.Reward1Data;
             CollectionAssert.Contains(new[] { 1012, 1013 }, given);
-            Assert.AreEqual(3, Character.InventoryService.CountItem((short)given));
+            Assert.AreEqual(3, Character.Inventory.CountItem((short)given));
             Assert.AreEqual(3, Window.Reward1Amount);
         }
 
@@ -204,7 +204,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             var delivery = World.Freeze<Mock<IItemDeliveryService>>();
             for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
             {
-                Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.InventoryService.AddItemToPocket(Character, InventoryItemInstance.Create(
                     World.GenerateItemProvider().Create(1013, 999), Character.CharacterId), NoscorePocketType.Main, slot);
             }
             Prize(new QuestRewardDto { RewardType = QuestRewardType.EtcMainItem, Data = 1012, Amount = 1 });
@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
             await GiveAsync();
 
             delivery.Verify(d => d.DeliverAsync(Character, It.Is<IItemInstance>(i => i.ItemVNum == 1012 && i.Amount == 1)), Times.Once);
-            Assert.AreEqual(0, Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(0, Character.Inventory.CountItem(1012));
             Assert.AreEqual(QuestRewardType.EtcMainItem, Window.Reward1Type);
             Assert.AreEqual(1012, Window.Reward1Data);
         }
@@ -228,8 +228,8 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Assert.AreEqual(1, Character.InventoryService.CountItem(1013));
-            Assert.AreEqual(0, Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(1, Character.Inventory.CountItem(1013));
+            Assert.AreEqual(0, Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
@@ -364,7 +364,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
             await GiveAsync();
 
-            Assert.AreEqual(1, Character.InventoryService.CountItem(912));
+            Assert.AreEqual(1, Character.Inventory.CountItem(912));
             PacketAssert.AreEqual(new SayiPacket
             {
                 VisualType = VisualType.Player,

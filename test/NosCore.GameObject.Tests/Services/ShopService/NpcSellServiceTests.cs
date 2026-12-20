@@ -189,7 +189,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 new Item { Type = NoscorePocketType.Etc, VNum = 1, IsSoldable = true, ItemType = ItemType.Sell, Price = long.MaxValue }
             };
             var itemBuilder = World.CreateItemGenerator(items);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(itemBuilder.Create(1, 5), 0),
                 NoscorePocketType.Etc, 0);
         }
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 new Item { Type = NoscorePocketType.Equipment, VNum = 1, IsSoldable = true, Price = 500 }
             };
             var itemBuilder = World.CreateItemGenerator(items);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
                 NoscorePocketType.Equipment, 0);
         }
@@ -213,7 +213,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
         private void EquipmentShouldBeRemoved()
         {
-            Assert.IsNull(Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
+            Assert.IsNull(Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment));
         }
 
         private void EquipmentSlotShouldBeCleared()
@@ -232,7 +232,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 new Item { Type = NoscorePocketType.Etc, VNum = 1, IsSoldable = true, Price = 500 }
             };
             var itemBuilder = World.CreateItemGenerator(items);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
                 NoscorePocketType.Etc, 0);
         }
@@ -275,11 +275,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             };
             var itemBuilder = World.CreateItemGenerator(items);
 
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
                 NoscorePocketType.Etc, 2);
 
         }
@@ -292,11 +292,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             };
             var itemBuilder = World.CreateItemGenerator(items);
 
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
                 NoscorePocketType.Etc, 2);
 
         }
@@ -309,18 +309,18 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             };
             var itemBuilder = World.CreateItemGenerator(items);
 
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
                 NoscorePocketType.Etc, 2);
 
         }
 
         private void TheFirstItemsTimeHasStarted()
         {
-            var held = Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Etc);
+            var held = Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Etc);
             Assert.IsNotNull(held);
             held.ItemInstance.ItemDeleteTime = Instant.FromUtc(2030, 1, 1, 0, 0);
         }
@@ -342,12 +342,12 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
         private void ItemShouldStillExist()
         {
-            Assert.IsNotNull(Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Etc));
+            Assert.IsNotNull(Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Etc));
         }
 
         private void ItemShouldBeRemoved()
         {
-            Assert.IsNull(Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Etc));
+            Assert.IsNull(Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Etc));
         }
 
         private void ShouldReceiveCannotSellError()

@@ -62,7 +62,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
                 It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<byte?>(), It.IsAny<long?>())).ReturnsAsync(new List<BazaarLink>());
             BazaarHttpClient.Setup(b => b.SearchBazaarAsync(It.IsAny<BazaarSearch>())).ReturnsAsync(new List<BazaarLink>());
             ItemProvider = new Mock<IItemGenerationService>();
-            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.WorldConfiguration,
+            Trade = (new NosCore.GameObject.Services.BazaarService.BazaarTradeService(World.InventoryService, World.WorldConfiguration,
                 BazaarHttpClient.Object, ItemInstanceDao.Object,
                 new Mock<NosCore.GameObject.Services.SaveService.ISaveService>().Object, Logger, World.LogLanguageLocalizer,
                 new Mock<NosCore.GameObject.Services.ShellOptionService.IShellOptionService>().Object,
@@ -262,11 +262,11 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         {
             var guid1 = Guid.NewGuid();
             var guid2 = Guid.NewGuid();
-            Session.Character.InventoryService.AddItemToPocket(new InventoryItemInstance(new ItemInstance(new Item { VNum = 1012 }) { Amount = 999, Id = guid2 })
+            World.InventoryService.AddItemToPocket(Session.Character, new InventoryItemInstance(new ItemInstance(new Item { VNum = 1012 }) { Amount = 999, Id = guid2 })
             {
                 Id = guid2, Slot = 0, Type = NoscorePocketType.Main
             });
-            Session.Character.InventoryService.AddItemToPocket(new InventoryItemInstance(new ItemInstance(new Item { VNum = 1012 }) { Amount = 999, Id = guid1 })
+            World.InventoryService.AddItemToPocket(Session.Character, new InventoryItemInstance(new ItemInstance(new Item { VNum = 1012 }) { Amount = 999, Id = guid1 })
             {
                 Id = guid1, Slot = 1, Type = NoscorePocketType.Main
             });
@@ -361,7 +361,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
         private void TheFirstBagSlotIsTaken()
         {
             var other = new Item { Type = NoscorePocketType.Main, VNum = 1013 };
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(new ItemInstance(other) { Amount = 1, Item = other }, Session.Character.CharacterId));
             Session.LastPackets.Clear();
         }
@@ -389,7 +389,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             await Trade.BuyAsync(Session, new CBuyPacket { BazaarId = 0, Amount = 1, Price = 50 });
 
             Assert.AreEqual(500, Session.Character.Gold, "the loser must keep their gold");
-            Assert.AreEqual(0, Session.Character.InventoryService.Count, "the loser must not receive an item");
+            Assert.AreEqual(0, Session.Character.Inventory.Count, "the loser must not receive an item");
         }
 
     }

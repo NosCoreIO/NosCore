@@ -273,7 +273,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _random.Setup(r => r.Next(0, 100)).Returns(roll);
 
         private void TheOwnerStillHasA_Angel(ItemEffectType effect) =>
-            Assert.IsTrue(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0));
+            Assert.IsTrue(_session.Character.Inventory.Values.Any(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0));
 
         private void TheOwnerHoldsA_Angel_(ItemEffectType effect, int share)
         {
@@ -288,11 +288,11 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var stack = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, _session.Character.CharacterId);
             stack.Slot = 0;
             stack.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[stack.ItemInstanceId] = stack;
+            _session.Character.Inventory[stack.ItemInstanceId] = stack;
         }
 
         private void TheOwnerHasNo_Angel(ItemEffectType effect) =>
-            Assert.IsFalse(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0));
+            Assert.IsFalse(_session.Character.Inventory.Values.Any(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0));
 
         private void TheNosMateIsBackWith_PercentHealth(int share)
         {
@@ -316,7 +316,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var stack = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             stack.Slot = 0;
             stack.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[stack.ItemInstanceId] = stack;
+            _session.Character.Inventory[stack.ItemInstanceId] = stack;
         }
 
         private Task TheNosMateDies() => _service.KnockOutAsync(_session.Character, _pet);
@@ -334,7 +334,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private void TheOwnerHas_SeedsLeft(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(SeedOfPowerVNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(SeedOfPowerVNum));
 
         private void TheOwnerWasTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(s => s.Message == message));

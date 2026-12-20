@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // An empty fairy bead opens the window the fairy is dropped into; a full one gives the fairy back.
     [UsedImplicitly]
-    public sealed class FairyBeadHandler(IFairyBeadService fairyBeadService)
+    public sealed class FairyBeadHandler(IInventoryService inventoryService, IFairyBeadService fairyBeadService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -43,15 +43,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             var fairy = fairyBeadService.TakeOut(bead);
-            if (!inventory.HasRoomFor(fairy))
+            if (!inventoryService.HasRoomFor(character, fairy))
             {
                 await SendNotEnoughSpaceAsync(evt);
                 return;
             }
 
-            var added = inventory.ConsumeAndAdd(source, 1, [InventoryItemInstance.Create(fairy, character.CharacterId)]);
+            var added = inventoryService.ConsumeAndAdd(character, source, 1, [InventoryItemInstance.Create(fairy, character.CharacterId)]);
             if (added == null)
             {
                 return;

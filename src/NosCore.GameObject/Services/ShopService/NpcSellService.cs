@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ShopService
 {
-    public class NpcSellService(IOptions<WorldConfiguration> worldConfiguration, INpcDialogService npcDialogService,
+    public class NpcSellService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, INpcDialogService npcDialogService,
             IMinilandService minilandService)
         : INpcSellService
     {
@@ -36,7 +36,7 @@ namespace NosCore.GameObject.Services.ShopService
                 return;
             }
 
-            var inv = session.Character.InventoryService.LoadBySlotAndType(slot, pocket);
+            var inv = session.Character.Inventory.LoadBySlotAndType(slot, pocket);
             if ((inv == null) || (amount > inv.ItemInstance.Amount)
                 || minilandService.IsInstalled(session.Character.CharacterId, inv))
             {
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Services.ShopService
                 Message = Game18NConstString.TradeSuccessfull
             });
 
-            var remaining = session.Character.InventoryService.RemoveItemAmountFromInventory(amount, inv.ItemInstanceId);
+            var remaining = inventoryService.RemoveItemAmountFromInventory(session.Character, amount, inv.ItemInstanceId);
             await session.SendPacketAsync(session.Character.GenerateGold());
             await session.SendPacketAsync(remaining.GeneratePocketChange(inv.Type.ToPocketType(), inv.Slot));
         }

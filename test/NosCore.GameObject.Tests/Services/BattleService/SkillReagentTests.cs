@@ -132,7 +132,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheSkillCosts_Mp(short mpCost) => _skill.Skill.NotNull().MpCost = mpCost;
 
         private void TheCharacterCarries_Of_(short amount, short vnum) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vnum, amount), _session.Character.CharacterId), NoscorePocketType.Etc, 0);
 
         private void TheCastIsChecked() => _refusal = _service.Check(_session.Character, _skill, out _);
@@ -148,7 +148,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private void TheCastShouldBe_(SkillCastRefusal refusal) => Assert.AreEqual(refusal, _refusal);
 
         private void TheCharacterShouldCarry_Of_(int amount, short vnum) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
         private void TheBagShouldShowSlot0Holding_(short amount) =>
             PacketAssert.AreEqual(new IvnPacket

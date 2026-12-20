@@ -230,7 +230,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var wings = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             wings.Slot = 0;
             wings.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[wings.ItemInstanceId] = wings;
+            _session.Character.Inventory[wings.ItemInstanceId] = wings;
         }
 
         [TestMethod]
@@ -332,7 +332,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _mapChangeService.Verify(s => s.ChangeMapAsync(It.IsAny<ClientSession>(), It.IsAny<short?>(), It.IsAny<short?>(), It.IsAny<short?>()), Times.Never);
 
         private void WingsCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(WingsVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(WingsVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

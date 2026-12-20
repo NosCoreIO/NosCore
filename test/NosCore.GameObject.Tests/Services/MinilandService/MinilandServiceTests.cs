@@ -102,7 +102,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             {
                 new GameObject.Services.ItemGenerationService.Item.Item { Type = NoscorePocketType.Miniland, VNum = 3125 }
             });
-            MinilandObject = Session.Character.InventoryService.AddItemToPocket(
+            MinilandObject = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(items.Create(3125, 1), Session.Character.CharacterId), NoscorePocketType.Miniland)?.Single();
             Service.AddMinilandObject(new MapDesignObject { MinilandObjectId = Guid.NewGuid(), MapX = 5, MapY = 5 },
                 Session.Character.CharacterId, MinilandObject.NotNull());

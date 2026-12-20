@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.AngelBaseFlag)]
 [OnItemEffect(ItemEffectType.DemonBaseFlag)]
-public sealed class BaseFlagHandler(IBaseCampService baseCampService)
+public sealed class BaseFlagHandler(IInventoryService inventoryService, IBaseCampService baseCampService)
 {
     private const byte Confirmed = 1;
 
@@ -47,7 +47,7 @@ public sealed class BaseFlagHandler(IBaseCampService baseCampService)
         var session = evt.ClientSession;
         var character = session.Character;
         if (character.InExchangeOrShop || character.Hp <= 0
-            || character.InventoryService.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)?.ItemInstanceId
+            || character.Inventory.LoadBySlotAndType(evt.InventoryItem.Slot, evt.InventoryItem.Type)?.ItemInstanceId
                 != evt.InventoryItem.ItemInstanceId)
         {
             return;
@@ -75,7 +75,7 @@ public sealed class BaseFlagHandler(IBaseCampService baseCampService)
             return;
         }
 
-        await character.UseUpOneAsync(evt.InventoryItem);
+        await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         await baseCampService.BuildAsync(character, (short)item.EffectValue);
     }
 

@@ -201,7 +201,7 @@ public sealed class RewardService(
         var spXp = 0L;
         if (player.UseSp)
         {
-            var spInstance = player.InventoryService
+            var spInstance = player.Inventory
                 .LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)
                 ?.ItemInstance as SpecialistInstance;
             if (spInstance != null)

@@ -68,7 +68,7 @@ public abstract class ItemQuestHandlerBase : IItemQuestTypeHandler
         var progressed = false;
         foreach (var objective in quest.Quest.QuestObjectives.Where(o => o.ItemVNum(QuestType) == vNum))
         {
-            progressed |= RaiseProgress(quest, objective, character.InventoryService.CountItem(vNum));
+            progressed |= RaiseProgress(quest, objective, character.Inventory.CountItem(vNum));
         }
 
         return Outcome(quest, progressed);
@@ -80,7 +80,7 @@ public abstract class ItemQuestHandlerBase : IItemQuestTypeHandler
         var progressed = false;
         foreach (var objective in quest.Quest.QuestObjectives.Where(o => o.ItemVNum(QuestType) == vNum))
         {
-            if (!RaiseProgress(quest, objective, character.InventoryService.CountItem(vNum)))
+            if (!RaiseProgress(quest, objective, character.Inventory.CountItem(vNum)))
             {
                 continue;
             }

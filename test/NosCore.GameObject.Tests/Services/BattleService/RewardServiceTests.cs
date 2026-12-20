@@ -542,8 +542,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(elite, _first.Character, Damage(1, 99));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
-            Assert.AreEqual(1, _first.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
-            Assert.AreEqual(1, _second.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+            Assert.AreEqual(1, _first.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+            Assert.AreEqual(1, _second.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
         }
 
         [TestMethod]
@@ -568,8 +568,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.DistributeAsync(_monster, _first.Character, Damage(1, 99));
 
             Assert.IsFalse(_map.GetMapItemBundles().Any(i => i.VNum == DroppableVNum));
-            Assert.AreEqual(1, _first.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
-            Assert.AreEqual(1, _second.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+            Assert.AreEqual(1, _first.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
+            Assert.AreEqual(1, _second.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == DroppableVNum));
         }
 
         [TestMethod]

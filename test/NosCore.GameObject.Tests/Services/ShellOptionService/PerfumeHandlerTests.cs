@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             }));
 
         private Task PerfumingTheWeapon() =>
-            new PerfumeHandler(new Algorithm.ShellService.ShellService(),
+            new PerfumeHandler(World.InventoryService, new Algorithm.ShellService.ShellService(),
                     new ItemCatalog([new Item { VNum = PerfumeVNum, Type = NoscorePocketType.Main, Effect = ItemEffectType.Perfume }]))
                 .HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket
                 {
@@ -156,7 +156,7 @@ namespace NosCore.GameObject.Tests.Services.ShellOptionService
             Assert.AreEqual(owner, _equipment.ItemInstance.BoundCharacterId);
 
         private void PerfumesLeftShouldBe_(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(PerfumeVNum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(PerfumeVNum));
 
         private void GoldLeftShouldBe_(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
 

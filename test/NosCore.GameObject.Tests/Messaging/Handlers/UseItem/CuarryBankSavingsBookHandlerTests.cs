@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void CharacterHasBankGold_(long gold) => _session.Character.BankGold = gold;
@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void BookCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(BookVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(BookVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : ItemInstanceDto, IItemInstance
         {

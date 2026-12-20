@@ -614,7 +614,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             _quest.ObjectiveProgress[_objective.QuestObjectiveId] = value;
 
         private void TheCharacterCarries_Of_(int amount, short vNum) =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_itemProvider.Create(vNum, (short)amount), _session.Character.CharacterId));
 
         private Task TheCharacterReceives_(short vNum) =>
@@ -651,7 +651,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
 
         private Task TheCharacterUses_(short vNum)
         {
-            var item = _session.Character.InventoryService.Values.First(s => s.ItemInstance.ItemVNum == vNum);
+            var item = _session.Character.Inventory.Values.First(s => s.ItemInstance.ItemVNum == vNum);
             return _handler.HandleRoutedAsync(new ItemUsedEvent(_session, item, new UseItemPacket
             {
                 VisualType = VisualType.Player,
@@ -681,6 +681,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Quest
             _questService.Verify(s => s.CompleteQuestAsync(It.IsAny<PlayerComponentBundle>(), It.IsAny<CharacterQuest>()), Times.Never);
 
         private void TheCharacterShouldStillCarry_Of_(int expected, short vNum) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(vNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(vNum));
     }
 }

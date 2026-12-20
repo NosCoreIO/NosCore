@@ -299,7 +299,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void ItemShouldBeKept() =>
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(ItemVNum));
 
         private void ItemInInventory_(TeleportEffectValue value)
         {
@@ -314,7 +314,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void CharacterIsInsideNonBaseInstance()
@@ -388,7 +388,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void ItemShouldBeConsumed() =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(ItemVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(ItemVNum));
 
         private void ReturnPointShouldBeSavedAtCurrentPosition()
         {

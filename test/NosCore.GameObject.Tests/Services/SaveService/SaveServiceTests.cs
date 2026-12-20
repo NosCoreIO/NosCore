@@ -359,7 +359,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private async Task AnotherCharactersInventoryHoldsTheSameInstance()
         {
-            var held = Session.Character.InventoryService.Values.Single();
+            var held = Session.Character.Inventory.Values.Single();
             _sharedInstanceId = held.ItemInstanceId;
             var other = await World.CreateSessionAsync();
             await InventoryItemInstanceDao.TryInsertOrUpdateAsync(new InventoryItemInstanceDto
@@ -374,7 +374,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
 
         private void TheCharacterNoLongerHoldsTheItem()
         {
-            Session.Character.InventoryService.Remove(_sharedInstanceId);
+            Session.Character.Inventory.Remove(_sharedInstanceId);
         }
 
         private async Task TheSharedInstanceShouldStillExist()
@@ -627,7 +627,7 @@ namespace NosCore.GameObject.Tests.Services.SaveService
         private async Task CharacterHasItemsInInventory()
         {
             var item = ItemProvider.Create(1012, 50);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 GameObject.Services.InventoryService.InventoryItemInstance.Create(item, Session.Character.CharacterId));
         }
 

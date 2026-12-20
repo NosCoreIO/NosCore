@@ -183,7 +183,7 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
             var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = 1 }, Session.Character.CharacterId);
             inst.Slot = (short)_nextSlot++;
             inst.Type = item.Type;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void ASkillIsCoolingDown() =>
@@ -211,7 +211,7 @@ namespace NosCore.GameObject.Tests.Services.TattooSwitchService
             Assert.AreEqual(message, _result.OfType<MsgiPacket>().Single().Message);
 
         private void _Left(Item item, int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(item.VNum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(item.VNum));
 
         private void NothingShouldBeSent() => Assert.AreEqual(0, _result.Count);
     }

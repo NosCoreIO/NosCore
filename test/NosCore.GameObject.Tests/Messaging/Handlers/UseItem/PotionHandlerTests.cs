@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _gear = World.Freeze<Mock<IEquipmentStatsService>>();
             _gear.Setup(g => g.Resolve(It.IsAny<IAliveEntity>())).Returns(EquipmentStats.None);
             _buffs = World.Create<BuffService>();
-            _handler = new PotionHandler(new PotionCooldownService(_mapTypeMaps, _mapTypes, World.Clock),
+            _handler = new PotionHandler(World.InventoryService, new PotionCooldownService(_mapTypeMaps, _mapTypes, World.Clock),
                 World.Create<RecoveryBonusService>(), _buffs);
         }
 
@@ -694,7 +694,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _potion = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _potion.Slot = 0;
             _potion.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_potion.ItemInstanceId] = _potion;
+            _session.Character.Inventory[_potion.ItemInstanceId] = _potion;
         }
 
         private void CharacterHas_Hp_Mp(int hp, int mp)
@@ -725,7 +725,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void MpShouldBe_(int expected) => Assert.AreEqual(expected, _session.Character.Mp);
 
         private void PotionCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(PotionVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(PotionVNum));
 
         private void TheStatBarShouldShow_Hp_Mp(int hp, int mp)
         {

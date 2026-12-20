@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void CharacterGenderIs_(GenderType gender) => _session.Character.Gender = gender;
@@ -148,7 +148,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var worn = InventoryItemInstance.Create(armor, _session.Character.CharacterId);
             worn.Slot = 0;
             worn.Type = NoscorePocketType.Wear;
-            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
+            _session.Character.Inventory[worn.ItemInstanceId] = worn;
         }
 
         private Task UsingTheItem() => UsingTheItemWithMode_(1);
@@ -185,7 +185,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.AreEqual(expected, _session.Character.Gender);
 
         private void ItemStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(GenderScrollVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(GenderScrollVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

@@ -19,10 +19,9 @@ using NosCore.Packets.Enumerations;
 namespace NosCore.GameObject.Messaging.ScheduledJobs
 {
     [UsedImplicitly]
-    public sealed class RemoveTimeoutStaticBonusesHandler(
+    public sealed class RemoveTimeoutStaticBonusesHandler(IInventoryService inventoryService,
         IClock clock,
-        ISessionRegistry sessionRegistry,
-        IOptions<WorldConfiguration> conf)
+        ISessionRegistry sessionRegistry)
     {
         [UsedImplicitly]
         public async Task Handle(RemoveTimeoutStaticBonusesMessage _)
@@ -55,7 +54,7 @@ namespace NosCore.GameObject.Messaging.ScheduledJobs
                         }));
                     }
 
-                    await session.SendPacketAsync(character.GenerateExts(conf));
+                    await session.SendPacketAsync(character.GenerateExts(inventoryService));
                 }
             }
         }

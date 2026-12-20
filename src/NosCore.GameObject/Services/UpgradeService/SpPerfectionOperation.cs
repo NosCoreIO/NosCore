@@ -32,11 +32,11 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // and adds points to one of its sixteen-sided roll's stats: attack, defence, element and HP/MP
 // each take three faces, the four resistances one each.
 [UsedImplicitly]
-public sealed class SpPerfectionOperation(
+public sealed class SpPerfectionOperation(IInventoryService inventoryService,
     IRandomProvider random,
     ISpPerfectionService spPerfectionService,
     IItemCatalog itemCatalog)
-    : SpecialistCardOperation(random)
+    : SpecialistCardOperation(inventoryService, random)
 {
     private const int StatFaces = 16;
 

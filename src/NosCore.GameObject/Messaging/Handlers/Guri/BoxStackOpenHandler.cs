@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var slot = (short)packet.VisualId.Value;
             var pocket = packet.Type == GuriPacketType.UseBoxItemStack ? NoscorePocketType.Raid : NoscorePocketType.Main;
-            var inventory = session.Character.InventoryService;
+            var inventory = session.Character.Inventory;
             for (var opened = 0; opened < count; opened++)
             {
                 var box = inventory.LoadBySlotAndType(slot, pocket);

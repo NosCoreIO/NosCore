@@ -52,6 +52,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Shared.I18N;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.MapInstanceGenerationService
 {
@@ -307,7 +308,7 @@ namespace NosCore.GameObject.Services.MapInstanceGenerationService
             inv.Amount -= amount;
             if (inv.Amount == 0)
             {
-                session.Character.InventoryService.DeleteById(inv.Id);
+                session.Character.Inventory.DeleteById(inv.Id);
             }
 
             return droppedItem;

@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             {
                 var item = _items.Create(ItemVNum, amount);
                 item.Id = Guid.NewGuid();
-                _owner.Character.InventoryService.AddItemToPocket(
+                World.InventoryService.AddItemToPocket(_owner.Character,
                     InventoryItemInstance.Create(item, _owner.Character.CharacterId), NoscorePocketType.Etc, slot);
                 _ownerInstances[slot] = item.Id;
             }
@@ -331,7 +331,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             var weapon = _items.Create(WeaponVNum, 1);
             weapon.Id = Guid.NewGuid();
             _weaponId = weapon.Id;
-            _owner.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_owner.Character,
                 InventoryItemInstance.Create(weapon, _owner.Character.CharacterId), NoscorePocketType.Equipment, 0);
             await _optionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
             {
@@ -348,7 +348,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
         }
 
-        private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.WorldConfiguration, _items,
+        private ShopPurchaseService Purchases(IShellOptionService? options = null) => new(World.InventoryService, World.WorldConfiguration, _items,
             World.Create<DignityService>(), options ?? _options, _itemInstanceDao, new Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
             World.Random.Object);
 
@@ -366,21 +366,21 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         {
             var options = new Mock<IShellOptionService>();
             options.Setup(o => o.CopyAsync(It.IsAny<Guid>(), It.IsAny<Guid>()))
-                .Callback(() => Assert.IsTrue(_owner.Character.InventoryService.TryConsume(
-                    _owner.Character.InventoryService[_weaponId], 1)))
+                .Callback(() => Assert.IsTrue(_owner.Character.Inventory.TryConsume(
+                    _owner.Character.Inventory[_weaponId], 1)))
                 .ReturnsAsync(true);
             return Purchases(options.Object).BuyAsync(_buyer.Character, _owner.Character.Shop.NotNull(), 0, 1);
         }
 
         private void TheOwnerShouldStillHoldTheWeapon() =>
-            Assert.IsTrue(_owner.Character.InventoryService.ContainsKey(_weaponId));
+            Assert.IsTrue(_owner.Character.Inventory.ContainsKey(_weaponId));
 
         private void TheBuyerShouldHoldNoWeapon() =>
-            Assert.IsFalse(_buyer.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == WeaponVNum));
+            Assert.IsFalse(_buyer.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == WeaponVNum));
 
         private void TheBuyersWeaponShouldHaveAnOptionOfValue_(int value)
         {
-            var weapon = _buyer.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == WeaponVNum);
+            var weapon = _buyer.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == WeaponVNum);
             Assert.AreNotEqual(_weaponId, weapon.ItemInstanceId);
             Assert.AreEqual(value, _options.Load(weapon.ItemInstanceId).Single().Value);
         }
@@ -436,10 +436,10 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         private void TheOwnerNoLongerHoldsSlot_(short slot) =>
-            _owner.Character.InventoryService.Remove(_ownerInstances[slot]);
+            _owner.Character.Inventory.Remove(_ownerInstances[slot]);
 
         private void TheOwnersSlot_NowHolds_(short slot, short amount) =>
-            _owner.Character.InventoryService[_ownerInstances[slot]].ItemInstance.Amount = amount;
+            _owner.Character.Inventory[_ownerInstances[slot]].ItemInstance.Amount = amount;
 
         private Task AVisitorClicksTheOwner()
         {
@@ -471,7 +471,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             await Task.WhenAll(Buy(_buyer), Buy(_secondBuyer));
         }
 
-        private static int Held(ClientSession session) => session.Character.InventoryService.CountItem(ItemVNum);
+        private static int Held(ClientSession session) => session.Character.Inventory.CountItem(ItemVNum);
 
         private void TheOwnerShouldHaveNoShop() => Assert.IsNull(_owner.Character.Shop);
 
@@ -484,7 +484,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         private void TheOwnerShouldHold_(int amount) => Assert.AreEqual(amount, Held(_owner));
 
         private void TheOwnerSlot_ShouldHold_(short slot, short amount) =>
-            Assert.AreEqual(amount, _owner.Character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Etc)?.ItemInstance.Amount);
+            Assert.AreEqual(amount, _owner.Character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Etc)?.ItemInstance.Amount);
 
         private void TheBuyerShouldHave_Gold(long gold) => Assert.AreEqual(gold, _buyer.Character.Gold);
 
@@ -492,11 +492,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
 
         private void NoInstanceShouldBeSharedBetweenOwnerAndBuyer()
         {
-            var ownerIds = _owner.Character.InventoryService.Values.Select(i => i.ItemInstanceId).ToHashSet();
-            var ownerObjects = _owner.Character.InventoryService.Values.Select(i => i.ItemInstance).ToList();
-            Assert.IsTrue(_buyer.Character.InventoryService.Values.All(i =>
+            var ownerIds = _owner.Character.Inventory.Values.Select(i => i.ItemInstanceId).ToHashSet();
+            var ownerObjects = _owner.Character.Inventory.Values.Select(i => i.ItemInstance).ToList();
+            Assert.IsTrue(_buyer.Character.Inventory.Values.All(i =>
                 !ownerIds.Contains(i.ItemInstanceId) && ownerObjects.All(o => !ReferenceEquals(o, i.ItemInstance))));
-            Assert.IsTrue(_buyer.Character.InventoryService.Values.All(i => !_ownerInstances.ContainsValue(i.ItemInstanceId)));
+            Assert.IsTrue(_buyer.Character.Inventory.Values.All(i => !_ownerInstances.ContainsValue(i.ItemInstanceId)));
         }
 
         private void TheVisitorShouldReceive_ItemLists(int count) =>

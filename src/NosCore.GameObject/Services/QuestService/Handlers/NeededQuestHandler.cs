@@ -10,6 +10,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs.Interfaces;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.QuestService.Handlers;
 
@@ -28,7 +29,7 @@ public sealed class NeededQuestHandler : ItemQuestHandlerBase
         }
 
         var carried = objectives.All(o => o.ItemVNum(QuestType) is { } item
-            && character.InventoryService.CountItem(item) >= System.Math.Max(1, quest.RequiredAmount(o)));
+            && character.Inventory.CountItem(item) >= System.Math.Max(1, quest.RequiredAmount(o)));
         return Task.FromResult(carried ? ItemQuestProgress.Completed : ItemQuestProgress.None);
     }
 }

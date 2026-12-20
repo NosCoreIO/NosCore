@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Services.CharacterService
             IDao<QuicklistEntryDto, Guid> quicklistEntryDao, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
             IDao<InventoryItemInstanceDto, Guid> inventoryItemInstanceDao, IHpService hpService, IMpService mpService,
             IOptions<WorldConfiguration> worldConfiguration, IDao<CharacterSkillDto, Guid> characterSkillDao,
-            IItemCatalog itemCatalog, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
+            IInventoryService inventoryService, ILoggerFactory loggerFactory, IDaoTransactionScope daoTransactionScope,
             ILogLanguageLocalizer<LogLanguageKey> logLanguage, IRespawnService respawnService, IClock clock,
             ICharacterListService characterList)
         : ICharacterCreationService
@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Services.CharacterService
             new() { Id = Guid.NewGuid(), CharacterId = characterId, Slot = 8, Type = 1, IconType = 1, IconVNum = 16 },
         ];
 
-        private async Task<bool> StoreAsync(CharacterDto character, InventoryService.InventoryService inventory, List<short> skills)
+        private async Task<bool> StoreAsync(CharacterDto character, InventoryService.Inventory inventory, List<short> skills)
         {
             try
             {
@@ -222,13 +222,13 @@ namespace NosCore.GameObject.Services.CharacterService
                     // Everything is built before anything is written, and written in one transaction:
                     // a creation that fails must not leave a character without its equipment and skills.
                     var origin = ResolveStarterOrigin(@class, _worldConfiguration.AllClassAvailableOnCreate);
-                    var inventory = new InventoryService.InventoryService(itemCatalog, worldConfiguration, loggerFactory.CreateLogger<InventoryService.InventoryService>(), logLanguage, () => []);
+                    var inventory = new InventoryService.Inventory();
                     try
                     {
                         foreach (var itemToAdd in ResolvePack(_worldConfiguration.BasicEquipments, @class, origin, new List<BasicEquipment>()))
                         {
                             var item = itemBuilderService.Create(itemToAdd.VNum, itemToAdd.Amount, itemToAdd.Rare, itemToAdd.Upgrade);
-                            if (inventory.AddItemToPocket(InventoryItemInstance.Create(item, 0), itemToAdd.NoscorePocketType) is not { Count: > 0 })
+                            if (inventoryService.AddItemToPocket(new InventoryHolder(inventory, []), InventoryItemInstance.Create(item, 0), itemToAdd.NoscorePocketType) is not { Count: > 0 })
                             {
                                 throw new InvalidOperationException($"Starter item {itemToAdd.VNum} does not fit in {itemToAdd.NoscorePocketType}.");
                             }

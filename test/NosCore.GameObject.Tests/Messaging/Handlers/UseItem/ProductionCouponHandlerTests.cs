@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(600, _miniland.MinilandPoint);
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(CouponVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(CouponVNum));
             var msgi = _session.LastPackets.OfType<MsgiPacket>().Single();
             Assert.AreEqual(Game18NConstString.ProductionPointsToppedUp, msgi.Message);
             Assert.AreEqual(500L, Convert.ToInt64(msgi.Game18NArguments[0]));
@@ -69,7 +69,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.AreEqual(100, _miniland.MinilandPoint);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(CouponVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(CouponVNum));
         }
 
         private void Give(ItemEffectType effect, int points)
@@ -86,7 +86,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _coupon = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _coupon.Slot = 2;
             _coupon.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_coupon.ItemInstanceId] = _coupon;
+            _session.Character.Inventory[_coupon.ItemInstanceId] = _coupon;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _coupon, new UseItemPacket

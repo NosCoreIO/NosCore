@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Services.FamilyService
                 return;
             }
 
-            var source = session.Character.InventoryService.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
+            var source = session.Character.Inventory.LoadBySlotAndType(slot, (NoscorePocketType)pocket);
             var installed = source != null && minilandService.IsInstalled(session.Character.CharacterId, source);
             var refusal = source?.ItemInstance switch
             {

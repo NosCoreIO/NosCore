@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.WigDye)]
-    public sealed class WigDyeHandler(IRandomProvider random)
+    public sealed class WigDyeHandler(IInventoryService inventoryService, IRandomProvider random)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -40,7 +40,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var wig = character.InventoryService.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear);
+            var wig = character.Inventory.LoadBySlotAndType(EquipmentType.Hat, NoscorePocketType.Wear);
             if (wig == null || !wig.ItemInstance.Item.IsColored)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouAreNotWearingItem));
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             wig.ItemInstance.Design = (short)random.Next(0, item.EffectValue);
             await character.MapInstance.SendPacketAsync(character.GenerateEq());
             await session.SendPacketAsync(character.GenerateEquipment());
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }
 }

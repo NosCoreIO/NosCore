@@ -13,6 +13,7 @@ using NosCore.Data.Enumerations;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Services.InventoryService
 {
@@ -21,14 +22,16 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
     {
         private TestWorld World;
         private Mock<ILogger<GameObject.Services.InventoryService.InventoryService>> _logger;
-        private GameObject.Services.InventoryService.InventoryService _inventory;
+        private readonly GameObject.Services.InventoryService.Inventory _items = new();
+        private IInventoryService _service;
+        private InventoryHolder _holder => new(_items, []);
 
         [TestInitialize]
         public async Task SetupAsync()
         {
             World = await TestWorld.CreateAsync();
             _logger = World.Freeze<Mock<ILogger<GameObject.Services.InventoryService.InventoryService>>>();
-            _inventory = World.Create<GameObject.Services.InventoryService.InventoryService>();
+            _service = World.Create<GameObject.Services.InventoryService.InventoryService>();
         }
 
         [TestMethod]
@@ -50,10 +53,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         private void MovingSlot_OntoItself(short slot) =>
-            Assert.IsNull(_inventory.MoveInPocket(slot, NoscorePocketType.Equipment, NoscorePocketType.Equipment, slot, false));
+            Assert.IsNull(_service.MoveInPocket(_holder, slot, NoscorePocketType.Equipment, NoscorePocketType.Equipment, slot, false));
 
         private void RemovingFromEmptySlot_(short slot) =>
-            Assert.IsNull(_inventory.DeleteFromTypeAndSlot(NoscorePocketType.Main, slot));
+            Assert.IsNull(_service.DeleteFromTypeAndSlot(_holder, NoscorePocketType.Main, slot));
 
         private void TheLogCarriesTheIdOf_(LogLanguageKey key) =>
             _logger.Verify(l => l.Log(LogLevel.Error, LogEventIds.For(key.ToString()), It.IsAny<It.IsAnyType>(),

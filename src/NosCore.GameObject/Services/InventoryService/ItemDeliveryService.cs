@@ -29,7 +29,7 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.InventoryService
 {
-    public class ItemDeliveryService(IMailHub mailHub, IClock clock, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
+    public class ItemDeliveryService(IInventoryService inventoryService, IMailHub mailHub, IClock clock, IDao<IItemInstanceDto?, Guid> itemInstanceDao,
         IDao<EquipmentOptionDto, Guid> equipmentOptionDao, IParcelRecoveryService parcelRecovery,
         ILogger<ItemDeliveryService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
         IOptions<WorldConfiguration> worldConfiguration) : IItemDeliveryService
@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Services.InventoryService
             ItemOverflow overflow, IPacket? received = null)
         {
             var amount = item.Amount;
-            var slots = player.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, player.CharacterId));
+            var slots = inventoryService.AddItemToPocket(player, InventoryItemInstance.Create(item, player.CharacterId));
             if (slots is { Count: > 0 })
             {
                 await player.SendPacketsAsync(slots.Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));
@@ -70,13 +70,13 @@ namespace NosCore.GameObject.Services.InventoryService
         public async Task ReturnConsumedAsync(PlayerComponentBundle player, InventoryItemInstance source, short amount)
         {
             var (slot, pocket) = (source.Slot, source.Type);
-            var (restored, left) = player.InventoryService.RestoreConsumed(source, amount);
+            var (restored, left) = inventoryService.RestoreConsumed(player, source, amount);
             if (left > 0)
             {
                 await SendToParcelBoxAsync(player, source.ItemInstance, left);
             }
 
-            await player.SendPacketAsync(player.InventoryService.LoadBySlotAndType(slot, pocket)
+            await player.SendPacketAsync(player.Inventory.LoadBySlotAndType(slot, pocket)
                 .GeneratePocketChange(pocket.ToPocketType(), slot));
             await player.SendPacketsAsync(restored.Where(s => s.Slot != slot || s.Type != pocket)
                 .Select(s => s.GeneratePocketChange(s.Type.ToPocketType(), s.Slot)));

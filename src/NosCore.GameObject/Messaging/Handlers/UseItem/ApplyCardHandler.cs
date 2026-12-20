@@ -11,12 +11,13 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ApplyCard)]
-    public sealed class ApplyCardHandler(IBuffService buffService, ICardCatalog cardCatalog)
+    public sealed class ApplyCardHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -29,7 +30,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await buffService.ApplyAsync(character, card, cardCatalog.GetCardBCards(card.CardId), character);
         }
     }

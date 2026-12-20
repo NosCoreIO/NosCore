@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             _handler = World.Create<RefinerHandler>();
             _refiner = InventoryItemInstance.Create(World.GenerateItemProvider().Create(RefinerVNum, 3), _session.Character.CharacterId);
-            _session.Character.InventoryService.AddItemToPocket(_refiner);
+            World.InventoryService.AddItemToPocket(_session.Character, _refiner);
         }
 
         [TestMethod]
@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         };
 
         private void TheCharacterHolds_GillionStones(int amount) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(GillionStone, (short)amount), _session.Character.CharacterId));
 
         private void TheDrawsAre__(int cella, int extra)
@@ -166,12 +166,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void AFullEtcPocket()
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             var provider = World.GenerateItemProvider();
             var fullStack = World.WorldConfiguration.Value.MaxItemAmount;
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Etc) < inventory.GetMaxSlots(NoscorePocketType.Etc))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Etc) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Etc))
             {
-                inventory.AddItemToPocket(InventoryItemInstance.Create(provider.Create(SoulGem, fullStack), _session.Character.CharacterId));
+                World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(provider.Create(SoulGem, fullStack), _session.Character.CharacterId));
             }
         }
 
@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }));
 
         private void TheCharacterHolds__(short vnum, int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
         private void TheCellaLineSays_(int amount) =>
             Assert.AreEqual(amount, _session.LastPackets.OfType<SayiPacket>()

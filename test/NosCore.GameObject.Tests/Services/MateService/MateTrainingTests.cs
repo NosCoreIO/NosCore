@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             _item = InventoryItemInstance.Create(new TrainerInstance { Amount = 2 }, _session.Character.CharacterId);
             _item.Type = NoscorePocketType.Etc;
             _item.Slot = 0;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
 
             _pet = TestMates.Pet(_session.Character.CharacterId);
             _session.Character.Mates[_pet.MateTransportId] = _pet;

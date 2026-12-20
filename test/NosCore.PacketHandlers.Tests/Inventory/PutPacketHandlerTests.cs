@@ -153,17 +153,17 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void CharacterHasStackOf_Items(int value)
         {
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(Item.Create(1012, 999), 0));
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(Item.Create(1012, 999), 0));
         }
 
         private void CharacterHasDroppableItem()
         {
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(Item.Create(1012, 1), 0));
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(Item.Create(1012, 1), 0));
         }
 
         private void CharacterHasNonDroppableItem()
         {
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(Item.Create(1013, 1), 0));
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(Item.Create(1013, 1), 0));
         }
 
         private void CharacterIsAtBadPosition()
@@ -200,22 +200,22 @@ namespace NosCore.PacketHandlers.Tests.Inventory
 
         private void InventoryShouldHaveOneItem()
         {
-            Assert.AreEqual(1, Session.Character.InventoryService.Count);
+            Assert.AreEqual(1, Session.Character.Inventory.Count);
         }
 
         private void ItemAmountShouldBe_(int value)
         {
-            Assert.AreEqual((short)value, Session.Character.InventoryService.FirstOrDefault().Value.ItemInstance?.Amount);
+            Assert.AreEqual((short)value, Session.Character.Inventory.FirstOrDefault().Value.ItemInstance?.Amount);
         }
 
         private void InventoryShouldBeEmpty()
         {
-            Assert.AreEqual(0, Session.Character.InventoryService.Count);
+            Assert.AreEqual(0, Session.Character.Inventory.Count);
         }
 
         private void InventoryShouldNotBeEmpty()
         {
-            Assert.IsTrue(Session.Character.InventoryService.Count > 0);
+            Assert.IsTrue(Session.Character.Inventory.Count > 0);
         }
 
         private void ShouldReceiveCantDropMessage()

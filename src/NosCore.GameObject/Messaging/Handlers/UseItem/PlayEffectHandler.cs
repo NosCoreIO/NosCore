@@ -19,7 +19,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.PlayEffect)]
-    public sealed class PlayEffectHandler
+    public sealed class PlayEffectHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var item = evt.InventoryItem.ItemInstance.Item;
             var session = evt.ClientSession;
             var character = session.Character;
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             await character.MapInstance.SendPacketAsync(character.GenerateEff(item.EffectValue));
             if (item.UseSound > 0)
             {

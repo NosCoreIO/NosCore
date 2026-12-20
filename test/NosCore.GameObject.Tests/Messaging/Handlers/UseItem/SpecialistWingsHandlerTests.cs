@@ -112,7 +112,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _wings = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _wings.Slot = 0;
             _wings.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_wings.ItemInstanceId] = _wings;
+            _session.Character.Inventory[_wings.ItemInstanceId] = _wings;
         }
 
         private void ASpecialistUpgradedTo_IsWorn(byte upgrade)
@@ -122,7 +122,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _sp = InventoryItemInstance.Create(spInstance, _session.Character.CharacterId);
             _sp.Type = NoscorePocketType.Wear;
             _sp.Slot = (byte)EquipmentType.Sp;
-            _session.Character.InventoryService[_sp.ItemInstanceId] = _sp;
+            _session.Character.Inventory[_sp.ItemInstanceId] = _sp;
         }
 
         private void CharacterIsTransformed() => _session.Character.UseSp = true;
@@ -145,7 +145,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void CharacterMorphDesignShouldBe_(short design) => Assert.AreEqual(design, _session.Character.MorphDesign);
 
         private void WingsCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(WingsVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(WingsVNum));
 
         private void Message_ShouldBeSent(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == message));

@@ -20,7 +20,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.QuestService
 {
-    public class ScriptRunRewardService(List<ScriptRunRewardDto> rewards, ISkillService skillService,
+    public class ScriptRunRewardService(IInventoryService inventoryService, List<ScriptRunRewardDto> rewards, ISkillService skillService,
         IItemGenerationService itemGenerationService) : IScriptRunRewardService
     {
         private readonly ILookup<System.Guid, ScriptRunRewardDto> _byStep = rewards.ToLookup(r => r.ScriptId);
@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Services.QuestService
         private async Task<bool> GiveItemAsync(PlayerComponentBundle character, ScriptRunRewardDto reward, short vnum)
         {
             var item = itemGenerationService.Create(vnum, reward.Amount, reward.Rare, reward.Upgrade);
-            if (character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, character.CharacterId)) is not { Count: > 0 } added)
+            if (inventoryService.AddItemToPocket(character, InventoryItemInstance.Create(item, character.CharacterId)) is not { Count: > 0 } added)
             {
                 await character.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return false;

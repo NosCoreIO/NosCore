@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.HeatResistance)]
-    public sealed class HeatResistanceHandler(IBuffService buffService, ICardCatalog cardCatalog, IClock clock,
+    public sealed class HeatResistanceHandler(IInventoryService inventoryService, IBuffService buffService, ICardCatalog cardCatalog, IClock clock,
         IBattleStatsProvider battleStatsProvider, IHeatService heatService)
     {
         [UsedImplicitly]
@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
             var duration = Duration.Min(left + Duration.FromSeconds(item.EffectValue), maximum);
             await buffService.ApplyStaticAsync(character, card, cardCatalog.GetCardBCards(card.CardId), duration, item.VNum);

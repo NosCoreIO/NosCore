@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemType(ItemType.Armor)]
     [OnItemType(ItemType.Fashion)]
     [OnItemType(ItemType.Specialist)]
-    public sealed class WearHandler(
+    public sealed class WearHandler(IInventoryService inventoryService,
         IClock clock,
         IOptions<WorldConfiguration> worldConfiguration,
         Services.BattleService.IVitalityService vitalityService,
@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (session.Character.UseSp && itemInstance.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy)
             {
-                var sp = session.Character.InventoryService.LoadBySlotAndType(
+                var sp = session.Character.Inventory.LoadBySlotAndType(
                     EquipmentType.Sp, NoscorePocketType.Wear);
 
                 if (sp != null && sp.ItemInstance.Item.Element != 0
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             if (itemInstance.ItemInstance.Item.EquipmentSlot == EquipmentType.Sp)
             {
                 var timeSpanSinceLastSpUsage = clock.GetCurrentInstant().Minus(session.Character.LastSp).TotalSeconds;
-                var sp = session.Character.InventoryService.LoadBySlotAndType(
+                var sp = session.Character.Inventory.LoadBySlotAndType(
                     EquipmentType.Sp, NoscorePocketType.Wear);
                 if (timeSpanSinceLastSpUsage < session.Character.SpCooldown && sp != null)
                 {
@@ -117,13 +117,13 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            session.Character.InventoryService.MoveInPocket(packet.Slot, packet.Type.ToNoscorePocketType(),
+            inventoryService.MoveInPocket(session.Character, packet.Slot, packet.Type.ToNoscorePocketType(),
                 NoscorePocketType.Wear, (short)itemInstance.ItemInstance.Item.EquipmentSlot, true);
-            var newItem = session.Character.InventoryService
+            var newItem = session.Character.Inventory
                 .LoadBySlotAndType(packet.Slot, packet.Type.ToNoscorePocketType());
 
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(session.Character));
-            var fairy = session.Character.InventoryService
+            var fairy = session.Character.Inventory
                 .LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)?.ItemInstance as WearableInstance;
             if (itemInstance.ItemInstance.Item.EquipmentSlot == EquipmentType.Fairy)
             {

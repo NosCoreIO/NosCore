@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemType(ItemType.Teacher)]
     [OnItemEffect(ItemEffectType.ApplySkinPartner)]
-    public sealed class MateItemHandler(IMateService mateService, IMateStatsService mateStatsService,
+    public sealed class MateItemHandler(IInventoryService inventoryService, IMateService mateService, IMateStatsService mateStatsService,
         IMateProgressionService mateProgressionService, IPartnerSkillCatalog partnerSkillCatalog)
     {
         // A fed mate must stay this many levels under its owner.
@@ -88,7 +88,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await owner.UseUpOneAsync(evt.InventoryItem);
+            await owner.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
 
         private async Task<bool> LevelUpAsync(PlayerComponentBundle owner, MateModel mate, short loyalty)
@@ -242,7 +242,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return false;
             }
 
-            if (mate.EquipmentPocket is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
+            if (mate.EquipmentPocket is { } pocket && owner.Inventory.Values.Any(s => s.Type == pocket))
             {
                 await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReleasePartnerWithoutEquipmentOnly));
                 return false;
@@ -284,6 +284,6 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         private Task RefreshAsync(PlayerComponentBundle owner, MateModel mate) =>
             owner.SendPacketAsync(mate.MateType == MateType.Pet
                 ? mate.GenerateScp()
-                : mate.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+                : mate.GenerateScn(owner.Inventory, partnerSkillCatalog));
     }
 }

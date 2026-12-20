@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), PotionBCards),
                 Times.Once);
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(AttackPotionVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(AttackPotionVNum));
         }
 
         [TestMethod]
@@ -76,7 +76,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             _buffs.Verify(b => b.InflictCardsAsync(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), PotionBCards),
                 Times.Once);
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(AttackPotionVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(AttackPotionVNum));
         }
 
         [TestMethod]
@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             _buffs.VerifyNoOtherCalls();
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(AttackPotionVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(AttackPotionVNum));
         }
 
         [TestMethod]
@@ -109,7 +109,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             _buffs.VerifyNoOtherCalls();
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(AttackPotionVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(AttackPotionVNum));
         }
 
         private void GivePotion(ItemEffectType effect)
@@ -126,7 +126,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _potion = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _potion.Slot = 0;
             _potion.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_potion.ItemInstanceId] = _potion;
+            _session.Character.Inventory[_potion.ItemInstanceId] = _potion;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _potion, new UseItemPacket

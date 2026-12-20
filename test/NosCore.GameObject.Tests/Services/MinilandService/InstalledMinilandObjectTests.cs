@@ -69,10 +69,10 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
                     EquipmentSlot = EquipmentType.Armor, IsSoldable = true, Price = 2000
                 }
             });
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(items.Create(ObjectVNum, 1), Session.Character.CharacterId),
                 NoscorePocketType.Miniland, 0);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(items.Create(ArmourVNum, 1), Session.Character.CharacterId),
                 NoscorePocketType.Wear, (short)EquipmentType.Armor);
         }
@@ -218,13 +218,13 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
             World.Create<ItemDestroyService>().DestroyAsync(Session, PocketType.Miniland, 0, RequestDeletionType.Confirmed);
 
         private void TheObjectIsStillInTheBag() =>
-            Assert.AreEqual(ObjectVNum, Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Miniland)?.ItemInstance.ItemVNum);
+            Assert.AreEqual(ObjectVNum, Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Miniland)?.ItemInstance.ItemVNum);
 
         private void TheObjectIsGone() =>
-            Assert.IsNull(Session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Miniland));
+            Assert.IsNull(Session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Miniland));
 
         private void TheArmourIsStillWorn() =>
-            Assert.AreEqual(ArmourVNum, Session.Character.InventoryService
+            Assert.AreEqual(ArmourVNum, Session.Character.Inventory
                 .LoadBySlotAndType((short)EquipmentType.Armor, NoscorePocketType.Wear)?.ItemInstance.ItemVNum);
 
         private void NoGoldWasPaid() => Assert.AreEqual(0, Session.Character.Gold);

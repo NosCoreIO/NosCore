@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _handler = World.Create<ItemPackHandler>();
             _pack = InventoryItemInstance.Create(World.GenerateItemProvider().Create(PackVNum, 2), _session.Character.CharacterId);
             _pack.ItemInstance.Item.Effect = ItemEffectType.ItemPack;
-            _session.Character.InventoryService.AddItemToPocket(_pack);
+            World.InventoryService.AddItemToPocket(_session.Character, _pack);
         }
 
         [TestMethod]
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void TheCharacterAlreadyHoldsSeeds() =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(World.GenerateItemProvider().Create(SeedVNum, 10), _session.Character.CharacterId));
 
         private void TheReceivedLineFor_Says_(short vnum, int amount) =>
@@ -117,11 +117,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void AFullEquipmentPocket()
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             var provider = World.GenerateItemProvider();
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < inventory.GetMaxSlots(NoscorePocketType.Equipment))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Equipment))
             {
-                inventory.AddItemToPocket(InventoryItemInstance.Create(provider.Create(1, 1), _session.Character.CharacterId));
+                World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(provider.Create(1, 1), _session.Character.CharacterId));
             }
         }
 
@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }));
 
         private void TheCharacterHolds__(short vnum, int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
         private void ReceivedLinesShouldBe_(int count) =>
             Assert.AreEqual(count, _session.LastPackets.OfType<SayiPacket>().Count(p => p.Message == Game18NConstString.ReceivedThisItem));

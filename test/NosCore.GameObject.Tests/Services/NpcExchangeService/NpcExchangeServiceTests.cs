@@ -345,7 +345,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
         private void TheCharacterIsA_(CharacterClassType characterClass) => _session.Character.Class = characterClass;
 
         private void TheCharacterHas__(short vnum, short amount) =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_itemProvider.Create(vnum, amount), _session.Character.CharacterId));
 
         private Task Exchanging_(NrunRunnerType runner) => _service.ExchangeAsync(_session, _npc, runner);
@@ -375,7 +375,7 @@ namespace NosCore.GameObject.Tests.Services.NpcExchangeService
             _service.ExchangeAsync(_session, NpcWithDialog(2, 12), runner);
 
         private void TheCharacterShouldHave__(short vnum, int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vnum));
 
         private void RawMaterialsMissingShouldBeSent() =>
             Assert.AreEqual(Game18NConstString.RawMaterialsMissing, _session.LastPackets.OfType<MsgiPacket>().First().Message);

@@ -36,7 +36,7 @@ using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
-    public sealed class TimeSpaceRunHost(ScriptedInstance entrance, Lazy<IMapChangeService> mapChangeService,
+    public sealed class TimeSpaceRunHost(IInventoryService inventoryService, ScriptedInstance entrance, Lazy<IMapChangeService> mapChangeService,
         IGameEventDispatcher gameEvents, ITimeSpacePenaltyService timeSpacePenaltyService,
         ITimeSpaceExperienceService timeSpaceExperienceService, ITimeSpaceScoreService timeSpaceScoreService,
         ILowLevelBoostService lowLevelBoostService,
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
 
         private Task TakeStoneAsync(PlayerComponentBundle character) =>
             entrance.Definition != null && entrance.StoneVNum is { } stone
-                ? character.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(stone, 1))
+                ? character.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, stone, 1))
                 : Task.CompletedTask;
 
         private Task RecordClearAsync(PlayerComponentBundle character, int points) =>

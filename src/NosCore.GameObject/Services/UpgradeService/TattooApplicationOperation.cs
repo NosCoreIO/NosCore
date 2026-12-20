@@ -30,7 +30,7 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // random, and the pattern is used up with the window's gold and materials. A character wears two
 // tattoos at most, of two loas, and is only inked once every skill is ready again.
 [UsedImplicitly]
-public sealed class TattooApplicationOperation(IRandomProvider random, ISkillService skillService, List<SkillDto> skills,
+public sealed class TattooApplicationOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService, List<SkillDto> skills,
         List<UpgradeCostDto> costs, List<UpgradeCostMaterialDto> costMaterials, IClock clock)
     : IUpgradeOperation
 {
@@ -49,7 +49,7 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
     {
         var character = session.Character;
         if (character.InExchangeOrShop
-            || character.InventoryService.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType)
+            || character.Inventory.LoadBySlotAndType(packet.Slot, (NoscorePocketType)packet.InventoryType)
                 is not { ItemInstance.Item: { Effect: ItemEffectType.TattooPattern } pattern } patternSlot)
         {
             return [];
@@ -84,7 +84,7 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughGold)];
         }
 
-        if (materials.Any(s => character.InventoryService.CountItem(s.ItemVNum) < s.Amount))
+        if (materials.Any(s => character.Inventory.CountItem(s.ItemVNum) < s.Amount))
         {
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients)];
         }
@@ -93,8 +93,8 @@ public sealed class TattooApplicationOperation(IRandomProvider random, ISkillSer
         // write costs nothing and a failed send cannot leave the tattoo unpaid.
         var tattoo = designs[random.Next(0, designs.Count)];
         await skillService.LearnTattooAsync(character, tattoo);
-        var left = character.InventoryService.RemoveItemAmountFromInventory(1, patternSlot.ItemInstanceId);
-        var spent = materials.SelectMany(s => character.InventoryService.RemoveItemAmountByVNum(s.ItemVNum, s.Amount)).ToList();
+        var left = inventoryService.RemoveItemAmountFromInventory(character, 1, patternSlot.ItemInstanceId);
+        var spent = materials.SelectMany(s => inventoryService.RemoveItemAmountByVNum(character, s.ItemVNum, s.Amount)).ToList();
         await character.SpendGoldAsync(cost.Gold);
         return
         [

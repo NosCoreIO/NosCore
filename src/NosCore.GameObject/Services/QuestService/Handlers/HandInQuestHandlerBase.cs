@@ -14,8 +14,10 @@ namespace NosCore.GameObject.Services.QuestService.Handlers;
 
 // Talking to the NPC while carrying the items hands them all in at once; carrying them alone does
 // not count, so a q_pay step cannot pay out before it.
-public abstract class HandInQuestHandlerBase : ItemQuestHandlerBase
+public abstract class HandInQuestHandlerBase(IInventoryService inventoryService) : ItemQuestHandlerBase
 {
+    protected IInventoryService InventoryService { get; } = inventoryService;
+
     public override async Task<ItemQuestProgress> OnNpcDialogRequestedAsync(PlayerComponentBundle character, CharacterQuest quest, short npcVNum)
     {
         var due = quest.Quest.QuestObjectives
@@ -27,7 +29,7 @@ public abstract class HandInQuestHandlerBase : ItemQuestHandlerBase
             return ItemQuestProgress.None;
         }
 
-        if (due.Any(o => character.InventoryService.CountItem(o.ItemVNum(QuestType).GetValueOrDefault()) < quest.RequiredAmount(o)))
+        if (due.Any(o => character.Inventory.CountItem(o.ItemVNum(QuestType).GetValueOrDefault()) < quest.RequiredAmount(o)))
         {
             await OnItemsMissingAsync(character);
             return ItemQuestProgress.None;
@@ -36,7 +38,7 @@ public abstract class HandInQuestHandlerBase : ItemQuestHandlerBase
         foreach (var objective in due)
         {
             var amount = quest.RequiredAmount(objective);
-            var packets = character.InventoryService.RemoveItemAmountByVNum(objective.ItemVNum(QuestType).GetValueOrDefault(), amount);
+            var packets = InventoryService.RemoveItemAmountByVNum(character, objective.ItemVNum(QuestType).GetValueOrDefault(), amount);
             quest.ObjectiveProgress[objective.QuestObjectiveId] = amount;
             await character.SendPacketsAsync(packets);
         }

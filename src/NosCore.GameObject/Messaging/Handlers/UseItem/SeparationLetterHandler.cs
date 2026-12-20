@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.MarriageSeparation)]
-    public sealed class SeparationLetterHandler(IFriendHub friendHub, IChannelHub channelHub, IPubSubHub pubSubHub,
+    public sealed class SeparationLetterHandler(IInventoryService inventoryService, IFriendHub friendHub, IChannelHub channelHub, IPubSubHub pubSubHub,
         ISessionRegistry sessionRegistry, ICoupleBuffService coupleBuffService)
     {
         [UsedImplicitly]
@@ -56,7 +56,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(itemInstance);
+            await character.UseUpOneAsync(inventoryService, itemInstance);
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpouseSeparated));
             await session.SendPacketAsync(await character.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
             if (sessionRegistry.GetSessionByCharacterId(spouseId)?.Character is { } spouse)

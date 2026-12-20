@@ -16,7 +16,7 @@ using NosCore.Packets.ServerPackets.UI;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class ISortPacketHandler : PacketHandler<ISortPacket>, IWorldPacketHandler
+    public class ISortPacketHandler(IInventoryService inventoryService) : PacketHandler<ISortPacket>, IWorldPacketHandler
     {
         private static readonly HashSet<PocketType> SortablePockets =
             [PocketType.Equipment, PocketType.Main, PocketType.Etc];
@@ -45,8 +45,8 @@ namespace NosCore.PacketHandlers.Inventory
 
             var character = clientSession.Character;
             var pocket = packet.PocketType.ToNoscorePocketType();
-            character.InventoryService.SortPocket(pocket);
-            await clientSession.SendPacketAsync(character.InventoryService.GeneratePocket(pocket));
+            inventoryService.SortPocket(character, pocket);
+            await clientSession.SendPacketAsync(character.Inventory.GeneratePocket(pocket));
             await clientSession.SendPacketsAsync(character.GenerateQuicklist());
         }
     }

@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Magical)]
-    public sealed class HairDieHandler(IRandomProvider random)
+    public sealed class HairDieHandler(IInventoryService inventoryService, IRandomProvider random)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             await session.SendPacketAsync(session.Character.GenerateEq());
             await session.Character.MapInstance.SendPacketAsync(session.Character.GenerateIn(string.Empty));
 
-            await session.Character.UseUpOneAsync(evt.InventoryItem);
+            await session.Character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         }
     }
 }

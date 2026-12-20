@@ -60,7 +60,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         }
 
         private void GiveSeeds(short amount) =>
-            _owner.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_owner.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(SeedOfPower, amount), _owner.Character.CharacterId));
 
         private Task InviteAsync(string name) =>
@@ -85,7 +85,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             Assert.AreEqual(Game18NConstString.HasInvitedToMiniland, question.Question);
             Assert.AreEqual(_owner.Character.CharacterId, ((MJoinPacket)question.YesPacket.NotNull()).VisualId);
             Assert.AreEqual(VisualType.Npc, ((MJoinPacket)question.NoPacket.NotNull()).Type);
-            Assert.AreEqual(0, _owner.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(0, _owner.Character.Inventory.CountItem(SeedOfPower));
         }
 
         [TestMethod]
@@ -96,7 +96,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             await InviteAsync(_guest.Character.Name);
 
             Assert.AreEqual(Game18NConstString.InvitationOnlyPossibleInMiniland, LastInfo(_owner));
-            Assert.AreEqual(1, _owner.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(1, _owner.Character.Inventory.CountItem(SeedOfPower));
         }
 
         [TestMethod]
@@ -125,7 +125,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             await InviteAsync(_guest.Character.Name);
 
             Assert.AreEqual(Game18NConstString.PlayerCanNotBeInvited, LastInfo(_owner));
-            Assert.AreEqual(1, _owner.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(1, _owner.Character.Inventory.CountItem(SeedOfPower));
         }
 
         [TestMethod]
@@ -140,7 +140,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
 
             Assert.IsFalse(_guest.LastPackets.OfType<Dlgi2Packet>().Any());
             Assert.AreEqual(Game18NConstString.AlreadyBlacklisted, LastInfo(_owner));
-            Assert.AreEqual(1, _owner.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(1, _owner.Character.Inventory.CountItem(SeedOfPower));
         }
 
         [TestMethod]
@@ -162,8 +162,8 @@ namespace NosCore.PacketHandlers.Tests.Miniland
         [TestMethod]
         public async Task InvitingWithoutASeedIsRefused()
         {
-            var seed = _owner.Character.InventoryService.Values.Single(s => s.ItemInstance.ItemVNum == SeedOfPower);
-            _owner.Character.InventoryService.DeleteById(seed.ItemInstanceId);
+            var seed = _owner.Character.Inventory.Values.Single(s => s.ItemInstance.ItemVNum == SeedOfPower);
+            _owner.Character.Inventory.DeleteById(seed.ItemInstanceId);
 
             await InviteAsync(_guest.Character.Name);
 
@@ -231,7 +231,7 @@ namespace NosCore.PacketHandlers.Tests.Miniland
             Assert.AreEqual(times, _guest.LastPackets.OfType<Dlgi2Packet>().Count());
 
         private void TheOwnerHas_SeedsLeft(int amount) =>
-            Assert.AreEqual(amount, _owner.Character.InventoryService.CountItem(SeedOfPower));
+            Assert.AreEqual(amount, _owner.Character.Inventory.CountItem(SeedOfPower));
 
         private void TheOwnerIsToldToWait() => Assert.AreEqual(Game18NConstString.CannotSendInvite, LastInfo(_owner));
 

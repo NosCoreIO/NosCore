@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SilverNosMerchantUpgrade)]
     [OnItemEffect(ItemEffectType.GoldNosMerchantUpgrade)]
-    public sealed class BazaarMedalsHandler(IClock clock)
+    public sealed class BazaarMedalsHandler(IInventoryService inventoryService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             });
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, itemInstance.ItemInstance.Item.VNum.ToString()));
 
-            await session.Character.UseUpOneAsync(itemInstance);
+            await session.Character.UseUpOneAsync(inventoryService, itemInstance);
         }
     }
 }

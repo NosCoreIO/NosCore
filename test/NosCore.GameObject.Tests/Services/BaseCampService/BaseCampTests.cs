@@ -322,10 +322,10 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
 
         private void TheAngelIsDead() => _angel.Character.Hp = 0;
 
-        private void TheItemLeavesTheBag() => _angel.Character.InventoryService.Remove(_item.ItemInstanceId);
+        private void TheItemLeavesTheBag() => _angel.Character.Inventory.Remove(_item.ItemInstanceId);
 
         private void TheItemShouldBeKept() =>
-            Assert.AreEqual(_item.ItemInstanceId, _angel.Character.InventoryService.LoadBySlotAndType(0, _item.Type)?.ItemInstanceId);
+            Assert.AreEqual(_item.ItemInstanceId, _angel.Character.Inventory.LoadBySlotAndType(0, _item.Type)?.ItemInstanceId);
 
         private void TheAngelShouldBeToldNothing() =>
             Assert.IsFalse(_angel.LastPackets.OfType<MsgiPacket>().Any() || _angel.LastPackets.OfType<QnaiPacket>().Any());
@@ -374,7 +374,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
             _item = InventoryItemInstance.Create(instance, _angel.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = item.Type;
-            _angel.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _angel.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void TheAngelIsOutsideGlacernon() => _glacernon.IsAct4 = false;
@@ -433,7 +433,7 @@ namespace NosCore.GameObject.Tests.Services.BaseCampService
         private void _CampsShouldStand(int count) => Assert.AreEqual(count, Camps().Count());
 
         private void TheItemShouldBeUsedUp() =>
-            Assert.IsNull(_angel.Character.InventoryService.LoadBySlotAndType(0, _item.Type));
+            Assert.IsNull(_angel.Character.Inventory.LoadBySlotAndType(0, _item.Type));
 
         private void TheAngelShouldBeTold_(Game18NConstString message) =>
             Assert.IsTrue(_angel.LastPackets.OfType<MsgiPacket>().Any(m => m.Message == message));

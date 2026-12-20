@@ -20,9 +20,9 @@ namespace NosCore.Tests.Shared.BDD.Steps
             session.Character.Gold = gold;
         }
 
-        public static void WithItem(this ClientSession session, IItemGenerationService itemProvider, short vnum, short amount = 1)
+        public static void WithItem(this ClientSession session, IInventoryService inventoryService, IItemGenerationService itemProvider, short vnum, short amount = 1)
         {
-            session.Character.InventoryService.AddItemToPocket(
+            inventoryService.AddItemToPocket(session.Character,
                 InventoryItemInstance.Create(itemProvider.Create(vnum, amount), 0));
         }
 

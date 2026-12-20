@@ -186,7 +186,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             instances.Setup(s => s.FirstOrDefaultAsync(It.IsAny<Expression<Func<IItemInstanceDto?, bool>>>()))
                 .ReturnsAsync((Expression<Func<IItemInstanceDto?, bool>> p) => _instances.Values.FirstOrDefault(p.Compile()));
 
-            return new FamilyWarehouseService(new WarehouseTransferService(hub.Object, instances.Object,
+            return new FamilyWarehouseService(new WarehouseTransferService(World.InventoryService, hub.Object, instances.Object,
                 new Mock<IDao<InventoryItemInstanceDto, Guid>>().Object, _items, _saves.Object,
                 World.Create<ItemDeliveryService>(), World.Create<NosCore.GameObject.Services.ShellOptionService.ShellOptionService>(),
                 NullLogger<WarehouseTransferService>.Instance, World.LogLanguageLocalizer, World.Clock, World.WorldConfiguration), _log.Object, World.Clock,
@@ -263,13 +263,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task DepositingMovesPartOfAStackIntoTheWarehouse()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 4, 2);
 
             Assert.AreEqual(4, At(2).Amount);
-            Assert.AreEqual(6, _session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
+            Assert.AreEqual(6, _session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main).NotNull().ItemInstance.Amount);
             var name = _session.Character.Name;
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseAdded, name, (short)1012, (short)4), Times.Once);
         }
@@ -277,19 +277,19 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task DepositingAWholeStackEmptiesTheInventorySlot()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(10, At(0).Amount);
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Main));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Main));
         }
 
         [TestMethod]
         public async Task DepositingBeyondTheWarehouseSizeDoesNothing()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 21);
@@ -300,20 +300,20 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task ADepositWithTheFamilyWarehouseClosedIsIgnored()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
             _session.Character.CloseWarehouse(WarehouseType.FamilyWareHouse);
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(0, _stored.Count);
-            Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
         public async Task JoiningAnotherFamilyClosesTheWarehouseOpenedForTheFirst()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
             JoinFamily(FamilyAuthority.Head, 21);
             _session.Character.Family.NotNull().FamilyId = FamilyId + 1;
@@ -327,7 +327,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         public async Task AMemberWithoutRightsCannotDeposit()
         {
             JoinFamily(FamilyAuthority.Member, 21);
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1012, 10), _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
@@ -356,7 +356,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await DepositIgnoringFailureAsync(10, 2);
 
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual(10, _instances[_stored.Single(s => s.Slot == 5).ItemInstanceId].Amount);
         }
 
@@ -372,11 +372,11 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await DepositIgnoringFailureAsync(10, 2);
 
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
         }
 
         private void Holds(short vnum, short amount) =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(vnum, amount), _session.Character.CharacterId));
 
         private async Task DepositIgnoringFailureAsync(short amount, short warehouseSlot)
@@ -398,7 +398,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await Service().WithdrawAsync(_session, 3, 2);
 
             Assert.AreEqual(3, At(3).Amount);
-            Assert.AreEqual(2, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(2, _session.Character.Inventory.CountItem(1012));
             var name = _session.Character.Name;
             _log.Verify(s => s.AddAsync(FamilyId, FamilyLogType.WareHouseRemoved, name, (short)1012, (short)2), Times.Once);
         }
@@ -434,7 +434,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await Service().WithdrawAsync(_session, 3, 5);
 
-            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(5, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
@@ -458,7 +458,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await Service().WithdrawAsync(_session, 3, 5);
 
-            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(5, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
@@ -485,19 +485,19 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
             await Service().WithdrawAsync(_session, 3, 5);
 
             Assert.AreEqual(0, _stored.Count);
-            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(5, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
         public async Task AnUntradableItemCannotBeDeposited()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(1013, 10), _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 10, 0);
 
             Assert.AreEqual(0, _stored.Count);
-            Assert.AreEqual(10, _session.Character.InventoryService.CountItem(1013));
+            Assert.AreEqual(10, _session.Character.Inventory.CountItem(1013));
             _log.VerifyNoOtherCalls();
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotPutInWarehouse },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
@@ -506,13 +506,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         [TestMethod]
         public async Task AQuestItemStaysInTheBagAndTheWarehouseSaysWhy()
         {
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(QuestItem, 1), _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Main, 0, 1, 0);
 
             Assert.AreEqual(0, _stored.Count);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(QuestItem));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(QuestItem));
             PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.CannotStoreInWarehouse },
                 _session.LastPackets.OfType<MsgiPacket>().Single());
         }
@@ -522,7 +522,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
         {
             var costume = _items.Create(2, 1);
             costume.BoundCharacterId = _session.Character.CharacterId;
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(costume, _session.Character.CharacterId));
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(costume, _session.Character.CharacterId));
 
             await Service().DepositAsync(_session, PocketType.Equipment, 0, 1, 0);
 
@@ -539,13 +539,13 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await Service().WithdrawAsync(_session, 3, 5);
 
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
         public async Task WithdrawingIntoAFullInventoryKeepsTheItemInTheWarehouse()
         {
-            while (_session.Character.InventoryService.AddItemToPocket(
+            while (World.InventoryService.AddItemToPocket(_session.Character,
                        InventoryItemInstance.Create(_items.Create(1013, 999), _session.Character.CharacterId)) is { Count: > 0 })
             {
             }
@@ -554,7 +554,7 @@ namespace NosCore.GameObject.Tests.Services.FamilyService
 
             await Service().WithdrawAsync(_session, 3, 5);
 
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual(5, At(3).Amount);
             Assert.AreEqual(Game18NConstString.NotEnoughSpace, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
             _log.VerifyNoOtherCalls();

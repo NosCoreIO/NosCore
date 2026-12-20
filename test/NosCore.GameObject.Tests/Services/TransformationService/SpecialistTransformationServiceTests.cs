@@ -310,7 +310,7 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
         }
 
         private SpecialistInstance WornCard() =>
-            (SpecialistInstance)Session.Character.InventoryService
+            (SpecialistInstance)Session.Character.Inventory
                 .LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear).NotNull().ItemInstance;
 
         private void TheCardIsLevelForty()
@@ -609,8 +609,8 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterHasSpEquipped()
         {
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(Item.Create(912, 1), Session.Character.CharacterId));
-            var item = Session.Character.InventoryService.First();
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(Item.Create(912, 1), Session.Character.CharacterId));
+            var item = Session.Character.Inventory.First();
             item.Value.Type = NoscorePocketType.Wear;
             item.Value.Slot = (byte)EquipmentType.Sp;
         }
@@ -637,11 +637,11 @@ namespace NosCore.GameObject.Tests.Services.TransformationService
 
         private void CharacterHasSpAndMismatchedFairyEquipped()
         {
-            var spItem = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(Item.Create(912, 1), Session.Character.CharacterId)).NotNull()
+            var spItem = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(Item.Create(912, 1), Session.Character.CharacterId)).NotNull()
                 .First();
-            var fairy = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(Item.Create(2, 1), Session.Character.CharacterId)).NotNull()
+            var fairy = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(Item.Create(2, 1), Session.Character.CharacterId)).NotNull()
                 .First();
 
             spItem.Type = NoscorePocketType.Wear;

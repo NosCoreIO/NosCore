@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemType(ItemType.Special)]
-    public sealed class SpRechargerHandler(IOptions<WorldConfiguration> worldConfiguration, IBuffService buffService)
+    public sealed class SpRechargerHandler(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, IBuffService buffService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -45,7 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var itemInstance = evt.InventoryItem;
-            await character.UseUpOneAsync(itemInstance);
+            await character.UseUpOneAsync(inventoryService, itemInstance);
 
             character = session.Character;
             var points = itemInstance.ItemInstance.Item.EffectValue;

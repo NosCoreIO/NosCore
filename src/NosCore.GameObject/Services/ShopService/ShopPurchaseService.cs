@@ -29,7 +29,7 @@ using NosCore.Packets.ServerPackets.Shop;
 
 namespace NosCore.GameObject.Services.ShopService
 {
-    public sealed class ShopPurchaseService(IOptions<WorldConfiguration> worldConfiguration,
+    public sealed class ShopPurchaseService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration,
         IItemGenerationService itemProvider, IDignityService dignityService, IShellOptionService shellOptionService,
         IDao<IItemInstanceDto?, Guid> itemInstanceDao, IMinilandService minilandService, IRandomProvider random)
         : IShopPurchaseService
@@ -98,7 +98,7 @@ namespace NosCore.GameObject.Services.ShopService
                 : Enumerable.Range(0, amount).Select(_ => reputprice > 0 && item.ItemInstance.Item.Type == NoscorePocketType.Equipment
                     ? itemProvider.Create(item.ItemInstance.ItemVNum, 1, RollReputationRarity())
                     : itemProvider.Create(item.ItemInstance.ItemVNum, 1)).ToList();
-            var inv = characterEntity.InventoryService.AddItemsToPocket(bought
+            var inv = inventoryService.AddItemsToPocket(characterEntity, bought
                 .Select(it => InventoryItemInstance.Create(it, characterEntity.CharacterId)).ToList());
 
             if (inv?.Count > 0)
@@ -168,7 +168,7 @@ namespace NosCore.GameObject.Services.ShopService
                 {
                     failure = new SMemoiPacket { Type = SMemoType.FailPlayer, Message = Game18NConstString.TradeFailedMaxMoney };
                 }
-                else if (!owner.InventoryService.TryGetValue(item.ItemInstance.Id, out var live)
+                else if (!owner.Inventory.TryGetValue(item.ItemInstance.Id, out var live)
                     || live.ItemInstance == null || live.ItemInstance.ItemVNum != item.ItemInstance.ItemVNum
                     || live.ItemInstance.Amount < amount || minilandService.IsInstalled(owner.CharacterId, live))
                 {
@@ -206,7 +206,7 @@ namespace NosCore.GameObject.Services.ShopService
                     }
 
                     // The owner's bag can change while the copy is written, so the amount is taken only if still held.
-                    if (!owner.InventoryService.TryConsume(live, amount))
+                    if (!owner.Inventory.TryConsume(live, amount))
                     {
                         if (persisted != null)
                         {
@@ -217,12 +217,12 @@ namespace NosCore.GameObject.Services.ShopService
                     }
 
                     buyer.Gold -= cost;
-                    var wholeStack = !owner.InventoryService.ContainsKey(live.ItemInstanceId);
-                    delivered = buyer.InventoryService.AddItemToPocket(
+                    var wholeStack = !owner.Inventory.ContainsKey(live.ItemInstanceId);
+                    delivered = inventoryService.AddItemToPocket(buyer,
                         InventoryItemInstance.Create(copy, buyer.CharacterId));
                     if (delivered is not { Count: > 0 })
                     {
-                        owner.InventoryService.RestoreConsumed(live, amount);
+                        inventoryService.RestoreConsumed(owner, live, amount);
                         buyer.Gold += cost;
                         if (persisted != null)
                         {

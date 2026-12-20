@@ -64,7 +64,7 @@ public class SuctionFunnelHandlerTests
         _item = InventoryItemInstance.Create(new FunnelInstance { Amount = 2 }, _session.Character.CharacterId);
         _item.Type = NoscorePocketType.Main;
         _item.Slot = 0;
-        _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+        _session.Character.Inventory[_item.ItemInstanceId] = _item;
     }
 
     [TestMethod]
@@ -76,7 +76,7 @@ public class SuctionFunnelHandlerTests
 
         Assert.IsFalse(_monster.IsAlive);
         Assert.AreEqual(0, _monster.Hp);
-        Assert.AreEqual(1, _session.Character.InventoryService.CountItem(Bead));
+        Assert.AreEqual(1, _session.Character.Inventory.CountItem(Bead));
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         Assert.AreEqual(Game18NConstString.ReceivedThisItem,
             _session.LastPackets.OfType<SayiPacket>().Single().Message);
@@ -92,7 +92,7 @@ public class SuctionFunnelHandlerTests
         await UseOnAsync(_monster);
         await UseOnAsync(_monster);
 
-        Assert.AreEqual(1, _session.Character.InventoryService.CountItem(Bead));
+        Assert.AreEqual(1, _session.Character.Inventory.CountItem(Bead));
         Assert.AreEqual((short)1, _item.ItemInstance.Amount);
         _gameEvents.Verify(e => e.RaiseAsync(It.IsAny<EntityDiedEvent>()), Times.Once);
     }
@@ -106,7 +106,7 @@ public class SuctionFunnelHandlerTests
 
         Assert.IsTrue(_monster.IsAlive);
         Assert.AreEqual((short)2, _item.ItemInstance.Amount);
-        Assert.AreEqual(0, _session.Character.InventoryService.CountItem(Bead));
+        Assert.AreEqual(0, _session.Character.Inventory.CountItem(Bead));
         Assert.AreEqual(Game18NConstString.CanBeUsedIfHpLessTwentyPercent,
             _session.LastPackets.OfType<MsgiPacket>().Single().Message);
         _gameEvents.Verify(e => e.RaiseAsync(It.IsAny<EntityDiedEvent>()), Times.Never);
@@ -122,7 +122,7 @@ public class SuctionFunnelHandlerTests
 
         Assert.IsTrue(kovolt.IsAlive);
         Assert.AreEqual((short)2, _item.ItemInstance.Amount);
-        Assert.AreEqual(0, _session.Character.InventoryService.CountItem(Bead));
+        Assert.AreEqual(0, _session.Character.Inventory.CountItem(Bead));
     }
 
     [TestMethod]

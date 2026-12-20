@@ -55,7 +55,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             {
                 foreach (var slot in Enum.GetValues<EquipmentType>())
                 {
-                    if (character.InventoryService.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
+                    if (character.Inventory.LoadBySlotAndType(slot, NoscorePocketType.Wear)?.ItemInstance
                         is { } worn)
                     {
                         var cards = cardCatalog.GetItemBCards(worn.ItemVNum);
@@ -113,7 +113,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             }
 
             var specialistSpeed = characterEntity.UseSp
-                ? characterEntity.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance.Item.Speed ?? 0
+                ? characterEntity.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance.Item.Speed ?? 0
                 : 0;
             return CalculateSpeed(characterEntity, speedService.GetSpeed(characterEntity.Class) + specialistSpeed, MaxSpeedOnFoot);
         }

@@ -20,7 +20,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.RestoreDignity)]
-    public sealed class DignityItemHandler
+    public sealed class DignityItemHandler(IInventoryService inventoryService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -41,7 +41,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var gained = (short)Math.Min(item.EffectValue, maximum - character.Dignity);
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
             var shownBefore = character.ShownIcon;
             character.Dignity += gained;

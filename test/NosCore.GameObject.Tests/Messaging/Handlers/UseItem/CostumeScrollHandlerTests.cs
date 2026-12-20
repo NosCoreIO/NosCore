@@ -58,7 +58,7 @@ public class CostumeScrollHandlerTests
         _scroll = InventoryItemInstance.Create(new ScrollInstance { Amount = 2 }, _session.Character.CharacterId);
         _scroll.Type = NoscorePocketType.Main;
         _scroll.Slot = 0;
-        _session.Character.InventoryService[_scroll.ItemInstanceId] = _scroll;
+        _session.Character.Inventory[_scroll.ItemInstanceId] = _scroll;
     }
 
     [TestMethod]

@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Services.BattleService;
 // to the entrance, which is also where a player without a Saver ends up.
 //
 // Every branch ends with `tp` (position) + `revive` + refreshed `stat`.
-public sealed class PlayerRevivalService(
+public sealed class PlayerRevivalService(IInventoryService inventoryService,
     IRespawnService respawnService,
     IMapChangeService mapChangeService,
     IMateRevivalService mateRevivalService,
@@ -149,7 +149,7 @@ public sealed class PlayerRevivalService(
         if (character.Level > 20)
         {
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
-            if (character.InventoryService.CountItem(seedOfPower) < SeedsRequired)
+            if (character.Inventory.CountItem(seedOfPower) < SeedsRequired)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSeedOfPower));
                 await ReviveAtSavePointAsync(session);
@@ -157,7 +157,7 @@ public sealed class PlayerRevivalService(
             }
 
             await session.SendPacketsAsync(
-                character.InventoryService.RemoveItemAmountByVNum(seedOfPower, SeedsRequired));
+                inventoryService.RemoveItemAmountByVNum(character, seedOfPower, SeedsRequired));
             percent = 50;
 
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.YouHaveUsed, 2, seedOfPower, SeedsRequired));
@@ -170,13 +170,13 @@ public sealed class PlayerRevivalService(
     {
         var character = session.Character;
         var saver = itemCatalog.GetMaterialVNum(MaterialType.Saver);
-        if (character.InventoryService.CountItem(saver) < 1)
+        if (character.Inventory.CountItem(saver) < 1)
         {
             await landOfDeathService.ReturnToEntranceAsync(session);
             return;
         }
 
-        await session.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(saver, 1));
+        await session.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, saver, 1));
         await ReviveHereAsync(session, 100);
     }
 

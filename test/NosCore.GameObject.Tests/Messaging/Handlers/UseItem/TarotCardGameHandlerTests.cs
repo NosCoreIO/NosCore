@@ -97,22 +97,22 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void ATarotCardGame()
         {
             _game = InventoryItemInstance.Create(World.GenerateItemProvider().Create(GameVNum, 1), _session.Character.CharacterId);
-            _session.Character.InventoryService.AddItemToPocket(_game);
+            World.InventoryService.AddItemToPocket(_session.Character, _game);
         }
 
         private void TheCharacterAlreadyHoldsSealedCards() =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(World.GenerateItemProvider().Create(Deck[0], 10), _session.Character.CharacterId));
 
         private void TheGameHasAnotherEffect() => _game.ItemInstance.Item.Effect = ItemEffectType.Teleport;
 
         private void AFullMainPocket()
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             var provider = World.GenerateItemProvider();
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < inventory.GetMaxSlots(NoscorePocketType.Main))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Main))
             {
-                inventory.AddItemToPocket(InventoryItemInstance.Create(provider.Create(1013, 999), _session.Character.CharacterId));
+                World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(provider.Create(1013, 999), _session.Character.CharacterId));
             }
         }
 
@@ -125,11 +125,11 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }));
 
         private void TheCharacterHolds_SealedCards(int count) =>
-            Assert.AreEqual(count, Deck.Sum(vnum => _session.Character.InventoryService.CountItem(vnum)));
+            Assert.AreEqual(count, Deck.Sum(vnum => _session.Character.Inventory.CountItem(vnum)));
 
-        private void TheGameIsUsedUp() => Assert.AreEqual(0, _session.Character.InventoryService.CountItem(GameVNum));
+        private void TheGameIsUsedUp() => Assert.AreEqual(0, _session.Character.Inventory.CountItem(GameVNum));
 
-        private void TheGameIsStillThere() => Assert.AreEqual(1, _session.Character.InventoryService.CountItem(GameVNum));
+        private void TheGameIsStillThere() => Assert.AreEqual(1, _session.Character.Inventory.CountItem(GameVNum));
 
         private void EachDealtCardIsAnnounced() =>
             Assert.AreEqual(5, _session.LastPackets.OfType<SayiPacket>()

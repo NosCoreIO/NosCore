@@ -11,6 +11,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.QuestService;
 
@@ -63,7 +64,7 @@ public sealed class QuestDropService(INpcCombatCatalog catalog, IRandomProvider 
         quest.Quest.QuestType == QuestType.CollectInRaid
             ? quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId)
             : System.Math.Max(quest.ObjectiveProgress.GetValueOrDefault(objective.QuestObjectiveId),
-                character.InventoryService.CountItem(vNum));
+                character.Inventory.CountItem(vNum));
 
     // A raid collect quest's fourth column repeats the amount rather than giving a chance, so every kill drops one.
     private bool Rolls(QuestType type, QuestObjectiveDto objective, int dropRate) =>

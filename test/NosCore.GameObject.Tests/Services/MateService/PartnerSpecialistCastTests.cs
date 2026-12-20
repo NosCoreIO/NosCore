@@ -240,10 +240,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 card.SetPartnerSkillRank(slot, SpPartnerRank.F);
             }
 
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(card, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
-            await new PartnerEquipmentService(_specialists, World.Create<PartnerSkillCatalog>()).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
+            await new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>()).WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private async Task ThePartnerIsTransformed()
@@ -267,7 +267,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 It.Is<HitArguments>(a => a.Skill != null && a.Skill.SkillVNum == skill)), Times.Once);
 
         private void TheSkillInSlot_WasLearnedAtRank_(int slot, SpPartnerRank rank) =>
-            _partner.Specialist(_session.Character.InventoryService).NotNull().SetPartnerSkillRank(slot, rank);
+            _partner.Specialist(_session.Character.Inventory).NotNull().SetPartnerSkillRank(slot, rank);
 
         private void ThePartnerShouldNotHitAnything() =>
             _battleService.Verify(s => s.Hit(It.IsAny<IAliveEntity>(), It.IsAny<IAliveEntity>(), It.IsAny<HitArguments>()), Times.Never);

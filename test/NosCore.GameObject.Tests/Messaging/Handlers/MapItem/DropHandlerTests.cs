@@ -167,7 +167,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
         {
             for (short slot = 0; slot < World.WorldConfiguration.Value.BackpackSize; slot++)
             {
-                _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+                World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                     World.GenerateItemProvider().Create(PickedItem, 999), _session.Character.CharacterId),
                     NoscorePocketType.Main, slot);
             }
@@ -200,7 +200,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             Assert.IsNotNull(_session.Character.MapInstance.TryGetMapItem(_drop.VisualId));
 
         private void TheCharacterHolds_Of_(int amount, short vNum) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vNum, (short)amount), _session.Character.CharacterId));
 
         private void TheClientShouldBeShownSlot_With_(int slot, int amount)
@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
 
         private void ADropOf_Of_(int amount, short vNum)
         {
-            var item = _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            var item = World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 World.GenerateItemProvider().Create(vNum, (short)amount), _session.Character.CharacterId)).NotNull().First().ItemInstance;
             _drop = _session.Character.MapInstance.PutItem((short)amount, item, _session).NotNull();
             _droppedVNum = vNum;
@@ -226,7 +226,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
                 new GetPacket { PickerType = VisualType.Player, PickerId = _session.Character.CharacterId, VisualId = _drop.VisualId }));
 
         private void TheCharacterShouldCarry_Of_(int amount, short vNum) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.CountItem(vNum));
+            Assert.AreEqual(amount, _session.Character.Inventory.CountItem(vNum));
 
         private void TheReceivedItemsShouldBeRaised_Of_(int amount, short vNum) =>
             _gameEvents.Verify(b => b.RaiseAsync(

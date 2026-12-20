@@ -133,7 +133,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 ItemDeleteTime = World.Clock.GetCurrentInstant().Plus(Duration.FromMinutes(minutes)),
             };
             var item = InventoryItemInstance.Create(instance, Session.Character.CharacterId);
-            Session.Character.InventoryService[item.ItemInstanceId] = item;
+            Session.Character.Inventory[item.ItemInstanceId] = item;
             return item;
         }
 
@@ -147,10 +147,10 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         }
 
         private void TheItemShouldBeGone() =>
-            Assert.IsFalse(Session.Character.InventoryService.ContainsKey(Item.ItemInstanceId));
+            Assert.IsFalse(Session.Character.Inventory.ContainsKey(Item.ItemInstanceId));
 
         private void TheItemShouldStillBeThere() =>
-            Assert.IsTrue(Session.Character.InventoryService.ContainsKey(Item.ItemInstanceId));
+            Assert.IsTrue(Session.Character.Inventory.ContainsKey(Item.ItemInstanceId));
 
         private void NothingShouldBeSent() => Assert.AreEqual(0, Session.LastPackets.Count);
 

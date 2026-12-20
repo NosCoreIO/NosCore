@@ -56,7 +56,7 @@ public class MinilandSignpostHandlerTests
         _item = InventoryItemInstance.Create(new SignpostInstance { Amount = 2 }, _session.Character.CharacterId);
         _item.Type = NoscorePocketType.Main;
         _item.Slot = 0;
-        _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+        _session.Character.Inventory[_item.ItemInstanceId] = _item;
     }
 
     [TestMethod]
@@ -105,7 +105,7 @@ public class MinilandSignpostHandlerTests
         await UseAsync();
 
         Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
-        Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(_item.Slot, _item.Type));
+        Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(_item.Slot, _item.Type));
     }
 
     [TestMethod]

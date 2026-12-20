@@ -96,8 +96,8 @@ namespace NosCore.GameObject.Tests.Services.MailService
         public async Task ASlotTakenAfterThePlacementLeavesTheWeaponInTheBag()
         {
             var mail = await AWeaponWaitingInTheParcelBoxAsync();
-            var inventory = _session.Character.InventoryService;
-            inventory.DeleteFromTypeAndSlot(NoscorePocketType.Equipment, 1);
+            var inventory = _session.Character.Inventory;
+            World.InventoryService.DeleteFromTypeAndSlot(_session.Character, NoscorePocketType.Equipment, 1);
             InventoryItemInstance? bead = null;
             // Another writer takes the other free slot while the parcel is being claimed, after the weapon was placed.
             var hub = ParcelBox(onDelete: () => bead = Holds(BeadVNum));
@@ -189,16 +189,16 @@ namespace NosCore.GameObject.Tests.Services.MailService
         [TestMethod]
         public async Task ASeedUsedBeforeAFailedClaimCouldBeUndoneLeavesTheRestWithThePlayer()
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             var seeds = Holds(SeedVNum, 10);
             Assert.IsTrue(inventory.TryConsume(seeds, 10));
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < inventory.GetMaxSlots(NoscorePocketType.Main))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Main))
             {
                 Holds(OtherMainVNum, 999);
             }
 
             await _delivery.ReturnConsumedAsync(_session.Character, seeds, 10);
-            inventory.DeleteFromTypeAndSlot(NoscorePocketType.Main, 0);
+            World.InventoryService.DeleteFromTypeAndSlot(_session.Character, NoscorePocketType.Main, 0);
             var mail = _parcels.GetMails(_session.Character.CharacterId, false).Values.Single();
             // The player uses one seed while the claim is still waiting on the parcel box.
             var hub = ParcelBox(onDelete: () => inventory.TryConsume(inventory.Values.Single(i => i.ItemInstance.ItemVNum == SeedVNum), 1),
@@ -213,16 +213,16 @@ namespace NosCore.GameObject.Tests.Services.MailService
         [TestMethod]
         public async Task ASeedUsedFromAStackThePlacementJoinedLeavesTheClaimStanding()
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             var seeds = Holds(SeedVNum, 10);
             Assert.IsTrue(inventory.TryConsume(seeds, 10));
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < inventory.GetMaxSlots(NoscorePocketType.Main))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Main))
             {
                 Holds(OtherMainVNum, 999);
             }
 
             await _delivery.ReturnConsumedAsync(_session.Character, seeds, 10);
-            inventory.DeleteFromTypeAndSlot(NoscorePocketType.Main, 0);
+            World.InventoryService.DeleteFromTypeAndSlot(_session.Character, NoscorePocketType.Main, 0);
             var held = Holds(SeedVNum, 20);
             var mail = _parcels.GetMails(_session.Character.CharacterId, false).Values.Single();
             // The parcel's seeds join the 20 already held; the player then uses one of the 30.
@@ -236,21 +236,21 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
         // The player sells or wears the weapon while the claim is still waiting on the parcel box.
         private void UseTheWeapon() =>
-            _session.Character.InventoryService.DeleteById(_session.Character.InventoryService.Values
+            _session.Character.Inventory.DeleteById(_session.Character.Inventory.Values
                 .Single(i => i.ItemInstance.ItemVNum == WeaponVNum).ItemInstanceId);
 
         private async Task<MailData> AWeaponWaitingInTheParcelBoxAsync()
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             var weapon = Holds(WeaponVNum);
             Assert.IsTrue(inventory.TryConsume(weapon, 1));
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < inventory.GetMaxSlots(NoscorePocketType.Equipment))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Equipment))
             {
                 Holds(BeadVNum);
             }
 
             await _delivery.ReturnConsumedAsync(_session.Character, weapon, 1);
-            inventory.DeleteFromTypeAndSlot(NoscorePocketType.Equipment, 0);
+            World.InventoryService.DeleteFromTypeAndSlot(_session.Character, NoscorePocketType.Equipment, 0);
             return _parcels.GetMails(_session.Character.CharacterId, false).Values.Single();
         }
 
@@ -286,22 +286,22 @@ namespace NosCore.GameObject.Tests.Services.MailService
         }
 
         private int WeaponsInTheBag() =>
-            _session.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == WeaponVNum);
+            _session.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == WeaponVNum);
 
         private bool IsInTheParcelBox(MailData mail) =>
             _parcels.GetMails(_session.Character.CharacterId, false).ContainsKey(mail.MailId);
 
         private async Task<InventoryItemInstance> ReturnedToAFullBagAndTakenOutAsync(InventoryItemInstance source)
         {
-            var inventory = _session.Character.InventoryService;
+            var inventory = _session.Character.Inventory;
             Assert.IsTrue(inventory.TryConsume(source, 1));
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < inventory.GetMaxSlots(NoscorePocketType.Equipment))
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Equipment))
             {
                 Holds(WeaponVNum);
             }
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 1);
-            inventory.DeleteFromTypeAndSlot(NoscorePocketType.Equipment, 0);
+            World.InventoryService.DeleteFromTypeAndSlot(_session.Character, NoscorePocketType.Equipment, 0);
             var mail = _parcels.GetMails(_session.Character.CharacterId, false).Values.Single();
             await World.Create<ParcelClaimService>().ClaimAsync(_session.Character, mail.MailId);
             return inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull();
@@ -310,7 +310,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
         private InventoryItemInstance Holds(short vnum, short amount = 1)
         {
             var entry = InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, amount), _session.Character.CharacterId);
-            _session.Character.InventoryService.AddItemToPocket(entry);
+            World.InventoryService.AddItemToPocket(_session.Character, entry);
             return entry;
         }
     }

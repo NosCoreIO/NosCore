@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SealedTarotCard)]
-    public sealed class SealedTarotCardHandler(IItemGenerationService itemProvider)
+    public sealed class SealedTarotCardHandler(IInventoryService inventoryService, IItemGenerationService itemProvider)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -38,15 +38,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var gift = itemProvider.Create((short)item.EffectValue, 1);
             if (gift == null) return;
 
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             var source = evt.InventoryItem;
-            if (!inventory.HasRoomFor(gift))
+            if (!inventoryService.HasRoomFor(character, gift))
             {
                 await SendNotEnoughSpaceAsync(evt);
                 return;
             }
 
-            var changed = inventory.ConsumeAndAdd(source, 1, [InventoryItemInstance.Create(gift, character.CharacterId)]);
+            var changed = inventoryService.ConsumeAndAdd(character, source, 1, [InventoryItemInstance.Create(gift, character.CharacterId)]);
             if (changed == null)
             {
                 return;

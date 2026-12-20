@@ -48,7 +48,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             await TypingAsync(pet.MateTransportId, "Kiwi");
 
             Assert.AreEqual("Kiwi", pet.Name);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(TagVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(TagVNum));
             Assert.AreEqual(Game18NConstString.NewNameAssignedToCompanion,
                 _session.LastPackets.OfType<MsgiPacket>().Last().Message);
         }
@@ -72,7 +72,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             await TypingAsync(partner.MateTransportId, "Kiwi");
 
             Assert.AreNotEqual("Kiwi", partner.Name);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(TagVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(TagVNum));
         }
 
         [TestMethod]
@@ -83,7 +83,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
 
             await TypingAsync(pet.MateTransportId, " ");
 
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(TagVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(TagVNum));
         }
 
         private Mate Owned(Mate mate)
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 _session.Character.CharacterId);
             tag.Slot = 8;
             tag.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[tag.ItemInstanceId] = tag;
+            _session.Character.Inventory[tag.ItemInstanceId] = tag;
         }
 
         private Task TypingAsync(long transportId, string name) =>

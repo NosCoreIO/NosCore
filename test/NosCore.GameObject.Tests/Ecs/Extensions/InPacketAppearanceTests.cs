@@ -130,8 +130,8 @@ namespace NosCore.GameObject.Tests.Ecs.Extensions
         [TestMethod]
         public void AWornFairyIsShown()
         {
-            var fairy = _session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(World.GenerateItemProvider().Create(2, 1), _session.Character.CharacterId)).NotNull()
+            var fairy = World.InventoryService
+                .AddItemToPocket(_session.Character, InventoryItemInstance.Create(World.GenerateItemProvider().Create(2, 1), _session.Character.CharacterId)).NotNull()
                 .First();
             fairy.Type = NoscorePocketType.Wear;
             fairy.Slot = (byte)EquipmentType.Fairy;

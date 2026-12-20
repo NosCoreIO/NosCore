@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var buff = Buff(ImmunityCardId);
             Assert.IsNotNull(buff);
             Assert.AreEqual(300, (int)(buff.ExpiresAt - Now).TotalSeconds);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(AntibioticsVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(AntibioticsVNum));
         }
 
         [TestMethod]
@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.IsNull(Buff(ImmunityCardId));
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(AntibioticsVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(AntibioticsVNum));
         }
 
         [TestMethod]
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.IsNull(Buff(ImmunityCardId));
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(AntibioticsVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(AntibioticsVNum));
         }
 
         private BuffInstance? Buff(short cardId) =>
@@ -125,7 +125,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _antibiotics = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _antibiotics.Slot = 0;
             _antibiotics.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[_antibiotics.ItemInstanceId] = _antibiotics;
+            _session.Character.Inventory[_antibiotics.ItemInstanceId] = _antibiotics;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _antibiotics, new UseItemPacket

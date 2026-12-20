@@ -27,7 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     // Each roll group of a refiner is its own draw; a drawn row with no amount gives nothing.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Refiner)]
-    public sealed class RefinerHandler(IItemCatalog itemCatalog, IItemGenerationService itemProvider,
+    public sealed class RefinerHandler(IInventoryService inventoryService, IItemCatalog itemCatalog, IItemGenerationService itemProvider,
         IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, IRandomProvider random)
     {
         private const byte AmountArgument = 4;
@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             var gillionVNum = itemCatalog.GetMaterialVNum(MaterialType.GillionStone);
             var stone = inventory.Values
                 .Where(i => i.ItemInstance.ItemVNum == gillionVNum)
@@ -64,7 +64,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             var rewards = drawn.Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount)).ToList();
-            if (!inventory.HasRoomFor(rewards))
+            if (!inventoryService.HasRoomFor(character, rewards))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace));
                 return;
@@ -75,11 +75,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var added = inventory.ConsumeAndAdd(stone, 1,
+            var added = inventoryService.ConsumeAndAdd(character, stone, 1,
                 rewards.Select(item => InventoryItemInstance.Create(item, character.CharacterId)).ToList());
             if (added is not { Count: > 0 })
             {
-                var (restored, _) = inventory.RestoreConsumed(refiner, 1);
+                var (restored, _) = inventoryService.RestoreConsumed(character, refiner, 1);
                 foreach (var back in restored)
                 {
                     await session.SendPacketAsync(back.GeneratePocketChange(back.Type.ToPocketType(), back.Slot));

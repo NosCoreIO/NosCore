@@ -114,7 +114,7 @@ namespace NosCore.PacketHandlers.Tests.Parcel
         {
             var item = World.GenerateItemProvider().Create(1);
             var stack = InventoryItemInstance.Create(item, CharacterId);
-            Session.Character.InventoryService.AddItemToPocket(stack);
+            World.InventoryService.AddItemToPocket(Session.Character, stack);
             var characterId = CharacterId;
             Claims.Setup(s => s.ClaimAsync(It.Is<PlayerComponentBundle>(c => c.VisualId == characterId), 1))
                 .ReturnsAsync(new ParcelClaim(ParcelClaimOutcome.Claimed, [new PlacedStack(stack, 1, 1)], 1, 1));

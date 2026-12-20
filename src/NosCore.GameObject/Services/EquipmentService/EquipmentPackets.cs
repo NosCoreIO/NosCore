@@ -19,7 +19,7 @@ public static class EquipmentPackets
 {
     public static UpgradeRareSubPacket GetWeaponUpgradeRareSubPacket(this PlayerComponentBundle player)
     {
-        var weapon = player.InventoryService.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear);
+        var weapon = player.Inventory.LoadBySlotAndType(EquipmentType.MainWeapon, NoscorePocketType.Wear);
         return new UpgradeRareSubPacket
         {
             Upgrade = weapon?.ItemInstance?.Upgrade ?? 0,
@@ -29,7 +29,7 @@ public static class EquipmentPackets
 
     public static UpgradeRareSubPacket GetArmorUpgradeRareSubPacket(this PlayerComponentBundle player)
     {
-        var armor = player.InventoryService.LoadBySlotAndType(EquipmentType.Armor, NoscorePocketType.Wear);
+        var armor = player.Inventory.LoadBySlotAndType(EquipmentType.Armor, NoscorePocketType.Wear);
         return new UpgradeRareSubPacket
         {
             Upgrade = armor?.ItemInstance?.Upgrade ?? 0,
@@ -56,7 +56,7 @@ public static class EquipmentPackets
 
     public static EquipPacket GenerateEquipment(this PlayerComponentBundle player)
     {
-        var inventory = player.InventoryService;
+        var inventory = player.Inventory;
 
         EquipmentSubPacket? GenerateEquipmentSubPacket(EquipmentType eqType)
         {

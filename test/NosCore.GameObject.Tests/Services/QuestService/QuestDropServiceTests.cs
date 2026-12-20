@@ -97,7 +97,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public void NothingDropsOnceTheBagHoldsEnough()
         {
             Collect(MonsterVNum, 2, chance: 10000);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(World.GenerateItemProvider().Create(QuestItem, 2), Session.Character.CharacterId));
 
             Assert.AreEqual(0, Roll().Count);
@@ -174,7 +174,7 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         public void ATimeSpaceCollectQuestStopsDroppingOnceTheBagHoldsEnough()
         {
             Collect(3, 2, chance: 10000, QuestType.CollectInTs);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(World.GenerateItemProvider().Create(QuestItem, 2), Session.Character.CharacterId));
 
             Assert.AreEqual(0, Roll(timeSpaceId: 3).Count);

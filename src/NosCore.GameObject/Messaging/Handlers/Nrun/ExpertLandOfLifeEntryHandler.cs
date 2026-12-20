@@ -9,12 +9,13 @@ using JetBrains.Annotations;
 using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     [UsedImplicitly]
-    public sealed class ExpertLandOfLifeEntryHandler(IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
-        : NpcTeleportHandler(mapChangeService, teleporters)
+    public sealed class ExpertLandOfLifeEntryHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
+        : NpcTeleportHandler(inventoryService, mapChangeService, teleporters)
     {
         public override NrunRunnerType Runner => NrunRunnerType.EnterExpertLandOfLife;
     }

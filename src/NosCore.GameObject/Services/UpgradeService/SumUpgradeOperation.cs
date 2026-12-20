@@ -30,9 +30,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // Combines two boots or two gloves: on success the source gains the target's upgrade plus one
 // and both resistances; on failure both are lost. Gold and sand are spent either way.
 [UsedImplicitly]
-public sealed class SumUpgradeOperation(IRandomProvider random,
+public sealed class SumUpgradeOperation(IInventoryService inventoryService, IRandomProvider random,
         IItemCatalog itemCatalog, ISumService sumService)
-    : UpgradeOperation(random)
+    : UpgradeOperation(inventoryService, random)
 {
     public override UpgradePacketType Kind => UpgradePacketType.SumResistance;
 
@@ -50,7 +50,7 @@ public sealed class SumUpgradeOperation(IRandomProvider random,
         }
 
         var source = LoadSource(session, packet);
-        var target = session.Character.InventoryService
+        var target = session.Character.Inventory
             .LoadBySlotAndType(packet.Slot2.Value, (NoscorePocketType)packet.InventoryType2.Value);
 
         if (source?.ItemInstance is not WearableInstance s || target?.ItemInstance is not WearableInstance t)
@@ -102,12 +102,12 @@ public sealed class SumUpgradeOperation(IRandomProvider random,
 
     protected override void ApplyFailure(ClientSession session, UpgradeContext ctx)
     {
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, ctx.Source.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, ctx.Source.ItemInstanceId);
     }
 
     protected override void ConsumeFixedSlots(ClientSession session, UpgradeContext ctx)
     {
-        session.Character.InventoryService.RemoveItemAmountFromInventory(1, ctx.RequiredTarget.ItemInstanceId);
+        InventoryService.RemoveItemAmountFromInventory(session.Character, 1, ctx.RequiredTarget.ItemInstanceId);
     }
 
     protected override async Task EmitOutcomeEffectsAsync(ClientSession session, UpgradeContext ctx,

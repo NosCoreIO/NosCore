@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 {
     // An NPC's teleport menu: the option index picks one of the destinations recorded for that NPC
     // under this menu's runner, and that destination carries its fare.
-    public abstract class NpcTeleportHandler(IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
+    public abstract class NpcTeleportHandler(IInventoryService inventoryService, IMapChangeService mapChangeService, List<TeleporterDto> teleporters)
         : INrunEventHandler
     {
         public abstract NrunRunnerType Runner { get; }
@@ -60,7 +60,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
                 return;
             }
 
-            if (destination.FareItemVNum is { } fareItem && character.InventoryService.CountItem(fareItem) == 0)
+            if (destination.FareItemVNum is { } fareItem && character.Inventory.CountItem(fareItem) == 0)
             {
                 return;
             }
@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Nrun
 
             if (destination.FareItemVNum is { } usedItem)
             {
-                await session.SendPacketsAsync(character.InventoryService.RemoveItemAmountByVNum(usedItem, 1));
+                await session.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(character, usedItem, 1));
             }
 
             await TravelAsync(session, destination);

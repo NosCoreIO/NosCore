@@ -21,6 +21,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.ShopService
 {
@@ -75,7 +76,7 @@ namespace NosCore.GameObject.Services.ShopService
                     continue;
                 }
 
-                var inv = character.InventoryService.LoadBySlotAndType(item.Slot, (NoscorePocketType)item.Type);
+                var inv = character.Inventory.LoadBySlotAndType(item.Slot, (NoscorePocketType)item.Type);
                 if (inv == null)
                 {
                     continue;

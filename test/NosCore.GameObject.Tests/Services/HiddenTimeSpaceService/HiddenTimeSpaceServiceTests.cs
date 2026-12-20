@@ -76,7 +76,7 @@ public class HiddenTimeSpaceServiceTests
 
         PacketAssert.AreEqual(new HidnPacket { Angle = HundredthsAngle.FromRadians(Math.Atan2(-8, -6)), PositionX = 6, PositionY = 8 },
             _session.LastPackets.OfType<HidnPacket>().Single());
-        Assert.AreEqual(2, _session.Character.InventoryService.CountItem(Rod));
+        Assert.AreEqual(2, _session.Character.Inventory.CountItem(Rod));
         Assert.IsFalse(_session.LastPackets.OfType<MsgiPacket>().Any());
     }
 
@@ -114,7 +114,7 @@ public class HiddenTimeSpaceServiceTests
         await _service.SearchAsync(_session);
 
         Assert.IsFalse(_service.HidesTimeSpace(_session.Character));
-        Assert.AreEqual(3, _session.Character.InventoryService.CountItem(Rod));
+        Assert.AreEqual(3, _session.Character.Inventory.CountItem(Rod));
     }
 
     [TestMethod]
@@ -123,7 +123,7 @@ public class HiddenTimeSpaceServiceTests
         await RaiseAsync();
 
         Assert.IsFalse(_session.Character.MapInstance.EnumerateNpcs().Any());
-        Assert.AreEqual(1, _session.Character.InventoryService.CountItem(Piece));
+        Assert.AreEqual(1, _session.Character.Inventory.CountItem(Piece));
         Assert.AreEqual(Game18NConstString.CantUseIt, _session.LastPackets.OfType<MsgiPacket>().Single().Message);
     }
 
@@ -142,7 +142,7 @@ public class HiddenTimeSpaceServiceTests
         var shown = _session.Character.MapInstance.LastPackets.OfType<InPacket>().Single(p => p.VisualId == stone.VisualId).InNonPlayerSubPacket;
         Assert.AreEqual(Game18NConstString.HiddenTimeSpaceOf, shown?.Title);
         Assert.AreEqual(_session.Character.Name, shown?.TitleArguments[0]);
-        Assert.AreEqual(0, _session.Character.InventoryService.CountItem(Piece));
+        Assert.AreEqual(0, _session.Character.Inventory.CountItem(Piece));
         Assert.AreEqual(Game18NConstString.TimeSpaceStoneCreated, _session.LastPackets.OfType<MsgiPacket>().Last().Message);
         Assert.IsFalse(_service.CanRaise(_session.Character, World.ItemList.Single(s => s.VNum == Stone)));
     }
@@ -211,6 +211,6 @@ public class HiddenTimeSpaceServiceTests
     private void Give(short vnum, short amount)
     {
         var item = InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, amount), _session.Character.CharacterId);
-        _session.Character.InventoryService.AddItemToPocket(item);
+        World.InventoryService.AddItemToPocket(_session.Character, item);
     }
 }

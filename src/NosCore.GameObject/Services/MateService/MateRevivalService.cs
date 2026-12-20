@@ -30,7 +30,7 @@ using NosCore.Shared.I18N;
 
 namespace NosCore.GameObject.Services.MateService
 {
-    public sealed class MateRevivalService(
+    public sealed class MateRevivalService(IInventoryService inventoryService,
         IItemCatalog itemCatalog,
         ISessionRegistry sessionRegistry,
         IClock clock,
@@ -66,13 +66,13 @@ namespace NosCore.GameObject.Services.MateService
             }
 
             var seedOfPower = itemCatalog.GetMaterialVNum(MaterialType.SeedOfPower);
-            if (owner.InventoryService.CountItem(seedOfPower) < SeedsRequired)
+            if (owner.Inventory.CountItem(seedOfPower) < SeedsRequired)
             {
                 await SendHomeAsync(owner, mate, Game18NConstString.NosMateDeadNoMorePowerSeed);
                 return;
             }
 
-            await owner.SendPacketsAsync(owner.InventoryService.RemoveItemAmountByVNum(seedOfPower, SeedsRequired));
+            await owner.SendPacketsAsync(inventoryService.RemoveItemAmountByVNum(owner, seedOfPower, SeedsRequired));
             mate.Hp = 0;
             mate.RevivesAt = clock.GetCurrentInstant().Plus(ReviveDelay);
             await owner.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.FivePowerSeedUsed));
@@ -146,7 +146,7 @@ namespace NosCore.GameObject.Services.MateService
         private async Task<bool> TryGuardianAngelAsync(PlayerComponentBundle owner, Mate mate)
         {
             var effect = mate.MateType == MateType.Pet ? ItemEffectType.PetGuardianAngel : ItemEffectType.PartnerGuardianAngel;
-            var angel = owner.InventoryService.Values
+            var angel = owner.Inventory.Values
                 .Where(s => s.ItemInstance.Item?.Effect == effect && s.ItemInstance.Amount > 0)
                 .OrderBy(s => s.ItemInstance.Item?.EffectValue)
                 .FirstOrDefault();
@@ -157,7 +157,7 @@ namespace NosCore.GameObject.Services.MateService
 
             if (!random.RollsPercent(owner.Family.BonusValue(FamilyBonus.GuardianAngelPreservation, itemCatalog)))
             {
-                await owner.UseUpOneAsync(angel);
+                await owner.UseUpOneAsync(inventoryService, angel);
             }
 
             mate.Refill();

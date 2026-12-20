@@ -58,7 +58,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public async Task AnItemReturnedWhileItsSlotIsTakenIsShownInBothSlots()
         {
             var source = Holds(1012, 1);
-            Assert.IsTrue(_session.Character.InventoryService.TryConsume(source, 1));
+            Assert.IsTrue(_session.Character.Inventory.TryConsume(source, 1));
             var taker = Holds(1013, 1);
             _session.LastPackets.Clear();
 
@@ -112,20 +112,20 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         public async Task AnAmountReturnedToAFullStackNeverGoesAboveTheStackLimit()
         {
             var source = Holds(1012, 999);
-            Assert.IsTrue(_session.Character.InventoryService.TryConsume(source, 100));
+            Assert.IsTrue(_session.Character.Inventory.TryConsume(source, 100));
             Holds(1012, 100);
 
             await _delivery.ReturnConsumedAsync(_session.Character, source, 100);
 
-            Assert.IsTrue(_session.Character.InventoryService.Values.All(i => i.ItemInstance.Amount <= 999));
-            Assert.AreEqual(1099, _session.Character.InventoryService.CountItem(1012));
+            Assert.IsTrue(_session.Character.Inventory.Values.All(i => i.ItemInstance.Amount <= 999));
+            Assert.AreEqual(1099, _session.Character.Inventory.CountItem(1012));
         }
 
         [TestMethod]
         public async Task WhatAFullStackCannotTakeBackGoesToTheParcelBox()
         {
             var source = Holds(1012, 999);
-            Assert.IsTrue(_session.Character.InventoryService.TryConsume(source, 100));
+            Assert.IsTrue(_session.Character.Inventory.TryConsume(source, 100));
             Holds(1012, 100);
             FillMain();
 
@@ -208,8 +208,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 .Throws(new TimeoutException());
             var held = Held();
             var delivery = World.Create<ItemDeliveryService>();
-            var inventory = _session.Character.InventoryService;
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < inventory.GetMaxSlots(NoscorePocketType.Equipment))
+            var inventory = _session.Character.Inventory;
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Equipment))
             {
                 Holds(1, 1);
             }
@@ -226,8 +226,8 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         [TestMethod]
         public async Task ARewardThatDoesNotFitReachesTheParcelBoxAsTheItemGenerated()
         {
-            var inventory = _session.Character.InventoryService;
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < inventory.GetMaxSlots(NoscorePocketType.Equipment))
+            var inventory = _session.Character.Inventory;
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Equipment) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Equipment))
             {
                 Holds(1, 1);
             }
@@ -261,7 +261,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 ItemOverflow.Refuse);
 
             Assert.AreEqual(DeliveryResult.Refused, landed);
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(1012));
             _mail.Verify(m => m.SendMailAsync(It.IsAny<MailRequest>()), Times.Never);
             Assert.IsFalse(_session.LastPackets.OfType<IvnPacket>().Any());
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.NotEnoughSpace),
@@ -275,7 +275,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
                 ItemOverflow.Refuse);
 
             Assert.AreEqual(DeliveryResult.Inventory, landed);
-            Assert.AreEqual(5, _session.Character.InventoryService.CountItem(1012));
+            Assert.AreEqual(5, _session.Character.Inventory.CountItem(1012));
             Assert.AreEqual((short)1012, _session.LastPackets.OfType<IvnPacket>().Single().IvnSubPackets.NotNull().Single().VNum);
             PacketAssert.AreEqual(_session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.ReceivedThisItem,
                 2, "1012", (short)5), _session.LastPackets.OfType<SayiPacket>().Single());
@@ -392,15 +392,15 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private InventoryItemInstance ConsumedFromAFullBag(short vnum, short amount)
         {
             var source = Holds(vnum, amount);
-            Assert.IsTrue(_session.Character.InventoryService.TryConsume(source, amount));
+            Assert.IsTrue(_session.Character.Inventory.TryConsume(source, amount));
             FillMain();
             return source;
         }
 
         private void FillMain()
         {
-            var inventory = _session.Character.InventoryService;
-            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < inventory.GetMaxSlots(NoscorePocketType.Main))
+            var inventory = _session.Character.Inventory;
+            while (inventory.CountItemInAnPocket(NoscorePocketType.Main) < World.InventoryService.GetMaxSlots(_session.Character, NoscorePocketType.Main))
             {
                 Holds(1013, 999);
             }
@@ -422,7 +422,7 @@ namespace NosCore.GameObject.Tests.Services.InventoryService
         private InventoryItemInstance Holds(short vnum, short amount)
         {
             var entry = InventoryItemInstance.Create(World.GenerateItemProvider().Create(vnum, amount), _session.Character.CharacterId);
-            _session.Character.InventoryService.AddItemToPocket(entry);
+            World.InventoryService.AddItemToPocket(_session.Character, entry);
             return entry;
         }
     }

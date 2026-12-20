@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             SpecialistInstance? spInstance = null;
             if (spXpDelta > 0 && player.UseSp)
             {
-                spInstance = player.InventoryService
+                spInstance = player.Inventory
                     .LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)
                     ?.ItemInstance as SpecialistInstance;
                 if (spInstance != null && spInstance.SpLevel < MaxSpLevel)
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Services.ExperienceService
             var fairyMaxed = false;
             if (fairyXpDelta > 0)
             {
-                fairy = player.InventoryService
+                fairy = player.Inventory
                     .LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)
                     ?.ItemInstance as WearableInstance;
                 var baseRate = fairy?.Item?.ElementRate ?? 0;

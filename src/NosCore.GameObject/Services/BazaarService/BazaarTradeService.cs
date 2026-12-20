@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Services.BazaarService
 
     // The channel side of a trade: reserve on the master, compensate when the master cannot be
     // reached or the channel cannot apply the answer, otherwise apply and settle.
-    public class BazaarTradeService(IOptions<WorldConfiguration> configuration, IBazaarHub bazaarHub,
+    public class BazaarTradeService(IInventoryService inventoryService, IOptions<WorldConfiguration> configuration, IBazaarHub bazaarHub,
             IDao<IItemInstanceDto?, Guid> itemInstanceDao, ISaveService saveService,
             ILogger<BazaarTradeService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage,
             IShellOptionService shellOptionService, IBazaarFeeService bazaarFeeService,
@@ -118,7 +118,7 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             var pocket = listing.Inventory == 4 ? NoscorePocketType.Equipment : (NoscorePocketType)listing.Inventory;
-            var bazar = session.Character.InventoryService.LoadBySlotAndType(listing.Slot, pocket);
+            var bazar = session.Character.Inventory.LoadBySlotAndType(listing.Slot, pocket);
             if ((bazar?.ItemInstance == null) || !bazar.ItemInstance.Item.IsSoldable || bazar.ItemInstance.IsBound() || bazar.ItemInstance.IsActivated() ||
                 (listing.Amount > bazar.ItemInstance.Amount) || minilandService.IsInstalled(session.Character.CharacterId, bazar))
             {
@@ -174,7 +174,7 @@ namespace NosCore.GameObject.Services.BazaarService
                 _ =>
                 {
                     if (!BazaarHubOperations.CanApply(session)
-                        || !session.Character.InventoryService.TryGetValue(bazar.ItemInstanceId, out var stack)
+                        || !session.Character.Inventory.TryGetValue(bazar.ItemInstanceId, out var stack)
                         || (stack.ItemInstance.Amount < listing.Amount) || (session.Character.Gold < tax))
                     {
                         return Task.FromResult(false);
@@ -183,7 +183,7 @@ namespace NosCore.GameObject.Services.BazaarService
                     left = stack;
                     if (stack.ItemInstance.Amount == listing.Amount)
                     {
-                        session.Character.InventoryService.Remove(stack.ItemInstanceId);
+                        session.Character.Inventory.Remove(stack.ItemInstanceId);
                         left = null;
                     }
                     else
@@ -239,7 +239,7 @@ namespace NosCore.GameObject.Services.BazaarService
             }
 
             var price = bz.BazaarItem.Price * purchase.Amount;
-            if (!session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
+            if (!inventoryService.CanAddItem(session.Character, bz.ItemInstance.ItemVNum))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
                 return;
@@ -280,7 +280,7 @@ namespace NosCore.GameObject.Services.BazaarService
                         return false;
                     }
 
-                    newInv = session.Character.InventoryService.AddItemToPocket(
+                    newInv = inventoryService.AddItemToPocket(session.Character,
                         InventoryItemInstance.Create(item, session.Character.CharacterId));
                     if (newInv is not { Count: > 0 })
                     {
@@ -344,7 +344,7 @@ namespace NosCore.GameObject.Services.BazaarService
             // Sales can still land until the claim, so the checks assume the best case for gold
             // and the worst case for space.
             if ((bz.ItemInstance.Amount > 0) &&
-                !session.Character.InventoryService.CanAddItem(bz.ItemInstance.ItemVNum))
+                !inventoryService.CanAddItem(session.Character, bz.ItemInstance.ItemVNum))
             {
                 await session.SendPacketAsync(I18NPackets.Infoi(Game18NConstString.NotEnoughSpace));
                 await SendClaimFailureAsync(session, bz.BazaarItem, bz.ItemInstance.ItemVNum);
@@ -383,7 +383,7 @@ namespace NosCore.GameObject.Services.BazaarService
                             return false;
                         }
 
-                        newInv = session.Character.InventoryService.AddItemToPocket(
+                        newInv = inventoryService.AddItemToPocket(session.Character,
                             InventoryItemInstance.Create(item, session.Character.CharacterId));
                         if (newInv is not { Count: > 0 })
                         {

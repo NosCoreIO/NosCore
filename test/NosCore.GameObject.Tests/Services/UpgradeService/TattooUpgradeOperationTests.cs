@@ -342,7 +342,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var inst = InventoryItemInstance.Create(new ItemInstance(item) { Amount = amount }, Session.Character.CharacterId);
             inst.Slot = (short)_nextSlot++;
             inst.Type = item.Type;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void TheRollIs_(int roll) => _random.Setup(r => r.Next(0, 100)).Returns(roll);
@@ -418,13 +418,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void GoldLeftShouldBe_(long gold) => Assert.AreEqual(gold, Session.Character.Gold);
 
         private void MaterialsLeftShouldBe_(int[] amounts) =>
-            CollectionAssert.AreEqual(amounts, Materials.Select(m => Session.Character.InventoryService.CountItem(m.VNum)).ToArray());
+            CollectionAssert.AreEqual(amounts, Materials.Select(m => Session.Character.Inventory.CountItem(m.VNum)).ToArray());
 
         private void RemoversLeftShouldBe_(int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(TattooRemover.VNum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(TattooRemover.VNum));
 
         private void SafeguardScrollsLeftShouldBe_(int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(SafeguardScroll.VNum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(SafeguardScroll.VNum));
 
         private void NothingShouldBeSent() => Assert.AreEqual(0, _result.Count);
     }

@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsNotNull(buff);
             Assert.AreEqual(3600, (int)(buff.ExpiresAt - Now).TotalSeconds);
             Assert.IsTrue(buff.Static);
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(BlessingVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(BlessingVNum));
         }
 
         [TestMethod]
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UseAsync();
 
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(BlessingVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BlessingVNum));
             Assert.AreEqual(expiresAt, BlessingBuff().NotNull().ExpiresAt);
         }
 
@@ -127,7 +127,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             Assert.AreEqual(3600, (int)(buff.ExpiresAt - Now).TotalSeconds);
             Assert.IsTrue(buff.Static);
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(GuardianAngelVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(GuardianAngelVNum));
         }
 
         [TestMethod]
@@ -138,7 +138,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.IsNull(BlessingBuff());
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(BlessingVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BlessingVNum));
         }
 
         private NosCore.GameObject.Services.BattleService.Model.BuffInstance? BlessingBuff() =>
@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _blessing = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _blessing.Slot = 0;
             _blessing.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_blessing.ItemInstanceId] = _blessing;
+            _session.Character.Inventory[_blessing.ItemInstanceId] = _blessing;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _blessing, new UseItemPacket

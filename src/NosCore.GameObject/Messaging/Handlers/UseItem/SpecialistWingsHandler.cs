@@ -21,7 +21,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.ChangeSpecialistWings)]
-    public sealed class SpecialistWingsHandler(ISpecialistWingsService specialistWingsService)
+    public sealed class SpecialistWingsHandler(IInventoryService inventoryService, ISpecialistWingsService specialistWingsService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -34,7 +34,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var sp = character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear);
+            var sp = character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear);
             if (!character.UseSp || sp == null)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.TransformToChangeWings));
@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             sp.ItemInstance.Design = (short)item.EffectValue;
             character.MorphDesign = (short)item.EffectValue;
             await specialistWingsService.RefreshAsync(character);
-            await character.UseUpOneAsync(itemInstance);
+            await character.UseUpOneAsync(inventoryService, itemInstance);
             await character.MapInstance.SendPacketAsync(character.GenerateCMode());
             await session.SendPacketAsync(character.GenerateStat());
             await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.WingsChanged));

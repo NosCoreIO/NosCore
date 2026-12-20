@@ -208,7 +208,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
             var item = itemBuilder.Create(1, 1);
             item.ItemDeleteTime = deleteTime;
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0), NoscorePocketType.Equipment, 0);
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(item, 0), NoscorePocketType.Equipment, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
         }
 
@@ -220,7 +220,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
             var item = itemBuilder.Create(1, 1);
             item.BoundCharacterId = Session.Character.CharacterId;
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(item, 0), NoscorePocketType.Equipment, 0);
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(item, 0), NoscorePocketType.Equipment, 0);
             Session.Character.MapInstance = World.GetBaseMap(1);
         }
 
@@ -251,7 +251,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
             for (short slot = 0; slot < 3; slot++)
             {
-                Session.Character.InventoryService.AddItemToPocket(
+                World.InventoryService.AddItemToPocket(Session.Character,
                     InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0), NoscorePocketType.Etc, slot);
             }
 
@@ -289,7 +289,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             });
             for (short slot = 0; slot < 3; slot++)
             {
-                Session.Character.InventoryService.AddItemToPocket(
+                World.InventoryService.AddItemToPocket(Session.Character,
                     InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0), NoscorePocketType.Etc, slot);
             }
 
@@ -409,7 +409,7 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             };
             var itemBuilder = World.CreateItemGenerator(items);
 
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0));
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0));
             Session.Character.MapInstance = World.GetBaseMap(1);
         }
 
@@ -421,11 +421,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             };
             var itemBuilder = World.CreateItemGenerator(items);
 
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, (short)value), 0),
                 NoscorePocketType.Etc, 2);
 
             Session.Character.MapInstance = World.GetBaseMap(1);
@@ -439,11 +439,11 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             };
             var itemBuilder = World.CreateItemGenerator(items);
 
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 1), 0),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 2), 0),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
+            World.InventoryService.AddItemToPocket(Session.Character, InventoryItemInstance.Create(itemBuilder.Create(1, 3), 0),
                 NoscorePocketType.Etc, 2);
 
             Session.Character.MapInstance = World.GetBaseMap(1);

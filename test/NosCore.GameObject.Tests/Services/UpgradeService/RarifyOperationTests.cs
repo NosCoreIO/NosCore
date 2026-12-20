@@ -683,7 +683,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             amulet.Slot = (short)EquipmentType.Amulet;
             amulet.Type = NoscorePocketType.Wear;
-            _session.Character.InventoryService[amulet.ItemInstanceId] = amulet;
+            _session.Character.Inventory[amulet.ItemInstanceId] = amulet;
         }
 
         private void RingAtRarity_(sbyte rare) => PlaceWearable(rare, EquipmentType.Ring);
@@ -703,7 +703,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             amulet.Slot = 1;
             amulet.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[amulet.ItemInstanceId] = amulet;
+            _session.Character.Inventory[amulet.ItemInstanceId] = amulet;
         }
 
         private const short BettingGuardVNum = 258;
@@ -727,10 +727,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             amulet.Slot = 2;
             amulet.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[amulet.ItemInstanceId] = amulet;
+            _session.Character.Inventory[amulet.ItemInstanceId] = amulet;
         }
 
-        private InventoryItemInstance? CarriedBettingGuard() => _session.Character.InventoryService.GetAll()
+        private InventoryItemInstance? CarriedBettingGuard() => _session.Character.Inventory.GetAll()
             .FirstOrDefault(i => i.ItemInstance.Item.VNum == BettingGuardVNum);
 
         private void TheBettingGuardShouldHave_UsesLeft(int uses) =>
@@ -755,7 +755,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             _wearable = InventoryItemInstance.Create(wearable, _session.Character.CharacterId);
             _wearable.Slot = 0;
             _wearable.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_wearable.ItemInstanceId] = _wearable;
+            _session.Character.Inventory[_wearable.ItemInstanceId] = _wearable;
         }
 
         private void SourceWearableHasPreExistingDefenseStats()
@@ -781,7 +781,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 _session.Character.CharacterId);
             inst.Slot = slot;
             inst.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            _session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void CharacterHasGold_(long gold) => _session.Character.Gold = gold;
@@ -806,19 +806,19 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         // --- Thens ---
 
         private void WearableRarityShouldBe_(sbyte expected) =>
-            Assert.AreEqual(expected, ((WearableInstance)_session.Character.InventoryService
+            Assert.AreEqual(expected, ((WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance).Rare);
 
         private void WearableShouldNotBeFixed() =>
-            Assert.AreNotEqual(true, ((WearableInstance)_session.Character.InventoryService
+            Assert.AreNotEqual(true, ((WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance).IsFixed);
 
         private void SourceSlotShouldBeEmpty() =>
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(0, NoscorePocketType.Equipment));
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(0, NoscorePocketType.Equipment));
 
         private void TheArmourShouldSpend_RarityPointsOnDefenceAndDodge(int points)
         {
-            var armour = (WearableInstance)_session.Character.InventoryService
+            var armour = (WearableInstance)_session.Character.Inventory
                 .LoadBySlotAndType(0, NoscorePocketType.Equipment).NotNull().ItemInstance;
             Assert.AreEqual(points, armour.CloseDefence + armour.DefenceDodge);
             Assert.AreEqual(armour.CloseDefence, armour.DistanceDefence);
@@ -827,14 +827,14 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         private InventoryItemInstance? WornAmulet() =>
-            _session.Character.InventoryService.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear);
+            _session.Character.Inventory.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear);
 
         private void TheAmuletShouldHave_UsesLeft(int uses) =>
             Assert.AreEqual(uses, WornAmulet().NotNull().ItemInstance.DurabilityPoint);
 
         private void NoAmuletShouldBeWorn() => Assert.IsNull(WornAmulet());
 
-        private int CarriedRarityAmulets() => _session.Character.InventoryService.GetAll()
+        private int CarriedRarityAmulets() => _session.Character.Inventory.GetAll()
             .Count(i => i.ItemInstance.Item.VNum == RarityAmuletVNum);
 
         private void NoRarityAmuletShouldBeCarried() => Assert.AreEqual(0, CarriedRarityAmulets());
@@ -862,10 +862,10 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         }
 
         private void CellonRemainingShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(CellonVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(CellonVNum));
 
         private void ScrollShouldHaveBeenConsumed() =>
-            Assert.AreEqual(4, _session.Character.InventoryService.CountItem(ScrollVNum));
+            Assert.AreEqual(4, _session.Character.Inventory.CountItem(ScrollVNum));
 
         private void GoldShouldBe_(long expected) => Assert.AreEqual(expected, _session.Character.Gold);
 

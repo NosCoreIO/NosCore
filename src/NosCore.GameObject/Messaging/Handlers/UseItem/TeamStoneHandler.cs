@@ -24,7 +24,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.TeamStone)]
-    public sealed class TeamStoneHandler(ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
+    public sealed class TeamStoneHandler(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMapChangeService mapChangeService,
         IScriptedInstanceService scriptedInstanceService, IRandomProvider random)
     {
         private const int CellAttempts = 100;
@@ -42,7 +42,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            await character.UseUpOneAsync(evt.InventoryItem);
+            await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             var members = team.MembersInJoiningOrder
                 .Select(m => sessionRegistry.GetSessionByCharacterId(m.VisualId))
                 .OfType<Networking.ClientSession.ClientSession>()

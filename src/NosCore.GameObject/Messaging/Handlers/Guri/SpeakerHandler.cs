@@ -32,7 +32,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInputReply)]
-    public sealed class SpeakerHandler(
+    public sealed class SpeakerHandler(IInventoryService inventoryService,
         ILogger<SpeakerHandler> logger,
         ILogLanguageLocalizer<LogLanguageKey> logLanguage,
         ISessionRegistry sessionRegistry,
@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             session.Character.OpenSpeakerSlot = null;
-            var inv = session.Character.InventoryService.LoadBySlotAndType(speakerSlot, NoscorePocketType.Etc);
+            var inv = session.Character.Inventory.LoadBySlotAndType(speakerSlot, NoscorePocketType.Etc);
             if (inv?.ItemInstance?.Item?.Effect != ItemEffectType.Speaker)
             {
                 logger.LogError(string.Format(logLanguage[LogLanguageKey.ITEM_NOT_FOUND],
@@ -101,7 +101,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 if (short.TryParse(valueSplit[1], out var slot) &
                     Enum.TryParse<NoscorePocketType>(valueSplit[0], out var type))
                 {
-                    deeplink = session.Character.InventoryService.LoadBySlotAndType(slot, type);
+                    deeplink = session.Character.Inventory.LoadBySlotAndType(slot, type);
                 }
                 if (deeplink == null)
                 {
@@ -133,7 +133,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 }, session.ConnectedChannel.Id);
             }
 
-            await session.Character.UseUpOneAsync(inv);
+            await session.Character.UseUpOneAsync(inventoryService, inv);
         }
     }
 }

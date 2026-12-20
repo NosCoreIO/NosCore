@@ -109,6 +109,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Nrun
         private Task NrunIsHandledWithoutTarget() => _handler.HandleAsync(_session, null, Packet);
 
         private void SavingsBookCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(SavingsBookVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(SavingsBookVNum));
     }
 }

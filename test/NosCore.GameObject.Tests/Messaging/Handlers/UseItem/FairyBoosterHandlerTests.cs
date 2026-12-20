@@ -61,7 +61,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var buff = _buffs.GetActiveBuffs(_session.Character).Single(b => b.CardId == BoostCardId);
             Assert.AreEqual(3600, (int)(buff.ExpiresAt - World.Clock.GetCurrentInstant()).TotalSeconds);
             Assert.IsTrue(buff.Static);
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(BoosterVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(BoosterVNum));
         }
 
         [TestMethod]
@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
             await UseAsync();
 
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(BoosterVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
         }
 
         [TestMethod]
@@ -84,7 +84,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.IsFalse(_buffs.HasBuff(_session.Character, BoostCardId));
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(BoosterVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
         }
 
         private void GiveBoosters(ItemEffectType effect, short amount)
@@ -100,7 +100,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _booster = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _booster.Slot = 5;
             _booster.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_booster.ItemInstanceId] = _booster;
+            _session.Character.Inventory[_booster.ItemInstanceId] = _booster;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _booster, new UseItemPacket

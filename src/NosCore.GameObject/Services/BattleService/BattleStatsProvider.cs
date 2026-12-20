@@ -59,7 +59,7 @@ public sealed class BattleStatsProvider(
         {
             PlayerComponentBundle => equipmentStatsService.Resolve(entity),
             MateComponentBundle { Mate.MateType: MateType.Partner } partner when partner.Owner(sessionRegistry) is { } owner
-                => partner.Mate.GearStats(owner.InventoryService),
+                => partner.Mate.GearStats(owner.Inventory),
             _ => EquipmentService.EquipmentStats.None,
         };
 

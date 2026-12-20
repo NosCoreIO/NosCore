@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.GameObject.Services.InventoryService;
 using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NosCore.GameObject.Ecs;
@@ -15,7 +16,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Services.QuestService.Handlers;
 
 [UsedImplicitly]
-public sealed class RequiredQuestHandler : HandInQuestHandlerBase
+public sealed class RequiredQuestHandler(IInventoryService inventoryService) : HandInQuestHandlerBase(inventoryService)
 {
     public override QuestType QuestType => QuestType.Required;
 

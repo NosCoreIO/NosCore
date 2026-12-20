@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 {
                     if (_boxesCanOpen)
                     {
-                        _session.Character.InventoryService.TryConsume(e.InventoryItem, 1);
+                        _session.Character.Inventory.TryConsume(e.InventoryItem, 1);
                     }
                 })
                 .Returns(Task.CompletedTask);
@@ -163,7 +163,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _box = InventoryItemInstance.Create(box, _session.Character.CharacterId);
             _box.Type = NoscorePocketType.Main;
             _box.Slot = BoxSlot;
-            _session.Character.InventoryService[_box.ItemInstanceId] = _box;
+            _session.Character.Inventory[_box.ItemInstanceId] = _box;
         }
 
         private void BoxesCannotOpen() => _boxesCanOpen = false;
@@ -196,7 +196,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
                 && u.Packet.Slot == BoxSlot && u.Packet.Type == PocketType.Raid)), Times.Exactly(count));
 
         private void BoxCountShouldBe_(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.Values
+            Assert.AreEqual(amount, _session.Character.Inventory.Values
                 .Where(i => i.ItemInstance.ItemVNum == BoxVNum).Sum(i => i.ItemInstance.Amount));
     }
 }

@@ -32,19 +32,19 @@ using NosCore.Shared.Enumerations;
 
 namespace NosCore.GameObject.Services.CharacterService
 {
-    public sealed class ClassChangeService(IOptions<WorldConfiguration> worldConfiguration, ILevelService levelService,
+    public sealed class ClassChangeService(IInventoryService inventoryService, IOptions<WorldConfiguration> worldConfiguration, ILevelService levelService,
         IItemGenerationService itemProvider, ISkillService skillService, IVitalityService vitalityService,
         IBattleStatsProvider battleStatsProvider, IGameEventDispatcher gameEvents) : IClassChangeService
     {
         public async Task ChangeClassAsync(ClientSession session, CharacterClassType classType)
         {
             var character = session.Character;
-            var inventoryService = character.InventoryService;
+            var inventory = character.Inventory;
             var characterId = character.CharacterId;
             var mapInstance = character.MapInstance;
             var group = character.Group;
 
-            if (inventoryService.Any(s => s.Value.Type == NoscorePocketType.Wear))
+            if (inventory.Any(s => s.Value.Type == NoscorePocketType.Wear))
             {
                 await session.SendPacketAsync(character.GenerateSayi(SayColorType.Yellow, Game18NConstString.RemoveEquipment));
                 return;
@@ -94,7 +94,7 @@ namespace NosCore.GameObject.Services.CharacterService
 
             foreach (var itemToAdd in itemsToAdd)
             {
-                var inv = inventoryService.AddItemToPocket(
+                var inv = inventoryService.AddItemToPocket(character,
                     InventoryItemInstance.Create(itemProvider.Create(itemToAdd.VNum, itemToAdd.Amount), characterId),
                     itemToAdd.NoscorePocketType);
                 if (inv != null)

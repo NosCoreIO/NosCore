@@ -14,12 +14,13 @@ using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MinilandService;
 using NosCore.Packets.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem;
 
 [UsedImplicitly]
 [OnItemEffect(ItemEffectType.MinilandSignpost)]
-public sealed class MinilandSignpostHandler(IMinilandSignpostService signpostService, INpcMonsterCatalog npcMonsters)
+public sealed class MinilandSignpostHandler(IInventoryService inventoryService, IMinilandSignpostService signpostService, INpcMonsterCatalog npcMonsters)
 {
     [UsedImplicitly]
     public async Task Handle(ItemUsedEvent evt)
@@ -46,7 +47,7 @@ public sealed class MinilandSignpostHandler(IMinilandSignpostService signpostSer
             return;
         }
 
-        await character.UseUpOneAsync(evt.InventoryItem);
+        await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
         await signpostService.PlaceAsync(character, signpost);
     }
 }

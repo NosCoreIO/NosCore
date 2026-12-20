@@ -15,7 +15,7 @@ using NosCore.Packets.ClientPackets.Inventory;
 
 namespace NosCore.PacketHandlers.Inventory
 {
-    public class Mve2PacketHandler : PacketHandler<Mve2Packet>, IWorldPacketHandler
+    public class Mve2PacketHandler(IInventoryService inventoryService) : PacketHandler<Mve2Packet>, IWorldPacketHandler
     {
         private static readonly HashSet<NoscorePocketType> Bags =
         [
@@ -32,11 +32,11 @@ namespace NosCore.PacketHandlers.Inventory
                 return;
             }
 
-            var inventory = clientSession.Character.InventoryService;
-            inventory.MoveInPocket(packet.Slot, source, destination, packet.DestinationSlot, false);
+            var inventory = clientSession.Character.Inventory;
+            inventoryService.MoveInPocket(clientSession.Character, packet.Slot, source, destination, packet.DestinationSlot, false);
             await clientSession.SendPacketAsync(inventory.LoadBySlotAndType(packet.Slot, source)
                 .GeneratePocketChange(packet.InventoryType, packet.Slot));
-            if (packet.DestinationSlot < inventory.GetMaxSlots(destination))
+            if (packet.DestinationSlot < inventoryService.GetMaxSlots(clientSession.Character, destination))
             {
                 await clientSession.SendPacketAsync(inventory.LoadBySlotAndType(packet.DestinationSlot, destination)
                     .GeneratePocketChange(packet.DestinationInventoryType, packet.DestinationSlot));

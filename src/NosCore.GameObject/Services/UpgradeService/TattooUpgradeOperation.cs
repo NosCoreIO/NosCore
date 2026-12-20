@@ -30,9 +30,9 @@ namespace NosCore.GameObject.Services.UpgradeService;
 // The tattooist's upgrade window works on a worn tattoo. Its first mode is the plain upgrade roll; its
 // second spends a Tattoo Remover to take the tattoo off.
 [UsedImplicitly]
-public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService skillService,
+public sealed class TattooUpgradeOperation(IInventoryService inventoryService, IRandomProvider random, ISkillService skillService,
         ITattooUpgradeService tattooUpgradeService, IItemCatalog itemCatalog, IClock clock)
-    : TattooUpgradeOperationBase(random, skillService, tattooUpgradeService, itemCatalog, clock)
+    : TattooUpgradeOperationBase(inventoryService, random, skillService, tattooUpgradeService, itemCatalog, clock)
 {
     private const byte UpgradeMode = 1;
     private const byte RemovalMode = 2;
@@ -67,13 +67,13 @@ public sealed class TattooUpgradeOperation(IRandomProvider random, ISkillService
         }
 
         var remover = ItemCatalog.GetMaterialVNum(MaterialType.TattooRemover);
-        if (character.InventoryService.CountItem(remover) < 1)
+        if (character.Inventory.CountItem(remover) < 1)
         {
             return [I18NPackets.Infoi(Game18NConstString.NotEnoughIngredients), .. Close()];
         }
 
         await SkillService.RemoveTattooAsync(character, tattoo);
-        var spent = character.InventoryService.RemoveItemAmountByVNum(remover, 1);
+        var spent = InventoryService.RemoveItemAmountByVNum(character, remover, 1);
         return
         [
             I18NPackets.Msgi(MessageType.Default, Game18NConstString.TattooRemoved, SkillArgument, tattoo.SkillVNum),

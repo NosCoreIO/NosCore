@@ -44,7 +44,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private const short DesignVNum = 4795;
         private const short EffectsSlot = 0;
         private const short DesignSlot = 1;
-        private const short FusionSlot = 0;
+        private static readonly short FusionSlot = 0;
 
         private CostumeFusionOperation _operation;
         private WearableInstance _effects;
@@ -217,7 +217,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
             var inst = InventoryItemInstance.Create(costume, Session.Character.CharacterId);
             inst.Slot = bagSlot;
             inst.Type = NoscorePocketType.Equipment;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
             return costume;
         }
 
@@ -228,7 +228,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 Session.Character.CharacterId);
             inst.Slot = FusionSlot;
             inst.Type = NoscorePocketType.Main;
-            Session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            Session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
         private void TheDesignCostumeExpires() => _design.Item.ItemValidTime = 30 * 24 * 3600;
@@ -239,7 +239,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private void TheEffectsCostumeIsWorn()
         {
-            var worn = Session.Character.InventoryService.Values.Single(i => i.ItemInstance == _effects);
+            var worn = Session.Character.Inventory.Values.Single(i => i.ItemInstance == _effects);
             worn.Type = NoscorePocketType.Wear;
             worn.Slot = (short)EquipmentType.CostumeSuit;
         }
@@ -262,7 +262,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
 
         private Task UsingTheFusionItem()
         {
-            var item = Session.Character.InventoryService.LoadBySlotAndType(FusionSlot, NoscorePocketType.Main).NotNull();
+            var item = Session.Character.Inventory.LoadBySlotAndType(FusionSlot, NoscorePocketType.Main).NotNull();
             return new UpgradeWindowItemHandler(new IUpgradeOperation[] { _operation }, World.NpcDialogService)
                 .HandleRoutedAsync(new ItemUsedEvent(Session, item, new UseItemPacket
                 {
@@ -278,13 +278,13 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
         private void TheEffectsCostumeShouldKeepItsLook() => Assert.IsNull(_effects.AppearanceVNum);
 
         private void TheDesignCostumeShouldBeGone() =>
-            Assert.IsFalse(Session.Character.InventoryService.Values.Any(i => i.ItemInstance == _design));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance == _design));
 
         private void TheDesignCostumeShouldStillBeThere() =>
-            Assert.IsTrue(Session.Character.InventoryService.Values.Any(i => i.ItemInstance == _design));
+            Assert.IsTrue(Session.Character.Inventory.Values.Any(i => i.ItemInstance == _design));
 
         private void FusionItemsLeftShouldBe_(short vnum, int amount) =>
-            Assert.AreEqual(amount, Session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(amount, Session.Character.Inventory.CountItem(vnum));
 
         private void TheRefusalShouldBe_(Game18NConstString message) =>
             Assert.AreEqual(message, _result.OfType<InfoiPacket>().Single().Message);

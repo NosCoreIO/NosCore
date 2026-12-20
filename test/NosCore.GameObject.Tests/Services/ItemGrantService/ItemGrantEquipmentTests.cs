@@ -66,7 +66,7 @@ namespace NosCore.GameObject.Tests.Services.ItemGrantService
             World = await TestWorld.CreateAsync();
             Session = await World.CreateSessionAsync();
             var catalog = new ItemCatalog(Items);
-            Service = new GameObject.Services.ItemGrantService.ItemGrantService(
+            Service = new GameObject.Services.ItemGrantService.ItemGrantService(World.InventoryService, 
                 NullLogger<GameObject.Services.ItemGrantService.ItemGrantService>.Instance,
                 catalog,
                 World.WorldConfiguration,

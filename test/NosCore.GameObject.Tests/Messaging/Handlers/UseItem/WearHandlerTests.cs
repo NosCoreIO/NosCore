@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             World = await TestWorld.CreateAsync();
             _session = await World.CreateSessionAsync();
             _session.Character.MapInstance = World.GetBaseMap(1);
-            _handler = new WearHandler(
+            _handler = new WearHandler(World.InventoryService, 
                 World.Clock,
                 World.WorldConfiguration,
                 new Mock<NosCore.GameObject.Services.BattleService.IVitalityService>().Object,
@@ -305,7 +305,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(miniPet, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void AnAmuletWithEffect_InTheBag(short effect)
@@ -321,7 +321,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(amulet, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void TheWearersAmbientEffectShouldBe_(short effect) => Assert.AreEqual(effect, _session.Character.Effect);
@@ -444,7 +444,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void ItemRequiresLevel_(byte level)

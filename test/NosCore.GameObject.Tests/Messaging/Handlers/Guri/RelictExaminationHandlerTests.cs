@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             var relict = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             relict.Slot = 3;
             relict.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[relict.ItemInstanceId] = relict;
+            _session.Character.Inventory[relict.ItemInstanceId] = relict;
             _session.Character.Level = 70;
         }
 
@@ -159,12 +159,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Guri
             _handler.HandleRoutedAsync(new GuriPacketReceivedEvent(_session, new NosCore.Packets.ClientPackets.UI.GuriPacket { Type = GuriPacketType.ActVRelic, Argument = fee }));
 
         private void TheCharacterHolds_Relicts(int count) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(UnknownRelict));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(UnknownRelict));
 
         private void TheCharacterHas_GoldLeft(long gold) => Assert.AreEqual(gold, _session.Character.Gold);
 
         private void TheCharacterHolds_Of_(int count, short vnum) =>
-            Assert.AreEqual(count, _session.Character.InventoryService.CountItem(vnum));
+            Assert.AreEqual(count, _session.Character.Inventory.CountItem(vnum));
 
         private void TheCharacterIsTold_(Game18NConstString message) =>
             Assert.IsTrue(_session.LastPackets.OfType<InfoiPacket>().Any(p => p.Message == message));

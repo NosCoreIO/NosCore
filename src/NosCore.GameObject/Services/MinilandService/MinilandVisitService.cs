@@ -20,10 +20,11 @@ using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Services.MinilandService;
 
-public class MinilandVisitService(ISessionRegistry sessionRegistry, IMinilandService minilandService,
+public class MinilandVisitService(IInventoryService inventoryService, ISessionRegistry sessionRegistry, IMinilandService minilandService,
         IBlacklistCacheService blacklistCache, IFriendHub friendHub, IMapChangeService mapChangeService, IClock clock)
     : IMinilandVisitService
 {
@@ -88,7 +89,7 @@ public class MinilandVisitService(ISessionRegistry sessionRegistry, IMinilandSer
             return;
         }
 
-        var seed = character.InventoryService.Values
+        var seed = character.Inventory.Values
             .Where(s => s.ItemInstance.Item.Material == MaterialType.SeedOfPower)
             .OrderBy(s => s.Type).ThenBy(s => s.Slot)
             .FirstOrDefault();
@@ -99,7 +100,7 @@ public class MinilandVisitService(ISessionRegistry sessionRegistry, IMinilandSer
             return;
         }
 
-        await character.UseUpOneAsync(seed);
+        await character.UseUpOneAsync(inventoryService, seed);
         await target.SendPacketAsync(question);
     }
 

@@ -144,19 +144,19 @@ namespace NosCore.Persistence.Tests
         private void TheCharacterHoldsAnUpgradedSwordAndAStack()
         {
             var items = World.GenerateItemProvider();
-            Sword = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(items.Create(1, 1, 5, 7), CharacterId)).NotNull().Single();
-            Stack = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(items.Create(1012, 42), CharacterId)).NotNull().Single();
+            Sword = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(items.Create(1, 1, 5, 7), CharacterId)).NotNull().Single();
+            Stack = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(items.Create(1012, 42), CharacterId)).NotNull().Single();
         }
 
         private void TheCharacterHoldsTwoStacksInTheMainPocket()
         {
             var items = World.GenerateItemProvider();
-            OtherStack = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(items.Create(1013, 3), CharacterId)).NotNull().Single();
-            Stack = Session.Character.InventoryService
-                .AddItemToPocket(InventoryItemInstance.Create(items.Create(1012, 42), CharacterId)).NotNull().Single();
+            OtherStack = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(items.Create(1013, 3), CharacterId)).NotNull().Single();
+            Stack = World.InventoryService
+                .AddItemToPocket(Session.Character, InventoryItemInstance.Create(items.Create(1012, 42), CharacterId)).NotNull().Single();
         }
 
         private async Task TheCharacterIsSaved() => Assert.IsTrue(await SaveAsync());
@@ -175,7 +175,7 @@ namespace NosCore.Persistence.Tests
 
         private void TheSwordAndTheStackComeBackUnchanged()
         {
-            var inventory = Session.Character.InventoryService.Values.OrderBy(i => i.ItemInstance.ItemVNum).ToList();
+            var inventory = Session.Character.Inventory.Values.OrderBy(i => i.ItemInstance.ItemVNum).ToList();
             Assert.HasCount(2, inventory);
             AssertSame(Sword, inventory[0]);
             Assert.AreEqual((short)5, inventory[0].ItemInstance.Rare);
@@ -195,8 +195,8 @@ namespace NosCore.Persistence.Tests
 
         private void TheStackLeavesTheInventory()
         {
-            Session.Character.InventoryService.DeleteById(Stack.ItemInstanceId);
-            Assert.IsFalse(Session.Character.InventoryService.ContainsKey(Stack.ItemInstanceId));
+            Session.Character.Inventory.DeleteById(Stack.ItemInstanceId);
+            Assert.IsFalse(Session.Character.Inventory.ContainsKey(Stack.ItemInstanceId));
         }
 
         private void TheTwoStacksSwapSlots()

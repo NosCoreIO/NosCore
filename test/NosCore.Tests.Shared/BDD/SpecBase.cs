@@ -62,7 +62,7 @@ namespace NosCore.Tests.Shared.BDD
         {
             var item = ItemProvider.Create(vnum, amount);
             var pocketType = item.Item.Type;
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(item, 0), pocketType, 0);
         }
 
@@ -74,14 +74,14 @@ namespace NosCore.Tests.Shared.BDD
         protected void CharacterIsInShop() => Session.Character.InShop = true;
 
         protected void InventoryShouldBeEmpty() =>
-            Assert.AreEqual(0, Session.Character.InventoryService.Count);
+            Assert.AreEqual(0, Session.Character.Inventory.Count);
 
         protected void InventoryShouldHaveCount(int count) =>
-            Assert.AreEqual(count, Session.Character.InventoryService.Count);
+            Assert.AreEqual(count, Session.Character.Inventory.Count);
 
         protected void InventoryShouldContainItem(short vnum, short amount)
         {
-            var item = Session.Character.InventoryService.FirstOrDefault();
+            var item = Session.Character.Inventory.FirstOrDefault();
             Assert.IsNotNull(item.Value);
             Assert.AreEqual(vnum, item.Value.ItemInstance.ItemVNum);
             Assert.AreEqual(amount, item.Value.ItemInstance.Amount);

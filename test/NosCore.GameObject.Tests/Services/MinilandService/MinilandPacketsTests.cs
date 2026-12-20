@@ -31,7 +31,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         }
 
         private InventoryItemInstance Hold(short slot, Item item, short durability = 0) =>
-            _session.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(
+            World.InventoryService.AddItemToPocket(_session.Character, InventoryItemInstance.Create(
                 new ItemInstance(item) { Amount = 1, DurabilityPoint = durability }, _session.Character.CharacterId),
                 NoscorePocketType.Miniland, slot).NotNull().Single();
 

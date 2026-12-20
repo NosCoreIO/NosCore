@@ -90,7 +90,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             {
                 session.Character.Gold = 0;
                 session.Character.BankGold = 0;
-                session.Character.InventoryService.Clear();
+                session.Character.Inventory.Clear();
             }
 
             var context = World.DbContextBuilder;
@@ -105,7 +105,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
         private GameObject.Services.TransferService.TransferService Create(IDaoTransactionScope scope,
             IDao<InventoryItemInstanceDto, Guid> inventoryDao) =>
-            new(_configuration, NullLogger<GameObject.Services.TransferService.TransferService>.Instance,
+            new(World.InventoryService, _configuration, NullLogger<GameObject.Services.TransferService.TransferService>.Instance,
                 World.LogLanguageLocalizer, scope, World.CharacterDao,
                 World.AccountDao, _itemInstanceDao, inventoryDao, _optionDao);
 
@@ -233,7 +233,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
         private Task FirstOffersGoldAndPartOfAStack()
         {
             _first.Character.Gold = 1_000;
-            _firstStack = _first.Character.InventoryService.AddItemToPocket(Stack(Stackable, 10, _first), NoscorePocketType.Main, 0).NotNull().First();
+            _firstStack = World.InventoryService.AddItemToPocket(_first.Character, Stack(Stackable, 10, _first), NoscorePocketType.Main, 0).NotNull().First();
             _firstOffer = new TransferOffer(600, 0, new Dictionary<InventoryItemInstance, short> { [_firstStack] = 4 });
             _before = new Snapshot(_first, _second);
             return Task.CompletedTask;
@@ -252,7 +252,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
                 ShellRarity = 3,
                 DurabilityPoint = 40
             };
-            _armorEntry = _second.Character.InventoryService.AddItemToPocket(InventoryItemInstance.Create(_armor, _second.Character.CharacterId)).NotNull().First();
+            _armorEntry = World.InventoryService.AddItemToPocket(_second.Character, InventoryItemInstance.Create(_armor, _second.Character.CharacterId)).NotNull().First();
             await _itemInstanceDao.TryInsertOrUpdateAsync(_armor).OrThrowAsync();
             await _inventoryDao.TryInsertOrUpdateAsync(_armorEntry).OrThrowAsync();
             await _optionDao.TryInsertOrUpdateAsync(new EquipmentOptionDto
@@ -265,15 +265,15 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
         private void FirstOffersPartOfAStackSecondAlreadyHolds()
         {
-            _firstStack = _first.Character.InventoryService.AddItemToPocket(Stack(Stackable, 5, _first), NoscorePocketType.Main, 0).NotNull().First();
-            _first.Character.InventoryService.AddItemToPocket(Stack(Filler, 999, _first), NoscorePocketType.Main, 1);
-            _secondStack = _second.Character.InventoryService.AddItemToPocket(Stack(Stackable, 10, _second), NoscorePocketType.Main, 0).NotNull().First();
+            _firstStack = World.InventoryService.AddItemToPocket(_first.Character, Stack(Stackable, 5, _first), NoscorePocketType.Main, 0).NotNull().First();
+            World.InventoryService.AddItemToPocket(_first.Character, Stack(Filler, 999, _first), NoscorePocketType.Main, 1);
+            _secondStack = World.InventoryService.AddItemToPocket(_second.Character, Stack(Stackable, 10, _second), NoscorePocketType.Main, 0).NotNull().First();
             _firstOffer = new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short> { [_firstStack] = 3 });
         }
 
         private void SecondOffersAnItemFirstHasNoRoomFor()
         {
-            _secondOther = _second.Character.InventoryService.AddItemToPocket(Stack(Other, 1, _second), NoscorePocketType.Main, 1).NotNull().First();
+            _secondOther = World.InventoryService.AddItemToPocket(_second.Character, Stack(Other, 1, _second), NoscorePocketType.Main, 1).NotNull().First();
             _secondOffer = new TransferOffer(0, 0, new Dictionary<InventoryItemInstance, short> { [_secondOther] = 1 });
             _before = new Snapshot(_first, _second);
         }
@@ -288,19 +288,19 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             WithInventoryWrite(d => d.Callback(() =>
             {
                 _first.Character.Gold += 50;
-                _picked = _first.Character.InventoryService.AddItemToPocket(Stack(Other, 2, _first)).NotNull().First();
+                _picked = World.InventoryService.AddItemToPocket(_first.Character, Stack(Other, 2, _first)).NotNull().First();
             }).ReturnsAsync(false));
 
         private void SecondUsesPartOfTheReceivedStackWhileTheFailingWriteRuns() =>
             WithInventoryWrite(d => d.Callback(() =>
             {
-                var received = _second.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == Stackable.VNum);
-                _second.Character.InventoryService.TryConsume(received, 1);
+                var received = _second.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Stackable.VNum);
+                _second.Character.Inventory.TryConsume(received, 1);
             }).ReturnsAsync(false));
 
         private void FirstHasItsOwnThingsAndWhatItPickedUp()
         {
-            var inventory = _first.Character.InventoryService;
+            var inventory = _first.Character.Inventory;
             Assert.AreEqual(1_050L, _first.Character.Gold);
             Assert.AreEqual(0L, _first.Character.BankGold);
             Assert.AreEqual((short)10, inventory[_firstStack.ItemInstanceId].ItemInstance.Amount);
@@ -312,14 +312,14 @@ namespace NosCore.GameObject.Tests.Services.TransferService
         {
             Assert.AreEqual(0L, _second.Character.Gold);
             Assert.AreEqual(5_000L, _second.Character.BankGold);
-            Assert.AreSame(_armorEntry, _second.Character.InventoryService.Values.Single());
+            Assert.AreSame(_armorEntry, _second.Character.Inventory.Values.Single());
         }
 
         private void FirstKeepsOnlyTheRestOfTheStack() =>
-            Assert.AreEqual((short)6, _first.Character.InventoryService.Values.Single().ItemInstance.Amount);
+            Assert.AreEqual((short)6, _first.Character.Inventory.Values.Single().ItemInstance.Amount);
 
         private void SecondKeepsWhatIsLeftOfTheReceivedStack() =>
-            Assert.AreEqual((short)3, _second.Character.InventoryService.Values.Single().ItemInstance.Amount);
+            Assert.AreEqual((short)3, _second.Character.Inventory.Values.Single().ItemInstance.Amount);
 
         private void TheGoldGoesBack()
         {
@@ -407,7 +407,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             Assert.AreEqual((short)6, remaining.Amount);
 
             Assert.IsNull(await _itemInstanceDao.FirstOrDefaultAsync(i => i.Id == armorId), "the given armor row is gone");
-            var receivedArmor = _first.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == Armor.VNum);
+            var receivedArmor = _first.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Armor.VNum);
             var receivedId = receivedArmor.ItemInstanceId;
             Assert.IsNotNull(await _itemInstanceDao.FirstOrDefaultAsync(i => i.Id == receivedId));
             var options = _optionDao.Where(o => o.WearableInstanceId == receivedId).NotNull().ToList();
@@ -417,7 +417,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
         private void TheArmorKeepsItsData()
         {
-            var received = (WearableInstance)_first.Character.InventoryService.Values.Single().ItemInstance;
+            var received = (WearableInstance)_first.Character.Inventory.Values.Single().ItemInstance;
             Assert.AreNotSame(_armor, received);
             Assert.AreNotEqual(_armor.Id, received.Id);
             Assert.AreEqual(_armor.Rare, received.Rare);
@@ -426,7 +426,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
             Assert.AreEqual(_armor.PityGauge, received.PityGauge);
             Assert.AreEqual(_armor.ShellRarity, received.ShellRarity);
             Assert.AreEqual(_armor.DurabilityPoint, received.DurabilityPoint);
-            Assert.AreEqual(0, _second.Character.InventoryService.Count);
+            Assert.AreEqual(0, _second.Character.Inventory.Count);
         }
 
         private void BothCharactersAreAsBefore() => _before.AssertUnchanged(_first, _second);
@@ -439,7 +439,7 @@ namespace NosCore.GameObject.Tests.Services.TransferService
 
             private static (long, long, List<(Guid, short, short, short)>) Capture(ClientSession session) =>
                 (session.Character.Gold, session.Character.BankGold,
-                    session.Character.InventoryService.Values
+                    session.Character.Inventory.Values
                         .Select(i => (i.ItemInstanceId, i.ItemInstance.ItemVNum, i.ItemInstance.Amount, i.Slot))
                         .OrderBy(i => i.ItemInstanceId).ToList());
 

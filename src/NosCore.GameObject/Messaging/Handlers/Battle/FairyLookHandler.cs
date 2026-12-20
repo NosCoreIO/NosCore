@@ -25,7 +25,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
         public Task Handle(FairyLookChangedEvent evt)
         {
             if (evt.Target is not PlayerComponentBundle player || player.MapInstance == null
-                || player.InventoryService.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)
+                || player.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear)
                     ?.ItemInstance is not WearableInstance fairy)
             {
                 return Task.CompletedTask;

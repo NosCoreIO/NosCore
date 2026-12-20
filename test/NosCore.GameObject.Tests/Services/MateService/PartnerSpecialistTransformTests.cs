@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 new() { SkillVNum = 1000, CastId = 0, SkillType = 1, UpgradeType = SkillSet }
             });
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(_specialists, World.Create<PartnerSkillCatalog>());
+            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>());
         }
 
         [TestMethod]
@@ -356,14 +356,14 @@ namespace NosCore.GameObject.Tests.Services.MateService
                 }
             }
 
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(item, _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
             return _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
         }
 
         private void TheSkillInSlot_IsNotLearned(int slot) =>
-            _partner.Specialist(_session.Character.InventoryService).NotNull().SetPartnerSkillRank(slot, SpPartnerRank.NotIdentifiedYet);
+            _partner.Specialist(_session.Character.Inventory).NotNull().SetPartnerSkillRank(slot, SpPartnerRank.NotIdentifiedYet);
 
         private void TheSkillBarShouldHoldOnly_AndTheWindowAnEmptyThirdSlot(short[] skills)
         {
@@ -406,10 +406,10 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Clock.Advance(Duration.FromMilliseconds(milliseconds));
 
         private void ThePartnerShouldWear_(short vnum) =>
-            Assert.AreEqual(vnum, _partner.Specialist(_session.Character.InventoryService)?.ItemVNum);
+            Assert.AreEqual(vnum, _partner.Specialist(_session.Character.Inventory)?.ItemVNum);
 
         private void ThePartnerShouldWearNoSpecialist() =>
-            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(EquipmentType.Sp,
+            Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(EquipmentType.Sp,
                 NoscorePocketType.FirstPartnerInventory));
 
         private void ScnShouldListTheSpecialist_(short vnum) =>

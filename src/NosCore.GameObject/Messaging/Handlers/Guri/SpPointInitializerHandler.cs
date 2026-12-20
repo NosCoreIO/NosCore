@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // at the cost of one Point Initialisation Potion.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.SpPointInitializer)]
-    public sealed class SpPointInitializerHandler(
+    public sealed class SpPointInitializerHandler(IInventoryService inventoryService,
         ISpecialistCardService specialistCardService,
         IItemInfoService itemInfoService,
         IBattleStatsProvider battleStatsProvider,
@@ -44,14 +44,14 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             var session = evt.ClientSession;
             var character = session.Character;
             if (!character.UseSp
-                || character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
+                || character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.Wear)?.ItemInstance
                     is not SpecialistInstance specialist)
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistCardMustBeEquipped));
                 return;
             }
 
-            var potion = character.InventoryService.Values.FirstOrDefault(i =>
+            var potion = character.Inventory.Values.FirstOrDefault(i =>
                 i.Type == NoscorePocketType.Main && i.ItemInstance.Item.Effect == ItemEffectType.PointInitialisation);
             if (potion == null)
             {
@@ -65,7 +65,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            await character.UseUpOneAsync(potion);
+            await character.UseUpOneAsync(inventoryService, potion);
             await vitalityService.RefreshAndNotifyAsync(character);
             await session.SendPacketAsync(itemInfoService.GenerateInfo(specialist, equipmentStats.SpecialistLevelBoost(character)));
             await session.SendPacketAsync(character.GenerateSc(battleStatsProvider));

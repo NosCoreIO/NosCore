@@ -178,7 +178,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.Battle
             var worn = InventoryItemInstance.Create(fairy, Player.CharacterId);
             worn.Slot = (short)EquipmentType.Fairy;
             worn.Type = NoscorePocketType.Wear;
-            Player.InventoryService[worn.ItemInstanceId] = worn;
+            Player.Inventory[worn.ItemInstanceId] = worn;
         }
     }
 }

@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // takes the relicts whose fee it knows.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.ActVRelic)]
-    public sealed class RelictExaminationHandler(INpcDialogService npcDialogService, INpcServiceCatalog npcServices,
+    public sealed class RelictExaminationHandler(IInventoryService inventoryService, INpcDialogService npcDialogService, INpcServiceCatalog npcServices,
         IItemGenerationService itemProvider, IDao<RollGeneratedItemDto, short> rollGeneratedItemDao, IRandomProvider random)
     {
         [UsedImplicitly]
@@ -52,7 +52,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             var relict = inventory.Values
                 .Where(i => i.Type == NoscorePocketType.Main && i.ItemInstance.Item is { Effect: ItemEffectType.Relict } item
                     && item.EffectValue == fee)
@@ -89,13 +89,13 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            if (!inventory.HasRoomFor(reward))
+            if (!inventoryService.HasRoomFor(character, reward))
             {
                 await SayAsync(evt, Game18NConstString.NotEnoughSpace);
                 return;
             }
 
-            var added = inventory.ConsumeAndAdd(relict, 1, [InventoryItemInstance.Create(reward, character.CharacterId)]);
+            var added = inventoryService.ConsumeAndAdd(character, relict, 1, [InventoryItemInstance.Create(reward, character.CharacterId)]);
             if (added == null)
             {
                 return;

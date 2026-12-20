@@ -87,10 +87,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _book = InventoryItemInstance.Create(book, _session.Character.CharacterId);
             _book.Slot = 0;
             _book.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_book.ItemInstanceId] = _book;
+            _session.Character.Inventory[_book.ItemInstanceId] = _book;
         }
 
-        private int BooksLeft() => _session.Character.InventoryService.CountItem(_book.ItemInstance.ItemVNum);
+        private int BooksLeft() => _session.Character.Inventory.CountItem(_book.ItemInstance.ItemVNum);
 
         private Task UseAsync() =>
             _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _book, new UseItemPacket

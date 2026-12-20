@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             World.Inject<IPartnerSkillRankService>(new PartnerSkillRankService());
             _random = World.Random;
             _specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(_specialists, World.Create<PartnerSkillCatalog>());
+            _equipment = new PartnerEquipmentService(World.InventoryService, _specialists, World.Create<PartnerSkillCatalog>());
         }
 
         [TestMethod]
@@ -212,7 +212,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private async Task APartnerWearsTheCard()
         {
             await APartnerIsOut();
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(PartnerSpecialist, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
             await _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
@@ -221,13 +221,13 @@ namespace NosCore.GameObject.Tests.Services.MateService
         private async Task TheOwnerTakesTheCardOffAndPutsItBack()
         {
             await _equipment.RemoveAsync(_session.Character, EquipmentType.Sp, 1);
-            var slot = _session.Character.InventoryService.Values
+            var slot = _session.Character.Inventory.Values
                 .First(s => s.ItemInstance.ItemVNum == PartnerSpecialist).Slot;
             _session.LastPackets.Clear();
             await _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, (byte)slot, 1);
         }
 
-        private SpecialistInstance Card() => _partner.Specialist(_session.Character.InventoryService).NotNull();
+        private SpecialistInstance Card() => _partner.Specialist(_session.Character.Inventory).NotNull();
 
         private void TheCardsAgilityIs_(byte agility) => Card().Agility = agility;
 

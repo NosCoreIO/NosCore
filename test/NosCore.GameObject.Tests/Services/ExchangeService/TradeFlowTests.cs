@@ -80,7 +80,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             Blacklist.Setup(x => x.GetBlacklistedAsync(It.IsAny<long>()))
                 .Returns(Task.FromResult(new List<CharacterRelationStatus>()));
 
-            Exchange = new NosCore.GameObject.Services.ExchangeService.ExchangeService(
+            Exchange = new NosCore.GameObject.Services.ExchangeService.ExchangeService(World.InventoryService, 
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
@@ -115,7 +115,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         private NosCore.GameObject.Services.TransferService.TransferService CreateTransferService()
         {
             var context = World.DbContextBuilder;
-            return new NosCore.GameObject.Services.TransferService.TransferService(
+            return new NosCore.GameObject.Services.TransferService.TransferService(World.InventoryService, 
                 Options.Create(new WorldConfiguration
                 {
                     Database = new(),
@@ -609,7 +609,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
         private Task RequesterOffersGold_(long gold) => Offers.OfferAsync(Requester, gold, 0, null);
 
         private void RequesterHoldsItemsInSlotZero() =>
-            Requester.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Requester.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1012, 10), 0), NoscorePocketType.Main, 0);
 
         private Task RequesterOffersAmount_(short amount) => Offers.OfferAsync(Requester, 0, 0, new List<ExcListSubPacket?> { new() { Slot = 0, PocketType = PocketType.Main, Amount = amount } });
@@ -625,7 +625,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             }, Target.LastPackets.OfType<ServerExcListPacket>().Last());
 
         private void RequesterHoldsArmor() =>
-            Requester.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Requester.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1), 0), NoscorePocketType.Equipment, 0);
 
         private Task RequesterOffersArmor() => Offers.OfferAsync(Requester, 0, 0,
@@ -649,7 +649,7 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
             }, Target.LastPackets.OfType<ServerExcListPacket>().Last());
 
         private void RequesterWearsArmor() =>
-            Assert.IsNotNull(Requester.Character.InventoryService.AddItemToPocket(
+            Assert.IsNotNull(World.InventoryService.AddItemToPocket(Requester.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(1), 0), NoscorePocketType.Wear)?.FirstOrDefault());
 
         private Task RequesterOffersWornArmor() => Offers.OfferAsync(Requester, 0, 0, new List<ExcListSubPacket?>

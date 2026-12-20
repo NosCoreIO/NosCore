@@ -575,7 +575,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var inv = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             inv.Slot = 0;
             inv.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[inv.ItemInstanceId] = inv;
+            _session.Character.Inventory[inv.ItemInstanceId] = inv;
         }
 
         private void CharacterHasGold_(long gold)
@@ -616,11 +616,11 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             var inv = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             inv.Slot = 0;
             inv.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[inv.ItemInstanceId] = inv;
+            _session.Character.Inventory[inv.ItemInstanceId] = inv;
         }
 
         private void SaverStackShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(UpgradeMaterials.VNum(MaterialType.Saver)));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(UpgradeMaterials.VNum(MaterialType.Saver)));
 
         private void ReturnToEntranceShouldBeCalled_(int times) =>
             _landOfDeath.Verify(l => l.ReturnToEntranceAsync(_session), Times.Exactly(times));
@@ -646,7 +646,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             Assert.AreEqual(Math.Max(1, _session.Character.MaxHp * percent / 100), _session.Character.Hp);
 
         private void SeedStackShouldStillBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(SeedOfPowerVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(SeedOfPowerVNum));
 
         private void GoldShouldBe_(long expected) =>
             Assert.AreEqual(expected, _session.Character.Gold);

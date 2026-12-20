@@ -56,7 +56,7 @@ public class FactionEggHandlerTests
         _item = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
         _item.Type = NoscorePocketType.Main;
         _item.Slot = 0;
-        _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+        _session.Character.Inventory[_item.ItemInstanceId] = _item;
         _familyService = World.Freeze<Mock<IFamilyService>>();
         _familyService.Setup(s => s.UpdateAsync(It.IsAny<long>(), It.IsAny<long>(), It.IsAny<FamilyChange?>(),
             It.IsAny<IReadOnlyList<FamilyMemberChange>>())).ReturnsAsync(true);
@@ -160,7 +160,7 @@ public class FactionEggHandlerTests
     [TestMethod]
     public async Task RemovedEggCannotBeReplayed()
     {
-        _session.Character.InventoryService.Remove(_item.ItemInstanceId);
+        _session.Character.Inventory.Remove(_item.ItemInstanceId);
         await UseAsync(1);
         AssertUnchanged();
     }
@@ -198,7 +198,7 @@ public class FactionEggHandlerTests
         await UseAsync(1);
         Assert.AreEqual(FactionType.Angel, _session.Character.Faction);
         Assert.AreEqual((short)0, _item.ItemInstance.Amount);
-        Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType(_item.Slot, _item.Type));
+        Assert.IsNull(_session.Character.Inventory.LoadBySlotAndType(_item.Slot, _item.Type));
         await UseAsync(1);
         Assert.AreEqual(1, _session.LastPackets.OfType<FsPacket>().Count());
     }

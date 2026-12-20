@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (mate.EquipmentPocket is { } pocket && owner.InventoryService.Values.Any(s => s.Type == pocket))
+            if (mate.EquipmentPocket is { } pocket && owner.Inventory.Values.Any(s => s.Type == pocket))
             {
                 await SendAsync(owner, Game18NConstString.DisarmPetToBeadHim);
                 return;
@@ -162,7 +162,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             if (npcMonsters.GetNpcMonster(monsterVNum) is not { } monster
-                || !owner.InventoryService.TryConsume(source, 1))
+                || !owner.Inventory.TryConsume(source, 1))
             {
                 return;
             }
@@ -192,7 +192,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var (x, y) = MatePlacement.MinilandSpot(mate, owner.MapInstance.Map, random);
             await mate.SpawnAsync(owner, owner.MapInstance, x, y, partnerSkillCatalog);
 
-            await session.SendPacketAsync(owner.InventoryService.LoadBySlotAndType(source.Slot, source.Type)
+            await session.SendPacketAsync(owner.Inventory.LoadBySlotAndType(source.Slot, source.Type)
                 .GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
             await session.SendPacketsAsync(owner.GenerateMateRoster(partnerSkillCatalog));
             await SendAsync(owner, mateType == MateType.Partner ? Game18NConstString.PartnerOutOfBead : Game18NConstString.PetOutOfBead);

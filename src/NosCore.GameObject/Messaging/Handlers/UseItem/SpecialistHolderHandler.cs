@@ -22,7 +22,7 @@ using NosCore.Shared.Enumerations;
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
-    public sealed class SpecialistHolderHandler(ISpecialistHolderService specialistHolderService,
+    public sealed class SpecialistHolderHandler(IInventoryService inventoryService, ISpecialistHolderService specialistHolderService,
         IPartnerSkillCatalog partnerSkillCatalog)
     {
         [UsedImplicitly]
@@ -54,15 +54,15 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var inventory = character.InventoryService;
+            var inventory = character.Inventory;
             var card = specialistHolderService.TakeOut(holder);
-            if (!inventory.HasRoomFor(card))
+            if (!inventoryService.HasRoomFor(character, card))
             {
                 await SendNotEnoughSpaceAsync(evt);
                 return;
             }
 
-            var added = inventory.ConsumeAndAdd(source, 1, [InventoryItemInstance.Create(card, character.CharacterId)]);
+            var added = inventoryService.ConsumeAndAdd(character, source, 1, [InventoryItemInstance.Create(card, character.CharacterId)]);
             if (added == null)
             {
                 return;
@@ -93,7 +93,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 || !owner.Mates.TryGetValue(evt.Packet.VisualId, out var partner)
                 || partner.MateType != MateType.Partner
                 || partner.EquipmentPocket is not { } pocket
-                || partner.Specialist(owner.InventoryService) is not { } card)
+                || partner.Specialist(owner.Inventory) is not { } card)
             {
                 await SendAsync(evt, Game18NConstString.NoSpecialistCardEquipped);
                 return;
@@ -129,14 +129,14 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            if (owner.InventoryService.DeleteFromTypeAndSlot(pocket, EquipmentType.Sp) != null)
+            if (inventoryService.DeleteFromTypeAndSlot(owner, pocket, EquipmentType.Sp) != null)
             {
                 return;
             }
 
             specialistHolderService.Store(card, holder);
             await owner.SendPacketAsync(source.GeneratePocketChange(source.Type.ToPocketType(), source.Slot));
-            await owner.SendPacketAsync(partner.GenerateScn(owner.InventoryService, partnerSkillCatalog));
+            await owner.SendPacketAsync(partner.GenerateScn(owner.Inventory, partnerSkillCatalog));
             await SendAsync(evt, Game18NConstString.SpecialistInTheHolder);
         }
 

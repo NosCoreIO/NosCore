@@ -80,12 +80,12 @@ namespace NosCore.GameObject.Tests.Services.MateService
         }
 
         private void Wear(short vnum, EquipmentType slot) =>
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(vnum, 1), _session.Character.CharacterId),
                 NoscorePocketType.FirstPartnerInventory, (short)slot);
 
         private Packets.ServerPackets.Mates.ScnPacket Window() =>
-            _partner.GenerateScn(_session.Character.InventoryService, World.Create<PartnerSkillCatalog>());
+            _partner.GenerateScn(_session.Character.Inventory, World.Create<PartnerSkillCatalog>());
 
         [TestMethod]
         public void APartnersWeaponAndArmourRaiseItsWindowAndItsBlows()
@@ -134,7 +134,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
         {
             var pet = TestMates.Pet(_session.Character.CharacterId);
 
-            Assert.AreEqual(GameObject.Services.EquipmentService.EquipmentStats.None, pet.GearStats(_session.Character.InventoryService));
+            Assert.AreEqual(GameObject.Services.EquipmentService.EquipmentStats.None, pet.GearStats(_session.Character.Inventory));
         }
     }
 }

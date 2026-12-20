@@ -161,7 +161,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _item = InventoryItemInstance.Create(inst, _session.Character.CharacterId);
             _item.Slot = 0;
             _item.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_item.ItemInstanceId] = _item;
+            _session.Character.Inventory[_item.ItemInstanceId] = _item;
         }
 
         private void ItemHasEffectValueDays_(int days) =>
@@ -201,7 +201,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             Assert.IsNotNull(_session.Character.StaticBonusList.Last().DateEnd);
 
         private void ItemStackCountShouldBe_(short expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(PetBasketVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(PetBasketVNum));
 
         private void NotInPairShouldBeSent()
         {

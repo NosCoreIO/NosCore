@@ -220,12 +220,12 @@ namespace NosCore.GameObject.Tests.Services.MailService
 
         private void TheItemShouldBeInTheBag()
         {
-            Assert.AreEqual(1, Session.Character.InventoryService.Count);
+            Assert.AreEqual(1, Session.Character.Inventory.Count);
         }
 
         private void NoItemShouldBeReceived()
         {
-            Assert.AreEqual(0, Session.Character.InventoryService.Count);
+            Assert.AreEqual(0, Session.Character.Inventory.Count);
         }
 
         private void NoMailShouldBeDeleted()

@@ -33,7 +33,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
     // A box lying on a map is opened where it lies, once the player's bar has run, and what it
     // holds goes straight into the inventory.
     [UsedImplicitly]
-    public sealed class MapBoxHandler(IBoxRollService boxRoll, IItemGenerationService itemProvider,
+    public sealed class MapBoxHandler(IInventoryService inventoryService, IBoxRollService boxRoll, IItemGenerationService itemProvider,
         IMapItemGenerationService mapItemProvider, IClock clock, IGameEventDispatcher gameEvents)
     {
         public const short OpenDelay = 2000;
@@ -102,8 +102,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
 
             var rewards = contents.Select(r => itemProvider.Create(r.ItemGeneratedVNum, r.ItemGeneratedAmount,
                 r.IsRareRandom ? (sbyte)box.Rare : (sbyte)0, r.ItemGeneratedUpgrade)).ToList();
-            var inventory = character.InventoryService;
-            if (!inventory.HasRoomFor(rewards))
+            if (!inventoryService.HasRoomFor(character, rewards))
             {
                 await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
@@ -123,7 +122,7 @@ namespace NosCore.GameObject.Messaging.Handlers.MapItem
             foreach (var reward in rewards)
             {
                 var vNum = reward.ItemVNum;
-                var (placed, left, changed) = inventory.AddAsMuchAsFits(reward, character.CharacterId);
+                var (placed, left, changed) = inventoryService.AddAsMuchAsFits(character, reward, character.CharacterId);
                 if (placed > 0 && changed.GeneratePocketChange() is { } pocketChange)
                 {
                     received.Add((vNum, placed, pocketChange));

@@ -28,7 +28,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
     // Argument 1 is the friend list's Go button; argument 2 comes back after the delay bar.
     [UsedImplicitly]
     [OnGuri(GuriPacketType.FriendshipWings)]
-    public sealed class FriendshipWingsHandler(IFriendHub friendHub, ISessionRegistry sessionRegistry,
+    public sealed class FriendshipWingsHandler(IInventoryService inventoryService, IFriendHub friendHub, ISessionRegistry sessionRegistry,
         IMapChangeService mapChangeService, IClock clock)
     {
         private const int Request = 1;
@@ -46,7 +46,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
 
             var session = evt.ClientSession;
             var character = session.Character;
-            var wings = character.InventoryService.Values
+            var wings = character.Inventory.Values
                 .FirstOrDefault(i => i.ItemInstance.Item.Effect == ItemEffectType.FriendshipWings);
             if (wings == null)
             {
@@ -96,7 +96,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            await character.UseUpOneAsync(wings);
+            await character.UseUpOneAsync(inventoryService, wings);
             await mapChangeService.ChangeMapAsync(session, friend.Value.MapId, friend.Value.PositionX, friend.Value.PositionY);
         }
     }

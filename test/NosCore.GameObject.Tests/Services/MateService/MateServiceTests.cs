@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             }, Creature(ChickenVNum, "Chicken", 157, 10), Creature(PartnerVNum, "Bob", 870, 200));
 
             var packets = MateServiceImpl
-                .GenerateScPackets(await service.LoadAsync(CharacterId), new Mock<IInventoryService>().Object,
+                .GenerateScPackets(await service.LoadAsync(CharacterId), new Inventory(),
                     CardWithoutSkills()).ToList();
 
             Assert.AreEqual(1, packets.OfType<ScpPacket>().Count());
@@ -176,7 +176,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
             var partner = mates.Single(s => s.MateType == MateType.Partner);
 
             Assert.AreEqual("@", pet.GenerateScp().Name);
-            Assert.AreEqual("@", partner.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
+            Assert.AreEqual("@", partner.GenerateScn(new Inventory(), CardWithoutSkills()).Name);
             Assert.AreEqual("@", pet.GenerateSubPinit().Name);
             Assert.AreEqual("@", (await OutAsync(pet)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
         }
@@ -409,7 +409,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual("Joyeux Mouton", (await OutAsync(mate)).GenerateIn().InNonPlayerSubPacket.NotNull().Name);
             Assert.AreEqual("Joyeux Mouton", mate.GenerateScp().Name);
-            Assert.AreEqual("Joyeux Mouton", mate.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).Name);
+            Assert.AreEqual("Joyeux Mouton", mate.GenerateScn(new Inventory(), CardWithoutSkills()).Name);
         }
 
         [TestMethod]
@@ -421,12 +421,13 @@ namespace NosCore.GameObject.Tests.Services.MateService
             }, Creature(PartnerVNum, "Bob", 870, 200));
             var partner = (await service.LoadAsync(CharacterId))[0];
             var card = new SpecialistInstance(new Item { VNum = 4324, ItemType = ItemType.Specialist, EquipmentSlot = EquipmentType.Sp });
-            var wearing = new Mock<IInventoryService>();
-            wearing.Setup(s => s.LoadBySlotAndType((short)EquipmentType.Sp, NoscorePocketType.FirstPartnerInventory))
-                .Returns(InventoryItemInstance.Create(card, CharacterId));
+            var worn = InventoryItemInstance.Create(card, CharacterId);
+            worn.Type = NoscorePocketType.FirstPartnerInventory;
+            worn.Slot = (short)EquipmentType.Sp;
+            var wearing = new Inventory { [worn.ItemInstanceId] = worn };
 
-            var withCard = partner.GenerateScn(wearing.Object, CardWithoutSkills());
-            var withoutCard = partner.GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills());
+            var withCard = partner.GenerateScn(wearing, CardWithoutSkills());
+            var withoutCard = partner.GenerateScn(new Inventory(), CardWithoutSkills());
 
             PacketAssert.AreEqual(new ScnPacket.ScSpDetails { ItemId = 4324 }, withCard.SpDetails.NotNull());
             Assert.AreEqual((byte)0, withCard.Unknown6);
@@ -450,7 +451,7 @@ namespace NosCore.GameObject.Tests.Services.MateService
 
             Assert.AreEqual(AttackType.Magical, mates.Single(s => s.MateType == MateType.Pet).GenerateScp().AttackClass);
             Assert.AreEqual(AttackType.Ranged, mates.Single(s => s.MateType == MateType.Partner)
-                .GenerateScn(new Mock<IInventoryService>().Object, CardWithoutSkills()).AttackClass);
+                .GenerateScn(new Inventory(), CardWithoutSkills()).AttackClass);
         }
 
         [TestMethod]

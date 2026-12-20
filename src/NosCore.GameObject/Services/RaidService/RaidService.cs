@@ -106,7 +106,7 @@ namespace NosCore.GameObject.Services.RaidService
                 {
                     refusal = character.Group.Raid != null ? Game18NConstString.AlreadyInRaid : Game18NConstString.CannotCreateRaidWhileInGroup;
                 }
-                else if (character.InventoryService.TryConsume(seal, 1))
+                else if (character.Inventory.TryConsume(seal, 1))
                 {
                     character.Group.LeaveGroup(character);
                     var team = new Group(GroupType.Team, sessionGroupFactory)
@@ -130,7 +130,7 @@ namespace NosCore.GameObject.Services.RaidService
                 return;
             }
 
-            await leader.SendPacketAsync(character.InventoryService.LoadBySlotAndType(seal.Slot, seal.Type)
+            await leader.SendPacketAsync(character.Inventory.LoadBySlotAndType(seal.Slot, seal.Type)
                 .GeneratePocketChange(seal.Type.ToPocketType(), seal.Slot));
 
             await MessageAsync(leader, Game18NConstString.YouAreRaidLeader);
@@ -1088,7 +1088,7 @@ namespace NosCore.GameObject.Services.RaidService
 
         private static Game18NConstString? WornRefusal(ScriptedInstance raid, PlayerComponentBundle character) =>
             raid.Definition?.RequiredWorn is { } worn
-            && character.InventoryService.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear)?.ItemInstance.ItemVNum != worn.VNum
+            && character.Inventory.LoadBySlotAndType(EquipmentType.Amulet, NoscorePocketType.Wear)?.ItemInstance.ItemVNum != worn.VNum
                 ? worn.Refusal
                 : null;
 

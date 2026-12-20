@@ -140,29 +140,29 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         {
             _session.Character.MapInstance = World.GetBaseMap(1);
 
-            await new ClassChangeService(_configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
+            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
                 new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
                 new Mock<IGameEventDispatcher>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreEqual(CharacterClassType.Swordsman, _session.Character.Class);
-            Assert.IsTrue(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
+            Assert.IsTrue(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
         }
 
         [TestMethod]
         public async Task ChangingClassWithEquipmentWornAddsNothing()
         {
             _session.Character.MapInstance = World.GetBaseMap(1);
-            var worn = _session.Character.InventoryService.AddItemToPocket(
+            var worn = World.InventoryService.AddItemToPocket(_session.Character,
                 GameObject.Services.InventoryService.InventoryItemInstance.Create(World.GenerateItemProvider().Create(Weapon, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment).NotNull().First();
-            Assert.IsNotNull(_session.Character.InventoryService.MoveInPocket(worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
+            Assert.IsNotNull(World.InventoryService.MoveInPocket(_session.Character, worn.Slot, worn.Type, NoscorePocketType.Wear, 0, false));
 
-            await new ClassChangeService(_configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
+            await new ClassChangeService(World.InventoryService, _configuration, World.Create<NosCore.GameObject.Services.ExperienceService.LevelService>(), World.GenerateItemProvider(),
                 new Mock<ISkillService>().Object, new Mock<IVitalityService>().Object, new Mock<IBattleStatsProvider>().Object,
                 new Mock<IGameEventDispatcher>().Object).ChangeClassAsync(_session, CharacterClassType.Swordsman);
 
             Assert.AreNotEqual(CharacterClassType.Swordsman, _session.Character.Class);
-            Assert.IsFalse(_session.Character.InventoryService.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
+            Assert.IsFalse(_session.Character.Inventory.Values.Any(s => s.ItemInstance.ItemVNum == Fairy));
         }
     }
 }

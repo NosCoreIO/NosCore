@@ -26,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.SuctionFunnel)]
-    public sealed class SuctionFunnelHandler(List<ItemTargetMonsterDto> targetMonsters, IItemGenerationService itemProvider,
+    public sealed class SuctionFunnelHandler(IInventoryService inventoryService, List<ItemTargetMonsterDto> targetMonsters, IItemGenerationService itemProvider,
         IBuffService buffService, IGameEventDispatcher gameEvents)
     {
         private const int HpThresholdPercent = 20;
@@ -47,8 +47,8 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var inventory = character.InventoryService;
-            if (!inventory.HasRoomFor(reward))
+            var inventory = character.Inventory;
+            if (!inventoryService.HasRoomFor(character, reward))
             {
                 await character.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NotEnoughSpace));
                 return;
@@ -87,7 +87,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
-            var changed = inventory.ConsumeAndAdd(funnel, 1, [InventoryItemInstance.Create(reward, character.CharacterId)]);
+            var changed = inventoryService.ConsumeAndAdd(character, funnel, 1, [InventoryItemInstance.Create(reward, character.CharacterId)]);
             if (changed?.FirstOrDefault() is { } added)
             {
                 await character.SendPacketAsync(added.GeneratePocketChange(added.Type.ToPocketType(), added.Slot));

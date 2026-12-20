@@ -22,6 +22,7 @@ using NosCore.Packets.ClientPackets.Drops;
 using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
 {
@@ -123,6 +124,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.MapItem
             _gameEvents.Verify(b => b.RaiseAsync(It.Is<ItemsReceivedEvent>(e => e.VNum == Feather && e.Amount == 1)), Times.Exactly(times));
 
         private void TheBagShouldNotHoldIt() =>
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(Feather));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(Feather));
     }
 }

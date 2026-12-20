@@ -108,7 +108,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         }
 
         /// <summary>The partner specialist card the partner wears, whether or not it is transformed.</summary>
-        public static SpecialistInstance? Specialist(this Mate mate, IInventoryService inventory)
+        public static SpecialistInstance? Specialist(this Mate mate, Inventory inventory)
         {
             var pocket = mate.EquipmentPocket;
             return pocket == null
@@ -120,7 +120,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         /// The skill bar of the partner specialist the partner is transformed into, if any: one entry per skill of the
         /// card, null for a skill the partner has not learned yet.
         /// </summary>
-        public static IReadOnlyList<SkillDto?> SpecialistSkills(this Mate partner, IInventoryService inventory,
+        public static IReadOnlyList<SkillDto?> SpecialistSkills(this Mate partner, Inventory inventory,
             IPartnerSkillCatalog partnerSkillCatalog) =>
             partner.SpecialistMorph != null && partner.Specialist(inventory) is { } specialist
                 ? partnerSkillCatalog.CardSkills(specialist)
@@ -158,7 +158,7 @@ namespace NosCore.GameObject.Ecs.Extensions
                 ? new ScnPacket.ScSkillDetails()
                 : card.PartnerSkillDetails(cardSkills, slot);
 
-        public static ScnPacket GenerateScn(this Mate mate, IInventoryService inventory,
+        public static ScnPacket GenerateScn(this Mate mate, Inventory inventory,
             IPartnerSkillCatalog partnerSkills)
         {
             var specialist = mate.Specialist(inventory);
@@ -333,7 +333,7 @@ namespace NosCore.GameObject.Ecs.Extensions
             }
 
             // A hidden owner's pet would put the owner back on screen.
-            var skills = mate.SpecialistSkills(owner.InventoryService, partnerSkillCatalog);
+            var skills = mate.SpecialistSkills(owner.Inventory, partnerSkillCatalog);
             var spawn = entity.GenerateIn(skills);
             await (owner.Invisible ? owner.SendPacketAsync(spawn) : mapInstance.SendPacketAsync(spawn));
             if (skills.Count > 0)
@@ -390,7 +390,7 @@ namespace NosCore.GameObject.Ecs.Extensions
         private static int Percent(int current, int maximum, int whenUnknown) =>
             maximum > 0 ? (int)(current / (float)maximum * 100) : whenUnknown;
 
-        private static ScnPacket.ScEquipmentDetails? Gear(this Mate mate, IInventoryService inventory, EquipmentType slot)
+        private static ScnPacket.ScEquipmentDetails? Gear(this Mate mate, Inventory inventory, EquipmentType slot)
         {
             var pocket = mate.EquipmentPocket;
             var worn = pocket == null ? null : inventory.LoadBySlotAndType(slot, pocket.Value)?.ItemInstance;

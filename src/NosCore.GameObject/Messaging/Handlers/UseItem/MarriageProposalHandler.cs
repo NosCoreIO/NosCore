@@ -22,7 +22,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.MarriageProposal)]
-    public sealed class MarriageProposalHandler(IFriendHub friendHub, ISessionRegistry sessionRegistry)
+    public sealed class MarriageProposalHandler(IInventoryService inventoryService, IFriendHub friendHub, ISessionRegistry sessionRegistry)
     {
         private const byte Confirmed = 2;
 
@@ -73,7 +73,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             character.MarriageProposalCharacterIds[spouse.CharacterId] = spouse.CharacterId;
-            await character.UseUpOneAsync(itemInstance);
+            await character.UseUpOneAsync(inventoryService, itemInstance);
             await session.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.HaveProposed, 1, spouse.Name));
             await spouse.SendPacketAsync(new Dlgi2Packet
             {

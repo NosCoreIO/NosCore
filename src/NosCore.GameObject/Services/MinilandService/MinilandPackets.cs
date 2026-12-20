@@ -17,7 +17,7 @@ public static class MinilandPackets
     public static MlobjlstPacket GenerateMlobjlst(this PlayerComponentBundle player)
     {
         var mlobj = new List<MlobjlstSubPacket?>();
-        foreach (var item in player.InventoryService.Where(s => s.Value.Type == NoscorePocketType.Miniland)
+        foreach (var item in player.Inventory.Where(s => s.Value.Type == NoscorePocketType.Miniland)
             .OrderBy(s => s.Value.Slot).Select(s => s.Value))
         {
             var used = player.MapInstance.MapDesignObjects.ContainsKey(item.Id);

@@ -23,7 +23,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.FamilyExperienceBooster)]
-    public sealed class FamilyExperienceBoosterHandler(IClock clock)
+    public sealed class FamilyExperienceBoosterHandler(IInventoryService inventoryService, IClock clock)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -50,7 +50,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             }
 
             await character.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
-            await character.UseUpOneAsync(source);
+            await character.UseUpOneAsync(inventoryService, source);
         }
     }
 }

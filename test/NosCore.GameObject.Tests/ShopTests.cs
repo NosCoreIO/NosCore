@@ -215,7 +215,7 @@ namespace NosCore.GameObject.Tests
             Assert.AreEqual(expected, Session.Character.Gold);
         }
 
-        private ShopPurchaseService Purchases(IItemGenerationService items) => new(World.WorldConfiguration, items,
+        private ShopPurchaseService Purchases(IItemGenerationService items) => new(World.InventoryService, World.WorldConfiguration, items,
             World.Create<DignityService>(), World.Create<IShellOptionService>(), World.ItemInstanceDao, new Moq.Mock<NosCore.GameObject.Services.MinilandService.IMinilandService>().Object,
             World.Random.Object);
 
@@ -335,13 +335,13 @@ namespace NosCore.GameObject.Tests
             CharacterHasGold(500000);
             ItemBuilder = CreateItemBuilder(1);
             
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 2);
         }
@@ -362,13 +362,13 @@ namespace NosCore.GameObject.Tests
             CharacterHasGold(500000);
             ItemBuilder = CreateItemBuilder(1);
             
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 1), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 2);
         }
@@ -381,7 +381,7 @@ namespace NosCore.GameObject.Tests
 
         private void AllInventorySlotsShouldHave_Items(int value)
         {
-            Assert.IsTrue(Session.Character.InventoryService.All(s => s.Value.ItemInstance?.Amount == 999));
+            Assert.IsTrue(Session.Character.Inventory.All(s => s.Value.ItemInstance?.Amount == 999));
         }
 
         private void GoldShouldBeDeducted()
@@ -394,13 +394,13 @@ namespace NosCore.GameObject.Tests
             Session.Character.Reputation = 500000;
             ItemBuilder = CreateItemBuilder(0, 1);
             
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 0);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 999), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 1);
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemBuilder.Create(1, 1), Session.Character.CharacterId),
                 NoscorePocketType.Etc, 2);
         }
@@ -425,7 +425,7 @@ namespace NosCore.GameObject.Tests
 
         private void TheEquipmentPocketShouldHold_SingleWeapons(int count)
         {
-            var weapons = Session.Character.InventoryService.Values
+            var weapons = Session.Character.Inventory.Values
                 .Where(i => i.Type == NoscorePocketType.Equipment).ToList();
             Assert.AreEqual(count, weapons.Count);
             Assert.IsTrue(weapons.All(w => w.ItemInstance.Amount == 1));
@@ -454,7 +454,7 @@ namespace NosCore.GameObject.Tests
 
         private void TheBoughtWeaponShouldHaveRarity_(int rarity)
         {
-            var weapon = Session.Character.InventoryService.Values.Single(i => i.Type == NoscorePocketType.Equipment);
+            var weapon = Session.Character.Inventory.Values.Single(i => i.Type == NoscorePocketType.Equipment);
             Assert.AreEqual((sbyte)rarity, weapon.ItemInstance.Rare);
         }
 

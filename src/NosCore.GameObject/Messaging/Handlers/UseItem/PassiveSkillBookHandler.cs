@@ -11,12 +11,13 @@ using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Messaging.Events;
 using NosCore.GameObject.Services.SkillService;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.PassiveSkillBook)]
-    public sealed class PassiveSkillBookHandler(ISkillService skillService)
+    public sealed class PassiveSkillBookHandler(IInventoryService inventoryService, ISkillService skillService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -25,7 +26,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var character = evt.ClientSession.Character;
             if (await skillService.LearnFromBookAsync(character, (short)item.EffectValue))
             {
-                await character.UseUpOneAsync(evt.InventoryItem);
+                await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
             }
         }
     }

@@ -29,7 +29,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
     [OnItemEffect(ItemEffectType.PermanentPetBasket)]
     [OnItemEffect(ItemEffectType.PetBackpackUpgrade)]
     [OnItemEffect(ItemEffectType.PermanentPartnerBackpack)]
-    public sealed class PetBasketHandler(IOptions<WorldConfiguration> conf, IClock clock, IPersonalWarehouseService warehouseService)
+    public sealed class PetBasketHandler(IInventoryService inventoryService, IClock clock, IPersonalWarehouseService warehouseService)
     {
         [UsedImplicitly]
         public async Task Handle(ItemUsedEvent evt)
@@ -67,9 +67,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             });
 
             await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, itemInstance.ItemInstance.Item.VNum.ToString()));
-            await session.Character.UseUpOneAsync(itemInstance);
+            await session.Character.UseUpOneAsync(inventoryService, itemInstance);
 
-            await session.SendPacketAsync(session.Character.GenerateExts(conf));
+            await session.SendPacketAsync(session.Character.GenerateExts(inventoryService));
             await warehouseService.SendCarriedStoragesAsync(session);
         }
     }

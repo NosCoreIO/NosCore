@@ -70,7 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 new() { SkillVNum = 1317, CastId = 2, SkillType = 5, UpgradeType = SkillSet }
             });
             var specialists = World.Create<PartnerSpecialistService>();
-            _equipment = new PartnerEquipmentService(specialists, World.Create<PartnerSkillCatalog>());
+            _equipment = new PartnerEquipmentService(World.InventoryService, specialists, World.Create<PartnerSkillCatalog>());
             _handler = new PartnerSkillTicketHandler(specialists);
         }
 
@@ -220,7 +220,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _partner = TestMates.Partner(_session.Character.CharacterId);
             _session.Character.Mates[_partner.MateTransportId] = _partner;
             await _partner.SpawnAsync(_session.Character, _session.Character.MapInstance, 5, 5, World.Create<NosCore.GameObject.Services.MateService.PartnerSkillCatalog>());
-            _session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(PartnerSpecialist, 1), _session.Character.CharacterId),
                 NoscorePocketType.Equipment, 0);
             await _equipment.WearAsync(_session.Character, NoscorePocketType.Equipment, 0, 1);
@@ -228,12 +228,12 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheOwnerHolds_(short vnum)
         {
-            _ticket = _session.Character.InventoryService.AddItemToPocket(
+            _ticket = World.InventoryService.AddItemToPocket(_session.Character,
                 InventoryItemInstance.Create(_items.Create(vnum, 1), _session.Character.CharacterId),
                 NoscorePocketType.Main, 0).NotNull().Single();
         }
 
-        private SpecialistInstance Card() => _partner.Specialist(_session.Character.InventoryService).NotNull();
+        private SpecialistInstance Card() => _partner.Specialist(_session.Character.Inventory).NotNull();
 
         private void Skill_IsRanked_(int slot, SpPartnerRank rank) => Card().SetPartnerSkillRank(slot, rank);
 
@@ -280,7 +280,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void TheCardsAgilityShouldBe_(byte agility) => Assert.AreEqual(agility, Card().Agility);
 
         private void TheOwnerShouldHold_Tickets(int amount) =>
-            Assert.AreEqual(amount, _session.Character.InventoryService.Values
+            Assert.AreEqual(amount, _session.Character.Inventory.Values
                 .Where(s => s.ItemInstance.ItemVNum is SingleTicket or AllTicket).Sum(s => s.ItemInstance.Amount));
 
         private void TheOwnerShouldBeTold_(Game18NConstString message) =>

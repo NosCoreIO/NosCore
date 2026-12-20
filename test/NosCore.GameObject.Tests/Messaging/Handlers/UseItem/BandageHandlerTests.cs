@@ -136,7 +136,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _bandage = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _bandage.Slot = 0;
             _bandage.Type = NoscorePocketType.Etc;
-            _session.Character.InventoryService[_bandage.ItemInstanceId] = _bandage;
+            _session.Character.Inventory[_bandage.ItemInstanceId] = _bandage;
         }
 
         private void TheCharacterIsDead() => _session.Character.IsAlive = false;
@@ -155,7 +155,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             CollectionAssert.AreEquivalent(expected, _buffs.GetActiveBuffs(_session.Character).Select(b => b.CardId).ToArray());
 
         private void TheCharacterShouldHave_Bandages(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(BandageVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(BandageVNum));
 
         private sealed class ItemInstanceForTest(short vnum) : NosCore.Data.Dto.ItemInstanceDto, IItemInstance
         {

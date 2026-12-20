@@ -194,7 +194,7 @@ namespace NosCore.GameObject.Tests.Services.MinilandService
         public async Task OpeningTheMinilandPutsBackTheSavedObjects()
         {
             var item = MinilandItem(_session.Character.CharacterId);
-            _session.Character.InventoryService[item.ItemInstanceId] = item;
+            _session.Character.Inventory[item.ItemInstanceId] = item;
             await World.MinilandObjectDao.TryInsertOrUpdateAsync(new MinilandObjectDto
             {
                 MinilandObjectId = Guid.NewGuid(),

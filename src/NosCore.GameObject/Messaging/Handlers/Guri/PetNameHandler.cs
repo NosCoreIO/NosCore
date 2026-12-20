@@ -17,12 +17,13 @@ using NosCore.GameObject.Services.GroupService;
 using NosCore.Networking;
 using NosCore.Packets.Enumerations;
 using NosCore.Shared.Enumerations;
+using NosCore.GameObject.Services.InventoryService;
 
 namespace NosCore.GameObject.Messaging.Handlers.Guri
 {
     [UsedImplicitly]
     [OnGuri(GuriPacketType.TextInputReply)]
-    public sealed class PetNameHandler
+    public sealed class PetNameHandler(IInventoryService inventoryService)
     {
         // The window the name tag opens, which the client's reply repeats.
         public const uint TextInputArgument = 1;
@@ -43,7 +44,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
                 return;
             }
 
-            var tag = owner.InventoryService.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Etc
+            var tag = owner.Inventory.Values.FirstOrDefault(i => i.Type == NoscorePocketType.Etc
                 && i.ItemInstance.Item.ItemType == ItemType.Teacher
                 && i.ItemInstance.Item.Effect == (ItemEffectType)TeacherItemEffectType.PetNameTag);
             if (tag == null)
@@ -52,7 +53,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
             }
 
             mate.Name = packet.Value;
-            await owner.UseUpOneAsync(tag);
+            await owner.UseUpOneAsync(inventoryService, tag);
             if (mate.Entity is { } entity)
             {
                 await owner.MapInstance.SendPacketAsync(entity.GenerateOut());

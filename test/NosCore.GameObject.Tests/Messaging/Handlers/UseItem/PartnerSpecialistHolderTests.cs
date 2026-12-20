@@ -135,7 +135,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             card.Agility = 60;
             card.FirstPartnerSkillRank = SpPartnerRank.A;
             card.ThirdPartnerSkillRank = SpPartnerRank.D;
-            Session.Character.InventoryService.AddItemToPocket(
+            World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(card, Session.Character.CharacterId),
                 NoscorePocketType.FirstPartnerInventory, (short)EquipmentType.Sp);
         }
@@ -143,7 +143,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void ThePartnerIsTransformed() => _partner.SpecialistMorph = 2300;
 
         private void AnEmptyHolder() =>
-            _holder = Session.Character.InventoryService.AddItemToPocket(
+            _holder = World.InventoryService.AddItemToPocket(Session.Character,
                 InventoryItemInstance.Create(ItemProvider.Create(HolderVNum, 1), Session.Character.CharacterId),
                 NoscorePocketType.Equipment, HolderSlot).NotNull().Single();
 
@@ -170,7 +170,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private SpecialistInstance? WornCard() =>
-            Session.Character.InventoryService.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.FirstPartnerInventory)
+            Session.Character.Inventory.LoadBySlotAndType(EquipmentType.Sp, NoscorePocketType.FirstPartnerInventory)
                 ?.ItemInstance as SpecialistInstance;
 
         private void ThePartnerStillWearsTheCard() => Assert.IsNotNull(WornCard());
@@ -190,7 +190,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
 
         private void TheCardIsInTheBag()
         {
-            var card = Session.Character.InventoryService.Values
+            var card = Session.Character.Inventory.Values
                 .Where(i => i.Type == NoscorePocketType.Equipment)
                 .Select(i => i.ItemInstance).OfType<SpecialistInstance>().Single(i => i.ItemVNum == CardVNum);
             Assert.AreEqual((byte)40, card.SpLevel);
@@ -201,6 +201,6 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         }
 
         private void TheHolderIsGone() =>
-            Assert.IsFalse(Session.Character.InventoryService.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
+            Assert.IsFalse(Session.Character.Inventory.Values.Any(i => i.ItemInstance.ItemVNum == HolderVNum));
     }
 }

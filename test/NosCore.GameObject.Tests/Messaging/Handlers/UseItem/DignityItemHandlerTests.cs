@@ -144,7 +144,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _dignityItem = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _dignityItem.Slot = 0;
             _dignityItem.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_dignityItem.ItemInstanceId] = _dignityItem;
+            _session.Character.Inventory[_dignityItem.ItemInstanceId] = _dignityItem;
         }
 
         private void TheLadderHasNoMaximum() => _session.Character.Ladders = new LadderCatalog([], new List<DignityLevelDto>
@@ -171,7 +171,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void DignityShouldBe_(short expected) => Assert.AreEqual(expected, _session.Character.Dignity);
 
         private void ItemCountShouldBe_(int expected) =>
-            Assert.AreEqual(expected, _session.Character.InventoryService.CountItem(DignityItemVNum));
+            Assert.AreEqual(expected, _session.Character.Inventory.CountItem(DignityItemVNum));
 
         private void DignityIncreasedBy_ShouldBeAnnounced(int amount)
         {

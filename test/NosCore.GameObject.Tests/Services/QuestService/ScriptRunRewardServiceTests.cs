@@ -96,12 +96,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
 
         private void TheItemShouldBeInTheBagWithUpgrade_(byte upgrade)
         {
-            var item = Session.Character.InventoryService.Values.Single(i => i.ItemInstance.ItemVNum == Weapon);
+            var item = Session.Character.Inventory.Values.Single(i => i.ItemInstance.ItemVNum == Weapon);
             Assert.AreEqual(upgrade, item.ItemInstance.Upgrade);
         }
 
         private void TheBagShouldHold_Items(int count) =>
-            Assert.AreEqual(count, Session.Character.InventoryService.Values.Count(i => i.ItemInstance.ItemVNum == Weapon));
+            Assert.AreEqual(count, Session.Character.Inventory.Values.Count(i => i.ItemInstance.ItemVNum == Weapon));
 
         private void TheLinesShouldBe_(Game18NConstString[] lines) =>
             CollectionAssert.AreEqual(lines, Session.LastPackets.OfType<SayiPacket>().Select(p => p.Message).ToList());

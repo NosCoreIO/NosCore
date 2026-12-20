@@ -54,7 +54,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             {
                 Type = GuriPacketType.AfterSumming, Argument = 1, EntityId = _session.Character.CharacterId, Value = 1558, SecondValue = 0
             }, map.OfType<GuriPacket>().Single());
-            Assert.AreEqual(0, _session.Character.InventoryService.CountItem(FireworkVNum));
+            Assert.AreEqual(0, _session.Character.Inventory.CountItem(FireworkVNum));
         }
 
         [TestMethod]
@@ -77,7 +77,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             await UseAsync();
 
             Assert.IsFalse(_session.Character.MapInstance.LastPackets.OfType<EffectPacket>().Any(e => e.Id == 875));
-            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(FireworkVNum));
+            Assert.AreEqual(1, _session.Character.Inventory.CountItem(FireworkVNum));
         }
 
         private void Give(ItemEffectType effectType, int effect, short sound)
@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _firework = InventoryItemInstance.Create(instance, _session.Character.CharacterId);
             _firework.Slot = 5;
             _firework.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_firework.ItemInstanceId] = _firework;
+            _session.Character.Inventory[_firework.ItemInstanceId] = _firework;
         }
 
         private Task UseAsync() => _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _firework, new UseItemPacket

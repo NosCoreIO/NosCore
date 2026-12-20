@@ -119,7 +119,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             _scroll = InventoryItemInstance.Create(scroll, _session.Character.CharacterId);
             _scroll.Slot = 0;
             _scroll.Type = NoscorePocketType.Main;
-            _session.Character.InventoryService[_scroll.ItemInstanceId] = _scroll;
+            _session.Character.Inventory[_scroll.ItemInstanceId] = _scroll;
         }
 
         private void PlaceWeapon(bool isFixed)
@@ -137,10 +137,10 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
             var inst = InventoryItemInstance.Create(_weapon, _session.Character.CharacterId);
             inst.Slot = WeaponSlot;
             inst.Type = NoscorePocketType.Equipment;
-            _session.Character.InventoryService[inst.ItemInstanceId] = inst;
+            _session.Character.Inventory[inst.ItemInstanceId] = inst;
         }
 
-        private int ScrollsLeft() => _session.Character.InventoryService.CountItem(_scroll.ItemInstance.ItemVNum);
+        private int ScrollsLeft() => _session.Character.Inventory.CountItem(_scroll.ItemInstance.ItemVNum);
 
         private Task UseAsync(short mode, PocketType? targetType, short? targetSlot) =>
             _handler.HandleRoutedAsync(new ItemUsedEvent(_session, _scroll, new UseItemPacket
