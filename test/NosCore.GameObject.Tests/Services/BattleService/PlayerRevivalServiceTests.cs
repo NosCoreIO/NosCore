@@ -6,6 +6,7 @@
 
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
@@ -14,6 +15,10 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.MapChangeService;
+using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Event;
+using NosCore.Packets.ServerPackets.UI;
+using NosCore.Shared.Enumerations;
 using NosCore.Tests.Shared;
 using SpecLight;
 
@@ -63,6 +68,75 @@ namespace NosCore.GameObject.Tests.Services.BattleService
                 .WhenAsync(TheQuestionTimesOut)
                 .Then(ThePlayerShouldNotBeSentToTheSavePoint)
                 .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AFallInAnInstantCombatReturnsThePlayerAMomentLater()
+        {
+            await new Spec("A player who falls in an Instant Combat is told and taken back with 1 HP a moment later")
+                .Given(ThePlayerIsDead)
+                .And(TheInstantCombatReturnIsScheduled)
+                .WhenAsync(TheReturnDelayPasses)
+                .Then(TheReturnToVillageLineShouldBeShown)
+                .And(ThePlayerShouldBeBackWith1Hp)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnInstantCombatFallIsNotReturnedStraightAway()
+        {
+            await new Spec("A player who falls in an Instant Combat stays down until the delay passes")
+                .Given(ThePlayerIsDead)
+                .WhenAsync(TheInstantCombatReturnIsScheduledAsync)
+                .Then(ThePlayerShouldNotBeSentToTheSavePoint)
+                .ExecuteAsync();
+        }
+
+        private void TheInstantCombatReturnIsScheduled()
+        {
+            _session.Character.MapInstance = World.GetBaseMap(TestWorld.TestMapId);
+            _armedBeforeQuestion = World.Clock.ArmedTimers;
+            _service.ReturnFromInstantCombatSoon(_session.Character);
+        }
+
+        private async Task TheInstantCombatReturnIsScheduledAsync()
+        {
+            TheInstantCombatReturnIsScheduled();
+            await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
+        }
+
+        private async Task TheReturnDelayPasses()
+        {
+            await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
+            var watch = Stopwatch.StartNew();
+            World.Clock.AdvanceMilliseconds((long)PlayerRevivalService.InstantCombatNoticeDelay.TotalMilliseconds);
+            while (!_session.LastPackets.OfType<MsgiPacket>().Any() && watch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(10);
+            }
+
+            Assert.AreEqual(0, _mapChange.Invocations.Count);
+            await World.Clock.WhenArmedAsync(_armedBeforeQuestion);
+            World.Clock.AdvanceMilliseconds((long)PlayerRevivalService.InstantCombatReturnDelay.TotalMilliseconds);
+            while (_mapChange.Invocations.Count == 0 && watch.Elapsed < TimeSpan.FromSeconds(10))
+            {
+                await Task.Delay(10);
+            }
+        }
+
+        private void TheReturnToVillageLineShouldBeShown()
+        {
+            var line = _session.LastPackets.OfType<MsgiPacket>().Single();
+            Assert.AreEqual(Game18NConstString.ReturningToVillageDiedDuringQuickMission, line.Message);
+            Assert.AreEqual(EventPacketType.ClearTimeSpaceUI, _session.LastPackets.OfType<EventPacket>().Single().Type);
+        }
+
+        private void ThePlayerShouldBeBackWith1Hp()
+        {
+            var player = _session.Character;
+            Assert.AreEqual(1, player.Hp);
+            var (mapId, x, y) = (player.MapId, player.MapX, player.MapY);
+            _mapChange.Verify(m => m.ChangeMapAsync(_session, mapId, x, y), Times.Once);
         }
 
         private void ThePlayerIsDead()

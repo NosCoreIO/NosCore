@@ -6,6 +6,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using NosCore.Core.Observability;
@@ -19,6 +20,7 @@ using NosCore.GameObject.Services.MapChangeService;
 using NosCore.Networking;
 using NosCore.GameObject.Services.MateService;
 using NosCore.Packets.ServerPackets.Battle;
+using NosCore.Packets.ServerPackets.Event;
 using NosCore.Shared.Enumerations;
 using NosCore.Shared.I18N;
 using NodaTime;
@@ -65,6 +67,8 @@ public sealed class PlayerRevivalService(
     ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IPlayerRevivalService
 {
     public static readonly TimeSpan AnswerTimeout = TimeSpan.FromSeconds(30);
+    public static readonly TimeSpan InstantCombatNoticeDelay = TimeSpan.FromMilliseconds(2300);
+    public static readonly TimeSpan InstantCombatReturnDelay = TimeSpan.FromMilliseconds(300);
     private const short SeedsRequired = 10;
     private const long ArenaReviveCost = 100;
 
@@ -258,6 +262,46 @@ public sealed class PlayerRevivalService(
                 NosCoreMetrics.RecordFailure(FailureBoundary.ReviveTimeout);
             }
         });
+    }
+
+    public void ReturnFromInstantCombatSoon(PlayerComponentBundle player)
+    {
+        var mapInstanceId = player.MapInstance?.MapInstanceId;
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(InstantCombatNoticeDelay, time);
+                if (!StillDownIn(mapInstanceId, out var session))
+                {
+                    return;
+                }
+
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.ReturningToVillageDiedDuringQuickMission));
+                // The notice needs a moment on screen: the client clears it when the map changes.
+                await Task.Delay(InstantCombatReturnDelay, time);
+                if (!StillDownIn(mapInstanceId, out session))
+                {
+                    return;
+                }
+
+                await session.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
+                await player.ReviveAsync(fully: false);
+                await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
+            }
+            catch (Exception e)
+            {
+                logger.LogError(e, logLanguage[LogLanguageKey.INSTANT_COMBAT_RETURN_FAILED], player.CharacterId);
+                NosCoreMetrics.RecordFailure(FailureBoundary.ReviveTimeout);
+            }
+        });
+
+        bool StillDownIn(Guid? mapInstanceId, [NotNullWhen(true)] out ClientSession? session)
+        {
+            session = null;
+            return !player.IsAlive && player.MapInstance?.MapInstanceId == mapInstanceId
+                && (session = sessionRegistry.GetSessionByCharacterId(player.CharacterId)) != null;
+        }
     }
 
     private static void RestoreLife(PlayerComponentBundle character, int percent, bool alive = true)

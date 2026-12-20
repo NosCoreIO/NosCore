@@ -19,14 +19,12 @@ using NosCore.GameObject.Services.FactionWarService;
 using NosCore.GameObject.Services.LandOfDeathService;
 using NosCore.GameObject.Services.QuestService;
 using NosCore.GameObject.Services.RainbowBattleService;
-using NosCore.GameObject.Services.MapChangeService;
 using NosCore.GameObject.Services.PenaltyService;
 using NosCore.GameObject.Services.ScriptedInstanceService;
 using NosCore.Networking;
 using NosCore.Packets.ClientPackets.Event;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.ServerPackets.Battle;
-using NosCore.Packets.ServerPackets.Event;
 using NosCore.Packets.ServerPackets.Map;
 using NosCore.Packets.ServerPackets.UI;
 using NosCore.Shared.Enumerations;
@@ -53,8 +51,7 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
     //   - lvl <= 20: ContinueHereFree (570)      — revive in place is free.
     //   - lvl >  20: ContinueHereTenSeeds (571)  — costs 10x Seed of Power.
     [UsedImplicitly]
-    public sealed class PlayerRevivalHandler(ISessionRegistry sessionRegistry,
-        IMapChangeService mapChangeService, IScriptedInstanceService scriptedInstanceService,
+    public sealed class PlayerRevivalHandler(IScriptedInstanceService scriptedInstanceService,
         ILandOfDeathService landOfDeathService, IFactionWarService factionWarService, IQuestService questService,
         IRainbowBattleService rainbowBattleService, IDignityService dignityService, IEquipmentStatsService equipmentStatsService,
         IPlayerRevivalService playerRevivalService, IPenaltyService penaltyService,
@@ -77,7 +74,8 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
 
             if (player.MapInstance?.MapInstanceType == MapInstanceType.InstantCombatInstance)
             {
-                await LeaveInstantCombatAsync(player);
+                await player.SendPacketAsync(player.GenerateStat());
+                playerRevivalService.ReturnFromInstantCombatSoon(player);
                 return;
             }
 
@@ -162,23 +160,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Battle
             {
                 await questService.OnEnemyPlayerDefeatedAsync(defeatedBy);
             }
-        }
-
-        private async Task LeaveInstantCombatAsync(PlayerComponentBundle player)
-        {
-            if (sessionRegistry.GetSessionByCharacterId(player.CharacterId) is not { } session)
-            {
-                return;
-            }
-
-            await player.SendPacketAsync(new MsgiPacket
-            {
-                Type = MessageType.Default,
-                Message = Game18NConstString.ReturningToVillageDiedDuringQuickMission,
-            });
-            await player.SendPacketAsync(new EventPacket { Type = EventPacketType.ClearTimeSpaceUI });
-            await player.ReviveAsync(fully: false);
-            await mapChangeService.ChangeMapAsync(session, player.MapId, player.MapX, player.MapY);
         }
     }
 }
