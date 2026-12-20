@@ -1389,6 +1389,8 @@ A card's 2ST effects start only once its Delay (TIME c2, tenths of a second) has
       debuffs when it lands
 - [ ] A card that "removes buffs below level N" (card 159) takes the lower-level buffs off whoever
       receives it; static buffs such as a fairy booster stay
+- [ ] Under five level 1 debuffs, receive Letter Received! (card 4441, "removes 4 debuffs up to level 1",
+      e.g. with `$Buff 4441`): four of the five icons go and one stays
 - [ ] With a level 4 or lower debuff on you and on a group member standing next to you, cast Cure All
       (skill 871): both icons go
 - [ ] On a PvP map, cast Soul Guardian (skill 1476) on another player who carries a good buff below

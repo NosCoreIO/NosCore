@@ -355,6 +355,30 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         }
     }
 
+    // Type 131 subtype 5: up to count debuffs at or below maxLevel, picked at random.
+    private async Task RemoveSomeBadAsync(IAliveEntity target, int count, int maxLevel)
+    {
+        var buffs = target.BuffState();
+        if (buffs == null)
+        {
+            return;
+        }
+
+        var removable = buffs
+            .Where(b => b.Value.BuffType == BuffType.Bad && cardCatalog.GetCard(b.Key) is { } card && card.Level <= maxLevel)
+            .Select(b => b.Key)
+            .ToList();
+        for (var removed = 0; removed < count && removable.Count > 0; removed++)
+        {
+            var cardId = removable[randomProvider.Next(0, removable.Count)];
+            removable.Remove(cardId);
+            if (buffs.TryRemove(cardId, out var buff))
+            {
+                await SendIconRemovalAsync(target, buff);
+            }
+        }
+    }
+
     private Task RemoveUpToLevelAsync(IAliveEntity target, BuffType buffType, int maxLevel) =>
         RemoveWhereAsync(target, (buff, card) =>
             buff.BuffType == buffType && !(buff.Static && buffType == BuffType.Good) && card.Level <= maxLevel);
@@ -405,6 +429,9 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
                 case BCardEffect.BuffCancelGroupOfEffects:
                     await RemoveWhereAsync(target, (buff, card) =>
                         !buff.Static && card.GroupId == bCard.FirstData && card.Level <= bCard.SecondData);
+                    break;
+                case BCardEffect.RemoveDebuffsUpToLevel:
+                    await RemoveSomeBadAsync(target, bCard.FirstData, bCard.SecondData);
                     break;
                 // Every skill carrying it has 3 as its first value, which nothing explains yet.
                 case BCardEffect.BuffCounteractPoison:

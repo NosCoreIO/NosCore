@@ -68,6 +68,26 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ACountedCleanseTakesOnlyThatManyDebuffsUpToItsLevel()
+        {
+            await ApplyAsync(Card(5, BuffType.Bad, 4));
+            await ApplyAsync(Card(6, BuffType.Bad, 9));
+
+            await ApplyAsync(Card(9, BuffType.Good, 1), Effect(BCardEffect.RemoveDebuffsUpToLevel, 1, 5));
+
+            Assert.AreEqual(1, new short[] { 1, 2, 5 }.Count(id => !Active().Contains(id)));
+            CollectionAssert.IsSubsetOf(new short[] { 3, 4, 6, 9 }, Active());
+        }
+
+        [TestMethod]
+        public async Task ACountedCleanseTakesEveryDebuffUpToItsLevelWhenThereAreFewer()
+        {
+            await ApplyAsync(Card(9, BuffType.Good, 1), Effect(BCardEffect.RemoveDebuffsUpToLevel, 4, 3));
+
+            CollectionAssert.AreEqual(new short[] { 2, 3, 4, 9 }, Active());
+        }
+
+        [TestMethod]
         public async Task AFailedRollShakesOffNothing()
         {
             await ApplyAsync(Card(9, BuffType.Good, 1), Effect(BCardEffect.SummonedMonsterAttackRemoveDebuffOnHitChance, 4, 50));
