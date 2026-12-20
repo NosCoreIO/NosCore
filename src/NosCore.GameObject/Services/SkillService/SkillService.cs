@@ -52,23 +52,40 @@ namespace NosCore.GameObject.Services.SkillService
         public async Task LoadSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel)
         {
             RemoveSpecialistSkills(character);
+            AddSpecialistSkills(character, morph, spLevel);
+            await SendSkillListAsync(character, useSpecialist: true);
+            await character.SendPacketsAsync(character.GenerateQuicklist());
+        }
 
+        public async Task UnlockSpecialistSkillsAsync(PlayerComponentBundle character, short morph, byte spLevel)
+        {
+            if (!AddSpecialistSkills(character, morph, spLevel))
+            {
+                return;
+            }
+
+            await SendSkillListAsync(character, useSpecialist: true);
+            await character.SendPacketsAsync(character.GenerateQuicklist());
+        }
+
+        // Skills already held keep their entry, and with it their cooldown.
+        private bool AddSpecialistSkills(PlayerComponentBundle character, short morph, byte spLevel)
+        {
+            var added = false;
             foreach (var skill in skills.Where(s => s.IsSpecialist()
                                                     && s.UpgradeType == morph
                                                     && s.LevelMinimum <= spLevel))
             {
-                character.Skills.AddOrUpdate(skill.SkillVNum,
+                added |= character.Skills.TryAdd(skill.SkillVNum,
                     new CharacterSkill
                     {
                         SkillVNum = skill.SkillVNum,
                         CharacterId = character.VisualId,
                         Skill = skill
-                    },
-                    (_, existing) => existing);
+                    });
             }
 
-            await SendSkillListAsync(character, useSpecialist: true);
-            await character.SendPacketsAsync(character.GenerateQuicklist());
+            return added;
         }
 
         public async Task UnloadSpecialistSkillsAsync(PlayerComponentBundle character)

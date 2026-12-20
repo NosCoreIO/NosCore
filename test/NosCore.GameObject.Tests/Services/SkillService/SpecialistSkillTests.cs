@@ -17,6 +17,7 @@ using NosCore.Data.StaticEntities;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.Player;
 using NosCore.Packets.ServerPackets.Quicklist;
 using NosCore.Tests.Shared;
 
@@ -84,6 +85,40 @@ namespace NosCore.GameObject.Tests.Services.SkillService
             await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 60);
 
             CollectionAssert.Contains(_session.Character.Skills.Keys.ToList(), (short)902);
+        }
+
+        [TestMethod]
+        public async Task ANewCardLevelUnlocksItsSkillWhileTransformed()
+        {
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+            _session.LastPackets.Clear();
+
+            await _service.UnlockSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 50);
+
+            CollectionAssert.Contains(_session.Character.Skills.Keys.ToList(), (short)902);
+            Assert.AreEqual(1, _session.LastPackets.OfType<SkiPacket>().Count());
+        }
+
+        [TestMethod]
+        public async Task ANewCardLevelKeepsTheSkillsAlreadyHeld()
+        {
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+            var held = _session.Character.Skills[900];
+
+            await _service.UnlockSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 50);
+
+            Assert.AreSame(held, _session.Character.Skills[900]);
+        }
+
+        [TestMethod]
+        public async Task ACardLevelThatUnlocksNothingSendsNothing()
+        {
+            await _service.LoadSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 10);
+            _session.LastPackets.Clear();
+
+            await _service.UnlockSpecialistSkillsAsync(_session.Character, MorphOfCard, spLevel: 11);
+
+            Assert.IsFalse(_session.LastPackets.OfType<SkiPacket>().Any());
         }
 
         [TestMethod]

@@ -203,6 +203,7 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
                 .And(TheCharacterShouldNotBeTold_, Game18NConstString.LevelIncreased)
                 .And(TheLevelUpShouldBeAnnounced)
                 .And(TheCharacterShouldBeFullyHealed)
+                .And(TheSkillsOfSpecialistLevel_ShouldBeUnlocked, 11)
                 .ExecuteAsync();
         }
 
@@ -442,6 +443,13 @@ namespace NosCore.GameObject.Tests.Services.ExperienceProgression
         {
             Assert.AreEqual(Session.Character.MaxHp, Session.Character.Hp);
             Assert.AreEqual(Session.Character.MaxMp, Session.Character.Mp);
+        }
+
+        private void TheSkillsOfSpecialistLevel_ShouldBeUnlocked(int level)
+        {
+            var characterId = Session.Character.CharacterId;
+            Skills.Verify(s => s.UnlockSpecialistSkillsAsync(It.Is<PlayerComponentBundle>(p => p.CharacterId == characterId),
+                Specialist.Item.Morph, (byte)level), Times.Once);
         }
 
         private void TheClassSkillsShouldBeLearned()

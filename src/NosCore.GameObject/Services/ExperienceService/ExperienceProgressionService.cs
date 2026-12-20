@@ -260,6 +260,11 @@ namespace NosCore.GameObject.Services.ExperienceService
 
                 if (spLeveledUp)
                 {
+                    if (spInstance?.Item is { } card)
+                    {
+                        await skillService.UnlockSpecialistSkillsAsync(player, card.Morph, spInstance.SpLevel);
+                    }
+
                     await player.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.SpecialistLevelIncreased));
                     await mapInstance.SendPacketAsync(player.GenerateEff(8));
                     await mapInstance.SendPacketAsync(player.GenerateEff(198));
