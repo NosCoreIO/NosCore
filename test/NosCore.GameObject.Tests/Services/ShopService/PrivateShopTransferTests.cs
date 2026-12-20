@@ -204,6 +204,43 @@ namespace NosCore.GameObject.Tests.Services.ShopService
         }
 
         [TestMethod]
+        public async Task ABuyerShortOfGoldIsRefused()
+        {
+            await new Spec("A buyer who cannot pay for what they ask is refused and keeps their gold")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .And(TheBuyerHas_Gold, 299L)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)3, (short)1)
+                .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldHave_Gold, 299L)
+                .And(TheOwnerShouldHold_, 4)
+                .And(TheBuyerShouldBeToldTheyLackGold)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task TheOwnerCannotBuyFromTheirOwnShop()
+        {
+            await new Spec("The owner clicking their own shop buys nothing")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .WhenAsync(TheOwnerBuys_FromTheirShopSlot_, (short)1, (short)0)
+                .Then(TheOwnerShouldHold_, 4)
+                .And(TheOwnerShouldHave_Gold, 0L)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task BuyingNoneBuysNothing()
+        {
+            await new Spec("Asking for no item buys nothing")
+                .GivenAsync(TheOwnerOpensTheShop)
+                .WhenAsync(TheBuyerBuys_FromShopSlot_, (short)0, (short)1)
+                .Then(TheBuyerShouldHold_, 0)
+                .And(TheBuyerShouldHave_Gold, 10_000L)
+                .And(TheOwnerShouldHold_, 4)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task BuyingAnItemTheOwnerNoLongerHoldsIsRejected()
         {
             await new Spec("Buying an item the owner no longer holds is rejected")
@@ -368,6 +405,15 @@ namespace NosCore.GameObject.Tests.Services.ShopService
                 _buyFailure = e;
             }
         }
+
+        private void TheBuyerHas_Gold(long gold) => _buyer.Character.Gold = gold;
+
+        private Task TheOwnerBuys_FromTheirShopSlot_(short amount, short slot) =>
+            Purchases().BuyAsync(_owner.Character, _owner.Character.Shop.NotNull(), slot, amount);
+
+        private void TheBuyerShouldBeToldTheyLackGold() =>
+            PacketAssert.AreEqual(new SMemoiPacket { Type = SMemoType.FailNpc, Message = Game18NConstString.NotEnoughGold5 },
+                _buyer.LastPackets.OfType<SMemoiPacket>().Last());
 
         private NosCore.GameObject.Services.ShopService.Shop? _keptShop;
 
