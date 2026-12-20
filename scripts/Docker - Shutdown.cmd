@@ -1,4 +1,4 @@
 cd ..
 
-docker-compose down
+docker compose down
 PAUSE
