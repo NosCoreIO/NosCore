@@ -153,7 +153,6 @@ namespace NosCore.GameObject.Services.BattleService
                 Experience = 0,
                 Hp = monster.NpcMonster.MaxHp,
                 Mp = monster.NpcMonster.MaxMp,
-                IsSummonable = true,
                 IsTeamMember = !owner.Mates.Values.Any(s => s.MateType == MateType.Pet && s.IsTeamMember)
             });
             var mate = mateService.Adopt(row, monster.NpcMonster, owner.Mates.Values);
