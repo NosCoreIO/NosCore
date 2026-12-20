@@ -47,6 +47,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
             var itemInstance = evt.InventoryItem;
             var packet = evt.Packet;
 
+            // An item offered in a trade or a private shop is taken by its id, worn or not.
+            if (session.Character.InExchangeOrShop)
+            {
+                return;
+            }
+
             if (itemInstance.ItemInstance.BoundCharacterId == null && packet.Mode == 0 && itemInstance.ItemInstance.Item.RequireBinding)
             {
                 await session.SendPacketAsync(new QnaiPacket

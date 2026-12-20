@@ -14,6 +14,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Services.TransformationService;
 using NosCore.GameObject.Services.EquipmentService;
+using NosCore.GameObject.Services.ExchangeService;
 using NosCore.PacketHandlers.Inventory;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
@@ -79,6 +80,28 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 .WhenAsync(RemovingMainWeapon)
                 .Then(ShouldReceiveNotEnoughSpaceMessage)
                 .And(WeaponShouldStillBeEquipped)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RemovingEquipmentWhileThePrivateShopIsOpenShouldKeepItWorn()
+        {
+            await new Spec("Removing equipment while the private shop is open should keep it worn")
+                .Given(CharacterHasWeaponEquipped)
+                .And(CharacterHasAShopOpen)
+                .WhenAsync(RemovingMainWeapon)
+                .Then(WeaponShouldStillBeEquipped)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task RemovingEquipmentDuringATradeShouldKeepItWorn()
+        {
+            await new Spec("Removing equipment during a trade should keep it worn")
+                .Given(CharacterHasWeaponEquipped)
+                .And(CharacterIsTrading)
+                .WhenAsync(RemovingMainWeapon)
+                .Then(WeaponShouldStillBeEquipped)
                 .ExecuteAsync();
         }
 
@@ -230,6 +253,11 @@ namespace NosCore.PacketHandlers.Tests.Inventory
                 (short)EquipmentType.MainWeapon, NoscorePocketType.Wear);
             Assert.IsNull(item);
         }
+
+        private void CharacterHasAShopOpen() => Session.Character.InShop = true;
+
+        private void CharacterIsTrading() =>
+            Session.Character.Exchange = ExchangeData.Pair(Session.Character.VisualId, 0).Initiator;
 
         private void WeaponShouldStillBeEquipped()
         {

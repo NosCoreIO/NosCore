@@ -18,6 +18,7 @@ using NosCore.GameObject.Messaging.Handlers.UseItem;
 using NosCore.GameObject.Messaging;
 using NosCore.GameObject.Networking;
 using NosCore.GameObject.Networking.ClientSession;
+using NosCore.GameObject.Services.ExchangeService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
@@ -117,6 +118,30 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
                 .WhenAsync(UsingTheItemWithMode_, (byte)0)
                 .Then(CannotTradeAskWearingQnaiShouldHaveBeenSent)
                 .And(NoCanNotWearPacketSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemIsNotPutOnDuringATrade()
+        {
+            await new Spec("An item is not put on while its owner is trading")
+                .Given(ItemInInventoryOfType_, ItemType.Armor)
+                .And(CharacterIsLevel_, (byte)50)
+                .And(CharacterIsTrading)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldStillBeInTheBag)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AnItemIsNotPutOnWhileThePrivateShopIsOpen()
+        {
+            await new Spec("An item is not put on while its owner's private shop is open")
+                .Given(ItemInInventoryOfType_, ItemType.Armor)
+                .And(CharacterIsLevel_, (byte)50)
+                .And(CharacterHasAShopOpen)
+                .WhenAsync(UsingTheItemWithMode_, (byte)1)
+                .Then(ItemShouldStillBeInTheBag)
                 .ExecuteAsync();
         }
 
@@ -423,6 +448,17 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         private void ItemHasValidTime_(int seconds)
         {
             _item.ItemInstance.Item.ItemValidTime = seconds;
+        }
+
+        private void CharacterIsTrading() =>
+            _session.Character.Exchange = ExchangeData.Pair(_session.Character.VisualId, 0).Initiator;
+
+        private void CharacterHasAShopOpen() => _session.Character.InShop = true;
+
+        private void ItemShouldStillBeInTheBag()
+        {
+            Assert.AreEqual(NoscorePocketType.Equipment, _item.Type);
+            Assert.IsNull(_session.Character.InventoryService.LoadBySlotAndType((short)EquipmentType.Armor, NoscorePocketType.Wear));
         }
 
         private void ItemShouldBeBoundToCharacter() =>

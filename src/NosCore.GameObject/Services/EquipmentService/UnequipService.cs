@@ -26,6 +26,11 @@ namespace NosCore.GameObject.Services.EquipmentService
     {
         public async Task TakeOffAsync(ClientSession clientSession, EquipmentType slot)
         {
+            if (clientSession.Character.InExchangeOrShop)
+            {
+                return;
+            }
+
             var inventory =
                 clientSession.Character.InventoryService.LoadBySlotAndType((short)slot,
                     NoscorePocketType.Wear);
