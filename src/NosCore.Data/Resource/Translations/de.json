@@ -198,6 +198,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Besiege den Engel Israel, einen der mystischen Ritter!",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Besiege den Engel Reedwhanel, einen der mystischen Ritter!",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Besiege Echekaruel Mysticaron.",
+  "TIMESPACE_NOT_THIS_WAY": "Nicht hier entlang?",
+  "TIMESPACE_TRAPPED_FOREVER": "Für immer gefangen?",
+  "TIMESPACE_THE_DOOR_OPENED": "Die Tür hat sich geöffnet?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Versuch dein Glück. Wähle einen der 3 versiegelten Schlüssel.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "Geschafft! Als Belohnung erhältst du {0} Sekunden mehr.",
+  "TIMESPACE_BACK_HERE_SOON": "Ich glaube, ich werde bald wieder hier sein.",
   "HELP_COMMAND_HEADER": "-------------Befehlshilfe-------------",
   "WARNING_GIVEN": "{0} wurde verwarnt. Verwarnungen auf diesem Konto: {1}.",
   "WARNINGS_ON_ACCOUNT": "Dein Konto hat {0} Verwarnung(en) von der Moderation erhalten."

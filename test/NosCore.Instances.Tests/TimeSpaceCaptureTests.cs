@@ -546,6 +546,7 @@ namespace NosCore.Instances.Tests
         [DataRow("timespace-58")]
         [DataRow("timespace-60")]
         [DataRow("timespace-62")]
+        [DataRow("timespace-39")]
         public async Task TheTracedTimeSpacesWithAnNpcToProtectSaySo(string name)
         {
             await LoadAsync(name);
@@ -1565,6 +1566,62 @@ namespace NosCore.Instances.Tests
             _script.OnRoomCleared(_run, exitRoom);
 
             CollectionAssert.Contains(_run.Calls, $"unlockExit({exitRoom})");
+        }
+
+        [TestMethod]
+        public async Task FernonsSealKeyOpensBothDoorsOfItsRoomAndAddsTwoMinutes()
+        {
+            await LoadAsync("timespace-39");
+            var keyRoom = Room(4410, 4, 5);
+            var north = Room(4400, 4, 4);
+            var south = Room(4403, 4, 6);
+            CollectionAssert.Contains(_run.Calls, $"button({keyRoom},1,13,9,1057,1057,False)");
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, keyRoom, 1);
+
+            CollectionAssert.AreEqual(new[]
+            {
+                "message(DoorOpenedSomewhere)",
+                $"unlock({keyRoom}->{north})",
+                $"unlock({keyRoom}->{south})",
+                "message(ADoorHasOpened)",
+                "addClock(120s)"
+            }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task FernonsSealTrapRoomOpensItsDoorWhenItsMinuteRunsOut()
+        {
+            await LoadAsync("timespace-39");
+            var trap = Room(4418, 4, 7);
+            var back = Room(4406, 5, 7);
+
+            _script.OnRoomEntered(_run, trap);
+            CollectionAssert.Contains(_run.Calls, $"roomClock({trap},60s)");
+            var before = _run.Calls.Count;
+            RunTimers();
+
+            var calls = CallsSince(before);
+            CollectionAssert.Contains(calls, $"unlock({trap}->{back})");
+            CollectionAssert.Contains(calls, "message(TIMESPACE_TRAPPED_FOREVER)");
+            CollectionAssert.Contains(calls, "message(TIMESPACE_THE_DOOR_OPENED)");
+        }
+
+        [TestMethod]
+        public async Task FernonsSealLastLeverRefillsTheClockAndOpensTheWayToTheLastRoom()
+        {
+            await LoadAsync("timespace-39");
+            var leverRoom = Room(4420, 10, 7);
+            var hallway = Room(4411, 2, 3);
+            var last = Room(4411, 1, 3);
+            Assert.IsTrue(_script.Definition.ProtectsNpc);
+            CollectionAssert.Contains(_run.Calls, $"portal({hallway}->{last},locked)");
+            var before = _run.Calls.Count;
+
+            _script.OnButtonUsed(_run, leverRoom, 1);
+
+            CollectionAssert.AreEqual(new[] { "clock(10m)", $"unlock({hallway}->{last})" }, CallsSince(before));
         }
 
         [TestMethod]

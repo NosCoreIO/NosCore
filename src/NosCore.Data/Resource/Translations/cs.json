@@ -169,6 +169,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Poraz anděla Israela, jednoho z mystických rytířů!",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Poraz anděla Reedwhanela, jednoho z mystických rytířů!",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Poraz Echekaruela Mysticarona.",
+  "TIMESPACE_NOT_THIS_WAY": "Tudy ne?",
+  "TIMESPACE_TRAPPED_FOREVER": "Uvězněn navždy?",
+  "TIMESPACE_THE_DOOR_OPENED": "Dveře se otevřely?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Zkus štěstí. Vyber jeden ze 3 zapečetěných klíčů.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "Zvládl jsi to! Jako odměnu získáváš {0} sekund navíc.",
+  "TIMESPACE_BACK_HERE_SOON": "Myslím, že se sem brzy vrátím.",
   "HELP_COMMAND_HEADER": "-------------Nápověda k příkazům-------------",
   "WARNING_GIVEN": "{0} obdržel varování. Varování na tomto účtu: {1}.",
   "WARNINGS_ON_ACCOUNT": "Tvůj účet obdržel {0} varování od moderátorů."

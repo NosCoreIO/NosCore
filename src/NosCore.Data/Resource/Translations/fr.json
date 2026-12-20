@@ -545,6 +545,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Élimine l'ange Israël, l'un des chevaliers mystiques !",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Élimine l'ange Reedwhanel, l'un des chevaliers mystiques !",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Élimine Echekaruel Mysticaron.",
+  "TIMESPACE_NOT_THIS_WAY": "Non, pas par ici ?",
+  "TIMESPACE_TRAPPED_FOREVER": "Piégé pour toujours ?",
+  "TIMESPACE_THE_DOOR_OPENED": "La porte s'est ouverte ?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Tente ta chance. Choisis une des 3 clés scellées.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "Tu as réussi ! En récompense, tu obtiens {0} secondes de plus.",
+  "TIMESPACE_BACK_HERE_SOON": "Je crois que je reviendrai bientôt ici.",
   "HELP_COMMAND_HEADER": "-------------Aide des commandes-------------",
   "WARNING_GIVEN": "{0} a reçu un avertissement. Avertissements sur ce compte : {1}.",
   "WARNINGS_ON_ACCOUNT": "Votre compte a reçu {0} avertissement(s) de la modération."

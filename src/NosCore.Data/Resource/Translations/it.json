@@ -197,6 +197,12 @@
   "TIMESPACE_GOAL_KILL_ANGEL_ISRAEL": "Sconfiggi l'angelo Israel, uno dei cavalieri mistici!",
   "TIMESPACE_GOAL_KILL_ANGEL_REEDWHANEL": "Sconfiggi l'angelo Reedwhanel, uno dei cavalieri mistici!",
   "TIMESPACE_GOAL_KILL_ECHEKARUEL": "Sconfiggi Echekaruel Mysticaron.",
+  "TIMESPACE_NOT_THIS_WAY": "Non di qua?",
+  "TIMESPACE_TRAPPED_FOREVER": "In trappola per sempre?",
+  "TIMESPACE_THE_DOOR_OPENED": "La porta si è aperta?!",
+  "TIMESPACE_TRY_YOUR_LUCK_THREE_SEALED_KEYS": "Tenta la fortuna. Scegli una delle 3 chiavi sigillate.",
+  "TIMESPACE_SUCCEEDED_EXTRA_SECONDS": "Ce l'hai fatta! Come ricompensa ottieni {0} secondi in più.",
+  "TIMESPACE_BACK_HERE_SOON": "Credo che tornerò presto qui.",
   "HELP_COMMAND_HEADER": "-------------Guida ai comandi-------------",
   "WARNING_GIVEN": "{0} è stato ammonito. Ammonimenti su questo account: {1}.",
   "WARNINGS_ON_ACCOUNT": "Il tuo account ha ricevuto {0} ammonimento/i dai moderatori."
