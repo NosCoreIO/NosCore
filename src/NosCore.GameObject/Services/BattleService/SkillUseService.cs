@@ -5,6 +5,7 @@
 //
 
 using Microsoft.Extensions.Logging;
+using NosCore.Data.Enumerations.Battle;
 using NosCore.Data.Enumerations.I18N;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Ecs.Interfaces;
@@ -12,6 +13,7 @@ using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Infrastructure;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.BattleService.Model;
 using NosCore.GameObject.Services.MovementService;
 using NosCore.Networking.SessionGroup.ChannelMatcher;
 using NosCore.Networking;
@@ -113,7 +115,7 @@ namespace NosCore.GameObject.Services.BattleService
             var accepted = await battleService.Hit(character, target, new HitArguments
             {
                 SkillId = packet.CastId,
-                ListedTargets = ListedTargetsInReach(clientSession, packet.CastId, listed),
+                ListedTargets = ListedTargetsInReach(clientSession, packet.CastId, target, listed),
             });
 
             // A cast BattleService refuses spends neither mana nor cooldown, so the player can
@@ -196,7 +198,7 @@ namespace NosCore.GameObject.Services.BattleService
             return true;
         }
 
-        private List<IAliveEntity>? ListedTargetsInReach(ClientSession session, long castId,
+        private List<IAliveEntity>? ListedTargetsInReach(ClientSession session, long castId, IAliveEntity target,
             IReadOnlyList<(VisualType VisualType, long VisualId)>? listed)
         {
             var character = session.Character;
@@ -206,14 +208,21 @@ namespace NosCore.GameObject.Services.BattleService
             }
 
             var rangeBonus = SkillReach.RangeBonus(buffService, character);
+            var splashes = SkillInfo.IsSplashAroundTarget(skill.TargetType, (TargetHitType)skill.HitType, skill.TargetRange);
             return listed
                 .Select(t => FindTarget(t.VisualType, t.VisualId, session))
                 .OfType<IAliveEntity>()
                 .Where(t => SkillReach.IsTargetInReach(skill.Range,
                     (int)distanceCalculator.GetDistance((character.PositionX, character.PositionY), (t.PositionX, t.PositionY)),
-                    t is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0, rangeBonus))
+                    AreaOf(t), rangeBonus))
+                .Where(t => !splashes || SkillReach.IsInSplash(skill.TargetRange,
+                    (int)distanceCalculator.GetDistance((target.PositionX, target.PositionY), (t.PositionX, t.PositionY)),
+                    AreaOf(t)))
                 .ToList();
         }
+
+        private static byte AreaOf(IAliveEntity entity) =>
+            entity is INonPlayableEntity { NpcMonster: { } npcMonster } ? npcMonster.BasicArea : (byte)0;
 
         private IAliveEntity? FindTarget(VisualType visualType, long visualId, ClientSession clientSession) => visualType switch
         {

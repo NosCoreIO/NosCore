@@ -75,6 +75,18 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task ASplashTakesOnlyTheListedMonstersAroundItsTarget()
+        {
+            await new Spec("A skill that splashes around its target takes only the listed monsters within the splash")
+                .Given(MonstersStandAtX_, new short[] { 4, 5, 8, 9 })
+                .And(TheCharacterKnowsASplashOfRange_AndRadius_, (byte)8, (byte)2)
+                .When(Listing_, new long[] { 201, 202, 203 })
+                .AndAsync(CastingOnMonster_, 200L)
+                .Then(TheListedTargetsShouldBe_, new long[] { 201 })
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task TheListOnlyServesOneCast()
         {
             await new Spec("A second cast without a new mtlist hits only its own target")
@@ -112,6 +124,15 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _session.Character.Skills = new ConcurrentDictionary<short, CharacterSkill>
             {
                 [1] = new() { Skill = new SkillDto { SkillVNum = 1, CastId = 5, Range = range, TargetRange = 3, HitType = 3, SkillType = 1 } },
+            };
+            _session.Character.Mp = 100;
+        }
+
+        private void TheCharacterKnowsASplashOfRange_AndRadius_(byte range, byte radius)
+        {
+            _session.Character.Skills = new ConcurrentDictionary<short, CharacterSkill>
+            {
+                [1] = new() { Skill = new SkillDto { SkillVNum = 1, CastId = 5, Range = range, TargetRange = radius, HitType = 1, SkillType = 1 } },
             };
             _session.Character.Mp = 100;
         }
