@@ -704,6 +704,17 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AQuestWaitingForItsRewardIsNotTakenTwice()
+        {
+            await new Spec("A flower quest whose goal is met but whose reward is not claimed yet is not handed out again")
+                .Given(AFlowerQuestWaitsForItsReward)
+                .WhenAsync(TakingTheFlowerQuest)
+                .Then(TheCharacterHas_FlowerQuests, 1)
+                .And(AddResultShouldBeFalse)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task AMainQuestCanBeTakenWhileAnotherIsOpen()
         {
             await new Spec("A main quest can be taken while another main quest is open")
@@ -1408,6 +1419,12 @@ namespace NosCore.GameObject.Tests.Services.QuestService
                 Slot = 5,
                 CompletedOn = completedOn
             });
+        }
+
+        private void AFlowerQuestWaitsForItsReward()
+        {
+            AFlowerQuestIsOpen();
+            Session.Character.Quests.Values.Single(q => q.QuestId == FlowerQuestId).ObjectivesCompletedOn = World.Clock.GetCurrentInstant();
         }
 
         private async Task TakingTheFlowerQuest()
