@@ -4528,6 +4528,9 @@ family invite) and the miniland owner (for the miniland invite, with two Seeds o
 - [ ] A party invite twice within five seconds still gives the same countdown message
 - [ ] B blacklists A. A whispers B, invites B to a party, adds B as a friend and invites
       B to the family: each shows "You have already been blacklisted."
+- [ ] With 50 friends on A's list, A sends a friend request to B: A sees "You cannot make any
+      more friends because you have already reached the maximum 50 friends." and B gets no dialog.
+      Delete one friend and the request goes through
       on A and nothing reaches B. Repeat the whisper with A on another channel
 - [ ] A blacklists B and does the same towards B: still refused, as before
 - [ ] B removes A from the blacklist: the whisper arrives and every invite opens its dialog
