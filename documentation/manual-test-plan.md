@@ -3477,6 +3477,8 @@ under half health first.
 - [ ] Capture a monster at full health: the character plays the capture cast, the refusal shows,
       the mana is spent and the Capture slot shows its 15 s cooldown
 - [ ] Capture another player's pet: nothing is spent and the slot stays ready
+- [ ] In Glacernon, a raid, an arena or an event map, capture a catchable monster: "Cannot capture in
+      this area." shows and nothing is caught; in a time-space the capture works as on open maps
 - [ ] With the rookie quest "Capture Chicken" open, catch a chicken: the chicken becomes a pet
       and the quest completes in the same capture
 - [ ] Order a pet out with you to attack a monster: it hits, then waits its usual attack delay
