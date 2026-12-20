@@ -353,6 +353,51 @@ namespace NosCore.GameObject.Tests.Services.QuestService
         }
 
         [TestMethod]
+        public async Task AnAcknowledgementForAStepTheCharacterIsNotOnIsIgnored()
+        {
+            CharacterIsOnA_Step("openwin");
+
+            await TheClientAcknowledgesStep_OfScript_((short)610, (byte)3);
+
+            NoScriptPacketShouldBeSent();
+            CharacterShouldBeOnStep_OfScript_((short)600, (byte)3);
+        }
+
+        [TestMethod]
+        [DataRow("openwin")]
+        [DataRow("opendual")]
+        [DataRow("web")]
+        [DataRow("run")]
+        public async Task AWindowOrRunStepMovesTheStoryOn(string stepType)
+        {
+            CharacterIsOnA_Step(stepType);
+
+            await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
+
+            TheNextStepShouldBeSent_OfScript_((short)610, (byte)3);
+        }
+
+        [TestMethod]
+        public async Task AnUnknownStepTypeHoldsTheStory()
+        {
+            CharacterIsOnA_Step("unknown");
+
+            await TheClientAcknowledgesStep_OfScript_((short)600, (byte)3);
+
+            NoScriptPacketShouldBeSent();
+            CharacterShouldBeOnStep_OfScript_((short)600, (byte)3);
+        }
+
+        private void CharacterIsOnA_Step(string stepType)
+        {
+            var current = new ScriptDto { Id = Guid.NewGuid(), ScriptId = 3, ScriptStepId = 600, StepType = stepType, Argument1 = 1 };
+            Scripts.Add(current);
+            Scripts.Add(new ScriptDto { Id = Guid.NewGuid(), ScriptId = 3, ScriptStepId = 610, StepType = "talk", Argument1 = 6844 });
+            Session.Character.Script = current;
+            Session.LastPackets.Clear();
+        }
+
+        [TestMethod]
         public async Task AcknowledgingAStepStartsOnlyTheNextOne()
         {
             await new Spec("Acknowledging a step starts the next one without playing the finished one again")
