@@ -12,11 +12,14 @@ using Microsoft.Extensions.Logging;
 using NodaTime;
 using NosCore.Core.Observability;
 using NosCore.Data.Enumerations.Character;
+using NosCore.Data.Enumerations.Family;
 using NosCore.Data.Enumerations.Items;
 using NosCore.GameObject.Ecs;
 using NosCore.GameObject.Ecs.Extensions;
 using NosCore.GameObject.Infrastructure;
+using NosCore.GameObject.Services.BattleService;
 using NosCore.GameObject.Services.BroadcastService;
+using NosCore.GameObject.Services.FamilyService;
 using NosCore.GameObject.Services.GroupService;
 using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService;
@@ -35,6 +38,7 @@ namespace NosCore.GameObject.Services.MateService
         IPartnerSkillCatalog partnerSkillCatalog,
         IPetSkillBarService petSkillBarService,
         IMateBlessingService mateBlessingService,
+        IRandomProvider random,
         ILogger<MateRevivalService> logger, ILogLanguageLocalizer<LogLanguageKey> logLanguage) : IMateRevivalService, ISingletonService
     {
         public const short SeedsRequired = 5;
@@ -138,7 +142,7 @@ namespace NosCore.GameObject.Services.MateService
         }
 
         // A held guardian angel is spent before anything else, the weakest first, and the mate comes back beside
-        // its owner with the share of HP the angel gives.
+        // its owner with the share of HP the angel gives. The family bonus can keep the angel from being used up.
         private async Task<bool> TryGuardianAngelAsync(PlayerComponentBundle owner, Mate mate)
         {
             var effect = mate.MateType == MateType.Pet ? ItemEffectType.PetGuardianAngel : ItemEffectType.PartnerGuardianAngel;
@@ -151,7 +155,11 @@ namespace NosCore.GameObject.Services.MateService
                 return false;
             }
 
-            await owner.UseUpOneAsync(angel);
+            if (!random.RollsPercent(owner.Family.BonusValue(FamilyBonus.GuardianAngelPreservation, itemCatalog)))
+            {
+                await owner.UseUpOneAsync(angel);
+            }
+
             mate.Refill();
             mate.Hp = Math.Max(1, mate.MaxHp * item.EffectValue / 100);
             if (mate.IsTeamMember)

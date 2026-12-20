@@ -935,6 +935,8 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] Do the same with only a partner Guardian Angel (2329) held: the pet is sent home as before, while
       a knocked-out partner comes back
 - [ ] With the 100% angel (2664) the pet comes back with full health
+- [ ] In a family that won Guardian Angel Preservation Boost (Level 2), hold five pet angels and let the
+      pet fall again and again: about one fall in five leaves the angel count unchanged
 
 ### Partner skill cards on the partner and its owner — BCard type 126 subtype 11
 

@@ -268,6 +268,11 @@ namespace NosCore.Parser.Parsers
                     continue;
                 }
 
+                if (FamilyBonusCards.EffectValueOf(bonus.Bonus, bonus.Level) is { } effectValue)
+                {
+                    item.EffectValue = effectValue;
+                }
+
                 item.BCards = [.. item.BCards ?? [], .. FamilyBonusCards.Of(bonus.Bonus, bonus.Level).Select(b => new BCardDto
                 {
                     ItemVNum = item.VNum,
