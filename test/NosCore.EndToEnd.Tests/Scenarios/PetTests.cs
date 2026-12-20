@@ -164,13 +164,58 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task AMonsterHitByAPetHitsItBackAndKnocksItOut()
         {
-            // The pet comes in a cell down and right of her, beside the mauler.
-            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 88, 58);
-            await Harness.GivePetAsync(player);
-            await using var alice = Harness.Client(player, channel: OwnClock);
-            await alice.EnterWorldAsync(player.Slot);
+            await using var alice = await NextToTheMaulerAsync(angels: 0);
             var pet = await PetOfAsync(alice);
             var sent = alice.Mark();
+
+            await KnockOutAsync(alice, pet, sent);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.NosMateDeadMiniland,
+                "the owner told the pet went home");
+        }
+
+        [TestMethod]
+        public async Task AHeldGuardianAngelBringsAKnockedOutPetBack()
+        {
+            await using var alice = await NextToTheMaulerAsync(angels: 2);
+            var pet = await PetOfAsync(alice);
+            var sent = alice.Mark();
+
+            await KnockOutAsync(alice, pet, sent);
+
+            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.GuardianProtectPet,
+                "the owner told the angel protected the pet");
+            await alice.ExpectSinceAsync<IvnPacket>(sent, p => p.Type == PocketType.Main
+                && p.IvnSubPackets?.Single() is { Slot: 0, VNum: WorldData.PetGuardianAngel, RareAmount: 1 }, "one angel used");
+            Assert.IsFalse(alice.Since<MsgiPacket>(sent).Any(p => p.Message == Game18NConstString.NosMateDeadMiniland),
+                "the pet does not go home");
+        }
+
+        // The pet comes in a cell down and right of her, beside the mauler.
+        private static async Task<TestClient> NextToTheMaulerAsync(short angels)
+        {
+            var player = await Harness.AddPlayerAsync("Alice", WorldData.Meadow, 88, 58);
+            await Harness.GivePetAsync(player);
+            if (angels > 0)
+            {
+                await Harness.GiveAsync(player, WorldData.PetGuardianAngel, angels, pocket: NoscorePocketType.Main);
+            }
+
+            var client = Harness.Client(player, channel: OwnClock);
+            try
+            {
+                await client.EnterWorldAsync(player.Slot);
+                return client;
+            }
+            catch
+            {
+                await client.DisposeAsync();
+                throw;
+            }
+        }
+
+        private static async Task KnockOutAsync(TestClient alice, long pet, int sent)
+        {
 
             // A dodged blow deals nothing and draws no aggro, so the pet is sent again until one lands.
             for (var order = 1; ; order++)
@@ -194,8 +239,6 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                     && p.TargetVisualType == VisualType.Npc && p.TargetId == pet && p.Damage != 0,
                 "the mauler hitting the pet back", TimeSpan.FromSeconds(20));
             Assert.IsFalse(blow.TargetIsAlive, "the blow knocks the pet out");
-            await alice.ExpectSinceAsync<MsgiPacket>(sent, p => p.Message == Game18NConstString.NosMateDeadMiniland,
-                "the owner told the pet went home");
         }
 
         [TestMethod]

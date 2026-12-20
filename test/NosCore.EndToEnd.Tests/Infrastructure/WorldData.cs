@@ -502,6 +502,9 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PremiumPetFood = 2040;
         public const short SummoningBookRemover = 2041;
 
+        // Brings a knocked-out pet back beside its owner with half its health.
+        public const short PetGuardianAngel = 2042;
+
         // A mini pet worn for a limited time, shown in hours in its window.
         public const short MiniPet = 4008;
         public const long MiniPetSeconds = 5 * 3600;
@@ -687,6 +690,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             {
                 VNum = SummoningBookRemover, Name = "summoningbookremover", Type = NoscorePocketType.Main, ItemType = ItemType.Teacher,
                 Effect = (ItemEffectType)TeacherItemEffectType.MateSummoningBook, EffectValue = 1
+            });
+            context.Add(new Item
+            {
+                VNum = PetGuardianAngel, Name = "petguardianangel", Type = NoscorePocketType.Main, ItemType = ItemType.Special,
+                Effect = ItemEffectType.PetGuardianAngel, EffectValue = 50
             });
             context.Add(new Item { VNum = Arrows, Name = "arrows", Type = NoscorePocketType.Main, ItemType = ItemType.Main });
             context.Add(new Item
