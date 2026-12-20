@@ -196,6 +196,36 @@ namespace NosCore.GameObject.Tests.Services.SpeedCalculationService
         }
 
         [TestMethod]
+        [DataRow(false, 12)]
+        [DataRow(true, 15)]
+        public async Task TheDesertRobeOnlySpeedsUpAHiddenCharacter(bool hidden, int expected)
+        {
+            const short robeVNum = 4321;
+            SpeedService.Setup(x => x.GetSpeed(CharacterClassType.Archer)).Returns((byte)12);
+            Catalog.Setup(c => c.GetItemBCards(robeVNum))
+                .Returns(new[] { Move(BCardEffect.MoveSpeedWhileHiddenIncreased, 3) });
+            var character = (await World.CreateSessionAsync()).Character;
+            character.Class = CharacterClassType.Archer;
+            Buffs.Setup(b => b.HasEffect(character, BCardEffect.SpecialActionsHide)).Returns(hidden);
+            var item = new Item
+            {
+                VNum = robeVNum, Type = NoscorePocketType.Equipment, ItemType = ItemType.Fashion,
+                EquipmentSlot = EquipmentType.CostumeSuit,
+            };
+            var robe = InventoryItemInstance.Create(
+                new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer)
+                {
+                    Amount = 1,
+                    ItemVNum = robeVNum,
+                }, character.CharacterId);
+            robe.Slot = (short)EquipmentType.CostumeSuit;
+            robe.Type = NoscorePocketType.Wear;
+            character.InventoryService[robe.ItemInstanceId] = robe;
+
+            Assert.AreEqual(expected, SpeedCalculationService.CalculateSpeed(character));
+        }
+
+        [TestMethod]
         [DataRow(true, 13)]
         [DataRow(false, 12)]
         public async Task AWornSpecialistCardAddsItsSpeedOnlyWhileTransformed(bool transformed, int expected)
