@@ -324,8 +324,8 @@ same damage means only one of the two is being read.
 
 ### An NPC killed by monsters
 
-- [ ] On a field map, let hostile monsters kill an NPC standing among them: it disappears, and
-      after its respawn time it is back at its spawn point with full HP
+- [ ] On a field map, let hostile monsters kill an NPC standing among them: once it is down,
+      it is back at its spawn point with full HP after its respawn time
 - [ ] A cooking station or a signpost a player put down that monsters destroy does not come back
 
 ### A monster's hit on a player
