@@ -36,6 +36,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         private const short FragileId = 920;
         private const short PoisonId = 575;
         private const short OneShotId = 1420;
+        private const short GlassId = 921;
 
         private readonly Dictionary<short, (CardDto Card, BCardDto[] BCards)> _cards = new()
         {
@@ -49,6 +50,8 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             [HighBlessingId] = (new CardDto { CardId = HighBlessingId, Duration = 600, BuffType = BuffType.Good, Level = 4 }, []),
             [FragileId] = (new CardDto { CardId = FragileId, Duration = 600, BuffType = BuffType.Good, Level = 10 },
                 [Card(BCardEffect.BuffEndsAfterHitCount, 2, FragileId)]),
+            [GlassId] = (new CardDto { CardId = GlassId, Duration = 600, BuffType = BuffType.Good, Level = 10 },
+                [Card(BCardEffect.BuffEndsAfterDamageTaken, 500, GlassId)]),
             [OneShotId] = (new CardDto { CardId = OneShotId, Duration = 600, BuffType = BuffType.Good, Level = 4 },
                 [Card(BCardEffect.SpecialDamageAndExplosionsEffectEndsAfterAttacks, 2, OneShotId)]),
             [PoisonId] = (new CardDto { CardId = PoisonId, Duration = 600, BuffType = BuffType.Bad, Level = 3 },
@@ -81,6 +84,7 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             _killer = new MonsterComponentBundle(
                 world.Exclusive(w => w.Create(
                     new HealthComponent(400, 1000, true),
+                    new ManaComponent(300, 1000),
                     new NpcStateComponent { NpcMonster = new NpcMonsterDto() },
                     new NpcDataComponent(2, 0, 1, 0, 0, 0))),
                 world);
@@ -165,6 +169,48 @@ namespace NosCore.GameObject.Tests.Services.BattleService
             await _service.ApplyKillerHpCardsAsync(_target, _killer);
 
             Assert.AreEqual(400 + 600 * 30 / 100, _killer.Hp);
+        }
+
+        [TestMethod]
+        public async Task ACardEndsOnceItsBearerHasLostEnoughHpToHits()
+        {
+            await _service.ApplyAsync(_target, _cards[GlassId].Card, _cards[GlassId].BCards, null);
+
+            await _service.CountHitTakenAsync(_target, 300);
+            Assert.IsTrue(_service.HasBuff(_target, GlassId));
+
+            await _service.CountHitTakenAsync(_target, 200);
+            Assert.IsFalse(_service.HasBuff(_target, GlassId));
+        }
+
+        [TestMethod]
+        public async Task AnInstantCardTakesAShareOfMaxHpAndMp()
+        {
+            await _service.ApplyOnceAsync(_killer, [
+                Card(BCardEffect.RecoveryAndDamagePercentHpReduced, 10, 0),
+                Card(BCardEffect.RecoveryAndDamagePercentMpReduced, 20, 0)]);
+
+            Assert.AreEqual(300, _killer.Hp);
+            Assert.AreEqual(100, _killer.Mp);
+        }
+
+        [TestMethod]
+        public async Task AnInstantCardRestoresAFixedAmountOfHpAndMp()
+        {
+            await _service.ApplyOnceAsync(_killer, [
+                Card(BCardEffect.HealingBurningAndCastingRestoreHp, 150, 0),
+                Card(BCardEffect.HealingBurningAndCastingRestoreMp, 900, 0)]);
+
+            Assert.AreEqual(550, _killer.Hp);
+            Assert.AreEqual(1000, _killer.Mp);
+        }
+
+        [TestMethod]
+        public async Task AnInstantCardLeavesTheTargetAtOneHpAtWorst()
+        {
+            await _service.ApplyOnceAsync(_killer, [Card(BCardEffect.RecoveryAndDamagePercentHpReduced, 90, 0)]);
+
+            Assert.AreEqual(1, _killer.Hp);
         }
     }
 }
