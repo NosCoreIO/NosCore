@@ -315,6 +315,8 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         continue;
                     }
 
+                    // An objective met while waiting, such as a talk a room clock brings, lets the exit through.
+                    exitRefused = 0;
                     _log.Add("waiting");
                     await AdvanceAsync("waiting", IdlePause);
                     await SettleAsync();

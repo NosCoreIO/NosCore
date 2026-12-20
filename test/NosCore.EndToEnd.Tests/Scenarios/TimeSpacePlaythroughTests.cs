@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
+using NosCore.Database.Entities;
 using NosCore.EndToEnd.Tests.Infrastructure;
 using NosCore.Packets.Enumerations;
 using NosCore.Packets.Interfaces;
@@ -24,7 +25,11 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         private const int LoserModeFailures = 2;
 
         // Too many rooms to clear on the normal clock without knowing the way, so the runner earns loser mode first.
-        private static readonly string[] LoserModeRuns = ["timespace-37"];
+        private static readonly string[] LoserModeRuns =
+        [
+            "timespace-20", "timespace-28", "timespace-30", "timespace-34", "timespace-37", "timespace-47",
+            "timespace-52", "timespace-519", "timespace-520", "timespace-628"
+        ];
 
         [TestMethod]
         public async Task TimeSpace37CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-37");
@@ -45,6 +50,9 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         public async Task TimeSpace61CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-61");
 
         [TestMethod]
+        public async Task TimeSpace80CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-80");
+
+        [TestMethod]
         public async Task TimeSpace629CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-629");
 
         [TestMethod]
@@ -53,10 +61,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         [TestMethod]
         public async Task TimeSpace631CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-631");
 
-        [TestMethod]
-        public async Task TimeSpace80CanBePlayedToMissionClear() => await PlayToMissionClearAsync("timespace-80");
-
-        private static async Task PlayToMissionClearAsync(string script)
+        internal static async Task PlayToMissionClearAsync(string script)
         {
             var stoneX = PlayedTimeSpaces.StoneX(script);
             var player = await Harness.AddPlayerAsync("Runner", PlayedTimeSpaces.Hall, stoneX, PlayedTimeSpaces.StoneY + 1,
@@ -74,6 +79,16 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 await Harness.GiveAsync(player, vnum, (short)(amount * attempts), slot++);
             }
 
+            await using (var context = Harness.Database.CreateContext())
+            {
+                foreach (var cleared in PlayedTimeSpaces.RequiredClears(script))
+                {
+                    context.Add(new CompletedTimeSpace { Id = Guid.NewGuid(), CharacterId = player.CharacterId, TimeSpaceId = cleared });
+                }
+
+                await context.SaveChangesAsync();
+            }
+
             await using var runner = Harness.Client(player, channel: OwnClock);
             await runner.EnterWorldAsync(player.Slot);
             var wanted = Regex.Matches(PlayedTimeSpaces.Source(script), @"Item\((\d+)\)")
@@ -88,7 +103,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
                 }
             }
 
-            var end = await play.PlayAsync(stoneX, PlayedTimeSpaces.StoneY, wanted, TimeSpan.FromMinutes(5), loserMode);
+            var end = await play.PlayAsync(stoneX, PlayedTimeSpaces.StoneY, wanted, TimeSpan.FromMinutes(loserMode ? 10 : 5), loserMode);
 
             Assert.AreEqual(EndStateType.Success, (end as ScorePacket)?.EndState ?? (end as ScoreFailedPacket)?.EndState,
                 $"{script} ended in {play.Describe()}");

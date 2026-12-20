@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -25,13 +26,14 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
     {
         public const short Hall = 2190;
         public const short StoneY = 20;
-        private const short RoomSize = 100;
 
-        public static readonly string[] Scripts =
-        [
-            "timespace-37", "timespace-48", "timespace-50", "timespace-51", "timespace-59", "timespace-61",
-            "timespace-629", "timespace-630", "timespace-631", "timespace-80"
-        ];
+        public static readonly string[] Scripts = Directory
+            .GetFiles(Path.Combine(ServerStack.RepositoryRoot(), "instances"), "timespace-*.csx")
+            .Select(Path.GetFileNameWithoutExtension)
+            .OfType<string>()
+            .Where(script => script != "timespace-sample")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
 
         public static short StoneX(string script) => (short)(10 + 6 * System.Array.IndexOf(Scripts, script));
 
@@ -42,24 +44,37 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             Regex.Matches(Source(script), @"Requires\((\d+),\s*(\d+)\)")
                 .Select(m => (short.Parse(m.Groups[1].Value), short.Parse(m.Groups[2].Value)));
 
+        public static IEnumerable<short> RequiredClears(string script) =>
+            Numbers(Source(script), @"RequiresCleared\((\d+)\)");
+
+        // Rooms as small as the script's spots allow, so monsters spawned anywhere stay within a short walk.
+        private static short RoomSize(string script) => (short)Math.Max(20, 2 + Regex
+            .Matches(Source(script), @"(?:At|new|Spot|Start)\(\s*(\d+),\s*(\d+)\)")
+            .SelectMany(m => new[] { int.Parse(m.Groups[1].Value), int.Parse(m.Groups[2].Value) })
+            .DefaultIfEmpty(0).Max());
+
         private static IEnumerable<short> Numbers(string source, string pattern) =>
             Regex.Matches(source, pattern).Select(m => short.Parse(m.Groups[1].Value));
 
         public static async Task SeedAsync(NosCoreContext context)
         {
             await context.SaveChangesAsync();
-            context.Add(WorldData.OpenMap(Hall, 80, 40));
-            var maps = new HashSet<short>();
+            context.Add(WorldData.OpenMap(Hall, (short)(20 + 6 * Scripts.Length), 40));
+            var maps = (await context.Set<Map>().Select(m => m.MapId).ToListAsync()).ToHashSet();
             var monsters = (await context.Set<NpcMonster>().Select(m => m.NpcMonsterVNum).ToListAsync()).ToHashSet();
             var items = (await context.Set<Item>().Select(i => i.VNum).ToListAsync()).ToHashSet();
+            var rooms = Scripts
+                .SelectMany(script => Numbers(Source(script), @"Room\((\d+),").Select(map => (Map: map, Size: RoomSize(script))))
+                .Where(room => !maps.Contains(room.Map))
+                .GroupBy(room => room.Map, room => room.Size);
+            foreach (var room in rooms)
+            {
+                context.Add(WorldData.OpenMap(room.Key, room.Max(), room.Max()));
+            }
+
             foreach (var script in Scripts)
             {
                 var source = Source(script);
-                foreach (var map in Numbers(source, @"Room\((\d+),").Where(maps.Add))
-                {
-                    context.Add(WorldData.OpenMap(map, RoomSize, RoomSize));
-                }
-
                 foreach (var vnum in Numbers(source, @"(?:Monster|Npc)\((\d+)\)")
                     .Concat(Numbers(source, @"Reinforce\(\w+,\s*(\d+),")).Where(monsters.Add))
                 {

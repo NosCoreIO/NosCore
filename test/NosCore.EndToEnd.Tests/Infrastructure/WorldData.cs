@@ -112,10 +112,12 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         public const short PreyVNum = 6;
         public const int PreyDrop = 2;
 
+        // Monsters that are hard to kill keep vnums no instance script spawns, so played scripts fell theirs in one hit.
+
         // Leaves everyone alone until it is hit, then hits back: a first blow is survived at full
         // HP and a second one is not. It cannot be killed in a scenario.
         public static readonly int Biter = CellId(Meadow, 80, 20);
-        private const short BiterVNum = 7;
+        private const short BiterVNum = 9901;
 
         // Leaves everyone alone until it is hit, then hits back hard enough to knock a pet out with one blow.
         public static readonly int Mauler = CellId(Meadow, 90, 60);
@@ -123,7 +125,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
 
         // Hits back whoever has its attention, for a single HP a blow, so a fight with it can last.
         public static readonly int Brute = CellId(Meadow, 80, 80);
-        private const short BruteVNum = 12;
+        private const short BruteVNum = 9902;
 
         // Never hits back and is never pushed or pulled; a pushable twin stands beside it.
         public static readonly int Anchored = CellId(Meadow, 46, 90);
@@ -405,7 +407,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         // The Instant Combat arena, with one standing monster for each wave of the lowest bracket and a
         // prize of two after the first wave.
         public const short InstantCombatArena = 2004;
-        public const short InstantCombatWaveVNum = 17;
+        public const short InstantCombatWaveVNum = 9903;
         public const short InstantCombatPrize = 9600;
         public const short InstantCombatPrizeAmount = 2;
 
