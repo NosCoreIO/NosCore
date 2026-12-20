@@ -429,6 +429,48 @@ namespace NosCore.Instances.Tests
             CollectionAssert.IsSubsetOf(new[] { $"item({sideRoom},1001,4,14)", $"item({sideRoom},1001,4,12)" }, _run.Calls);
         }
 
+        [TestMethod]
+        [DataRow("timespace-00", (short)4103, (byte)3, (byte)5, 8011)]
+        [DataRow("timespace-08", (short)4113, (byte)3, (byte)11, 6048)]
+        [DataRow("timespace-09", (short)4016, (byte)9, (byte)5, 6181)]
+        [DataRow("timespace-10", (short)4110, (byte)1, (byte)11, 6060)]
+        [DataRow("timespace-11", (short)5204, (byte)3, (byte)10, 6065)]
+        [DataRow("timespace-26", (short)5201, (byte)1, (byte)8, 6125)]
+        public async Task AFightWithNoLineStartsItsMissionAsTheTalkCloses(string name, short vNum, byte x, byte y, int dialog)
+        {
+            await LoadAsync(name);
+            var room = Room(vNum, x, y);
+            var before = _run.Calls.Count;
+
+            _script.OnDialogClosed(_run, room, dialog);
+
+            CollectionAssert.Contains(CallsSince(before), $"objective({room})");
+        }
+
+        [TestMethod]
+        public async Task TheTrainingRoomLeverStartsItsMissionWithTheAmbush()
+        {
+            await LoadAsync("timespace-00");
+            var leverRoom = Room(4100, 3, 8);
+            var before = _run.Calls.Count;
+
+            Switch(leverRoom, 1);
+
+            CollectionAssert.AreEqual(new[] { $"summon({leverRoom},333,333)", $"objective({leverRoom})" }, CallsSince(before));
+        }
+
+        [TestMethod]
+        public async Task TheBoldWarriorHubStartsItsMissionOnEntry()
+        {
+            await LoadAsync("timespace-10");
+            var hub = Room(4101, 3, 9);
+            var before = _run.Calls.Count;
+
+            _script.OnRoomEntered(_run, hub);
+
+            CollectionAssert.Contains(CallsSince(before), $"objective({hub})");
+        }
+
         private void Switch(int room, int button)
         {
             if (!_run.Used.Remove((room, button)))

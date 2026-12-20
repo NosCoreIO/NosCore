@@ -1937,6 +1937,17 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
         public void Objective(int room, LanguageKey objective)
         {
             _roomObjectives[room] = objective;
+            StartMission(room, session => ShowObjectiveAsync(session, objective));
+        }
+
+        public void Objective(int room)
+        {
+            _roomObjectives.Remove(room);
+            StartMission(room, HideObjectiveAsync);
+        }
+
+        private void StartMission(int room, Func<ClientSession, Task> showObjective)
+        {
             var missionStarted = new RsfmPacket
             {
                 TimeSpaceId = _script.Definition.Id, Type = RsfmPacketType.RoomMissionStarted, Width = 0, Height = 0
@@ -1945,7 +1956,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             {
                 _pending.Add(async () =>
                 {
-                    await ShowObjectiveAsync(session, objective);
+                    await showObjective(session);
                     await session.SendPacketAsync(missionStarted);
                 });
             }

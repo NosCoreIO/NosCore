@@ -137,7 +137,7 @@ public class TimeSpace9 : TimeSpaceScript
 
         galleryLever.Lever(new(9, 9)).OnUse(r => r.Say(Game18NConstString.NewGoal));
         galleryLever.OnEnter(r => r.Dialog(6181))
-            .OnDialogClosed(6181, r => r.Spawn(Monster(108).At(5, 8), Monster(105).At(4, 10)))
+            .OnDialogClosed(6181, r => r.Spawn(Monster(108).At(5, 8), Monster(105).At(4, 10)).Objective())
             .OnCleared(r => r
                 .Unlock(galleryLeverToFarGallery)
                 .AddTime(TimeSpan.FromSeconds(150))
