@@ -18,42 +18,49 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using NosCore.GameObject.Services.ScriptedInstanceService.Verbs.Lockers;
 
 namespace NosCore.GameObject.Services.ScriptedInstanceService
 {
-    // Kill counts and levers that keep a room shut, boss bars and map buttons.
+    // Locker and button state the verbs work on, boss bars, and a player using a button.
     public partial class ScriptedInstanceRun
     {
         private readonly Dictionary<int, short> _lockerGoals = [];
 
-        public void SetMonsterLocker(int room, short count)
+        public void SetMonsterLocker(int room, short count) => Do(new SetLockerVerb(room, count));
+
+        public void SetMonsterLocker(int room, short count, short countedVNum) => Do(new SetLockerVerb(room, count, countedVNum));
+
+        public void SetTargetLocker(int room, short count) => Do(new SetLockerVerb(room, count, Targets: true));
+
+        public int LockerLeft(int room) => Ask<LockerLeftQuery, int>(new LockerLeftQuery(room));
+
+        internal void SetLocker(int room, short count, short? countedVNum, bool targets)
         {
             _lockerGoals[room] = count;
             _lockers[room] = count;
-            _lockerVNums.Remove(room);
-            _targetLockers.Remove(room);
-            _pending.Add(() => _host.LockerChangedAsync(this, room));
+            if (countedVNum is { } vNum)
+            {
+                _lockerVNums[room] = vNum;
+            }
+            else
+            {
+                _lockerVNums.Remove(room);
+            }
+
+            if (targets)
+            {
+                _targetLockers.Add(room);
+            }
+            else
+            {
+                _targetLockers.Remove(room);
+            }
+
+            LockerChangedLater(room);
         }
 
-        public void SetMonsterLocker(int room, short count, short countedVNum)
-        {
-            _lockerGoals[room] = count;
-            _lockers[room] = count;
-            _lockerVNums[room] = countedVNum;
-            _targetLockers.Remove(room);
-            _pending.Add(() => _host.LockerChangedAsync(this, room));
-        }
-
-        public void SetTargetLocker(int room, short count)
-        {
-            _lockerGoals[room] = count;
-            _lockers[room] = count;
-            _lockerVNums.Remove(room);
-            _targetLockers.Add(room);
-            _pending.Add(() => _host.LockerChangedAsync(this, room));
-        }
-
-        public int LockerLeft(int room) => _lockers.GetValueOrDefault(room);
+        internal void LockerChangedLater(int room) => _pending.Add(() => _host.LockerChangedAsync(this, room));
 
         // The kills the room's locker was set to wait for, and those it still waits for; both 0 without a locker.
         public (short Goal, short Left) LockerOf(int room) =>
@@ -66,7 +73,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             return ((short)levers.Count, (short)levers.Count(b => !b.IsOn));
         }
 
-        private bool CountsTowardsObjective(MapButton button) =>
+        internal bool CountsTowardsObjective(MapButton button) =>
             _script.Definition.Objectives.Any(o => o.Kind == ObjectiveKind.UseObject && o.VNum == button.OffVNum);
 
         private IEnumerable<IPacket> BossBars(MapInstance room) =>
@@ -100,46 +107,14 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
             }
         }
 
-        public bool IsButtonOn(int room, int button) =>
-            _rooms[room].Buttons.TryGetValue(button, out var placed) && placed.IsOn;
+        public bool IsButtonOn(int room, int button) => Ask<IsButtonOnQuery, bool>(new IsButtonOnQuery(room, button));
 
-        public int TimesSwitchedOn(int room, int button) =>
-            _rooms[room].Buttons.TryGetValue(button, out var placed) ? placed.TimesSwitchedOn : 0;
+        public int TimesSwitchedOn(int room, int button) => Ask<TimesSwitchedOnQuery, int>(new TimesSwitchedOnQuery(room, button));
 
-        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever)
-        {
-            ArgumentOutOfRangeException.ThrowIfLessThan(button, 1);
-            ArgumentOutOfRangeException.ThrowIfGreaterThan(button, MapButton.LastId);
-            var mapInstance = _rooms[room];
-            var placed = new MapButton
-            {
-                MapButtonId = button,
-                PositionX = at.X,
-                PositionY = at.Y,
-                OffVNum = offVNum,
-                OnVNum = onVNum,
-                Toggles = toggles,
-                Kind = kind
-            };
-            _pending.Add(() => OnRoom(mapInstance, () =>
-            {
-                mapInstance.Buttons[button] = placed;
-                return mapInstance.SendPacketAsync(placed.GenerateIn());
-            }));
-            if (CountsTowardsObjective(placed))
-            {
-                _pending.Add(() => _host.LockerChangedAsync(this, room));
-            }
-        }
+        public void PlaceButton(int room, int button, Spot at, short offVNum, short onVNum, bool toggles = false, ButtonKind kind = ButtonKind.Lever) =>
+            Do(new PlaceButtonVerb(room, button, at, offVNum, onVNum, toggles, kind));
 
-        public void RemoveButton(int room, int button)
-        {
-            var mapInstance = _rooms[room];
-            _pending.Add(() => OnRoom(mapInstance, () =>
-                mapInstance.Buttons.TryRemove(button, out var removed)
-                    ? mapInstance.SendPacketAsync(removed.GenerateOut())
-                    : Task.CompletedTask));
-        }
+        public void RemoveButton(int room, int button) => Do(new RemoveButtonVerb(room, button));
 
         public Task UseButtonAsync(Guid mapInstanceId, int button, long userId)
         {
@@ -182,7 +157,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 }));
                 if (CountsTowardsObjective(used))
                 {
-                    _pending.Add(() => _host.LockerChangedAsync(this, room.Value));
+                    LockerChangedLater(room.Value);
                     if (used.IsOn)
                     {
                         _pending.Add(() => _host.GoalCountedAsync(this, room.Value));
