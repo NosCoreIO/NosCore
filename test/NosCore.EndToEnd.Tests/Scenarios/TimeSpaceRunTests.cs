@@ -56,7 +56,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
         }
 
         [TestMethod]
-        public async Task LeavingBeforeTheClockStartsReturnsToTheStone()
+        public async Task LeavingBeforeTheClockStartsReturnsToTheStoneAtNoCost()
         {
             var (client, _, _) = await EnterSampleAsync("Shy");
             await using var shy = client;
@@ -66,10 +66,12 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
                 "the character back on the meadow");
+            Assert.IsTrue(await shy.NoneSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced,
+                TimeSpan.FromSeconds(1)), "leaving before the start costs no dignity");
         }
 
         [TestMethod]
-        public async Task LeavingThroughTheExitBeforeTheClockStartsReturnsToTheStone()
+        public async Task LeavingThroughTheExitBeforeTheClockStartsReturnsToTheStoneAtNoCost()
         {
             var (client, _, _) = await EnterSampleAsync("Shy");
             await using var shy = client;
@@ -79,6 +81,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             await shy.ExpectSinceAsync<AtPacket>(leaving, p => p.CharacterId == shy.CharacterId && p.MapId == WorldData.Meadow,
                 "the character back on the meadow");
+            Assert.IsTrue(await shy.NoneSinceAsync<SayiPacket>(leaving, p => p.Message == Game18NConstString.DignityReduced,
+                TimeSpan.FromSeconds(1)), "leaving before the start costs no dignity");
         }
 
         [TestMethod]
