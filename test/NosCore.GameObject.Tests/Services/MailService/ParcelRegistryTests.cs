@@ -95,7 +95,7 @@ namespace NosCore.GameObject.Tests.Services.MailService
                 .Returns<MailDto>(mail =>
                 {
                     mail.MailId = Interlocked.Increment(ref _lastMailId);
-                    return Task.FromResult(mail);
+                    return Task.FromResult<MailDto?>(mail);
                 });
         }
 

@@ -89,9 +89,9 @@ namespace NosCore.GameObject.Tests.Services.ShopService
             }
 
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder, EntityMapper.Instance);
+                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
             _itemInstanceDao = new Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(
-                NullLogger<Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance,
+                NullLogger<Dao<NosCore.Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog,
                 World.DbContextBuilder, EntityMapper.Instance);
             _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
 

@@ -20,11 +20,21 @@ namespace NosCore.Tests.Shared
 
         public static IGameLanguageLocalizer Game { get; } = CreateGame();
 
+        public static ILogLanguageLocalizer<NosCore.Dao.Resource.LogLanguageKey> DaoLog { get; } = CreateDaoLog();
+
         private static ILogLanguageLocalizer<LogLanguageKey> CreateLog()
         {
             var localizer = new Mock<ILogLanguageLocalizer<LogLanguageKey>>();
             localizer.Setup(x => x[It.IsAny<LogLanguageKey>()])
                 .Returns((LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString(), false));
+            return localizer.Object;
+        }
+
+        private static ILogLanguageLocalizer<NosCore.Dao.Resource.LogLanguageKey> CreateDaoLog()
+        {
+            var localizer = new Mock<ILogLanguageLocalizer<NosCore.Dao.Resource.LogLanguageKey>>();
+            localizer.Setup(x => x[It.IsAny<NosCore.Dao.Resource.LogLanguageKey>()])
+                .Returns((NosCore.Dao.Resource.LogLanguageKey key) => new LocalizedString(key.ToString(), key.ToString(), false));
             return localizer.Object;
         }
 

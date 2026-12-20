@@ -156,6 +156,13 @@ namespace NosCore.GameObject.Services.BattleService
                 IsSummonable = true,
                 IsTeamMember = !owner.Mates.Values.Any(s => s.MateType == MateType.Pet && s.IsTeamMember)
             });
+            if (row == null)
+            {
+                await owner.SendPacketAsync(Cancel(skill.SkillVnum));
+                await monster.MapInstance.SendPacketAsync(monster.GenerateOut());
+                return true;
+            }
+
             var mate = mateService.Adopt(row, monster.NpcMonster, owner.Mates.Values);
             owner.Mates[mate.MateTransportId] = mate;
 

@@ -41,9 +41,9 @@ namespace NosCore.GameObject.Tests.Services.WarehouseService
                 Guid.NewGuid().ToString());
             NosCoreContext ContextBuilder() => new NosCoreContext(optionsBuilder.Options);
 
-            WarehouseItemDao = new Dao<Database.Entities.WarehouseItem, WarehouseItemDto, Guid>(NullLogger<Dao<Database.Entities.WarehouseItem, WarehouseItemDto, Guid>>.Instance, ContextBuilder, EntityMapper.Instance);
-            WarehouseDao = new Dao<Database.Entities.Warehouse, WarehouseDto, Guid>(NullLogger<Dao<Database.Entities.Warehouse, WarehouseDto, Guid>>.Instance, ContextBuilder, EntityMapper.Instance);
-            ItemInstanceDao = new Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, ContextBuilder, EntityMapper.Instance);
+            WarehouseItemDao = new Dao<Database.Entities.WarehouseItem, WarehouseItemDto, Guid>(NullLogger<Dao<Database.Entities.WarehouseItem, WarehouseItemDto, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
+            WarehouseDao = new Dao<Database.Entities.Warehouse, WarehouseDto, Guid>(NullLogger<Dao<Database.Entities.Warehouse, WarehouseDto, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
+            ItemInstanceDao = new Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<Database.Entities.ItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, ContextBuilder, EntityMapper.Instance);
 
             Service = new GameObject.Services.WarehouseService.WarehouseService(
                 WarehouseItemDao,

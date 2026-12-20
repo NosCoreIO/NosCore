@@ -68,7 +68,7 @@ namespace NosCore.GameObject.Tests.Services.UpgradeService
                 .Returns((EquipmentOptionDto dto) =>
                 {
                     _persisted.Add(dto);
-                    return Task.FromResult(dto);
+                    return Task.FromResult<EquipmentOptionDto?>(dto);
                 });
 
             _operation = new CellonOperation(_random.Object,

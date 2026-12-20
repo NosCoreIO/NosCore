@@ -71,7 +71,7 @@ namespace NosCore.GameObject.Tests.Services.BazaarService
             _hub = new InterceptingHub(_master.Hub);
             _saveService = new Mock<ISaveService>();
             _optionDao = new Dao<EquipmentOption, EquipmentOptionDto, Guid>(
-                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, World.DbContextBuilder, EntityMapper.Instance);
+                NullLogger<Dao<EquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, EntityMapper.Instance);
             _options = new NosCore.GameObject.Services.ShellOptionService.ShellOptionService(new ShellService(), new Mock<IRandomProvider>().Object, _optionDao);
         }
 

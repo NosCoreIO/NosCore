@@ -127,9 +127,9 @@ namespace NosCore.GameObject.Tests.Services.ExchangeService
                 }),
                 NullLogger<NosCore.GameObject.Services.TransferService.TransferService>.Instance, World.LogLanguageLocalizer,
                 new DaoTransactionScope(context), World.CharacterDao, World.AccountDao,
-                new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, context, EntityMapper.Instance),
-                new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, context, EntityMapper.Instance),
-                new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, context, EntityMapper.Instance));
+                new Dao<DbItemInstance, IItemInstanceDto?, Guid>(NullLogger<Dao<DbItemInstance, IItemInstanceDto?, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
+                new Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>(NullLogger<Dao<DbInventoryItemInstance, InventoryItemInstanceDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance),
+                new Dao<DbEquipmentOption, EquipmentOptionDto, Guid>(NullLogger<Dao<DbEquipmentOption, EquipmentOptionDto, Guid>>.Instance, TestLocalizers.DaoLog, context, EntityMapper.Instance));
         }
 
         [TestMethod]

@@ -139,6 +139,6 @@ namespace NosCore.GameObject.Tests.Services.CharacterService
         }
 
         private IDao<TDto, TPk> Dao<TEntity, TDto, TPk>() where TEntity : class where TPk : struct =>
-            new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, World.DbContextBuilder, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
+            new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
     }
 }

@@ -58,10 +58,10 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
             CharacterId = 1;
             TargetCharacterId = 2;
 
-            FamilyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance,
+            FamilyDao = new Dao<FamilyEntity, FamilyDto, long>(NullLogger<Dao<FamilyEntity, FamilyDto, long>>.Instance, TestLocalizers.DaoLog,
                 World.DbContextBuilder, EntityMapper.Instance);
             FamilyCharacterDao = new Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>(
-                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, World.DbContextBuilder,
+                NullLogger<Dao<Database.Entities.FamilyCharacter, FamilyCharacterDto, long>>.Instance, TestLocalizers.DaoLog, World.DbContextBuilder,
                 EntityMapper.Instance);
             World.Inject(FamilyCharacterDao);
 
@@ -326,7 +326,7 @@ namespace NosCore.GameObject.Tests.Services.BlacklistService
                 RelatedCharacterId = TargetCharacterId,
                 RelationType = CharacterRelationType.Blocked
             };
-            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation);
+            var inserted = await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation).OrThrowAsync();
             BlockRelationId = inserted.CharacterRelationId;
         }
 

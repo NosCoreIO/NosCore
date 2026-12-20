@@ -505,7 +505,7 @@ namespace NosCore.Tests.Shared
                 AccountId = id,
                 Name = "AccountTest" + id,
                 Password = new Sha512Hasher().Hash("test")
-            });
+            }).OrThrowAsync();
 
             var registry = new PacketHandlerRegistry(packetHandlers ?? new List<IPacketHandler>
             {
@@ -613,7 +613,7 @@ namespace NosCore.Tests.Shared
 
         private IDao<TDto, TPk> Dao<TEntity, TDto, TPk>() where TEntity : class where TPk : struct
         {
-            var dao = new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, DbContextBuilder, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
+            var dao = new Dao<TEntity, TDto, TPk>(NullLogger<Dao<TEntity, TDto, TPk>>.Instance, TestLocalizers.DaoLog, DbContextBuilder, (IDaoMapper<TEntity, TDto>)(object)EntityMapper.Instance);
             Fixture.Inject<IDao<TDto, TPk>>(dao);
             return dao;
         }

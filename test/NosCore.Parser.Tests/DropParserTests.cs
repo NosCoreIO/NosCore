@@ -4,6 +4,7 @@
 // |_|\__|\__/ |___/ \__/\__/|_|_\___|
 //
 
+using NosCore.Tests.Shared;
 using NosCore.Database.Mapping;
 using System;
 using Microsoft.EntityFrameworkCore;
@@ -118,7 +119,7 @@ namespace NosCore.Parser.Tests
         public async Task ParsingTwiceKeepsOneCopyOfEachGeneralDropAndTheMonsterDrops()
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-            var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, () => new NosCoreContext(options), EntityMapper.Instance);
+            var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, TestLocalizers.DaoLog, () => new NosCoreContext(options), EntityMapper.Instance);
             var parser = new DropParser(dropDao);
             await dropDao.TryInsertOrUpdateAsync(parser.GenerateDropDto(1012, 1, 24, 5000, 0)).OrThrowAsync();
 
@@ -135,7 +136,7 @@ namespace NosCore.Parser.Tests
         public async Task ARerunKeepsTheGeneralDropRowsAndPutsBackAChangedChance()
         {
             var options = new DbContextOptionsBuilder<NosCoreContext>().UseInMemoryDatabase(Guid.NewGuid().ToString()).Options;
-            var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, () => new NosCoreContext(options), EntityMapper.Instance);
+            var dropDao = new Dao<Database.Entities.Drop, DropDto, short>(NullLogger<Dao<Database.Entities.Drop, DropDto, short>>.Instance, TestLocalizers.DaoLog, () => new NosCoreContext(options), EntityMapper.Instance);
             var parser = new DropParser(dropDao);
             await parser.InsertDropAsync();
             var ids = dropDao.LoadAll().Select(s => s.DropId).OrderBy(s => s).ToList();
