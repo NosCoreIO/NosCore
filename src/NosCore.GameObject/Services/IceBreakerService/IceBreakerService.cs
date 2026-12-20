@@ -168,12 +168,7 @@ namespace NosCore.GameObject.Services.IceBreakerService
             });
             if (player.MapInstance is { } mapInstance)
             {
-                await mapInstance.SendPacketAsync(new RevivePacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = player.VisualId,
-                    Data = 0,
-                });
+                await mapInstance.SendPacketAsync(player.GenerateRevive());
                 await mapInstance.SendPacketAsync(I18NPackets.Msgi2(MessageType.Default, Game18NConstString.IsFrozen, 1, player.Name));
             }
 

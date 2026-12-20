@@ -125,12 +125,6 @@ namespace NosCore.GameObject.Messaging.Handlers.Guri
         }
 
         private static Task SayAsync(GuriPacketReceivedEvent evt, Game18NConstString message) =>
-            evt.ClientSession.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = evt.ClientSession.Character.CharacterId,
-                Type = SayColorType.Yellow,
-                Message = message,
-            });
+            evt.ClientSession.SendPacketAsync(evt.ClientSession.Character.GenerateSayi(SayColorType.Yellow, message));
     }
 }

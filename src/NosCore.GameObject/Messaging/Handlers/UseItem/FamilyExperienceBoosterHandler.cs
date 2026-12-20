@@ -49,15 +49,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 });
             }
 
-            await character.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = character.CharacterId,
-                Type = SayColorType.Green,
-                Message = Game18NConstString.EffectActivated,
-                ArgumentType = 2,
-                Game18NArguments = { item.VNum.ToString() }
-            });
+            await character.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, item.VNum.ToString()));
             await character.UseUpOneAsync(source);
         }
     }

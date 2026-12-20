@@ -48,15 +48,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                     ? StaticBonusType.BazaarMedalSilver
                     : StaticBonusType.BazaarMedalGold
             });
-            await session.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = session.Character.CharacterId,
-                Type = SayColorType.Green,
-                Message = Game18NConstString.EffectActivated,
-                ArgumentType = 2,
-                Game18NArguments = { itemInstance.ItemInstance.Item.VNum.ToString() }
-            });
+            await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Green, Game18NConstString.EffectActivated, 2, itemInstance.ItemInstance.Item.VNum.ToString()));
 
             await session.Character.UseUpOneAsync(itemInstance);
         }

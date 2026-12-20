@@ -66,13 +66,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 || (itemInstance.ItemInstance.Item.ReputationMinimum > 0 &&
                     session.Character.ReputIconValue < itemInstance.ItemInstance.Item.ReputationMinimum))
             {
-                await session.SendPacketAsync(new SayiPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = session.Character.CharacterId,
-                    Type = SayColorType.Yellow,
-                    Message = Game18NConstString.CanNotWearThat
-                });
+                await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotWearThat));
                 return;
             }
 
@@ -104,13 +98,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
                 if (session.Character.UseSp)
                 {
-                    await session.SendPacketAsync(new SayiPacket
-                    {
-                        VisualType = VisualType.Player,
-                        VisualId = session.Character.CharacterId,
-                        Type = SayColorType.Yellow,
-                        Message = Game18NConstString.SpecialistCardsCannotBeTradedWhileTransformed
-                    });
+                    await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.SpecialistCardsCannotBeTradedWhileTransformed));
                     return;
                 }
 

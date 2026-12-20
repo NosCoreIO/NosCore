@@ -81,13 +81,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             if (full)
             {
-                await session.SendPacketAsync(new SayiPacket
-                {
-                    VisualType = VisualType.Player,
-                    VisualId = character.CharacterId,
-                    Type = SayColorType.BubbleOnly,
-                    Message = Game18NConstString.IAmFull
-                });
+                await session.SendPacketAsync(character.GenerateSayi(SayColorType.BubbleOnly, Game18NConstString.IAmFull));
             }
         }
     }

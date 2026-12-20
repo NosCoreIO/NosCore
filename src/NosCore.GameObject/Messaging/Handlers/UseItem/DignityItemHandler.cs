@@ -45,15 +45,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
             character.Dignity += gained;
             await session.SendPacketAsync(character.GenerateFd());
-            await session.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = character.CharacterId,
-                Type = SayColorType.Green,
-                Message = Game18NConstString.DignityIncreased,
-                ArgumentType = 4,
-                Game18NArguments = { gained }
-            });
+            await session.SendPacketAsync(character.GenerateSayi(SayColorType.Green, Game18NConstString.DignityIncreased, 4, gained));
         }
     }
 }

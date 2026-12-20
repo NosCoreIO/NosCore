@@ -328,12 +328,7 @@ public sealed class PlayerRevivalService(
 
         await character.TeleportAsync(x, y);
 
-        await mapInstance.SendPacketAsync(new RevivePacket
-        {
-            VisualType = VisualType.Player,
-            VisualId = character.VisualId,
-            Data = 0,
-        });
+        await mapInstance.SendPacketAsync(character.GenerateRevive());
 
         await session.SendPacketAsync(character.GeneratePinit());
         await session.SendPacketAsync(character.GenerateStat());

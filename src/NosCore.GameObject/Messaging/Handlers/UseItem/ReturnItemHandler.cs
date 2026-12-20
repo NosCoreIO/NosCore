@@ -186,13 +186,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 
         private static Task SayAsync(ClientSession session, Game18NConstString message)
         {
-            return session.SendPacketAsync(new SayiPacket
-            {
-                VisualType = VisualType.Player,
-                VisualId = session.Character.CharacterId,
-                Type = SayColorType.Yellow,
-                Message = message
-            });
+            return session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, message));
         }
     }
 }

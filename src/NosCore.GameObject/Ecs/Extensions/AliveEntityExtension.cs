@@ -218,6 +218,14 @@ namespace NosCore.GameObject.Ecs.Extensions
             };
         }
 
+        public static IconPacket GenerateIcon(this IAliveEntity aliveEntity, byte iconType, short iconParameter) => new()
+        {
+            VisualType = aliveEntity.VisualType,
+            VisualId = aliveEntity.VisualId,
+            IconParameter = iconParameter,
+            IconType = iconType
+        };
+
         public static SayiPacket GenerateSayi(this IAliveEntity aliveEntity, SayColorType type, Game18NConstString message) => new()
         {
             VisualType = aliveEntity.VisualType,
@@ -238,6 +246,13 @@ namespace NosCore.GameObject.Ecs.Extensions
 
             return packet;
         }
+
+        public static RevivePacket GenerateRevive(this IAliveEntity aliveEntity, int livesLeft = 0) => new()
+        {
+            VisualType = aliveEntity.VisualType,
+            VisualId = aliveEntity.VisualId,
+            Data = livesLeft,
+        };
 
         public static Sayi2Packet GenerateSayi2(this IAliveEntity aliveEntity, SayColorType type,
             Game18NConstString message, byte argumentType, params object[] arguments)

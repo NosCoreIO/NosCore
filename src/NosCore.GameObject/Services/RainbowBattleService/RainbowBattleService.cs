@@ -568,12 +568,7 @@ namespace NosCore.GameObject.Services.RainbowBattleService
                 });
                 if (player.MapInstance is { } room)
                 {
-                    await room.SendPacketAsync(new RevivePacket
-                    {
-                        VisualType = VisualType.Player,
-                        VisualId = player.VisualId,
-                        Data = 0,
-                    });
+                    await room.SendPacketAsync(player.GenerateRevive());
                     await room.SendPacketAsync(player.GenerateEff(IceBreakerService.IceBreakerService.FrozenEffect));
                 }
 
