@@ -11,6 +11,7 @@ using Json.Pointer;
 using NodaTime;
 using NosCore.Dao.Interfaces;
 using NosCore.Data.Dto;
+using NosCore.Data.Enumerations.Character;
 using NosCore.GameObject.InterChannelCommunication.Hubs.MailHub;
 using NosCore.GameObject.InterChannelCommunication.Messages;
 using NosCore.GameObject.Networking.ClientSession;
@@ -54,7 +55,7 @@ namespace NosCore.GameObject.Services.MailService
             }
 
             var serverId = session.Character.ServerId;
-            var dest = await characterDao.FirstOrDefaultAsync(s => s.Name == receiverName && s.ServerId == serverId);
+            var dest = await characterDao.FirstOrDefaultAsync(s => s.Name == receiverName && s.ServerId == serverId && s.State == CharacterState.Active);
             if (dest == null)
             {
                 await session.SendPacketAsync(session.Character.GenerateSayi(SayColorType.Yellow, Game18NConstString.CanNotFindPlayer));
