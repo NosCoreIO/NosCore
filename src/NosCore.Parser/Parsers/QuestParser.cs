@@ -50,36 +50,62 @@ namespace NosCore.Parser.Parsers
         {
             _questRewards ??= questRewardDao.LoadAll().ToDictionary(x => x.QuestRewardId, x => x);
             return FluentParserBuilder<QuestDto>.Create(folder + _fileQuestDat, "END", 0)
-                .Field(x => x.QuestId, chunk => Convert.ToInt16(chunk["VNUM"][0][1]))
-                .Field(x => x.QuestType, chunk => (QuestType)Enum.Parse(typeof(QuestType), chunk["VNUM"][0][2]))
-                .Field(x => x.AutoFinish, chunk => chunk["VNUM"][0][3] == "1")
-                .Field(x => x.IsDaily, chunk => DailyQuests.Contains(Convert.ToInt16(chunk["VNUM"][0][1])))
-                .Field(x => x.OfferedBy, chunk => DialogQuestOffers.OfferedBy(Convert.ToInt16(chunk["VNUM"][0][1])))
-                .Field(x => x.OfferOption, chunk => DialogQuestOffers.OfferOption(Convert.ToInt16(chunk["VNUM"][0][1])))
-                .Field(x => x.RequiredQuestId, chunk => chunk["VNUM"][0][5] != "-1" ? short.Parse(chunk["VNUM"][0][5]) : (short?)null)
-                .Field(x => x.IsSecondary, chunk => chunk["VNUM"][0][6] != "-1")
-                .Field(x => x.QuestLineId, chunk => short.TryParse(chunk["VNUM"][0][4], out var line) ? line : (short)-1)
+                .Field(x => x.QuestId, chunk => Convert.ToInt16(chunk["VNUM"][0][1]), [("VNUM", 0, 1)], description: "Quest id")
+                .Field(x => x.QuestType, chunk => (QuestType)Enum.Parse(typeof(QuestType), chunk["VNUM"][0][2]),
+                    [("VNUM", 0, 2)], description: "What the objectives count; it decides how the DATA rows read")
+                .Field(x => x.AutoFinish, chunk => chunk["VNUM"][0][3] == "1", [("VNUM", 0, 3)],
+                    description: "1 on 259 quests, mostly dialog (12), time-space point (11) and time-space (7) quests; the server does not use it yet")
+                .Field(x => x.IsDaily, chunk => DailyQuests.Contains(Convert.ToInt16(chunk["VNUM"][0][1])),
+                    source: "DailyQuests", description: "No column says it: the quests whose title ends in (Daily)")
+                .Field(x => x.OfferedBy, chunk => DialogQuestOffers.OfferedBy(Convert.ToInt16(chunk["VNUM"][0][1])),
+                    source: "DialogQuestOffers", description: "NPC whose dialog hands the quest out")
+                .Field(x => x.OfferOption, chunk => DialogQuestOffers.OfferOption(Convert.ToInt16(chunk["VNUM"][0][1])),
+                    source: "DialogQuestOffers", description: "Dialog option that hands it out")
+                .Field(x => x.RequiredQuestId, chunk => chunk["VNUM"][0][5] != "-1" ? short.Parse(chunk["VNUM"][0][5]) : (short?)null,
+                    [("VNUM", 0, 5)], description: "Quest to complete first, -1 for none")
+                .Field(x => x.IsSecondary, chunk => chunk["VNUM"][0][6] != "-1", [("VNUM", 0, 6)],
+                    description: "Anything but -1 marks a side quest")
+                .Field(x => x.QuestLineId, chunk => short.TryParse(chunk["VNUM"][0][4], out var line) ? line : (short)-1,
+                    [("VNUM", 0, 4)], description: "First quest of the line; the client skips this column. Worked out from LINK where it is 1 or -1")
                 // Three Act 5 quests write their minimum as -90, beside siblings at 90.
-                .Field(x => x.LevelMin, chunk => (byte)Math.Abs(Convert.ToInt32(chunk["LEVEL"][0][1])))
-                .Field(x => x.LevelMax, chunk => Convert.ToByte(chunk["LEVEL"][0][2]))
-                .Field(x => x.TitleI18NKey, chunk => chunk["TITLE"][0][1])
-                .Field(x => x.DescI18NKey, chunk => chunk["DESC"][0][1])
-                .Field(x => x.TargetX, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][1]) : null)
-                .Field(x => x.TargetY, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][2]) : null)
-                .Field(x => x.TargetMap, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][3]) : null)
-                .Field(x => x.StartDialogId, chunk => chunk["TALK"][0][1] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][1]))
-                .Field(x => x.EndDialogId, chunk => chunk["TALK"][0][2] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][2]))
-                .Field(x => x.InterimNpcVNum, chunk => Convert.ToInt16(chunk["TALK"][0][3]) is > 0 and var npc ? npc : null)
-                .Field(x => x.InterimDialogId, chunk => Convert.ToInt32(chunk["TALK"][0][4]) is > 0 and var dialog ? dialog : null)
-                .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] is "-1" or ByClassLink ? null : Convert.ToInt16(chunk["LINK"][0][1]))
-                .Field(x => x.SwordsmanNextQuestId, chunk => ClassLink(chunk, 2))
-                .Field(x => x.ArcherNextQuestId, chunk => ClassLink(chunk, 3))
-                .Field(x => x.MageNextQuestId, chunk => ClassLink(chunk, 4))
-                .Field(x => x.MartialArtistNextQuestId, chunk => ClassLink(chunk, 5))
-                .Field(x => x.QuestQuestReward, chunk => ImportQuestQuestRewards(chunk))
+                .Field(x => x.LevelMin, chunk => (byte)Math.Abs(Convert.ToInt32(chunk["LEVEL"][0][1])), [("LEVEL", 0, 1)],
+                    description: "Lowest level that can take the quest")
+                .Field(x => x.LevelMax, chunk => Convert.ToByte(chunk["LEVEL"][0][2]), [("LEVEL", 0, 2)],
+                    description: "Highest level that can take the quest")
+                .Field(x => x.TitleI18NKey, chunk => chunk["TITLE"][0][1], [("TITLE", 0, 1)], description: "Title key in _code_{lang}_quest.txt")
+                .Field(x => x.DescI18NKey, chunk => chunk["DESC"][0][1], [("DESC", 0, 1)], description: "Description key in _code_{lang}_quest.txt")
+                .Field(x => x.TargetX, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][1]) : null, [("TARGET", 0, 1)],
+                    description: "Cell the quest arrow points at")
+                .Field(x => x.TargetY, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][2]) : null, [("TARGET", 0, 2)],
+                    description: "Cell the quest arrow points at")
+                .Field(x => x.TargetMap, chunk => HasTarget(chunk) ? Convert.ToInt16(chunk["TARGET"][0][3]) : null, [("TARGET", 0, 3)],
+                    description: "Map of the target; 0 and -1 mean none")
+                .Field(x => x.StartDialogId, chunk => chunk["TALK"][0][1] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][1]),
+                    [("TALK", 0, 1)], description: "Dialog shown when the quest starts")
+                .Field(x => x.EndDialogId, chunk => chunk["TALK"][0][2] == "-1" ? (int?)null : Convert.ToInt32(chunk["TALK"][0][2]),
+                    [("TALK", 0, 2)], description: "Dialog shown when the quest is handed in")
+                .Field(x => x.InterimNpcVNum, chunk => Convert.ToInt16(chunk["TALK"][0][3]) is > 0 and var npc ? npc : null,
+                    [("TALK", 0, 3)], description: "NPC to talk to on the way; the client skips this column")
+                .Field(x => x.InterimDialogId, chunk => Convert.ToInt32(chunk["TALK"][0][4]) is > 0 and var dialog ? dialog : null,
+                    [("TALK", 0, 4)], description: "Dialog that NPC shows; the client skips this column")
+                .Field(x => x.NextQuestId, chunk => chunk["LINK"][0][1] is "-1" or ByClassLink ? null : Convert.ToInt16(chunk["LINK"][0][1]),
+                    [("LINK", 0, 1)], description: "Quest that follows, -1 for none, 9999 for one quest per class in the next columns")
+                .Field(x => x.SwordsmanNextQuestId, chunk => ClassLink(chunk, 2), [("LINK", 0, 2)], description: "After LINK 9999")
+                .Field(x => x.ArcherNextQuestId, chunk => ClassLink(chunk, 3), [("LINK", 0, 3)], description: "After LINK 9999")
+                .Field(x => x.MageNextQuestId, chunk => ClassLink(chunk, 4), [("LINK", 0, 4)], description: "After LINK 9999")
+                .Field(x => x.MartialArtistNextQuestId, chunk => ClassLink(chunk, 5), [("LINK", 0, 5)], description: "After LINK 9999")
+                .Field(x => x.QuestQuestReward, chunk => ImportQuestQuestRewards(chunk),
+                    [("PRIZE", 0, 1), ("PRIZE", 0, 2), ("PRIZE", 0, 3), ("PRIZE", 0, 4)], source: "UnlistedQuestPrizes",
+                    description: "qstprize.dat ids, -1 for none")
                 .Field(x => x.QuestCardReward, chunk => ImportQuestCardRewards(chunk),
                     source: "QuestCardRewards", description: "Cards the quest ends with, one picked at random")
-                .Field(x => x.QuestObjective, chunk => ImportQuestObjectives(chunk));
+                .Field(x => x.QuestObjective, chunk => ImportQuestObjectives(chunk),
+                    [("DATA", 0, 1), ("DATA", 0, 2), ("DATA", 0, 3), ("DATA", 0, 4)],
+                    description: "One objective per DATA row, skipped when the first column is -1")
+                .Describe("VNUM", "Rows 9000-9199 and 9400-9499 are family missions and achievements, read by FamilyQuestParser with "
+                    + "their own layout. Rows 9200-9299 are character achievements in that layout too; nothing reads them.")
+                .Describe("DATA", "As many DATA rows as the quest has objectives. What each column holds depends on the quest type.")
+                .Doc("LEVEL", 3, "unknown", "On 536 quests only: 2 on 500 of them between 4530 and 7178, 1 on 36. The client skips it.");
         }
 
         public async Task ImportQuestsAsync(string folder)
