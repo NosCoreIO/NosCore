@@ -188,13 +188,24 @@ namespace NosCore.GameObject.Services.InventoryService
         }
 
         public List<InventoryItemInstance>? ConsumeAndAdd(InventoryItemInstance source, short amount,
+            IReadOnlyCollection<InventoryItemInstance> newItems) =>
+            ConsumeAndAdd([(source, amount)], newItems);
+
+        public List<InventoryItemInstance>? ConsumeAndAdd(
+            IReadOnlyCollection<(InventoryItemInstance Source, short Amount)> consumed,
             IReadOnlyCollection<InventoryItemInstance> newItems)
         {
             lock (_gate)
             {
-                if (!TryConsume(source, amount))
+                if (consumed.GroupBy(c => c.Source.ItemInstanceId).Any(g => !TryGetValue(g.Key, out var held)
+                        || held.ItemInstance == null || g.Any(c => c.Amount <= 0) || held.ItemInstance.Amount < g.Sum(c => c.Amount)))
                 {
                     return null;
+                }
+
+                foreach (var (source, amount) in consumed)
+                {
+                    TryConsume(source, amount);
                 }
 
                 if (AddItemsToPocket(newItems) is { Count: > 0 } added)
@@ -202,15 +213,18 @@ namespace NosCore.GameObject.Services.InventoryService
                     return added;
                 }
 
-                // Nothing else could write while the lock was held, so the source's slot is still free.
-                if (TryGetValue(source.ItemInstanceId, out var left))
+                // Nothing else could write while the lock was held, so every emptied slot is still free.
+                foreach (var (source, amount) in consumed)
                 {
-                    left.ItemInstance.Amount += amount;
-                }
-                else
-                {
-                    source.ItemInstance.Amount = amount;
-                    this[source.ItemInstanceId] = source;
+                    if (TryGetValue(source.ItemInstanceId, out var left))
+                    {
+                        left.ItemInstance.Amount += amount;
+                    }
+                    else
+                    {
+                        source.ItemInstance.Amount = amount;
+                        this[source.ItemInstanceId] = source;
+                    }
                 }
 
                 return [];

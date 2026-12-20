@@ -38,6 +38,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         private const short Scroll = 1014;
         private const byte ScrollSlot = 9;
         private const short ScrollProduct = 1015;
+        private const short Filler = 1258;
 
         private ClientSession _session;
         private IItemGenerationService _itemProvider;
@@ -261,6 +262,48 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
         }
 
         [TestMethod]
+        public async Task TheProductTakesTheSlotItsMaterialsFreed()
+        {
+            await new Spec("With a full pocket, the product goes into the slot its used-up materials leave")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_Materials, (short)5)
+                .And(EveryOtherSlotOfThePocketIsTaken)
+                .WhenAsync(TheItemIsProduced)
+                .Then(TheCharacterShouldHave_Materials, 0)
+                .And(TheProductShouldBeInTheMaterialsSlot)
+                .And(TheProductionShouldBeConfirmed)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AProductWithNoRoomKeepsTheMaterials()
+        {
+            await new Spec("With a full pocket and materials left over, nothing is made and nothing is taken")
+                .Given(AnNpcAt_CellsMakes_From_Materials, 0, (short)5)
+                .And(TheCharacterHas_Materials, (short)7)
+                .And(EveryOtherSlotOfThePocketIsTaken)
+                .WhenAsync(TheItemIsProduced)
+                .Then(TheCharacterShouldHave_Materials, 7)
+                .And(TheCharacterShouldHave_Products, 0)
+                .ExecuteAsync();
+        }
+
+        private void EveryOtherSlotOfThePocketIsTaken()
+        {
+            var inventory = _session.Character.InventoryService;
+            while (inventory.AddItemToPocket(InventoryItemInstance.Create(
+                       _itemProvider.Create(Filler, World.WorldConfiguration.Value.MaxItemAmount), _session.Character.CharacterId)) is { Count: > 0 })
+            {
+            }
+        }
+
+        private void TheProductShouldBeInTheMaterialsSlot()
+        {
+            var produced = _session.Character.InventoryService.Values.Single(s => s.ItemInstance.ItemVNum == Product);
+            Assert.AreEqual(_materialStack.Slot, produced.Slot);
+        }
+
+        [TestMethod]
         public async Task ProducingWithoutTheMaterialsIsRefused()
         {
             await new Spec("Starting without enough materials gives nothing and says why")
@@ -443,7 +486,7 @@ namespace NosCore.GameObject.Tests.Services.ProductionService
             var update = _session.LastPackets.OfType<IvnPacket>()
                 .Where(s => s.Type == _materialStack.Type.ToPocketType())
                 .SelectMany(s => s.IvnSubPackets ?? []).OfType<IvnSubPacket>()
-                .Single(s => s.Slot == _materialStack.Slot);
+                .First(s => s.Slot == _materialStack.Slot);
             Assert.AreNotEqual(Material, update.VNum);
         }
 

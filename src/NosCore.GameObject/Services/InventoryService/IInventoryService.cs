@@ -68,6 +68,10 @@ namespace NosCore.GameObject.Services.InventoryService
         List<InventoryItemInstance>? ConsumeAndAdd(InventoryItemInstance source, short amount,
             IReadOnlyCollection<InventoryItemInstance> newItems);
 
+        // The same for several sources taken at once, so a slot one of them empties can take an item.
+        List<InventoryItemInstance>? ConsumeAndAdd(IReadOnlyCollection<(InventoryItemInstance Source, short Amount)> consumed,
+            IReadOnlyCollection<InventoryItemInstance> newItems);
+
         void SortPocket(NoscorePocketType pocket);
     }
 }
