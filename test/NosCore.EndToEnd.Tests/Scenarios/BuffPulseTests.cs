@@ -50,6 +50,13 @@ namespace NosCore.EndToEnd.Tests.Scenarios
             return false;
         }
 
+        // The card's clock starts when the character loads, so a slow entry lands the pulses
+        // already due together in the first bar.
+        private static void AssertWholePulses(int taken, int perPulse)
+        {
+            Assert.IsTrue(taken > 0 && taken % perPulse == 0, $"{taken} is a whole number of {perPulse} pulses");
+        }
+
         [TestMethod]
         public async Task ABurnTakesHpEveryPulse()
         {
@@ -58,7 +65,7 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var burnt = await alice.ExpectAsync<StatPacket>(p => p.Hp < MostHp, "the first pulse", FewPulses);
 
-            Assert.AreEqual(MostHp - WorldData.BurnPerPulse, burnt.Hp);
+            AssertWholePulses(MostHp - burnt.Hp, WorldData.BurnPerPulse);
             Assert.AreEqual(MostMp, burnt.Mp, "the MP is left alone");
         }
 
@@ -99,7 +106,8 @@ namespace NosCore.EndToEnd.Tests.Scenarios
 
             var burnt = await alice.ExpectAsync<StatPacket>(p => p.Mp < MostMp, "the first pulse", FewPulses);
 
-            Assert.AreEqual((MostHp, MostMp - WorldData.ManaBurnPerPulse), (burnt.Hp, burnt.Mp));
+            AssertWholePulses(MostMp - burnt.Mp, WorldData.ManaBurnPerPulse);
+            Assert.AreEqual(MostHp, burnt.Hp, "the HP is left alone");
         }
 
         [TestMethod]
