@@ -41,11 +41,13 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             }
 
             var inRainbowBattle = aliveEntity.MapInstance?.MapInstanceType == MapInstanceType.RainbowBattleInstance;
-            var bonus = SpeedBonus(modeCards, inRainbowBattle);
+            var hidden = buffService.HasEffect(aliveEntity, BCardEffect.SpecialActionsHide)
+                || buffService.HasEffect(aliveEntity, BCardEffect.FalconSkillHide);
+            var bonus = SpeedBonus(modeCards, inRainbowBattle, hidden);
             var percent = SpeedPercent(modeCards);
             foreach (var buff in buffService.GetActiveBuffs(aliveEntity))
             {
-                bonus += SpeedBonus(buff.BCards, inRainbowBattle);
+                bonus += SpeedBonus(buff.BCards, inRainbowBattle, hidden);
                 percent += SpeedPercent(buff.BCards);
             }
 
@@ -57,7 +59,7 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
                         is { } worn)
                     {
                         var cards = cardCatalog.GetItemBCards(worn.ItemVNum);
-                        bonus += SpeedBonus(cards, inRainbowBattle);
+                        bonus += SpeedBonus(cards, inRainbowBattle, hidden);
                         percent += SpeedPercent(cards);
                     }
                 }
@@ -66,13 +68,15 @@ namespace NosCore.GameObject.Services.SpeedCalculationService
             return (byte)Math.Clamp((baseSpeed + bonus) * Math.Max(0, 100 + percent) / 100, 0, maxSpeed);
         }
 
-        private static int SpeedBonus(IEnumerable<BCardDto> bCards, bool inRainbowBattle) =>
+        private static int SpeedBonus(IEnumerable<BCardDto> bCards, bool inRainbowBattle, bool hidden) =>
             bCards.Sum(bCard => bCard.Effect() switch
             {
                 BCardEffect.MoveMovementSpeedIncreased => bCard.FirstData,
                 BCardEffect.MoveMovementSpeedDecreased => -bCard.FirstData,
                 BCardEffect.RainbowBattleDamageAndSpeedBoost when inRainbowBattle => bCard.SecondData,
                 BCardEffect.RainbowBattleDamageAndSpeedReduced when inRainbowBattle => -bCard.SecondData,
+                BCardEffect.MoveSpeedWhileHiddenIncreased when hidden => bCard.FirstData,
+                BCardEffect.MoveSpeedWhileHiddenDecreased when hidden => -bCard.FirstData,
                 _ => 0,
             });
 

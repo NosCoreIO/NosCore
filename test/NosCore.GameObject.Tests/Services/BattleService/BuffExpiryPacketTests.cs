@@ -98,6 +98,17 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
+        public async Task HidingAndComingOutOfHidingBothRefreshTheSpeed()
+        {
+            var hide = new[] { new BCardDto { Type = BCardEffect.SpecialActionsHide.Type(), SubType = BCardEffect.SpecialActionsHide.SubType() } };
+            await _service.ApplyAsync(_session.Character, Card, hide, null);
+            _clock.Advance(Duration.FromSeconds(10));
+            await _service.TickAsync(_session.Character);
+
+            _gameEvents.Verify(b => b.RaiseAsync(It.IsAny<MovementConditionChangedEvent>()), Times.Exactly(2));
+        }
+
+        [TestMethod]
         public async Task ABuffThatLeavesMovementAloneRefreshesNothing()
         {
             await _service.ApplyAsync(_session.Character, Card, Array.Empty<BCardDto>(), null);

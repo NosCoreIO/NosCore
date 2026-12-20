@@ -1500,6 +1500,9 @@ Hold the card through a static buff row (see the BCard test scenes) or have it c
 - [ ] Log in wearing a costume with "movement speed is increased by 2" (4245): the speed in `cond` is two
       above the class speed, and walking is visibly faster
 - [ ] Take the costume off and put it back on: the speed drops and rises again without a relog
+- [ ] Wear the Desert Robe (4321, "movement speed is increased by 3 while you are hidden"): the speed in
+      `cond` stays at the class speed while visible, rises by 3 as soon as you hide, and drops back when
+      the hiding ends
 
 ### Gear attack bonuses
 

@@ -1356,7 +1356,8 @@ public sealed class BuffService(IClock clock, ICardCatalog cardCatalog,
         if (buff.BCards.Any(b => b.Effect() is BCardEffect.SpecialAttackNoAttack or BCardEffect.MoveMovementImpossible
                 or BCardEffect.MoveMovementSpeedIncreased or BCardEffect.MoveMovementSpeedDecreased
                 or BCardEffect.MoveMoveSpeedIncreased or BCardEffect.MoveMoveSpeedDecreased
-                or BCardEffect.RainbowBattleDamageAndSpeedBoost or BCardEffect.RainbowBattleDamageAndSpeedReduced))
+                or BCardEffect.RainbowBattleDamageAndSpeedBoost or BCardEffect.RainbowBattleDamageAndSpeedReduced
+                or BCardEffect.SpecialActionsHide or BCardEffect.FalconSkillHide))
         {
             await gameEvents.RaiseAsync(new MovementConditionChangedEvent(target));
         }
