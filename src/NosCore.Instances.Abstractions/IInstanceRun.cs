@@ -21,9 +21,9 @@ namespace NosCore.Instances.Abstractions
     public readonly record struct HpThreshold(byte Percent, Action<IInstanceRun> Step);
 
     // A bonus monster flashes while alive, and each one killed in a row adds to the run's combo.
-    // OnDeath runs when this particular monster falls, OnHit on each hit it survives. IsHostile: false keeps a
-    // monster that aggroes on sight from noticing anyone until it is attacked; it cannot make a peaceful monster
-    // aggressive. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
+    // OnDeath runs when this particular monster falls, OnHit on each hit it survives. Whatever its kind, a monster
+    // a script brings in notices the players near it; IsHostile: false keeps it from noticing anyone until it is
+    // attacked. A monster with a Dialog carries that talk of its room until someone closes it. A boss shows
     // its HP bar to the players in its room. A monster that Hatches turns into another once its time is up. A target
     // is marked for the players as one of those a target locker counts. A monster that Says a line speaks it as it appears.
     public readonly record struct MonsterSpawn(short VNum, Spot At, bool IsHostile = true, bool IsBonus = false,

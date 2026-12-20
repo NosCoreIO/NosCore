@@ -775,7 +775,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                     Counted(room);
                     _pending.Add(() => OnRoom(mapInstance, () =>
                     {
-                        var monster = mapInstance.SpawnMonster(npcMonster, x, y, line.IsMoving);
+                        var monster = mapInstance.SpawnMonster(npcMonster, x, y, line.IsMoving, isHostile: true);
                         return mapInstance.SendPacketAsync(monster.GenerateIn());
                     }));
                 }
@@ -1068,7 +1068,7 @@ namespace NosCore.GameObject.Services.ScriptedInstanceService
                 var (x, y) = prey is { } target
                     ? (target.PositionX, target.PositionY)
                     : mapInstance.Map.RandomWalkableCell(_random, 100) ?? ((short)0, (short)0);
-                var monster = mapInstance.SpawnMonster(npcMonster, x, y, true);
+                var monster = mapInstance.SpawnMonster(npcMonster, x, y, true, isHostile: true);
                 if (prey is { } hunted)
                 {
                     _aggroService.AddThreat(monster, hunted, 1);

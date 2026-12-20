@@ -391,9 +391,19 @@ namespace NosCore.GameObject.Tests.Services.BattleService
         }
 
         [TestMethod]
-        public async Task APeacefulMonsterSummonedHostileStaysPeaceful()
+        public async Task APeacefulMonsterSummonedHostileAttacksAPlayerWithinReach()
         {
             var monster = _map.SummonMonster(Template(m => m.IsHostile = false), 4, 1, isHostile: true);
+            PlacePlayer(4, 2);
+
+            Assert.IsTrue(await _ai.TickAsync(monster));
+            SwingsAtThePlayer(Times.Once());
+        }
+
+        [TestMethod]
+        public async Task APeacefulMonsterSpawnedWithoutAskingStaysPeaceful()
+        {
+            var monster = _map.SpawnMonster(Template(m => m.IsHostile = false), 4, 1, false);
             PlacePlayer(4, 2);
 
             Assert.IsFalse(await _ai.TickAsync(monster));
