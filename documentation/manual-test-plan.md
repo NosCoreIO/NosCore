@@ -919,6 +919,15 @@ worn as a Magician) puts Puppet Mastery (F), a 2-second card, on what it hits: D
 - [ ] With card 1018 (111/51) each kill by the character has that chance to heal the NosMates by
       the second value; with card 1009 (111/31) a kill by the bearer can add card 1035 to it
 
+### Guardian angels on a knocked-out pet or partner
+
+- [ ] Hold a pet Guardian Angel (2089) with a pet in the team and let a monster knock the pet out: it
+      stands back up beside you with half its health, the client says the angel protected it, and one
+      angel is gone from the bag
+- [ ] Do the same with only a partner Guardian Angel (2329) held: the pet is sent home as before, while
+      a knocked-out partner comes back
+- [ ] With the 100% angel (2664) the pet comes back with full health
+
 ### Partner skill cards on the partner and its owner — BCard type 126 subtype 11
 
 - [ ] Put partner SP card 8718 on a partner, transform it and cast its first skill (Blood-Sucking) on a
