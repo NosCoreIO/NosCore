@@ -133,6 +133,28 @@ namespace NosCore.GameObject.Tests.Services.FriendService
         }
 
         [TestMethod]
+        public async Task AddingAFiftyFirstFriendShouldBeRefused()
+        {
+            await new Spec("Adding a fifty-first friend should be refused")
+                .GivenAsync(BothPlayersAreOnlineSameChannel)
+                .AndAsync(PlayerAlreadyHas_Friends, 50)
+                .WhenAsync(AddingFriendWithoutExistingRequest)
+                .Then(ResultShouldBeFriendlistFull)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
+        public async Task AddingAFiftiethFriendShouldBeAllowed()
+        {
+            await new Spec("Adding a fiftieth friend should be allowed")
+                .GivenAsync(BothPlayersAreOnlineSameChannel)
+                .AndAsync(PlayerAlreadyHas_Friends, 49)
+                .WhenAsync(AddingFriendWithoutExistingRequest)
+                .Then(ResultShouldBeFriendRequestSent)
+                .ExecuteAsync();
+        }
+
+        [TestMethod]
         public async Task GetFriendsListShouldReturnFriends()
         {
             await new Spec("Get friends list should return friends")
@@ -321,6 +343,24 @@ namespace NosCore.GameObject.Tests.Services.FriendService
                 RelationType = CharacterRelationType.Friend
             };
             await World.CharacterRelationDao.TryInsertOrUpdateAsync(relation2).OrThrowAsync();
+        }
+
+        private async Task PlayerAlreadyHas_Friends(int count)
+        {
+            for (var i = 0; i < count; i++)
+            {
+                await World.CharacterRelationDao.TryInsertOrUpdateAsync(new CharacterRelationDto
+                {
+                    CharacterId = CharacterId,
+                    RelatedCharacterId = 1000 + i,
+                    RelationType = CharacterRelationType.Friend
+                }).OrThrowAsync();
+            }
+        }
+
+        private void ResultShouldBeFriendlistFull()
+        {
+            Assert.AreEqual(LanguageKey.FRIENDLIST_FULL, AddFriendResult);
         }
 
         private async Task TargetIsBlocked()
