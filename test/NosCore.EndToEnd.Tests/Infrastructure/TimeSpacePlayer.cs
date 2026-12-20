@@ -40,6 +40,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
         private static readonly TimeSpan PortalPause = TimeSpan.FromSeconds(4);
         private static readonly TimeSpan HitPause = TimeSpan.FromMilliseconds(800);
         private static readonly TimeSpan IdlePause = TimeSpan.FromSeconds(10);
+        private const int RetraceAfter = 6;
 
         private short _map;
         private (short X, short Y) _position;
@@ -164,6 +165,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             var doors = new Dictionary<(long, long), List<int>>();
             var used = new HashSet<((long, long), long)>();
             var exitRefused = 0;
+            var retraced = 0;
             ((long, long) From, int Door)? going = null;
             var played = Stopwatch.StartNew();
             var idle = 0;
@@ -208,7 +210,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     if (_monsters.ContainsKey(monster.VisualId))
                     {
                         _unreachable.Add(monster.VisualId);
-                        _log.Add($"monster {monster.VNum} at {monster.PositionX},{monster.PositionY} did not fall");
+                        _log.Add($"monster {monster.VNum} at {monster.PositionX},{monster.PositionY} did not fall, hit from {_position.X},{_position.Y}");
                     }
                     else
                     {
@@ -262,6 +264,16 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                     _retried.UnionWith(_unreachable);
                     _unreachable.Clear();
                     idle++;
+                    // A room left by the wrong door, or one whose way on opened after it was left, is only found
+                    // again by going back through the doors already taken, as a player would.
+                    if (idle % RetraceAfter == 0 && retraced < 3 && taken.Count > 0)
+                    {
+                        retraced++;
+                        taken.Clear();
+                        _log.Add("going through every door again");
+                        continue;
+                    }
+
                     _log.Add("waiting");
                     await AdvanceAsync("waiting", IdlePause);
                     await SettleAsync();
@@ -282,9 +294,11 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 var asked = client.Mark();
                 going = (from, door.PortalId);
                 await client.SendAsync(new PreqPacket());
+                // A room is only known once its marker, sent after its doors, has come.
                 var waited = Stopwatch.StartNew();
-                while (waited.Elapsed < TimeSpan.FromSeconds(3) && !client.Since(asked).Any(p =>
-                    p is AtPacket at && at.CharacterId == client.CharacterId || p is DlgiPacket or ScorePacket or ScoreFailedPacket))
+                while (waited.Elapsed < TimeSpan.FromSeconds(3) && !client.Since(asked)
+                    .SkipWhile(p => p is not AtPacket at || at.CharacterId != client.CharacterId)
+                    .Any(p => p is RsfpPacket) && !client.Since(asked).Any(p => p is DlgiPacket or ScorePacket or ScoreFailedPacket))
                 {
                     await Task.Delay(100);
                 }
@@ -359,6 +373,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                 switch (received[_read])
                 {
                     case AtPacket at when at.CharacterId == client.CharacterId:
+                        _log.Add($"entered map {at.MapId} at {at.PositionX},{at.PositionY}");
                         _map = at.MapId;
                         _position = (at.PositionX, at.PositionY);
                         _monsters.Clear();
@@ -369,6 +384,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         _portals.Clear();
                         break;
                     case RsfpPacket room:
+                        _log.Add($"room {room.MapX},{room.MapY}");
                         _room = (room.MapX, room.MapY);
                         break;
                     case TpPacket tp when IsMine(tp):
@@ -401,6 +417,7 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
                         _drops[drop.VisualId] = drop;
                         break;
                     case GpPacket portal:
+                        _log.Add($"portal {portal.PortalId} {portal.PortalType}{(portal.IsDisabled ? " shut" : "")}");
                         _portals[portal.PortalId] = portal;
                         break;
                     case NpcReqPacket talk:
@@ -445,12 +462,27 @@ namespace NosCore.EndToEnd.Tests.Infrastructure
             return null;
         }
 
+        private static IEnumerable<string> Collapse(List<string> log)
+        {
+            for (var i = 0; i < log.Count;)
+            {
+                var same = 1;
+                while (i + same < log.Count && log[i + same] == log[i])
+                {
+                    same++;
+                }
+
+                yield return same > 1 ? $"{log[i]} x{same}" : log[i];
+                i += same;
+            }
+        }
+
         public string Describe() =>
             $"room {_room} on map {_map} at {_position}, {Rooms.Count} rooms, {Kills} kills; monsters "
             + string.Join(",", _monsters.Values.Select(m => $"{m.VNum}@{m.PositionX},{m.PositionY}")) + "; doors "
             + string.Join(",", _portals.Values.Select(p => $"{p.PortalId}@{p.SourceX},{p.SourceY}:{p.PortalType}{(p.IsDisabled ? " shut" : "")}"))
             + "; objects " + string.Join(",", _objects.Values.Select(o => $"{o.VNum}@{o.PositionX},{o.PositionY}"))
-            + "; " + string.Join(" | ", _log.TakeLast(12))
+            + "; " + string.Join(" | ", Collapse(_log).TakeLast(40))
             + "; time " + string.Join(", ", _spent.Select(t => $"{t.Key} {t.Value.TotalSeconds}s"));
     }
 }
