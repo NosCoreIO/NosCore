@@ -351,5 +351,122 @@ namespace NosCore.GameObject.Tests.Services.BattleService
 
             Assert.AreEqual(Attacker.MaxMp / 10, Attacker.Mp);
         }
+
+        [TestMethod]
+        public async Task ADeadAttackerLeechesNothing()
+        {
+            Attacker.Hp = 10;
+            ((NosCore.GameObject.Ecs.PlayerComponentBundle)Attacker).IsAlive = false;
+            Under(BCardEffect.ReflectionHpIncreased, 50);
+
+            await HitFor(100);
+
+            Assert.AreEqual(10, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task ABlowThatDealtNothingLeechesNothing()
+        {
+            Attacker.Hp = 10;
+            Under(BCardEffect.ReflectionHpIncreased, 50);
+
+            await HitFor(0);
+
+            Assert.AreEqual(10, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task AnMpCurseCostsTheAttackerAShareOfTheDamageDownToNothing()
+        {
+            Attacker.Mp = 30;
+            Under(BCardEffect.ReflectionMpDecreased, 50);
+
+            await HitFor(40);
+            Assert.AreEqual(10, Attacker.Mp);
+
+            await HitFor(40);
+            Assert.AreEqual(0, Attacker.Mp);
+        }
+
+        [TestMethod]
+        public async Task TakingNoDamageSpendsNoneOfTheHitsABuffRewards()
+        {
+            var recovery = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { Card(BCardEffect.DamageHpPerAttackReceived, 10, 1) });
+            Target.BuffState().NotNull()[1457] = recovery;
+            Buffs.Add(recovery);
+            Target.Hp = 100;
+            var receive = World.Create<DamageLeechService>();
+
+            await receive.ReceiveAsync(Target, 0);
+            Assert.AreEqual(100, Target.Hp);
+
+            await receive.ReceiveAsync(Target, 50);
+            Assert.AreEqual(100 + Target.MaxHp / 10, Target.Hp);
+        }
+
+        [TestMethod]
+        public async Task ARecoveryBuffThatExpiredRestoresNothing()
+        {
+            var recovery = new BuffInstance(1457, BuffType.Good, null, Instant.MinValue, Instant.MaxValue,
+                new[] { Card(BCardEffect.DamageHpPerAttackReceived, 10, 3) });
+            Target.BuffState().NotNull()[1457] = recovery;
+            Target.Hp = 100;
+
+            await World.Create<DamageLeechService>().ReceiveAsync(Target, 50);
+
+            Assert.AreEqual(100, Target.Hp);
+        }
+
+        [TestMethod]
+        public async Task ADodgeAtFullHpHealsNothing()
+        {
+            Target.Hp = Target.MaxHp;
+            Under(BCardEffect.RecoveryHpOnDodge, 50);
+
+            await World.Create<DamageLeechService>().DodgedAsync(Target);
+
+            Assert.AreEqual(Target.MaxHp, Target.Hp);
+        }
+
+        [TestMethod]
+        public async Task NothingIsDrainedFromADeadTarget()
+        {
+            Attacker.Hp = 10;
+            Target.Hp = 0;
+            ((NosCore.GameObject.Ecs.PlayerComponentBundle)Target).IsAlive = false;
+            Roll = 0;
+
+            await DrainWith(Card(BCardEffect.DrainAndStealLeechEnemyHp, 100, 50));
+
+            Assert.AreEqual(10, Attacker.Hp);
+        }
+
+        [TestMethod]
+        public async Task EmptyingTheTargetsManaRaisesItsDepletion()
+        {
+            var events = World.Freeze<Mock<NosCore.GameObject.Messaging.IGameEventDispatcher>>();
+            Target.Mp = 20;
+            Roll = 0;
+
+            await DrainWith(Card(BCardEffect.DrainAndStealLeechEnemyMp, 100, 50));
+
+            Assert.AreEqual(0, Target.Mp);
+            events.Verify(e => e.RaiseAsync(It.Is<NosCore.GameObject.Messaging.Events.MpDepletedEvent>(m => m.Target == Target)), Times.Once);
+        }
+
+        [TestMethod]
+        public async Task ATargetAlreadyOutOfManaIsNotDepletedAgain()
+        {
+            var events = World.Freeze<Mock<NosCore.GameObject.Messaging.IGameEventDispatcher>>();
+            Target.Mp = 0;
+            Target.Hp = 100;
+            Roll = 0;
+
+            await DrainWith(Card(BCardEffect.DrainAndStealLeechEnemyHp, 100, 10), Card(BCardEffect.DrainAndStealLeechEnemyMp, 100, 50));
+
+            Assert.AreEqual(90, Target.Hp);
+            events.Verify(e => e.RaiseAsync(It.IsAny<NosCore.GameObject.Messaging.Events.MpDepletedEvent>()), Times.Never);
+        }
     }
 }
