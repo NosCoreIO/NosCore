@@ -12,19 +12,18 @@ using NosCore.GameObject.InterChannelCommunication.Hubs.PubSub;
 using NosCore.GameObject.Networking.ClientSession;
 using NosCore.GameObject.Services.BlackListService;
 using NosCore.GameObject.Services.FriendService;
-using NosCore.Packets.Interfaces;
 using System.Threading.Tasks;
 
 namespace NosCore.GameObject.Services.WorldEntryService;
 
 public sealed class RelationListStep(IFriendHub friendHub, IChannelHub channelHub, IPubSubHub pubSubHub,
-    IBlacklistHub blacklistHub, ISerializer packetSerializer) : IWorldEntryStep
+    IBlacklistHub blacklistHub, IFriendStatusService friendStatus) : IWorldEntryStep
 {
     public int Order => 1700;
 
     public async Task SendAsync(ClientSession session)
     {
-        await session.Character.SendFinfoAsync(friendHub, pubSubHub, packetSerializer, true);
+        await friendStatus.NotifyFriendsAsync(session.Character, true);
         await session.SendPacketAsync(await session.Character.GenerateFinitAsync(friendHub, channelHub, pubSubHub));
         await session.SendPacketAsync(await session.Character.GenerateBlinitAsync(blacklistHub));
     }
