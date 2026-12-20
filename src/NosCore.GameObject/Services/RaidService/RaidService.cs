@@ -630,7 +630,8 @@ namespace NosCore.GameObject.Services.RaidService
             return ranked.Count == 0 ? null : new HcscorePacket { Ranking = ranked };
         }
 
-        // Each member is brought back where they fell twice; a third fall takes them out of the team.
+        // Each member is brought back where they fell twice; a third fall takes them out of the team. A fall the
+        // team has no life left for loses the raid.
         private async Task FellAsync(RaidHost host, ScriptedInstanceRun run, PlayerComponentBundle player)
         {
             var falls = host.Falls.GetValueOrDefault(player.CharacterId) + 1;
@@ -645,10 +646,20 @@ namespace NosCore.GameObject.Services.RaidService
                 }
             }
 
+            if (host.LivesLeft < 0)
+            {
+                run.RunOutOfLives();
+                return;
+            }
+
             if (falls <= RevivesPerRun)
             {
                 host.RevivesAt[player.CharacterId] = clock.GetCurrentInstant().Plus(ReviveDelay);
-                await player.SendPacketAsync(I18NPackets.Infoi(falls < RevivesPerRun ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable : Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable));
+                await player.SendPacketAsync(I18NPackets.Infoi(host.LivesLeft == 0
+                    ? Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsDuringRaid
+                    : falls < RevivesPerRun
+                        ? Game18NConstString.MessageRevivedInTwentySecondWithAnotherDeathAvailable
+                        : Game18NConstString.MessageRevivedInTwentySecondWithNoMoreDeathsAvailable));
                 return;
             }
 
@@ -768,7 +779,7 @@ namespace NosCore.GameObject.Services.RaidService
                 MonstersLeft = left,
                 SecondGoal = levers,
                 SecondGoalLeft = leversLeft,
-                LivesLeft = (short)Math.Max(0, host.Lives - host.Falls.Values.Sum() - host.Departures),
+                LivesLeft = (short)Math.Max(0, host.LivesLeft),
                 Lives = host.Lives,
                 Unknown = HudValue(host.Raid)
             };
@@ -1197,6 +1208,8 @@ namespace NosCore.GameObject.Services.RaidService
             public Dictionary<long, int> Falls { get; } = [];
 
             public int Departures { get; set; }
+
+            public int LivesLeft => Lives - Falls.Values.Sum() - Departures;
 
             public Dictionary<long, Instant> RevivesAt { get; } = [];
 
