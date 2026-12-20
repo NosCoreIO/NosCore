@@ -283,6 +283,32 @@ namespace NosCore.GameObject.Tests.Services.FriendService
             Assert.IsNull(await Service.SeparateAsync(CharacterId));
         }
 
+        [TestMethod]
+        public async Task AnUnknownAnswerDropsTheRequest()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            FriendRequestExists();
+
+            await Assert.ThrowsExactlyAsync<ArgumentException>(() =>
+                Service.AddFriendAsync(CharacterId, TargetCharacterId, (FinsPacketType)99));
+
+            Assert.IsEmpty(FriendRequestHolder.GetRequestsForCharacter(CharacterId));
+            Assert.AreEqual(0, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend)?.Count() ?? 0);
+        }
+
+        [TestMethod]
+        public async Task AOneSidedFriendshipIsNotDeleted()
+        {
+            await BothPlayersAreOnlineSameChannel();
+            var relation = await World.CharacterRelationDao.TryInsertOrUpdateAsync(new CharacterRelationDto
+            {
+                CharacterId = CharacterId, RelatedCharacterId = TargetCharacterId, RelationType = CharacterRelationType.Friend
+            });
+
+            Assert.IsFalse(await Service.DeleteAsync(relation.NotNull().CharacterRelationId));
+            Assert.AreEqual(1, World.CharacterRelationDao.Where(s => s.RelationType == CharacterRelationType.Friend)?.Count());
+        }
+
         private async Task RelateAsync(long first, long second, CharacterRelationType type)
         {
             await World.CharacterRelationDao.TryInsertOrUpdateAsync(new CharacterRelationDto
