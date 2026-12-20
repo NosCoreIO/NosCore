@@ -5531,7 +5531,7 @@ dropping their `MaxHp` makes the run quick.
 - [ ] Walk into a room whose script sets a mission text (time-space 2, room 4): the text shows in a
       bar across the screen with the "WARNING!!!" banner, and under "Current Mission" in the window
 - [ ] In time-space 26, walk into the second room and close its talk: the fight starts with the
-      "WARNING!!!" banner and no text, and "Current Mission" stays empty
+      "WARNING!!!" banner and no text, and the window shows no "Current Mission" line
 - [ ] On Mission Clear the window's mission target and high score lines empty at once, while the
       score shows
 - [ ] Leaving a run by any way out closes the mission window before the open world loads
