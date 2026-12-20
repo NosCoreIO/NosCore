@@ -18,9 +18,11 @@ namespace NosCore.GameObject.Tests
 
         public FailureCounter(string boundary)
         {
+            // Read first: the counter is made on first use, and it is announced to listeners before its field is set.
+            var failures = NosCoreMetrics.Failures;
             _listener.InstrumentPublished = (instrument, l) =>
             {
-                if (instrument == NosCoreMetrics.Failures)
+                if (instrument == failures)
                 {
                     l.EnableMeasurementEvents(instrument);
                 }
