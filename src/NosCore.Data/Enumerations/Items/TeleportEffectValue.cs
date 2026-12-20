@@ -11,6 +11,8 @@ namespace NosCore.Data.Enumerations.Items
         WingOfReturn = 0,
         AmuletOfReturn = 1,
         Miniland = 2,
-        BaseCamp = 5
+        BaseCamp = 5,
+        DesertWingOfReturn = 6,
+        BugleOfReturn = 9
     }
 }

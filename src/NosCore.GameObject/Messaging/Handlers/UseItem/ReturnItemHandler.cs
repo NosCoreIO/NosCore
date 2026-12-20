@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using JetBrains.Annotations;
 using NodaTime;
 using NosCore.GameObject.Services.InventoryService;
+using NosCore.Data.Enumerations.Interaction;
 using NosCore.Data.Enumerations.Items;
 using NosCore.Data.Enumerations.Map;
 using NosCore.GameObject.Ecs.Extensions;
@@ -26,6 +27,7 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
 {
     // The Wing of Return asks whether to save where it was used, then sends the character to its place
     // of revival either way; the Amulet of Return marks the saved point and brings it back there.
+    // The desert wing works only where the place of revival is the desert's, and the bugle is never used up.
     [UsedImplicitly]
     [OnItemEffect(ItemEffectType.Teleport)]
     public sealed class ReturnItemHandler(IRespawnService respawnService, IMapChangeService mapChangeService, IClock clock)
@@ -41,8 +43,9 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
         public async Task Handle(ItemUsedEvent evt)
         {
             var item = evt.InventoryItem.ItemInstance.Item;
-            if (item.EffectValue != (short)TeleportEffectValue.WingOfReturn
-                && item.EffectValue != (short)TeleportEffectValue.AmuletOfReturn)
+            var effect = (TeleportEffectValue)item.EffectValue;
+            if (effect is not (TeleportEffectValue.WingOfReturn or TeleportEffectValue.DesertWingOfReturn
+                or TeleportEffectValue.BugleOfReturn or TeleportEffectValue.AmuletOfReturn))
             {
                 return;
             }
@@ -55,22 +58,29 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
+            if (effect == TeleportEffectValue.DesertWingOfReturn
+                && respawnService.ResolveRespawnMapTypeId(character.MapInstance.Map.MapId) != RespawnType.DefaultAct5)
+            {
+                await SayAsync(session, Game18NConstString.CanNotBeUsedHere);
+                return;
+            }
+
             if (character.IsVehicled)
             {
                 await SayAsync(session, Game18NConstString.OnlyPotionInVehicle);
                 return;
             }
 
-            if (item.EffectValue == (short)TeleportEffectValue.WingOfReturn)
+            if (effect != TeleportEffectValue.AmuletOfReturn)
             {
-                await UseWingAsync(evt);
+                await UseWingAsync(evt, consumed: effect != TeleportEffectValue.BugleOfReturn);
                 return;
             }
 
             await UseAmuletAsync(evt);
         }
 
-        private async Task UseWingAsync(ItemUsedEvent evt)
+        private async Task UseWingAsync(ItemUsedEvent evt, bool consumed)
         {
             var session = evt.ClientSession;
             var character = session.Character;
@@ -99,7 +109,11 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                         return;
                     }
 
-                    await evt.ClientSession.Character.UseUpOneAsync(evt.InventoryItem);
+                    if (consumed)
+                    {
+                        await evt.ClientSession.Character.UseUpOneAsync(evt.InventoryItem);
+                    }
+
                     if (evt.Packet.Mode == SaveAndLeave)
                     {
                         respawnService.SetReturnPoint(character, mapId, character.PositionX, character.PositionY);

@@ -3978,6 +3978,11 @@ in the Main bag; `SPEED=10` lets the Dander walk to the partner.
       wing still in the inventory
 - [ ] Use a wing while a monster is hitting you: the client drops the bar on the hit, sends no
       follow-up, and you stay with the wing
+- [ ] Use a Wing of Return (Desert) (`$CreateItem 2384`) in NosVille: it says it cannot be used here.
+      In the desert (around Mortaz Desert Port) it asks the same question and lands you on the
+      desert's place of revival, and the Amulet of Return brings you back from an Act 5 map
+- [ ] Use Fafnir's Bugle (`$CreateItem 2611`) away from the village: it behaves like a Wing of
+      Return but stays in the inventory afterwards
 
 ### Reputation shop equipment
 
