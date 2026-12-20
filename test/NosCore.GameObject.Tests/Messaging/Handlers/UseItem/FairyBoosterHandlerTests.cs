@@ -8,6 +8,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Microsoft.Extensions.Logging;
 using Microsoft.VisualStudio.TestTools.UnitTesting;
 using Moq;
 using NodaTime;
@@ -22,6 +23,7 @@ using NosCore.GameObject.Services.InventoryService;
 using NosCore.GameObject.Services.ItemGenerationService.Item;
 using NosCore.Packets.ClientPackets.Inventory;
 using NosCore.Packets.Enumerations;
+using NosCore.Packets.ServerPackets.UI;
 using NosCore.Tests.Shared;
 
 namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
@@ -54,6 +56,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task TheBoosterLastsAnHourAndUsesTheItemUp()
         {
+            WearFairy();
             GiveBoosters(ItemEffectType.FairyBooster, 1);
 
             await UseAsync();
@@ -67,6 +70,7 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task ABoostedCharacterKeepsTheSecondBooster()
         {
+            WearFairy();
             GiveBoosters(ItemEffectType.FairyBooster, 2);
             await UseAsync();
             World.Clock.Advance(Duration.FromMinutes(10));
@@ -79,12 +83,43 @@ namespace NosCore.GameObject.Tests.Messaging.Handlers.UseItem
         [TestMethod]
         public async Task AnotherEffectIsLeftToItsOwnHandler()
         {
+            WearFairy();
             GiveBoosters(ItemEffectType.AncelloansBlessing, 1);
 
             await UseAsync();
 
             Assert.IsFalse(_buffs.HasBuff(_session.Character, BoostCardId));
             Assert.AreEqual(1, _session.Character.Inventory.CountItem(BoosterVNum));
+        }
+
+        [TestMethod]
+        public async Task WithoutAFairyTheBoosterIsKeptAndTheClientIsTold()
+        {
+            GiveBoosters(ItemEffectType.FairyBooster, 1);
+
+            await UseAsync();
+
+            PacketAssert.AreEqual(new MsgiPacket { Type = MessageType.Default, Message = Game18NConstString.NoFairyWithYou },
+                _session.LastPackets.OfType<MsgiPacket>().Single());
+            Assert.IsFalse(_buffs.HasBuff(_session.Character, BoostCardId));
+            Assert.AreEqual(1, _session.Character.InventoryService.CountItem(BoosterVNum));
+        }
+
+        private void WearFairy()
+        {
+            var item = new Item
+            {
+                VNum = 254,
+                Type = NoscorePocketType.Equipment,
+                ItemType = ItemType.Jewelery,
+                EquipmentSlot = EquipmentType.Fairy,
+            };
+            var worn = InventoryItemInstance.Create(
+                new WearableInstance(item, new Mock<ILogger<WearableInstance>>().Object, World.LogLanguageLocalizer),
+                _session.Character.CharacterId);
+            worn.Slot = (short)EquipmentType.Fairy;
+            worn.Type = NoscorePocketType.Wear;
+            _session.Character.InventoryService[worn.ItemInstanceId] = worn;
         }
 
         private void GiveBoosters(ItemEffectType effect, short amount)

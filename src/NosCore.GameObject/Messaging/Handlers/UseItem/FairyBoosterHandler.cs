@@ -36,6 +36,12 @@ namespace NosCore.GameObject.Messaging.Handlers.UseItem
                 return;
             }
 
+            if (character.Inventory.LoadBySlotAndType(EquipmentType.Fairy, NoscorePocketType.Wear) == null)
+            {
+                await session.SendPacketAsync(I18NPackets.Msgi(MessageType.Default, Game18NConstString.NoFairyWithYou));
+                return;
+            }
+
             await character.UseUpOneAsync(inventoryService, evt.InventoryItem);
 
             // A static buff's TIME column counts 0.6 s steps, so 6001 is an hour.

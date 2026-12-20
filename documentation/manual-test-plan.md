@@ -1194,6 +1194,8 @@ parser) after a change to how these are read.
 
 - [ ] Wear a fairy and use a Fairy Booster (1296): the fairy floating behind the character
       switches to its boosted look at once, for you and for anyone on the map
+- [ ] With no fairy worn, use a Fairy Booster: "There is no fairy accompanying you." shows in the
+      middle of the screen, no buff icon appears and the booster stays in the bag
 - [ ] When the booster ends or is removed, the fairy goes back to its normal look
 - [ ] With the booster running, double-click the fairy in Character Info (P): it stays worn and the
       line "You cannot unequip fairies whilst a Fairy Booster is being used." shows. Once the booster
